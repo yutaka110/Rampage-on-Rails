@@ -637,6 +637,7 @@ private:
     uint32_t railLockOnHudAtlasVertexCount_ = 0;
     uint32_t railTitleDustVertexCount_ = 0;
     uint32_t railTitleTracerVertexCount_ = 0;
+    uint32_t railVortexForegroundVertexCount_ = 0;
     bool railLockOnHudAtlasReady_ = false;
     bool railTitleLogoReady_ = false;
     Microsoft::WRL::ComPtr<ID3D12Resource> submissionHudVertexResource_;

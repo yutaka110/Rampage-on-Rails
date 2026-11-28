@@ -3,6 +3,7 @@
 
 #include "CourseSpawnRuntime.h"
 #include "RailGroundBatteryAttack.h"
+#include "RailCavernLightning.h"
 
 #include <algorithm>
 #include <cmath>
@@ -860,7 +861,8 @@ static bool AdvanceEnemyBehaviorMovement(CourseEnemyActor& actor, float deltaTim
     const float entryBlend = definition.entryDurationSeconds > 0.0f
         ? SmoothStep(actor.age / definition.entryDurationSeconds)
         : 1.0f;
-    const bool tacticalAirframe=actor.desc.meshId=="combat_sniper_hull" || actor.desc.meshId=="combat_interceptor_hull";
+    const bool tacticalAirframe=actor.desc.meshId==RailCavernLightning::Mesh ||
+        actor.desc.meshId=="combat_sniper_hull" || actor.desc.meshId=="combat_interceptor_hull";
     if(tacticalAirframe) {
         const bool aiming=state.state==EnemyBehaviorState::Aiming ||
             state.state==EnemyBehaviorState::RequestingAttack || actor.attackState.tokenReserved;

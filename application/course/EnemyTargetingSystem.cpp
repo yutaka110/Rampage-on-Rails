@@ -65,7 +65,8 @@ void PrepareWeaponMount(CourseEnemyActor& actor,const EnemyTargetingFrameInput& 
     const auto previous=mount.dronePose;
     const bool hadPrevious=mount.ready;
     mount={};
-    const bool airframe=actor.desc.meshId=="combat_sniper_hull" || actor.desc.meshId=="combat_interceptor_hull";
+    const bool cavernLightning = actor.desc.meshId == RailCavernLightning::Mesh;
+    const bool airframe=cavernLightning || actor.desc.meshId=="combat_sniper_hull" || actor.desc.meshId=="combat_interceptor_hull";
     if(actor.startupFlightControlled || (actor.desc.meshId!="twin_shield_hull" && !airframe) || !input.railPath ||
         !input.hasCameraPosition || input.railPath->Length()<=0 ||
         actor.combatState.phase==EnemyCombatPhase::Dying || actor.combatState.phase==EnemyCombatPhase::Retired) return;
@@ -110,8 +111,9 @@ void PrepareWeaponMount(CourseEnemyActor& actor,const EnemyTargetingFrameInput& 
         (actor.combatState.initialized?actor.combatState.presentationScale:1.0f)*animation.scaleMultiplier*readableScale);
     pose.scale={size*(std::max)(0.01f,actor.desc.localScale.x),size*(std::max)(0.01f,actor.desc.localScale.y),
         size*(std::max)(0.01f,actor.desc.localScale.z)};
-    if (actor.desc.actorAssetId == RailGatling::CavernWeapon) {
-        mount.muzzleRail[0] = ProjectMuzzleToRail(*input.railPath, TransformAnchor(RailGatling::CavernMuzzle, pose), distance);
+    if (cavernLightning || actor.desc.actorAssetId == RailGatling::CavernWeapon) {
+        const auto muzzle = cavernLightning ? RailCavernLightning::Muzzle : RailGatling::CavernMuzzle;
+        mount.muzzleRail[0] = ProjectMuzzleToRail(*input.railPath, TransformAnchor(muzzle, pose), distance);
         mount.muzzleRail[1] = mount.muzzleRail[0];
         mount.ready = true;
         return;
@@ -320,7 +322,7 @@ Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& actor,i
             actor.desc.verticalOffset+r*(-forward.y*p.z+right.y*p.x+up.y*p.y),
             actor.desc.spawnDistance+actor.desc.distanceOffset+r*(-forward.z*p.z+right.z*p.x+up.z*p.y)};
     }
-    if(actor.weaponMount.ready && (actor.desc.meshId=="twin_shield_hull" ||
+    if(actor.weaponMount.ready && (actor.desc.meshId=="twin_shield_hull" || actor.desc.meshId==RailCavernLightning::Mesh ||
         actor.desc.meshId=="combat_sniper_hull" || actor.desc.meshId=="combat_interceptor_hull")) {
         const int barrel=actor.desc.meshId=="combat_interceptor_hull" && actor.desc.bulletCount==1
             ? int(actor.fireSequence&1u) : (index&1);

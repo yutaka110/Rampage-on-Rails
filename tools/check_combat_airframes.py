@@ -57,9 +57,19 @@ def front_contact(faces, x, y):
 
 sniper = load('CombatSniper', 'CombatSniperHull.obj')
 interceptor = load('CombatInterceptor', 'CombatInterceptorHull.obj')
+cavern = load('CavernLightning', 'CavernLightningHull.obj')
 assert front_contact(sniper, 0, -.02)[1:] == ('optic_pupil', 3), 'optic occluded'
 assert front_contact(sniper, .32, -.02)[1:] == ('muzzle_armour', 0), 'missing muzzle ring'
 assert front_contact(sniper, 1.14, .25)[1:] == ('armour_1', 0)
 assert front_contact(interceptor, 1.20, .10)[1] == 'intake_vane_1_0', 'intake hidden'
 assert front_contact(interceptor, .19, -.24)[1:] == ('gun_lens_1', 3), 'gun lens hidden'
+assert front_contact(cavern, 0, -.27)[1:] == ('emitter_core', 3), 'emitter bore obstructed'
+muzzle = front_contact(cavern, .33, -.27)
+assert muzzle[1:] == ('muzzle_rim', 2), 'muzzle rim hidden'
+for side in (-1, 1):
+    terminal = front_contact(cavern, side * .94, .49)
+    assert terminal[1:] == (f'terminal_inlay_{side}', 5), 'arc terminal hidden'
+    assert terminal[0] - muzzle[0] > .40, 'muzzle needs a clear lead over the shoulder'
+    assert front_contact(cavern, side * .94, .61)[1] == f'swept_upper_shell_{side}'
+    assert front_contact(cavern, side * 1.10, -.365)[1] == f'gimbal_cold_ring_{side}'
 print('Recessed optics, cannon ring, armour, intake and gun lenses PASS')

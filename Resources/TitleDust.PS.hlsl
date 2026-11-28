@@ -16,6 +16,22 @@ float Fbm(float2 p) {
     return Noise(p)*0.5f+Noise(p*2.07f+7.1f)*0.28f+Noise(p*4.13f+17.3f)*0.15f+Noise(p*8.3f)*0.07f;
 }
 float4 main(PixelInput input) : SV_TARGET0 {
+    if (input.texcoord.x >= 3600.0f && input.texcoord.x <= 3601.0f) {
+        const float2 p = (float2(input.texcoord.x - 3600.0f, input.texcoord.y) - .5f) * 2.0f;
+        const float seed = input.color.x;
+        const float skew = .33f * sin(seed * 2.71f);
+        const float broad = max(abs(p.x + p.y * skew), abs(p.y - p.x * .29f));
+        const float cut = max(broad, .69f * abs(p.x + p.y + .18f));
+        const float aa = clamp(fwidth(cut) * .63f, .017f, .23f);
+        const float coverage = 1.0f - smoothstep(.83f - aa, .83f + aa, cut);
+        const float grain = Noise(p * 5.0f + seed * 7.47f);
+        const float facet = smoothstep(-.24f, -.18f, p.x + p.y * .61f);
+        const float edge = smoothstep(.65f, .82f, cut) * smoothstep(-.63f, .45f, p.y - p.x);
+        const float3 shade = lerp(float3(.013f, .023f, .051f), float3(.036f, .089f, .16f),
+            facet * (.40f + grain * .60f));
+        const float3 glint = float3(.12f, .55f, 1.08f) * edge * input.color.y * (.69f + .31f * input.color.z);
+        return float4(shade + glint, coverage * input.color.a * .97f);
+    }
     if (input.texcoord.x >= 3500.0f && input.texcoord.x <= 3501.0f) {
         const float2 p = (float2(input.texcoord.x - 3500.0f,input.texcoord.y) - .5f) * 2.0f;
         const float phase = input.color.r;

@@ -28,6 +28,7 @@ struct RailBoostExhaust final {
 struct RailBoostPresentationInput final {
     float deltaTime=0, distance=0, speed=0, strength=0, ignition=0,nearFlow=0,thrust=0;
     bool gameplayActive=false;
+    bool manualBoostStarted=false;
     Matrix4x4 bodyWorld=MakeIdentity4x4();
     Vector3 ground{}, forward{0,0,1}, right{1,0,0}, up{0,1,0};
 };
@@ -35,6 +36,10 @@ struct RailBoostRibbon final {
     Vector3 head{}, tail{};
     float width=0, opacity=0;
     bool propulsion=false;
+};
+struct RailBoostIgnitionFlame final {
+    Vector3 nozzle{}, tip{};
+    float width=0;
 };
 struct RailBoostDust final {
     Vector3 center{};
@@ -56,6 +61,8 @@ struct RailBoostPresentationFrame final {
     size_t ribbonCount=0, dustCount=0;
     size_t groundMarkCount=0;
     float strength=0, animationUvY=0, ignition=0, ignitionShock=0,thrust=0;
+    float manualFlash=0, manualFlame=0;
+    std::array<RailBoostIgnitionFlame,2> ignitionFlames{};
     std::array<Vector4,2> lights{}; // world position + local radiance strength
     Vector3 exhaustRight{1,0,0}, exhaustUp{0,1,0};
 };
@@ -66,8 +73,11 @@ struct RailBoostPresentationFrame final {
 class RailBoostPresentation final {
 public:
     static constexpr float IgnitionShockSeconds=0.12f;
+    static constexpr float ManualFlameSeconds=0.24f;
     void Reset() { *this=RailBoostPresentation{}; }
-    bool Visible() const { return frame_.ribbonCount>0 || frame_.dustCount>0 || frame_.groundMarkCount>0; }
+    bool Visible() const {
+        return frame_.ribbonCount>0 || frame_.dustCount>0 || frame_.groundMarkCount>0 || frame_.manualFlame>0;
+    }
     const RailBoostPresentationFrame& Frame() const { return frame_; }
     void Update(const RailBoostPresentationInput& in) {
         if (!std::isfinite(in.deltaTime) || in.deltaTime<=0) return;
@@ -133,6 +143,26 @@ public:
         frame_.exhaustRight={in.bodyWorld.m[0][0],in.bodyWorld.m[0][1],in.bodyWorld.m[0][2]};
         frame_.exhaustUp={in.bodyWorld.m[1][0],in.bodyWorld.m[1][1],in.bodyWorld.m[1][2]};
         frame_.animationUvY=2*float(uint32_t(clock_*60.0f)%64);
+        // Once ignited, the flame disperses even if the button is released early.
+        manualIgnitionAge_ = in.manualBoostStarted ? 0.0f : (std::min)(ManualFlameSeconds, manualIgnitionAge_ + dt);
+        if (manualIgnitionAge_ < ManualFlameSeconds) {
+            using rail_boost_detail::Smooth;
+            constexpr float peakAge = .078f;
+            const float spread = Smooth(manualIgnitionAge_ / peakAge);
+            const float settle = Smooth((manualIgnitionAge_ - peakAge) / (ManualFlameSeconds - peakAge));
+            const float flare = (.28f + .72f * spread) * (1.0f - settle);
+            frame_.manualFlash = 1.0f - Smooth(manualIgnitionAge_ / .076f);
+            frame_.manualFlame = (1.0f - settle) * (.69f + .31f * spread);
+            for (size_t i = 0; i < frame_.ignitionFlames.size(); ++i) {
+                const float side = i == 0 ? -1.0f : 1.0f;
+                auto root = RailBoostExhaust::Root(side);
+                root.z -= .06f;
+                const auto tip = Vector3{root.x + side * (.66f + 2.92f * flare),
+                    root.y + .16f + .49f * flare, root.z - (2.25f + 3.12f * flare)};
+                frame_.ignitionFlames[i] = {rail_boost_detail::Point(root, in.bodyWorld),
+                    rail_boost_detail::Point(tip, in.bodyWorld), .53f + 1.60f * flare};
+            }
+        }
         if (strength_>0.012f) for (float side:{-1.0f,1.0f}) {
             // The aperture and plume share the rendered suspension/banking
             // matrix. A short ignition overshoot settles into a thick jet.
@@ -164,6 +194,7 @@ public:
         }
     }
 private:
+    float manualIgnitionAge_ = ManualFlameSeconds;
     struct Particle {
         Vector3 origin{},velocity{},direction{};
         float age=0,life=0,size=0,strength=0;

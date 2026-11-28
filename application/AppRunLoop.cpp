@@ -21,6 +21,7 @@
 #include "course/RailGatlingAimCycle.h"
 #include "course/RailGatlingAttack.h"
 #include "course/RailCavernLightning.h"
+#include "course/RailCavernVortexCharge.h"
 #include "course/RailGatlingRingVisual.h"
 #include "course/RailKillBoostPose.h"
 #include "course/RailKillBoostFeedback.h"
@@ -572,6 +573,14 @@ const CourseEnemyActor* FindCavernLightningGunship(const CourseSpawnRuntime& run
     const auto& enemies = runtime.Enemies();
     const auto actor = std::find_if(enemies.begin(),enemies.end(),[](const auto& candidate) {
         return candidate.desc.actorAssetId == RailCavernLightning::Actor && candidate.desc.hitPoints > 0.0f;
+    });
+    return actor == enemies.end() ? nullptr : &*actor;
+}
+
+const CourseEnemyActor* FindCavernVortexGunship(const CourseSpawnRuntime& runtime) {
+    const auto& enemies = runtime.Enemies();
+    const auto actor = std::find_if(enemies.begin(), enemies.end(), [](const auto& candidate) {
+        return candidate.desc.actorAssetId == RailCavernVortexCharge::Actor && candidate.desc.hitPoints > 0.0f;
     });
     return actor == enemies.end() ? nullptr : &*actor;
 }
@@ -3811,6 +3820,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     railLockOnHudAtlasVertexCount_ = 0;
     railTitleDustVertexCount_ = 0;
     railTitleTracerVertexCount_ = 0;
+    railVortexForegroundVertexCount_ = 0;
     const RenderViewportMetrics hudMetrics =
         ResolveRenderViewportMetrics(
             imguiLayer_.EditorViewportRenderTargetState(),
@@ -4367,6 +4377,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
         railEnemyAttackTelegraphSystem_.Frame();
     const auto* cavernLightningGunship=FindCavernLightningGunship(railShooterSpawnRuntime_);
     const uint32_t cavernLightningActorId=cavernLightningGunship ? cavernLightningGunship->actorId : 0;
+    const auto* cavernVortexGunship=FindCavernVortexGunship(railShooterSpawnRuntime_);
+    const uint32_t cavernVortexActorId=cavernVortexGunship ? cavernVortexGunship->actorId : 0;
     if(imguiLayer_.WantsDeveloperDiagnostics()) for (const EnemyAttackTelegraphCue& cue : telegraphFrame.cues) {
         if (!validPoint(cue.screenPosition)) {
             continue;
@@ -4449,7 +4461,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             IsRailShortCourse(railShooterCoursePath_);
         uint32_t markedBattery=0;
         for(const auto& source:railAttackWarningPresentation_.Sources()) {
-            if(source.fired || (cavernLightningActorId && source.actorId==cavernLightningActorId))continue;
+            if(source.fired || source.actorId==cavernLightningActorId || source.actorId==cavernVortexActorId)continue;
             {
                 const bool ordinary=source.weapon==RailWarningWeapon::Ordinary;
                 const auto style=RailAttackWarningPresentation::OrdinaryStyle(source);
@@ -5633,7 +5645,10 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     }
     const bool hasCavernShield = cartVisible && !railTitleScreenVisible_ && !railGameOverScene_.Active() &&
         railCavernShield_.Visible();
-    const bool hasWorldEffects=hasCavernShield || crystalEffectCount > 0 || sideRockVfx || hasLocalCartImpact || fangInterceptVisible || fangExhaust || barricadeLamps || impactSpall || showPursuerSmoke || routeSlab || cartEnergy.count>0 || gatlingDischarge || localImpactFlash || railPostBossSequence_.EscapeActive() || railEliteFire_.Visible() || railBrakeVfx_.Visible() || showVeilBeam || showCrossfire || lightningVisible || hasFangImpacts || showPursuitShadows || railGameOverScene_.Active() || hasEnemyOrbs || hasBatteryThermals || hasEnergyShields || !railAttackWarningPresentation_.Sources().empty() || railTitleScreenVisible_ || railReadyDroneSalvo_.Visible() || railLockVolley_.Visible() || railPulseShots_.Visible() || railPrimaryKills_.Visible() || railBoostVfx_.Visible() || !wrecks.empty();
+    const bool cavernAssembly = !railTitleScreenVisible_ && !railGameOverScene_.Active() && cavernLightningGunship &&
+        cavernLightningGunship->desc.meshId == RailCavernLightning::Mesh &&
+        cavernLightningGunship->age < RailCavernLightning::SpawnMembraneSeconds;
+    const bool hasWorldEffects=cavernAssembly || hasCavernShield || crystalEffectCount > 0 || sideRockVfx || hasLocalCartImpact || fangInterceptVisible || fangExhaust || barricadeLamps || impactSpall || showPursuerSmoke || routeSlab || cartEnergy.count>0 || gatlingDischarge || localImpactFlash || railPostBossSequence_.EscapeActive() || railEliteFire_.Visible() || railBrakeVfx_.Visible() || showVeilBeam || showCrossfire || lightningVisible || hasFangImpacts || showPursuitShadows || railGameOverScene_.Active() || hasEnemyOrbs || hasBatteryThermals || hasEnergyShields || !railAttackWarningPresentation_.Sources().empty() || railTitleScreenVisible_ || railReadyDroneSalvo_.Visible() || railLockVolley_.Visible() || railPulseShots_.Visible() || railPrimaryKills_.Visible() || railBoostVfx_.Visible() || !wrecks.empty();
     const bool hasWingCartImpact=cartVisible && std::any_of(cartMarks.begin(),cartMarks.end(),[](const auto& mark) {
         return mark.owner==RailCombatImpact::CartOwner && mark.kind==RailCombatImpact::Kind::WingCart;
     });
@@ -6313,7 +6328,26 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                     {.007f,.025f,.078f,.89f*(1.0f-seal)});
             }
         }
+        if (!railTitleScreenVisible_ && !railGameOverScene_.Active() && cavernVortexActorId) {
+            for (const auto& source : railAttackWarningPresentation_.Sources()) {
+                if (source.actorId != cavernVortexActorId || source.fired || source.muzzleCount == 0) continue;
+                const auto muzzle = source.muzzles[0];
+                const auto direction = NormalizeOr(Subtract(eye, muzzle), towardCamera);
+                const auto center = Add(muzzle, Scale(direction, .53f));
+                const float appear = RailMothership::Smooth(source.visibleAge, 0.0f, .14f);
+                const float seal = RailMothership::Smooth(source.charge, .69f, .94f);
+                const float radius = std::lerp(1.94f, .63f, seal);
+                orbSurface(center, radius * 1.44f, radius, 3300.0f, 0.0f,
+                    {.008f, .021f, .094f, appear * (1.0f - seal) * .90f});
+            }
+        }
         const uint32_t dustCount=railTitleDustVertexCount_;
+        struct VortexForegroundFragment {
+            Vector3 center, horizontal, vertical;
+            Vector4 color;
+        };
+        std::array<VortexForegroundFragment, 4> vortexForeground{};
+        size_t vortexForegroundCount = 0;
         if(hasEnergyShields)for(const auto& actor:railShooterSpawnRuntime_.Enemies()) {
             if(!actor.desc.energyShield.enabled || actor.desc.hitPoints<=0 || !actor.weaponMount.ready ||
                 actor.combatState.phase==EnemyCombatPhase::Dying || actor.combatState.phase==EnemyCombatPhase::Retired)continue;
@@ -6353,6 +6387,218 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             // Overlap the tapered segment ends enough to join the arc at each kink.
             glowQuad(center,Scale(half,1.20f),Scale(across,width),RailCavernLightning::ArcUv,color);
         };
+        if (!railTitleScreenVisible_ && !railGameOverScene_.Active() && cavernVortexActorId) {
+            using namespace RailCavernVortexCharge;
+            for (const auto& source : railAttackWarningPresentation_.Sources()) {
+                if (source.actorId != cavernVortexActorId || source.muzzleCount == 0) continue;
+                const auto muzzle = source.muzzles[0];
+                const auto towardEye = NormalizeOr(Subtract(eye, muzzle), towardCamera);
+                const auto anchor = Add(muzzle, Scale(towardEye, .42f));
+                if (source.fired) {
+                    glowQuad(anchor, Scale(right, 2.32f), Scale(up, 1.76f),
+                        RailCavernLightning::CoreUv, {3.8f, 6.7f, 9.2f, source.flash});
+                    continue;
+                }
+                const float age = source.visibleAge;
+                const float charge = source.charge;
+                const float appear = RailMothership::Smooth(age, 0.0f, .14f);
+                const float collapse = RailMothership::Smooth(charge, .36f, .96f);
+                const float seal = RailMothership::Smooth(charge, .69f, .94f);
+                const float radius = std::lerp(5.65f, 1.46f, collapse);
+                const float frontDepth = std::lerp(1.62f, .43f, collapse);
+                const float backDepth = std::lerp(.96f, .16f, collapse);
+                const auto back = Subtract(anchor, Scale(towardEye, backDepth));
+                const auto front = Add(anchor, Scale(towardEye, frontDepth));
+                const auto slant = NormalizeOr(Add(Scale(up, .85f), Scale(towardEye, .52f)), up);
+                const auto backAxis = NormalizeOr(Subtract(Scale(right, .92f), Scale(towardEye, .38f)), right);
+                glowQuad(back, Scale(backAxis, radius * 1.17f), Scale(slant, radius * .94f),
+                    VortexUv, {age, 0.0f, charge, appear * .76f});
+                glowQuad(anchor, Scale(right, radius), Scale(up, radius * .89f),
+                    VortexUv, {age, 1.0f, charge, appear * .91f});
+                glowQuad(front, Scale(right, radius * .81f), Scale(slant, radius * .74f),
+                    VortexUv, {age, 2.0f, charge, appear * .72f});
+                const auto haze = Subtract(anchor, Scale(up, radius * .35f));
+                glowQuad(haze, Scale(right, radius * 1.14f), Scale(up, radius * .59f),
+                    MistUv, {age, 1.85f, .89f, appear * (1.0f - collapse) * .53f});
+                if (seal > .01f) {
+                    glowQuad(front, Scale(right, .87f), Scale(up, .82f), RailCavernLightning::CoreUv,
+                        {4.3f, 7.0f, 9.6f, seal * appear * .89f});
+                }
+
+                const float turn = age * 3.85f + charge * charge * 2.1f;
+                const auto ribbonCenter = Add(anchor, Scale(towardEye, frontDepth * .48f));
+                constexpr float inclinations[] = {-.57f, .48f, -.87f};
+                constexpr uint32_t ribbonSegments = 18;
+                struct RibbonEdge {
+                    Vector3 low, high;
+                    Vector4 color;
+                };
+                for (size_t i = 0; i < std::size(inclinations); ++i) {
+                    if (railLockOnHudAtlasVertexCount_ + railTitleDustVertexCount_ + ribbonSegments * 6 > kMaxAtlasVertices) break;
+                    const float index = static_cast<float>(i);
+                    const float tilt = inclinations[i] + .13f * std::sin(age * 2.3f + index);
+                    const auto major = Add(Scale(right, std::cos(tilt)), Scale(up, std::sin(tilt)));
+                    const auto minor = NormalizeOr(Cross(towardEye, major), up);
+                    const auto orbitSide = Add(Scale(minor, .33f + index * .065f), Scale(towardEye, .73f));
+                    const float orbitRadius = radius * (1.10f - index * .18f);
+                    const float head = turn * (1.25f + index * .11f) + index * 2.67f;
+                    const float span = 2.70f - index * .23f;
+                    const auto ribbonEdge = [&](float u) {
+                        const float angle = head - span * (1.0f - u);
+                        const float along = std::cos(angle);
+                        const float around = std::sin(angle);
+                        const float curl = std::lerp(1.13f, .88f, u);
+                        const auto radial = Add(Scale(major, along), Scale(orbitSide, around));
+                        const auto point = Add(ribbonCenter, Scale(radial, orbitRadius * curl));
+                        const auto tangent = Subtract(Scale(Add(Scale(major, -around), Scale(orbitSide, along)), span * curl),
+                            Scale(radial, .25f));
+                        const auto across = NormalizeOr(Cross(tangent, Subtract(eye, point)), minor);
+                        const float nearSide = RailMothership::Smooth(around, -.77f, .72f);
+                        const float width = std::lerp(.21f, .61f, nearSide) * (1.0f - .19f * index) *
+                            std::lerp(.50f, 1.0f, u) * std::lerp(1.0f, .46f, collapse);
+                        const float fade = appear * (1.0f - .62f * seal);
+                        const Vector4 color{index, age, nearSide, fade};
+                        return RibbonEdge{Subtract(point, Scale(across, width)), Add(point, Scale(across, width)), color};
+                    };
+                    auto edge = ribbonEdge(0.0f);
+                    for (uint32_t segment = 0; segment < ribbonSegments; ++segment) {
+                        const float u0 = RibbonUv + static_cast<float>(segment) / ribbonSegments;
+                        const float u1 = RibbonUv + static_cast<float>(segment + 1) / ribbonSegments;
+                        const auto next = ribbonEdge(u1 - RibbonUv);
+                        dustVertex(edge.low, {u0, 0.0f}, edge.color);
+                        dustVertex(next.low, {u1, 0.0f}, next.color);
+                        dustVertex(edge.high, {u0, 1.0f}, edge.color);
+                        dustVertex(edge.high, {u0, 1.0f}, edge.color);
+                        dustVertex(next.low, {u1, 0.0f}, next.color);
+                        dustVertex(next.high, {u1, 1.0f}, next.color);
+                        edge = next;
+                    }
+                }
+
+                const float debris = appear * (1.0f - RailMothership::Smooth(charge, .72f, .98f));
+                for (unsigned i = 0; i < 14; ++i) {
+                    const float index = static_cast<float>(i);
+                    const float angle = index * 2.39996f + turn * (1.0f + .049f * float(i % 5));
+                    const float orbit = radius * (.56f + .055f * float(i % 8));
+                    const auto point = Add(anchor, Add(Scale(right, orbit * std::cos(angle)),
+                        Add(Scale(up, orbit * .71f * std::sin(angle)),
+                            Scale(towardEye, radius * .40f * std::sin(angle + index * .81f)))));
+                    const float spin = angle + age * (2.1f + .27f * float(i % 4));
+                    const auto side = NormalizeOr(Add(Scale(right, std::cos(spin)),
+                        Scale(towardEye, std::sin(spin))), right);
+                    const auto vertical = NormalizeOr(Add(Scale(up, std::cos(spin * .68f)),
+                        Scale(Cross(side, up), std::sin(spin * .68f))), up);
+                    const float width = (.13f + .057f * float(i % 6)) * std::lerp(1.0f, .52f, collapse);
+                    glowQuad(point, Scale(side, width), Scale(vertical, width * 1.25f),
+                        FragmentUv, {index, .37f + .63f * std::abs(std::cos(spin)), .85f, debris * .95f});
+                }
+
+                constexpr struct {
+                    float begin, end, direction, slope, height, size;
+                } crossings[] = {
+                    {.12f, .50f,  1.0f,  .32f,  .20f, .71f},
+                    {.36f, .74f, -1.0f, -.48f, -.25f, .56f},
+                    {.60f, .98f,  1.0f, -.31f,  .08f, .78f},
+                    {.73f, .99f, -1.0f,  .56f, -.47f, .49f},
+                };
+                for (size_t i = 0; i < std::size(crossings) && vortexForegroundCount < vortexForeground.size(); ++i) {
+                    const auto& crossing = crossings[i];
+                    if (charge <= crossing.begin || charge >= crossing.end) continue;
+                    const float progress = (charge - crossing.begin) / (crossing.end - crossing.begin);
+                    const float lateral = (progress * 2.0f - 1.0f) * (radius * .67f + 1.26f) * crossing.direction;
+                    const float approach = std::sin(progress * DirectX::XM_PI);
+                    const auto center = Add(front, Add(Scale(right, lateral),
+                        Add(Scale(up, crossing.height + lateral * crossing.slope),
+                            Scale(towardEye, 1.04f + 2.9f * approach))));
+                    const float index = static_cast<float>(i);
+                    const float spin = progress * (4.8f + .54f * index) - 2.56f + index * .37f;
+                    const float roll = -.81f + progress * 1.57f - index * .42f;
+                    const auto rollRight = Add(Scale(right, std::cos(roll)), Scale(up, std::sin(roll)));
+                    const auto rollUp = Add(Scale(right, -std::sin(roll)), Scale(up, std::cos(roll)));
+                    const auto horizontal = Add(Scale(rollRight, std::cos(spin)), Scale(towardEye, std::sin(spin)));
+                    const auto vertical = Add(Scale(rollUp, std::cos(spin * .51f)),
+                        Scale(Cross(horizontal, rollUp), std::sin(spin * .51f)));
+                    const float fade = RailMothership::Smooth(progress, 0.0f, .18f) *
+                        (1.0f - RailMothership::Smooth(progress, .77f, 1.0f));
+                    vortexForeground[vortexForegroundCount++] = {
+                        center, Scale(horizontal, crossing.size), Scale(vertical, crossing.size * .82f),
+                        {index + 2.0f, .35f + .65f * std::abs(std::cos(spin)), seal, fade * appear}
+                    };
+                }
+            }
+        }
+        if (cavernAssembly) {
+            const auto hull = std::find_if(courseMeshItems.begin(), courseMeshItems.end(), [&](const auto& item) {
+                return item.visible && item.sourceActorId == cavernLightningActorId &&
+                    item.meshId == RailCavernLightning::Mesh && item.transformData;
+            });
+            if (hull != courseMeshItems.end()) {
+                const auto& world = hull->transformData->World;
+                const float scale = std::hypot(world.m[0][0], world.m[0][1], world.m[0][2]);
+                const float phase = cavernLightningGunship->age / RailCavernLightning::SpawnMembraneSeconds;
+                const float finish = 1.0f - TwinShieldDestructionSmooth(phase, .90f, 1.0f);
+                constexpr auto terminal = RailCavernLightning::ShoulderContact;
+                constexpr float contactPhase = RailCavernLightning::AssemblyContactPhase;
+                // The feeder climbs through the open gap. Both forks start
+                // on the same inset where it lands and continue over the bevels.
+                constexpr std::array feeder{RailCavernLightning::EmitterContact,
+                    Vector3{.505f, -.049f, -1.41f}, Vector3{.57f, .019f, -1.35f},
+                    Vector3{.64f, .162f, -1.29f}, Vector3{.728f, .226f, -1.25f},
+                    Vector3{.802f, .343f, -1.19f}, Vector3{.886f, .417f, -1.15f}, terminal};
+                constexpr std::array upper{terminal, Vector3{.989f, .647f, -1.09f},
+                    Vector3{1.137f, .779f, -.972f}, Vector3{1.277f, .937f, -.68f},
+                    Vector3{1.439f, 1.112f, -.29f}, Vector3{1.652f, 1.158f, .37f}};
+                constexpr std::array lower{terminal, Vector3{1.092f, .464f, -1.057f},
+                    Vector3{1.212f, .442f, -.88f}, Vector3{1.397f, .542f, -.57f},
+                    Vector3{1.576f, .614f, -.24f}, Vector3{1.789f, .772f, .18f}};
+                constexpr std::array outside{upper[2], Vector3{1.079f, .832f, -.835f},
+                    Vector3{.976f, .859f, -.711f}};
+                for (const float side : {-1.0f, 1.0f}) {
+                    const auto drawArc = [&](const auto& points, float startPhase, float endPhase, float width, Vector4 color) {
+                        const auto sample = [&](size_t index) {
+                            Vector3 p = points[index];
+                            p.x *= side;
+                            if (index > 0 && index + 1 < points.size()) {
+                                const float seed = float(index) * 4.31f + side * 2.40f + startPhase * 20.0f;
+                                p.y += .023f * std::sin(phase * 94.0f + seed);
+                                p.z += .014f * std::cos(phase * 111.0f + seed);
+                            }
+                            return RailSceneryImpact::TransformPoint(p, world, 1);
+                        };
+                        const auto time = [&](size_t index) {
+                            return std::lerp(startPhase, endPhase, float(index) / float(points.size() - 1));
+                        };
+                        auto a = sample(0);
+                        for (size_t i = 1; i < points.size(); ++i) {
+                            const float start = time(i - 1);
+                            if (phase <= start) break;
+                            const auto b = sample(i);
+                            const float end = time(i);
+                            const float span = (std::clamp)((phase - start) / (std::max)(.014f, end - start), 0.0f, 1.0f);
+                            const float linger = 1.0f - TwinShieldDestructionSmooth(phase - end, .082f, .24f);
+                            const float flicker = .83f + .17f * std::sin(phase * 132.0f + float(i) * 1.8f + side);
+                            Vector4 ink = color;
+                            ink.w *= finish * linger * flicker * TwinShieldDestructionSmooth(span, 0.0f, .3f);
+                            if (ink.w > .004f) lightningArc(a, Add(a, Scale(Subtract(b, a), span)), width * scale, ink);
+                            a = b;
+                        }
+                    };
+                    drawArc(feeder, .17f, contactPhase, .076f, {3.2f, 5.6f, 8.7f, .95f});
+                    drawArc(upper, contactPhase, .758f, .055f, {2.45f, 4.7f, 8.3f, .94f});
+                    drawArc(lower, contactPhase, .796f, .048f, {1.5f, 4.0f, 7.4f, .86f});
+                    drawArc(outside, std::lerp(contactPhase, .758f, .4f), .76f, .031f, {.8f, 2.7f, 6.3f, .74f});
+                    const float flashAge = phase - contactPhase;
+                    if (flashAge >= 0.0f && flashAge < .135f) {
+                        auto tip = terminal;
+                        tip.x *= side;
+                        const float alpha = (1.0f - TwinShieldDestructionSmooth(flashAge, 0.0f, .135f)) * .91f;
+                        glowQuad(RailSceneryImpact::TransformPoint(tip, world, 1),
+                            Scale(right, scale * .15f), Scale(up, scale * .14f),
+                            RailCavernLightning::CoreUv, {4.6f, 7.8f, 11.2f, alpha});
+                    }
+                }
+            }
+        }
         if (hasCavernShield) {
             const auto& shield = railCavernShield_;
             const auto& pose = shield.CurrentPose();
@@ -7479,7 +7725,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
         }
         if(!railTitleScreenVisible_ && !railGameOverScene_.Active()) {
             for(const auto& sprite:railAttackWarningPresentation_.Sprites(right,up,eye,
-                    2.0f/((std::max)(.001f,std::abs(frameState_.projMatrix.m[1][1]))*720.0f),cavernLightningActorId))
+                    2.0f/((std::max)(.001f,std::abs(frameState_.projMatrix.m[1][1]))*720.0f),
+                    cavernLightningActorId,cavernVortexActorId))
                 glowQuad(sprite.center,sprite.horizontal,sprite.vertical,sprite.atlas,sprite.color);
             for(const auto& source:railAttackWarningPresentation_.Sources()) {
                 if(!cavernLightningActorId || source.actorId!=cavernLightningActorId)continue;
@@ -8926,6 +9173,21 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
         // vertex priority. World depth occludes both the plume and air streaks.
         if(!railTitleScreenVisible_) {
             const auto& boost=railBoostVfx_.Frame();
+            if (boost.manualFlame > .005f) {
+                constexpr float ignitionFlameUv = 188.0f;
+                for (size_t i = 0; i < boost.ignitionFlames.size(); ++i) {
+                    const auto& flame = boost.ignitionFlames[i];
+                    const auto center = Scale(Add(flame.nozzle, flame.tip), .5f);
+                    const auto halfLength = Scale(Subtract(flame.tip, flame.nozzle), .5f);
+                    const auto across = NormalizeOr(Cross(halfLength, Subtract(eye, center)), up);
+                    glowQuad(center, halfLength, Scale(across, flame.width), ignitionFlameUv,
+                        {boost.animationUvY * .5f, static_cast<float>(i), boost.manualFlash, boost.manualFlame});
+                    if (boost.manualFlash > .005f) {
+                        glowQuad(flame.nozzle, Scale(boost.exhaustRight, .56f), Scale(boost.exhaustUp, .39f),
+                            16.0f, {4.6f, 5.7f, 6.3f, boost.manualFlash});
+                    }
+                }
+            }
             for(size_t i=0;i<boost.ribbonCount;++i) {
                 const auto& ribbon=boost.ribbons[i];
                 const auto center=Scale(Add(ribbon.head,ribbon.tail),0.5f);
@@ -8976,11 +9238,20 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                 }
             }
         }
-        railTitleTracerVertexCount_=railTitleDustVertexCount_-dustCount;
+        const uint32_t tracerEnd = railTitleDustVertexCount_;
+        railTitleTracerVertexCount_ = tracerEnd - dustCount;
+        // Alpha blend the near fragments over the emissive charge, with the usual world depth test.
+        for (size_t i = 0; i < vortexForegroundCount; ++i) {
+            const auto& fragment = vortexForeground[i];
+            glowQuad(fragment.center, fragment.horizontal, fragment.vertical,
+                RailCavernVortexCharge::ForegroundFragmentUv, fragment.color);
+        }
+        railVortexForegroundVertexCount_ = railTitleDustVertexCount_ - tracerEnd;
         railTitleDustVertexCount_=dustCount;
     }
 
-    return railLockOnHudAtlasVertexCount_ > 0 || railTitleDustVertexCount_ > 0 || railTitleTracerVertexCount_ > 0;
+    return railLockOnHudAtlasVertexCount_ > 0 || railTitleDustVertexCount_ > 0 ||
+        railTitleTracerVertexCount_ > 0 || railVortexForegroundVertexCount_ > 0;
 }
 
 void AppRunLoop::RegisterRailLockOnHudPass(
@@ -9016,19 +9287,27 @@ void AppRunLoop::RegisterRailLockOnHudPass(
                 passContext.commandList->DrawInstanced(railTitleDustVertexCount_,1,railLockOnHudAtlasVertexCount_,0);
             });
     }
-    if(railTitleTracerVertexCount_>0 && tracerPipeline) {
+    if ((railTitleTracerVertexCount_ > 0 && tracerPipeline) || (railVortexForegroundVertexCount_ > 0 && dustPipeline)) {
         AppPostProcessPipeline::RegisterWorldVfxPass(graphContext,"VFX.TitleTracers",
-            [this,tracerPipeline](ge3::graphics::RenderPassContext& passContext) {
+            [this,tracerPipeline,dustPipeline](ge3::graphics::RenderPassContext& passContext) {
                 passContext.commandList->RSSetViewports(1,&runtimeState_.viewport);
                 passContext.commandList->RSSetScissorRects(1,&runtimeState_.scissorRect);
                 passContext.commandList->SetGraphicsRootSignature(appPipelines_.GetRailHudAtlasRootSignature());
-                passContext.commandList->SetPipelineState(tracerPipeline);
                 ID3D12DescriptorHeap* heaps[]={srvDescriptorHeap_.Get()};
                 passContext.commandList->SetDescriptorHeaps(1,heaps);
                 passContext.commandList->SetGraphicsRootDescriptorTable(0,railLockOnHudAtlasSrvGpu_);
                 passContext.commandList->IASetVertexBuffers(0,1,&railLockOnHudAtlasVertexBufferView_);
                 passContext.commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-                passContext.commandList->DrawInstanced(railTitleTracerVertexCount_,1,railLockOnHudAtlasVertexCount_+railTitleDustVertexCount_,0);
+                const uint32_t tracerStart = railLockOnHudAtlasVertexCount_ + railTitleDustVertexCount_;
+                if (railTitleTracerVertexCount_ > 0 && tracerPipeline) {
+                    passContext.commandList->SetPipelineState(tracerPipeline);
+                    passContext.commandList->DrawInstanced(railTitleTracerVertexCount_, 1, tracerStart, 0);
+                }
+                if (railVortexForegroundVertexCount_ > 0 && dustPipeline) {
+                    passContext.commandList->SetPipelineState(dustPipeline);
+                    passContext.commandList->DrawInstanced(railVortexForegroundVertexCount_, 1,
+                        tracerStart + railTitleTracerVertexCount_, 0);
+                }
             });
     }
     static const bool carrierWeaponReview=ReadEnvironmentUInt("GE3_CARRIER_WEAPON_REVIEW",0)!=0;
@@ -12452,7 +12731,8 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     const bool preplacedRouteBatteries = IsRailShortCourse(railShooterCoursePath_);
     std::erase_if(encounterInput.triggeredEvents,[preplacedRouteBatteries, crystalDemo](const auto& event) {
         return (preplacedRouteBatteries && event.payload=="route:turret") ||
-            (crystalDemo && (event.id==RailGatling::CavernWeapon || event.id==RailCavernLightning::Actor));
+            (crystalDemo && (event.id==RailGatling::CavernWeapon || event.id==RailCavernLightning::Actor ||
+                event.id==RailCavernVortexCharge::Actor));
     });
     encounterInput.adaptivePatrolsAllowed = IsRailShortCourse(railShooterCoursePath_) &&
         ShortRunAllowsAdaptivePatrol(railShooterDistance_) && !coursePreviewOwnsRail &&
@@ -14414,7 +14694,8 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             const bool crystal=RailCrystalCavern::IsCrystalMesh(item.meshId);
             if(crystalOnly && !crystal)continue;
             const bool airframe=item.kind==CourseMeshRenderKind::Enemy &&
-                (item.meshId=="combat_sniper_hull" || item.meshId=="combat_interceptor_hull");
+                (item.meshId==RailCavernLightning::Mesh || item.meshId=="combat_sniper_hull" ||
+                    item.meshId=="combat_interceptor_hull");
             if(!airframe && !crystal && !RailSceneryImpact::IsStone(item.meshId))continue;
             const auto& placements=railShooterCourse_.terrainPlacements;
             const auto placement=std::find_if(placements.begin(),placements.end(),[&](const auto& p){return p.id==item.name;});
@@ -15023,10 +15304,12 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             feedbackVehicle.speed,motionEnvelope.normalRequestedSpeed,rewardSpeedLimit));
     const auto rewardFeedback=BuildRailKillBoostFeedback(currentReward,rewardPresentationStrength,
         rewardAgeBefore,rewardCanAccelerate,gameplayDeltaTime);
-    const float currentBoostIgnition=(std::max)(rewardFeedback.ignition,
-        boostCanAccelerate?railShooterSpeedDirector_.ManualBoost().IgnitionPulse()*.45f:0.0f);
+    const auto& manualBoost = railShooterSpeedDirector_.ManualBoost();
+    const float currentManualIgnition = boostCanAccelerate ? manualBoost.IgnitionPulse() * .45f : 0.0f;
+    const bool manualBoostStarted = currentManualIgnition > 0.0f && manualBoost.StartedThisFrame();
+    const float currentBoostIgnition=(std::max)(rewardFeedback.ignition,currentManualIgnition);
     const bool ignitionSoundPlayed=gameplayDeltaTime>0 && (rewardFeedback.ignitionSound ||
-        (boostCanAccelerate && railShooterSpeedDirector_.ManualBoost().StartedThisFrame() && currentBoostIgnition>0));
+        manualBoostStarted);
     if(ignitionSoundPlayed) {
         audio_.Stop(railBoostIgnitionSound_);audio_.Stop(railBoostReleaseSound_);
         (void)audio_.PlaySpatial(railBoostIgnitionSound_,rewardFeedback.ignitionSound?.36f:.22f,0,
@@ -15040,6 +15323,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     // Keep the effect alive on the frame that releases cinematic control.
     boostVfxInput.gameplayActive=(playerInputEnabled || escapeActive || railPostBossSequence_.EscapeActive()) &&
         gameplayDeltaTime>0 && !titleEntryBlocked && mountedMovementActive;
+    boostVfxInput.manualBoostStarted = manualBoostStarted && !escapeActive;
     boostVfxInput.distance=railShooterVehicleMovement_.State().distance;
     boostVfxInput.speed=railShooterVehicleMovement_.State().speed;
     boostVfxInput.strength=currentBoostStrength;
@@ -20822,6 +21106,20 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             size_t slots=0;
             const auto& cart=scene_.RailVehicleObject();
             const auto meshes=scene_.CourseMeshes().Items();
+            if (const auto* gunship = FindCavernVortexGunship(railShooterSpawnRuntime_)) {
+                for (const auto& source : railAttackWarningPresentation_.Sources()) {
+                    if (source.actorId != gunship->actorId || source.muzzleCount == 0) continue;
+                    const float charge = RailMothership::Smooth(source.charge, .20f, .95f);
+                    const float intensity = source.fired ? 2.4f * source.flash :
+                        RailMothership::Smooth(source.visibleAge, 0.0f, .14f) * (.55f + 1.46f * charge);
+                    if (intensity <= camera.combatImpactLight.w) continue;
+                    const auto muzzle = source.muzzles[0];
+                    const auto towardEye = NormalizeOr(Subtract(frameState_.cameraWorldPosition, muzzle), {0,0,-1});
+                    const auto light = Add(muzzle, Scale(towardEye, .87f));
+                    camera.combatImpactLight = {light.x, light.y, light.z, intensity};
+                    camera.combatImpactTint = {.17f + .15f * charge, 1.04f + .48f * charge, 4.17f, 17.0f};
+                }
+            }
             for (const auto& mark : railCombatImpactMarks_.Items()) {
                 if (mark.kind != Kind::Crystal || mark.age >= .18f) continue;
                 const float strength = 3.65f * (1.0f - RailMothership::Smooth(mark.age, .018f, .18f));

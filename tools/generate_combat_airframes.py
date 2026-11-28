@@ -8,6 +8,7 @@ from pathlib import Path
 import collections
 import json
 import math
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 def sub(a,b): return tuple(x-y for x,y in zip(a,b))
@@ -142,6 +143,89 @@ def interceptor():
     m.box('ventral_mechanics',(0,-.255,.26),(.25,.065,.33),7,.035)
     return m
 
+def cavern_lightning():
+    m = Mesh()
+    emitter_y = -.27
+    m.loft('central_chassis', [
+        (-1.20, 0, -.23, .38, .38, .15), (-.85, 0, -.03, .58, .57, .19),
+        (-.18, 0, .12, .60, .55, .21), (.58, 0, .19, .48, .43, .14),
+        (1.22, 0, .26, .29, .28, .105),
+    ], 1)
+    m.loft('upper_nose_mask', [
+        (-1.36, 0, .23, .35, .16, .115), (-1.13, 0, .44, .48, .26, .15),
+        (-.62, 0, .65, .47, .237, .14), (-.04, 0, .69, .33, .17, .087),
+        (.43, 0, .57, .22, .122, .068),
+    ], 0)
+    m.loft('lower_spine', [
+        (-1.12, 0, -.68, .29, .18, .11), (-.75, 0, -.83, .41, .17, .10),
+        (-.10, 0, -.71, .34, .19, .11), (.77, 0, -.44, .23, .14, .08),
+    ], 0)
+    m.tube('emitter_housing', (0, emitter_y), -1.49, -.89, .414, .325, 1, 12)
+    m.tube('muzzle_rim', (0, emitter_y), -1.58, -1.47, .373, .296, 2, 32)
+    m.tube('recessed_bore', (0, emitter_y), -1.46, -1.22, .295, .240, 4, 28)
+    m.disc('emitter_back', (0, emitter_y, -1.225), .239, .015, 4, 24)
+    m.disc('emitter_core', (0, emitter_y, -1.249), .123, .013, 3, 24)
+
+    for side in (-1, 1):
+        m.loft(f'swept_upper_shell_{side}', [
+            (-1.06, side * .94, .57, .225, .176, .106),
+            (-.73, side * 1.14, .71, .326, .26, .135),
+            (-.16, side * 1.41, .85, .379, .278, .158),
+            (.55, side * 1.64, .97, .347, .203, .119),
+            (1.21, side * 1.75, 1.095, .223, .120, .075),
+            (1.64, side * 1.77, 1.155, .070, .042, .028),
+        ], 0)
+        m.loft(f'upper_shell_inner_rib_{side}', [
+            (-.70, side * .98, .47, .193, .106, .041),
+            (-.16, side * 1.25, .56, .219, .126, .062),
+            (.49, side * 1.47, .72, .177, .091, .048),
+            (1.10, side * 1.69, .93, .104, .053, .035),
+        ], 2)
+        m.loft(f'cowl_brow_plate_{side}', [
+            (-1.116, side * .95, .685, .119, .049, .028),
+            (-1.01, side * 1.00, .755, .182, .057, .041),
+            (-.76, side * 1.14, .914, .185, .062, .042),
+            (-.58, side * 1.23, .970, .103, .033, .023),
+        ], 2)
+        m.box(f'upper_joint_{side}', (side * .71, .35, -.17), (.43, .16, .38), 1, .090)
+        m.box(f'side_neck_{side}', (side * .63, -.13, -.49), (.30, .17, .30), 2, .087)
+        m.box(f'emitter_terminal_{side}', (side * .427, -.145, -1.374), (.071, .082, .055), 2, .028)
+        m.box(f'emitter_contact_{side}', (side * .427, -.145, -1.437), (.030, .042, .013), 5, .009)
+        m.tube(f'arc_terminal_{side}', (side * .94, .49), -1.115, -1.04, .083, .050, 2, 18)
+        m.disc(f'terminal_inlay_{side}', (side * .94, .49, -1.105), .048, .009, 5, 18)
+
+        gimbal = (side * .85, -.365)
+        m.tube(f'gimbal_housing_{side}', gimbal, -.751, .30, .321, .217, 2, 24)
+        m.tube(f'gimbal_cold_ring_{side}', gimbal, -.766, -.725, .263, .236, 5, 24)
+        m.tube(f'gimbal_inner_ring_{side}', gimbal, -.776, -.61, .233, .178, 4, 20)
+        m.disc(f'gimbal_hub_{side}', (*gimbal, -.637), .159, .032, 1, 18)
+        m.tube(f'ventral_drive_cuff_{side}', (side * .72, -.70), -.49, .60, .262, .194, 2, 24)
+        m.tube(f'ventral_drive_light_{side}', (side * .72, -.70), -.511, -.48, .201, .176, 5, 24)
+        m.disc(f'ventral_drive_core_{side}', (side * .72, -.70, -.449), .163, .014, 6, 24)
+        m.tube(f'aft_exhaust_{side}', (side * .72, -.70), .55, .76, .235, .181, 2, 24)
+        m.loft(f'lower_swept_fin_{side}', [
+            (-.64, side * .95, -.61, .225, .145, .090),
+            (-.27, side * 1.19, -.77, .225, .111, .075),
+            (.27, side * 1.49, -.92, .164, .093, .063),
+            (.88, side * 1.79, -1.063, .089, .058, .038),
+            (1.31, side * 1.97, -1.13, .034, .029, .016),
+        ], 0)
+        for row, count in ((0, 3), (1, 4), (2, 3)):
+            for col in range(count):
+                x = 1.18 + (col + (.50 if row != 1 else 0)) * .112
+                y = .29 + row * .095
+                z = -.546 + (x - 1.18) * .27
+                m.tube(f'hex_vent_{side}_{row}_{col}', (side * x, y), z - .032, z + .031,
+                       .065, .047, 2, 6)
+        for index in range(4):
+            m.box(f'cooling_rib_{side}_{index}', (side * (1.02 + index * .096), -.09, -.587 + index * .078),
+                  (.034, .060, .168), 1, .028)
+        m.box(f'gimbal_inlay_{side}', (side * .57, -.55, -.721), (.048, .15, .025), 5, .012)
+        m.box(f'under_cowl_inlay_{side}', (side * .695, .219, -.534), (.094, .026, .023), 5, .012)
+    return m
+
 if __name__=='__main__':
-    sniper().save('CombatSniper','CombatSniperHull.obj')
-    interceptor().save('CombatInterceptor','CombatInterceptorHull.obj')
+    if '--cavern-lightning' not in sys.argv:
+        sniper().save('CombatSniper','CombatSniperHull.obj')
+        interceptor().save('CombatInterceptor','CombatInterceptorHull.obj')
+    cavern_lightning().save('CavernLightning','CavernLightningHull.obj')

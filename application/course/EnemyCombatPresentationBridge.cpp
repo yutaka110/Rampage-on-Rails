@@ -3,6 +3,8 @@
 #include "RailRouteHazards.h"
 #include "EnemyCombatPresentationBridge.h"
 #include "RailEnemyEnergyPalette.h"
+#include "RailCavernLightning.h"
+#include "RailCavernVortexCharge.h"
 #include "RailBatteryThermalPresentation.h"
 #include "RailPrimaryKillPresentation.h"
 #include "RailLockVolley.h"
@@ -823,7 +825,8 @@ void EnemyCombatPresentationBridge::Update(
                 event->kind == EnemyCombatEventKind::AttackCommitted &&
                 actor->combatDefinition.commercialStateMachine;
             const bool deathVfx = event->kind == EnemyCombatEventKind::Defeated;
-            if (spawnVfx || chargeVfx || attackVfx || deathVfx) {
+            const bool vortexWeapon = actor->desc.actorAssetId == RailCavernVortexCharge::Actor;
+            if (spawnVfx || deathVfx || (!vortexWeapon && (chargeVfx || attackVfx))) {
                 EnemyCombatPresentationVfxCommand vfx{};
                 vfx.actorId = actor->actorId;
                 vfx.worldPosition = mix.position;
@@ -974,6 +977,7 @@ void EnemyCombatPresentationBridge::Update(
                     vfx.radius = (std::max)(0.82f, actor->desc.radius * 1.08f);
                     vfx.lifetime = 0.48f;
                 } else {
+                    if (actor->desc.actorAssetId == RailCavernLightning::Actor) continue;
                     vfx.cueId = "enemy_combat_spawn";
                     vfx.effectName = "enemy_spawn_reveal";
                     vfx.color = {0.24f, 0.82f, 1.0f, 0.76f};

@@ -3,6 +3,7 @@
 #include "RailGatlingAttack.h"
 #include "RailRouteHazards.h"
 #include "RailCrystalCavern.h"
+#include "RailCavernLightning.h"
 #include "RailRearPursuitRules.h"
 #include "RailRearPanelMaterial.h"
 #include "RailVeilModel.h"
@@ -1188,8 +1189,10 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             WriteTwinShieldDrone(*item,pose,models,viewProjection,enemy.desc.energyShield.enabled);
             continue;
         }
-        if (enemy.desc.meshId == "combat_sniper_hull" ||
+        if (enemy.desc.meshId == RailCavernLightning::Mesh ||
+            enemy.desc.meshId == "combat_sniper_hull" ||
             enemy.desc.meshId == "combat_interceptor_hull") {
+            const bool cavernGunship = enemy.desc.meshId == RailCavernLightning::Mesh;
             // These are complete airframes. Do not add the blockout's shared
             // pods, floating core, enlarged outline, or sniper height stretch.
             if (item->materialData != nullptr) {
@@ -1201,9 +1204,11 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 if (readability != nullptr)
                     material.color.w *= readability->presentationAlpha;
                 material.enableLighting = true;
-                material.specularMode = 21;
+                material.specularMode = cavernGunship ? RailCavernLightning::HullMaterialMode : 21;
                 material.padding2[0] = presentation ? presentation->flashStrength : 0;
-                material.padding2[1] = presentation ? presentation->weaponCharge : 0;
+                const float charge = presentation ? presentation->weaponCharge : 0.0f;
+                // The cavern material uses caveSurface for the first world-to-local row.
+                material.padding2[cavernGunship ? 14 : 1] = charge;
                 item->useMaterialOverride = true;
             }
             // Preserve authored scale and the existing banking/recoil pose.
@@ -1220,6 +1225,23 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 }
             }
             WriteItemTransform(*item, model.rootLocal,airframeScale,rotation,center,viewProjection);
+            if (cavernGunship && enemy.desc.hitPoints > 0.0f &&
+                enemy.age < RailCavernLightning::SpawnMembraneSeconds &&
+                item->materialData && item->transformData) {
+                auto& material = *item->materialData;
+                const auto& local = item->transformData->WorldInverseTranspose;
+                // Match the current banking and recoil pose, so the pattern stays on the hull.
+                for (int axis = 0; axis < 3; ++axis) {
+                    for (int component = 0; component < 4; ++component) {
+                        material.padding2[1 + axis * 4 + component] = local.m[axis][component];
+                    }
+                }
+                material.padding2[13] = 1.0f + enemy.age / RailCavernLightning::SpawnMembraneSeconds;
+                material.padding2[15] = RailCavernLightning::AssemblyContactPhase;
+                // Mode 29 uses these two slots for the shoulder's dissolve origin.
+                material.shininess = RailCavernLightning::ShoulderContact.x;
+                material.environmentCoefficient = RailCavernLightning::ShoulderContact.y;
+            }
             if (enemy.desc.actorAssetId == RailGatling::CavernWeapon && enemy.desc.hitPoints > 0.0f) {
                 const auto index = ResolveModelIndex(models, RailGatling::CavernRotorMesh, nullptr);
                 if (models[index].loaded && models[index].name == RailGatling::CavernRotorMesh) {

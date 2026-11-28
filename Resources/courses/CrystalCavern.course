@@ -69,8 +69,11 @@ section|3250|3494|EXIT RUNOUT|Transition
 # Meet the gunship on the entry straight, ahead of the first climb.
 event|24|enemy_wave|cavern_gatling|tutorial:shield|crystal-gatling-tutorial|1|0
 
-# Use the open climb after the tutorial gunship peels away.
-event|232|enemy_wave|cavern_lightning|cavern:lightning|crystal-lightning-ambush|1|0
+# Start the armour reveal early on the open climb, leaving room before the shot.
+event|218|enemy_wave|cavern_lightning|cavern:lightning|crystal-lightning-ambush|1|0
+
+# The second gunship gathers a vortex at its muzzle in the lower chamber.
+event|438|enemy_wave|cavern_vortex_gunship|cavern:vortex|crystal-vortex-charge-encounter|1|0
 
 # Give the crest time to read, accelerate down the face and limit bank for aim.
 ride_profile|crystal-ride-approach|0|263|CAVE APPROACH|HighSpeed|1|26|1|1|105|40|1|32|0.85|12|0|28|-|1|1|0

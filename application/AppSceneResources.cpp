@@ -4,6 +4,7 @@
 #include "course/RailRouteHazards.h"
 #include "course/RailFangModel.h"
 #include "course/RailVeilModel.h"
+#include "course/RailCavernLightning.h"
 
 #include <cassert>
 #include <algorithm>
@@ -3256,7 +3257,8 @@ bool AppSceneResources::Initialize(
             findManagedTextureGpu(textureName),
             findManagedTextureGpu(textureName).ptr != 0,
         });
-        if (RailSceneryImpact::IsStone(name) || std::string_view(name) == "combat_sniper_hull" ||
+        if (RailSceneryImpact::IsStone(name) || std::string_view(name) == RailCavernLightning::Mesh ||
+            std::string_view(name) == "combat_sniper_hull" ||
             std::string_view(name) == "combat_interceptor_hull") {
             SceneryCollisionMesh(vfxModelLibrary.back().model);
         }
@@ -3362,6 +3364,7 @@ bool AppSceneResources::Initialize(
         "Resources/enemies/CombatSniper",
         "CombatSniperHull.obj",
         "default");
+    registerCourseMesh(RailCavernLightning::Mesh, "Resources/enemies/CavernLightning", "CavernLightningHull.obj", "default");
     registerCourseMesh(
         "combat_interceptor_hull",
         "Resources/enemies/CombatInterceptor",

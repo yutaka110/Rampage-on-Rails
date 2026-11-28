@@ -14,11 +14,11 @@ struct Material
     float environmentCoefficient;
     int32_t specularMode;
     float pad_; // Mode 8: gameplay/title exposure ratio; otherwise padding.
-    // Modes 10 and 27: world-to-local columns, including translation.
+    // Modes 10, 27, 28 and 29: world-to-local columns, including translation.
     float4 caveSurface; // Mode 15: colour/roughness.
     float4 caveResponse; // Mode 15: response.
     float4 railLightingOrigin; // Mode 15: rail origin/distance.
-    float3 railLightingAxis; // Mode 15: rail gradient; mode 10: shield side, left/right attachment.
+    float3 railLightingAxis; // Mode 29: spawn phase, charge, contact phase; mode 15: rail gradient; mode 10: shield attachment.
 };
 
 struct DirectionalLight
@@ -453,6 +453,35 @@ static float2 CrystalVein(float3 localPosition, float footprint, float minimumCh
     return float2(halo, core) * charge * (1.0f - smoothstep(.045f, .27f, footprint));
 }
 
+static float3 CavernGunshipMembrane(float3 local, float3 N, float3 V, float phase, out float armor) {
+    const float2 surface = float2(local.x + local.z * .55f, local.y * 1.50f - local.z * .45f);
+    const float2 drift = float2(phase * .92f, -phase * .67f);
+    const float clouds = CartSurfaceNoise(surface * 3.0f + drift);
+    const float wisps = CartSurfaceNoise(surface * 8.0f - drift * 1.9f + 12.1f);
+    const float span = abs(local.x);
+    const bool shoulder = span > .89f || (span > .68f && local.y > .36f);
+    const float2 terminal = float2(gMaterial.shininess, gMaterial.environmentCoefficient);
+    const float2 alongPlate = (float2(span, local.y) - terminal) * float2(.89f, .94f);
+    const float travel = min(.30f, length(alongPlate) * .34f + .042f * saturate(local.z + .25f));
+    // The arc and the start of each shoulder's dissolve share a contact phase.
+    const float arrival = shoulder ? gMaterial.railLightingAxis.z + travel : .126f + min(.20f, span * .27f);
+    const float since = phase - arrival;
+    const float form = shoulder ? smoothstep(.08f, .30f, phase) : smoothstep(.015f, .15f, phase);
+    const float release = smoothstep(0.0f, .115f + wisps * .073f, since);
+    armor = release;
+    const float cover = form * (1.0f - release);
+    const float footprint = clamp(length(fwidth(local)) * 1.65f, .027f, .15f);
+    const float2 ripple = CrystalVein(local * .56f + float3(-phase * .18f, phase * .23f, .04f), footprint, .38f);
+    const float rim = pow(1.0f - saturate(dot(N, V)), 2.4f);
+    const float mottling = smoothstep(.18f, .82f, clouds * .78f + wisps * .22f);
+    const float blue = (.13f + 1.16f * mottling) * (.60f + .50f * rim);
+    const float tornEdge = 4.0f * release * (1.0f - release) * wisps;
+    const float decay = 1.0f - smoothstep(.89f, 1.0f, phase);
+    return (cover * (blue * float3(.014f, .23f, .84f) +
+        (ripple.x * .35f + ripple.y * .38f) * float3(.025f, .51f, 1.37f)) +
+        tornEdge * float3(.022f, .34f, 1.13f)) * decay;
+}
+
 static float3 CrystalLocalDirection(float3 direction) {
     return SafeNormalize(float3(dot(direction, gMaterial.caveSurface.xyz),
         dot(direction, gMaterial.caveResponse.xyz), dot(direction, gMaterial.railLightingOrigin.xyz)));
@@ -765,7 +794,8 @@ PixelShaderOutput main(VertexShaderOutput input)
         output.color=float4(lit+impactEmission,sceneAlpha);return output;
     }
 
-    if(gMaterial.specularMode==21) {
+    if(gMaterial.specularMode==21 || gMaterial.specularMode==29) {
+        const bool cavernGunship = gMaterial.specularMode == 29;
         // UV bands are authored per surface, not sampled from a shared palette.
         // Hard surface bevels and recessed optics stay physical geometry.
         int band=(int)floor(input.texcoord.x/4);
@@ -790,16 +820,43 @@ PixelShaderOutput main(VertexShaderOutput input)
             base=lerp(base,float3(.29f,.32f,.34f),wear*.27f);
             rough=lerp(rough,.42f,wear*.35f);
         }
+        if(cavernGunship && (band==0 || band==2 || band==5 || band==7)) {
+            base *= float3(.38f, .43f, .51f);
+            metal = max(metal, .36f);
+        }
+        if(cavernGunship && band==0) {
+            base *= float3(.52f, .64f, .74f);
+            rough = .46f;
+            metal = .52f;
+        }
+        if(cavernGunship && band==5) base = float3(.018f, .066f, .15f);
         float3 N=SafeNormalize(input.normal),V=SafeNormalize(cameraWorldPosition-input.worldPosition);
         float3 emission=CombatScorch(gMaterial.primaryImpactReceiver,input.worldPosition,N,base,rough);
         float3 lit=RailSurfaceLighting(base,metal,rough,N,V,input.worldPosition,.85f,GameplayCaveWeight(input.worldPosition));
         lit=max(lit,base*.20f);
-        float charge=saturate(gMaterial.caveSurface.x);
-        if(band==3)emission+=float3(1.85f,.15f,.028f)*(.45f+charge*1.7f);
-        if(band==6)emission+=float3(.95f,.19f,.035f);
+        float charge=saturate(cavernGunship ? gMaterial.railLightingAxis.y : gMaterial.caveSurface.x);
+        if (cavernGunship) {
+            const float edgeLight = pow(1.0f - saturate(dot(N, V)), 2.0f);
+            lit += base * edgeLight * float3(.08f, .22f, .47f);
+            if (band==3) emission += float3(.02f, .12f, .43f) * (.32f + charge * 1.3f);
+            if (band==5) emission += float3(.045f, .33f, .75f);
+            if (band==6) emission += float3(.052f, .27f, .72f);
+        } else {
+            if(band==3)emission+=float3(1.85f,.15f,.028f)*(.45f+charge*1.7f);
+            if(band==6)emission+=float3(.95f,.19f,.035f);
+        }
         lit=lerp(lit,float3(1.35f,1.20f,.96f),saturate(gMaterial.pad_)*.65f);
+        float3 shaded = lit + emission;
+        if (cavernGunship && gMaterial.railLightingAxis.x >= 1.0f) {
+            const float4 world = float4(input.worldPosition, 1.0f);
+            const float3 local = float3(dot(world, gMaterial.caveSurface), dot(world, gMaterial.caveResponse),
+                dot(world, gMaterial.railLightingOrigin));
+            float armor;
+            const float3 membrane = CavernGunshipMembrane(local, N, V, gMaterial.railLightingAxis.x - 1.0f, armor);
+            shaded = shaded * lerp(.09f, 1.0f, armor) + membrane;
+        }
         if(CartSurfaceNoise(input.position.xy*.73f)>gMaterial.color.a)discard;
-        output.color=float4(lit+emission,1);return output;
+        output.color=float4(shaded,1);return output;
     }
 
     if(gMaterial.specularMode==20) {

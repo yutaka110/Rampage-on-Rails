@@ -43,6 +43,119 @@ float2 FangOrbitArc(float2 p,float tilt,float clock,float seed) {
 }
 
 float4 main(PixelInput input) : SV_TARGET0 {
+    if (input.texcoord.x >= 188.0f && input.texcoord.x <= 189.0f) {
+        // The white root stays at the lip while turbulent tongues fan out behind it.
+        const float u = input.texcoord.x - 188.0f;
+        const float across = input.texcoord.y * 2.0f - 1.0f;
+        const float clock = input.color.x * (6.2831853f / 64.0f);
+        const float seed = input.color.y * 3.9f;
+        const float flow = ImpactNoise(float2(u * 15.0f - 3.0f * sin(clock) + seed,
+            across * 4.1f + 2.0f * cos(clock)));
+        const float wave = sin(u * 9.0f - clock * 3.0f + seed) * u * .18f;
+        const float width = lerp(.19f, .72f, smoothstep(.0f, .52f, u));
+        const float profile = (across - wave) / width;
+        const float flowEdge = exp2(-profile * profile * 3.4f);
+        const float fork = smoothstep(.10f, .68f, u) * (.46f + .23f * flow);
+        const float tongue = abs(abs(profile) - fork);
+        const float streak = exp2(-tongue * tongue * 23.0f) * (.34f + flow * .66f);
+        const float tail = 1.0f - smoothstep(.54f + flow * .18f, .98f, u);
+        const float heat = (1.0f - smoothstep(.03f, .31f, u)) * exp2(-profile * profile * 8.0f);
+        const float3 blue = lerp(float3(.09f, .49f, 2.15f), float3(.20f, 1.76f, 3.48f), streak);
+        const float3 color = lerp(blue, float3(4.5f, 5.6f, 6.2f), heat * (.16f + .76f * input.color.z));
+        const float alpha = (flowEdge * (.29f + .29f * flow) + streak * flowEdge * .63f) *
+            smoothstep(0.0f, .065f, u) * tail;
+        return float4(color, alpha * input.color.a);
+    }
+    if (input.texcoord.x >= 180.0f && input.texcoord.x <= 181.0f) {
+        const float2 p = float2(input.texcoord.x - 180.5f, input.texcoord.y - .5f) * 2.0f;
+        const float layer = input.color.y;
+        const float charge = saturate(input.color.z);
+        const float seal = smoothstep(.68f, .96f, charge);
+        const float t = input.color.x * (1.17f + layer * .21f);
+        const float seed = 1.3f + layer * 4.6f;
+        const float2 turbulence = float2(ImpactNoise(p * 5.2f + float2(t * .9f, seed)),
+            ImpactNoise(p * 4.8f + float2(seed, -t * .71f))) - .50f;
+        const float2 q = p + turbulence * (.065f + .39f * saturate(length(p)));
+        const float r = length(q * float2(.94f + .045f * layer, 1.1f - .035f * layer));
+        const float a = atan2(q.y, q.x + .00001f);
+        const float swirl = a + (1.38f - r) * (3.31f + layer * .47f) -
+            t * (1.54f + .69f * charge) + layer * 1.03f;
+        const float2 flow = float2(cos(swirl), sin(swirl)) * (r * 5.1f);
+        const float2 drift = float2(t * .39f, -t * .21f);
+        const float broad = ImpactNoise(flow + drift + seed);
+        const float threads = ImpactNoise(flow * 2.83f - drift * 1.36f + seed * 7.1f);
+        const float smoke = smoothstep(.21f, .74f, broad * .69f + threads * .31f);
+        const float arms = abs(sin(swirl * 3.0f + broad * 3.15f + .44f * sin(a * 5.0f - t * 2.3f)));
+        const float ribbon = 1.0f - smoothstep(.065f, .42f, arms);
+        const float gaps = smoothstep(.31f, .71f, ImpactNoise(p * 7.8f + drift * 2.10f + seed));
+        const float fan = (.22f + .78f * smoothstep(.18f, .70f, threads)) *
+            (.35f + .65f * gaps) * (.58f + .42f * cos(a * 3.0f + r * 8.0f - t * 3.5f));
+        const float pupil = smoothstep(lerp(.20f, .04f, seal), lerp(.39f, .13f, seal), length(p));
+        const float plume = exp2(-r * r * 3.6f) * smoke * pupil;
+        const float stream = ribbon * fan * pupil * (1.0f - smoothstep(.48f, 1.03f, r));
+        const float pulse = .84f + .12f * sin(t * 6.5f + layer) + .10f * sin(t * 13.1f);
+        const float2 eye = p - float2(.045f * sin(t * 3.3f + seed), .035f * cos(t * 2.8f));
+        const float d2 = dot(eye, eye);
+        const float corona = exp2(-d2 * 15.2f) * (.66f + .34f * broad) * (.035f + .65f * seal);
+        const float heart = exp2(-d2 * (97.0f - seal * 25.0f)) * seal * step(1.5f, layer);
+        const float eyeStreak = exp2(-abs(p.y + .22f * p.x) * 16.0f - abs(p.x) * 3.9f) * .21f;
+        const float tongues = pow(saturate(broad * .62f + threads * .38f), 3.0f) *
+            (1.0f - smoothstep(.32f, 1.0f, r)) * pupil;
+        const float3 vapor = lerp(float3(.086f, .091f, .99f), float3(.027f, .29f, 1.51f), layer * .5f);
+        const float3 current = lerp(float3(.195f, .24f, 2.33f), float3(.18f, 1.23f, 4.05f), layer * .5f);
+        const float3 emissive = plume * vapor +
+            (stream + tongues * (.71f + .32f * layer)) * current * pulse +
+            (corona + eyeStreak * (.035f + .965f * seal)) * float3(.16f, 1.28f, 3.13f) * pulse +
+            heart * float3(3.30f, 6.10f, 8.44f) * pulse;
+        const float boundary = (1.0f - smoothstep(.67f, 1.01f, r + (broad - .50f) * .16f)) *
+            (1.0f - smoothstep(.87f, 1.0f, max(abs(p.x), abs(p.y))));
+        return float4(emissive, input.color.a * boundary);
+    }
+    if (input.texcoord.x >= 182.0f && input.texcoord.x <= 183.0f) {
+        const float2 p = float2(input.texcoord.x - 182.5f, input.texcoord.y - .5f) * 2.0f;
+        const float t = input.color.x, seed = input.color.y;
+        const float2 field = p * float2(3.8f, 2.55f) + float2(-t * .68f, t * .39f) + seed;
+        const float broad = ImpactNoise(field);
+        const float grain = ImpactNoise(field * 2.25f + float2(t * .30f, -t * .71f));
+        const float eddy = ImpactNoise(field * .54f + 5.0f) - .50f;
+        const float shape = length(float2(p.x * .83f, (p.y - .24f * eddy) * 1.13f));
+        const float fog = smoothstep(.20f, .72f, broad * .69f + grain * .31f) *
+            (1.0f - smoothstep(.25f, .98f, shape));
+        return float4(float3(.14f, .56f, 1.39f) * input.color.z, fog * input.color.a);
+    }
+    if (input.texcoord.x >= 186.0f && input.texcoord.x <= 187.0f) {
+        const float u = input.texcoord.x - 186.0f;
+        const float seed = input.color.x;
+        const float age = input.color.y;
+        const float nearSide = input.color.z;
+        const float flow = ImpactNoise(float2(u * 17.0f - age * 13.0f, seed * 3.7f));
+        const float across = input.texcoord.y * 2.0f - 1.0f - (flow - .5f) * .19f;
+        const float aa = min(.3f, fwidth(across) * .7f);
+        const float halo = 1.0f - smoothstep(.04f, .84f, abs(across));
+        const float filament = 1.0f - smoothstep(.11f, .29f + aa, abs(across));
+        const float edge = (1.0f - smoothstep(.05f, .14f + aa, abs(across + .38f))) * .28f;
+        const float tip = smoothstep(0.0f, .29f, u) * (1.0f - smoothstep(.85f, 1.0f, u));
+        const float3 back = float3(.15f, .46f, 1.35f);
+        const float3 front = float3(.52f, 2.25f, 3.64f);
+        const float3 color = lerp(back, front, nearSide) * (.37f + .63f * flow);
+        return float4(color, (halo * .24f + filament * .66f + edge) * tip *
+            lerp(.40f, 1.0f, nearSide) * input.color.a);
+    }
+    if (input.texcoord.x >= 184.0f && input.texcoord.x <= 185.0f) {
+        const float2 p = float2(input.texcoord.x - 184.5f, input.texcoord.y - .5f) * 2.0f;
+        const float seed = input.color.x;
+        const float skew = .23f * sin(seed * 2.71f);
+        const float d = max(abs(p.x + p.y * skew), abs(p.y + p.x * .21f));
+        const float cut = max(d, .68f * abs(p.x - p.y));
+        const float outline = 1.0f - smoothstep(.75f, .80f + min(fwidth(cut), .32f), cut);
+        const float face = smoothstep(-.39f, -.16f, p.x + p.y * .38f);
+        const float bevel = smoothstep(.55f, .78f, cut) * .55f;
+        const float3 bright = lerp(float3(.61f, 1.48f, 2.84f), float3(1.28f, 1.78f, 2.32f),
+            step(.5f, frac(seed * .618f)));
+        const float3 color = lerp(float3(.075f, .18f, .34f), bright,
+            (.38f + .62f * input.color.y) * (.28f + .58f * face + bevel));
+        return float4(color * input.color.z, outline * input.color.a);
+    }
     if (input.texcoord.x >= 174.0f && input.texcoord.x <= 175.0f) {
         const float2 p = (float2(input.texcoord.x - 174.0f,input.texcoord.y) - .5f) * 2.0f;
         const float phase = input.color.r;

@@ -1,0 +1,461 @@
+{
+  "triangles": 6692,
+  "components": [
+    {
+      "component": "central_chassis",
+      "triangles": 76,
+      "volume": 2.2325386666666667,
+      "closed": true
+    },
+    {
+      "component": "upper_nose_mask",
+      "triangles": 76,
+      "volume": 0.6021152666666664,
+      "closed": true
+    },
+    {
+      "component": "lower_spine",
+      "triangles": 60,
+      "volume": 0.5115706666666665,
+      "closed": true
+    },
+    {
+      "component": "emitter_housing",
+      "triangles": 96,
+      "volume": 0.11838779999999995,
+      "closed": true
+    },
+    {
+      "component": "muzzle_rim",
+      "triangles": 256,
+      "volume": 0.017687450454109625,
+      "closed": true
+    },
+    {
+      "component": "recessed_bore",
+      "triangles": 224,
+      "volume": 0.022000199698392894,
+      "closed": true
+    },
+    {
+      "component": "emitter_back",
+      "triangles": 92,
+      "volume": 0.0053222409631083715,
+      "closed": true
+    },
+    {
+      "component": "emitter_core",
+      "triangles": 92,
+      "volume": 0.0012216900800070712,
+      "closed": true
+    },
+    {
+      "component": "swept_upper_shell_-1",
+      "triangles": 92,
+      "volume": 0.6143519933333336,
+      "closed": true
+    },
+    {
+      "component": "upper_shell_inner_rib_-1",
+      "triangles": 60,
+      "volume": 0.12415416666666676,
+      "closed": true
+    },
+    {
+      "component": "cowl_brow_plate_-1",
+      "triangles": 60,
+      "volume": 0.017879258666666727,
+      "closed": true
+    },
+    {
+      "component": "upper_joint_-1",
+      "triangles": 60,
+      "volume": 0.20080187733333338,
+      "closed": true
+    },
+    {
+      "component": "side_neck_-1",
+      "triangles": 60,
+      "volume": 0.11496429491666668,
+      "closed": true
+    },
+    {
+      "component": "emitter_terminal_-1",
+      "triangles": 60,
+      "volume": 0.002371519677083346,
+      "closed": true
+    },
+    {
+      "component": "emitter_contact_-1",
+      "triangles": 60,
+      "volume": 0.00012704510758333826,
+      "closed": true
+    },
+    {
+      "component": "arc_terminal_-1",
+      "triangles": 144,
+      "volume": 0.0010132603261131991,
+      "closed": true
+    },
+    {
+      "component": "terminal_inlay_-1",
+      "triangles": 68,
+      "volume": 0.00012765833445600017,
+      "closed": true
+    },
+    {
+      "component": "gimbal_housing_-1",
+      "triangles": 192,
+      "volume": 0.18263996178439973,
+      "closed": true
+    },
+    {
+      "component": "gimbal_cold_ring_-1",
+      "triangles": 192,
+      "volume": 0.0017156379453757953,
+      "closed": true
+    },
+    {
+      "component": "gimbal_inner_ring_-1",
+      "triangles": 160,
+      "volume": 0.011595646402023829,
+      "closed": true
+    },
+    {
+      "component": "gimbal_hub_-1",
+      "triangles": 68,
+      "volume": 0.004980448076207755,
+      "closed": true
+    },
+    {
+      "component": "ventral_drive_cuff_-1",
+      "triangles": 192,
+      "volume": 0.10497302923304963,
+      "closed": true
+    },
+    {
+      "component": "ventral_drive_light_-1",
+      "triangles": 192,
+      "volume": 0.0009074454540339091,
+      "closed": true
+    },
+    {
+      "component": "ventral_drive_core_-1",
+      "triangles": 92,
+      "volume": 0.002310525238334543,
+      "closed": true
+    },
+    {
+      "component": "aft_exhaust_-1",
+      "triangles": 192,
+      "volume": 0.014651559793541241,
+      "closed": true
+    },
+    {
+      "component": "lower_swept_fin_-1",
+      "triangles": 76,
+      "volume": 0.15657959333333316,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_-1_0_0",
+      "triangles": 48,
+      "volume": 0.00032997646345155805,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_-1_0_1",
+      "triangles": 48,
+      "volume": 0.00032997646345154954,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_-1_0_2",
+      "triangles": 48,
+      "volume": 0.000329976463451537,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_-1_1_0",
+      "triangles": 48,
+      "volume": 0.00032997646345158614,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_-1_1_1",
+      "triangles": 48,
+      "volume": 0.000329976463451548,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_-1_1_2",
+      "triangles": 48,
+      "volume": 0.000329976463451465,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_-1_1_3",
+      "triangles": 48,
+      "volume": 0.0003299764634515426,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_-1_2_0",
+      "triangles": 48,
+      "volume": 0.00032997646345163867,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_-1_2_1",
+      "triangles": 48,
+      "volume": 0.0003299764634515532,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_-1_2_2",
+      "triangles": 48,
+      "volume": 0.000329976463451635,
+      "closed": true
+    },
+    {
+      "component": "cooling_rib_-1_0",
+      "triangles": 60,
+      "volume": 0.002621098839333341,
+      "closed": true
+    },
+    {
+      "component": "cooling_rib_-1_1",
+      "triangles": 60,
+      "volume": 0.002621098839333341,
+      "closed": true
+    },
+    {
+      "component": "cooling_rib_-1_2",
+      "triangles": 60,
+      "volume": 0.0026210988393333408,
+      "closed": true
+    },
+    {
+      "component": "cooling_rib_-1_3",
+      "triangles": 60,
+      "volume": 0.002621098839333332,
+      "closed": true
+    },
+    {
+      "component": "gimbal_inlay_-1",
+      "triangles": 60,
+      "volume": 0.0014024716145833514,
+      "closed": true
+    },
+    {
+      "component": "under_cowl_inlay_-1",
+      "triangles": 60,
+      "volume": 0.0004285293434166724,
+      "closed": true
+    },
+    {
+      "component": "swept_upper_shell_1",
+      "triangles": 92,
+      "volume": 0.6143519933333335,
+      "closed": true
+    },
+    {
+      "component": "upper_shell_inner_rib_1",
+      "triangles": 60,
+      "volume": 0.1241541666666667,
+      "closed": true
+    },
+    {
+      "component": "cowl_brow_plate_1",
+      "triangles": 60,
+      "volume": 0.017879258666666616,
+      "closed": true
+    },
+    {
+      "component": "upper_joint_1",
+      "triangles": 60,
+      "volume": 0.2008018773333335,
+      "closed": true
+    },
+    {
+      "component": "side_neck_1",
+      "triangles": 60,
+      "volume": 0.11496429491666668,
+      "closed": true
+    },
+    {
+      "component": "emitter_terminal_1",
+      "triangles": 60,
+      "volume": 0.002371519677083311,
+      "closed": true
+    },
+    {
+      "component": "emitter_contact_1",
+      "triangles": 60,
+      "volume": 0.00012704510758333466,
+      "closed": true
+    },
+    {
+      "component": "arc_terminal_1",
+      "triangles": 144,
+      "volume": 0.001013260326112828,
+      "closed": true
+    },
+    {
+      "component": "terminal_inlay_1",
+      "triangles": 68,
+      "volume": 0.00012765833445607666,
+      "closed": true
+    },
+    {
+      "component": "gimbal_housing_1",
+      "triangles": 192,
+      "volume": 0.18263996178439953,
+      "closed": true
+    },
+    {
+      "component": "gimbal_cold_ring_1",
+      "triangles": 192,
+      "volume": 0.0017156379453758094,
+      "closed": true
+    },
+    {
+      "component": "gimbal_inner_ring_1",
+      "triangles": 160,
+      "volume": 0.011595646402023842,
+      "closed": true
+    },
+    {
+      "component": "gimbal_hub_1",
+      "triangles": 68,
+      "volume": 0.004980448076207758,
+      "closed": true
+    },
+    {
+      "component": "ventral_drive_cuff_1",
+      "triangles": 192,
+      "volume": 0.10497302923304964,
+      "closed": true
+    },
+    {
+      "component": "ventral_drive_light_1",
+      "triangles": 192,
+      "volume": 0.000907445454034024,
+      "closed": true
+    },
+    {
+      "component": "ventral_drive_core_1",
+      "triangles": 92,
+      "volume": 0.002310525238334457,
+      "closed": true
+    },
+    {
+      "component": "aft_exhaust_1",
+      "triangles": 192,
+      "volume": 0.014651559793541193,
+      "closed": true
+    },
+    {
+      "component": "lower_swept_fin_1",
+      "triangles": 76,
+      "volume": 0.15657959333333332,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_1_0_0",
+      "triangles": 48,
+      "volume": 0.0003299764634515759,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_1_0_1",
+      "triangles": 48,
+      "volume": 0.0003299764634515785,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_1_0_2",
+      "triangles": 48,
+      "volume": 0.00032997646345159156,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_1_1_0",
+      "triangles": 48,
+      "volume": 0.0003299764634515285,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_1_1_1",
+      "triangles": 48,
+      "volume": 0.00032997646345153317,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_1_1_2",
+      "triangles": 48,
+      "volume": 0.0003299764634516081,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_1_1_3",
+      "triangles": 48,
+      "volume": 0.00032997646345154873,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_1_2_0",
+      "triangles": 48,
+      "volume": 0.0003299764634515069,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_1_2_1",
+      "triangles": 48,
+      "volume": 0.00032997646345160093,
+      "closed": true
+    },
+    {
+      "component": "hex_vent_1_2_2",
+      "triangles": 48,
+      "volume": 0.0003299764634515583,
+      "closed": true
+    },
+    {
+      "component": "cooling_rib_1_0",
+      "triangles": 60,
+      "volume": 0.0026210988393333408,
+      "closed": true
+    },
+    {
+      "component": "cooling_rib_1_1",
+      "triangles": 60,
+      "volume": 0.002621098839333344,
+      "closed": true
+    },
+    {
+      "component": "cooling_rib_1_2",
+      "triangles": 60,
+      "volume": 0.0026210988393333187,
+      "closed": true
+    },
+    {
+      "component": "cooling_rib_1_3",
+      "triangles": 60,
+      "volume": 0.0026210988393333373,
+      "closed": true
+    },
+    {
+      "component": "gimbal_inlay_1",
+      "triangles": 60,
+      "volume": 0.0014024716145833557,
+      "closed": true
+    },
+    {
+      "component": "under_cowl_inlay_1",
+      "triangles": 60,
+      "volume": 0.0004285293434166686,
+      "closed": true
+    }
+  ]
+}
