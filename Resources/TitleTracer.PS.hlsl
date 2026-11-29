@@ -43,28 +43,57 @@ float2 FangOrbitArc(float2 p,float tilt,float clock,float seed) {
 }
 
 float4 main(PixelInput input) : SV_TARGET0 {
-    if (input.texcoord.x >= 188.0f && input.texcoord.x <= 189.0f) {
-        // The white root stays at the lip while turbulent tongues fan out behind it.
-        const float u = input.texcoord.x - 188.0f;
-        const float across = input.texcoord.y * 2.0f - 1.0f;
+    if (input.texcoord.x >= 190.0f && input.texcoord.x <= 191.0f) {
+        // Cross the axial roll with a softer fold that billows above the jet.
+        const float u = input.texcoord.x - 190.0f;
+        const float vertical = step(1.5f, input.color.y);
+        const float across = (input.texcoord.y * 2.0f - 1.0f) * (1.0f - 2.0f * vertical);
         const float clock = input.color.x * (6.2831853f / 64.0f);
-        const float seed = input.color.y * 3.9f;
-        const float flow = ImpactNoise(float2(u * 15.0f - 3.0f * sin(clock) + seed,
-            across * 4.1f + 2.0f * cos(clock)));
-        const float wave = sin(u * 9.0f - clock * 3.0f + seed) * u * .18f;
-        const float width = lerp(.19f, .72f, smoothstep(.0f, .52f, u));
-        const float profile = (across - wave) / width;
-        const float flowEdge = exp2(-profile * profile * 3.4f);
-        const float fork = smoothstep(.10f, .68f, u) * (.46f + .23f * flow);
-        const float tongue = abs(abs(profile) - fork);
-        const float streak = exp2(-tongue * tongue * 23.0f) * (.34f + flow * .66f);
-        const float tail = 1.0f - smoothstep(.54f + flow * .18f, .98f, u);
-        const float heat = (1.0f - smoothstep(.03f, .31f, u)) * exp2(-profile * profile * 8.0f);
-        const float3 blue = lerp(float3(.09f, .49f, 2.15f), float3(.20f, 1.76f, 3.48f), streak);
-        const float3 color = lerp(blue, float3(4.5f, 5.6f, 6.2f), heat * (.16f + .76f * input.color.z));
-        const float alpha = (flowEdge * (.29f + .29f * flow) + streak * flowEdge * .63f) *
-            smoothstep(0.0f, .065f, u) * tail;
-        return float4(color, alpha * input.color.a);
+        const float seed = input.color.y * 4.6f;
+        const float roll = sin(u * 17.0f - clock * 3.0f + seed);
+        const float flow = ImpactNoise(float2(u * 11.0f + seed - sin(clock) * 1.7f, across * 4.6f));
+        const float width = lerp(.68f, .24f, smoothstep(.14f, 1.0f, u));
+        const float rise = vertical * (.44f + .08f * roll) * smoothstep(.05f, .64f, u);
+        const float profile = (across - rise - roll * u * .12f) / width;
+        const float volume = exp2(-profile * profile * 2.9f);
+        const float fold = (profile - (.30f + roll * .22f)) * 3.7f;
+        const float crest = exp2(-fold * fold) * (.39f + .61f * flow);
+        const float retreat = lerp(1.0f, .57f, input.color.z) + (flow - .5f) * .09f;
+        const float lengthMask = smoothstep(.0f, .23f, u) * (1.0f - smoothstep(retreat - .25f, retreat, u));
+        const float feather = 1.0f - smoothstep(.79f, 1.0f, abs(across));
+        const float3 color = float3(.04f, .57f, 1.85f) * volume * (.35f + .65f * flow)
+            + float3(.21f, 1.75f, 3.50f) * crest * volume * .63f;
+        return float4(color, lengthMask * feather * input.color.a);
+    }
+    if (input.texcoord.x >= 188.0f && input.texcoord.x <= 189.0f) {
+        // The upper and lower folds shear at different rates around the core.
+        const float u = input.texcoord.x - 188.0f;
+        const float upper = step(1.5f, input.color.y);
+        const float side = step(.5f, input.color.y - upper * 2.0f) * 2.0f - 1.0f;
+        const float across = (1.0f - input.texcoord.y * 2.0f) * side;
+        const float clock = input.color.x * (6.2831853f / 64.0f);
+        const float seed = input.color.y * 2.91f;
+        const float flow = ImpactNoise(float2(u * 10.0f + seed - sin(clock + seed) * 1.6f,
+            across * 6.5f + cos(clock * 2.0f + seed) * .66f));
+        const float roll = sin(u * lerp(19.0f, 24.0f, upper) - clock * (2.0f + upper) + seed + across * 2.1f);
+        const float spread = smoothstep(.33f, .72f, u);
+        const float width = lerp(.15f, .84f, spread) * (.83f + .23f * flow);
+        const float envelope = across / width;
+        const float body = exp2(-envelope * envelope * 3.5f) * (.46f + flow * .54f);
+        const float fold = across - width * (.49f + .19f * roll + .17f * (flow - .5f));
+        const float aa = min(.07f, fwidth(fold) * .65f);
+        const float foldWidth = lerp(.10f, .080f, upper) + aa;
+        const float ridgeDistance = fold / foldWidth;
+        const float ridge = exp2(-ridgeDistance * ridgeDistance * 2.5f);
+        const float tear = smoothstep(.27f, .74f, flow * .64f + (.5f + .5f * roll) * .36f);
+        const float retreat = lerp(.98f, .57f, input.color.z) + (flow - .5f) * .16f;
+        const float tail = 1.0f - smoothstep(retreat - .20f, retreat, u);
+        const float edge = smoothstep(.025f, .19f, across) * (1.0f - smoothstep(.76f, 1.0f, across));
+        const float3 bodyBlue = lerp(float3(.026f, .20f, 1.26f), float3(.035f, .45f, 1.48f), upper);
+        const float3 crestBlue = lerp(float3(.10f, .92f, 2.89f), float3(.25f, 1.95f, 3.65f), upper);
+        const float3 color = bodyBlue * body * (.20f + .47f * tear)
+            + crestBlue * ridge * spread * (.20f + .80f * tear);
+        return float4(color, smoothstep(.19f, .46f, u) * edge * tail * input.color.a);
     }
     if (input.texcoord.x >= 180.0f && input.texcoord.x <= 181.0f) {
         const float2 p = float2(input.texcoord.x - 180.5f, input.texcoord.y - .5f) * 2.0f;
@@ -1010,6 +1039,7 @@ float4 main(PixelInput input) : SV_TARGET0 {
         // fibers and a broken fading tail. Simulation time pauses with play.
         float u=saturate(input.texcoord.x-40);
         float across=frac(input.texcoord.y*0.5f)*4-1;
+        const float detached = step(128.0f, input.texcoord.y);
         float clock=fmod(floor(input.texcoord.y*0.5f),64)/64*6.2831853f;
         // u=1 is the aperture; increasing phase must carry both filaments
         // toward u=0 (the tail), rather than sending one back into the nozzle.
@@ -1025,8 +1055,9 @@ float4 main(PixelInput input) : SV_TARGET0 {
         float root=exp(-pow((u-0.88f)/0.17f,2));
         float flowing=.5f+.5f*sin(u*51+clock*9+across*3);
         float fibers=lerp(0.55f+0.30f*noise+0.15f*flowing,1.0f,smoothstep(0.70f,1.0f,u));
-        float3 color=lerp(input.color.rgb,float3(2.8f,3.0f,3.1f),core*(0.28f+u*0.55f));
-        return float4(color,(edge*0.52f+core*(0.48f+root*0.20f))*tail*fibers*diamonds*input.color.a);
+        float3 color=lerp(input.color.rgb,float3(2.8f,3.0f,3.1f),core*(0.28f+u*0.55f)*(1.0f-.76f*detached));
+        const float rootFade = 1.0f - detached * smoothstep(.71f, 1.0f, u);
+        return float4(color,(edge*0.52f+core*(0.48f+root*0.20f))*rootFade*tail*fibers*diamonds*input.color.a);
     }
     if(input.texcoord.x>37.5f) {
         // A concentrated spear of light with ragged secondary filaments.

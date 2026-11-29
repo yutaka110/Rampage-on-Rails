@@ -9175,13 +9175,32 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             const auto& boost=railBoostVfx_.Frame();
             if (boost.manualFlame > .005f) {
                 constexpr float ignitionFlameUv = 188.0f;
+                constexpr float ignitionAxialUv = 190.0f;
                 for (size_t i = 0; i < boost.ignitionFlames.size(); ++i) {
                     const auto& flame = boost.ignitionFlames[i];
                     const auto center = Scale(Add(flame.nozzle, flame.tip), .5f);
                     const auto halfLength = Scale(Subtract(flame.tip, flame.nozzle), .5f);
-                    const auto across = NormalizeOr(Cross(halfLength, Subtract(eye, center)), up);
-                    glowQuad(center, halfLength, Scale(across, flame.width), ignitionFlameUv,
-                        {boost.animationUvY * .5f, static_cast<float>(i), boost.manualFlash, boost.manualFlame});
+                    const auto flameUp = NormalizeOr(Cross(boost.ignitionFlameRight, halfLength), up);
+                    const float side = i == 0 ? -1.0f : 1.0f;
+                    const auto upperFold = Add(Scale(boost.ignitionFlameRight, .84f), Scale(flameUp, .28f * side));
+                    const float phase = boost.animationUvY * .5f;
+                    const float nozzle = static_cast<float>(i);
+                    glowQuad(center, halfLength, Scale(boost.ignitionFlameRight, flame.width), ignitionFlameUv,
+                        {phase, nozzle, boost.manualFlameDissolve, boost.manualFlame});
+                    glowQuad(center, halfLength, Scale(upperFold, flame.width), ignitionFlameUv,
+                        {phase, nozzle + 2.0f, boost.manualFlameDissolve, boost.manualFlame});
+                    const auto axialStart = Add(flame.nozzle, Scale(halfLength, .48f));
+                    const auto axialEnd = Add(flame.tip, Scale(halfLength, .54f));
+                    const auto axialCenter = Scale(Add(axialStart, axialEnd), .5f);
+                    const auto axialSpan = Scale(Subtract(axialEnd, axialStart), .5f);
+                    const auto axialAcross = NormalizeOr(Cross(halfLength, Subtract(eye, axialCenter)),
+                        boost.ignitionFlameRight);
+                    glowQuad(axialCenter, axialSpan,
+                        Scale(axialAcross, .32f + flame.width * .19f), ignitionAxialUv,
+                        {phase, nozzle, boost.manualFlameDissolve, boost.manualFlame});
+                    glowQuad(axialCenter, axialSpan,
+                        Scale(flameUp, .65f + flame.width * .37f), ignitionAxialUv,
+                        {phase, nozzle + 2.0f, boost.manualFlameDissolve, boost.manualFlame * .58f});
                     if (boost.manualFlash > .005f) {
                         glowQuad(flame.nozzle, Scale(boost.exhaustRight, .56f), Scale(boost.exhaustUp, .39f),
                             16.0f, {4.6f, 5.7f, 6.3f, boost.manualFlash});
@@ -9212,20 +9231,22 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                     const float pixelWorld=2*w/((std::max)(0.001f,std::abs(frameState_.projMatrix.m[1][1]))*float(hudHeight));
                     width=(std::max)(width,pixelWorld*0.55f);
                 }
-                glowQuad(center,Scale(delta,0.5f),Scale(across,width),
-                    ribbon.propulsion?40.0f:42.0f,
-                    ribbon.propulsion?Vector4{0.32f,1.25f,1.85f,opacity}:Vector4{0.74f,0.80f,0.82f,opacity},
-                    ribbon.propulsion?boost.animationUvY:0.0f);
                 if(ribbon.propulsion) {
+                    const float manual = ribbon.wake ? 1.0f : boost.manualCore;
+                    const float plumeUvY = boost.animationUvY + (ribbon.wake ? 128.0f : 0.0f);
+                    glowQuad(center, Scale(delta, .5f), Scale(across, width), 40.0f,
+                        {std::lerp(.32f, .24f, manual), std::lerp(1.25f, 1.70f, manual),
+                            std::lerp(1.85f, 3.20f, manual), opacity}, plumeUvY);
                     glowQuad(center,Scale(delta,0.5f),Scale(across,width*1.45f),40.0f,
-                        {0.10f,0.55f,1.25f,opacity*0.16f},boost.animationUvY);
+                        {0.10f,0.55f,1.25f,opacity*0.16f},plumeUvY);
+                    if (ribbon.wake) continue;
                     // A compact white core reaches the physical aperture;
                     // the broader blue envelope carries the turbulent tail.
                     const auto coreTail=Add(ribbon.head,Scale(delta,-0.48f));
                     glowQuad(Scale(Add(ribbon.head,coreTail),0.5f),Scale(Add(ribbon.head,Scale(coreTail,-1)),0.5f),
-                        Scale(across,width*0.42f),40.0f,{1.4f,2.35f,3.0f,opacity*0.82f},boost.animationUvY);
+                        Scale(across,width*0.42f),40.0f,{1.4f,2.35f,3.0f,boost.nozzleOpacity*0.82f},boost.animationUvY);
                     glowQuad(ribbon.head,Scale(boost.exhaustRight,0.28f),Scale(boost.exhaustUp,0.20f),16.0f,
-                        {2.4f,3.1f,3.5f,opacity});
+                        {2.4f,3.1f,3.5f,boost.nozzleOpacity});
                     if(boost.ignition>0.005f) {
                         // One brief flare driven by the controller's onset,
                         // followed by the sustained jet rather than a loop.
@@ -9235,6 +9256,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                         glowQuad(ribbon.head,Scale(boost.exhaustRight,1.0f),Scale(boost.exhaustUp,0.065f),38.0f,
                             {0.8f,2.0f,3.2f,burst*0.75f});
                     }
+                } else {
+                    glowQuad(center, Scale(delta, .5f), Scale(across, width), 42.0f, {.74f, .80f, .82f, opacity});
                 }
             }
         }
@@ -12145,6 +12168,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     // damage or defeat state is injected, and ordinary launches ignore it.
     static const bool speedFeelAudit=ReadEnvironmentUInt("GE3_SPEED_FEEL_AUDIT",0)!=0 &&
         GetEnvironmentVariableW(L"GE3_COURSE_FRAME_EXPORT",nullptr,0)>0;
+    static const float speedFeelAuditHold = .001f * float(ReadEnvironmentUInt("GE3_SPEED_FEEL_HOLD_MS", 0));
     static const bool normalTravelAudit=ReadEnvironmentUInt("GE3_NORMAL_TRAVEL_AUDIT",0)!=0 &&
         GetEnvironmentVariableW(L"GE3_COURSE_FRAME_EXPORT",nullptr,0)>0;
     const unsigned coordinationStage=ReadEnvironmentUInt("GE3_POST_BOSS_CAPTURE_STAGE",0);
@@ -12274,10 +12298,12 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     railShooterSpeedDirector_.SetManualBrakeInput(manualBrakeHeld,
         playerInputEnabled && mountedMovementActive && !titleEntryBlocked &&
         entryFrame.enemyFireAllowed && (playerKeyboardAllowed || basicAuditBrake || routeAuditBrake || approachAuditBrake || hazardAuditBrake || lightningBrake));
+    const bool speedFeelAuditHeld = speedFeelAudit && speedFeelAuditAge >= 1.0f &&
+        (speedFeelAuditHold <= 0.0f || speedFeelAuditAge < 1.0f + speedFeelAuditHold);
     railShooterSpeedDirector_.SetManualBoostInput(
         !manualBrakeHeld && (!normalTravelAudit || needlesReview || routeReviewLesson || routeReviewBoost || coordinationReview || lightningBoost || rearBeamBoost) &&
         (playerKeyDown('E') || needlesReviewBoost || (basicAuditBoost && (!routePaceReview || routeReviewLesson)) || routeReviewBoost || coordinationBoost || liveAuditBoost || hazardAuditBoost || lightningBoost || rearBeamBoost ||
-         railAimGamepad.boostHeld || (speedFeelAudit && speedFeelAuditAge>=1.0f)),
+         railAimGamepad.boostHeld || speedFeelAuditHeld),
         playerInputEnabled && mountedMovementActive && !titleEntryBlocked &&
         entryFrame.enemyFireAllowed && (playerKeyboardAllowed || basicAuditBoost || needlesReviewBoost || routeReviewBoost || hazardAuditBoost || lightningBoost || rearBeamBoost));
     speedInput.course = &railShooterCourse_;
@@ -15307,6 +15333,8 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     const auto& manualBoost = railShooterSpeedDirector_.ManualBoost();
     const float currentManualIgnition = boostCanAccelerate ? manualBoost.IgnitionPulse() * .45f : 0.0f;
     const bool manualBoostStarted = currentManualIgnition > 0.0f && manualBoost.StartedThisFrame();
+    const float manualExhaustStrength = manualBoost.Held() ? railShooterSpeedDirector_.ManualPresentationStrength(
+        feedbackVehicle.speed, motionEnvelope.normalRequestedSpeed) : 0.0f;
     const float currentBoostIgnition=(std::max)(rewardFeedback.ignition,currentManualIgnition);
     const bool ignitionSoundPlayed=gameplayDeltaTime>0 && (rewardFeedback.ignitionSound ||
         manualBoostStarted);
@@ -15324,9 +15352,15 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     boostVfxInput.gameplayActive=(playerInputEnabled || escapeActive || railPostBossSequence_.EscapeActive()) &&
         gameplayDeltaTime>0 && !titleEntryBlocked && mountedMovementActive;
     boostVfxInput.manualBoostStarted = manualBoostStarted && !escapeActive;
+    boostVfxInput.manualBoostHeld = !escapeActive && manualBoost.Held();
+    boostVfxInput.manualBoostSustaining = boostVfxInput.manualBoostHeld &&
+        feedbackVehicle.impactSlowdownRemainingSeconds <= 0.0f &&
+        (boostCanAccelerate || manualExhaustStrength > .01f);
     boostVfxInput.distance=railShooterVehicleMovement_.State().distance;
     boostVfxInput.speed=railShooterVehicleMovement_.State().speed;
     boostVfxInput.strength=currentBoostStrength;
+    boostVfxInput.poweredExhaustStrength = escapeActive ? currentBoostStrength : (std::max)(panelSpeedStrength,
+        (1.0f - railShooterSpeedDirector_.ManualBrake().Blend()) * (std::max)(rewardPresentationStrength, manualExhaustStrength));
     boostVfxInput.nearFlow=railPostBossSequence_.Escape().Arc().Airborne(railShooterDistance_)?0:currentBoostStrength;
     boostVfxInput.ignition=escapeActive ? launchPresentation.IgnitionPulse()
         : (std::max)({currentBoostIgnition,currentReward.ExtensionPulse()*.18f*currentBoostStrength,
@@ -15366,7 +15400,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         static float auditTime=0;
         static bool header=false;
         if(!header) {
-            audit<<"frame,time,dt,kills,charge,serial,age,allowed,player_input,entry_blocked,enemy_fire_allowed,carrier_intro,speed,normal,requested,turn,ignition,vfx_ignition,ignition_sound,acceleration_headroom,camera_surge,camera_lag,camera_fov,ground_marks,wind_ribbons,remaining,extensions,manual_strength,manual_surge,body_pitch,body_compression,thrust,vehicle_top,vehicle_bottom,vehicle_safe\n";
+            audit<<"frame,time,dt,kills,charge,serial,age,allowed,player_input,entry_blocked,enemy_fire_allowed,carrier_intro,speed,normal,requested,turn,ignition,vfx_ignition,ignition_sound,acceleration_headroom,camera_surge,camera_lag,camera_fov,ground_marks,wind_ribbons,remaining,extensions,manual_strength,manual_surge,body_pitch,body_compression,thrust,vehicle_top,vehicle_bottom,vehicle_safe,manual_held\n";
             header=true;
         }
         auditTime+=gameplayDeltaTime;
@@ -15381,7 +15415,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             <<boost.Remaining()<<','<<boost.Extensions()<<','<<manualBoostStrength<<','<<cameraInertiaInput.manualBoostSurge<<','
             <<boost.BodyPitchDegrees()<<','<<boost.BodyCompression()<<','<<railBoostVfx_.Frame().thrust<<','
             <<railShooterCameraDirector_.LastFrame().vehicleScreenTop<<','<<railShooterCameraDirector_.LastFrame().vehicleScreenBottom<<','
-            <<railShooterCameraDirector_.LastFrame().vehicleFramingSafe<<'\n';
+            <<railShooterCameraDirector_.LastFrame().vehicleFramingSafe<<','<<manualBoost.Held()<<'\n';
     }
     if(postBossAudit) {
         static std::ofstream log("logs/post_boss_audit.csv");
