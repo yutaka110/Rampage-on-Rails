@@ -43,6 +43,139 @@ float2 FangOrbitArc(float2 p,float tilt,float clock,float seed) {
 }
 
 float4 main(PixelInput input) : SV_TARGET0 {
+    if (input.texcoord.x >= 208.0f && input.texcoord.x <= 209.0f) {
+        const float2 p = float2(input.texcoord.x - 208.5f, frac(input.texcoord.y * .5f) - .25f) * float2(2.0f, 4.0f);
+        const float packed = floor(input.texcoord.y * .5f);
+        const float age = fmod(packed, 32.0f) / 24.0f;
+        const float seed = floor(packed / 32.0f) * 3.71f;
+        const float2 q = p * 3.4f + float2(seed + age * .91f, seed * .57f - age * 2.4f);
+        const float broad = ImpactNoise(q);
+        const float fine = ImpactNoise(q * 2.48f + 8.9f);
+        const float billows = .72f * broad + .28f * fine;
+        const float distance = length(p * float2(1.08f, 1.0f)) + (.50f - billows) * .70f;
+        const float coverage = (1.0f - smoothstep(.38f, .98f, distance)) *
+            (1.0f - smoothstep(.80f, 1.0f, max(abs(p.x), abs(p.y))));
+        const float pockets = smoothstep(.35f, .75f, billows + .10f * (1.0f - distance));
+        const float flame = smoothstep(.37f, .89f, pockets * (.76f + .24f * fine));
+        const float3 color = input.color.rgb * lerp(float3(.23f, .075f, .42f),
+            float3(1.0f, .92f, 1.10f), flame);
+        return float4(color, input.color.a * coverage * (.34f + .66f * pockets));
+    }
+    if (input.texcoord.x >= 210.0f && input.texcoord.x <= 211.0f) {
+        const float2 p = float2(input.texcoord.x - 210.5f, frac(input.texcoord.y * .5f) - .25f) * float2(2.0f, 4.0f);
+        const float age = floor(input.texcoord.y * .5f) / 32.0f;
+        const float azimuth = atan2(p.y, p.x);
+        const float r = length(p);
+        const float grain = ImpactNoise(p * 6.4f + float2(age * .71f, -.84f * age));
+        const float radius = .14f + age * 1.67f;
+        const float ripple = exp2(-pow((r - radius + (grain - .5f) * .047f) / (.028f + .078f * age), 2));
+        const float sectors = .20f + .80f * smoothstep(.27f, .72f, grain);
+        const float fingers = .5f + .5f * sin(azimuth * 17.0f + grain * 3.8f);
+        const float bleed = exp2(-r * r * 24.0f) * (1.0f - smoothstep(.02f, .18f, age));
+        const float edge = 1.0f - smoothstep(.77f, .98f, r);
+        return float4(input.color.rgb, input.color.a * edge *
+            (.29f * ripple * sectors * (.34f + .66f * fingers) + .065f * bleed));
+    }
+    if (input.texcoord.x >= 204.0f && input.texcoord.x <= 207.0f) {
+        const bool afterglow = input.texcoord.x >= 206.0f;
+        const float along = input.texcoord.x - (afterglow ? 206.0f : 204.0f);
+        const float seed = floor(input.texcoord.y * .5f);
+        const float across = frac(input.texcoord.y * .5f) * 4.0f - 1.0f;
+        const float ends = smoothstep(0.0f, .12f, along) * (1.0f - smoothstep(.88f, 1.0f, along));
+        if (afterglow) {
+            const float2 coord = float2(along * 3.2f + seed * .07f, across * 1.9f + seed * .23f);
+            const float cloud = .64f * ImpactNoise(coord) + .36f * ImpactNoise(coord * 2.25f + 7.7f);
+            const float halo = exp2(-pow((across + (.46f - cloud) * .51f) / .53f, 2));
+            const float coverage = .57f * ends * halo * smoothstep(.21f, .78f, cloud) *
+                (1.0f - smoothstep(.67f, 1.0f, abs(across)));
+            return float4(input.color.rgb, input.color.a * coverage);
+        }
+        const float2 grain = float2(along * 5.0f, seed * .84f);
+        const float taper = sin(along * 3.14159265f);
+        const float channel = across - (ImpactNoise(grain) - .5f) * .34f * taper;
+        const float strength = lerp(.55f, 1.0f, smoothstep(.18f, .85f, ImpactNoise(grain + 9.1f)));
+        const float width = clamp(fwidth(channel) * .52f, .075f, .25f);
+        const float thread = exp2(-pow(channel / width, 2));
+        const float edge = exp2(-pow(channel / .37f, 2));
+        const float3 color = input.color.rgb * (.56f + thread * .54f);
+        return float4(color, input.color.a * ends * strength * (.81f * thread + .16f * edge));
+    }
+    if (input.texcoord.x >= 202.0f && input.texcoord.x <= 203.0f) {
+        const float along = input.texcoord.x - 202.0f;
+        const float seed = floor(input.texcoord.y * .5f);
+        const float across = frac(input.texcoord.y * .5f) * 4.0f - 1.0f;
+        const float taper = sin(along * 3.14159265f);
+        const float2 grain = float2(along * 6.0f, seed * .91f);
+        const float channel = across - (ImpactNoise(grain) - .5f) * .49f * taper;
+        const float hot = smoothstep(.26f, .80f, ImpactNoise(grain + float2(3.7f, 12.6f)));
+        const float width = clamp(fwidth(channel) * .48f, .070f, .24f) + .068f * hot;
+        const float core = exp2(-pow(channel / width, 2));
+        const float shoulder = exp2(-pow(channel / .29f, 2));
+        const float halo = exp2(-pow(channel / .64f, 2));
+        const float ends = smoothstep(0.0f, .095f, along) * (1.0f - smoothstep(.905f, 1.0f, along));
+        const float intensity = .46f + .54f * hot;
+        const float3 color = input.color.rgb * (.48f + .41f * shoulder) +
+            float3(2.3f, 2.2f, 2.9f) * core * intensity;
+        const float alpha = (.72f * core * intensity + .20f * shoulder + .17f * halo) *
+            ends * (1.0f - smoothstep(.72f, 1.0f, abs(across)));
+        return float4(color, input.color.a * alpha);
+    }
+    if (input.texcoord.x >= 192.0f && input.texcoord.x <= 193.0f) {
+        const float along = input.texcoord.x - 192.0f;
+        const float across = input.texcoord.y * 2.0f - 1.0f;
+        const float drift = .13f * sin(along * 15.0f) + .087f * sin(along * 39.0f + .5f);
+        const float jagged = across - drift;
+        const float core = exp2(-jagged * jagged * 66.0f);
+        const float halo = exp2(-jagged * jagged * 5.3f);
+        const float junction = smoothstep(0.0f, .12f, along) * (1.0f - smoothstep(.88f, 1.0f, along));
+        const float3 color = input.color.rgb * (.58f + .62f * core) +
+            float3(1.65f, .83f, 2.05f) * core;
+        return float4(color, input.color.a * junction * (.73f * core + .33f * halo));
+    }
+    if (input.texcoord.x >= 194.0f && input.texcoord.x <= 195.0f) {
+        const float2 uv = float2(input.texcoord.x - 194.5f, frac(input.texcoord.y * .5f) * 2.0f - .5f) * 2.0f;
+        const float time = floor(input.texcoord.y * .5f) / 24.0f;
+        const float r = length(uv);
+        const float angle = atan2(uv.y, uv.x);
+        const float grain = ImpactNoise(uv * 10.0f + time * float2(.44f, -.27f));
+        const float wave = exp2(-pow((r - .67f - .061f * sin(angle * 12.0f + time * 16.0f)) * 13.0f, 2.0f));
+        const float rays = pow(saturate(.53f + .47f * sin(angle * 19.0f + grain * 8.0f)), 4.0f);
+        const float center = exp2(-r * r * 6.4f);
+        const float opacity = (.51f * center + .27f * wave + .28f * rays * exp2(-r * 2.1f)) *
+            (1.0f - smoothstep(.77f, 1.0f, r));
+        return float4(input.color.rgb * (.64f + .36f * grain) + float3(1.8f, .91f, 2.3f) * center,
+            input.color.a * opacity);
+    }
+    if (input.texcoord.x >= 196.0f && input.texcoord.x <= 197.0f) {
+        const float2 p = float2(input.texcoord.x - 196.5f, frac(input.texcoord.y * .5f) - .25f) * float2(2.0f, 4.0f);
+        const float time = floor(input.texcoord.y * .5f);
+        const float r = length(p);
+        const float sectors = .66f + .34f * sin(atan2(p.y, p.x) * 6.0f - time * .22f);
+        const float ring = exp2(-pow((r - .62f) * 19.0f, 2.0f)) * sectors;
+        const float core = exp2(-dot(p,p) * 26.0f);
+        const float haze = exp2(-dot(p,p) * 5.7f);
+        return float4(input.color.rgb * (.66f + .56f * ring + .76f * core),
+            input.color.a * saturate(core + ring * .82f + haze * .29f));
+    }
+    if (input.texcoord.x >= 198.0f && input.texcoord.x <= 199.0f) {
+        const float2 q = float2(input.texcoord.x - 198.5f, input.texcoord.y - .5f) * 2.0f;
+        const float r = length(q);
+        const float lobes = .80f + .20f * ImpactNoise(q * 7.5f);
+        const float rim = exp2(-pow((r - .68f) * 11.0f, 2.0f)) * lobes;
+        const float black = 1.0f - smoothstep(.47f, .76f, r);
+        return float4(input.color.rgb * rim + float3(.018f, .004f, .033f) * black,
+            input.color.a * max(rim, black) * (1.0f - smoothstep(.80f, .99f, r)));
+    }
+    if (input.texcoord.x >= 200.0f && input.texcoord.x <= 201.0f) {
+        const float2 q = float2(input.texcoord.x - 200.5f, input.texcoord.y - .5f) * 2.0f;
+        const float r = length(q);
+        const float n = ImpactNoise(q * 11.3f);
+        const float hot = exp2(-r * r * 15.0f);
+        const float glow = exp2(-r * r * 5.5f) * (.68f + .32f * n);
+        const float sparkle = exp2(-abs(q.x * q.y) * 26.0f - r * 4.0f);
+        return float4(input.color.rgb * (.71f + .51f * hot) + float3(1.7f, 1.4f, 1.6f) * hot,
+            input.color.a * saturate(hot + .56f * glow + .39f * sparkle) * (1.0f - smoothstep(.82f, .99f, r)));
+    }
     if (input.texcoord.x >= 190.0f && input.texcoord.x <= 191.0f) {
         // Cross the axial roll with a softer fold that billows above the jet.
         const float u = input.texcoord.x - 190.0f;

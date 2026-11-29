@@ -14,6 +14,7 @@
 #include "course/RailMothershipBattle.h"
 #include "course/RailPostBossSequence.h"
 #include "course/RailCavernShield.h"
+#include "course/RailCavernResonance.h"
 #include "course/EnemyCombatEventPublisher.h"
 #include "course/RailAttackWarningPresentation.h"
 #include "CaveLighting.h"
@@ -1013,4 +1014,5 @@ private:
     };
     std::optional<CrystalCavernContinuation> crystalCavern_;
     RailCavernShield railCavernShield_;
+    RailCavernResonance railCavernResonance_;
 };

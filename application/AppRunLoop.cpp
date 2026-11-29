@@ -279,7 +279,7 @@ void RecordRailFrameStage(uint32_t frameIndex, const char* stage) {
     gRailStageTick.store(GetTickCount(), std::memory_order_relaxed);
 }
 
-void ApplyRailShooterTerrainBudget(TerrainAuthoringState& terrain) {
+void ApplyRailShooterTerrainBudget(TerrainAuthoringState& terrain, std::string_view coursePath) {
     terrain.autoReloadPreset = false;
     terrain.showShadowDebugView = false;
     terrain.cascadeShadowEnabled = false;
@@ -288,6 +288,8 @@ void ApplyRailShooterTerrainBudget(TerrainAuthoringState& terrain) {
         (std::min)(terrain.settings.visibleAheadChunks, 4u);
     terrain.settings.visibleBehindChunks =
         (std::min)(terrain.settings.visibleBehindChunks, 1u);
+    terrain.settings.renderHorizonAheadChunks = IsRailShortCourse(coursePath)
+        ? 10u : coursePath == RailCrystalCavern::CoursePath ? 8u : 0u;
     terrain.settings.surfaceLongitudinalSteps =
         (std::min)(terrain.settings.surfaceLongitudinalSteps, 24u);
     terrain.settings.surfaceRadialSegments =
@@ -2097,6 +2099,7 @@ bool AppRunLoop::AttachCrystalCavern(float landingDistance) {
 
 void AppRunLoop::RemoveCrystalCavern() {
     railCavernShield_.Reset();
+    railCavernResonance_.Reset();
     if (!crystalCavern_) return;
 
     terrainChunkManager_.InvalidateRailFrom(crystalCavern_->joinDistance);
@@ -5323,6 +5326,24 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             addCenteredText(label,w*.5f,h*.87f,.9f*s,{.9f,.96f,1,1});
         }
     }
+    if (!railGameOverScene_.Active() && !hudRenderInput.startCueActive) {
+        const auto& obstacles = railShooterSpawnRuntime_.Obstacles();
+        const bool rockfallAhead = std::any_of(obstacles.begin(), obstacles.end(), [&](const auto& obstacle) {
+            const float gap = obstacle.desc.spawnDistance + obstacle.desc.distanceOffset - railShooterDistance_;
+            return RailRouteHazards::IsRavineSlab(obstacle) && gap > 0.0f && gap < 135.0f;
+        });
+        if (rockfallAhead) {
+            const float x = hudWidth * .5f, y = hudHeight * .23f, s = hudScale;
+            addQuad(x - 104.0f * s, y - 15.0f * s, 208.0f * s, 29.0f * s, uvWhite, {.035f, .025f, .036f, .85f});
+            addCenteredText("ROCKFALL   [E] BOOST", x, y + 5.0f * s, .85f * s, {1.0f, .76f, .42f, .98f});
+        }
+        if (!railTitleScreenVisible_ && railCavernResonance_.ShowGuardPrompt()) {
+            const float x = hudWidth * .5f, y = hudHeight * .23f, s = hudScale;
+            addQuad(x - 130.0f * s, y - 17.0f * s, 260.0f * s, 31.0f * s, uvWhite, {.052f, .025f, .085f, .88f});
+            addCenteredText(HudUtf8(u8"連鎖爆発  ［SPACE］シールド"), x, y + 4.0f * s,
+                .83f * s, {.91f, .81f, 1.0f, 1.0f});
+        }
+    }
     if(hudRenderInput.bossVisible && !railGameOverScene_.Active() && !hudRenderInput.startCueActive) {
         const float s=hudScale;
         const Vector2 aimPoint=minibossAimPoint.screen;
@@ -5648,7 +5669,11 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     const bool cavernAssembly = !railTitleScreenVisible_ && !railGameOverScene_.Active() && cavernLightningGunship &&
         cavernLightningGunship->desc.meshId == RailCavernLightning::Mesh &&
         cavernLightningGunship->age < RailCavernLightning::SpawnMembraneSeconds;
-    const bool hasWorldEffects=cavernAssembly || hasCavernShield || crystalEffectCount > 0 || sideRockVfx || hasLocalCartImpact || fangInterceptVisible || fangExhaust || barricadeLamps || impactSpall || showPursuerSmoke || routeSlab || cartEnergy.count>0 || gatlingDischarge || localImpactFlash || railPostBossSequence_.EscapeActive() || railEliteFire_.Visible() || railBrakeVfx_.Visible() || showVeilBeam || showCrossfire || lightningVisible || hasFangImpacts || showPursuitShadows || railGameOverScene_.Active() || hasEnemyOrbs || hasBatteryThermals || hasEnergyShields || !railAttackWarningPresentation_.Sources().empty() || railTitleScreenVisible_ || railReadyDroneSalvo_.Visible() || railLockVolley_.Visible() || railPulseShots_.Visible() || railPrimaryKills_.Visible() || railBoostVfx_.Visible() || !wrecks.empty();
+    const auto* resonator = railCavernResonance_.Actor(railShooterSpawnRuntime_);
+    const bool resonanceVisible = !railTitleScreenVisible_ && !railGameOverScene_.Active() &&
+        ((resonator && resonator->desc.hitPoints > 0.0f) ||
+            railCavernResonance_.HasWallWarning() || railCavernResonance_.BarrageVisible());
+    const bool hasWorldEffects=resonanceVisible || cavernAssembly || hasCavernShield || crystalEffectCount > 0 || sideRockVfx || hasLocalCartImpact || fangInterceptVisible || fangExhaust || barricadeLamps || impactSpall || showPursuerSmoke || routeSlab || cartEnergy.count>0 || gatlingDischarge || localImpactFlash || railPostBossSequence_.EscapeActive() || railEliteFire_.Visible() || railBrakeVfx_.Visible() || showVeilBeam || showCrossfire || lightningVisible || hasFangImpacts || showPursuitShadows || railGameOverScene_.Active() || hasEnemyOrbs || hasBatteryThermals || hasEnergyShields || !railAttackWarningPresentation_.Sources().empty() || railTitleScreenVisible_ || railReadyDroneSalvo_.Visible() || railLockVolley_.Visible() || railPulseShots_.Visible() || railPrimaryKills_.Visible() || railBoostVfx_.Visible() || !wrecks.empty();
     const bool hasWingCartImpact=cartVisible && std::any_of(cartMarks.begin(),cartMarks.end(),[](const auto& mark) {
         return mark.owner==RailCombatImpact::CartOwner && mark.kind==RailCombatImpact::Kind::WingCart;
     });
@@ -5668,10 +5693,11 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
         const auto veilWreck=wreckGun.bridgeWreck?RailVeilWreck::Evaluate(wreckGun,BridgeCannonStoredMuzzle(railPath_,wreckEscape),
             BridgeCannonContact(railPath_,wreckEscape),wreckEscape.Age(),RailBridgeEscape::FireSeconds):RailVeilWreck::Frame{};
         const auto orbSurface=[&](Vector3 center,float drawRadius,float bodyRadius,
-            float uvBase,float uvY,Vector4 color) {
+            float uvBase,float uvY,Vector4 color,int maxSegments=8) {
             const uint32_t available=kMaxAtlasVertices-railLockOnHudAtlasVertexCount_-railTitleDustVertexCount_;
             const auto delta=Add(center,Scale(frameState_.cameraWorldPosition,-1.0f));
             int segments=Dot(delta,delta)<bodyRadius*bodyRadius*900.0f ? (enemyBulletFrame.proxies.size()>8?4:8) : 2;
+            segments=(std::min)(segments,maxSegments);
             while(segments>2 && uint32_t(segments*segments*6)>available) segments/=2;
             if(uint32_t(segments*segments*6)>available) return;
             RailProjectileOrbSurface::EmitSurface(center,right,up,towardCamera,
@@ -6171,6 +6197,77 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                     {0.59f,0.43f,0.27f,puff.opacity},1000.0f+2.0f*float(puff.seed)});
             }
         }
+        if (resonanceVisible && railCavernResonance_.BarrageVisible()) {
+            for (size_t i = 0; i < RailCavernResonance::Strikes.size(); ++i) {
+                const auto site = railCavernResonance_.StrikeSite(i);
+                if (site.landingAge < 0.0f || site.burstAge > 3.4f) continue;
+                const bool detonated = site.burstAge >= 0.0f;
+                const float time = detonated ? site.burstAge : site.landingAge;
+                const float chargedMist = TwinShieldDestructionSmooth(time, 0.0f, .16f) *
+                    (1.0f - TwinShieldDestructionSmooth(time, 2.5f, 3.8f));
+                for (int j = 0; j < (detonated ? 10 : 9); ++j) {
+                    const float seed = float(j) * 2.39996f + float(i) * 1.47f;
+                    const float lobe = .44f + .56f * std::abs(std::sin(seed * 8.3f));
+                    const Vector3 drift = Add(Scale(site.basis.right, std::cos(seed)), Scale(site.basis.tangent, std::sin(seed)));
+                    if (detonated) {
+                        const bool core = j < 3;
+                        const float localAge = time - (core ? .018f * float(j) : .055f + .14f * (1.0f - lobe));
+                        if (localAge <= .0f || localAge >= 2.20f) continue;
+                        const float rise = TwinShieldDestructionSmooth(localAge, 0.0f, core ? .10f : .13f);
+                        const float disperse = 1.0f - TwinShieldDestructionSmooth(localAge, .72f, 2.20f);
+                        const float expansion = std::sqrt(localAge);
+                        const float lift = (core ? 1.75f : .75f) + (4.0f + 6.3f * lobe) * expansion;
+                        const float travel = (core ? 1.55f + 3.8f * expansion : 2.8f + 9.2f * expansion) * lobe;
+                        const auto center = Add(site.floor, Add(Scale(drift, travel), Scale(site.basis.up, lift)));
+                        const float size = (1.38f + (core ? 6.65f : 5.25f) * expansion) * (.57f + .49f * lobe);
+                        const float depth = Dot(Subtract(frameState_.cameraWorldPosition, center), towardCamera);
+                        const float fade = TwinShieldDestructionSmooth(depth, size * 1.16f + 2.0f, size * 2.5f + 8.0f);
+                        if (fade < .012f) continue;
+                        const float cooling = 1.0f - TwinShieldDestructionSmooth(localAge,
+                            core ? .16f : .12f, core ? .67f : .56f);
+                        const float heat = cooling * (core ? 1.38f : .86f + .49f * lobe);
+                        const float density = rise * disperse * fade * (.65f + .32f * lobe);
+                        billboards.push_back({center, {}, {}, {heat, localAge, 0.0f, density},
+                            3670.0f, {}, 0.0f, 2.0f * float(10 * i + j), size});
+                    } else {
+                        if (chargedMist < .002f) break;
+                        const auto center = Add(site.floor,
+                            Add(Scale(drift, 1.5f * std::sqrt(time) * lobe), Scale(site.basis.up, 1.1f + lobe)));
+                        const float size = (1.85f + .36f * time) * lobe;
+                        billboards.push_back({center, Scale(right, size * 1.34f), Scale(up, size),
+                            {.238f, .091f, .4776f, chargedMist * lobe * .69f},
+                            3650.0f, {}, 0.0f, 2.0f * (6.0f * float(j) + std::floor(time * 12.0f))});
+                    }
+                }
+                const float debrisAge = detonated ? site.burstAge : site.landingAge;
+                const float debrisOpacity = 1.0f - TwinShieldDestructionSmooth(debrisAge, detonated ? .62f : 2.82f, detonated ? 1.28f : 3.57f);
+                for (int j = 0; j < (detonated ? 25 : 13) && debrisOpacity > .01f; ++j) {
+                    const float seed = float(j) * 2.39996f + float(i);
+                    const float rate = .37f + .63f * std::abs(std::sin(seed * 7.1f));
+                    const float radius = detonated ? 1.8f + debrisAge * (8.0f + 15.0f * rate) : 1.0f + 3.3f * rate;
+                    const float angle = seed + debrisAge * (detonated ? .42f : 1.3f);
+                    const auto planar = Add(Scale(site.basis.right, std::cos(angle)), Scale(site.basis.tangent, std::sin(angle)));
+                    const float lift = detonated ? (std::max)(.1f, (9.0f + 17.0f * rate) * debrisAge - 16.0f * debrisAge * debrisAge)
+                        : TwinShieldDestructionSmooth(debrisAge, 0.0f, .36f) * (.8f + 4.3f * rate + std::sin(debrisAge * 3.1f + seed));
+                    const auto center = Add(site.floor, Add(Scale(planar, radius), Scale(site.basis.up, lift)));
+                    const float width = detonated ? .12f + .70f * rate * rate : .14f + .38f * rate;
+                    const float tumble = seed + debrisAge * (detonated ? 4.5f + 6.0f * rate : 3.0f);
+                    const auto axis = Add(Scale(right, std::cos(tumble)), Scale(up, std::sin(tumble)));
+                    const auto horizontal = Scale(axis, width);
+                    const auto vertical = Scale(NormalizeOr(Cross(axis, towardCamera), up), width * .84f);
+                    if (detonated) {
+                        const float heat = (1.0f - TwinShieldDestructionSmooth(debrisAge, .11f, .62f)) *
+                            (.45f + .55f * std::abs(std::sin(tumble * 1.31f)));
+                        billboards.push_back({center, horizontal, vertical,
+                            {.52f * heat, .29f * heat, 1.65f * heat, debrisOpacity * .96f},
+                            3674.0f, {}, 0.0f, 2.0f * float(25 * i + j)});
+                    } else {
+                        billboards.push_back({center, horizontal, vertical,
+                            {.043f, .032f, .078f, debrisOpacity * .88f}, 4000.0f});
+                    }
+                }
+            }
+        }
         const Vector3 eye=frameState_.cameraWorldPosition;
         std::sort(billboards.begin(),billboards.end(),[&](const auto& a,const auto& b) {
             const auto da=Add(a.center,Scale(eye,-1)),db=Add(b.center,Scale(eye,-1));
@@ -6179,7 +6276,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
         for(const auto& puff:billboards) {
             if(railLockOnHudAtlasVertexCount_+railTitleDustVertexCount_+6>kMaxAtlasVertices) break;
             if(puff.orbRadius>0.0f) {
-                orbSurface(puff.center,puff.orbRadius,puff.orbRadius,puff.seed,puff.uvY,puff.color);
+                const bool resonanceVolume = puff.seed == 3670.0f;
+                orbSurface(puff.center,puff.orbRadius,puff.orbRadius,puff.seed,puff.uvY,puff.color,resonanceVolume ? 4 : 8);
                 continue;
             }
             const auto a=Add(puff.center,Add(Scale(puff.horizontal,-1),puff.vertical));
@@ -6596,6 +6694,396 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                             Scale(right, scale * .15f), Scale(up, scale * .14f),
                             RailCavernLightning::CoreUv, {4.6f, 7.8f, 11.2f, alpha});
                     }
+                }
+            }
+        }
+        if (resonanceVisible) {
+            const auto& resonance = railCavernResonance_;
+            const float clock = railShooterDistance_ * .065f;
+            using Barrage = RailCavernResonance;
+            constexpr float descentSeconds = .22f;
+            constexpr float transferSeconds = .46f;
+            const float cavernJoin = crystalCavern_ ? crystalCavern_->joinDistance : 0.0f;
+            const float local = railShooterDistance_ - cavernJoin;
+            const float feedTime = local < Barrage::LaunchAt ?
+                (local - Barrage::LaunchAt) / 47.0f : resonance.Age();
+            const auto arc = [&](Vector3 a, Vector3 b, float width, Vector4 color,
+                float uv = 192.0f, float uvY = 0.0f) {
+                const auto half = Scale(Subtract(b, a), .5f);
+                const auto center = Add(a, half);
+                const auto side = NormalizeOr(Cross(Subtract(eye, center), half), right);
+                glowQuad(center, Scale(half, 1.19f), Scale(side, width), uv, color, uvY);
+            };
+            const auto descentOrigin = [&](size_t i) {
+                const auto site = resonance.StrikeSite(i);
+                const auto& basis = site.basis;
+                const bool insideCorner = i == Barrage::Strikes.size() - 1;
+                const float height = insideCorner ? 34.0f : 38.0f;
+                const float lateral = insideCorner ? -23.0f : (i == 1 ? -6.3f : 6.1f);
+                const float preceding = insideCorner ? -15.0f : 0.0f;
+                return Add(site.floor, Add(Scale(basis.up, height),
+                    Add(Scale(basis.right, lateral), Scale(basis.tangent, preceding))));
+            };
+            if (resonance.HasWallWarning()) {
+                const auto& wall = resonance.Wall();
+                const float head = (std::min)(resonance.Charge() / .967f, 1.0f) * float(wall.size() - 1);
+                const float decay = 1.0f - TwinShieldDestructionSmooth(resonance.Age(), .12f, .95f);
+                const float discharge = railEnemyProjectilePresentationTime_;
+                const float tick = std::floor(discharge * 17.0f);
+                const auto frameFade = [&](Vector3 point) {
+                    const auto projected = ProjectRailOverlayPoint(point, frameState_.viewProjectionMatrix, hudWidth, hudHeight);
+                    if (projected.behind || !projected.inDepth) return 0.0f;
+                    const float x = projected.screen.x / hudWidth;
+                    const float y = projected.screen.y / hudHeight;
+                    const float margin = (std::min)({x, 1.0f-x, y, 1.0f-y});
+                    return TwinShieldDestructionSmooth(margin, .035f, .15f);
+                };
+                const auto ribbon = [&](Vector3 from, Vector3 to, Vector3 normal, float width,
+                    float seed, Vector4 color, float uv = 204.0f) {
+                    if (color.w < .02f || railLockOnHudAtlasVertexCount_ + railTitleDustVertexCount_ + 6 > kMaxAtlasVertices)
+                        return;
+                    const auto half = Scale(Subtract(to, from), .5f);
+                    const auto center = Add(from, half);
+                    const auto edge = Scale(NormalizeOr(Cross(normal, half), up), width);
+                    const auto start = Subtract(center, Scale(half, 1.16f));
+                    const auto end = Add(center, Scale(half, 1.16f));
+                    const auto a = Add(start, edge), b = Add(end, edge);
+                    const auto c = Subtract(start, edge), d = Subtract(end, edge);
+                    const float startFade = (std::min)(frameFade(a), frameFade(c));
+                    const float endFade = (std::min)(frameFade(b), frameFade(d));
+                    if (startFade < .01f && endFade < .01f) return;
+                    const Vector4 startColor{color.x, color.y, color.z, color.w * startFade};
+                    const Vector4 endColor{color.x, color.y, color.z, color.w * endFade};
+                    // Keep the wake fixed in space while the current reshapes.
+                    const float shape = uv == 206.0f ? seed : seed + tick * 11.0f;
+                    const float uvY = 2.0f * std::floor(std::fmod(shape, 251.0f));
+                    dustVertex(a, {uv, uvY}, startColor);
+                    dustVertex(b, {uv + 1.0f, uvY}, endColor);
+                    dustVertex(c, {uv, uvY + 1.0f}, startColor);
+                    dustVertex(c, {uv, uvY + 1.0f}, startColor);
+                    dustVertex(b, {uv + 1.0f, uvY}, endColor);
+                    dustVertex(d, {uv + 1.0f, uvY + 1.0f}, endColor);
+                };
+                const auto flare = [&](Vector3 point, float radius, float strength) {
+                    const float alpha = strength * frameFade(point);
+                    if (alpha < .04f) return;
+                    glowQuad(point, Scale(right, radius), Scale(up, radius * .82f),
+                        200.0f, {6.2f, 6.6f, 10.0f, alpha});
+                };
+                const auto crack = [&](const auto& nodes, float start, bool mainChannel) {
+                    for (size_t i = 0; i + 1 < nodes.size(); ++i) {
+                        const float index = float(i);
+                        const float distance = head - start - (mainChannel ? index : 1.2f + .70f * index);
+                        const float visible = TwinShieldDestructionSmooth(distance, -.7f, 1.0f);
+                        const float tail = 1.0f - TwinShieldDestructionSmooth(distance, 8.0f, 19.0f);
+                        const float leader = std::exp2(-std::pow((distance - 1.4f) / 1.60f, 2.0f));
+                        const float returnPulse = .79f * std::exp2(-std::pow((distance - 6.9f - .95f *
+                            std::sin(discharge * 9.0f)) / 2.10f, 2.0f));
+                        const float pulse = (std::max)(leader, returnPulse);
+                        const float seed = start * 3.0f + 7.0f * index;
+                        const float flicker = .59f + .41f * std::pow(std::abs(std::sin(discharge * 31.0f + seed)), 3.0f);
+                        const float branchTaper = mainChannel ? 1.0f :
+                            .71f * (1.0f - TwinShieldDestructionSmooth(index, 2.0f, float(nodes.size() - 1)));
+                        const float alpha = visible * decay * tail * branchTaper * (.47f + .64f * pulse) * flicker;
+                        if (alpha < .02f) continue;
+                        const auto from = nodes[i].point;
+                        const auto to = nodes[i + 1].point;
+                        const auto normal = NormalizeOr(Add(nodes[i].normal, nodes[i + 1].normal), {0, 1, 0});
+                        const auto run = Subtract(to, from);
+                        const auto across = NormalizeOr(Cross(normal, run), up);
+                        const float bend = std::sin(seed * .83f + tick * 2.07f);
+                        const auto elbow = Add(Add(from, Scale(run, .36f + .17f * bend)),
+                            Scale(across, bend * (mainChannel ? .84f : .42f)));
+                        const float width = (mainChannel ? 1.0f : .67f) * (.94f + .29f * pulse);
+                        const Vector4 color{.86f + .64f * pulse, .49f + .81f * pulse, 3.35f + 1.38f * pulse, alpha};
+                        ribbon(from, elbow, normal, width, seed, color);
+                        ribbon(elbow, to, normal, width, seed + 3.0f, color);
+
+                        if (mainChannel && i % 3 == 1 && i + 2 < nodes.size()) {
+                            const float side = (i % 2 == 0 ? 1.0f : -1.0f) * (2.35f + 1.30f * bend);
+                            const auto fork = Subtract(Add(Add(from, Scale(run, .92f)), Scale(across, side)),
+                                Scale(normal, .65f));
+                            const float forkPulse = TwinShieldDestructionSmooth(distance, .9f, 3.2f) *
+                                (1.0f - TwinShieldDestructionSmooth(distance, 6.5f, 14.0f));
+                            const float load = .36f + .64f * forkPulse;
+                            ribbon(elbow, fork, normal, .75f, seed + 11.0f, {.87f, .39f, 3.9f, alpha * load});
+                            ribbon(fork, nodes[i + 2].point, normal, .58f, seed + 17.0f,
+                                {.76f, .32f, 3.4f, alpha * load * .81f});
+                            flare(fork, .46f + .32f * forkPulse, decay * forkPulse * flicker * pulse);
+                        }
+                        if (mainChannel && i % 2 == 0) {
+                            flare(to, .48f + .49f * pulse, visible * decay * pulse * pulse * flicker);
+                            const float wake = decay * TwinShieldDestructionSmooth(distance, 3.0f, 6.5f) *
+                                (1.0f - TwinShieldDestructionSmooth(distance, 12.0f, 19.0f));
+                            if (wake < .025f) continue;
+                            const auto lift = Scale(normal, -.35f);
+                            ribbon(Add(from, lift), Add(to, lift), normal, 1.82f, seed + 21.0f,
+                                {.46f, .17f, 1.8f, wake * .46f}, 206.0f);
+                            const float drift = 1.0f + .085f * distance;
+                            const auto spark = Add(elbow, Add(Scale(across, drift * std::sin(seed)),
+                                Scale(normal, -.65f - .11f * distance)));
+                            const float opacity = wake * frameFade(spark) * flicker * .48f;
+                            const float size = .16f + .17f * flicker;
+                            glowQuad(spark, Scale(right, size), Scale(up, size), 200.0f,
+                                {.76f, .38f, 3.8f, opacity});
+                        }
+                    }
+                };
+                crack(wall, 0.0f, true);
+                for (size_t i = 0; i < resonance.Branches().size(); ++i)
+                    crack(resonance.Branches()[i], float(RailCavernResonance::BranchStarts[i]), false);
+            }
+            if ((resonance.HasWallWarning() || resonance.BarrageVisible()) &&
+                feedTime > Barrage::Strikes.front().landing - descentSeconds - transferSeconds &&
+                feedTime < Barrage::Strikes.back().landing + .15f) {
+                const auto guidePoint = [&](float distance, float height, float lateral) {
+                    const auto sample = railPath_.Evaluate(cavernJoin + distance);
+                    return Add(sample.position, Add(Scale(sample.up, height), Scale(sample.right, lateral)));
+                };
+                for (size_t i = 0; i < Barrage::Strikes.size(); ++i) {
+                    const float arrive = Barrage::Strikes[i].landing - descentSeconds;
+                    const float age = feedTime - arrive;
+                    if (age < -transferSeconds || age >= descentSeconds + .15f) continue;
+                    const auto entry = descentOrigin(i);
+                    const auto from = i == 0 ? resonance.Wall().back().point : descentOrigin(i - 1);
+                    // The first transfer follows the bend into open air. Following transfers
+                    // carry the pulse between the same points that the falling arcs use.
+                    const std::array path{
+                        from,
+                        i == 0 ? guidePoint(5121.0f, 23.0f, 19.0f) :
+                            Add(Add(from, Scale(Subtract(entry, from), .32f)), Scale(up, 6.5f)),
+                        i == 0 ? guidePoint(5151.0f, 24.0f, 10.0f) :
+                            Add(Add(from, Scale(Subtract(entry, from), .71f)), Scale(up, 8.0f)),
+                        entry};
+                    constexpr int spansPerLeg = 5;
+                    constexpr int count = 3 * spansPerLeg;
+                    const float head = TwinShieldDestructionSmooth(age, -transferSeconds, 0.0f) * float(count);
+                    const float fade = 1.0f - TwinShieldDestructionSmooth(age, .085f, descentSeconds + .08f);
+                    const float tick = std::floor((feedTime + transferSeconds) * 16.0f);
+                    const auto pointAt = [&](int node) {
+                        if (node == count) return entry;
+                        const int leg = node / spansPerLeg;
+                        const int step = node % spansPerLeg;
+                        const float fraction = float(step) / float(spansPerLeg);
+                        const auto straight = Add(path[leg], Scale(Subtract(path[leg + 1], path[leg]), fraction));
+                        const float bend = std::sin(float(node) * 3.52f + tick * 1.57f + float(i));
+                        const float detail = std::sin(fraction * 3.14159265f);
+                        return Add(straight, Add(Scale(up, bend * detail * (i == 0 ? 2.05f : 1.24f)),
+                            Scale(right, std::cos(float(node) * 2.40f + tick) * detail * 1.35f)));
+                    };
+                    for (int node = 0; node < count && float(node) < head; ++node) {
+                        const auto a = pointAt(node);
+                        const float span = (std::min)(head - float(node), 1.0f);
+                        const auto b = Add(a, Scale(Subtract(pointAt(node + 1), a), span));
+                        const float front = 1.0f - TwinShieldDestructionSmooth(head - float(node), 1.3f, 6.0f);
+                        const float energy = fade * (.53f + .44f * front);
+                        const float uvY = 2.0f * (tick * 9.0f + float(node) * 7.0f);
+                        arc(a, b, 1.18f + .28f * front,
+                            {1.45f + .72f * front, 1.05f + .72f * front, 4.9f, energy}, 204.0f, uvY);
+                        if (front > .5f && node % 3 == 1 && span > .88f) {
+                            glowQuad(b, Scale(right, 1.08f), Scale(up, .94f), 200.0f,
+                                {6.6f, 6.8f, 10.7f, energy * front});
+                        }
+                    }
+                    const float ignition = TwinShieldDestructionSmooth(age, -.075f, .015f) * fade;
+                    if (ignition > .02f) {
+                        glowQuad(entry, Scale(right, 1.37f), Scale(up, 1.25f), 200.0f,
+                            {7.6f, 7.9f, 11.0f, ignition});
+                    }
+                }
+            }
+            if (resonance.BarrageVisible()) {
+                for (size_t i = 0; i < RailCavernResonance::Strikes.size(); ++i) {
+                    const auto site = resonance.StrikeSite(i);
+                    const float land = site.landingAge, burst = site.burstAge;
+                    const auto& basis = site.basis;
+                    if (land >= -descentSeconds && land < .38f) {
+                        const auto origin = descentOrigin(i);
+                        const auto ground = Add(site.floor, Scale(basis.up, .25f));
+                        const auto approach = Subtract(origin, ground);
+                        const auto tipAt = [&](float age) {
+                            const float fall = TwinShieldDestructionSmooth(age, -descentSeconds, 0.0f);
+                            return Subtract(origin, Scale(approach, fall));
+                        };
+                        const float afterglow = TwinShieldDestructionSmooth(land, -.15f, -.055f) *
+                            (1.0f - TwinShieldDestructionSmooth(land, .085f, .38f));
+                        if (afterglow > .012f) {
+                            const float drift = (std::max)(0.0f, land + .12f);
+                            const auto trail = tipAt((std::min)(land - .085f, -.03f));
+                            const auto axis = Subtract(origin, trail);
+                            for (int j = 0; j < 5; ++j) {
+                                const float seed = float(j) * 2.39996f + float(i) * 1.71f;
+                                const auto offset = Add(Scale(basis.right, std::sin(seed) * (1.7f + drift * 4.0f)),
+                                    Scale(basis.tangent, std::cos(seed) * (1.8f + drift * 4.0f)));
+                                const auto from = Add(Add(trail, Scale(axis, .025f + .166f * float(j))), offset);
+                                const auto to = Add(from, Scale(axis, .21f + .034f * std::cos(seed)));
+                                arc(from, to, 2.45f + 1.32f * std::abs(std::sin(seed)),
+                                    {.46f, .16f, 2.15f, afterglow * .39f}, 206.0f, 2.0f * std::floor(seed * 3.0f));
+                            }
+                            for (int j = 0; j < 19; ++j) {
+                                const float seed = float(j) * 2.39996f + float(i) * 3.11f;
+                                const float t = (float(j) + .5f) / 19.0f;
+                                const float scatter = (1.55f + 3.8f * std::abs(std::sin(seed * 4.3f))) * (1.0f + drift);
+                                const auto offset = Add(Scale(basis.right, std::sin(seed) * scatter),
+                                    Scale(basis.tangent, std::cos(seed) * scatter));
+                                const auto point = Add(Add(trail, Scale(axis, .90f * t)),
+                                    Add(offset, Scale(basis.up, -drift * (1.5f + 4.0f * t))));
+                                const float flicker = .14f + .86f * std::pow(std::abs(std::sin(land * 22.0f + seed)), 4.0f);
+                                const float radius = .14f + .25f * flicker;
+                                glowQuad(point, Scale(right, radius), Scale(up, radius), 200.0f,
+                                    {.65f, .29f, 3.15f, afterglow * flicker * (.52f - .28f * t)});
+                            }
+                        }
+                        const float energy = TwinShieldDestructionSmooth(land, -descentSeconds, -.12f) *
+                            (1.0f - TwinShieldDestructionSmooth(land, .018f, .14f));
+                        if (energy > .012f) {
+                            constexpr size_t segments = 10;
+                            const auto tip = tipAt(land);
+                            const auto axis = Subtract(origin, tip);
+                            const float length = TwinShieldDestructionSmooth(land, -descentSeconds, -.095f);
+                            const float tick = std::floor((land + descentSeconds) * 21.0f);
+                            const float phase = tick * 1.57f + float(i) * 2.30f;
+                            const auto filament = [&](Vector3 from, Vector3 to, float width,
+                                Vector4 color, size_t node, float seed) {
+                                arc(from, to, width, color, 204.0f, 2.0f * (tick * 11.0f + float(node) * 7.0f + seed));
+                            };
+                            const auto junction = [&](Vector3 point, float size, float seed) {
+                                const float shift = land * 28.0f + seed + float(i) * 1.63f;
+                                const float flash = std::pow(.5f + .5f * std::sin(shift), 5.0f) * energy;
+                                if (flash < .045f) return;
+                                const float radius = size * (.72f + .34f * flash);
+                                glowQuad(point, Scale(right, radius), Scale(up, radius), 200.0f,
+                                    {7.8f, 8.3f, 11.0f, flash});
+                            };
+                            std::array<Vector3, segments + 1> channel;
+                            channel.front() = tip;
+                            for (size_t j = 1; j <= segments; ++j) {
+                                const float t = float(j) / float(segments);
+                                const float bend = phase + 2.51f * float(j);
+                                const float taper = j == segments ? 0.0f : length * std::sin(t * 3.14159265f);
+                                channel[j] = Add(tip, Add(Scale(axis, t),
+                                    Add(Scale(basis.right, taper * std::sin(bend) * 2.85f),
+                                        Scale(basis.tangent, taper * std::cos(bend) * 2.85f))));
+                                filament(channel[j - 1], channel[j], 1.08f - .24f * t,
+                                    {1.18f, .65f, 3.95f, energy * (1.0f - .34f * t)}, j, 0.0f);
+                                if (j % 3 == 1)
+                                    junction(channel[j], 1.04f, float(j) * 1.73f);
+                            }
+                            struct Fork {
+                                size_t first, last;
+                                float lateral, depth, seed;
+                            };
+                            constexpr std::array forks{
+                                Fork{0, 8, -6.2f, 2.7f, 17.0f},
+                                Fork{2, segments, 7.5f, -3.9f, 29.0f}};
+                            for (const auto& fork : forks) {
+                                auto from = channel[fork.first];
+                                for (size_t j = fork.first + 1; j <= fork.last; ++j) {
+                                    const float t = float(j - fork.first) / float(fork.last - fork.first);
+                                    const float spread = j == fork.last ? 0.0f : length * std::sin(t * 3.14159265f);
+                                    const float bend = phase + 2.19f * float(j) + fork.seed;
+                                    const auto to = Add(channel[j], Add(
+                                        Scale(basis.right, spread * (fork.lateral + 1.44f * std::sin(bend))),
+                                        Scale(basis.tangent, spread * (fork.depth + 2.1f * std::cos(bend)))));
+                                    const float flicker = .62f + .38f * std::pow(std::abs(std::sin(bend)), 3.0f);
+                                    filament(from, to, .66f + .17f * spread,
+                                        {.77f, .35f, 3.25f, energy * flicker * (.53f + .34f * spread)}, j, fork.seed);
+                                    if (j == fork.last || j == fork.first + 4)
+                                        junction(to, j == fork.last ? 1.27f : .88f, fork.seed + float(j) * .81f);
+                                    from = to;
+                                }
+                            }
+                            glowQuad(tip, Scale(right, 1.22f), Scale(up, 1.36f), 198.0f, {.45f, .08f, 1.65f, energy});
+                        }
+                    }
+                    if (land < 0.0f || burst > 2.8f) continue;
+                    const float hit = 1.0f - TwinShieldDestructionSmooth(land, .02f, .28f);
+                    const float held = burst < 0.0f ? .63f + .30f * std::cos(land * 13.0f + float(i)) : 0.0f;
+                    const auto core = Add(site.floor, Scale(basis.up, .45f));
+                    if (burst < 0.0f) {
+                        const float gain = (std::max)(hit, held * .57f);
+                        const float spread = 6.0f + 6.4f * hit;
+                        const float bloom = 1.30f + 2.9f * hit;
+                        glowQuad(Add(site.floor, Scale(basis.up, .32f)),
+                            Scale(basis.right, spread), Scale(basis.tangent, spread),
+                            194.0f, {1.22f, .25f, 3.65f, gain * .79f}, 2.0f * std::floor(land * 24.0f));
+                        glowQuad(core, Scale(right, bloom), Scale(up, bloom * .93f), 200.0f,
+                            {4.1f, 1.95f, 8.2f, gain});
+                        const float fuse = TwinShieldDestructionSmooth(burst, -.24f, -.045f);
+                        if (fuse > .015f) {
+                            glowQuad(Add(core, Scale(basis.up, 1.05f)), Scale(right, 2.05f),
+                                Scale(up, 1.85f), 200.0f, {7.1f, 7.3f, 11.3f, fuse * .86f});
+                        }
+                    } else if (burst < .94f) {
+                        const float pulse = 1.0f - TwinShieldDestructionSmooth(burst, .025f, .12f);
+                        if (pulse > .015f) {
+                            const float size = 1.62f + 10.0f * burst;
+                            const auto center = Add(core, Scale(basis.up, 1.45f + 10.0f * burst));
+                            const float depth = Dot(Subtract(eye, center), towardCamera);
+                            const float fade = TwinShieldDestructionSmooth(depth, 5.0f, 13.0f);
+                            glowQuad(center, Scale(right, size), Scale(up, size), 200.0f, {10.8f, 9.2f, 15.0f, pulse * fade});
+                        }
+                        const float ripple = 1.0f - TwinShieldDestructionSmooth(burst, .16f, .53f);
+                        if (ripple > .01f) {
+                            const auto floor = Add(site.floor, Scale(basis.up, .25f));
+                            const float depth = Dot(Subtract(eye, floor), towardCamera);
+                            const float fade = TwinShieldDestructionSmooth(depth, 9.0f, 22.0f);
+                            glowQuad(floor, Scale(basis.right, 23.0f), Scale(basis.tangent, 23.0f),
+                                210.0f, {1.48f, .54f, 4.3f, ripple * fade}, 2.0f * std::floor(burst * 32.0f));
+                        }
+                    }
+                    const float sparkTime = burst < 0.0f ? land : burst;
+                    const float sparkStrength = burst < 0.0f
+                        ? (.50f * hit + .40f * held) : 1.0f - TwinShieldDestructionSmooth(burst, .23f, .93f);
+                    for (int j = 0; j < 29 && sparkStrength > .015f; ++j) {
+                        const float seed = 2.39996f * float(j) + 2.1f * float(i);
+                        const float rate = .40f + .60f * std::abs(std::sin(seed * 9.1f));
+                        const float angle = seed + sparkTime * (burst < 0.0f ? 3.2f : .27f);
+                        const auto radial = Add(Scale(basis.right, std::cos(angle)), Scale(basis.tangent, std::sin(angle)));
+                        const float reach = burst < 0.0f ? 1.8f + rate * (2.6f + 5.3f * (std::min)(land, .36f)) : (5.2f + burst * 24.0f) * rate;
+                        const float height = burst < 0.0f ? (.35f + 4.4f * rate) * (1.0f - .18f * std::sin(land * 8.0f + seed))
+                            : (.75f + 14.0f * burst - 11.0f * burst * burst) * rate;
+                        const auto point = Add(site.floor, Add(Scale(radial, reach), Scale(basis.up, height)));
+                        const float pulse = .27f + .73f * std::pow(std::abs(std::sin(sparkTime * 25.0f + seed)), 3.0f);
+                        const auto stretch = NormalizeOr(Add(radial, Scale(up, .44f)), right);
+                        glowQuad(point, Scale(stretch, .20f + .48f * rate), Scale(up, .095f + .065f * rate),
+                            200.0f, {4.6f, 2.85f, 7.3f, sparkStrength * pulse});
+                        if (j % 7 == 0 && burst < 0.0f) {
+                            const auto node = Add(core, Add(Scale(radial, reach * .56f), Scale(up, 1.35f + rate)));
+                            arc(core, node, .33f, {2.6f, 1.12f, 5.1f, sparkStrength * pulse});
+                            arc(node, point, .19f, {2.15f, .60f, 4.6f, sparkStrength * pulse});
+                        }
+                    }
+                }
+            }
+            if (resonator && resonator->desc.hitPoints > 0.0f) {
+                const float opening = resonance.Exposed()
+                    ? TwinShieldDestructionSmooth(local, RailCavernResonance::ExposeAt, RailCavernResonance::ExposeAt + 15.0f) : 0.0f;
+                const auto core = RailCavernResonance::WeakPointCenter(*resonator, railPath_);
+                for (float side : {-1.0f, 1.0f}) {
+                    const float flare = .79f + .21f * std::sin(clock * 2.1f + side);
+                    const auto port = Add(core, Add(Scale(right, side * std::lerp(1.45f, 3.45f, opening)), Scale(up, .33f)));
+                    glowQuad(port, Scale(right, .44f), Scale(up, 1.22f), 192.0f,
+                        {1.04f, .28f, 2.8f, (.48f + .44f * resonance.Charge()) * flare * (1.0f - .55f * opening)});
+                }
+                const float strength = .27f + .57f * resonance.Charge();
+                const float uvClock = 2.0f * std::floor(std::fmod(clock * 8.0f, 128.0f));
+                glowQuad(core, Scale(right, 2.0f), Scale(up, 2.0f), 196.0f,
+                    {1.20f, .35f, 2.75f, strength * (1.0f - opening)}, uvClock);
+                if (resonance.BarrageVisible()) {
+                    for (const auto& strike : RailCavernResonance::Strikes) {
+                        const float age = resonance.Age() - (strike.landing - .24f);
+                        if (age < 0.0f || age > .22f) continue;
+                        const float flash = 1.0f - TwinShieldDestructionSmooth(age, .025f, .19f);
+                        const auto lift = Add(core, Scale(up, age * 19.0f));
+                        glowQuad(core, Scale(right, 2.7f), Scale(up, 2.1f), 200.0f, {5.8f, 3.3f, 8.2f, flash});
+                        glowQuad(lift, Scale(right, .68f), Scale(up, .85f), 198.0f, {.8f, .20f, 2.8f, flash});
+                    }
+                }
+                if (opening > 0.0f) {
+                    const float r = std::lerp(1.18f, 2.50f, opening);
+                    glowQuad(core, Scale(right, r), Scale(up, r), 196.0f,
+                        {3.35f, 1.56f, .47f, opening}, uvClock);
                 }
             }
         }
@@ -11426,8 +11914,7 @@ void AppRunLoop::EnterRailShooterScene() {
 
     runtimeState_.terrain.enabled = true;
     runtimeState_.terrain.autoAdvancePreview = false;
-    ApplyRailShooterTerrainBudget(runtimeState_.terrain);
-    runtimeState_.terrain.settings.renderHorizonAheadChunks=IsRailShortCourse(railShooterCoursePath_)?10u:0u;
+    ApplyRailShooterTerrainBudget(runtimeState_.terrain, railShooterCoursePath_);
     runtimeState_.terrain.cascadeShadowSplit0 =
         (std::min)(runtimeState_.terrain.cascadeShadowSplit0, 96.0f);
     runtimeState_.terrain.cascadeShadowSplit1 =
@@ -12116,7 +12603,9 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         (!railShooterGameSession_.IsInitialized() ||
          railShooterGameSession_.State().playerInputEnabled);
     const bool cavernShieldPreview = IsCrystalCavernShieldPreviewMode();
-    const bool cavernShieldCourse = cavernShieldPreview || (crystalCavern_ && railPostBossSequence_.Complete());
+    const bool standaloneCavern = railShooterCoursePath_ == RailCrystalCavern::CoursePath && !IsCrystalCavernDemoMode();
+    const bool cavernShieldCourse = cavernShieldPreview || standaloneCavern ||
+        (crystalCavern_ && railPostBossSequence_.Complete());
     const float cavernJoin = crystalCavern_ ? crystalCavern_->joinDistance : 0.0f;
     const bool cavernShieldSpace = cavernShieldCourse && railShooterDistance_ >= cavernJoin + RailCavernShield::PromptOffset;
     const bool spacePressed = playerKeyboardAllowed && WasKeyPressed(VK_SPACE);
@@ -12168,6 +12657,9 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     // damage or defeat state is injected, and ordinary launches ignore it.
     static const bool speedFeelAudit=ReadEnvironmentUInt("GE3_SPEED_FEEL_AUDIT",0)!=0 &&
         GetEnvironmentVariableW(L"GE3_COURSE_FRAME_EXPORT",nullptr,0)>0;
+    static const unsigned ravineReview = GetEnvironmentVariableW(L"GE3_COURSE_FRAME_EXPORT", nullptr, 0) > 0
+        ? ReadEnvironmentUInt("GE3_CRYSTAL_RAVINE_REVIEW", 0) : 0;
+    const bool resonanceReview = ravineReview == 4;
     static const float speedFeelAuditHold = .001f * float(ReadEnvironmentUInt("GE3_SPEED_FEEL_HOLD_MS", 0));
     static const bool normalTravelAudit=ReadEnvironmentUInt("GE3_NORMAL_TRAVEL_AUDIT",0)!=0 &&
         GetEnvironmentVariableW(L"GE3_COURSE_FRAME_EXPORT",nullptr,0)>0;
@@ -12300,12 +12792,14 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         entryFrame.enemyFireAllowed && (playerKeyboardAllowed || basicAuditBrake || routeAuditBrake || approachAuditBrake || hazardAuditBrake || lightningBrake));
     const bool speedFeelAuditHeld = speedFeelAudit && speedFeelAuditAge >= 1.0f &&
         (speedFeelAuditHold <= 0.0f || speedFeelAuditAge < 1.0f + speedFeelAuditHold);
+    const float ravineDistance = railShooterDistance_ - cavernJoin;
+    const bool ravineReviewBoost = ravineReview == 1 && ravineDistance >= 4140.0f && ravineDistance <= 4316.0f;
     railShooterSpeedDirector_.SetManualBoostInput(
         !manualBrakeHeld && (!normalTravelAudit || needlesReview || routeReviewLesson || routeReviewBoost || coordinationReview || lightningBoost || rearBeamBoost) &&
         (playerKeyDown('E') || needlesReviewBoost || (basicAuditBoost && (!routePaceReview || routeReviewLesson)) || routeReviewBoost || coordinationBoost || liveAuditBoost || hazardAuditBoost || lightningBoost || rearBeamBoost ||
-         railAimGamepad.boostHeld || speedFeelAuditHeld),
+         railAimGamepad.boostHeld || speedFeelAuditHeld || ravineReviewBoost),
         playerInputEnabled && mountedMovementActive && !titleEntryBlocked &&
-        entryFrame.enemyFireAllowed && (playerKeyboardAllowed || basicAuditBoost || needlesReviewBoost || routeReviewBoost || hazardAuditBoost || lightningBoost || rearBeamBoost));
+        entryFrame.enemyFireAllowed && (playerKeyboardAllowed || basicAuditBoost || needlesReviewBoost || routeReviewBoost || hazardAuditBoost || lightningBoost || rearBeamBoost || ravineReviewBoost));
     speedInput.course = &railShooterCourse_;
     speedInput.railPath = &railPath_;
     speedInput.section = railShooterCourseRuntime_.CurrentSection();
@@ -13088,6 +13582,22 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         testRound.radius=.45f;
         fangSurfaceAuditSpawned=railShooterSpawnRuntime_.SpawnProjectile(std::move(testRound));
     }
+    const bool resonanceGameplay = cavernShieldCourse && !coursePreviewOwnsRail && !titleEntryBlocked &&
+        gameplayDeltaTime > 0.0f && railPath_.Length() > cavernJoin + RailCavernResonance::LeaveAt;
+    if (resonanceGameplay && ravineDistance >= RailCavernResonance::AppearAt) {
+        const TerrainVolumeField terrain(railPath_, runtimeState_.terrain.settings,
+            &railShooterCourse_.terrainEditLayer, fireSafetyInput.terrainPreview);
+        railCavernResonance_.Update(gameplayDeltaTime, ravineDistance, cavernJoin, railPath_, terrain,
+            railShooterSpawnRuntime_);
+        if (railCavernResonance_.LaunchedNow())
+            (void)audio_.PlaySpatial(railEnemyProjectileImpactSound_, .56f, .40f, .57f);
+        for (const auto& strike : RailCavernResonance::Strikes) {
+            if (railCavernResonance_.Reached(strike.landing))
+                (void)audio_.PlaySpatial(railEnemyProjectileImpactSound_, .58f, .18f, 1.22f);
+            if (railCavernResonance_.Reached(strike.detonation))
+                (void)audio_.PlaySpatial(railEnemyProjectileImpactSound_, .75f, .12f, .69f);
+        }
+    }
     railShooterSpawnRuntime_.Update(gameplayDeltaTime, fireSafetyInput, railPostBossSequence_.FangFollowupTarget());
     if (cavernShieldCourse && !coursePreviewOwnsRail && !titleEntryBlocked && gameplayDeltaTime > 0.0f) {
         const float caveDistance = railShooterDistance_ - cavernJoin;
@@ -13097,8 +13607,10 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         const bool reviewDeploy = (review == 2 || review == 3) &&
             ReadEnvironmentUInt("GE3_COURSE_FRAME_EXPORT_FRAMES", 0) != 0 && caveDistance >= RailCavernShield::EntryOffset &&
             (railCavernShield_.HitCount() == 0 || reviewRedeploy);
+        const bool resonanceDeploy = resonanceReview && railCavernResonance_.BarrageVisible() &&
+            railCavernResonance_.Age() >= 2.86f && railCavernResonance_.Age() < 3.18f;
         railCavernShield_.Update(gameplayDeltaTime, caveDistance >= RailCavernShield::PromptOffset,
-            (playerInputEnabled && spacePressed) || reviewDeploy,
+            (playerInputEnabled && spacePressed) || reviewDeploy || resonanceDeploy,
             RailCavernShield::Pose::FromCart(railShooterVehicleRenderer_.Frame().worldMatrix));
     }
     if(gameplayDeltaTime>0 && !coursePreviewOwnsRail && !titleEntryBlocked) {
@@ -14243,6 +14755,40 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         GetEnvironmentVariableW(L"GE3_COURSE_FRAME_EXPORT", nullptr, 0) > 0;
     std::optional<Vector2> crystalDemoAim;
     bool crystalDemoFiring = false;
+    if (resonanceReview && resonanceGameplay && railCavernResonance_.Exposed() &&
+        ravineDistance >= 5312.0f) {
+        const auto* actor = railCavernResonance_.Actor(railShooterSpawnRuntime_);
+        if (actor && actor->desc.hitPoints > 0.0f) {
+            const auto point = RailCavernResonance::WeakPointCenter(*actor, railPath_);
+            const auto aim = ProjectRailOverlayPoint(point, gameplayViewProjectionMatrix, metrics.width, metrics.height);
+            if (aim.onscreen && aim.inDepth) {
+                lockOnInput.hasLockHeldOverride = true;
+                lockOnInput.lockHeldOverride = false;
+                lockOnInput.hasCursorPosition = true;
+                lockOnInput.cursorPosition = aim.screen;
+                lockOnInput.gamepadConnected = false;
+                basicAuditAiming = basicAuditPrimary = true;
+            }
+        }
+    }
+    if (ravineReview == 1 && playerInputEnabled && !titleEntryBlocked && gameplayDeltaTime > 0.0f &&
+        ravineDistance >= 3760.0f && ravineDistance <= 4045.0f) {
+        for (const auto& actor : railShooterSpawnRuntime_.Enemies()) {
+            if (actor.desc.actorAssetId != "cavern_ravine_patrol" || !actor.weaponMount.ready ||
+                actor.desc.hitPoints <= 0.0f) continue;
+            const auto aim = ProjectRailOverlayPoint(actor.weaponMount.dronePose.position, gameplayViewProjectionMatrix,
+                metrics.width, metrics.height);
+            if (!aim.onscreen || !aim.inDepth) continue;
+            lockOnInput.hasLockHeldOverride = true;
+            lockOnInput.lockHeldOverride = false;
+            lockOnInput.hasCursorPosition = true;
+            lockOnInput.cursorPosition = aim.screen;
+            lockOnInput.gamepadConnected = false;
+            crystalDemoAim = aim.screen;
+            crystalDemoFiring = ravineDistance >= 3820.0f;
+            break;
+        }
+    }
     if ((crystalImpactReview || (crystalDemo && playerInputEnabled)) && !titleEntryBlocked && gameplayDeltaTime > 0.0f) {
         constexpr std::array<std::string_view, 10> demoTargets{
             "crystal-grotto-tall", "crystal-grotto-west", "crystal-sweep-high",
@@ -14729,6 +15275,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
                 const auto& actors=railShooterSpawnRuntime_.Enemies();
                 const auto actor=std::find_if(actors.begin(),actors.end(),[&](const auto& a){return a.actorId==item.sourceActorId;});
                 if(actor==actors.end() || actor->desc.hitPoints<=0 ||
+                    actor->desc.actorAssetId == RailCavernResonance::ActorAsset ||
                     (actor->combatState.initialized && !actor->combatState.canBeTargeted) ||
                     (actor->entranceExitState.initialized && !actor->entranceExitState.targetable))continue;
             } else if(placement==placements.end())continue;
@@ -14767,6 +15314,30 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     CourseCollisionFrameStats collisionStats =
         railShooterCollisionSystem_.Update(railShooterSpawnRuntime_, collisionInput,
             cavernShieldCourse && !coursePreviewOwnsRail && !titleEntryBlocked ? &railCavernShield_ : nullptr);
+    if (resonanceGameplay && ravineDistance >= RailCavernResonance::AppearAt &&
+        railShooterVehicleRenderer_.Frame().visible) {
+        const auto pose = RailCavernShield::Pose::FromCart(railShooterVehicleRenderer_.Frame().worldMatrix);
+        if (const auto hit = railCavernResonance_.CheckContact(ravineDistance, pose, railCavernShield_)) {
+            railShooterCameraDirector_.AddFeedbackImpulse(hit->guarded ? .13f : .23f, .004f, 0.0f);
+            if (!hit->guarded) {
+                const auto& player = railShooterCollisionSystem_.PlayerHitbox().State();
+                PlayerHitRequest request{};
+                request.kind = PlayerHitKind::ScriptedHazard;
+                if (const auto* actor = railCavernResonance_.Actor(railShooterSpawnRuntime_))
+                    request.sourceActorId = actor->actorId;
+                request.sourceId = RailCavernResonance::AttackSource;
+                request.rawDamage = 13.0f;
+                request.postHitInvulnerabilitySeconds = .65f;
+                request.railDistance = player.distance;
+                request.lateralOffset = player.lateralOffset;
+                request.verticalOffset = player.verticalOffset;
+                request.impactWorldPosition = hit->point;
+                request.impactNormalWorld = hit->normal;
+                request.hasWorldImpact = true;
+                railShooterCollisionSystem_.ApplyPlayerHit(request);
+            }
+        }
+    }
     if (railCavernShield_.HitCount() != previousCavernShieldHits) {
         const bool broken = railCavernShield_.Broken();
         (void)audio_.PlaySpatial(broken ? railEnergyShieldBreakSound_ : railEnergyShieldHitSound_,
@@ -17177,8 +17748,7 @@ void AppRunLoop::UpdateTerrainAuthoring(float deltaTime) {
         ApplyRailShooterCourse();
     }
     if (railShooterInitialized_) {
-        ApplyRailShooterTerrainBudget(terrain);
-        terrain.settings.renderHorizonAheadChunks=IsRailShortCourse(railShooterCoursePath_)?10u:0u;
+        ApplyRailShooterTerrainBudget(terrain, railShooterCoursePath_);
     }
 
     if (terrain.useCanyonSunLighting) {
@@ -17205,6 +17775,9 @@ void AppRunLoop::UpdateTerrainAuthoring(float deltaTime) {
     // horizon throughout the breather, before the 180-degree camera turn.
     if(IsRailShortCourse(railShooterCoursePath_) && railPostBossSequence_.Started())
         streamedTerrainSettings.visibleBehindChunks=(std::max)(streamedTerrainSettings.visibleBehindChunks,24u);
+    // Keep rock behind the final stretch without extending the playable track.
+    const float closedEndExtension = railShooterCoursePath_ == RailCrystalCavern::CoursePath ||
+        crystalCavern_.has_value() ? 160.0f : 0.0f;
     terrainChunkManager_.Update(
         dev_.GetDevice(),
         &heaps_.srv,
@@ -17213,7 +17786,8 @@ void AppRunLoop::UpdateTerrainAuthoring(float deltaTime) {
         &railShooterCourse_.terrainEditLayer,
         &railPostBossSequence_.TerrainPreview(terrain.previewEditLayer),
         terrain.previewDistance,
-        frameState_.viewProjectionMatrix);
+        frameState_.viewProjectionMatrix,
+        closedEndExtension);
     // Resolve fixed foundations as soon as their terrain streams in, before
     // encounter admission. LOD replacement must not postpone their reveal.
     terrainChunkManager_.PrepareGroundSupport();
@@ -21061,6 +21635,26 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             graphContext.railEliteLensAge=pulse->age;
         }
     }
+    if (!railTitleScreenVisible_ && !railGameOverScene_.Active() && railCavernResonance_.BarrageVisible()) {
+        for (size_t i = 0; i < RailCavernResonance::Strikes.size(); ++i) {
+            const auto site = railCavernResonance_.StrikeSite(i);
+            const bool detonation = site.burstAge >= 0.0f;
+            const float age = detonation ? site.burstAge : site.landingAge;
+            if (age < 0.0f || age > .38f) continue;
+            const auto p = ProjectRailOverlayPoint(site.floor, frameState_.viewProjectionMatrix, windowWidth_, windowHeight_);
+            const float strength = (detonation ? .95f : .66f) *
+                (1.0f - TwinShieldDestructionSmooth(age, .075f, .38f));
+            if (!p.onscreen || !p.inDepth || p.behind || strength <= graphContext.railEliteLens.w) continue;
+            const auto delta = Subtract(site.floor, frameState_.cameraWorldPosition);
+            const float depth = (std::max)(12.0f, std::sqrt(Dot(delta, delta)));
+            const float radius = (3.1f + age * (detonation ? 50.0f : 32.0f)) *
+                std::abs(frameState_.projMatrix.m[1][1]) * .5f / depth;
+            graphContext.railEliteLens = {p.screen.x / float(windowWidth_), p.screen.y / float(windowHeight_),
+                std::clamp(radius, .022f, .30f), strength};
+            graphContext.railEliteLensAge = age;
+            graphContext.railLensMode = RailLensMode::GroundShock;
+        }
+    }
     if (!railTitleScreenVisible_ && !railGameOverScene_.Active() && graphContext.railEliteLens.w <= .002f) {
         const auto heatShimmer = [&](Vector3 center, float radius, float strength) {
             if (strength < .03f) return;
@@ -21072,7 +21666,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             graphContext.railEliteLens = {p.screen.x/(std::max)(1.0f,float(windowWidth_)),
                 p.screen.y/(std::max)(1.0f,float(windowHeight_)),std::clamp(projectedRadius,.022f,.115f),strength};
             graphContext.railEliteLensAge = railEnemyProjectilePresentationTime_;
-            graphContext.railLensHeatShimmer = true;
+            graphContext.railLensMode = RailLensMode::HeatShimmer;
         };
         for (const auto& shot : railEnemyProjectilePresentationBridge_.Frame().projectiles) {
             if (shot.definitionId != RailCavernLightning::Projectile) continue;
@@ -21161,6 +21755,21 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                 const auto point = Add(mark.origin, Scale(mark.normal, .45f));
                 camera.combatImpactLight = {point.x, point.y, point.z, strength};
                 camera.combatImpactTint = {.26f, 1.45f, 4.7f, 5.0f};
+            }
+            if (railCavernResonance_.BarrageVisible()) {
+                for (size_t i = 0; i < RailCavernResonance::Strikes.size(); ++i) {
+                    const auto site = railCavernResonance_.StrikeSite(i);
+                    const float age = site.burstAge;
+                    if (age < 0.0f || age > .64f) continue;
+                    const float flash = 1.0f - TwinShieldDestructionSmooth(age, .025f, .18f);
+                    const float ember = TwinShieldDestructionSmooth(age, .055f, .16f) *
+                        (1.0f - TwinShieldDestructionSmooth(age, .24f, .64f));
+                    const float strength = 13.0f * flash + 5.5f * ember;
+                    if (strength <= camera.combatImpactLight.w) continue;
+                    const auto origin = Add(site.floor, Scale(site.basis.up, 2.8f + 8.0f * age));
+                    camera.combatImpactLight = {origin.x, origin.y, origin.z, strength};
+                    camera.combatImpactTint = {2.15f + .55f * flash, .76f + 1.0f * flash, 4.6f, 29.0f};
+                }
             }
             std::array<float,2> shellLightDistances{185.0f*185.0f,185.0f*185.0f};
             const auto lightShell=[&](Vector3 position,float strength) {
@@ -21932,7 +22541,8 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     static unsigned frameExportWait=0;
     static bool frameExportDone=false;
     static const unsigned frameExportMinimum=(std::clamp)(ReadEnvironmentUInt("GE3_COURSE_FRAME_EXPORT_FRAMES",90),1u,1200u);
-    static const unsigned frameExportCount = (std::clamp)(ReadEnvironmentUInt("GE3_COURSE_FRAME_EXPORT_COUNT", 1), 1u, 240u);
+    static const unsigned frameExportLimit = ReadEnvironmentUInt("GE3_CRYSTAL_RAVINE_REVIEW", 0) != 0 ? 640u : 240u;
+    static const unsigned frameExportCount = (std::clamp)(ReadEnvironmentUInt("GE3_COURSE_FRAME_EXPORT_COUNT", 1), 1u, frameExportLimit);
     static unsigned frameExportIndex = 0;
     static float frameExportElapsed = 0;
     if (frameExportIndex > 0 && !frameExportDone) frameExportElapsed += frameState_.deltaTime;
@@ -22649,6 +23259,36 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         const auto& camera=railShooterCameraDirector_.LastFrame();
         state<<"# distance="<<railShooterDistance_<<" eye="<<camera.position.x<<','<<camera.position.y<<','<<camera.position.z
              <<" target="<<camera.target.x<<','<<camera.target.y<<','<<camera.target.z<<" fov="<<camera.fovY<<"\n";
+        if (ReadEnvironmentUInt("GE3_CRYSTAL_RAVINE_REVIEW", 0) != 0) {
+            state << "# ravine boost=" << railShooterSpeedDirector_.ManualBoost().Held()
+                << " hp=" << railShooterGameSession_.State().playerHealth
+                << " camera_lateral=" << camera.rig.lateralOffset << '\n';
+            for (const auto& obstacle : railShooterSpawnRuntime_.Obstacles()) {
+                if (RailRouteHazards::IsRavineSlab(obstacle))
+                    state << "# ravine_fall at=" << obstacle.desc.spawnDistance + obstacle.desc.distanceOffset
+                        << " age=" << obstacle.age << '\n';
+            }
+            if (ReadEnvironmentUInt("GE3_CRYSTAL_RAVINE_REVIEW", 0) >= 4) {
+                const auto* actor = railCavernResonance_.Actor(railShooterSpawnRuntime_);
+                state << "# resonance charge=" << railCavernResonance_.Charge()
+                    << " wave=" << railCavernResonance_.BarrageVisible()
+                    << " age=" << railCavernResonance_.Age()
+                    << " landings=" << std::count_if(RailCavernResonance::Strikes.begin(), RailCavernResonance::Strikes.end(),
+                        [this](const auto& strike) { return railCavernResonance_.Age() >= strike.landing; })
+                    << " bursts=" << std::count_if(RailCavernResonance::Strikes.begin(), RailCavernResonance::Strikes.end(),
+                        [this](const auto& strike) { return railCavernResonance_.Age() >= strike.detonation; })
+                    << " contact=" << railCavernResonance_.Consumed()
+                    << " shield_hits=" << railCavernShield_.HitCount()
+                    << " shield_hp=" << railCavernShield_.Health()
+                    << " shield_visible=" << railCavernShield_.Visible()
+                    << " exposed=" << railCavernResonance_.Exposed()
+                    << " targetable=" << (actor && actor->desc.hitPoints > 0.0f &&
+                        actor->combatState.canBeTargeted && actor->entranceExitState.targetable)
+                    << " shots=" << railShooterCollisionSystem_.LastFrameStats().playerShotsFired
+                    << " enemy_hits=" << railShooterCollisionSystem_.LastFrameStats().playerShotEnemyHits
+                    << " actor_hp=" << (actor ? actor->desc.hitPoints : -1.0f) << '\n';
+            }
+        }
         for (const auto& cue : railShooterSpawnRuntime_.VfxCues()) {
             if (cue.desc.id == kCrystalSurgeCue)
                 state << "# crystal_surge=" << cue.desc.payload << " age=" << cue.age << '\n';

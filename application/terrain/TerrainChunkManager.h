@@ -132,7 +132,8 @@ bool TerrainChunkBuildRequestMatches(
 TerrainChunkCpuBuild BuildTerrainChunkGeometry(
     const TerrainChunkDebugInfo& chunk,
     const RailPath& railPath,
-    const TerrainGenerationSettings& settings);
+    const TerrainGenerationSettings& settings,
+    float closedEndExtension = 0.0f);
 
 uint32_t RequestStopForSupersededTerrainChunkBuildJobs(
     std::deque<TerrainChunkBuildJob>& jobs,
@@ -251,7 +252,8 @@ public:
         const TerrainEditLayer* editLayer,
         const TerrainEditLayer* previewLayer,
         float focusDistance,
-        const Matrix4x4& viewProjection);
+        const Matrix4x4& viewProjection,
+        float closedEndExtension = 0.0f);
 
     void DispatchDebrisCulling(
         ID3D12GraphicsCommandList* commandList,
@@ -298,7 +300,8 @@ private:
         const RailPath& railPath,
         const TerrainGenerationSettings& settings,
         const TerrainEditLayer* editLayer,
-        const TerrainEditLayer* previewLayer);
+        const TerrainEditLayer* previewLayer,
+        float closedEndExtension);
     void RetireRenderChunks(std::vector<TerrainRenderChunk>&& chunks);
     void TrimRetiredRenderChunks();
     void UpdateChunkTransforms(const Matrix4x4& viewProjection);

@@ -71,7 +71,7 @@ bool PlayerOverlapsObstacle(
     const CourseObstacleActor& obstacle) {
     const bool slab=RailRouteHazards::IsSlab(obstacle);
     if(obstacle.age>=obstacle.desc.lifetime ||
-        (slab?obstacle.age>=RailRouteHazards::GroundImpact:obstacle.desc.breakable && obstacle.desc.hitPoints<=0))return false;
+        (slab?!RailRouteHazards::SlabBlocksCart(obstacle):obstacle.desc.breakable && obstacle.desc.hitPoints<=0))return false;
     const auto center=slab?RailRouteHazards::Stone(obstacle,obstacle.age).rail:
         Vector3{obstacle.desc.lateralOffset,obstacle.desc.verticalOffset,obstacle.desc.spawnDistance+obstacle.desc.distanceOffset};
     return Abs(player.distance - center.z) <= obstacle.desc.halfExtents.z + player.radius &&

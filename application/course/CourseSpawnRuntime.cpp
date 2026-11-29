@@ -718,6 +718,7 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
             using namespace RailRouteHazards;
             const float previousAge=obstacle.age;
             obstacle.age+=SlabAdvance(obstacle,safetyInput.playerDistance,dt);
+            if(IsRavineSlab(obstacle))continue;
             if(previousAge>=GroundImpact || obstacle.age<SupportBreak)continue;
             const auto stone=Stone(obstacle,obstacle.age).rail;
             const auto extents=obstacle.desc.halfExtents;
@@ -1312,6 +1313,15 @@ bool CourseSpawnRuntime::SetEnemyStartupFlight(uint32_t actorId, float playerDis
             state.behaviorVerticalOffset=preview.behaviorState.behaviorVerticalOffset;
             state.attackCooldownRemaining=(std::max)(state.attackCooldownRemaining,actor.desc.firstShotDelay);
         }
+        return true;
+    }
+    return false;
+}
+
+bool CourseSpawnRuntime::SetScriptedEnemyTargetable(uint32_t actorId, bool targetable) {
+    for (auto& actor : enemies_) {
+        if (actor.actorId != actorId || !actor.startupFlightControlled) continue;
+        actor.entranceExitState.targetable = targetable;
         return true;
     }
     return false;

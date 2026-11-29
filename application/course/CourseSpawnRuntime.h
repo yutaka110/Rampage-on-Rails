@@ -357,6 +357,7 @@ public:
     bool SetEnemyStartupFlight(uint32_t actorId, float playerDistance,
         float forward, float lateral, float vertical, Vector3 rotation,
         bool releaseToCombat = false, float playerSpeed = 0.0f);
+    bool SetScriptedEnemyTargetable(uint32_t actorId, bool targetable);
     // Stage newly spawned short-course actors at the actual carrier sockets.
     void StageCarrierDeployments(float playerDistance, const RailMothership::Frame& carrier, const RailPath* rail=nullptr);
     void UpdateCarrierDeployments(float deltaTime, float playerDistance, float playerSpeed);

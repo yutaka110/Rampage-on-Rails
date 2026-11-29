@@ -2,6 +2,7 @@
 #include "../AppLogFile.h"
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cfloat>
 #include <cmath>
@@ -353,7 +354,7 @@ D3D12_RESOURCE_BARRIER MakeUavBarrier(ID3D12Resource* resource) {
     return barrier;
 }
 
-uint32_t SettingsHash(const TerrainGenerationSettings& settings) {
+uint32_t SettingsHash(const TerrainGenerationSettings& settings, float closedEndExtension) {
     uint32_t hash = Hash(settings.seed);
     auto mixFloat = [&](float value) {
         uint32_t bits = 0;
@@ -365,6 +366,7 @@ uint32_t SettingsHash(const TerrainGenerationSettings& settings) {
     hash = Hash(hash ^ settings.visibleAheadChunks);
     hash = Hash(hash ^ settings.visibleBehindChunks);
     hash = Hash(hash ^ settings.renderHorizonAheadChunks);
+    mixFloat(closedEndExtension);
     mixFloat(settings.corridorRadius);
     mixFloat(settings.canyonHalfWidth);
     mixFloat(settings.wallHeight);
@@ -3652,6 +3654,7 @@ TerrainCpuMesh BuildChunkMesh(
     const TerrainGenerationSettings& settings,
     const TerrainEditLayer* editLayer,
     const TerrainEditLayer* previewLayer,
+    float closedEndExtension,
     std::stop_token stopToken) {
     TerrainCpuMesh mesh{};
     if (stopToken.stop_requested()) {
@@ -3687,13 +3690,25 @@ TerrainCpuMesh BuildChunkMesh(
         const float st = static_cast<float>(s) / static_cast<float>(longitudinalSteps);
         const float distance = s == longitudinalSteps ? chunk.endDistance :
             chunk.startDistance + (chunk.endDistance - chunk.startDistance) * st;
+        const bool pastTunnelEnd = closedEndExtension > 0.0f && distance > railPath.Length();
+        const float closure = pastTunnelEnd
+            ? (std::min)((distance - railPath.Length()) / closedEndExtension, 1.0f) : 0.0f;
+        const float radialScale = std::sqrt(1.0f - closure * closure);
+        const auto center = pastTunnelEnd ? railPath.EvaluateExtended(distance) : RailPathSample{};
         for (uint32_t a = 0; a <= radialSegments; ++a) {
             const float at = static_cast<float>(a) / static_cast<float>(radialSegments);
             // Evaluate the closing vertex at exactly zero, including noise and edits.
             const float angle = a == radialSegments ? 0.0f : 6.28318530718f * at;
-            openingMasks.push_back(volumeField.OpeningMask(distance, angle));
+            openingMasks.push_back(pastTunnelEnd ? 0.0f : volumeField.OpeningMask(distance, angle));
             Vector3 normal{};
-            const Vector3 position = volumeField.SurfacePoint(distance, angle, &normal);
+            Vector3 position = volumeField.SurfacePoint(distance, angle, &normal);
+            if (pastTunnelEnd) {
+                // A continuous curved back wall shares the same base surface as the tunnel.
+                const auto radial = Subtract(position, center.position);
+                position = Add(center.position, Scale(radial, radialScale));
+                normal = NormalizeOr(Add(Scale(normal, radialScale),
+                    Scale(center.tangent, closure * Length(radial) / closedEndExtension)), center.tangent);
+            }
             VertexData vertex{};
             vertex.position = {position.x, position.y, position.z, 1.0f};
             vertex.texcoord = PackTerrainSurfaceAttributes(
@@ -3981,6 +3996,7 @@ TerrainChunkCpuBuild BuildTerrainChunkCpu(
     TerrainEditLayer editLayer,
     TerrainEditLayer previewLayer,
     uint32_t settingsHash,
+    float closedEndExtension,
     std::stop_token stopToken) {
     TerrainChunkCpuBuild build{};
     build.startDistance = debugChunk.startDistance;
@@ -3996,7 +4012,7 @@ TerrainChunkCpuBuild BuildTerrainChunkCpu(
     }
 
     TerrainCpuMesh mesh = BuildChunkMesh(
-        debugChunk, railPath, settings, &editLayer, &previewLayer, stopToken);
+        debugChunk, railPath, settings, &editLayer, &previewLayer, closedEndExtension, stopToken);
     if (stopToken.stop_requested()) {
         build.cancelled = true;
         return build;
@@ -4439,8 +4455,9 @@ void AppendVolumeDebugDraw(
 TerrainChunkCpuBuild BuildTerrainChunkGeometry(
     const TerrainChunkDebugInfo& chunk,
     const RailPath& railPath,
-    const TerrainGenerationSettings& settings) {
-    return BuildTerrainChunkCpu(nullptr, chunk, railPath, settings, {}, {}, 0u, {});
+    const TerrainGenerationSettings& settings,
+    float closedEndExtension) {
+    return BuildTerrainChunkCpu(nullptr, chunk, railPath, settings, {}, {}, 0u, closedEndExtension, {});
 }
 
 TerrainChunkManager::~TerrainChunkManager() {
@@ -4472,7 +4489,8 @@ void TerrainChunkManager::Update(
     const TerrainEditLayer* editLayer,
     const TerrainEditLayer* previewLayer,
     float focusDistance,
-    const Matrix4x4& viewProjection) {
+    const Matrix4x4& viewProjection,
+    float closedEndExtension) {
     ++frameSerial_;
     TrimRetiredRenderChunks();
 
@@ -4491,20 +4509,25 @@ void TerrainChunkManager::Update(
 
     const int32_t focusIndex = static_cast<int32_t>(std::floor(focusDistance / settings.chunkLength));
     const int32_t firstIndex = (std::max)(0, focusIndex - static_cast<int32_t>(settings.visibleBehindChunks));
+    const float railEndDistance = railPath.Length();
+    const float renderEndDistance = railEndDistance + closedEndExtension;
     const int32_t maxChunkIndex = (std::max)(
         0,
-        static_cast<int32_t>(std::ceil(railPath.Length() / settings.chunkLength)) - 1);
+        static_cast<int32_t>(std::ceil(renderEndDistance / settings.chunkLength)) - 1);
     const int32_t detailedLastIndex = (std::min)(
         maxChunkIndex,
         focusIndex + static_cast<int32_t>(settings.visibleAheadChunks));
     const int32_t lastIndex = (std::min)(maxChunkIndex,detailedLastIndex+
         static_cast<int32_t>((std::min)(settings.renderHorizonAheadChunks,16u)));
     const auto requestedLod=[&](float start,float middle) {
-        return start>=static_cast<float>(detailedLastIndex+1)*settings.chunkLength-.001f ? 3u :
-            TerrainLodTierForDistance(std::abs(middle-focusDistance),settings);
+        const bool surfaceOnly = start >= railEndDistance ||
+            start >= static_cast<float>(detailedLastIndex + 1) * settings.chunkLength - .001f;
+        return surfaceOnly ? 3u : TerrainLodTierForDistance(std::abs(middle - focusDistance), settings);
     };
 
-    const uint32_t settingsHash = SettingsHash(settings);
+    const uint32_t railEndKey = closedEndExtension > 0.0f
+        ? std::bit_cast<uint32_t>(railEndDistance) : 0u;
+    const uint32_t settingsHash = SettingsHash(settings, closedEndExtension) ^ railEndKey;
     const uint64_t editRevision =
         (static_cast<uint64_t>(editLayer != nullptr ? editLayer->Revision() : 0u) << 32u) |
         static_cast<uint64_t>(previewLayer != nullptr ? previewLayer->Revision() : 0u);
@@ -4517,7 +4540,11 @@ void TerrainChunkManager::Update(
             ? editLayer->ContentHashForRange(begin, end) : 0ull;
         const uint64_t preview = previewLayer != nullptr
             ? previewLayer->ContentHashForRange(begin, end) : 0ull;
-        return authored ^ (preview + 0x9e3779b97f4a7c15ull + (authored << 6u) + (authored >> 2u));
+        const uint64_t tailGeometry = closedEndExtension > 0.0f && end > railEndDistance
+            ? (static_cast<uint64_t>(railEndKey) << 32u) |
+                std::bit_cast<uint32_t>(closedEndExtension)
+            : 0ull;
+        return authored ^ (preview + 0x9e3779b97f4a7c15ull + (authored << 6u) + (authored >> 2u)) ^ tailGeometry;
     };
     const float focusBucketLength = (std::max)(32.0f, settings.chunkLength);
     const int32_t focusBucket = static_cast<int32_t>(std::floor(focusDistance / focusBucketLength));
@@ -4560,7 +4587,7 @@ void TerrainChunkManager::Update(
         if (lodChanged || editHashChanged || !HasMatchingRenderChunks()) {
             renderSettingsHash_ = settingsHash;
             RebuildRenderChunks(
-                device, srvHeap, railPath, settings, editLayer, previewLayer);
+                device, srvHeap, railPath, settings, editLayer, previewLayer, closedEndExtension);
         }
         EnsureHiZResources(device, srvHeap);
         UpdateChunkTransforms(viewProjection);
@@ -4580,17 +4607,19 @@ void TerrainChunkManager::Update(
     for (int32_t chunkIndex = firstIndex; chunkIndex <= lastIndex; ++chunkIndex) {
         const float startDistance = static_cast<float>(chunkIndex) * settings.chunkLength;
         const float endDistance = startDistance + settings.chunkLength;
+        const float meshEndDistance = closedEndExtension > 0.0f
+            ? (std::min)(endDistance, renderEndDistance) : endDistance;
         const uint32_t seed = Hash(settings.seed ^ static_cast<uint32_t>(chunkIndex * 747796405));
-        const float chunkMid = (startDistance + endDistance) * 0.5f;
+        const float chunkMid = (startDistance + meshEndDistance) * 0.5f;
         const uint32_t lodTier = requestedLod(startDistance,chunkMid);
-        const uint64_t editHash = editHashForRange(startDistance, endDistance);
+        const uint64_t editHash = editHashForRange(startDistance, meshEndDistance);
         const auto reusable = std::find_if(
             reusableDebugChunks.begin(),
             reusableDebugChunks.end(),
             [&](const TerrainChunkDebugInfo& chunk) {
                 return chunk.seed == seed && (chunk.lodTier>=3u)==(lodTier>=3u) &&
                     std::abs(chunk.startDistance - startDistance) <= 0.001f &&
-                    std::abs(chunk.endDistance - endDistance) <= 0.001f;
+                    std::abs(chunk.endDistance - meshEndDistance) <= 0.001f;
             });
         if (reusable != reusableDebugChunks.end()) {
             TerrainChunkDebugInfo chunk = std::move(*reusable);
@@ -4603,7 +4632,7 @@ void TerrainChunkManager::Update(
 
         TerrainChunkDebugInfo chunk{};
         chunk.startDistance = startDistance;
-        chunk.endDistance = endDistance;
+        chunk.endDistance = meshEndDistance;
         chunk.seed = seed;
         chunk.lodTier = lodTier;
         chunk.editHash = editHash;
@@ -4678,7 +4707,7 @@ void TerrainChunkManager::Update(
     if (settingsHash != renderSettingsHash_ || !HasMatchingRenderChunks()) {
         renderSettingsHash_ = settingsHash;
         RebuildRenderChunks(
-            device, srvHeap, railPath, settings, editLayer, previewLayer);
+            device, srvHeap, railPath, settings, editLayer, previewLayer, closedEndExtension);
     }
     EnsureHiZResources(device, srvHeap);
     UpdateChunkTransforms(viewProjection);
@@ -4778,7 +4807,8 @@ void TerrainChunkManager::RebuildRenderChunks(
     const RailPath& railPath,
     const TerrainGenerationSettings& settings,
     const TerrainEditLayer* editLayer,
-    const TerrainEditLayer* previewLayer) {
+    const TerrainEditLayer* previewLayer,
+    float closedEndExtension) {
     const auto rebuildStart = std::chrono::steady_clock::now();
     std::vector<TerrainRenderChunk> reusableChunks = std::move(renderChunks_);
     std::vector<bool> reused(reusableChunks.size(), false);
@@ -5048,6 +5078,7 @@ void TerrainChunkManager::RebuildRenderChunks(
                  previewCopy = std::move(previewCopy),
                  deviceForJob,
                  settingsHashForJob,
+                 closedEndExtension,
                  stopToken]() mutable {
                     return BuildTerrainChunkCpu(
                         deviceForJob,
@@ -5057,6 +5088,7 @@ void TerrainChunkManager::RebuildRenderChunks(
                         std::move(editCopy),
                         std::move(previewCopy),
                         settingsHashForJob,
+                        closedEndExtension,
                         stopToken);
                 });
             pendingBuildJobs_.push_back(std::move(job));

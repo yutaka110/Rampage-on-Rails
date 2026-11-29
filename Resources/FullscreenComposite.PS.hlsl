@@ -444,6 +444,20 @@ float4 PresentSandTransition(float2 uv) {
 float4 main(PSInput input) : SV_TARGET
 {
     float2 uv = saturate(input.uv);
+    if (gAux5 < -4.5f) {
+        const float aspect = max(gImpactScreen.y, .1f);
+        const float2 d = (uv - gTunnelFocus) * float2(aspect, 1.92f);
+        const float r = length(d);
+        const float ring = gImpactScreen.x;
+        const float2 axis = d / max(.0001f, r) / float2(aspect, 1.92f);
+        const float width = .018f + ring * .13f;
+        const float ripple = exp2(-pow((r - ring) / width, 2)) -
+            .54f * exp2(-pow((r - ring + width * 1.3f) / (width * .78f), 2));
+        const float spokes = .72f + .28f * sin(atan2(d.y, d.x) * 17.0f + gLensAge * 28.0f);
+        const float2 offset = axis * ripple * spokes * saturate(gLensLeak) * .030f;
+        const float3 refracted = gSceneColor.Sample(gSampler, saturate(uv + offset)).rgb;
+        return float4(refracted, 1);
+    }
     if (gAux5 < -3.5f) {
         const float aspect=max(gImpactScreen.y,.1f);
         const float2 d=(uv-gTunnelFocus)*float2(aspect,1);

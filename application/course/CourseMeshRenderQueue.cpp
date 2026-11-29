@@ -665,6 +665,26 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                 }
             };
             const float age=obstacle.age;
+            if (IsRavineSlab(obstacle)) {
+                const auto slab = Stone(obstacle, age).rail;
+                const float slip = Ease(age, GroundImpact + .17f, GroundImpact + RavineClearDelay);
+                draw("route_arch_shoulder", {slab.x, slab.y - slip * 1.32f, slab.z},
+                    {obstacle.desc.halfExtents.x / 10.97f, obstacle.desc.halfExtents.y / 5.38f,
+                        obstacle.desc.halfExtents.z / 3.54f}, {.12f + .46f * slip, .22f, .24f + .49f * slip},
+                    obstacle.desc.color);
+                for (unsigned i = 0; i < 8; ++i) {
+                    const float t = age - BoltImpact - .045f * i;
+                    if (t <= 0.0f || t >= 1.16f) continue;
+                    const float angle = 2.39996f * i;
+                    const float size = .16f + .085f * (i % 4);
+                    const float x = std::cos(angle) * (2.3f + 2.4f * t);
+                    const float y = (std::max)(size, obstacle.desc.verticalOffset - 2.4f - 9.8f * t * t);
+                    const float z = distance + std::sin(angle) * (1.8f + 1.5f * t);
+                    draw("rail_hazard_block", {x, y, z}, {size, size * .72f, size * .86f},
+                        {t * (2.1f + i), 2.0f * t, 3.2f * t}, {.67f, .72f, .82f, 1.0f});
+                }
+                continue;
+            }
             if(IsBarricade(obstacle)) {
                 const auto extents=obstacle.desc.halfExtents;
                 const bool open=obstacle.desc.hitPoints<=0;
@@ -1201,6 +1221,8 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 material.uvTransform = MakeIdentity4x4();
                 material.color = {1, 1, 1, enemy.combatState.initialized
                     ? enemy.combatState.presentationAlpha : 1.0f};
+                if (enemy.desc.actorAssetId == "cavern_resonator")
+                    material.color = {.83f, .73f, 1.0f, material.color.w};
                 if (readability != nullptr)
                     material.color.w *= readability->presentationAlpha;
                 material.enableLighting = true;

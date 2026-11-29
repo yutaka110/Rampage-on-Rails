@@ -52,6 +52,41 @@ rail|37|12|2774|39|33|crystal-rail-exit-align|0|0|0|0|0|0|0
 rail|20|14|2860|34|28|crystal-rail-exit-straight|0|0|0|0|0|0|0
 rail|20|14|2945|34|26|crystal-rail-extended-end|0|0|0|0|0|0|0
 
+# The old runout leads into a mine cut, then descends into the lower cavern.
+rail|20|14|3023|18|25|ravine-rail-tunnel|0|0|0|0|0|0|0
+rail|24|20|3101|23|26|ravine-rail-outlook|0|0|0|0|0|0|0
+rail|39|19|3164|43|28|ravine-rail-ledge|0|0|0|0|0|0|0
+rail|68|9|3231|50|31|ravine-rail-dive|0|0|0|0|0|0|0
+rail|110|-6|3305|52|33|ravine-rail-lower-entry|0|0|0|0|0|0|0
+rail|147|-11|3384|47|34|ravine-rail-parallel|0|0|0|0|0|0|0
+rail|163|-10|3465|43|34|ravine-rail-parallel-end|0|0|0|0|0|0|0
+
+# Drop to the left of the crystal, reverse around the inside rock wall,
+# then ease onto a level tangent for the final straight.
+rail|166|-5|3540|37|33|ravine-rail-return|0|0|0|0|0|0|0
+rail|144|-23|3600|44|31|ravine-rail-fault|0|0|0|0|0|0|0
+rail|104|-45|3655|48|33|ravine-rail-crystal-drop|0|0|0|0|0|0|0
+rail|67|-48|3710|42|30|ravine-rail-turn-in|0|0|0|0|0|0|0
+rail|61|-47|3756|35|28|ravine-rail-turn-apex|0|0|0|0|0|0|0
+rail|79|-41|3803|34|30|ravine-rail-breakout|0|0|0|0|0|0|0
+rail|119|-36|3854|34|31|ravine-rail-clear|2|-12.92|0|-17|19|0|25
+rail|176|-36|3929|32|29|ravine-rail-end|2|-19|0|-25|19|0|25
+
+# Climb out of a low cleft, sweep down past the crystal in the vault,
+# and bank back to the right along the lower wall.
+rail|218|-27|3986|25|27|deep-rail-cleft|0|0|0|0|0|0|0
+rail|249|1|4059|38|28|deep-rail-climb|0|0|0|0|0|0|0
+rail|253|31|4132|48|29|deep-rail-overlook|0|0|0|0|0|0|0
+rail|215|37|4190|56|34|deep-rail-crest|0|0|0|0|0|0|0
+rail|152|8|4218|57|38|deep-rail-dive|0|0|0|0|0|0|0
+rail|85|-28|4198|50|36|deep-rail-pullout|0|0|0|0|0|0|0
+rail|28|-34|4158|41|32|deep-rail-low-bend|0|0|0|0|0|0|0
+rail|-46|-29|4135|38|30|deep-rail-return-in|0|0|0|0|0|0|0
+rail|-116|-13|4157|37|32|deep-rail-return|0|0|0|0|0|0|0
+rail|-158|-16|4211|34|31|deep-rail-return-out|0|0|0|0|0|0|0
+rail|-166|-23|4284|32|29|deep-rail-runout|2|0|0|-22|0|0|26
+rail|-166|-23|4362|30|27|deep-rail-finish|2|0|0|-26|0|0|0
+
 # Keep the approach camera through the shield tutorial volley.
 section|0|218|CAVE APPROACH|Transition
 section|218|296|ASCENT|High Speed
@@ -65,6 +100,11 @@ section|2030|2410|RAVINE DIVE|High Speed
 section|2410|2940|ROLLING RIDGE|High Speed
 section|2940|3250|FINAL SWEEP|High Speed
 section|3250|3494|EXIT RUNOUT|Transition
+section|3494|4582|DEEP CRYSTAL CAVERN|Transition
+section|4582|4790|CRYSTAL CLEFT|Transition
+section|4790|5070|CRYSTAL OVERLOOK|High Speed
+section|5070|5412|LOWER SWITCHBACK|Transition
+section|5412|5491|DEEP RUNOUT|Transition
 
 # Meet the gunship on the entry straight, ahead of the first climb.
 event|24|enemy_wave|cavern_gatling|tutorial:shield|crystal-gatling-tutorial|1|0
@@ -88,6 +128,18 @@ ride_profile|crystal-ride-ravine|2055|2410|RAVINE DIVE|HighSpeed|1|40|1.15|1.08|
 ride_profile|crystal-ride-rolls|2410|2940|ROLLING RIDGE|HighSpeed|1|34|1|1|96|48|1|40|0.87|13|0|0|-|1|1|0
 ride_profile|crystal-ride-final-sweep|2940|3250|FINAL SWEEP|HighSpeed|1|38|1.05|1.07|104|52|1|44|0.93|15|0|0|-|1|1|0
 ride_profile|crystal-ride-exit|3250|3494|EXIT RUNOUT|HighSpeed|1|26|1|1.1|92|42|1|34|0.80|11|0|0|-|1|1|0
+ride_profile|ravine-ride-cut|3494|3648|MINE CUT|Tunnel|1|24|1|1.1|105|42|1|30|0.82|10|22|22|-|1|1|0
+ride_profile|ravine-ride-drop|3648|3850|CRYSTAL VAULT|HighSpeed|1|34|1.12|1|106|46|0.98|38|1.0|16|23|25|-|1|1|0
+ride_profile|ravine-ride-parallel|3850|4060|LOWER BOWL|HighSpeed|1|30|1|1|105|42|1|36|0.88|13|23|23|-|1|1|0
+ride_profile|ravine-ride-fault|4060|4290|CRYSTAL LEFT DROP|HighSpeed|1|32|1|1|100|48|1|36|0.68|10|28|30|-|1|1|0
+ride_profile|ravine-ride-collapse|4290|4487|ROCK TURN|HighSpeed|1|29|0.96|1.05|100|50|0.96|32|0.62|10|30|34|-|1|1|0
+ride_profile|ravine-ride-clear|4487|4582|FINAL STRAIGHT|HighSpeed|1|30|1|1|96|44|1|34|0.55|8|24|19|-|1|1|0
+ride_profile|deep-ride-cleft|4582|4778|CRYSTAL CLEFT|Tunnel|1|27|0.95|1|98|45|0.96|31|0.58|8|24|25|-|1|1|0
+ride_profile|deep-ride-crest|4778|4888|CRYSTAL OVERLOOK|HighSpeed|1|30|1|1|98|48|1|34|0.68|10|25|28|-|1|1|0
+ride_profile|deep-ride-drop|4888|5070|VAULT DROP|HighSpeed|1|39|1.12|1.08|108|54|1.04|38|0.74|12|28|32|-|1|1|0
+ride_profile|deep-ride-switchback|5070|5233|LOWER SWITCHBACK|HighSpeed|1|24|1|1.08|98|50|0.96|32|0.62|10|32|27|-|1|1|0
+ride_profile|deep-ride-switchback-exit|5233|5412|LOWER SWITCHBACK EXIT|HighSpeed|1|31|1|1.08|98|50|0.96|32|0.62|10|22|27|-|1|1|0
+ride_profile|deep-ride-end|5412|5491|DEEP RUNOUT|HighSpeed|1|28|0.96|1.04|96|42|1|31|0.55|8|27|19|-|1|1|0
 
 camera|0|18|6|0|45|1|7|54|0|crystal-camera-approach|1|0
 camera|168|17|6|0|43|1|6|53|0|crystal-camera-climb|1|0
@@ -111,6 +163,32 @@ camera|2950|20|8|0|61|1|7|56|0|crystal-camera-final-rise|1|0
 camera|3080|22|9|0|67|-1|8|59|0|crystal-camera-final-dive|1|0
 camera|3260|21|8|0|61|1|7|55|0|crystal-camera-extended-runout|1|0
 camera|3494|20|7|0|58|1|7|54|0|crystal-camera-end|1|0
+camera|3570|16|5|0|37|0|5|53|0|ravine-camera-cut|1|0
+camera|3648|23|10|5|46|-1|5|61|0|ravine-camera-overlook|1|0
+camera|3710|23|10|9|43|-2|4|62|0|ravine-camera-reveal|1|0
+camera|3808|22|8.5|7|39|-2|4|59|0|ravine-camera-bank|1|0
+camera|3900|21|8|8|36|-1|3|59|0|ravine-camera-side|1|0
+camera|4005|21|8|6|34|-1|3|59|0|ravine-camera-side-exit|1|0
+camera|4115|21|9|2|52|1|6|58|0|ravine-camera-return|1|0
+camera|4198|20|8|2|50|1|6|59|0|ravine-camera-crystal-drop|1|0
+camera|4286|19|7|0|46|0|6|57|0|ravine-camera-turn-in|1|0
+camera|4364|17|7|0|39|0|5|56|0|ravine-camera-rock-turn|1|0
+camera|4435|19|8|0|47|0|6|57|0|ravine-camera-escape|1|0
+camera|4492|20|7|0|53|0|5|54|0|ravine-camera-straight|1|0
+camera|4581|20|7|0|51|0|5|54|0|ravine-camera-finish|1|0
+camera|4650|16|6|0|38|0|5|54|0|deep-camera-cleft|1|0
+camera|4735|18|6|0|46|-1|5|56|0|deep-camera-climb|1|0
+camera|4815|23|10|3|74|4|7|63|0|deep-camera-overlook|1|0
+camera|4885|24|10|3|66|7|8|64|0|deep-camera-crest|1|0
+camera|4965|23|8|2|59|7|7|62|0|deep-camera-drop|1|0
+camera|5048|20|7|0|48|4|6|58|0|deep-camera-pullout|1|0
+camera|5140|24|11|0|43|-9|0|65|0|deep-camera-low-bend|1|0
+camera|5190|27|14|0|38|-13|1|67|0|deep-camera-barrage|1|0
+camera|5228|24|11|0|41|-8|3|64|0|deep-camera-barrage-exit|1|0
+camera|5255|19|7|-2|49|2|6|58|0|deep-camera-switchback|1|0
+camera|5340|20|8|0|52|1|6|57|0|deep-camera-return|1|0
+camera|5412|20|7|0|50|0|5|55|0|deep-camera-runout|1|0
+camera|5490|20|7|0|49|0|5|54|0|deep-camera-finish|1|0
 
 # The saturated chambers alternate with quieter blue-grey passages.
 lighting|0|crystal-entrance|0|0.68|0.79|1|1.35|-0.40|-0.52|0.75|0.025|0.047|0.088|0.060|0.118|0.190|0.25|68|620|0.12|0.13|0.20|0.46|0.10|0.18
@@ -121,12 +199,22 @@ lighting|1550|crystal-lower-crossing|115|0.82|0.90|1|1.90|-0.42|-0.51|0.75|0.087
 lighting|2020|crystal-high-traverse|155|0.69|0.86|1|1.80|-0.45|-0.55|0.70|0.064|0.122|0.204|0.108|0.195|0.293|0.22|118|900|0.10|0.24|0.32|0.38|0.09|0.16
 lighting|2710|crystal-rolling-ridge|180|0.65|0.90|1|1.65|-0.52|-0.56|0.62|0.052|0.094|0.170|0.097|0.175|0.264|0.24|100|750|0.10|0.20|0.28|0.42|0.10|0.17
 lighting|3330|crystal-exit|160|0.88|0.94|1|1.95|-0.45|-0.49|0.75|0.102|0.155|0.202|0.160|0.238|0.299|0.20|145|880|0.09|0.22|0.29|0.33|0.08|0.15
+lighting|3545|ravine-mine-cut|60|0.50|0.70|1|1.45|-0.45|-0.50|0.74|0.030|0.055|0.107|0.064|0.123|0.204|0.26|56|375|0.08|0.12|0.23|0.45|0.10|0.18
+lighting|3695|ravine-crystal-vault|95|0.61|0.82|1|1.83|-0.55|-0.47|0.69|0.056|0.097|0.152|0.078|0.154|0.232|0.24|115|680|0.10|0.22|0.34|0.42|0.09|0.18
+lighting|4175|ravine-fault|110|0.76|0.86|1|1.58|-0.40|-0.51|0.74|0.052|0.080|0.121|0.083|0.137|0.199|0.25|95|565|0.09|0.15|0.25|0.40|0.09|0.17
+lighting|4450|ravine-deep-cavern|100|0.66|0.89|1|1.94|-0.55|-0.5|0.62|0.058|0.103|0.162|0.085|0.159|0.234|0.23|110|610|0.09|0.20|0.31|0.42|0.09|0.16
+lighting|4650|deep-cleft-light|73|0.52|0.74|1|1.49|-0.51|-0.50|0.70|0.029|0.065|0.106|0.047|0.113|0.188|0.23|60|415|0.08|0.15|0.22|0.41|0.09|0.16
+lighting|4810|deep-vault-light|105|0.62|0.86|1|2.05|-0.54|-0.45|0.71|0.068|0.126|0.185|0.081|0.177|0.255|0.28|105|685|0.12|0.21|0.35|0.41|0.10|0.19
+lighting|5075|deep-floor-light|115|0.52|0.84|1|1.64|-0.46|-0.56|0.72|0.047|0.091|0.150|0.061|0.146|0.219|0.25|93|565|0.09|0.18|0.29|0.36|0.08|0.17
+lighting|5350|deep-runout-light|95|0.68|0.84|1|1.70|-0.45|-0.50|0.74|0.05|0.089|0.14|0.064|0.131|0.199|0.23|97|570|0.08|0.16|0.26|0.38|0.08|0.16
 
 terrain_material|0|crystal-basalt|0|0.18|0.23|0.30|0.95|0.30|0.41|0.32|0.16|0.16|0.22|0.25|0.48|0.18|0.65|0.19
 terrain_material|428|crystal-wet-stone|125|0.20|0.30|0.37|1.02|0.28|0.39|0.32|0.23|0.23|0.26|0.21|0.54|0.19|0.58|0.29
 terrain_material|1550|crystal-lower-stone|115|0.26|0.32|0.40|1.05|0.28|0.38|0.30|0.19|0.19|0.22|0.22|0.46|0.17|0.58|0.30
 terrain_material|2440|crystal-ravine-stone|165|0.20|0.28|0.36|1.02|0.30|0.40|0.32|0.19|0.21|0.24|0.23|0.48|0.18|0.60|0.26
 terrain_material|3330|crystal-exit-stone|150|0.29|0.36|0.43|1.05|0.28|0.38|0.30|0.19|0.20|0.22|0.21|0.46|0.17|0.58|0.30
+terrain_material|4780|deep-vault-stone|115|0.24|0.33|0.42|1.07|0.31|0.41|0.32|0.19|0.21|0.24|0.23|0.48|0.18|0.61|0.27
+terrain_material|5150|deep-floor-stone|140|0.22|0.29|0.38|1.02|0.30|0.39|0.31|0.18|0.20|0.24|0.22|0.47|0.17|0.59|0.25
 
 # Restore the ceiling as the cart enters, then keep the entire mountain ride underground.
 terrain_brush|crystal-roof|crystal-roof-00|CloseCeiling|230|0|256|1|1|0.85|0
@@ -138,6 +226,13 @@ terrain_brush|crystal-roof|crystal-roof-05|CloseCeiling|2230|0|256|1|1|0.85|0
 terrain_brush|crystal-roof|crystal-roof-06|CloseCeiling|2630|0|256|1|1|0.85|0
 terrain_brush|crystal-roof|crystal-roof-07|CloseCeiling|3030|0|256|1|1|0.85|0
 terrain_brush|crystal-roof|crystal-roof-08|CloseCeiling|3430|0|256|1|1|0.85|0
+terrain_brush|ravine-roof|ravine-roof-cut|CloseCeiling|3600|0|256|1|1|0.86|0
+terrain_brush|ravine-roof|ravine-roof-vault|CloseCeiling|3980|0|256|1|1|0.86|0
+terrain_brush|ravine-roof|ravine-roof-deep|CloseCeiling|4350|0|256|1|1|0.86|0
+terrain_brush|ravine-roof|ravine-roof-end|CloseCeiling|4620|0|256|1|1|0.86|0
+terrain_brush|deep-roof|deep-roof-vault|CloseCeiling|4990|0|256|1|1|0.86|0
+terrain_brush|deep-roof|deep-roof-lower|CloseCeiling|5360|0|256|1|1|0.86|0
+terrain_brush|deep-roof|deep-roof-end|CloseCeiling|5570|0|256|1|1|0.86|0
 
 # Hollow out taller chambers where the track tips over to reveal the next drop.
 terrain_brush|crystal-chambers|crystal-chamber-early|Sculpt|410|1.570796|126|68|29|0.38|0
@@ -146,19 +241,63 @@ terrain_brush|crystal-chambers|crystal-chamber-bowl|Sculpt|1295|1.570796|140|73|
 terrain_brush|crystal-chambers|crystal-chamber-deep|Sculpt|2145|1.570796|154|72|34|0.42|0
 terrain_brush|crystal-chambers|crystal-chamber-deep-tail|Sculpt|2270|1.570796|136|74|24|0.36|0
 terrain_brush|crystal-chambers|crystal-chamber-finale|Sculpt|3090|1.570796|132|74|27|0.40|0
+terrain_brush|ravine-chambers|ravine-vault-reveal|Sculpt|3720|1.570796|155|75|45|0.42|0
+terrain_brush|ravine-chambers|ravine-vault-parallel|Sculpt|3920|1.570796|190|80|51|0.42|0
+terrain_brush|ravine-chambers|ravine-vault-fault|Sculpt|4200|1.570796|126|73|25|0.39|0
+terrain_brush|ravine-chambers|ravine-vault-deep|Sculpt|4505|1.570796|107|75|19|0.41|0
+
+# Close rock at the approach opens into a bowl with a lower floor and high shoulders.
+terrain_brush|ravine-form|ravine-form-cut-left|Sculpt|3580|3.141593|62|76|-9|0.35|0
+terrain_brush|ravine-form|ravine-form-cut-right|Sculpt|3592|0|60|76|-10|0.35|0
+terrain_brush|ravine-form|ravine-form-cut-roof|Sculpt|3585|1.570796|72|81|-12|0.38|0
+terrain_brush|ravine-form|ravine-form-vault-wall|Sculpt|3750|2.80|123|71|15|0.38|0
+terrain_brush|ravine-form|ravine-form-bowl-floor|Sculpt|3830|-1.570796|139|93|23|0.47|0
+terrain_brush|ravine-form|ravine-form-bowl-shoulder|Sculpt|3920|0.29|103|77|17|0.46|0
+terrain_brush|ravine-form|ravine-form-inner-left|Sculpt|4318|3.05|70|82|-11|0.36|0
+terrain_brush|ravine-form|ravine-form-inner-right|Sculpt|4353|0.09|78|83|-24|0.40|0
+terrain_brush|ravine-form|ravine-form-inner-roof|Sculpt|4360|1.570796|78|78|-13|0.39|0
+terrain_brush|ravine-form|ravine-form-deep-basin|Sculpt|4515|-1.570796|100|95|13|0.44|0
+terrain|3674|hero_landmark|ravine-reveal-vein|crystal_cavern_landmark|25|-22|0|13|39|15|0|-30|-7|none|13|120|230|ravine-reveal-vein|1|0
+terrain|3752|hero_landmark|ravine-lower-vein|crystal_cavern_cluster|-29|-23|0|10|29|13|0|23|13|none|13|120|230|ravine-lower-vein|1|0
+terrain|3890|hero_landmark|ravine-spire|crystal_cavern_landmark|-27|-24|0|8|29|11|0|24|6|none|13|120|220|ravine-spire|1|0
+terrain|3965|hero_landmark|ravine-wall-vein|crystal_cavern_cluster|21|-18|0|6|21|10|0|-33|-8|none|13|100|210|ravine-wall-vein|1|0
+terrain|4198|hero_landmark|ravine-turn-vein|crystal_cavern_landmark|21|-17|0|12|40|13|0|-21|9|none|13|130|230|ravine-turn-vein|1|0
+terrain|4440|hero_landmark|ravine-breakout-vein|crystal_cavern_landmark|-20|-16|0|9|30|12|0|24|7|none|13|130|230|ravine-breakout-vein|1|0
+terrain|4538|hero_landmark|ravine-clear-vein|crystal_cavern_cluster|16|-17|0|7|23|11|0|-19|-8|none|13|110|210|ravine-clear-vein|1|0
+terrain|3870|hero_landmark|ravine-vault-ceiling-vein|crystal_cavern_cluster|27|36|0|6|14|8|0|-28|171|none|13|100|185|ravine-vault-ceiling-vein|1|0
+terrain|4549|hero_landmark|ravine-deep-ceiling-vein|crystal_cavern_cluster|-15|26|0|5|10|8|0|32|163|none|13|90|155|ravine-deep-ceiling-vein|1|0
+
+# Frame the climb with close rock, then expose the chamber along the inside
+# of the high turn. The same tall crystal marks the descent and its exit.
+terrain_brush|deep-cleft|deep-cleft-left|Sculpt|4650|3.141593|75|87|-16|0.42|0
+terrain_brush|deep-cleft|deep-cleft-right|Sculpt|4665|0|73|87|-15|0.40|0
+terrain_brush|deep-cleft|deep-cleft-ceiling|Sculpt|4660|1.570796|78|85|-13|0.42|0
+terrain_brush|deep-vault|deep-vault-ceiling|Sculpt|4855|1.570796|156|92|41|0.44|0
+terrain_brush|deep-vault|deep-vault-inner-wall|Sculpt|4868|3.03|112|88|16|0.42|0
+terrain_brush|deep-vault|deep-vault-floor|Sculpt|4958|-1.570796|154|95|24|0.44|0
+terrain_brush|deep-vault|deep-vault-pullout-wall|Sculpt|5011|3.141593|77|83|-8|0.38|0
+terrain_brush|deep-switchback|deep-switchback-right-wall|Sculpt|5218|0.12|86|85|-21|0.45|0
+terrain_brush|deep-switchback|deep-switchback-ceiling|Sculpt|5228|1.570796|81|82|-11|0.38|0
+terrain_brush|deep-switchback|deep-switchback-left-wall|Sculpt|5290|3.03|76|82|-9|0.38|0
+terrain_brush|deep-switchback|deep-runout-floor|Sculpt|5422|-1.570796|109|90|13|0.41|0
+terrain|4692|hero_landmark|deep-cleft-vein|crystal_cavern_cluster|15|-15|0|5|17|7|0|-15|-8|none|13|75|135|deep-cleft-vein|1|0
+terrain|4800|hero_landmark|deep-overlook-vein|crystal_cavern_cluster|24|-18|0|8|28|11|0|26|-5|none|13|115|205|deep-overlook-vein|1|0
+terrain|4863|hero_landmark|deep-vault-ceiling-vein|crystal_cavern_cluster|29|47|0|7|18|12|0|15|163|none|13|120|220|deep-vault-ceiling-vein|1|0
+terrain|4966|hero_landmark|deep-vault-spire|crystal_cavern_landmark|-29|-29|0|15|61|18|0|24|8|none|14|225|332|deep-vault-spire|1|0
+terrain|5034|hero_landmark|deep-vault-floor-vein|crystal_cavern_cluster|21|-21|0|8|28|12|0|-31|10|none|13|115|205|deep-vault-floor-vein|1|0
+terrain|5120|hero_landmark|deep-low-rib-vein|crystal_cavern_cluster|-22|-16|0|8|26|10|0|18|-6|none|13|95|185|deep-low-rib-vein|1|0
+terrain|5290|hero_landmark|deep-switchback-vein|crystal_cavern_landmark|-20|-17|0|11|34|12|0|27|7|none|13|130|230|deep-switchback-vein|1|0
+terrain|5370|hero_landmark|deep-return-vein|crystal_cavern_cluster|21|-17|0|8|25|10|0|-27|-7|none|13|105|210|deep-return-vein|1|0
+terrain|5450|hero_landmark|deep-runout-vein|crystal_cavern_cluster|-19|-18|0|7|22|10|0|16|6|none|13|105|200|deep-runout-vein|1|0
 
 # Crystal veins mark the inside and outside walls while keeping the rail in view.
 terrain|74|hero_landmark|crystal-entry-vein|crystal_cavern_cluster|-14|-13|0|5|15|6|0|21|0|none|13|75|130|crystal-prop-entry-vein|1|0
 terrain|162|hero_landmark|crystal-climb-vein|crystal_cavern_cluster|16|-15|0|5|17|6|0|-32|0|none|13|90|155|crystal-prop-climb-vein|1|0
-terrain|137|hero_landmark|crystal-entrance-left|root_spire_column|-22|-7|0|5|9|6|0|23|0|none|12|80|120|crystal-prop-mouth-left|1|0
-terrain|205|hero_landmark|crystal-entrance-right|root_spire_column|24|-7|0|7|13|8|0|-24|0|none|12|80|140|crystal-prop-mouth-right|1|0
 terrain|304|hero_landmark|crystal-crest-vein|crystal_cavern_cluster|-18|-14|0|4|16|5|0|16|0|none|13|100|180|crystal-prop-crest-vein|1|0
 terrain|423|hero_landmark|crystal-grotto-tall|crystal_cavern_cluster|19|-16|0|10|29|10|0|29|-7|none|13|130|240|crystal-prop-grotto-tall|1|0
 terrain|486|hero_landmark|crystal-grotto-twin|crystal_cavern_cluster|26|-16|0|8|19|10|0|-31|7|none|13|130|235|crystal-prop-grotto-twin|1|0
 terrain|543|hero_landmark|crystal-grotto-west|crystal_cavern_cluster|-21|-16|0|7|24|8|0|21|-8|none|13|110|195|crystal-prop-grotto-west|1|0
-terrain|620|hero_landmark|crystal-grotto-bank|root_spire_column|34|-12|0|10|16|12|0|46|0|none|12|95|175|crystal-prop-grotto-bank|1|0
 terrain|710|hero_landmark|crystal-sweep-high|crystal_cavern_cluster|-22|-16|0|6|23|7|0|-23|8|none|13|100|185|crystal-prop-sweep-high|1|0
-terrain|853|hero_landmark|crystal-outflow-edge|root_spire_column|31|-10|0|8|15|11|0|23|0|none|12|100|175|crystal-prop-outflow-edge|1|0
 terrain|966|hero_landmark|crystal-rim-entry-vein|crystal_cavern_cluster|18|-16|0|5|17|6|0|-27|5|none|13|90|160|crystal-prop-rim-entry-vein|1|0
 terrain|1120|hero_landmark|crystal-rim-rise-vein|crystal_cavern_cluster|-19|-16|0|6|21|7|0|12|0|none|13|90|160|crystal-prop-rim-rise-vein|1|0
 
@@ -168,13 +307,11 @@ terrain|112|hero_landmark|crystal-marker-mouth|rail_speed_marker|-7|0|0|1|1|1|0|
 terrain|535|hero_landmark|crystal-marker-pullout|rail_speed_marker|7|0|0|1|1|1|0|0|0|none|14|60|100|crystal-prop-marker-pullout|1|0
 terrain|590|hero_landmark|crystal-marker-sweep|rail_speed_marker|-7|0|0|1|1|1|0|180|0|none|14|60|100|crystal-prop-marker-sweep|1|0
 terrain|910|hero_landmark|crystal-marker-rim-entry|rail_speed_marker|7|0|0|1|1|1|0|0|0|none|14|60|100|crystal-prop-marker-rim-entry|1|0
-terrain|1175|hero_landmark|crystal-rim-outside|root_spire_column|33|-12|0|12|28|16|0|23|0|none|12|130|220|crystal-prop-rim-outside|1|0
 terrain|1335|hero_landmark|crystal-dive-inside|crystal_cavern_cluster|-23|-16|0|10|28|12|0|-22|8|none|13|110|220|crystal-prop-dive-inside|1|0
 terrain|1410|hero_landmark|crystal-bowl-vein|crystal_cavern_cluster|21|-16|0|7|21|8|0|20|-5|none|13|100|215|crystal-prop-bowl-vein|1|0
 terrain|1455|hero_landmark|crystal-marker-bowl-floor|rail_speed_marker|-8|0|0|1|1|1|0|180|0|none|14|65|100|crystal-prop-marker-bowl-floor|1|0
 terrain|1590|hero_landmark|crystal-marker-lower-crossing|rail_speed_marker|8|0|0|1|1|1|0|0|0|none|14|65|100|crystal-prop-marker-lower-crossing|1|0
 terrain|1628|hero_landmark|crystal-low-crossing-vein|crystal_cavern_cluster|-16|-14|0|5|15|6|0|44|0|none|13|90|150|crystal-prop-low-crossing-vein|1|0
-terrain|1820|hero_landmark|crystal-traverse-shoulder|root_spire_column|-34|-10|0|11|19|13|0|26|0|none|12|105|200|crystal-prop-traverse-shoulder|1|0
 terrain|1865|hero_landmark|crystal-traverse-vein|crystal_cavern_cluster|18|-16|0|7|21|8|0|-19|3|none|13|100|175|crystal-prop-traverse-vein|1|0
 terrain|1955|hero_landmark|crystal-marker-traverse|rail_speed_marker|-8|0|0|1|1|1|0|180|0|none|14|65|125|crystal-prop-marker-traverse|1|0
 terrain|2105|hero_landmark|crystal-ravine-crest|crystal_cavern_cluster|-19|-15|0|6|21|8|0|-23|3|none|13|100|190|crystal-prop-ravine-crest|1|0
@@ -182,12 +319,10 @@ terrain|2180|hero_landmark|crystal-ravine-outside|crystal_cavern_landmark|24|-17
 terrain|2242|hero_landmark|crystal-ravine-inner|crystal_cavern_cluster|-23|-17|0|9|27|10|0|-12|-5|none|13|130|210|crystal-prop-ravine-inner|1|0
 terrain|2315|hero_landmark|crystal-marker-ravine|rail_speed_marker|8|0|0|1|1|1|0|0|0|none|14|65|120|crystal-prop-marker-ravine|1|0
 terrain|2370|hero_landmark|crystal-ravine-floor-vein|crystal_cavern_cluster|20|-16|0|7|19|8|0|-36|0|none|13|100|250|crystal-prop-ravine-floor-vein|1|0
-terrain|2505|hero_landmark|crystal-ridge-left|root_spire_column|-31|-10|0|9|21|12|0|-20|0|none|12|105|170|crystal-prop-ridge-left|1|0
 terrain|2570|hero_landmark|crystal-ridge-high-vein|crystal_cavern_cluster|-20|-15|0|6|19|7|0|21|-3|none|13|95|165|crystal-prop-ridge-high-vein|1|0
 terrain|2735|hero_landmark|crystal-marker-ridge|rail_speed_marker|-8|0|0|1|1|1|0|180|0|none|14|65|115|crystal-prop-marker-ridge|1|0
 terrain|2777|hero_landmark|crystal-ridge-low-vein|crystal_cavern_cluster|19|-15|0|7|22|8|0|32|4|none|13|95|165|crystal-prop-ridge-low-vein|1|0
 terrain|2925|hero_landmark|crystal-final-rise-vein|crystal_cavern_cluster|-19|-16|0|6|22|8|0|12|0|none|13|105|170|crystal-prop-final-rise-vein|1|0
-terrain|3085|hero_landmark|crystal-final-shoulder|root_spire_column|36|-14|0|12|22|14|0|17|0|none|12|110|200|crystal-prop-final-shoulder|1|0
 terrain|3072|hero_landmark|crystal-final-tall|crystal_cavern_cluster|24|-17|0|12|32|12|0|-23|8|none|13|125|235|crystal-prop-final-tall|1|0
 terrain|3150|hero_landmark|crystal-final-descend-vein|crystal_cavern_cluster|-23|-16|0|8|25|9|0|-12|0|none|13|110|220|crystal-prop-final-descend-vein|1|0
 terrain|3200|hero_landmark|crystal-marker-final-sweep|rail_speed_marker|8|0|0|1|1|1|0|0|0|none|14|65|115|crystal-prop-marker-final-sweep|1|0

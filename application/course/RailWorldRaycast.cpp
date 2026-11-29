@@ -1,5 +1,6 @@
 #include "RailRearPursuitRules.h"
 #include "RailWorldRaycast.h"
+#include "RailCavernResonance.h"
 #include "RailRouteHazards.h"
 #include "../diagnostics/DronePerformanceProfile.h"
 
@@ -731,7 +732,9 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
                 if(shield.hit)ConsiderHit(best,RailAimHitKind::Enemy,shield.distance,origin,direction,
                     shield.normal,enemy.actorId,UINT32_MAX);
             }
-            const Vector3 center = ResolveRailLocal(
+            const Vector3 center = enemy.desc.actorAssetId == RailCavernResonance::ActorAsset
+                ? RailCavernResonance::WeakPointCenter(enemy, *input.railPath)
+                : ResolveRailLocal(
                 *input.railPath,
                 railDistance,
                 enemy.desc.lateralOffset,

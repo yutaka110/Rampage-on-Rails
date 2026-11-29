@@ -241,7 +241,7 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
             // obstacle must stop blocking the vehicle in the same frame.
             const bool slab=RailRouteHazards::IsSlab(obstacle);
             if(RailSideRock::Is(obstacle) || obstacle.age>=obstacle.desc.lifetime ||
-                (slab?obstacle.age>=RailRouteHazards::GroundImpact:
+                (slab?!RailRouteHazards::SlabBlocksCart(obstacle):
                     obstacle.desc.breakable && obstacle.desc.hitPoints<=0.0f))continue;
             RailLocalPoint center{
                 obstacle.desc.spawnDistance + obstacle.desc.distanceOffset,

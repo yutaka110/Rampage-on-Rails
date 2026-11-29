@@ -16,6 +16,7 @@
 #include "../course/EnemyEnergyShieldPresentation.h"
 #include "../course/RailMothershipBattle.h"
 #include "../course/CourseValidation.h"
+#include "../course/RailCrystalCavern.h"
 #include "../course/RailShortCourse.h"
 #include "../course/RailGameOverScene.h"
 #include "../course/RailGameOverDiorama.h"
@@ -17127,6 +17128,47 @@ void TestRidgeHorizonVisibility(RegressionRunner& runner) {
             "advancing promotes coarse terrain to full near detail and restores its normal placement metadata");
     }
     runner.Expect(totalRecovered>0,"actual ridge camera rays now hit scenery where the old finite resident window exposed sky");
+}
+
+void TestCavernClosedTerrainEnd(RegressionRunner& runner) {
+    CourseAsset course;
+    std::string error;
+    if (!course.LoadFromFile(RailCrystalCavern::CoursePath, &error)) {
+        runner.Expect(false, "Cavern end test must load the actual course");
+        return;
+    }
+    RailPath rail;
+    course.ApplyToRailPath(rail);
+    TerrainGenerationSettings settings;
+    settings.visibleAheadChunks = 4;
+    settings.renderHorizonAheadChunks = 8;
+    constexpr float extension = 160.0f;
+    const float end = rail.Length();
+    TerrainChunkManager manager;
+    manager.Update(nullptr, nullptr, rail, settings, &course.terrainEditLayer, nullptr,
+        end - 60.0f, MakeIdentity4x4(), extension);
+    const auto& chunks = manager.Chunks();
+    runner.Expect(!chunks.empty() && chunks.back().endDistance == end + extension &&
+        chunks.back().lodTier == 3, "The live horizon streams a surface-only cave end beyond the track");
+    if (chunks.empty()) return;
+
+    const auto& last = chunks.back();
+    const auto mesh = BuildTerrainChunkGeometry(last, rail, settings, extension);
+    const auto stride = settings.surfaceRadialSegments + 1;
+    const auto rows = (std::clamp)(settings.surfaceLongitudinalSteps / 3u, 12u, 64u);
+    const auto tip = rail.EvaluateExtended(last.endDistance).position;
+    if (mesh.vertices.size() < static_cast<size_t>(rows + 1) * stride) {
+        runner.Expect(false, "A complete surface grid must reach the cave end");
+        return;
+    }
+    const auto lastRing = mesh.vertices.begin() + rows * stride;
+    runner.Expect(std::all_of(lastRing, lastRing + stride, [&](const VertexData& vertex) {
+        return std::hypot(vertex.position.x - tip.x, vertex.position.y - tip.y,
+            vertex.position.z - tip.z) < .001f;
+    }), "The last ring closes the cave without a visible opening beyond the track");
+    runner.Expect(std::any_of(mesh.indices.begin(), mesh.indices.end(), [&](uint32_t index) {
+        return index >= rows * stride;
+    }), "The closed ring is connected to the adjacent rock surface");
 }
 
 void TestTerrainChunkSurfaceSeams(RegressionRunner& runner) {
@@ -44906,6 +44948,7 @@ int RunEditorCoreRegressionTests() {
         {"production terrain sculpt paint tool pack", [&]() { TestProductionTerrainSculptPaintToolPack(runner); }},
         {"terrain chunk surface seams", [&]() { TestTerrainChunkSurfaceSeams(runner); }},
         {"ridge horizon continuity and visibility", [&]() { TestRidgeHorizonVisibility(runner); }},
+        {"cavern closed terrain end", [&]() { TestCavernClosedTerrainEnd(runner); }},
         {"shader nested include cache invalidation", [&]() { TestShaderNestedIncludeCache(runner); }},
         {"terrain chunk presentation continuity", [&]() { TestTerrainChunkPresentationContinuityPolicy(runner); }},
         {"terrain chunk latest-wins build policy", [&]() { TestTerrainChunkLatestWinsBuildPolicy(runner); }},

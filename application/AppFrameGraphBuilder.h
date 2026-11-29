@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <cstdint>
 #include <d3d12.h>
 
 #include "AppFrameState.h"
@@ -34,6 +35,8 @@ class EditorProductionLightingPipeline;
 class EditorProductionGpuDrivenPipeline;
 class EditorWorldPartitionPipeline;
 }
+
+enum class RailLensMode : uint8_t { MuzzleRing, HeatShimmer, GroundShock };
 
 struct AppFrameGraphBuildContext {
     ge3::graphics::RenderGraph* renderGraph = nullptr;
@@ -109,7 +112,7 @@ struct AppFrameGraphBuildContext {
     Vector4 railEliteLens{};
     float railEliteLensAge=0;
     bool railNearShadowActive = false;
-    bool railLensHeatShimmer = false;
+    RailLensMode railLensMode = RailLensMode::MuzzleRing;
     const D3D12_GPU_VIRTUAL_ADDRESS* railShadowAcceleration = nullptr;
     Vector2 sunfallCanyonGrade{}; // bridge and carrier arena blend weights
 };

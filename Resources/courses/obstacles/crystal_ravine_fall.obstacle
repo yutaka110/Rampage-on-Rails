@@ -1,0 +1,4 @@
+# A falling collision volume timed from the cart's approach.
+obstacle|crystal_ravine_fall|Ravine hanging slab|route_arch_shoulder|300|3.7|2.8|2.9|0.45|0.52|0.63|1
+placement|168|0|13.2|0
+breakable|false|12

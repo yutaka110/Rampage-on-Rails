@@ -14,6 +14,8 @@ namespace RailRouteHazards {
 inline constexpr std::string_view BarricadeId="route_break_barricade";
 inline constexpr std::string_view SlabId="route_arch_slab";
 inline constexpr std::string_view ShelfSlabId="route_shelf_slab";
+inline constexpr std::string_view RavineSlabId="crystal_ravine_fall";
+inline constexpr float RavineFallLead=67.0f, RavineClearDelay=.58f;
 using RailGroundBattery::ArchBatteryWave;
 using RailGroundBattery::ShelfBatteryWave;
 inline constexpr float ArchPlatformTop=-2.25f;
@@ -28,12 +30,16 @@ inline constexpr float BarricadeBeaconHeight=5.16f, BarricadePostOffset=.46f;
 
 inline bool IsBarricade(const CourseObstacleActor& actor) { return actor.desc.id==BarricadeId; }
 inline bool IsShelf(const CourseObstacleActor& actor) { return actor.desc.id==ShelfSlabId; }
-inline bool IsSlab(const CourseObstacleActor& actor) { return actor.desc.id==SlabId || IsShelf(actor); }
+inline bool IsRavineSlab(const CourseObstacleActor& actor) { return actor.desc.id==RavineSlabId; }
+inline bool IsSlab(const CourseObstacleActor& actor) { return actor.desc.id==SlabId || IsShelf(actor) || IsRavineSlab(actor); }
+inline bool SlabBlocksCart(const CourseObstacleActor& actor) {
+    return actor.age < GroundImpact + (IsRavineSlab(actor) ? RavineClearDelay : 0.0f);
+}
 inline bool IsRockfallBattery(std::string_view wave) { return wave==ArchBatteryWave || wave==ShelfBatteryWave; }
 
 inline bool CarrierStrikesSlab(const CourseObstacleActor& actor) {
     // The original setpiece uses an empty payload. Later arches wait for a shot.
-    return !IsShelf(actor) && actor.desc.payload.empty();
+    return actor.desc.id == SlabId && actor.desc.payload.empty();
 }
 
 inline uint64_t SlabTriggerShot(const CourseObstacleActor& actor) {
@@ -45,6 +51,8 @@ inline uint64_t SlabTriggerShot(const CourseObstacleActor& actor) {
 }
 
 inline float SlabAdvance(const CourseObstacleActor& actor,float distance,float dt) {
+    if(IsRavineSlab(actor))
+        return actor.age > 0.0f || distance >= actor.desc.spawnDistance+actor.desc.distanceOffset-RavineFallLead ? dt : 0.0f;
     if(actor.age<=0 && (!CarrierStrikesSlab(actor) || distance<SlabTrigger))return 0;
     // The cart's shot breaks the support immediately. The carrier still uses
     // its authored anticipation, recoil and fall timing.
@@ -53,7 +61,7 @@ inline float SlabAdvance(const CourseObstacleActor& actor,float distance,float d
 }
 
 inline bool SlabCanBeReleased(const CourseObstacleActor& actor) {
-    return actor.age<BoltImpact && SlabTriggerShot(actor)==0;
+    return !IsRavineSlab(actor) && actor.age<BoltImpact && SlabTriggerShot(actor)==0;
 }
 
 inline void ReleaseSlab(CourseObstacleActor& actor,uint64_t shotId) {
@@ -84,7 +92,8 @@ struct SlabPose {
 
 inline SlabPose Stone(const CourseObstacleActor& actor,float age) {
     const float drop=Ramp(age,SupportBreak,GroundImpact);
-    return {{actor.desc.lateralOffset,
+    const float slide=IsRavineSlab(actor)?9.4f*Ease(age,GroundImpact+.17f,GroundImpact+RavineClearDelay):0.0f;
+    return {{actor.desc.lateralOffset+slide,
         std::lerp(actor.desc.verticalOffset,actor.desc.halfExtents.y,drop*drop),
         actor.desc.spawnDistance+actor.desc.distanceOffset},0};
 }

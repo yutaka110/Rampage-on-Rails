@@ -10,7 +10,7 @@ namespace RailCrystalCavern {
 inline constexpr const char* CoursePath = "Resources/courses/CrystalCavern.course";
 inline constexpr const char* CrystalMesh = "crystal_cavern_cluster";
 inline constexpr const char* CrystalLandmarkMesh = "crystal_cavern_landmark";
-inline constexpr float TimeBudgetSeconds = 100.0f;
+inline constexpr float TimeBudgetSeconds = 160.0f;
 
 inline bool IsCrystalMesh(std::string_view mesh) {
     return mesh == CrystalMesh || mesh == CrystalLandmarkMesh;

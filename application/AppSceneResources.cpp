@@ -1356,6 +1356,48 @@ namespace {
         return model;
     }
 
+    ModelData BuildRavineTrackSpanModelData() {
+        ModelData model;
+        constexpr const char* white = "Resources/human/white.png";
+        model.materials = {
+            {"rail", white, {}, {.45f, .51f, .57f, 1.0f}},
+            {"sleeper", white, {}, {.25f, .19f, .15f, 1.0f}},
+            {"trestle", white, {}, {.19f, .22f, .25f, 1.0f}},
+        };
+        model.material = model.materials.front();
+        const auto addPart = [&](const char* name, uint32_t material, auto geometry) {
+            const auto first = static_cast<uint32_t>(model.indices.size());
+            geometry();
+            model.subMeshes.push_back({name, first, static_cast<uint32_t>(model.indices.size()) - first, material});
+        };
+        addPart("running rails", 0, [&] {
+            for (float side : {-1.0f, 1.0f}) {
+                const float x = side * 1.34f;
+                AppendBox(model, {x - .075f, -.14f, -8.55f}, {x + .075f, .07f, 8.55f});
+            }
+        });
+        addPart("sleepers", 1, [&] {
+            for (int i = -5; i <= 5; ++i) {
+                const float z = i * 1.55f;
+                AppendBox(model, {-1.88f, -.32f, z - .17f}, {1.88f, -.14f, z + .17f});
+            }
+        });
+        addPart("support frame", 2, [&] {
+            for (float side : {-1.0f, 1.0f}) {
+                const float x = side * 1.45f;
+                AppendBox(model, {x - .17f, -.71f, -8.55f}, {x + .17f, -.32f, 8.55f});
+            }
+            AppendBox(model, {-1.74f, -.94f, -.29f}, {1.74f, -.58f, .29f});
+            AppendBox(model, {-1.27f, -12.0f, -.34f}, {-.94f, -.90f, .34f});
+            AppendBox(model, {.94f, -12.0f, -.34f}, {1.27f, -.90f, .34f});
+        });
+        model.rootNode.name = "crystal_ravine_track_span";
+        model.rootNode.localMatrix = MakeIdentity4x4();
+        EnsureModelDataMaterialLayout(model);
+        RepairModelGeometryOrientation(model);
+        return model;
+    }
+
     ModelData BuildRailStartupRearFloorModelData() {
         ModelData model=BuildCourseRailTrackUnitModelData();
         model.vertices.clear(); model.indices.clear();
@@ -3454,6 +3496,7 @@ bool AppSceneResources::Initialize(
         registerProceduralModel(RailVehicleBreakaway::FractureParts[i].mesh,BuildRailVehicleFractureModelData(i));
     registerProceduralModel(
         "course_rail.track_unit", BuildCourseRailTrackUnitModelData());
+    registerProceduralModel("crystal_ravine_track_span", BuildRavineTrackSpanModelData());
     registerProceduralModel(
         "course_startup.rear_floor", BuildRailStartupRearFloorModelData());
     registerProceduralModel(

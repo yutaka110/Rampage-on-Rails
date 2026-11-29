@@ -15,7 +15,107 @@ float Noise(float2 p) {
 float Fbm(float2 p) {
     return Noise(p)*0.5f+Noise(p*2.07f+7.1f)*0.28f+Noise(p*4.13f+17.3f)*0.15f+Noise(p*8.3f)*0.07f;
 }
+float BurstHash(float3 p) {
+    p = frac(p * float3(.1031f, .1030f, .0973f));
+    p += dot(p, p.yzx + 33.33f);
+    return frac((p.x + p.y) * p.z);
+}
+float BurstNoise(float3 p) {
+    const float3 cell = floor(p);
+    float3 f = frac(p);
+    f = f * f * (3.0f - 2.0f * f);
+    const float lower = lerp(
+        lerp(BurstHash(cell), BurstHash(cell + float3(1, 0, 0)), f.x),
+        lerp(BurstHash(cell + float3(0, 1, 0)), BurstHash(cell + float3(1, 1, 0)), f.x), f.y);
+    const float upper = lerp(
+        lerp(BurstHash(cell + float3(0, 0, 1)), BurstHash(cell + float3(1, 0, 1)), f.x),
+        lerp(BurstHash(cell + float3(0, 1, 1)), BurstHash(cell + float3(1, 1, 1)), f.x), f.y);
+    return lerp(lower, upper, f.z);
+}
 float4 main(PixelInput input) : SV_TARGET0 {
+    if (input.texcoord.x >= 3670.0f && input.texcoord.x <= 3671.0f) {
+        const float2 p = float2(input.texcoord.x - 3670.5f, frac(input.texcoord.y * .5f) - .25f) * float2(2.0f, 4.0f);
+        const float r2 = dot(p, p);
+        if (r2 >= 1.0f) return 0.0f;
+        const float seed = floor(input.texcoord.y * .5f) * 3.73f;
+        const float age = input.color.g;
+        const float extent = sqrt(1.0f - r2);
+        const float heat = input.color.r;
+        const int sampleCount = heat > .18f ? 8 : 5;
+        const float stepLength = 2.0f * extent / float(sampleCount);
+        const float shift = frac(seed * .18f) - .5f;
+        const float3 ignition = float3(shift * .38f - .05f, .25f + shift * .18f, .23f);
+        float transmission = 1.0f;
+        float3 radiance = 0.0f;
+        // Accumulate near-to-far so the cooled front face can shadow the flash inside it.
+        [loop] for (int index = 0; index < sampleCount && transmission > .025f; ++index) {
+            const float3 samplePosition = float3(p, -extent + (float(index) + .5f) * stepLength);
+            const float3 q = samplePosition * 2.8f +
+                float3(seed + age * .65f, seed * .31f + age * 1.2f, seed * .57f - age * .43f);
+            const float broad = BurstNoise(q);
+            const float fine = BurstNoise(q * 2.41f + broad * 1.25f + 7.3f);
+            const float field = .68f * broad + .32f * fine;
+            const float shape = 1.0f - length(samplePosition) + (field - .51f) * .57f;
+            const float density = smoothstep(-.04f, .26f, shape) * smoothstep(.21f, .73f, field);
+            const float coverage = 1.0f - exp2(-density * stepLength * 3.55f);
+            const float3 toLight = samplePosition - ignition;
+            const float glow = exp2(-dot(toLight, toLight) * 1.72f);
+            const float cells = smoothstep(.40f, .76f, .53f * fine + .47f * broad);
+            const float hottest = smoothstep(.15f, .60f, glow * cells * heat);
+            const float3 embers = lerp(float3(1.18f, .39f, 3.48f), float3(13.0f, 11.5f, 17.0f), hottest);
+            const float shade = .55f + .74f * fine + .27f * smoothstep(.08f, .88f, -samplePosition.y);
+            const float3 sampleColor = float3(.019f, .023f, .041f) * shade +
+                embers * (heat * glow * (.23f + .77f * cells));
+            radiance += transmission * coverage * sampleColor;
+            transmission *= 1.0f - coverage;
+        }
+        const float alpha = 1.0f - transmission;
+        return float4(radiance / max(alpha, .001f), input.color.a * alpha);
+    }
+    if (input.texcoord.x >= 3674.0f && input.texcoord.x <= 3675.0f) {
+        const float2 p = float2(input.texcoord.x - 3674.5f, frac(input.texcoord.y * .5f) - .25f) * float2(2.0f, 4.0f);
+        const float seed = floor(input.texcoord.y * .5f);
+        const float skew = (Hash(float2(seed, 8.1f)) - .5f) * .86f;
+        const float sides = max(abs(p.y + p.x * skew) * .88f, abs(p.x - p.y * .44f) * .91f);
+        const float cut = max(sides, .70f * abs(p.x + p.y * (.82f + skew) + .09f));
+        const float edge = max(.026f, fwidth(cut) * .69f);
+        const float alpha = 1.0f - smoothstep(.70f - edge, .70f + edge, cut);
+        const float grain = Noise(p * 7.6f + seed * 1.37f);
+        const float facet = smoothstep(-.06f, .01f, p.y + p.x * .51f + skew * .49f);
+        const float bevel = exp2(-pow((cut - .62f) * 13.0f, 2)) * smoothstep(-.40f, .39f, p.x + p.y);
+        const float3 rock = float3(.014f, .016f, .027f) * (.64f + .79f * grain + facet * .83f);
+        return float4(rock + input.color.rgb * (facet * .115f + bevel * .61f), input.color.a * alpha);
+    }
+    if (input.texcoord.x >= 3660.0f && input.texcoord.x <= 3661.0f) {
+        const float2 p = float2(input.texcoord.x - 3660.5f, frac(input.texcoord.y * .5f) - .25f) * float2(2.0f, 4.0f);
+        const float packed = floor(input.texcoord.y * .5f);
+        const float age = fmod(packed, 64.0f) / 18.0f;
+        const float seed = floor(packed / 64.0f) * 3.79f;
+        const float2 q = p * float2(2.9f, 3.5f) + float2(seed + age * .48f, seed * .63f - age * .84f);
+        const float clouds = Fbm(q);
+        const float detail = Fbm(q * 2.17f + 9.2f);
+        const float density = .72f * clouds + .28f * detail;
+        const float r = length(p * float2(1.06f, 1.09f)) + (.51f - density) * .67f;
+        const float coverage = (1.0f - smoothstep(.46f, .98f, r)) * smoothstep(.23f, .70f, density) *
+            (1.0f - smoothstep(.81f, 1.0f, max(abs(p.x), abs(p.y))));
+        const float ionized = (1.0f - smoothstep(.16f, .72f, age)) * smoothstep(.39f, .77f, detail) *
+            smoothstep(-.34f, .72f, -p.y);
+        const float3 smoke = input.color.rgb * (.62f + .70f * density) +
+            float3(.24f, .10f, .72f) * ionized;
+        return float4(smoke, input.color.a * coverage);
+    }
+    if (input.texcoord.x >= 3650.0f && input.texcoord.x <= 3651.0f) {
+        const float2 p = float2(input.texcoord.x - 3650.5f, frac(input.texcoord.y * .5f) - .25f) * float2(2.0f, 4.0f);
+        const float tick = floor(input.texcoord.y * .5f);
+        const float2 q = p * 3.4f + float2(frac(tick * .039f), frac(tick * .061f)) * 7.0f;
+        const float broad = Fbm(q);
+        const float fine = Fbm(q * 2.25f + 4.37f);
+        const float edge = length(p * float2(1.0f, 1.1f)) + (.49f - broad) * .56f;
+        const float coverage = (1.0f - smoothstep(.35f, .96f, edge)) *
+            smoothstep(.24f, .71f, .68f * broad + .32f * fine);
+        const float shade = .68f + .74f * broad + .24f * fine;
+        return float4(input.color.rgb * shade, input.color.a * coverage);
+    }
     if (input.texcoord.x >= 3600.0f && input.texcoord.x <= 3601.0f) {
         const float2 p = (float2(input.texcoord.x - 3600.0f, input.texcoord.y) - .5f) * 2.0f;
         const float seed = input.color.x;

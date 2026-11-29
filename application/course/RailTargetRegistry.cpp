@@ -1,5 +1,6 @@
 #include "RailSideRock.h"
 #include "RailTargetRegistry.h"
+#include "RailCavernResonance.h"
 #include "RailRouteHazards.h"
 #include "RailVisualOcclusion.h"
 
@@ -154,7 +155,9 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
         anchor.target.generationId = enemy.actorId;
         anchor.anchorId = 0;
         anchor.label = enemy.desc.role.empty() ? enemy.desc.waveId : enemy.desc.role;
-        anchor.worldPosition = ResolveRailLocal(
+        anchor.worldPosition = enemy.desc.actorAssetId == RailCavernResonance::ActorAsset
+            ? RailCavernResonance::WeakPointCenter(enemy, *input.railPath)
+            : ResolveRailLocal(
             *input.railPath,
             enemy.desc.spawnDistance,
             enemy.desc.distanceOffset,
