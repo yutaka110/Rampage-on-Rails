@@ -43,6 +43,23 @@ float2 FangOrbitArc(float2 p,float tilt,float clock,float seed) {
 }
 
 float4 main(PixelInput input) : SV_TARGET0 {
+    if (input.texcoord.x >= 212.0f && input.texcoord.x <= 213.0f) {
+        const float along = input.texcoord.x - 212.0f;
+        const float seed = floor(input.texcoord.y * .5f);
+        const float across = frac(input.texcoord.y * .5f) * 4.0f - 1.0f;
+        const float taper = sin(along * 3.14159265f);
+        const float variation = ImpactNoise(float2(along * 9.7f + seed * .23f, seed * .71f));
+        const float detail = ImpactNoise(float2(along * 27.0f, seed * 1.31f + 9.1f));
+        const float channel = across - (detail - .5f) * .28f * taper;
+        const float width = clamp(fwidth(channel) * .57f, .075f, .26f) + .041f * variation;
+        const float thread = exp2(-pow(channel / width, 2));
+        const float shoulder = exp2(-pow(channel / .42f, 2));
+        const float halo = exp2(-pow(channel / .64f, 2));
+        const float strength = lerp(.27f, 1.0f, smoothstep(.27f, .69f, .75f * variation + .25f * detail));
+        const float ends = smoothstep(0.0f, .042f, along) * (1.0f - smoothstep(.956f, 1.0f, along));
+        const float3 color = input.color.rgb * (.66f + .53f * thread);
+        return float4(color, input.color.a * ends * (strength * (.71f * thread + .17f * shoulder) + .078f * halo));
+    }
     if (input.texcoord.x >= 208.0f && input.texcoord.x <= 209.0f) {
         const float2 p = float2(input.texcoord.x - 208.5f, frac(input.texcoord.y * .5f) - .25f) * float2(2.0f, 4.0f);
         const float packed = floor(input.texcoord.y * .5f);

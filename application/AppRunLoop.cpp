@@ -6937,61 +6937,85 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                         const float energy = TwinShieldDestructionSmooth(land, -descentSeconds, -.12f) *
                             (1.0f - TwinShieldDestructionSmooth(land, .018f, .14f));
                         if (energy > .012f) {
-                            constexpr size_t segments = 10;
                             const auto tip = tipAt(land);
                             const auto axis = Subtract(origin, tip);
                             const float length = TwinShieldDestructionSmooth(land, -descentSeconds, -.095f);
-                            const float tick = std::floor((land + descentSeconds) * 21.0f);
-                            const float phase = tick * 1.57f + float(i) * 2.30f;
-                            const auto filament = [&](Vector3 from, Vector3 to, float width,
-                                Vector4 color, size_t node, float seed) {
-                                arc(from, to, width, color, 204.0f, 2.0f * (tick * 11.0f + float(node) * 7.0f + seed));
+                            const float phase = (land + descentSeconds) * 28.0f + float(i) * 2.30f;
+                            const auto centerAt = [&](float t) {
+                                const float bend = phase + 9.44f * t;
+                                const float detail = phase * .71f - 21.2f * t;
+                                const float taper = t < 1.0f ? length * std::sin(t * 3.14159265f) : 0.0f;
+                                const float horizontal = (1.96f * std::sin(bend) + .67f * std::sin(detail)) * taper;
+                                const float depth = (2.17f * std::cos(bend) + .52f * std::cos(detail)) * taper;
+                                return Add(tip, Add(Scale(axis, t),
+                                    Add(Scale(basis.right, horizontal), Scale(basis.tangent, depth))));
+                            };
+                            const auto filament = [&](const auto& path, int segments, float width, float seed,
+                                Vector4 color) {
+                                const float sampleStep = 1.0f / float(segments);
+                                const float uvY = 2.0f * (float(i) * 37.0f + seed);
+                                const auto edgeAt = [&](float t) {
+                                    const auto center = path(t);
+                                    const auto tangent = Subtract(path((std::min)(t + sampleStep, 1.0f)),
+                                        path((std::max)(t - sampleStep, 0.0f)));
+                                    const auto side = NormalizeOr(Cross(Subtract(eye, center), tangent), right);
+                                    const float swell = .89f + .19f * std::sin(t * 12.0f - phase + seed);
+                                    const auto spread = Scale(side, width * swell);
+                                    return std::array{Add(center, spread), Subtract(center, spread)};
+                                };
+                                const auto inkAt = [&](float t) {
+                                    const float flicker = .5f + .5f * std::sin(t * 18.0f - phase * 2.4f + seed);
+                                    return Vector4{color.x, color.y, color.z, color.w * (.49f + .51f * flicker)};
+                                };
+                                auto start = edgeAt(0.0f);
+                                auto startColor = inkAt(0.0f);
+                                for (int j = 1; j <= segments; ++j) {
+                                    if (railLockOnHudAtlasVertexCount_ + railTitleDustVertexCount_ + 6 > kMaxAtlasVertices)
+                                        return;
+                                    const float t = float(j) / float(segments);
+                                    const auto end = edgeAt(t);
+                                    const auto endColor = inkAt(t);
+                                    const float u0 = 212.0f + float(j - 1) / float(segments);
+                                    const float u1 = 212.0f + t;
+                                    dustVertex(start[0], {u0, uvY}, startColor);
+                                    dustVertex(end[0], {u1, uvY}, endColor);
+                                    dustVertex(start[1], {u0, uvY + 1.0f}, startColor);
+                                    dustVertex(start[1], {u0, uvY + 1.0f}, startColor);
+                                    dustVertex(end[0], {u1, uvY}, endColor);
+                                    dustVertex(end[1], {u1, uvY + 1.0f}, endColor);
+                                    start = end;
+                                    startColor = endColor;
+                                }
                             };
                             const auto junction = [&](Vector3 point, float size, float seed) {
                                 const float shift = land * 28.0f + seed + float(i) * 1.63f;
-                                const float flash = std::pow(.5f + .5f * std::sin(shift), 5.0f) * energy;
+                                const float flash = std::pow(.5f + .5f * std::sin(shift), 5.0f) * energy * .68f;
                                 if (flash < .045f) return;
                                 const float radius = size * (.72f + .34f * flash);
                                 glowQuad(point, Scale(right, radius), Scale(up, radius), 200.0f,
-                                    {7.8f, 8.3f, 11.0f, flash});
+                                    {6.1f, 6.8f, 10.0f, flash});
                             };
-                            std::array<Vector3, segments + 1> channel;
-                            channel.front() = tip;
-                            for (size_t j = 1; j <= segments; ++j) {
-                                const float t = float(j) / float(segments);
-                                const float bend = phase + 2.51f * float(j);
-                                const float taper = j == segments ? 0.0f : length * std::sin(t * 3.14159265f);
-                                channel[j] = Add(tip, Add(Scale(axis, t),
-                                    Add(Scale(basis.right, taper * std::sin(bend) * 2.85f),
-                                        Scale(basis.tangent, taper * std::cos(bend) * 2.85f))));
-                                filament(channel[j - 1], channel[j], 1.08f - .24f * t,
-                                    {1.18f, .65f, 3.95f, energy * (1.0f - .34f * t)}, j, 0.0f);
-                                if (j % 3 == 1)
-                                    junction(channel[j], 1.04f, float(j) * 1.73f);
-                            }
+                            filament(centerAt, 30, 1.16f, 0.0f, {1.35f, .84f, 4.55f, energy});
+                            junction(centerAt(.36f), .83f, 2.81f);
                             struct Fork {
-                                size_t first, last;
+                                float first, last;
                                 float lateral, depth, seed;
                             };
                             constexpr std::array forks{
-                                Fork{0, 8, -6.2f, 2.7f, 17.0f},
-                                Fork{2, segments, 7.5f, -3.9f, 29.0f}};
+                                Fork{0.0f, .76f, -5.8f, 2.9f, 17.0f},
+                                Fork{.24f, 1.0f, 6.8f, -4.1f, 29.0f}};
                             for (const auto& fork : forks) {
-                                auto from = channel[fork.first];
-                                for (size_t j = fork.first + 1; j <= fork.last; ++j) {
-                                    const float t = float(j - fork.first) / float(fork.last - fork.first);
-                                    const float spread = j == fork.last ? 0.0f : length * std::sin(t * 3.14159265f);
-                                    const float bend = phase + 2.19f * float(j) + fork.seed;
-                                    const auto to = Add(channel[j], Add(
-                                        Scale(basis.right, spread * (fork.lateral + 1.44f * std::sin(bend))),
-                                        Scale(basis.tangent, spread * (fork.depth + 2.1f * std::cos(bend)))));
-                                    const float flicker = .62f + .38f * std::pow(std::abs(std::sin(bend)), 3.0f);
-                                    filament(from, to, .66f + .17f * spread,
-                                        {.77f, .35f, 3.25f, energy * flicker * (.53f + .34f * spread)}, j, fork.seed);
-                                    if (j == fork.last || j == fork.first + 4)
-                                        junction(to, j == fork.last ? 1.27f : .88f, fork.seed + float(j) * .81f);
-                                    from = to;
-                                }
+                                const auto forkAt = [&](float t) {
+                                    const float base = std::lerp(fork.first, fork.last, t);
+                                    const float blend = t < 1.0f ? std::sin(t * 3.14159265f) : 0.0f;
+                                    const float spread = length * blend * blend;
+                                    const float bend = phase * .83f + t * 9.60f + fork.seed;
+                                    return Add(centerAt(base), Add(
+                                        Scale(basis.right, spread * (fork.lateral + 1.38f * std::sin(bend))),
+                                        Scale(basis.tangent, spread * (fork.depth + 1.62f * std::cos(bend)))));
+                                };
+                                filament(forkAt, 24, .84f, fork.seed, {.94f, .46f, 3.65f, energy * .68f});
+                                junction(centerAt(fork.last), .92f, fork.seed * 1.27f);
                             }
                             glowQuad(tip, Scale(right, 1.22f), Scale(up, 1.36f), 198.0f, {.45f, .08f, 1.65f, energy});
                         }
