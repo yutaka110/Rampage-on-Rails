@@ -9,6 +9,7 @@
     "audio/rail_arch_land.wav",
     "audio/rail_sand_transition.wav",
     "audio/rail_carrier_intercept.wav",
+    "audio/rail_ordinary_intercept.wav",
     "audio/rail_carrier_battery_hit.wav",
     "audio/rail_fang_counter.wav",
     "audio/rail_fang_intercept.wav",

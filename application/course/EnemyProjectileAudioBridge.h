@@ -13,6 +13,7 @@ enum class EnemyProjectileAudioCueKind : uint8_t {
     Launch,
     FlyBy,
     Impact,
+    OrdinaryIntercept,
 };
 
 struct EnemyProjectileAudioSettings final {

@@ -27648,6 +27648,9 @@ void TestEnemyProjectilePresentationPipeline(RegressionRunner& runner) {
 
     presentation.Reset();
     audio.Reset();
+    projectile.shootDownEnabled = true;
+    projectile.shootDownHitPoints = projectile.shootDownMaximumHitPoints = 1.0f;
+    projectile.shootDownRadiusScale = 1.0f;
     runtime.SpawnProjectile(projectile);
     presentationInput.playerDamageResults = {};
     presentationInput.shootDownResults = {};
@@ -27657,6 +27660,7 @@ void TestEnemyProjectilePresentationPipeline(RegressionRunner& runner) {
     intercepted.projectileId = 7701;
     intercepted.ownerActorId = 42;
     intercepted.worldHitPoint = {1.0f, 4.0f, 18.0f};
+    intercepted.worldHitNormal = {0.0f, 0.0f, -1.0f};
     intercepted.accepted = true;
     intercepted.destroyed = true;
     const std::array<EnemyProjectileShootDownResult, 1> interceptedResults{
@@ -27668,15 +27672,17 @@ void TestEnemyProjectilePresentationPipeline(RegressionRunner& runner) {
             presentation.Frame().events.size() == 1 &&
             presentation.Frame().events.front().kind ==
                 EnemyProjectilePresentationEventKind::Intercepted &&
-            presentation.Frame().events.front().worldPosition.x == 1.0f,
-        "destroyed shoot-down results should replace inferred expiry with one cyan interception lifecycle event at the hit point");
+            presentation.Frame().events.front().worldPosition.x == 1.0f &&
+            presentation.Frame().events.front().interceptedBodyCenter &&
+            std::abs(presentation.Frame().events.front().interceptedBodyCenter->z - 18.3f) < .001f,
+        "an ordinary intercept must keep both the contact surface and the centre of a retired orb");
     audioInput.presentation = &presentation.Frame();
     audio.Update(audioInput);
     runner.Expect(
         audio.Frame().cues.size() == 1 &&
             audio.Frame().cues.front().kind ==
-                EnemyProjectileAudioCueKind::Impact,
-        "projectile interception should emit one bounded destruction cue instead of disappearing silently");
+                EnemyProjectileAudioCueKind::OrdinaryIntercept,
+        "an ordinary projectile interception should emit one dedicated cue at the contact");
 
     presentation.Reset();
     renderer.Reset();
@@ -27867,6 +27873,8 @@ void TestEnemyProjectileCommercialVisualPipeline(RegressionRunner& runner) {
     EnemyProjectileVfxRenderer ordinaryClashes;
     EnemyProjectilePresentationFrame clashFrame;
     interceptEvent.definitionId = "enemy_assault_magenta_slow";
+    interceptEvent.interceptedBodyCenter = Vector3{.5f, 4.0f, 7.6f};
+    interceptEvent.bodyRadius = .6f;
     otherIntercept.definitionId = "enemy_turret_predictive";
     clashFrame.events = {interceptEvent, otherIntercept};
     auto clashInput = renderInput;
@@ -27877,10 +27885,20 @@ void TestEnemyProjectileCommercialVisualPipeline(RegressionRunner& runner) {
     runner.Expect(clashes.size() == 2 && ordinaryClashes.Frame().interceptBursts == 2 &&
         clashes[0].kind == EnemyProjectileLifecycleVisualKind::OrdinaryIntercept &&
         clashes[1].kind == EnemyProjectileLifecycleVisualKind::RoadBatteryIntercept &&
+        clashes[0].interceptedBodyCenter && clashes[0].interceptedBodyCenter->z == 7.6f &&
+        clashes[0].interceptedBodyRadius == .6f && !clashes[1].interceptedBodyCenter &&
         std::all_of(clashes.begin(), clashes.end(), [&](const auto& clash) {
             return clash.spriteBacked && clash.worldPosition.z == interceptEvent.worldPosition.z &&
                 clash.primaryColor.z > clash.primaryColor.x && clash.secondaryColor.x > clash.secondaryColor.z;
-        }), "Ordinary air rounds and roadside shells must draw a two-color clash at the intercepted surface");
+        }), "ordinary intercepts must preserve the orb's centre and size for the burst while both contact types keep their surface flash");
+    EnemyProjectileAudioBridge clashAudio;
+    EnemyProjectileAudioInput clashAudioInput;
+    clashAudioInput.presentation = &clashFrame;
+    clashAudio.Update(clashAudioInput);
+    const auto& cues = clashAudio.Frame().cues;
+    runner.Expect(cues.size() == 2 && cues[0].kind == EnemyProjectileAudioCueKind::OrdinaryIntercept &&
+        cues[1].kind == EnemyProjectileAudioCueKind::Impact,
+        "the two-color ordinary clash uses its own cue and roadside shells keep their impact cue");
     clashFrame.events.clear();
     clashInput.deltaTime = .23f;
     ordinaryClashes.Update(clashInput);
@@ -39518,8 +39536,10 @@ void TestDistinctCombatShowcases(RegressionRunner& runner) {
     const auto* interceptor=cooked.program.FindActor("short_intercept-member-4");
     runner.Expect(interceptor && interceptor->actor.bulletCount==3 &&
         interceptor->actor.projectileDefinition.id=="enemy_short_intercept" &&
-        interceptor->actor.projectileDefinition.initialSpeed==24 && interceptor->actor.projectileDefinition.radius>=.7f,
-        "interception beat owns three slow, readable, genuinely shootable rounds");
+        interceptor->actor.projectileDefinition.initialSpeed==20 &&
+        std::abs(interceptor->actor.projectileDefinition.radius *
+            interceptor->actor.projectileDefinition.shootDownRadiusScale - 1.404f) < .001f,
+        "interception beat owns three slow rounds whose visible intercept volumes leave room between the rounds");
     const auto beat=std::find_if(course.encounterBeats.begin(),course.encounterBeats.end(),[](const auto& b){return b.waveGuid=="short_intercept";});
     runner.Expect(beat!=course.encounterBeats.end() && beat->maximumConcurrentAttackers==1,
         "interception beat reduces firing concurrency to leave room to read and shoot the volley");
@@ -40950,7 +40970,7 @@ void TestGatlingHeldPrimaryCancellation(RegressionRunner& runner,bool aimCycleOn
     }
 }
 
-void TestGatlingPrimaryDepthAndCover(RegressionRunner& runner) {
+void TestPrimaryProjectileDepthAndCover(RegressionRunner& runner) {
     RailPathControlPoint a{{0,0,0},40,30},b{{0,0,1200},40,30};
     a.tangentMode=b.tangentMode=RailPathTangentMode::Broken;
     a.outgoingTangent={0,0,400};b.incomingTangent={0,0,-400};RailPath rail;rail.SetControlPoints({a,b});
@@ -40958,30 +40978,70 @@ void TestGatlingPrimaryDepthAndCover(RegressionRunner& runner) {
     runner.Expect(preset.LoadFromFile("Resources/rail_vehicle/mine_cart_standard.railvehicle",&error),"reticle depth uses real cart tuning");
     RailVehicleMovementSystem vehicle;vehicle.Initialize(preset.vehicle);vehicle.Reset(0,18,&rail);
     RailVehicleCombatMountBridge mount;RailVehicleCombatMountInput mi;mi.vehicleDefinition=&preset.vehicle;mi.vehicleState=&vehicle.State();mount.Update(mi);
-    for(bool ground:{false,true})for(int mode=0;mode<6;++mode) {
+    EnemyProjectileDefinitionAsset scoutRound;
+    runner.Expect(scoutRound.LoadFromFile("Resources/courses/projectiles/enemy_assault_magenta_slow.projectile",&error),
+        "reticle-depth loads the production scout projectile");
+    enum class AimCase { Center, Assisted, Cover, Queued, OutOfRange, OffAxis, RangeInside, RangeOutside, Nearest, OutsideBody };
+    constexpr std::array cases{AimCase::Center,AimCase::Assisted,AimCase::Cover,AimCase::Queued,
+        AimCase::OutOfRange,AimCase::OffAxis,AimCase::RangeInside,AimCase::RangeOutside,AimCase::Nearest,AimCase::OutsideBody};
+    for(const std::string_view target:{std::string_view("enemy_mothership_rapid"),
+            std::string_view("enemy_turret_predictive"),std::string_view(scoutRound.id)})for(const auto mode:cases) {
+        const bool gatling=RailGatling::IsProjectile(target);
+        const bool ordinary=target==scoutRound.id;
+        if(!ordinary && mode>=AimCase::RangeInside)continue;
         CourseSpawnRuntime runtime;EnemyProjectileRuntimeState p;
-        p.projectileId=1;p.ownerActorId=17;p.definitionId=ground?"enemy_turret_predictive":"enemy_mothership_rapid";
+        p.projectileId=1;p.ownerActorId=17;p.definitionId=target;
         p.initialized=p.active=true;p.radius=.28f;p.shootDownRadiusScale=2.5f;p.lifetime=6;
         p.shootDownHitPoints=p.shootDownMaximumHitPoints=1;p.lateralOffset=-10;p.verticalOffset=5;
-        p.distanceOffset=mode==4?150.0f:20.0f;
-        if(mode==3){p.active=false;p.launchDelayRemaining=.5f;}
+        p.distanceOffset=mode==AimCase::OutOfRange?150.0f:20.0f;
+        if(ordinary) {
+            p.radius=scoutRound.radius;
+            p.shootDownRadiusScale=scoutRound.shootDownRadiusScale;
+            p.shootDownHitPoints=p.shootDownMaximumHitPoints=scoutRound.shootDownHitPoints;
+        }
+        if(mode==AimCase::RangeInside || mode==AimCase::RangeOutside) {
+            const auto muzzle=RailMothership::Add(mount.Frame().weaponWorldPosition,
+                RailMothership::Scale(mount.Frame().forward,3.4f));
+            const float hitDistance=mode==AimCase::RangeInside ? 91.95f : 92.05f;
+            const float centerDistance=hitDistance+p.radius*p.shootDownRadiusScale+RailPulseShot::ContactRadius;
+            const float x=p.lateralOffset-muzzle.x,y=p.verticalOffset-muzzle.y;
+            p.distanceOffset=muzzle.z+std::sqrt(centerDistance*centerDistance-x*x-y*y);
+        }
+        if(mode==AimCase::Nearest) {
+            auto farther=p;
+            farther.projectileId=2;
+            farther.distanceOffset=36;
+            const float scale=(farther.distanceOffset+24)/(p.distanceOffset+24);
+            farther.lateralOffset=p.lateralOffset*scale;
+            farther.verticalOffset=10+(p.verticalOffset-10)*scale;
+            runner.Expect(runtime.SpawnProjectile(farther),"a farther round spawns first on the same camera ray");
+        }
+        if(mode==AimCase::Queued){p.active=false;p.launchDelayRemaining=.5f;}
         runner.Expect(runtime.SpawnProjectile(p),"reticle-depth scenario spawns");
-        if(mode==2) {
+        if(mode==AimCase::Cover) {
             CourseObstacleActorDesc wall;wall.spawnDistance=12.6f;wall.lateralOffset=-5;wall.verticalOffset=3.9f;
             wall.halfExtents={1.2f,1.2f,1.2f};runtime.SpawnObstacle(wall);
         }
         RailAimState aim;aim.valid=true;aim.worldRayOrigin={0,10,-24};aim.maxDistance=300;
-        const Vector3 delta{(mode==5?20.0f:p.lateralOffset)-aim.worldRayOrigin.x,
+        const float aimX=mode==AimCase::OffAxis ? 20.0f : p.lateralOffset-(mode==AimCase::OutsideBody?.96f:0.0f);
+        const Vector3 delta{aimX-aim.worldRayOrigin.x,
             p.verticalOffset-aim.worldRayOrigin.y,p.distanceOffset-aim.worldRayOrigin.z};
         const float length=std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z);
         aim.worldRayDirection={delta.x/length,delta.y/length,delta.z/length};ApplyRailAimHit(aim,{});
         CourseCollisionSystem collision;runner.Expect(collision.LoadWeaponDefinitions("Resources/weapons",&error),"reticle-depth loads primary");
         CourseCollisionFrameInput input;input.railPath=&rail;input.worldAim=&aim;input.combatMount=&mount.Frame();
-        input.convergePrimaryOnGatling=!ground && mode!=0;input.externalBodyCollisionAuthority=true;
+        input.convergePrimaryOnGatling=gatling && mode!=AimCase::Center;input.externalBodyCollisionAuthority=true;
         input.weapon.enabled=input.weapon.triggerHeld=input.weapon.triggerPressed=true;
         const auto stats=collision.Update(runtime,input);
-        runner.Expect(stats.enemyProjectilesShotDown==((mode==1 || (ground && mode==0))?1u:0u),
-            "visible depth fixes parallax but cannot cross muzzle cover, hit queued rounds, exceed range or snap an off-axis aim: mode="+std::to_string(mode));
+        const bool expectedHit=mode==AimCase::Assisted || (mode==AimCase::Center && !gatling) ||
+            mode==AimCase::RangeInside || mode==AimCase::Nearest;
+        runner.Expect(stats.enemyProjectilesShotDown==(expectedHit?1u:0u),
+            "projectile depth respects the visible body, muzzle cover and interception range: "+
+            p.definitionId+" case="+std::to_string(static_cast<int>(mode)));
+        if(mode==AimCase::Cover)runner.Expect(collision.LastShotHitKind()==RailAimHitKind::Obstacle,
+            "the muzzle ray hits the obstacle in front of the projectile");
+        if(mode==AimCase::Nearest)runner.Expect(collision.ProjectileShootDown().LastResult().projectileId==p.projectileId,
+            "the nearer visible round is selected even when the farther one was spawned first");
     }
     for(float age:{.1f,RailGatling::ClashArmSeconds+.1f}) {
         std::vector<EnemyProjectileRuntimeState> rounds;
@@ -45110,7 +45170,7 @@ int RunEditorCoreRegressionTests() {
          {"six kill boost achieved speed visual and audio feedback", [&]() { TestKillBoostFeedback(runner); }},
          {"gatling ring emissive material and hollow discharge", [&]() { TestGatlingRingMaterial(runner); }},
          {"gatling defensive aim and counter switch", [&]() { TestGatlingHeldPrimaryCancellation(runner,true); }},
-         {"gatling primary depth and cover", [&]() { TestGatlingPrimaryDepthAndCover(runner); }},
+         {"primary projectile depth and cover", [&]() { TestPrimaryProjectileDepthAndCover(runner); }},
          {"heavy battery forward accuracy", [&]() { TestHeavyBatteryForwardAccuracy(runner); }},
          {"heavy projectile lock identity and shell", [&]() { TestHeavyProjectileLockIdentity(runner); }},
          {"heavy intercept local presentation", [&]() { TestHeavyInterceptPresentation(runner); }},

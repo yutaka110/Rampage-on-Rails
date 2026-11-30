@@ -1662,6 +1662,7 @@ AppRunLoop::AppRunLoop(
     railArchCrackSound_=audio_.LoadWave("Resources/audio/rail_arch_crack.wav");
     railArchLandSound_=audio_.LoadWave("Resources/audio/rail_arch_land.wav");
     railCarrierInterceptSound_=audio_.LoadWave("Resources/audio/rail_carrier_intercept.wav");
+    railOrdinaryInterceptSound_=audio_.LoadWave("Resources/audio/rail_ordinary_intercept.wav");
     railCarrierBatteryHitSound_=audio_.LoadWave("Resources/audio/rail_carrier_battery_hit.wav");
     railFangInterceptSound_=audio_.LoadWave("Resources/audio/rail_fang_intercept.wav");
     railFangCounterSound_=audio_.LoadWave("Resources/audio/rail_fang_counter.wav");
@@ -5916,6 +5917,27 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                 !isGatlingShell(p) && (!isHeavyShell(p) || p.shellIntegrity<.999f))
                 orbBody(p.worldPosition,p.coreRadius,1.0f,p.orbAnimationUvY,p.bodyColor,p.bodyUvBase);
         }
+        if (!railTitleScreenVisible_) for (const auto& burst : enemyBulletFrame.lifecycleBursts) {
+            if (!burst.spriteBacked || !burst.interceptedBodyCenter || burst.interceptedBodyRadius <= 0.0f) continue;
+            const float t = burst.normalizedAge / .64f;
+            if (t >= 1.0f) continue;
+            const float radius = burst.interceptedBodyRadius;
+            const float travel = 1.0f - (1.0f - t) * (1.0f - t);
+            const float size = radius * std::lerp(1.0f, .70f, t);
+            const float alpha = 1.0f - TwinShieldDestructionSmooth(t, .36f, .98f);
+            const float clock = std::round(t * 7.0f);
+            // Reuse the intercepted orb's material and pose to start the tear in its original silhouette.
+            for (int piece = 0; piece < 3; ++piece) {
+                const float angle = 2.0943951f * float(piece) - 1.5707963f;
+                const auto outward = Add(Scale(right, .84f * std::cos(angle)), Scale(up, -1.15f * std::sin(angle)));
+                const float kick = (.94f + .22f * std::sin(float(burst.projectileId % 31) + float(piece) * 3.1f));
+                const auto offset = Add(Scale(outward, radius * (.055f + 1.14f * travel * kick)),
+                    Scale(burst.motionDirection, radius * .26f * travel));
+                const float pieceUv = 2500.0f + 2.0f * (float(piece) + 3.0f * clock);
+                orbBody(Add(*burst.interceptedBodyCenter, offset), size, alpha, burst.interceptedBodyUvY,
+                    RailEnemyEnergy::Body, pieceUv);
+            }
+        }
         if(!railTitleScreenVisible_ && !railGameOverScene_.Active()) {
             for(const auto& round:railShooterSpawnRuntime_.Bullets()) {
                 if(!round.active || !RailGroundBattery::IsProjectile(round.definitionId) || round.age<=.024f || round.age>=.32f)continue;
@@ -8813,8 +8835,63 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                 if (depth <= 0.0f) continue;
                 const float pixel = 2.0f * depth / ((std::max)(.001f,
                     std::abs(frameState_.projMatrix.m[1][1])) * (std::max)(1.0f, float(hudHeight)));
-                const float size = (std::clamp)(r * .78f, pixel * 7.0f, pixel * 11.5f);
                 const float seed = float(burst.projectileId % 29) * .43f;
+                if (burst.kind == EnemyProjectileLifecycleVisualKind::OrdinaryIntercept) {
+                    constexpr float diamondFlashUv = 216.0f;
+                    constexpr float energyDropUv = 220.0f;
+                    const auto center = burst.interceptedBodyCenter.value_or(point);
+                    const auto axis = NormalizeOr(Add(right, Scale(up, .18f + .18f * std::sin(seed))), right);
+                    const auto perpendicular = NormalizeOr(Cross(axis, towardCamera), up);
+                    const float flash = 1.0f - TwinShieldDestructionSmooth(age, .025f, .30f);
+                    if (flash > .001f) {
+                        const auto flareAxis = NormalizeOr(Add(up, Scale(right, .34f + .22f * std::sin(seed))), up);
+                        const auto flareCross = NormalizeOr(Cross(flareAxis, towardCamera), right);
+                        glowQuad(point, Scale(flareAxis, pixel * 35.0f), Scale(flareCross, pixel * 15.0f),
+                            diamondFlashUv, {8.4f, 6.6f, 4.4f, flash * clashGain});
+                    }
+
+                    // Orange plasma flies out of the original body as it tears.
+                    const float bodyEdge = (std::clamp)(burst.interceptedBodyRadius * .80f, pixel * 5.0f, pixel * 16.0f);
+                    constexpr unsigned dropletCount = 12;
+                    for (unsigned drop = 0; drop < dropletCount; ++drop) {
+                        const float variation = .5f + .5f * std::sin(seed + float(drop) * 8.83f);
+                        const float release = .025f + .11f * variation;
+                        if (age < release) continue;
+                        const float t = (age - release) / (.52f + .27f * variation);
+                        if (t >= 1.0f) continue;
+                        const float life = 1.0f - t;
+                        const float angle = float(drop) * 2.3999632f + seed + .14f * t;
+                        const bool streak = drop % 3 == 0;
+                        const float spread = bodyEdge + pixel * (14.0f + 19.0f * variation) * (1.0f - life * life);
+                        const auto radial = Add(Scale(axis, std::cos(angle) * .78f), Scale(perpendicular, std::sin(angle) * 1.19f));
+                        const auto position = Add(Add(center, Scale(radial, spread)), Scale(up, pixel * (4.0f * t - 12.0f * t * t)));
+                        const auto direction = NormalizeOr(radial, axis);
+                        const auto edge = NormalizeOr(Cross(direction, towardCamera), perpendicular);
+                        const float width = pixel * (1.30f + 1.60f * variation) * (.46f + .54f * life);
+                        const float alpha = life * (.67f + .33f * life) * clashGain;
+                        if (streak) {
+                            const auto trail = Scale(direction, pixel * (2.3f + 8.0f * life) * (.88f + .24f * variation));
+                            glowQuad(Subtract(position, trail), trail, Scale(edge, pixel * (1.20f + .33f * life)),
+                                122, {5.4f, 2.30f, .36f, alpha});
+                        }
+                        glowQuad(position, Scale(direction, width * (1.25f + .95f * variation)), Scale(edge, width),
+                            energyDropUv, RailEnemyEnergy::Alpha(burst.secondaryColor, alpha));
+                    }
+
+                    const float spark = 1.0f - TwinShieldDestructionSmooth(age, .10f, .55f);
+                    if (spark > .001f) for (int ray = 0; ray < 4; ++ray) {
+                        const float angle = seed + 1.5707963f * float(ray);
+                        const auto direction = Add(Scale(axis, std::cos(angle)), Scale(perpendicular, std::sin(angle)));
+                        const auto edge = NormalizeOr(Cross(direction, towardCamera), perpendicular);
+                        const auto head = Add(point, Scale(direction, pixel * (4.0f + 39.0f * age)));
+                        const auto half = Scale(direction, pixel * (1.3f + 2.9f * spark));
+                        glowQuad(Subtract(head, half), half, Scale(edge, pixel * 1.02f), 122,
+                            RailEnemyEnergy::Alpha(burst.primaryColor, spark * clashGain));
+                    }
+                    continue;
+                }
+
+                const float size = (std::clamp)(r * .78f, pixel * 7.0f, pixel * 11.5f);
                 const auto heading = burst.motionDirection;
                 const auto across = Subtract(heading, Scale(towardCamera, Dot(heading, towardCamera)));
                 const auto headOnAxis = Add(Scale(right, std::cos(seed)), Scale(up, std::sin(seed)));
@@ -8847,11 +8924,13 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                         const float spread = std::lerp(-.94f, .94f, float(pair) / (sparkPairs - 1)) + .17f * variation;
                         const auto direction = Add(Scale(fan, side * std::cos(spread)), Scale(axis, std::sin(spread)));
                         const float remaining = 1.0f - sparkAge;
-                        const float travel = size * (.40f + (1.0f - remaining * remaining) * (3.05f + .90f * variation));
+                        const float travel = size * (.40f + (1.0f - remaining * remaining) *
+                            (3.05f + .90f * variation));
                         const auto tip = Add(point, Scale(direction, travel));
                         const float halfLength = size * (.14f + .63f * remaining) * (.83f + .26f * variation);
                         const auto edge = NormalizeOr(Cross(direction, Subtract(eye, tip)), axis);
-                        const auto color = pair % 2 == 0 ? burst.primaryColor : burst.secondaryColor;
+                        const bool blueSpark = pair % 2 == 0;
+                        const auto color = blueSpark ? burst.primaryColor : burst.secondaryColor;
                         const float opacity = std::sqrt(remaining) * clashGain * (.86f + .14f * variation);
                         glowQuad(Subtract(tip, Scale(direction, halfLength)), Scale(direction, halfLength),
                             Scale(edge, size * (.091f + .060f * remaining)), 122,
@@ -18855,6 +18934,9 @@ void AppRunLoop::DispatchEnemyProjectilePresentation(
         case EnemyProjectileAudioCueKind::FlyBy:
             if(cue.projectileId==railBrakePassProjectile_)continue;
             sound = railEnemyProjectileFlyBySound_;
+            break;
+        case EnemyProjectileAudioCueKind::OrdinaryIntercept:
+            sound = railOrdinaryInterceptSound_.IsValid() ? railOrdinaryInterceptSound_ : railEnemyProjectileImpactSound_;
             break;
         case EnemyProjectileAudioCueKind::Impact:
             if(localFangId && std::any_of(presentationInput.shootDownResults.begin(),presentationInput.shootDownResults.end(),

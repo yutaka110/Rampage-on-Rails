@@ -260,7 +260,10 @@ float4 main(PixelInput input) : SV_TARGET0 {
     if(input.texcoord.x>=2000.0f) {
         // Dense plasma, not a lit plastic sphere. Broad dark channels and a
         // torn hot seam remain visible at the actual 14-20px target size.
-        float2 p=float2((input.texcoord.x-2000.5f)*2.0f,frac(input.texcoord.y*0.5f)*4.0f-1.0f);
+        const bool torn = input.texcoord.x >= 2500.0f && input.texcoord.x < 2548.0f;
+        const float pieceUv = (input.texcoord.x - 2500.0f) * .5f;
+        const float u = torn ? frac(pieceUv) * 2.0f : input.texcoord.x - 2000.0f;
+        float2 p=float2(u*2.0f-1.0f,frac(input.texcoord.y*0.5f)*4.0f-1.0f);
         float r=length(p);
         float packed=floor(input.texcoord.y*0.5f);
         float clock=fmod(packed,64.0f)/64.0f*6.2831853f;
@@ -285,6 +288,28 @@ float4 main(PixelInput input) : SV_TARGET0 {
         color=lerp(color,float3(0.09f,0.010f,0.003f),rim*0.83f);
         float aa=max(fwidth(r)*1.15f,0.012f);
         float coverage=1-smoothstep(1-aa,1+aa,r);
+        if (torn) {
+            const float code = floor(pieceUv);
+            const float piece = fmod(code, 3.0f);
+            const float age = floor(code / 3.0f) / 7.0f;
+            const float spin = age * (piece == 1.0f ? -.32f : .23f);
+            const float heading = 2.0943951f * piece - 1.5707963f + spin;
+            const float2 axis = float2(cos(heading), sin(heading));
+            const float outward = dot(p, axis);
+            const float across = dot(p, float2(-axis.y, axis.x));
+            const float bend = sin(outward * 7.3f + piece * .72f) * (.08f + .10f * age);
+            const float cut = .8660254f * outward -
+                .50f * abs(across + bend) - (.038f + .15f * age);
+            const float cutAa = clamp(fwidth(cut) * .65f, .016f, .08f);
+            const float shoulder = 1.0f - smoothstep(.02f, .19f, cut);
+            const float heat = shoulder * (.86f - .48f * age);
+            const float innerLight = smoothstep(.03f, .45f, outward) * (1.0f - smoothstep(.67f, .99f, r));
+            color = lerp(color, float3(3.75f, 1.62f, .19f), saturate(heat + .30f * innerLight));
+            const float hotEdge = (1.0f - smoothstep(.02f, .09f + cutAa, abs(cut))) *
+                (1.0f - smoothstep(.72f, 1.0f, r)) * (1.0f - .74f * age);
+            color += float3(2.8f, 1.55f, .38f) * hotEdge;
+            coverage *= smoothstep(-cutAa, cutAa, cut);
+        }
         return float4(color,input.color.a*coverage);
     }
     // Even UV offsets carry a stable puff seed without another vertex stream.

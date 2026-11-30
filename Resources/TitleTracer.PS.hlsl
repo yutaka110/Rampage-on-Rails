@@ -43,6 +43,31 @@ float2 FangOrbitArc(float2 p,float tilt,float clock,float seed) {
 }
 
 float4 main(PixelInput input) : SV_TARGET0 {
+    if (input.texcoord.x >= 220.0f && input.texcoord.x <= 221.0f) {
+        const float2 p = (float2(input.texcoord.x - 220.0f, input.texcoord.y) - .5f) * 2.0f;
+        // A bright, rounded head with a soft, pinched tail along the velocity.
+        const float taper = lerp(.28f, .93f, smoothstep(-.93f, .29f, p.x));
+        const float shape = length(float2((p.x - .05f) * 1.08f, p.y / taper));
+        const float aa = clamp(fwidth(shape) * .52f, .048f, .30f);
+        const float coverage = 1.0f - smoothstep(.81f - aa, .87f + aa, shape);
+        const float heat = exp(-dot(p - float2(.34f, -.13f), p - float2(.34f, -.13f)) * 8.2f);
+        const float body = smoothstep(-.96f, .10f, p.x);
+        const float3 color = lerp(input.color.rgb * (.76f + .40f * body),
+            float3(6.20f, 3.52f, .82f), heat * .84f);
+        const float glow = exp(-shape * shape * 2.65f) * .28f;
+        return float4(color, (coverage * (.35f + .62f * body) + glow) * input.color.a);
+    }
+    if (input.texcoord.x >= 216.0f && input.texcoord.x <= 217.0f) {
+        // The long rays carry the flash away from the adjacent rounds.
+        const float2 p = abs(float2(input.texcoord.x - 216.5f, input.texcoord.y - .5f) * 2.0f);
+        const float longRay = exp(-p.y * p.y * 175.0f) * pow(saturate(1.0f - p.x), 1.08f);
+        const float crossRay = exp(-p.x * p.x * 248.0f) * pow(saturate(1.0f - p.y), 2.05f);
+        const float center = exp(-dot(p * float2(1.55f, 1.0f), p * float2(1.55f, 1.0f)) * 27.0f);
+        const float halo = exp(-dot(p * float2(1.32f, 1.0f), p * float2(1.32f, 1.0f)) * 9.0f);
+        const float3 color = lerp(input.color.rgb * float3(1.0f, .55f, .22f), input.color.rgb, saturate(longRay + center));
+        const float brightness = saturate(max(longRay, crossRay * .82f) * .94f + center * .34f + halo * .19f);
+        return float4(color, brightness * input.color.a);
+    }
     if (input.texcoord.x >= 212.0f && input.texcoord.x <= 213.0f) {
         const float along = input.texcoord.x - 212.0f;
         const float seed = floor(input.texcoord.y * .5f);

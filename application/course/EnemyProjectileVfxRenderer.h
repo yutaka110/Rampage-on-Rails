@@ -110,6 +110,9 @@ struct EnemyProjectileLifecycleVfxProxy final {
     bool surfaceImpact=false;
     bool vehicleArmourImpact = false;
     Vector3 impactNormal{};
+    std::optional<Vector3> interceptedBodyCenter;
+    float interceptedBodyRadius = 0.0f;
+    float interceptedBodyUvY = 0.0f;
 };
 
 struct EnemyProjectileVfxRenderFrame final {
@@ -209,6 +212,8 @@ private:
         bool fangImpact=false;
         bool surfaceImpact=false;
         Vector3 impactNormal{};
+        std::optional<Vector3> interceptedBodyCenter;
+        float interceptedBodyUvY = 0.0f;
         struct ArmourAnchor {
             Vector3 position{};
             Vector3 normal{};

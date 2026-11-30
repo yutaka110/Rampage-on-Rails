@@ -517,6 +517,9 @@ void EnemyProjectileVfxRenderer::Update(
         static_cast<size_t>(1), input.settings.maximumVisibleProjectiles);
     frame_.proxies.reserve((std::min)(
         budget, input.presentation->projectiles.size()));
+    const float clock = std::isfinite(input.elapsedTime) ? (std::max)(0.0f, input.elapsedTime) : 0.0f;
+    const uint32_t flow = uint32_t(std::fmod(clock * 0.55f, 1.0f) * 64.0f);
+    const auto orbAnimationUvY = [flow](uint64_t id) { return float(2 * (flow + 64 * (id % 16))); };
 
     for (const EnemyProjectilePresentation& projectile :
          input.presentation->projectiles) {
@@ -577,9 +580,7 @@ void EnemyProjectileVfxRenderer::Update(
         proxy.style = visual.style;
         proxy.spriteBacked = shadedOrb;
         // A periodic internal flow, independent of the collision silhouette.
-        const float clock=std::isfinite(input.elapsedTime)?(std::max)(0.0f,input.elapsedTime):0.0f;
-        const uint32_t flow=uint32_t(std::fmod(clock*0.55f,1.0f)*64.0f);
-        proxy.orbAnimationUvY=float(2*(flow+64*uint32_t(projectile.projectileId%16)));
+        proxy.orbAnimationUvY = orbAnimationUvY(projectile.projectileId);
         proxy.worldPosition = projectile.worldPosition;
         proxy.cameraRight = cameraRight;
         proxy.cameraUp = cameraUp;
@@ -782,19 +783,11 @@ void EnemyProjectileVfxRenderer::Update(
             if (RailGroundBattery::IsProjectile(event.definitionId)) {
                 burst.kind = EnemyProjectileLifecycleVisualKind::RoadBatteryIntercept;
                 burst.durationSeconds = 0.20f;
-            } else if (!event.definitionId.empty() &&
-                       burst.batteryKind == RailEnemyEnergy::BatteryKind::None &&
-                       !IsFangChaseRound(event.definitionId) &&
-                       event.definitionId != "enemy_boss_arc" &&
-                       event.definitionId != "enemy_mothership_energy") {
+            } else if (IsOrdinaryProjectileIntercept(event.definitionId)) {
                 burst.kind = EnemyProjectileLifecycleVisualKind::OrdinaryIntercept;
-                burst.durationSeconds = 0.22f;
-                if (const auto* visual = FindVisual(event.definitionId);
-                    visual && visual->style != EnemyProjectileVisualStyle::Orb) {
-                    burst.color = visual->trailColor;
-                } else {
-                    burst.color = RailEnemyEnergy::Trail;
-                }
+                burst.durationSeconds = 0.20f;
+                burst.interceptedBodyCenter = event.interceptedBodyCenter;
+                burst.interceptedBodyUvY = orbAnimationUvY(event.projectileId);
             } else {
                 burst.kind = EnemyProjectileLifecycleVisualKind::Intercepted;
                 burst.durationSeconds = (std::max)(
@@ -887,10 +880,16 @@ void EnemyProjectileVfxRenderer::Update(
             ++frame_.impactBursts;
             break;
         case EnemyProjectileLifecycleVisualKind::OrdinaryIntercept:
+            proxy.primaryColor = {0.08f, 1.32f, 4.00f, 1.0f};
+            proxy.secondaryColor = {3.45f, 0.64f, 0.07f, 1.0f};
+            proxy.interceptedBodyCenter = burst.interceptedBodyCenter;
+            proxy.interceptedBodyRadius = burst.bodyRadius;
+            proxy.interceptedBodyUvY = burst.interceptedBodyUvY;
+            ++frame_.interceptBursts;
+            break;
         case EnemyProjectileLifecycleVisualKind::RoadBatteryIntercept:
             proxy.primaryColor = {0.10f, 1.72f, 4.35f, 1.0f};
-            proxy.secondaryColor = burst.kind == EnemyProjectileLifecycleVisualKind::OrdinaryIntercept
-                ? burst.color : RailEnemyEnergy::Trail;
+            proxy.secondaryColor = RailEnemyEnergy::Trail;
             ++frame_.interceptBursts;
             break;
         case EnemyProjectileLifecycleVisualKind::Intercepted:

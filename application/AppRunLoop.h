@@ -594,6 +594,7 @@ private:
     audio::SoundHandle railEnemyProjectileLaunchSound_{};
     audio::SoundHandle railEnemyProjectileFlyBySound_{};
     audio::SoundHandle railEnemyProjectileImpactSound_{};
+    audio::SoundHandle railOrdinaryInterceptSound_{};
     audio::SoundHandle railGrazeSound_{};
     audio::SoundHandle railGrazeChainSound_{};
     audio::SoundHandle railThreatCriticalSound_{};

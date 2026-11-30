@@ -52,6 +52,28 @@ def contact_resonance(plated):
     return samples
 
 
+def ordinary_intercept():
+    duration = .086
+    rng = random.Random(4816)
+    samples = bytearray()
+    fast = slow = 0.0
+    for i in range(round(SAMPLE_RATE * duration)):
+        t = i / SAMPLE_RATE
+        noise = rng.uniform(-1.0, 1.0)
+        fast += .57 * (noise - fast)
+        slow += .08 * (noise - slow)
+        crack = (.88 * (fast - slow) + .54 * math.sin(math.tau * (1370*t - 6800*t*t))) * math.exp(-215*t)
+        body = .28 * math.sin(math.tau * (388*t - 1400*t*t)) * math.exp(-95*t)
+        tail_age = max(0.0, t - .006)
+        sparks = (.32 * math.sin(math.tau * (3180*tail_age - 10500*tail_age**2)) +
+                  .21 * math.sin(math.tau * (2260*tail_age - 6300*tail_age**2)) + .24 * (fast - slow))
+        sparks *= min(1.0, tail_age / .0025) * math.exp(-66 * tail_age)
+        edge = min(1.0, t / .0008, (duration - t) / .014)
+        value = .90 * math.tanh(1.30 * (crack + body + sparks)) * edge
+        samples.extend(struct.pack('<h', round(value * 32767)))
+    return samples
+
+
 def lock_cue(duration, render):
     rng = random.Random(1541)
     samples = bytearray()
@@ -94,6 +116,7 @@ def lock_contact(t, noise):
 
 
 if __name__ == '__main__':
+    write_wave('rail_ordinary_intercept', ordinary_intercept())
     for material, plated in [('hull', False), ('plate', True)]:
         write_wave(f'rail_primary_{material}_contact', contact_transient(plated))
         write_wave(f'rail_primary_{material}_resonance', contact_resonance(plated))

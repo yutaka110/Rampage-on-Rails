@@ -1,2 +1,2 @@
 # Frozen predictive shot. The aim solution is locked before Telegraph presentation.
-projectile|enemy_predictive|Predictive Shot|predictive|48|0|48|0|1.0|1.2|0|0.32|4.4|9|1.0|0.28|0.08|1.0|enemy_projectile_trail|ice_impact
+projectile|enemy_predictive|Predictive Shot|predictive|41|0|41|0|1.0|1.2|0|0.32|4.4|9|1.0|0.28|0.08|1.0|enemy_projectile_trail|ice_impact|shootdown,interrupt,lean|1|1.9

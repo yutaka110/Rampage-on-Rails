@@ -68,16 +68,18 @@ void EnemyProjectileAudioBridge::Update(
                 event.lethal ? 1.0f : 0.86f);
             flyByPlayed_.insert(event.projectileId);
             break;
-        case EnemyProjectilePresentationEventKind::Intercepted:
+        case EnemyProjectilePresentationEventKind::Intercepted: {
+            const bool ordinary = IsOrdinaryProjectileIntercept(event.definitionId);
             PushCue(
-                EnemyProjectileAudioCueKind::Impact,
+                ordinary ? EnemyProjectileAudioCueKind::OrdinaryIntercept : EnemyProjectileAudioCueKind::Impact,
                 event.projectileId,
                 event.worldPosition,
                 event.trajectory,
                 input,
-                0.68f);
+                ordinary ? 0.94f : 0.68f);
             flyByPlayed_.insert(event.projectileId);
             break;
+        }
         case EnemyProjectilePresentationEventKind::Expired:
         case EnemyProjectilePresentationEventKind::ShellCracked:
             break;
@@ -174,6 +176,7 @@ const char* ToString(EnemyProjectileAudioCueKind kind) noexcept {
     case EnemyProjectileAudioCueKind::Launch: return "Launch";
     case EnemyProjectileAudioCueKind::FlyBy: return "FlyBy";
     case EnemyProjectileAudioCueKind::Impact: return "Impact";
+    case EnemyProjectileAudioCueKind::OrdinaryIntercept: return "OrdinaryIntercept";
     }
     return "Unknown";
 }

@@ -682,49 +682,61 @@ void CourseCollisionSystem::FirePlayerShot(
         return;
     }
 
+    // Hull reach and the close-range interception window are independent.
+    const float primaryInterceptDistance = (std::min)(shot.range, 92.0f);
     bool focusedGatlingClash=true;
     if (input.railPath != nullptr) {
         // Select the exact visible stone before converging the muzzle onto the
         // cursor. Triangle hits preserve arch openings and pillar silhouettes.
         const auto cameraAxis=NormalizeOr(shotAim.worldRayDirection,{0,0,1});
-        const auto muzzleDelta=RailSceneryImpact::Sub(PrimaryMuzzle(input,weapon_.muzzleForwardOffset),shotAim.worldRayOrigin);
+        const auto muzzle=PrimaryMuzzle(input,weapon_.muzzleForwardOffset);
+        const auto muzzleDelta=RailSceneryImpact::Sub(muzzle,shotAim.worldRayOrigin);
         const float cameraNear=(std::max)(0.0f,RailSceneryImpact::Dot(muzzleDelta,cameraAxis));
         auto scenery=input.TraceScenery(Add(shotAim.worldRayOrigin,Scale(cameraAxis,cameraNear)),cameraAxis,
             (std::max)(0.0f,shotAim.maxDistance-cameraNear));
         scenery.distance+=cameraNear;
         if(scenery.hit && (!shotAim.hasWorldHit || scenery.distance<shotAim.aimDistance-.001f))ApplyRailAimHit(shotAim,scenery);
-        bool projectileDepth=false;
-        const auto needsProjectileDepth=[&](const auto& bullet) {
-            return (input.convergePrimaryOnGatling && RailGatling::IsProjectile(bullet.definitionId)) ||
-                RailGroundBattery::IsProjectile(bullet.definitionId) || IsFangChaseRound(bullet.definitionId);
-        };
-        if(std::any_of(runtime.Bullets().begin(),runtime.Bullets().end(),[&](const auto& bullet) {
-            return bullet.active && !bullet.hitConsumed && needsProjectileDepth(bullet);
-        })) {
-            const auto cameraDirection=NormalizeOr(shotAim.worldRayDirection,{0,0,1});
-            float nearest=shotAim.hasWorldHit ? shotAim.aimDistance : shotAim.maxDistance;
-            if(nearest<=0)nearest=shot.range+64;
-            for(const auto& bullet:runtime.Bullets()) {
-                if(!bullet.active || bullet.hitConsumed || !bullet.shootDownEnabled ||
-                    bullet.age>=bullet.lifetime ||
-                    !needsProjectileDepth(bullet))continue;
-                const auto center=ResolveEnemyProjectileWorldPosition(*input.railPath,
-                    {bullet.lateralOffset,bullet.verticalOffset,bullet.spawnDistance+bullet.distanceOffset});
-                const auto delta=Add(center,Scale(shotAim.worldRayOrigin,-1));
-                const float along=delta.x*cameraDirection.x+delta.y*cameraDirection.y+delta.z*cameraDirection.z;
-                const auto closest=Add(shotAim.worldRayOrigin,Scale(cameraDirection,along));
-                const float offSquared=LengthSquared(Add(center,Scale(closest,-1)));
-                const float radius=(std::max)(.05f,bullet.radius*bullet.shootDownRadiusScale)+weapon_.radius;
-                if(along<=0 || offSquared>radius*radius)continue;
-                const float entry=along-std::sqrt((std::max)(0.0f,radius*radius-offSquared));
-                if(entry>=nearest)continue;
-                nearest=entry;shotAim.worldAimPoint=closest;projectileDepth=true;
-            }
+        bool aimedAtGatling=false;
+        float nearest=shotAim.hasWorldHit ? shotAim.aimDistance : shotAim.maxDistance;
+        if(nearest<=0)nearest=shot.range+64;
+        for(const auto& bullet:runtime.Bullets()) {
+            if(!bullet.active || bullet.hitConsumed || !bullet.shootDownEnabled ||
+                bullet.shootDownHitPoints<=0 || bullet.age>=bullet.lifetime ||
+                RailHeavy::IsProjectile(bullet.definitionId))continue;
+            const bool gatling=RailGatling::IsProjectile(bullet.definitionId);
+            if(gatling && !input.convergePrimaryOnGatling)continue;
+            const auto center=ResolveEnemyProjectileWorldPosition(*input.railPath,
+                {bullet.lateralOffset,bullet.verticalOffset,bullet.spawnDistance+bullet.distanceOffset});
+            const auto delta=RailSceneryImpact::Sub(center,shotAim.worldRayOrigin);
+            const float along=RailSceneryImpact::Dot(delta,cameraAxis);
+            const auto closest=Add(shotAim.worldRayOrigin,Scale(cameraAxis,along));
+            const float offSquared=LengthSquared(RailSceneryImpact::Sub(center,closest));
+            const float bodyRadius=(std::max)(.05f,bullet.radius*bullet.shootDownRadiusScale);
+            const float contactRadius=bodyRadius+weapon_.radius;
+            const bool usesDefenseTolerance=gatling || RailGroundBattery::IsProjectile(bullet.definitionId) ||
+                IsFangChaseRound(bullet.definitionId);
+            const float aimRadius=usesDefenseTolerance ? contactRadius : bodyRadius;
+            if(along<=0 || offSquared>aimRadius*aimRadius)continue;
+            const float entry=along-std::sqrt((std::max)(0.0f,aimRadius*aimRadius-offSquared));
+            if(entry>=nearest)continue;
+
+            const auto muzzleToAim=RailSceneryImpact::Sub(closest,muzzle);
+            if(RailSceneryImpact::Dot(muzzleToAim,cameraAxis)<=0)continue;
+            const auto muzzleDirection=NormalizeOr(muzzleToAim,cameraAxis);
+            const auto muzzleToCenter=RailSceneryImpact::Sub(center,muzzle);
+            const float onShot=(std::clamp)(RailSceneryImpact::Dot(muzzleToCenter,muzzleDirection),
+                0.0f,primaryInterceptDistance);
+            if(LengthSquared(RailSceneryImpact::Sub(muzzleToCenter,Scale(muzzleDirection,onShot)))>
+                contactRadius*contactRadius)continue;
+
+            nearest=entry;
+            shotAim.worldAimPoint=closest;
+            aimedAtGatling=gatling;
         }
-        if(input.convergePrimaryOnGatling)focusedGatlingClash=projectileDepth;
+        if(input.convergePrimaryOnGatling)focusedGatlingClash=aimedAtGatling;
         // The camera selects the visible point, but weapon reach starts at the
         // cart's muzzle. Pulling the camera back must not shorten the gun.
-        shotAim.worldRayOrigin=PrimaryMuzzle(input,weapon_.muzzleForwardOffset);
+        shotAim.worldRayOrigin=muzzle;
         const Vector3 delta{shotAim.worldAimPoint.x-shotAim.worldRayOrigin.x,
             shotAim.worldAimPoint.y-shotAim.worldRayOrigin.y,shotAim.worldAimPoint.z-shotAim.worldRayOrigin.z};
         const auto rawDirection=shotAim.worldRayDirection;
@@ -754,9 +766,7 @@ void CourseCollisionSystem::FirePlayerShot(
         shootDownRequest.shotId = shot.shotId;
         shootDownRequest.rayOrigin = aim->worldRayOrigin;
         shootDownRequest.rayDirection = direction;
-        // Extending hull reach does not extend the close-range interception window.
-        constexpr float primaryInterceptRange=92.0f;
-        shootDownRequest.maximumDistance = (std::min)(shot.range,primaryInterceptRange);
+        shootDownRequest.maximumDistance = primaryInterceptDistance;
         shootDownRequest.maximumWorldHitDistance =
             aim->hasWorldHit ? aim->aimDistance : shot.range;
         shootDownRequest.damage = shot.damage;

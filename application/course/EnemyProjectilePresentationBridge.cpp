@@ -4,11 +4,18 @@
 #include "RailGatlingAttack.h"
 #include "RailGroundBatteryAttack.h"
 #include "RailHeavyAttack.h"
+#include "RailRearPursuitRules.h"
 
 #include <algorithm>
 #include <cmath>
 #include <unordered_set>
 #include <utility>
+
+bool IsOrdinaryProjectileIntercept(std::string_view id) noexcept {
+    return !id.empty() && !RailGroundBattery::IsProjectile(id) && !RailGatling::IsProjectile(id) &&
+        !RailHeavy::IsProjectile(id) && !IsFangChaseRound(id) && id != "enemy_boss_arc" &&
+        id != "enemy_mothership_energy";
+}
 
 namespace {
 
@@ -261,9 +268,28 @@ void EnemyProjectilePresentationBridge::Update(
             event.impactNormal = result.worldHitNormal;
             if(source){event.definitionId=source->definitionId;event.bodyRadius=source->interceptionRadius;
                 if(!result.destroyed)event.worldPosition=current!=nextTracked.end()?current->second.worldPosition:source->worldPosition;}
-            else for(const auto& bullet:input.runtime->Bullets())if(bullet.projectileId==result.projectileId) {
-                event.definitionId=bullet.definitionId;event.bodyRadius=bullet.radius*bullet.shootDownRadiusScale;
-                event.color=bullet.color;event.trajectory=bullet.trajectory;event.effectId=bullet.impactEffectId;break;
+            if (!source || (result.destroyed && IsOrdinaryProjectileIntercept(event.definitionId))) {
+                const auto& bullets = input.runtime->Bullets();
+                const auto bullet = std::find_if(bullets.begin(), bullets.end(),
+                    [&](const auto& round) { return round.projectileId == result.projectileId; });
+                if (bullet != bullets.end()) {
+                    if (!source) {
+                        event.definitionId = bullet->definitionId;
+                        event.bodyRadius = (std::max)(.05f, bullet->radius * bullet->shootDownRadiusScale);
+                        event.color = bullet->color;
+                        event.trajectory = bullet->trajectory;
+                        event.effectId = bullet->impactEffectId;
+                    }
+                    if (result.destroyed && IsOrdinaryProjectileIntercept(event.definitionId)) {
+                        event.interceptedBodyCenter = ResolveRailLocal(*input.railPath,
+                            bullet->spawnDistance + bullet->distanceOffset, bullet->lateralOffset, bullet->verticalOffset);
+                    }
+                }
+            }
+            // The runtime may already have retired the round. Recover its centre from the struck surface.
+            if (result.destroyed && !event.interceptedBodyCenter && IsOrdinaryProjectileIntercept(event.definitionId) &&
+                event.bodyRadius > 0.0f && Dot(event.impactNormal, event.impactNormal) > .5f) {
+                event.interceptedBodyCenter = Subtract(event.worldPosition, Scale(event.impactNormal, event.bodyRadius));
             }
             event.clashCenter=result.clashCenter;
             event.clashRadius=result.clashRadius;

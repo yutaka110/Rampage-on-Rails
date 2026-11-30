@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -24,6 +25,8 @@ enum class EnemyProjectilePresentationEventKind : uint8_t {
     Expired,
     ShellCracked,
 };
+
+bool IsOrdinaryProjectileIntercept(std::string_view definitionId) noexcept;
 
 struct EnemyProjectilePresentationSettings final {
     bool enabled = true;
@@ -83,6 +86,7 @@ struct EnemyProjectilePresentationEvent final {
     Vector3 impactNormal{};
     bool surfaceImpact=false;
     std::optional<Vector3> vehicleImpactProbe;
+    std::optional<Vector3> interceptedBodyCenter;
 };
 
 struct EnemyProjectilePresentationFrame final {
