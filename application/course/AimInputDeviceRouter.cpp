@@ -10,11 +10,13 @@ float Magnitude(Vector2 value) {
 }
 } // namespace
 
+// 入力機器の切り替え記録を消し、指定された機器で開始する。
 void AimInputDeviceRouter::Reset(RailAimAssistInputDevice initialDevice) {
     state_ = {};
     state_.activeDevice = initialDevice;
 }
 
+// 入力の強さと接続状態から、今フレームの照準に使う機器を選ぶ。
 void AimInputDeviceRouter::Update(const AimInputDeviceRouterInput& input) {
     state_.switchedThisFrame = false;
     state_.mouseMagnitudePixels = Magnitude(input.mouseDeltaPixels);
@@ -37,8 +39,7 @@ void AimInputDeviceRouter::Update(const AimInputDeviceRouterInput& input) {
     } else if (state_.gamepadActive && !state_.mouseKeyboardActive) {
         resolved = RailAimAssistInputDevice::Gamepad;
     } else if (state_.mouseKeyboardActive && state_.gamepadActive) {
-        // Preserve the current device for simultaneous low-level input. Only a
-        // deliberate strong gesture from the other device takes ownership.
+        // 同時に弱い入力が来たら現在の機器を維持し、別の機器の強い操作で切り替える。
         if (resolved == RailAimAssistInputDevice::Gamepad &&
             (input.keyboardAimActive ||
              state_.mouseMagnitudePixels >= input.settings.mouseStrongTakeoverPixels)) {

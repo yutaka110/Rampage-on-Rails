@@ -23,9 +23,7 @@ struct RailAimHit {
     bool hit = false;
 };
 
-// Authoritative, presentation-independent aim data for rail-shooter gameplay.
-// Screen-space UI, weapon queries, and future aim assist consumers should read
-// this state instead of reconstructing a ray from presentation camera data.
+// ゲームプレイで使う照準レイと命中点。HUD、武器、照準補助で同じ照準状態を参照する。
 struct RailAimState {
     Vector2 normalizedPosition{}; // NDC: left/bottom=-1, right/top=+1.
     Vector2 pixelPosition{};
@@ -53,11 +51,26 @@ struct RailAimRayBuildInput {
     float maxDistance = 120.0f;
 };
 
-// Builds a world-space ray using Direct3D's [0, 1] NDC depth convention.
-// Returns an invalid state for unusable viewport, matrix, or distance input.
+struct RailAimScreenProjection {
+    // ビューポート左上を原点とするピクセル座標。右と下が正方向。
+    Vector2 screen{};
+    // 透視除算後の深度。Direct3Dの可視範囲は0～1。
+    float depth = 0.0f;
+    bool behind = false;
+};
+
+// ワールド座標を照準とロック判定が使う画面座標へ投影する。
+// wが0.00001以下のときはbehindを立てる。画面端と深度の判定は呼び出し側で行う。
+RailAimScreenProjection ProjectRailAimPointToScreen(
+    const Vector3& point,
+    const Matrix4x4& viewProjection,
+    uint32_t viewportWidth,
+    uint32_t viewportHeight);
+
+// Direct3D の深度範囲 0～1 を使い、画面位置からワールド空間の照準レイを作る。
+// ビューポート、行列、距離が使えない場合は無効な照準状態を返す。
 RailAimState BuildRailAimState(const RailAimRayBuildInput& input);
 
-// Replaces the maximum-range fallback point with the nearest validated world hit.
-// Passing a miss restores the fallback point at maxDistance.
+// 確認済みの命中点を照準状態に反映する。命中がなければ照準点を最大距離の位置に戻す。
 void ApplyRailAimHit(RailAimState& aim, const RailAimHit& hit);
 const char* ToRailAimHitKindString(RailAimHitKind kind);

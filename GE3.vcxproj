@@ -544,7 +544,9 @@
     <ClCompile Include="application\PostProcessPresetStore.cpp" />
     <ClCompile Include="application\PostProcessStack.cpp" />
     <ClCompile Include="application\AppRenderResources.cpp" />
+    <ClCompile Include="application\AppRailAirframeReview.cpp" />
     <ClCompile Include="application\AppRailGameOver.cpp" />
+    <ClCompile Include="application\AppRailWorldImpactReview.cpp" />
     <ClCompile Include="application\AppRunLoop.cpp" />
     <ClCompile Include="application\RailNearShadow.cpp" />
     <ClCompile Include="application\AppSceneControlsPanel.cpp">
@@ -1041,6 +1043,8 @@
     <ClInclude Include="application\HandParticleAttachment.h" />
     <ClInclude Include="application\WeaponAttachment.h" />
     <ClInclude Include="application\GameplayVisualScript.h" />
+    <ClInclude Include="application\AppRailAirframeReview.h" />
+    <ClInclude Include="application\AppRailWorldImpactReview.h" />
     <ClInclude Include="application\AppRunLoop.h" />
     <ClInclude Include="application\VfxEngine.h" />
     <ClInclude Include="application\AppAudio.h" />
@@ -1531,6 +1535,7 @@
     <ClInclude Include="application\course\RailGatlingAimCycle.h" />
     <ClInclude Include="application\course\RailHeavyAttack.h" />
     <ClInclude Include="application\course\RailProjectileOrbSurface.h" />
+    <ClInclude Include="application\course\RailEnemyProjectileAtlas.h" />
     <ClInclude Include="application\course\RailEnemyEnergyPalette.h" />
     <ClInclude Include="application\course\RailVehicleBreakawayGeometry.h" />
     <ClInclude Include="application\course\RailRetryPresentationCheckpoint.h" />

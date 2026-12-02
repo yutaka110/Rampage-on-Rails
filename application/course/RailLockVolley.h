@@ -29,8 +29,7 @@ struct RailLockLaser final {
 };
 struct RailLockVolleyResult final { uint32_t tokens=0,hits=0,maxLocks=0,defeats=0; };
 
-// A confirmed arrival, independent of the laser tail and actor retirement.
-// All clocks use gameplay dt, so pause and retry behave like the actual shot.
+// 確定した着弾の描画データ。レーザーの残光や対象の寿命とは別に扱う。
 struct RailLockImpactFrame final {
     float burstRadius=0, burstPhase=0, burstOpacity=0, haloOpacity=0;
     float shockExtent=0, shockPhase=0, shockOpacity=0;
@@ -74,8 +73,7 @@ struct RailLockContact final {
     RailLockDebrisFrame Debris() const;
 };
 
-// Owns real lock-laser travel. Damage is committed at the same endpoint and
-// time submitted by the world ribbon, never at button release.
+// ロックレーザーの飛行を管理し、描画と同じ着弾点・到達時刻でダメージを処理する。
 class RailLockVolley final {
 public:
     static constexpr size_t Capacity=64;

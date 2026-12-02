@@ -49,20 +49,23 @@ struct RailLockAnchor {
     uint32_t anchorId = 0;
     std::string label;
     Vector3 worldPosition{};
+    // Resolverが投影したロック点。ビューポート左上を原点とするピクセル座標。
     Vector2 screenPosition{};
+    // 対象固有の半径（px）。ロック判定では共通のassistRadiusを足す。
     float screenRadius = 32.0f;
     float forwardDistance = 0.0f;
     float priority = 0.0f;
     float lineOfSightBlockT = 0.0f;
     uint32_t lineOfSightOccluderActorId = 0;
     int maxStack = 1;
-    // Zero preserves single-capture behavior. Boss sockets opt into timed stacking.
+    // 同じロック点に重ねて取得するまでの待ち時間（秒）。0では重複取得を禁止する。
     float stackAcquireIntervalSeconds = 0.0f;
     bool lineOfSightBlocked = false;
 };
 
 struct RailLockCandidate {
     RailLockAnchor anchor{};
+    // ロック点から前回・今回の照準位置を結ぶ線分までの距離（px）。距離判定に達した候補で計算する。
     float distanceToReticle = 0.0f;
     float score = 0.0f;
     float reticlePriorityScore = 0.0f;
@@ -70,6 +73,7 @@ struct RailLockCandidate {
     float forwardPriorityScore = 0.0f;
     float kindPriorityScore = 0.0f;
     float anchorPriorityScore = 0.0f;
+    // この更新で取得対象になり得るか。成立した候補からスコアで取得先を選ぶ。
     bool lockable = false;
     RailLockRejectReason rejectReason = RailLockRejectReason::None;
 };
@@ -78,8 +82,11 @@ struct RailLockToken {
     RailLockTargetHandle target{};
     uint32_t anchorId = 0;
     int stackIndex = 0;
+    // ロック取得時のロックオン経過時間（秒）。取得後もこの時刻を保持する。
     float acquiredTime = 0.0f;
+    // 取得済みロック枠の表示位置（px）。対象を追従し、遮蔽時やカメラ背面では画面外の値を使う。
     Vector2 acquiredScreenPosition{};
+    // 取得時の照準の軌跡との距離（px）。対象を追従してもこの距離を保持する。
     float acquiredScreenDistance = 0.0f;
     std::string label;
 };
@@ -117,6 +124,7 @@ struct RailLockSettings {
     float lockPriorityAnchorWeight = 0.32f;
     float lockPriorityEnemyBonus = 0.18f;
     float lockPriorityObstacleBonus = 0.04f;
+    // 全候補のスコアに適用する距離減点の係数。照準の軌跡と今回位置の両方を参照する。
     float lockPriorityDistanceTieBreak = 0.004f;
     bool lockLineOfSightEnabled = true;
     float lockLineOfSightObstaclePadding = 0.65f;
@@ -142,8 +150,10 @@ struct RailLockSettings {
 
 struct RailReticleState {
     RailAimState aim{};
+    // 前回・今回の照準位置（px）。ビューポート左上を原点とし、右と下が正方向。
     Vector2 previousScreenPosition{};
     Vector2 currentScreenPosition{};
+    // 前回から今回までの照準の移動速度（px/秒）。
     Vector2 velocity{};
     Vector2 aimFeelTargetScreenPosition{};
     float aimFeelStrength = 0.0f;

@@ -13,12 +13,10 @@ struct RailReticleFrameInput {
     uint32_t viewportHeight = 0;
     bool hasCursorPosition = false;
     Vector2 cursorPosition{};
-    // Optional deterministic lock input for automated tests and non-Win32 hosts.
-    // Runtime Win32 input remains the fallback when this is false.
+    // テストや呼び出し側がロック入力を指定できる。指定がなければ Win32 の入力を読む。
     bool hasLockHeldOverride = false;
     bool lockHeldOverride = false;
-    // Input ownership flags allow the host game to reserve keyboard movement
-    // keys and Shift for player flight without changing reusable editor/tests.
+    // 本編で移動キーや Shift を機体操作に割り当てる場合は、照準側でそれらを無効にできる。
     bool keyboardDirectionalAimEnabled = true;
     bool hasKeyboardAimOverride = false;
     Vector2 keyboardAimOverride{};

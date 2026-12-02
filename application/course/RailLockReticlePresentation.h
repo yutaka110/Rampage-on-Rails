@@ -1,13 +1,15 @@
 #pragma once
 
 #include "RailLockOnTypes.h"
+#include "RailLockVolley.h"
 #include <algorithm>
 #include <array>
+#include <cstddef>
 #include <cmath>
+#include <optional>
+#include <span>
 
-// Pure screen-space layout shared by the native atlas and regression checks.
-// The input cursor owns the white dot; confirmed targets own cyan clamps and
-// an ordinal. Neither visual changes aim, lock eligibility or firing timing.
+// HUD と回帰テストで共有する画面上の描画データ。白点は照準、色付きの枠と番号は確定ロックを表す。
 struct RailReticleSegment final {
     Vector2 start{},end{};
     float opacity=1.0f,strokeScale=1.0f,highlight=0.0f;
@@ -22,6 +24,39 @@ struct RailLockReticleVisual final {
     bool visible=false;
 };
 
+// 発光、暗い輪郭、前景線の順に出力する。各層の線をまとめて描き、継ぎ目の前景線を輪郭で覆わない。
+template <class DrawLine, class DrawSoftLine>
+void DrawRailReticleFrame(
+    const RailLockReticleVisual& visual,
+    DrawLine&& drawLine,
+    DrawSoftLine&& drawSoftLine) {
+    if (!visual.visible) {
+        return;
+    }
+    for (std::size_t i = 0; i < visual.segmentCount; ++i) {
+        const auto& segment = visual.segments[i];
+        if (segment.highlight > 0.001f) {
+            drawSoftLine(segment.start, segment.end, visual.stroke * 3.0f,
+                Vector4{0.12f, 0.78f, 1.0f, visual.ink.w * segment.highlight * 0.32f});
+        }
+    }
+    for (std::size_t i = 0; i < visual.segmentCount; ++i) {
+        const auto& segment = visual.segments[i];
+        auto color = visual.edge;
+        color.w *= segment.opacity;
+        drawLine(segment.start, segment.end, visual.stroke * segment.strokeScale + 2 * visual.edgeWidth, color);
+    }
+    for (std::size_t i = 0; i < visual.segmentCount; ++i) {
+        const auto& segment = visual.segments[i];
+        auto color = visual.ink;
+        color.w *= segment.opacity;
+        color.x += (0.95f - color.x) * segment.highlight;
+        color.y += (1.0f - color.y) * segment.highlight;
+        drawLine(segment.start, segment.end, visual.stroke * segment.strokeScale, color);
+    }
+}
+
+// 指定した中心と大きさから、照準枠の四隅を作る。
 inline RailLockReticleVisual BuildRailReticleCorners(Vector2 center,Vector2 extent,
         float length,float scale,float opacity) {
     RailLockReticleVisual result;
@@ -39,6 +74,7 @@ inline RailLockReticleVisual BuildRailReticleCorners(Vector2 center,Vector2 exte
     return result;
 }
 
+// プレイヤーの照準位置に白い照準枠を作り、押下状態と開始演出に合わせて広げる。
 inline RailLockReticleVisual BuildRailAimReticleVisual(Vector2 center,bool lockHeld,
         float scale,float opacity,float startupSpread=0) {
     if(!std::isfinite(scale) || !std::isfinite(startupSpread)) return {};
@@ -50,6 +86,7 @@ inline RailLockReticleVisual BuildRailAimReticleVisual(Vector2 center,bool lockH
     return result;
 }
 
+// 対象に追従する表示位置と取得時刻から、確定枠のアニメーションを作る。
 inline RailLockReticleVisual BuildRailConfirmedReticleVisual(const RailLockToken& token,
         float elapsed,float scale,float opacity,float bodyRadiusPixels=0) {
     if(!std::isfinite(elapsed) || !std::isfinite(token.acquiredTime) ||
@@ -68,8 +105,7 @@ inline RailLockReticleVisual BuildRailConfirmedReticleVisual(const RailLockToken
             result.segments[result.segmentCount++]={a,b,alpha,width,highlight};
     };
     const float rx=result.halfExtent.x,ry=result.halfExtent.y;
-    // Two shield-like jaws slide inward and untwist as independent rigid
-    // pieces. Their small centre notches face the drone without masking it.
+    // 左右の枠を別々に回転させながら閉じ、機体の中央を覆わない形にする。
     for(float side:{-1.0f,1.0f}) {
         const float angle=side*0.16f*settle,c=std::cos(angle),s=std::sin(angle);
         const auto point=[&](float x,float y) {
@@ -89,7 +125,7 @@ inline RailLockReticleVisual BuildRailConfirmedReticleVisual(const RailLockToken
             append(point(jaw[i-1].x,jaw[i-1].y),point(jaw[i].x,jaw[i].y),1,1,highlight);
         }
         append(point(4*scale,-ry*0.38f),point(4*scale,ry*0.38f),0.38f,0.75f);
-        // A short pair of chevrons snaps toward the jaws on confirmation.
+        // 確定時は短い山形の線を枠へ寄せて、取得の瞬間を示す。
         if(pulse>0) {
             const float snap=(1.0f-settle)*4.0f*scale;
             const auto tip=point(snap,0);
@@ -106,8 +142,61 @@ inline RailLockReticleVisual BuildRailConfirmedReticleVisual(const RailLockToken
     return result;
 }
 
-// Authorized lasers own this brief opening/fade, so input release never needs
-// another HUD history, wall-clock timer, target lookup or damage request.
+struct RailConfirmedLockMarkerInput {
+    std::span<const RailLockToken> tokens{};
+    float elapsedTime = 0.0f;
+    uint32_t viewportWidth = 0;
+    uint32_t viewportHeight = 0;
+    float hudScale = 1.0f;
+    float opacity = 1.0f;
+};
+
+// 取得順に枠と番号を描く。画面外の枠を省いても、後続には元の取得番号を使う。
+template <class EnemyBodyRadius, class DrawFrame, class DrawBackground, class DrawGlyph>
+void DrawRailConfirmedLockMarkers(
+    const RailConfirmedLockMarkerInput& input,
+    EnemyBodyRadius&& enemyBodyRadius,
+    DrawFrame&& drawFrame,
+    DrawBackground&& drawBackground,
+    DrawGlyph&& drawGlyph) {
+    const float margin = 120.0f * input.hudScale;
+    for (std::size_t index = 0; index < input.tokens.size(); ++index) {
+        const RailLockToken& token = input.tokens[index];
+        const Vector2 position = token.acquiredScreenPosition;
+        if (!std::isfinite(position.x) || !std::isfinite(position.y) ||
+            position.x < -margin || position.y < -margin ||
+            position.x > static_cast<float>(input.viewportWidth) + margin ||
+            position.y > static_cast<float>(input.viewportHeight) + margin) {
+            continue;
+        }
+        const float bodyRadius = token.target.kind == RailLockTargetKind::Enemy
+            ? enemyBodyRadius(token.target.actorId)
+            : 0.0f;
+        const auto visual = BuildRailConfirmedReticleVisual(
+            token, input.elapsedTime, input.hudScale, input.opacity, bodyRadius);
+        if (!visual.visible) {
+            continue;
+        }
+        drawFrame(visual);
+
+        // 番号は敵の中央を避け、背景、文字の縁取り、前景の文字の順に描く。
+        drawBackground(visual.ordinalPosition, 20.0f * input.hudScale, 13.0f * input.hudScale,
+            Vector4{0.008f, 0.014f, 0.022f, input.opacity * 0.72f});
+        const float scale = 0.54f * input.hudScale;
+        const auto ordinal = (std::min)(index + 1, std::size_t{99});
+        const auto drawOrdinal = [&](Vector2 center, const Vector4& color) {
+            drawGlyph(static_cast<char>('0' + ordinal / 10), center.x - 12 * scale, center.y - 9 * scale, scale, color);
+            drawGlyph(static_cast<char>('0' + ordinal % 10), center.x, center.y - 9 * scale, scale, color);
+        };
+        for (const Vector2 offset : {Vector2{-input.hudScale, 0}, Vector2{input.hudScale, 0},
+                 Vector2{0, -input.hudScale}, Vector2{0, input.hudScale}}) {
+            drawOrdinal({visual.ordinalPosition.x + offset.x, visual.ordinalPosition.y + offset.y}, visual.edge);
+        }
+        drawOrdinal(visual.ordinalPosition, visual.ink);
+    }
+}
+
+// 登録済みレーザーの経過時間に合わせて、解除枠を開きながら消す。
 inline RailLockReticleVisual BuildRailReleasedReticleVisual(const RailLockToken& token,
         float age,float scale,float opacity,float bodyRadiusPixels=0) {
     if(!std::isfinite(age) || age<0 || age>=RailLockReticleVisual::ReleaseDuration) return {};
@@ -132,23 +221,66 @@ inline RailLockReticleVisual BuildRailReleasedReticleVisual(const RailLockToken&
     return result;
 }
 
+// レーザーの並び順に調べ、画面内にある解除枠を最大16件描画側に渡す。
+template <class ProjectEndpoint, class EnemyBodyRadius, class DrawFrame>
+void DrawRailReleasedLockMarkers(
+    std::span<const RailLockLaser> lasers,
+    float hudScale,
+    float opacity,
+    ProjectEndpoint&& projectEndpoint,
+    EnemyBodyRadius&& enemyBodyRadius,
+    DrawFrame&& drawFrame) {
+    constexpr std::size_t kMaxReleasedMarkers = 16;
+    std::size_t markerCount = 0;
+    for (const RailLockLaser& laser : lasers) {
+        if (laser.age >= RailLockReticleVisual::ReleaseDuration || (laser.resolved && !laser.hit)) {
+            continue;
+        }
+        const std::optional<Vector2> screenPosition = projectEndpoint(laser.end);
+        if (!screenPosition) {
+            continue;
+        }
+
+        RailLockToken token{};
+        token.target = laser.target;
+        token.acquiredScreenPosition = *screenPosition;
+        const float bodyRadius = laser.target.kind == RailLockTargetKind::Enemy
+            ? enemyBodyRadius(laser.target.actorId)
+            : 0.0f;
+        drawFrame(BuildRailReleasedReticleVisual(token, laser.age, hudScale, opacity, bodyRadius));
+        if (++markerCount >= kMaxReleasedMarkers) {
+            break;
+        }
+    }
+}
+
 struct RailLockCaptureSound final {
     bool play=false,full=false;
     float volume=0,pitch=1,pan=0;
 };
 
-inline RailLockCaptureSound BuildRailLockCaptureSound(const RailLockDebugFrame& frame,
-        int maximumLocks,uint32_t viewportWidth,float gameplayDeltaTime) {
+// 新規取得位置と保持中のロック数から、取得音または上限到達音を決める。
+inline RailLockCaptureSound BuildRailLockCaptureSound(
+    std::optional<Vector2> acquiredScreenPosition,
+    std::size_t lockCount,
+    int maximumLocks,
+    uint32_t viewportWidth,
+    float gameplayDeltaTime) {
     RailLockCaptureSound result;
-    if(!std::isfinite(gameplayDeltaTime) || gameplayDeltaTime<=0 || viewportWidth==0 ||
-        frame.acceptedThisFrame<=0 || frame.acquiredTokens.empty()) return result;
-    const auto point=frame.acquiredTokens.back().acquiredScreenPosition;
-    if(!std::isfinite(point.x) || !std::isfinite(point.y)) return result;
-    const int count=static_cast<int>(frame.tokens.size());
-    result.play=true;result.full=count>=(std::max)(1,maximumLocks);
-    result.volume=result.full?0.30f:0.25f;
-    // One semitone per confirmed target. Capacity has its own short tone.
-    result.pitch=result.full?1.0f:std::pow(2.0f,float((std::clamp)(count,1,8)-1)/12.0f);
-    result.pan=(std::clamp)(point.x/float(viewportWidth)*2-1,-0.65f,0.65f);
+    if (!std::isfinite(gameplayDeltaTime) || gameplayDeltaTime <= 0.0f || viewportWidth == 0 ||
+        !acquiredScreenPosition) {
+        return result;
+    }
+    const Vector2 point = *acquiredScreenPosition;
+    if (!std::isfinite(point.x) || !std::isfinite(point.y)) {
+        return result;
+    }
+    const int count = static_cast<int>(lockCount);
+    result.play = true;
+    result.full = count >= (std::max)(1, maximumLocks);
+    result.volume = result.full ? 0.30f : 0.25f;
+    // 通常の取得音は8件まで1件につき半音上がる。上限に達したときは専用音を使う。
+    result.pitch = result.full ? 1.0f : std::pow(2.0f, float((std::clamp)(count, 1, 8) - 1) / 12.0f);
+    result.pan = (std::clamp)(point.x / float(viewportWidth) * 2 - 1, -0.65f, 0.65f);
     return result;
 }

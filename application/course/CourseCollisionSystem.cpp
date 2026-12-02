@@ -156,6 +156,7 @@ WeaponDefinitionReloadReport CourseCollisionSystem::ReloadChangedWeaponDefinitio
     return weaponDefinitionRegistry_.ReloadChangedAssets(&weaponFireSystem_);
 }
 
+// 大型弾へのロック着弾を、銃口からの射線と迎撃条件を確認して処理する。
 EnemyProjectileShootDownResult CourseCollisionSystem::ApplyProjectileLockHit(CourseSpawnRuntime& runtime,const RailPath& rail,
     uint64_t projectileId,const WeaponShot& shot,Vector3 muzzle,const CourseAsset* course,
     const TerrainGenerationSettings* terrainSettings,const TerrainEditLayer* terrainPreview) {
@@ -171,6 +172,7 @@ EnemyProjectileShootDownResult CourseCollisionSystem::ApplyProjectileLockHit(Cou
     const auto delta=Add(target,Scale(muzzle,-1));const float distance=std::sqrt(LengthSquared(delta));
     if(distance<.001f || distance>shot.range)return rejected;
     if(!projectileLockFramePrepared_) {projectileShootDownSystem_.BeginFrame();projectileLockFramePrepared_=true;}
+    // 大型弾より先に当たる地形などがあれば、その距離までに迎撃を制限する。
     RailAimState ray;ray.valid=true;ray.worldRayOrigin=muzzle;ray.worldRayDirection=Scale(delta,1/distance);ray.maxDistance=distance+.01f;
     RailWorldRaycastInput cover;cover.aim=&ray;cover.railPath=&rail;cover.spawnRuntime=&runtime;cover.course=course;
     cover.terrainSettings=terrainSettings;cover.terrainEdits=course?&course->terrainEditLayer:nullptr;
@@ -182,6 +184,7 @@ EnemyProjectileShootDownResult CourseCollisionSystem::ApplyProjectileLockHit(Cou
     return runtime.ShootDownProjectile(projectileShootDownSystem_,rail,request);
 }
 
+// 確定した武器の接触を受け取り、ダメージ処理と演出通知へつなぐ。
 DamageResult CourseCollisionSystem::ApplyWeaponHit(
     CourseSpawnRuntime& runtime,
     const CourseAsset* course,

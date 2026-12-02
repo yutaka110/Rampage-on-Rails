@@ -3,6 +3,10 @@
 ###############################################################################
 * text=auto
 
+# The dependency lock hashes the raw bytes of these license files.
+externals/assimp/LICENSE.txt text eol=lf
+externals/DirectXTex/LICENSE.txt text eol=lf
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

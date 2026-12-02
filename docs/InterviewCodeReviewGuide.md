@@ -86,17 +86,27 @@ flowchart TD
 | `RailWorldRaycast` | 照準のワールド内のヒットを調べる |
 | `RailLockResolver` | 候補の有効性、優先順位、ロック枠や重複を判定する |
 
-**特に見せやすい実装は、照準の移動軌跡を使った判定。** 現在の照準位置だけを見ると、高速に動かした際に対象を飛び越すことがある。`DistancePointToSegment`で対象の画面座標と「前フレームの照準位置から現在位置までの線分」の距離を求め、途中で対象を通過した場合も候補にする。
+`DistancePointToSegment`では、対象のロック点をビューポートのピクセル座標に投影した位置と、前回と今回の照準位置を結ぶ線分との最短距離を求める。距離が対象ごとの`screenRadius`と共通の`assistRadius`の合計以内なら、距離条件を通過する。
 
 対象は前方距離、カメラ背面、深度、画面外、遮蔽、重複、スタック上限などで除外する。残った候補に対して、照準との距離、画面中央への近さ、前方距離、アンカー優先度などを重み付きで評価する。現在のResolverは最良候補を1更新につき最大1件受理する。
 
 対象の同一性には種類、actor ID、generation IDを使う。また、候補ごとの拒否理由やスコアを保持するので、「なぜロックされなかったか」を調べやすい。
 
-**面接での言い方**
+### 30秒で伝えること
 
-> ロックオンは操作感の調整が多いため、入力、補助、対象確定を分けました。判定では照準の移動軌跡を使い、速い操作でも対象を取りこぼしにくくしています。また、候補を除外した理由を残し、距離や遮蔽、枠の上限のどれが原因か確認できるようにしています。
+> 照準を素早く振ると、フレームの間で敵の近くを通っても、取りこぼすことがあります。そこで、前回と今回の照準位置を線分でつなぎ、敵のロック点までの最短距離を測っています。照準を動かした区間全体を調べるので、速い操作でも途中で近づいた敵を拾えます。
 
-処理の連携は [RailLockOnSystem::Update][lock-update]、線分距離とスコア計算は [RailLockResolver.cpp][lock-resolver]。
+クラス設計まで説明するときは、次の一文を足す。
+
+> 照準を動かす処理と、ロックする対象を選ぶ処理を分けました。マウスやゲームパッドの操作感を調整しても、ロック判定は同じ形式の画面座標を受け取れます。
+
+### ソースレビューで開く順番
+
+1. `RailLockResolver::Update`で、対象の画面座標と照準の前回・今回の座標を渡し、求めた距離をロック半径と比較する箇所を示す。 [線分判定の呼び出し][lock-sweep]
+2. `DistancePointToSegment`で、照準がほぼ静止していれば今回の位置から距離を測り、投影点が区間の外に出れば近い端点から測る箇所を示す。 [最短距離の計算][lock-resolver]
+3. `RailLockOnSystem::Update`で、対象を集め、照準を更新し、対象一覧と照準の状態を`RailLockResolver`に渡す流れを示す。 [フレーム更新の入口][lock-update]
+
+計算を聞かれたら、照準が`(0, 0)`から`(10, 0)`へ動き、敵のロック点が`(4, 3)`にある例を使う。内積で求めた投影位置は区間の40％で、最近点は`(4, 0)`。ここから測ると距離は`3 px`なので、仮に判定半径が`4 px`なら距離条件を通る。
 
 ## 見どころ三 RenderGraphで描画リソースの扱いをまとめる
 
@@ -269,8 +279,9 @@ Shippingは現在、ウィンドウと描画ループを持つランタイムシ
 [session-update]: C:/Users/youta/OneDrive/Desktop/2026/CG4/CG4_project/application/course/GameSessionSystem.cpp:227
 [session-presentation]: C:/Users/youta/OneDrive/Desktop/2026/CG4/CG4_project/application/course/GameSessionPresentationBridge.cpp:47
 [session-test]: C:/Users/youta/OneDrive/Desktop/2026/CG4/CG4_project/application/editor/EditorCoreRegressionTests.cpp:20350
-[lock-update]: C:/Users/youta/OneDrive/Desktop/2026/CG4/CG4_project/application/course/RailLockOnSystem.cpp:89
-[lock-resolver]: C:/Users/youta/OneDrive/Desktop/2026/CG4/CG4_project/application/course/RailLockResolver.cpp:44
+[lock-update]: C:/Users/youta/OneDrive/Desktop/2026/CG4/CG4_project/application/course/RailLockOnSystem.cpp:95
+[lock-resolver]: C:/Users/youta/OneDrive/Desktop/2026/CG4/CG4_project/application/course/RailLockResolver.cpp:19
+[lock-sweep]: C:/Users/youta/OneDrive/Desktop/2026/CG4/CG4_project/application/course/RailLockResolver.cpp:216
 [graph-header]: C:/Users/youta/OneDrive/Desktop/2026/CG4/CG4_project/engine/include/graphics/RenderGraph.h:16
 [graph-transient]: C:/Users/youta/OneDrive/Desktop/2026/CG4/CG4_project/engine/src/graphics/RenderGraph.cpp:255
 [graph-order]: C:/Users/youta/OneDrive/Desktop/2026/CG4/CG4_project/engine/src/graphics/RenderGraph.cpp:436

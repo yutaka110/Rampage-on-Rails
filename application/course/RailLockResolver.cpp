@@ -1,71 +1,58 @@
 ﻿#include "RailLockResolver.h"
 
+#include "RailAimState.h"
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
 namespace {
-struct ProjectedPoint {
-    Vector2 screen{};
-    float depth = 0.0f;
-    bool behind = false;
-};
 
-ProjectedPoint ProjectToScreen(
-    const Vector3& point,
-    const Matrix4x4& matrix,
-    uint32_t width,
-    uint32_t height) {
-    const float x =
-        point.x * matrix.m[0][0] + point.y * matrix.m[1][0] + point.z * matrix.m[2][0] + matrix.m[3][0];
-    const float y =
-        point.x * matrix.m[0][1] + point.y * matrix.m[1][1] + point.z * matrix.m[2][1] + matrix.m[3][1];
-    const float z =
-        point.x * matrix.m[0][2] + point.y * matrix.m[1][2] + point.z * matrix.m[2][2] + matrix.m[3][2];
-    const float w =
-        point.x * matrix.m[0][3] + point.y * matrix.m[1][3] + point.z * matrix.m[2][3] + matrix.m[3][3];
-    ProjectedPoint result{};
-    if (w <= 0.00001f) {
-        result.behind = true;
-        return result;
-    }
-    const float ndcX = x / w;
-    const float ndcY = y / w;
-    result.depth = z / w;
-    result.screen = {
-        (ndcX * 0.5f + 0.5f) * static_cast<float>(width),
-        (1.0f - (ndcY * 0.5f + 0.5f)) * static_cast<float>(height),
-    };
-    return result;
-}
-
-float DistancePointToSegment(Vector2 point, Vector2 start, Vector2 end) {
-    const float vx = end.x - start.x;
-    const float vy = end.y - start.y;
-    const float wx = point.x - start.x;
-    const float wy = point.y - start.y;
-    const float len2 = vx * vx + vy * vy;
-    if (len2 <= 0.0001f) {
-        const float dx = point.x - end.x;
-        const float dy = point.y - end.y;
-        return std::sqrt(dx * dx + dy * dy);
-    }
-    const float t = (std::clamp)((wx * vx + wy * vy) / len2, 0.0f, 1.0f);
-    const float cx = start.x + vx * t;
-    const float cy = start.y + vy * t;
-    const float dx = point.x - cx;
-    const float dy = point.y - cy;
+// 画面上の2点間の直線距離を求める。
+float Distance(Vector2 a, Vector2 b) {
+    const float dx = a.x - b.x;
+    const float dy = a.y - b.y;
     return std::sqrt(dx * dx + dy * dy);
 }
 
+// 対象の画面位置から、前回と今回の照準を結ぶ線分までの最短距離を求める。
+float DistancePointToSegment(Vector2 point, Vector2 segmentStart, Vector2 segmentEnd) {
+    constexpr float kMinSweepLengthSquared = 0.0001f;
+    const Vector2 segmentDelta{
+        segmentEnd.x - segmentStart.x,
+        segmentEnd.y - segmentStart.y,
+    };
+    const float segmentLengthSquared =
+        segmentDelta.x * segmentDelta.x + segmentDelta.y * segmentDelta.y;
+    // 約0.01ピクセル以下の移動は、除算せず今回の照準位置で判定する。
+    if (segmentLengthSquared <= kMinSweepLengthSquared) {
+        return Distance(point, segmentEnd);
+    }
+
+    const Vector2 pointOffset{point.x - segmentStart.x, point.y - segmentStart.y};
+    // 投影位置を、始点を0、終点を1とする割合で求める。
+    const float projection =
+        (pointOffset.x * segmentDelta.x + pointOffset.y * segmentDelta.y) / segmentLengthSquared;
+    // 照準が移動した区間に収める。区間の外に投影された場合は近い端点を使う。
+    const float segmentT = (std::clamp)(projection, 0.0f, 1.0f);
+    const Vector2 closestPoint{
+        segmentStart.x + segmentDelta.x * segmentT,
+        segmentStart.y + segmentDelta.y * segmentT,
+    };
+    return Distance(point, closestPoint);
+}
+
+// 2つのハンドルが同じロック対象を指しているかを判定する。
 bool SameTarget(const RailLockTargetHandle& a, const RailLockTargetHandle& b) {
     return SameRailLockTarget(a,b);
 }
 
+// 評価に使う値を0～1に収める。
 float Clamp01(float value) {
     return (std::clamp)(value, 0.0f, 1.0f);
 }
 
+// 指定範囲内での値の位置を0～1に正規化し、範囲が狭すぎる場合は0を返す。
 float SafeRange01(float value, float minValue, float maxValue) {
     const float range = maxValue - minValue;
     if (range <= 0.0001f) {
@@ -74,12 +61,7 @@ float SafeRange01(float value, float minValue, float maxValue) {
     return Clamp01((value - minValue) / range);
 }
 
-float Distance(Vector2 a, Vector2 b) {
-    const float dx = a.x - b.x;
-    const float dy = a.y - b.y;
-    return std::sqrt(dx * dx + dy * dy);
-}
-
+// ロック対象の種類に応じたスコアの加点を返す。
 float KindPriorityBonus(RailLockTargetKind kind, const RailLockSettings& settings) {
     switch (kind) {
     case RailLockTargetKind::Enemy:
@@ -94,6 +76,7 @@ float KindPriorityBonus(RailLockTargetKind kind, const RailLockSettings& setting
     return 0.0f;
 }
 
+// 照準の軌跡との距離や対象の優先度を重み付けし、候補のスコアを求める。
 void ResolvePriorityScore(
     RailLockCandidate& candidate,
     const RailReticleState& reticle,
@@ -127,8 +110,9 @@ void ResolvePriorityScore(
     const float currentReticleDistance = Distance(candidate.anchor.screenPosition, reticle.currentScreenPosition);
     candidate.score -= currentReticleDistance * settings.lockPriorityDistanceTieBreak * 0.25f;
 }
-} // namespace
+} // 無名名前空間の終わり
 
+// 取得済みのロックと候補の評価結果を初期化する。
 void RailLockResolver::Reset() {
     tokens_.clear();
     candidates_.clear();
@@ -136,6 +120,7 @@ void RailLockResolver::Reset() {
     acceptedThisFrame_ = 0;
 }
 
+// 保持しているロックの件数を、変更後の上限に収める。
 void RailLockResolver::LimitTokenCapacity(size_t capacity) {
     if (tokens_.size() <= capacity) return;
     tokens_.resize(capacity);
@@ -143,6 +128,7 @@ void RailLockResolver::LimitTokenCapacity(size_t capacity) {
     acceptedThisFrame_ = 0;
 }
 
+// 取得済みのロックを更新し、今フレームの候補から最大1件を追加する。
 void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
     candidates_.clear();
     acceptedTokensThisFrame_.clear();
@@ -156,17 +142,17 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
         tokens_.clear();
     }
 
-    // Keep confirmed brackets on the moving target, including at full capacity.
-    // Acquisition time stays fixed so the confirmation animation never repeats.
+    // ロック枠が上限に達していても、取得済みの枠を動く対象に追従させる。
+    // 取得時刻を維持し、確定アニメーションの再生は取得時の一度に限る。
     std::erase_if(tokens_,[&](RailLockToken& token) {
         const auto anchor=std::find_if(input.anchors->begin(),input.anchors->end(),[&](const auto& a) {
             return SameTarget(a.target,token.target) && a.anchorId==token.anchorId;
         });
         if(anchor==input.anchors->end()) return true;
-        const auto point=ProjectToScreen(anchor->worldPosition,*input.viewProjection,input.viewportWidth,input.viewportHeight);
-        // Retain an acquired target across a short bend, but never paint its
-        // confirmed bracket on the foreground cliff. New acquisition is gated
-        // below and the real volley still resolves physical occlusion.
+        const RailAimScreenProjection point = ProjectRailAimPointToScreen(
+            anchor->worldPosition, *input.viewProjection, input.viewportWidth, input.viewportHeight);
+        // カーブで一時的に遮られてもロックを保持し、手前の崖に枠が出ないよう画面外へ移す。
+        // 新規ロックは、後段で遮蔽されている候補を除外する。
         token.acquiredScreenPosition=point.behind || anchor->lineOfSightBlocked
             ? Vector2{-100000,-100000}:point.screen;
         return false;
@@ -176,7 +162,7 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
     best.score = -(std::numeric_limits<float>::max)();
     bool hasBest = false;
 
-    for (RailLockAnchor anchor : *input.anchors) {
+    for (const RailLockAnchor& anchor : *input.anchors) {
         RailLockCandidate candidate{};
         candidate.anchor = anchor;
 
@@ -197,8 +183,8 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
             continue;
         }
 
-        const ProjectedPoint projected =
-            ProjectToScreen(anchor.worldPosition, *input.viewProjection, input.viewportWidth, input.viewportHeight);
+        const RailAimScreenProjection projected = ProjectRailAimPointToScreen(
+            anchor.worldPosition, *input.viewProjection, input.viewportWidth, input.viewportHeight);
         candidate.anchor.screenPosition = projected.screen;
         if (projected.behind) {
             candidate.rejectReason = RailLockRejectReason::BehindCamera;
@@ -210,11 +196,12 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
             candidates_.push_back(candidate);
             continue;
         }
-        const float margin = anchor.screenRadius + input.settings.assistRadius;
-        if (projected.screen.x < -margin ||
-            projected.screen.y < -margin ||
-            projected.screen.x > static_cast<float>(input.viewportWidth) + margin ||
-            projected.screen.y > static_cast<float>(input.viewportHeight) + margin) {
+        const float lockRadius = anchor.screenRadius + input.settings.assistRadius;
+        // 画面端のすぐ外に中心があっても、判定半径が照準の軌跡に届く場合がある。
+        if (projected.screen.x < -lockRadius ||
+            projected.screen.y < -lockRadius ||
+            projected.screen.x > static_cast<float>(input.viewportWidth) + lockRadius ||
+            projected.screen.y > static_cast<float>(input.viewportHeight) + lockRadius) {
             candidate.rejectReason = RailLockRejectReason::Offscreen;
             candidates_.push_back(candidate);
             continue;
@@ -225,7 +212,7 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
             continue;
         }
 
-        const float lockRadius = anchor.screenRadius + input.settings.assistRadius;
+        // 照準を素早く振ると、前回と今回の位置の間で対象の近くを通過することがある。
         candidate.distanceToReticle = DistancePointToSegment(
             projected.screen,
             input.reticle->previousScreenPosition,
@@ -235,6 +222,7 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
             candidates_.push_back(candidate);
             continue;
         }
+        // 同じロック点への追加取得は、待ち時間と対象ごとの上限を確認する。
         const auto latest=std::find_if(tokens_.rbegin(),tokens_.rend(),[&](const auto& token) {
             return SameTarget(token.target,anchor.target) && token.anchorId==anchor.anchorId;
         });
@@ -265,17 +253,20 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
         candidates_.push_back(candidate);
     }
 
+    // 条件を満たす候補をすべて比較し、この更新で確定するロックを最大1件に絞る。
     if (hasBest) {
         TryAcceptCandidate(best, input.elapsedTime);
     }
 }
 
+// 保持しているロックをまとめて取り出し、内部の一覧を空にする。
 std::vector<RailLockToken> RailLockResolver::ConsumeTokens() {
     std::vector<RailLockToken> consumed = std::move(tokens_);
     tokens_.clear();
     return consumed;
 }
 
+// 指定された対象のロック点を取得済みかどうかを調べる。
 bool RailLockResolver::HasToken(const RailLockAnchor& anchor) const {
     for (const RailLockToken& token : tokens_) {
         if (SameTarget(token.target, anchor.target) && token.anchorId == anchor.anchorId) {
@@ -285,6 +276,7 @@ bool RailLockResolver::HasToken(const RailLockAnchor& anchor) const {
     return false;
 }
 
+// 同じロック点に重ねて取得したロックの件数を数える。
 int RailLockResolver::StackCount(const RailLockAnchor& anchor) const {
     int count = 0;
     for (const RailLockToken& token : tokens_) {
@@ -295,6 +287,7 @@ int RailLockResolver::StackCount(const RailLockAnchor& anchor) const {
     return count;
 }
 
+// 選ばれた候補をロックとして確定し、取得時刻と画面上の判定結果を記録する。
 void RailLockResolver::TryAcceptCandidate(const RailLockCandidate& candidate, float elapsedTime) {
     RailLockToken token{};
     token.target = candidate.anchor.target;

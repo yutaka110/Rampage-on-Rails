@@ -33,8 +33,7 @@ struct AimInputDeviceRouterState {
     bool switchedThisFrame = false;
 };
 
-// Resolves the most recently intentional aim source without allowing mouse
-// sensor noise or gamepad stick drift to flap the active device every frame.
+// 意図的に操作された照準入力を選び、マウスのノイズやスティックの微動で切り替わるのを防ぐ。
 class AimInputDeviceRouter {
 public:
     void Reset(

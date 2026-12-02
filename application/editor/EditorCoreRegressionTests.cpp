@@ -29012,6 +29012,60 @@ void TestRailLockReticlePresentation(RegressionRunner& runner) {
         std::all_of(releaseMiddle.segments.begin(),releaseMiddle.segments.begin()+releaseMiddle.segmentCount,
         [](const auto& segment){return segment.highlight==0;}),
         "Capture glints must not continue during hold or restart when a laser is released");
+
+    enum class ReticleLayer { Glow, Outline, Foreground };
+    std::vector<ReticleLayer> layers;
+    const auto recordLine = [&](const Vector2&, const Vector2&, float, const Vector4& color) {
+        layers.push_back(color.x == middle.edge.x ? ReticleLayer::Outline : ReticleLayer::Foreground);
+    };
+    const auto recordGlow = [&](const Vector2&, const Vector2&, float, const Vector4&) {
+        layers.push_back(ReticleLayer::Glow);
+    };
+    DrawRailReticleFrame(middle, recordLine, recordGlow);
+    const auto glowCount = std::count_if(middle.segments.begin(), middle.segments.begin() + middle.segmentCount,
+        [](const RailReticleSegment& segment) { return segment.highlight > 0.001f; });
+    std::vector<ReticleLayer> expectedLayers(static_cast<std::size_t>(glowCount), ReticleLayer::Glow);
+    expectedLayers.insert(expectedLayers.end(), middle.segmentCount, ReticleLayer::Outline);
+    expectedLayers.insert(expectedLayers.end(), middle.segmentCount, ReticleLayer::Foreground);
+    runner.Expect(glowCount > 0 && layers == expectedLayers,
+        "Reticle drawing must emit every glow, then every outline, then every foreground stroke");
+
+    std::array<RailLockToken, 3> numberedLocks{token, token, token};
+    numberedLocks[1].acquiredScreenPosition = {-100000.0f, -100000.0f};
+    int framesDrawn = 0;
+    std::string digitsDrawn;
+    DrawRailConfirmedLockMarkers(
+        {numberedLocks, 1.2f, 800, 600, 1.0f, 0.92f},
+        [](uint32_t) { return 0.0f; },
+        [&](const RailLockReticleVisual&) { ++framesDrawn; },
+        [](const Vector2&, float, float, const Vector4&) {},
+        [&](char digit, float, float, float, const Vector4&) { digitsDrawn.push_back(digit); });
+    runner.Expect(framesDrawn == 2 && digitsDrawn == "01010101010303030303",
+        "Suppressing an offscreen lock must preserve acquisition ordinals 01 and 03");
+
+    std::array<RailLockLaser, 20> releasedLasers{};
+    for (std::size_t i = 0; i < releasedLasers.size(); ++i) {
+        releasedLasers[i].age = 0.06f;
+        releasedLasers[i].end.x = static_cast<float>(i);
+    }
+    releasedLasers[0].age = RailLockReticleVisual::ReleaseDuration;
+    releasedLasers[1].resolved = true;
+    releasedLasers[3].resolved = releasedLasers[3].hit = true;
+    std::vector<float> releasedCenters;
+    DrawRailReleasedLockMarkers(
+        releasedLasers, 1.0f, 0.92f,
+        [](const Vector3& endpoint) -> std::optional<Vector2> {
+            if (endpoint.x == 2.0f) {
+                return std::nullopt;
+            }
+            return Vector2{endpoint.x, 300.0f};
+        },
+        [](uint32_t) { return 0.0f; },
+        [&](const RailLockReticleVisual& frame) { releasedCenters.push_back(frame.center.x); });
+    runner.Expect(releasedCenters.size() == 16 && releasedCenters.front() == 3.0f &&
+        releasedCenters.back() == 18.0f && std::is_sorted(releasedCenters.begin(), releasedCenters.end()),
+        "Release markers must skip expired, missed, and offscreen lasers before applying the cap in volley order");
+
     for(float scale:{0.55f,0.82f,1.0f,1.97f}) {
         const auto cursor=BuildRailAimReticleVisual({400,300},true,scale,0.92f);
         const auto marker=BuildRailConfirmedReticleVisual(token,2,scale,0.92f,18*scale);
@@ -29052,31 +29106,37 @@ void TestRailLockReticlePresentation(RegressionRunner& runner) {
     auto vp=MakeIdentity4x4();RailLockResolverFrameInput input;
     input.anchors=&anchors;input.reticle=&reticle;input.viewProjection=&vp;
     input.viewportWidth=800;input.viewportHeight=600;input.elapsedTime=1;input.settings.maxLocks=2;
-    RailLockDebugFrame frame;
-    const auto update=[&]() {
-        resolver.Update(input);frame.tokens=resolver.Tokens();frame.acquiredTokens=resolver.AcceptedTokensThisFrame();
-        frame.acceptedThisFrame=resolver.AcceptedThisFrame();frame.elapsedTime=input.elapsedTime;
+    const auto captureSound = [&](float gameplayDeltaTime = 0.016f) {
+        return BuildRailLockCaptureSound(
+            resolver.AcquiredScreenPositionThisFrame(),
+            resolver.Tokens().size(),
+            input.settings.maxLocks,
+            input.viewportWidth,
+            gameplayDeltaTime);
     };
-    update();
-    const auto sound=BuildRailLockCaptureSound(frame,2,800,0.016f);
+    resolver.Update(input);
+    const auto sound = captureSound();
     runner.Expect(sound.play && !sound.full && sound.pitch==1 && std::abs(sound.pan)<0.001f,
         "A real new lock must produce one short spatial confirmation cue");
-    input.elapsedTime=1.1f;update();
-    runner.Expect(frame.tokens.size()==1 && frame.tokens.front().acquiredTime==1 &&
-        !BuildRailLockCaptureSound(frame,2,800,0.016f).play,
+    input.elapsedTime = 1.1f;
+    resolver.Update(input);
+    runner.Expect(resolver.Tokens().size()==1 && resolver.Tokens().front().acquiredTime==1 &&
+        !captureSound().play,
         "Holding the same target must not restart its animation clock or confirmation sound");
     anchors.push_back(anchors.front());anchors.back().target.actorId=2;anchors.back().worldPosition.x=0.02f;
-    input.elapsedTime=1.2f;update();
-    const auto fullSound=BuildRailLockCaptureSound(frame,2,800,0.016f);
+    input.elapsedTime = 1.2f;
+    resolver.Update(input);
+    const auto fullSound = captureSound();
     runner.Expect(fullSound.play && fullSound.full && fullSound.volume>sound.volume &&
-        !BuildRailLockCaptureSound(frame,2,800,0).play,
+        !captureSound(0.0f).play,
         "Filling capacity must have its own confirmation, with no new cue during pause");
-    input.elapsedTime=1.3f;update();
-    runner.Expect(frame.tokens.size()==2 && !BuildRailLockCaptureSound(frame,2,800,0.016f).play &&
+    input.elapsedTime = 1.3f;
+    resolver.Update(input);
+    runner.Expect(resolver.Tokens().size()==2 && !captureSound().play &&
         BuildRailAimReticleVisual({400,300},true,1,1).ink.x>0.9f,
         "A full container must stay silent and leave the input cursor white");
-    resolver.Reset();frame={};
-    runner.Expect(!BuildRailLockCaptureSound(frame,2,800,0.016f).play,
+    resolver.Reset();
+    runner.Expect(!captureSound().play,
         "Retry/reset must not replay a retained confirmation cue");
 
     // Geometry from the production layout for inspecting capture/hold/release

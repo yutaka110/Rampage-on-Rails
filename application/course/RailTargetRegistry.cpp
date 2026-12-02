@@ -24,6 +24,7 @@ Vector3 Scale(const Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
+// レール上の距離と横・高さのずれから、対象のワールド座標を求める。
 Vector3 ResolveRailLocal(
     const RailPath& railPath,
     float spawnDistance,
@@ -44,6 +45,7 @@ float ObstacleDistance(const CourseObstacleActor& obstacle) {
     return obstacle.desc.spawnDistance + obstacle.desc.distanceOffset;
 }
 
+// 視線の区間が障害物の境界箱を通るかを調べる。
 bool SegmentIntersectsAabb(
     const Vector3& start,
     const Vector3& end,
@@ -77,6 +79,7 @@ bool SegmentIntersectsAabb(
     return true;
 }
 
+// カメラからロック点へ向かう視線を、静的な地形と障害物で確認する。
 bool ResolveLineOfSightBlock(
     const RailTargetRegistryFrameInput& input,
     const RailLockTargetHandle& target,
@@ -89,6 +92,7 @@ bool ResolveLineOfSightBlock(
     const auto& cameraPosition = input.cameraPosition;
     if (input.visualOcclusion && input.visualOcclusion->Blocked(cameraPosition, targetPosition)) {
         outOccluderActorId = 0; // Static environment has no runtime actor ID.
+        // 静的地形の照会では遮蔽の有無だけが分かるので、交差位置には固定値を使う。
         outBlockT = 0.5f;
         return true;
     }
@@ -96,6 +100,7 @@ bool ResolveLineOfSightBlock(
     float bestT = 1.0f;
     uint32_t bestOccluder = 0;
     const float padding = (std::max)(0.0f, input.settings.lockLineOfSightObstaclePadding);
+    // 障害物自身を狙う場合は、その障害物を遮蔽物の判定から外す。
     for (const CourseObstacleActor& obstacle : input.spawnRuntime->Obstacles()) {
         if (target.kind == RailLockTargetKind::Obstacle && target.actorId == obstacle.actorId) {
             continue;
@@ -134,12 +139,14 @@ bool ResolveLineOfSightBlock(
 }
 } // namespace
 
+// 敵機、露出部位、迎撃対象の大型弾、破壊可能な障害物からロック点を集める。
 void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
     anchors_.clear();
     if (input.spawnRuntime == nullptr || input.railPath == nullptr || input.railPath->Length() <= 0.0f) {
         return;
     }
 
+    // 生存していて狙える敵機を登録し、共鳴装置では専用の弱点座標を使う。
     for (const CourseEnemyActor& enemy : input.spawnRuntime->Enemies()) {
         if (enemy.desc.hitPoints <= 0.0f ||
             (enemy.combatState.initialized &&
@@ -163,6 +170,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
             enemy.desc.distanceOffset,
             enemy.desc.lateralOffset,
             enemy.desc.verticalOffset);
+        // 最低限の画面半径を確保し、機体が大きければ判定半径を広げる。
         anchor.screenRadius = (std::max)(input.settings.enemyScreenRadius, enemy.desc.radius * 12.0f);
         anchor.forwardDistance = distance - input.playerDistance;
         if (input.viewRelativeTargeting) {
@@ -171,6 +179,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
             anchor.forwardDistance = delta.x*f.x + delta.y*f.y + delta.z*f.z;
         }
         anchor.priority = 1.0f;
+        // 母艦の武装とコアは、部位ごとの上限と間隔で重ねてロックできる。
         const bool weaponPart=RailMothership::PartIndex(enemy.desc.actorAssetId)>=0;
         anchor.maxStack = weaponPart ? (std::min)(4,input.settings.maxLocks) :
             (enemy.desc.actorAssetId=="short_mothership_core" ? input.settings.maxLocks : 1);
@@ -179,6 +188,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
         anchor.lineOfSightBlocked = ResolveLineOfSightBlock(input, anchor.target, anchor.worldPosition,
             anchor.lineOfSightOccluderActorId,
             anchor.lineOfSightBlockT);
+        // カメラ基準の照準時は、露出したセンサーと残っている背面装甲に個別のロック点を作る。
         if(input.viewRelativeTargeting && enemy.weaponMount.ready) {
             if(enemy.desc.actorAssetId=="rear_veil" && enemy.veilSensorExposed && enemy.veilSensorHitPoints>0) {
                 RailLockAnchor sensor;
@@ -215,6 +225,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
         anchors_.push_back(std::move(anchor));
     }
 
+    // 飛行中で撃ち落とせる大型弾だけを迎撃対象として登録する。
     for(const auto& p:input.spawnRuntime->Bullets()) {
         if(!p.active || p.hitConsumed || p.launchDelayRemaining>0 || p.age>=p.lifetime ||
             !p.shootDownEnabled || p.shootDownHitPoints<=0 || !RailHeavy::IsProjectile(p.definitionId))continue;
@@ -228,6 +239,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
             anchor.forwardDistance=d.x*f.x+d.y*f.y+d.z*f.z;
         }
         anchor.priority=1.15f;
+        // 残り耐久値を1発あたりの基準ダメージで割り、必要なロック数の目安を求める。
         anchor.maxStack=(std::min)(input.settings.maxLocks,(std::min)(RailHeavy::InterceptLocks,
             (std::max)(1,int(std::ceil(p.shootDownHitPoints/(std::max)(1.0f,input.settings.releaseDamage))))));
         anchor.stackAcquireIntervalSeconds=RailHeavy::LockStackSeconds;
@@ -235,6 +247,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
             anchor.lineOfSightOccluderActorId,anchor.lineOfSightBlockT);
         anchors_.push_back(std::move(anchor));
     }
+    // 破壊可能な障害物のうち、脇の岩・バリケード・落下板を除いて登録する。
     for (const CourseObstacleActor& obstacle : input.spawnRuntime->Obstacles()) {
         if (RailSideRock::Is(obstacle) || !obstacle.desc.breakable || RailRouteHazards::IsBarricade(obstacle) || RailRouteHazards::IsSlab(obstacle)) {
             continue;

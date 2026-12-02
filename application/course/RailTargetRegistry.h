@@ -14,11 +14,13 @@ struct RailTargetRegistryFrameInput {
     float playerDistance = 0.0f;
     RailLockSettings settings{};
     Vector3 cameraPosition{};
+    // 有効時は、レール上の前後差をカメラの向きに沿った距離へ切り替える。
     bool viewRelativeTargeting = false;
     Vector3 viewForward{0, 0, 1};
     const RailVisualOcclusion* visualOcclusion = nullptr;
 };
 
+// 各フレームのロック点と遮蔽情報を、照準補助とロック判定に提供する。
 class RailTargetRegistry {
 public:
     void Build(const RailTargetRegistryFrameInput& input);

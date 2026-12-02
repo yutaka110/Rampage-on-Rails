@@ -15,6 +15,7 @@ Vector3 Point(const RailPath& rail,float d,float x,float y){
     const auto s=rail.Evaluate(d); return Add(s.position,Add(Scale(s.right,x),Scale(s.up,y)));
 }
 }
+// 着弾後の経過時間と撃破の有無から、閃光や衝撃波の表示を求める。
 RailLockImpactFrame RailLockContact::Presentation() const {
     RailLockImpactFrame frame;
     if(!std::isfinite(age) || !std::isfinite(size) || age<0 || age>=Duration() || size<=0) return frame;
@@ -32,21 +33,19 @@ RailLockImpactFrame RailLockContact::Presentation() const {
         frame.shockOpacity=smooth(frame.shockPhase,0,0.12f)*(1-smooth(frame.shockPhase,0.30f,1));
     }
     frame.fragments=destroyed?12u:7u;
-    // Every confirmed lock arrival gets a weapon-sized penetrating flash.
-    // A kill holds its peak longer and adds fracture/metal aftermath below.
+    // 命中時は貫通の閃光を出し、撃破時は光を長めに残して破片を追加する。
     frame.pierceExtent=size*(destroyed?2.65f:1.85f)*(0.82f+0.18f*smooth(age,0,0.018f));
     frame.pierceOpacity=(1-smooth(age,destroyed?0.040f:0.018f,destroyed?0.145f:0.090f))*(destroyed?1.0f:0.72f);
     frame.jetOpacity=smooth(age,0.008f,0.022f)*(1-smooth(age,destroyed?0.065f:0.035f,destroyed?0.16f:0.095f));
     if(enemyHull) {
-        // A brief penetrating strike, then a separate expanding fracture front.
+        // 機体への着弾は、短い貫通光に続けて破裂の波を広げる。
         frame.pierceExtent*=1.16f;
         frame.pierceOpacity=1-smooth(age,destroyed?.041f:.028f,destroyed?.137f:.106f);
         frame.shockExtent*=1.14f;
         frame.fragments=9;
     }
     if(destroyed) {
-        // Arrival light yields to the orange internal rupture; the remaining
-        // contact lifetime is reserved for emitted metal, not a long flash.
+        // 撃破の閃光を内部の破裂へ切り替え、その後は飛び散る金属片を見せる。
         frame.burstPhase=(std::min)(1.0f,age/0.14f);
         frame.burstRadius=size*(0.36f+0.72f*(1-std::exp(-age*85)));
         frame.burstOpacity=1-smooth(age,0.040f,0.16f);
@@ -60,6 +59,7 @@ RailLockImpactFrame RailLockContact::Presentation() const {
     }
     return frame;
 }
+// 残骸の姿勢や着弾後の移動に合わせて、演出の中心を求める。
 Vector3 RailLockContact::CenterAt(float time) const {
     if(destroyed && hasWreckPose) {
         const auto body=EvaluateTwinShieldDroneDestructionBody(wreckPose,time);
@@ -67,6 +67,7 @@ Vector3 RailLockContact::CenterAt(float time) const {
     }
     return Add(position,Add(Scale(drift,time),Scale(normal,size*0.24f)));
 }
+// 偵察機への着弾に専用の爆発・照明・カメラ効果を作る。
 RailLockScoutBlast RailLockContact::ScoutBlast() const {
     if(!scoutImpact || !std::isfinite(age) || age<0 || age>=Duration())return {};
     const auto smooth=TwinShieldDestructionSmooth;
@@ -85,6 +86,7 @@ RailLockScoutBlast RailLockContact::ScoutBlast() const {
     }
     return blast;
 }
+// 破壊した機体や背面パネルから飛び散る破片の状態を求める。
 RailLockDebrisFrame RailLockContact::Debris() const {
     RailLockDebrisFrame frame;
     if(!destroyed || !std::isfinite(age) || !std::isfinite(size) || size<=0 || age<0 || age>=Duration()) return frame;
@@ -153,14 +155,17 @@ RailLockDebrisFrame RailLockContact::Debris() const {
     }
     return frame;
 }
+// 発射待ち時間を除いた飛行の進行率を求め、解決後はその時点の値を保つ。
 float RailLockLaser::Progress() const {
     const float clock=resolved?endedAge:age;
     return (std::clamp)((clock-delay)/(std::max)(0.01f,duration),0.0f,1.0f);
 }
+// 発射前は透明にし、解決後はレーザーの残光を徐々に消す。
 float RailLockLaser::Opacity() const {
     if(!launched) return 0;
     return resolved ? (std::max)(0.0f,1.0f-(age-endedAge)/0.14f) : 1.0f;
 }
+// 各対象に向かうレーザーを、発射順に応じて左右へ広げた曲線として求める。
 Vector3 RailLockLaser::Curve(float progress) const {
     const float t=(std::clamp)(progress,0.0f,1.0f);
     const float u=t*(0.65f+0.35f*t),v=1-u;
@@ -176,7 +181,9 @@ Vector3 RailLockLaser::Curve(float progress) const {
     const auto b=Add(start,Add(Scale(delta,0.72f),Scale(fan,0.55f)));
     return Add(Add(Scale(start,v*v*v),Scale(a,3*v*v*u)),Add(Scale(b,3*v*u*u),Scale(end,u*u*u)));
 }
+// 飛行中のレーザー、着弾結果、重複発射の確認履歴を初期化する。
 void RailLockVolley::Reset(){lasers_.clear();contacts_.clear();batches_.clear();hits_.clear();completed_.clear();shotHistory_.clear();seenShots_.clear();nextId_=1;}
+// 敗北後は、残ったレーザーと着弾演出の表示だけを進める。
 void RailLockVolley::UpdateDefeatPresentation(float dt) {
     hits_.clear();completed_.clear();batches_.clear();
     if(!std::isfinite(dt) || dt<=0) return;
@@ -185,18 +192,21 @@ void RailLockVolley::UpdateDefeatPresentation(float dt) {
     for(auto& laser:lasers_) {
         laser.age+=dt;
         if(laser.resolved) continue;
-        // Already committed shots finish their visible journey without damage.
+        // 登録済みのレーザーは、ダメージを発生させずに飛行演出を終える。
         if(laser.age<laser.delay) continue;
         laser.launched=true;laser.position=laser.Curve(laser.Progress());
         if(laser.Progress()>=1) {laser.resolved=true;laser.endedAge=laser.age;}
     }
     std::erase_if(lasers_,[](const auto& s){return s.resolved && s.age-s.endedAge>=0.14f;});
 }
+// 飛行中のレーザーや着弾演出など、描画対象が残っているかを調べる。
 bool RailLockVolley::Visible() const {
     return !contacts_.empty() || std::any_of(lasers_.begin(),lasers_.end(),[](const auto& s){return s.Opacity()>0.001f;});
 }
+// 対象の生存や部位の状態を再確認し、現在のワールド座標を求める。
 bool RailLockVolley::TargetPosition(RailLockTargetHandle target,const RailPath& rail,
         const CourseSpawnRuntime& runtime,Vector3& position) {
+    // 大型弾は個別の弾IDを使い、飛行中で迎撃可能な弾だけを追う。
     if(target.kind==RailLockTargetKind::Projectile) {
         const auto found=std::find_if(runtime.Bullets().begin(),runtime.Bullets().end(),
             [&](const auto& bullet){return bullet.projectileId==target.projectileId;});
@@ -216,6 +226,7 @@ bool RailLockVolley::TargetPosition(RailLockTargetHandle target,const RailPath& 
             position=VeilSensorWorldCenter(e.weaponMount.dronePose);
             return true;
         }
+        // 背面パネルの世代を照合し、更新された部位に古いロックが当たるのを防ぐ。
         if(target.kind==RailLockTargetKind::RearPanel) {
             const auto index=target.panelIndex;
             if(!e.weaponMount.ready || !e.rearArmor.HasPanel(index) ||
@@ -238,6 +249,7 @@ bool RailLockVolley::TargetPosition(RailLockTargetHandle target,const RailPath& 
     }
     return false;
 }
+// 確定ロックと発射承認済みの弾を組み合わせ、射程内の対象への飛行を登録する。
 size_t RailLockVolley::Enqueue(std::span<const RailLockToken> tokens,std::span<const WeaponShot> weapons,
         Vector3 muzzle,const RailPath& rail,const CourseSpawnRuntime& runtime,const RailLockSettings& settings) {
     if(tokens.empty() || weapons.empty() || rail.Length()<=0 || !settings.Validate() ||
@@ -245,6 +257,7 @@ size_t RailLockVolley::Enqueue(std::span<const RailLockToken> tokens,std::span<c
     Batch batch; batch.id=nextId_++;batch.tokens=static_cast<uint32_t>(tokens.size());batch.maxLocks=settings.maxLocks;
     const size_t count=(std::min)(tokens.size(),weapons.size());
     const size_t limit=(std::min)(Capacity,static_cast<size_t>(settings.lockVfxMaxConcurrentShots));
+    // 飛行中と直近の発射履歴のIDを照合し、同じ弾の重複登録を防ぐ。
     for(size_t i=0;i<count && lasers_.size()<limit;++i) {
         if(seenShots_.contains(weapons[i].shotId))continue;
         if(std::any_of(lasers_.begin(),lasers_.end(),[&](const auto& s){return s.weapon.shotId==weapons[i].shotId;})) continue;
@@ -255,6 +268,7 @@ size_t RailLockVolley::Enqueue(std::span<const RailLockToken> tokens,std::span<c
         if(!std::isfinite(distance) || distance>weapons[i].range || weapons[i].shotId==0) continue;
         RailLockLaser laser;laser.target=tokens[i].target;laser.weapon=weapons[i];
         laser.start=laser.position=muzzle;laser.end=end;laser.index=static_cast<uint32_t>(i);laser.volley=batch.id;
+        // 発射順に時間差を付け、対象までの距離から飛行時間を決める。
         laser.delay=(std::max)(0.0f,settings.lockVfxReleaseShotInterval)*float(i);
         laser.duration=(std::clamp)(distance/(std::max)(1.0f,settings.lockVfxTravelDistanceDivisor),
             settings.lockVfxTravelDurationMin,settings.lockVfxTravelDurationMax);
@@ -265,6 +279,7 @@ size_t RailLockVolley::Enqueue(std::span<const RailLockToken> tokens,std::span<c
     if(batch.pending) batches_.push_back(batch);
     return batch.pending;
 }
+// レーザーの飛行を進め、着弾時にダメージを処理して一斉射撃の結果を集計する。
 void RailLockVolley::Update(float dt,Vector3 muzzle,const RailPath& rail,CourseSpawnRuntime& runtime,
         CourseCollisionSystem& collision,const CourseAsset* course,
         const TerrainGenerationSettings* terrainSettings,const TerrainEditLayer* terrainPreview) {
@@ -275,6 +290,7 @@ void RailLockVolley::Update(float dt,Vector3 muzzle,const RailPath& rail,CourseS
     for(auto& laser:lasers_) {
         laser.age+=dt;
         if(laser.resolved) continue;
+        // 対象が移動するので、飛行中も終点を取り直す。
         Vector3 target;
         const bool valid=TargetPosition(laser.target,rail,runtime,target);
         if(valid) {
@@ -284,19 +300,19 @@ void RailLockVolley::Update(float dt,Vector3 muzzle,const RailPath& rail,CourseS
                 const float distance=Length(towardMuzzle);
                 if(distance>.001f)for(const auto& enemy:runtime.Enemies()) {
                     if(enemy.actorId!=laser.target.actorId)continue;
-                    // The generic lock point is the center of the same
-                    // sphere used by primary rays. Stop the ribbon at its
-                    // near face so large meshes don't swallow the contact.
+                    // 機体の手前側でレーザーを止め、着弾の見た目が機体の内側に埋まるのを防ぐ。
                     if(enemy.desc.meshId!="twin_shield_hull")
                         laser.end=Add(target,Scale(towardMuzzle,(std::min)(enemy.desc.radius,distance*.60f)/distance));
                     break;
                 }
             }
         }
+        // 発射待ちを終えた時点の銃口を始点とし、進行率が1になるまで飛行を続ける。
         if(laser.age<laser.delay && valid) continue;
         if(!laser.launched && valid) {laser.start=laser.position=muzzle;laser.launched=true;}
         if(laser.launched) laser.position=laser.Curve(laser.Progress());
         if(valid && laser.Progress()<1) continue;
+        // 到達または対象の消失で飛行を終え、有効な対象にだけ着弾を処理する。
         laser.resolved=true;laser.endedAge=laser.age;
         if(valid && laser.target.kind==RailLockTargetKind::Projectile) {
             const auto result=collision.ApplyProjectileLockHit(runtime,rail,laser.target.projectileId,laser.weapon,
@@ -310,10 +326,8 @@ void RailLockVolley::Update(float dt,Vector3 muzzle,const RailPath& rail,CourseS
                 if(contacts_.size()>=ContactCapacity)contacts_.erase(contacts_.begin());contacts_.push_back(contact);
             }
         } else if(valid) {
-            // The curved fan is presentation. Classify front protection from
-            // the actual firing side, using the same ray as the surface endpoint.
-            // A moving shield can otherwise cross the previous ribbon sample
-            // and be incorrectly treated as a rear hit in the arrival frame.
+            // シールドの表裏は、銃口から着弾点への直線で判定する。
+            // 表示曲線の前回位置を使うと、移動するシールドに対して背面扱いになる場合がある。
             auto origin=muzzle;
             auto delta=Add(laser.end,Scale(origin,-1));
             float distance=Length(delta);
@@ -334,7 +348,7 @@ void RailLockVolley::Update(float dt,Vector3 muzzle,const RailPath& rail,CourseS
                 contact.position=request.hitPoint;contact.normal=request.hitNormal;
                 contact.enemyHull=laser.target.kind==RailLockTargetKind::Enemy || sensor;
                 contact.incoming=Add(laser.end,Scale(laser.Curve(.94f),-1));
-                // Capture before lethal damage clears the live weapon mount.
+                // 撃破で武器マウントが無効になる前に、着弾演出に使う姿勢と速度を控える。
                 for(const auto& actor:runtime.Enemies()) if(actor.actorId==contact.actorId) {
                     contact.scoutImpact=contact.enemyHull && actor.desc.actorAssetId=="short_scout";
                     if(actor.desc.meshId=="twin_shield_hull" && actor.weaponMount.ready) {
@@ -356,7 +370,7 @@ void RailLockVolley::Update(float dt,Vector3 muzzle,const RailPath& rail,CourseS
                     if(damage.destroyed) for(const auto& actor:runtime.Enemies()) {
                         if(actor.actorId!=contact.actorId || !actor.hasDefeatedPose) continue;
                         contact.wreckPose=actor.defeatedPose;
-                        // Match the presentation bridge's frozen flight drift.
+                        // 撃破演出側と同じ移動速度を使って、残骸の動きをそろえる。
                         contact.wreckPose.destructionAge=0;contact.wreckPose.destructionSeed=actor.actorId;
                         contact.wreckPose.destructionDrift=contact.wreckPose.hasFlightVelocity?contact.wreckPose.flightVelocity:
                             Scale(rail.Evaluate(actor.desc.spawnDistance+actor.desc.distanceOffset).tangent,
@@ -375,6 +389,7 @@ void RailLockVolley::Update(float dt,Vector3 muzzle,const RailPath& rail,CourseS
             break;
         }
     }
+    // 未処理の弾がなくなった一斉射撃だけを、完了結果として公開する。
     for(const auto& batch:batches_) if(batch.pending==0) completed_.push_back({batch.tokens,batch.hits,batch.maxLocks,batch.defeats});
     std::erase_if(batches_,[](const auto& b){return b.pending==0;});
     std::erase_if(lasers_,[](const auto& s){return s.resolved && s.age-s.endedAge>=0.14f;});

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <vector>
 
 #include "RailLockOnTypes.h"
@@ -26,6 +27,14 @@ public:
     const std::vector<RailLockCandidate>& Candidates() const { return candidates_; }
     const std::vector<RailLockToken>& AcceptedTokensThisFrame() const { return acceptedTokensThisFrame_; }
     int AcceptedThisFrame() const { return acceptedThisFrame_; }
+
+    // この更新で取得したロックの画面座標（px）。新規取得がなければ空を返す。
+    std::optional<Vector2> AcquiredScreenPositionThisFrame() const {
+        if (acceptedTokensThisFrame_.empty()) {
+            return std::nullopt;
+        }
+        return acceptedTokensThisFrame_.back().acquiredScreenPosition;
+    }
 
 private:
     bool HasToken(const RailLockAnchor& anchor) const;

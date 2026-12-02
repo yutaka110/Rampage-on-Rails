@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+
 #include "RailAimAssistSystem.h"
 #include "RailLockResolver.h"
 #include "RailReticleController.h"
@@ -18,7 +20,7 @@ struct RailLockOnFrameInput {
     uint32_t viewportHeight = 0;
     bool hasCursorPosition = false;
     Vector2 cursorPosition{};
-    // Deterministic host input; defaults to the ordinary Win32 RMB path.
+    // 呼び出し側がロック入力を指定する場合に使う。指定がなければキーや右ボタンを読む。
     bool hasLockHeldOverride=false;
     bool lockHeldOverride=false;
     const Matrix4x4* gameplayViewProjection = nullptr;
@@ -43,8 +45,7 @@ struct RailLockOnFrameInput {
 class RailLockOnSystem {
 public:
     void Reset();
-    // Prepare the visible startup reticle without polling input, acquiring
-    // targets, advancing timers or running world visibility queries.
+    // ロック取得を止めた状態で照準を準備する。allowAim が有効なら照準入力を反映する。
     void PrepareReticleForGameplay(const RailLockOnFrameInput& input, bool allowAim = false);
     void Update(const RailLockOnFrameInput& input);
     void AppendDebugDraw(ge3::debug::DebugDrawSystem& debugDraw) const;
@@ -54,6 +55,12 @@ public:
     const RailAimState& RawAim() const { return aimAssist_.RawAim(); }
     const RailAimAssistFrame& AimAssist() const { return aimAssist_.Frame(); }
     const std::vector<RailLockToken>& Tokens() const { return resolver_.Tokens(); }
+    // 直近のロック判定で評価した候補。ロックが成立しなかった候補も含む。
+    const std::vector<RailLockCandidate>& Candidates() const { return resolver_.Candidates(); }
+    std::optional<Vector2> AcquiredScreenPositionThisFrame() const {
+        return resolver_.AcquiredScreenPositionThisFrame();
+    }
+    // 直近の通常更新で解除時に取り出したロック。通常更新ごとに作り直す。
     const RailLockRelease& LastRelease() const { return lastRelease_; }
     const RailLockDebugFrame& DebugFrame() const { return debugFrame_; }
     const RailLockSettings& Settings() const { return settings_; }

@@ -60,6 +60,38 @@ Vector3 NormalizeDirection(const Vector3& value) {
 }
 } // namespace
 
+RailAimScreenProjection ProjectRailAimPointToScreen(
+    const Vector3& point,
+    const Matrix4x4& viewProjection,
+    uint32_t viewportWidth,
+    uint32_t viewportHeight) {
+    const float x =
+        point.x * viewProjection.m[0][0] + point.y * viewProjection.m[1][0] +
+        point.z * viewProjection.m[2][0] + viewProjection.m[3][0];
+    const float y =
+        point.x * viewProjection.m[0][1] + point.y * viewProjection.m[1][1] +
+        point.z * viewProjection.m[2][1] + viewProjection.m[3][1];
+    const float z =
+        point.x * viewProjection.m[0][2] + point.y * viewProjection.m[1][2] +
+        point.z * viewProjection.m[2][2] + viewProjection.m[3][2];
+    const float w =
+        point.x * viewProjection.m[0][3] + point.y * viewProjection.m[1][3] +
+        point.z * viewProjection.m[2][3] + viewProjection.m[3][3];
+    RailAimScreenProjection result{};
+    if (w <= 0.00001f) {
+        result.behind = true;
+        return result;
+    }
+    const float ndcX = x / w;
+    const float ndcY = y / w;
+    result.depth = z / w;
+    result.screen = {
+        (ndcX * 0.5f + 0.5f) * static_cast<float>(viewportWidth),
+        (1.0f - (ndcY * 0.5f + 0.5f)) * static_cast<float>(viewportHeight),
+    };
+    return result;
+}
+
 RailAimState BuildRailAimState(const RailAimRayBuildInput& input) {
     RailAimState result{};
     result.pixelPosition = input.pixelPosition;

@@ -140,6 +140,7 @@ void ResetResolvedHit(RailAimState& aim) {
 }
 } // namespace
 
+// 保持している補助対象とフレームの補正結果を初期化する。
 void RailAimAssistSystem::Reset() {
     retainedTarget_ = {};
     retainedTargetMissingSeconds_ = 0.0f;
@@ -147,6 +148,7 @@ void RailAimAssistSystem::Reset() {
     frame_ = {};
 }
 
+// 通常照準の候補を評価し、ワールド空間の照準レイと入力の補助量を求める。
 void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
     frame_ = {};
     frame_.inputDevice = input.inputDevice;
@@ -162,6 +164,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
         Finite(input.rawAim->maxDistance) && input.rawAim->maxDistance > 0.0f;
     const bool enabled = input.enabled && settings.enabled &&
         DeviceEnabled(input.inputDevice, settings);
+    // ロック中のゲームパッド補助は画面上の照準側で扱う。このレイ補正は通常照準用。
     if (!validAim || !enabled || input.lockModeActive || input.anchors == nullptr) {
         if (input.lockModeActive || !enabled || !validAim) {
             hasRetainedTarget_ = false;
@@ -177,6 +180,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
     }
 
     const float baseAcquireAngle = (std::max)(0.01f, AcquireAngle(input.inputDevice, settings));
+    // 照準レイとの角度や距離から、補助対象になり得る候補を評価する。
     frame_.candidates.reserve(input.anchors->size());
     for (const RailLockAnchor& anchor : *input.anchors) {
         if(anchor.target.kind==RailLockTargetKind::RearPanel) continue;
@@ -243,9 +247,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
     std::stable_sort(eligibleIndices.begin(), eligibleIndices.end(), [&](size_t left, size_t right) {
         return frame_.candidates[left].score > frame_.candidates[right].score;
     });
-    // A retained target always receives one visibility query even if many new
-    // candidates enter the cone. This keeps the visibility budget from
-    // accidentally defeating hysteresis during dense encounters.
+    // 候補が増えても照会上限で保持が途切れないよう、評価を通った保持対象を先に調べる。
     const auto retainedIndex = std::find_if(
         eligibleIndices.begin(),
         eligibleIndices.end(),
@@ -303,6 +305,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
             retained = &candidate;
         }
     }
+    // 小さなスコア差で補助対象が頻繁に切り替わらないよう、保持対象を優先する。
     if (retained != nullptr && best != retained &&
         best != nullptr && best->score < retained->score + settings.targetSwitchAdvantage) {
         best = retained;
@@ -326,6 +329,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
     frame_.targetScore = best->score;
     frame_.retainedTarget = best->retainedTarget;
 
+    // 操作速度に応じて補助の強さを調整し、補正角度と補正速度に上限を設ける。
     const Vector3 targetDirection = NormalizeOr(
         Subtract(best->worldPosition, input.rawAim->worldRayOrigin),
         rawDirection);

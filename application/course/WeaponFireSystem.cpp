@@ -442,6 +442,7 @@ WeaponFireResult WeaponFireSystem::Update(const WeaponFireInput& input) {
 
     const auto [salvos, cadence] = firePolicy.Schedule(definition, state);
 
+    // 解除で発射する一斉射撃は、要求された弾数を武器定義の上限に収める。
     uint32_t projectileCount = definition.fireMode == WeaponFireMode::ReleaseVolley
         ? (std::min)(input.requestedProjectileCount, definition.maxProjectilesPerTrigger)
         : definition.projectilesPerShot * salvos;

@@ -290,6 +290,7 @@ bool AppRunLoop::RetryRailCheckpoint() {
         railMinibossCombat_.Reset();railPostBossSequence_.Reset();railVeilModel_.Reset();
         railHeavyIntercept_.ResetAttempt();
         railBasicTutorial_.ResetAttempt();
+        // チェックポイントの再開時に、前の試行の照準と飛行中のレーザーを初期化する。
         railShooterLockOnSystem_.Reset(); railLockVolley_.Reset();
         railShooterSpeedDirector_.Reset();
         railShooterRideDirector_.Reset();

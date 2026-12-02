@@ -1416,7 +1416,13 @@
     <ClCompile Include="application\AppRenderResources.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="application\AppRailAirframeReview.cpp">
+      <Filter>ソース ファイル\application</Filter>
+    </ClCompile>
     <ClCompile Include="application\AppRailGameOver.cpp">
+      <Filter>ソース ファイル\application</Filter>
+    </ClCompile>
+    <ClCompile Include="application\AppRailWorldImpactReview.cpp">
       <Filter>ソース ファイル\application</Filter>
     </ClCompile>
     <ClCompile Include="application\AppRunLoop.cpp">
@@ -1622,6 +1628,12 @@
     </ClInclude>
     <ClInclude Include="application\streaming\NalUtils.h">
       <Filter>ヘッダー ファイル\Streaming</Filter>
+    </ClInclude>
+    <ClInclude Include="application\AppRailAirframeReview.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="application\AppRailWorldImpactReview.h">
+      <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="application\AppRunLoop.h">
       <Filter>ヘッダー ファイル</Filter>
@@ -2191,6 +2203,9 @@
       <Filter>ヘッダー ファイル\application\course</Filter>
     </ClInclude>
     <ClInclude Include="application\course\RailProjectileOrbSurface.h">
+      <Filter>ヘッダー ファイル\application\course</Filter>
+    </ClInclude>
+    <ClInclude Include="application\course\RailEnemyProjectileAtlas.h">
       <Filter>ヘッダー ファイル\application\course</Filter>
     </ClInclude>
     <ClInclude Include="application\course\RailEnemyEnergyPalette.h">

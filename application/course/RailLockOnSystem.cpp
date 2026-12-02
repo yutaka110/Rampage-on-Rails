@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 
+// ロック数、判定距離、照準補助や演出に使う設定値が有効かを確認する。
 bool RailLockSettings::Validate(std::string* errorMessage) const {
     using namespace gameplay::settings;
     const bool valid = maxLocks >= 1 && maxLocks <= 64 &&
@@ -32,6 +33,7 @@ bool RailLockSettings::Validate(std::string* errorMessage) const {
         "Lock settings require bounded counts, ordered distance/visual ranges and finite strengths in [0,1].");
 }
 
+// ロック設定を検証して反映し、保持中のロック数を新しい上限に合わせる。
 bool RailLockOnSystem::Configure(const RailLockSettings& settings, std::string* errorMessage) {
     if (!settings.Validate(errorMessage)) return false;
     settings_ = settings;
@@ -43,6 +45,7 @@ bool RailLockOnSystem::Configure(const RailLockSettings& settings, std::string* 
     return true;
 }
 
+// 照準補助の設定を検証して反映し、無効化時には補助状態を初期化する。
 bool RailLockOnSystem::ConfigureAimAssist(
     const RailAimAssistSettings& settings, std::string* errorMessage) {
     if (!settings.Validate(errorMessage)) return false;
@@ -51,6 +54,7 @@ bool RailLockOnSystem::ConfigureAimAssist(
     return true;
 }
 
+// 照準、照準補助、取得済みロック、およびフレームの記録を初期化する。
 void RailLockOnSystem::Reset() {
     reticle_.Reset();
     aimAssist_.Reset();
@@ -60,6 +64,7 @@ void RailLockOnSystem::Reset() {
     elapsedTime_ = 0.0f;
 }
 
+// ゲームプレイへの切り替えに備え、ロック取得を止めた状態で照準を更新する。
 void RailLockOnSystem::PrepareReticleForGameplay(const RailLockOnFrameInput& input, bool allowAim) {
     if (!allowAim) reticle_.Reset();
     RailReticleFrameInput neutral{};
@@ -86,6 +91,7 @@ void RailLockOnSystem::PrepareReticleForGameplay(const RailLockOnFrameInput& inp
     debugFrame_.reticle = reticle_.State();
 }
 
+// 対象収集、照準更新、ロック判定を順に進め、入力を離したときのロックを取り出す。
 void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     elapsedTime_ += (std::max)(0.0f, input.deltaTime);
 
@@ -98,6 +104,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     registryInput.viewRelativeTargeting = input.viewRelativeTargeting;
     registryInput.viewForward = input.viewForward;
     registryInput.visualOcclusion = input.visualOcclusion;
+    // ゲームパッドの照準補助とロック取得の両方で、今フレームのアンカー一覧を使う。
     registry_.Build(registryInput);
 
     RailReticleFrameInput reticleInput{};
@@ -122,6 +129,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     reticleInput.settings = settings_;
     reticle_.Update(reticleInput);
 
+    // 照準レイの補正とワールド内の命中点の照会に、同じシーン情報を渡す。
     RailWorldRaycastInput raycastInput{};
     raycastInput.railPath = input.railPath;
     raycastInput.spawnRuntime = input.spawnRuntime;
@@ -149,6 +157,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     raycastInput.aim = &reticle_.State().aim;
     reticle_.ApplyAimHit(RailWorldRaycast::Query(raycastInput));
 
+    // ロック取得の線分判定には、照準の前回と今回の画面座標を使う。
     RailLockResolverFrameInput resolverInput{};
     resolverInput.anchors = &registry_.Anchors();
     resolverInput.reticle = &reticle_.State();
@@ -159,6 +168,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     resolverInput.settings = settings_;
     resolver_.Update(resolverInput);
 
+    // 判定後に、解除時点で有効なロックを発射側へ渡す。
     lastRelease_ = {};
     if (reticle_.State().lockReleased && !resolver_.Tokens().empty()) {
         lastRelease_.releaseTime = elapsedTime_;
@@ -176,6 +186,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     debugFrame_.releasedThisFrame = static_cast<int>(lastRelease_.tokens.size());
 }
 
+// 照準レイ、補助対象、ロック候補をデバッグ描画に追加する。
 void RailLockOnSystem::AppendDebugDraw(ge3::debug::DebugDrawSystem& debugDraw) const {
     const RailAimState& aim = reticle_.State().aim;
     if (aim.valid) {
