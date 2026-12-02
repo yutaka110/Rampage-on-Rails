@@ -82,6 +82,7 @@ struct RailShooterHudRenderInput final {
     bool miniBossHeavyFiring=false;
     const RailLockIntroPresentation* lockIntro=nullptr;
     const RailBasicTutorial* basicTutorial=nullptr;
+    bool cavernShieldTutorial=false;
     const RailGameOverFrame* gameOver=nullptr;
     bool checkpointRetryAvailable=false;
     bool unlimitedCheckpointRetries=false;

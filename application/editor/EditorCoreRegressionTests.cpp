@@ -327,6 +327,7 @@
 #include "../course/RailShooterHudRuntimeModel.h"
 #include "../course/RailShooterHudPresentationBridge.h"
 #include "../course/RailShooterHudRenderer.h"
+#include "../course/RailCavernShield.h"
 #include "../course/RailVehicleCameraInertiaBridge.h"
 #include "../course/RailRideDirector.h"
 #include "../course/RailRideMotionEnvelope.h"
@@ -17128,6 +17129,66 @@ void TestRidgeHorizonVisibility(RegressionRunner& runner) {
             "advancing promotes coarse terrain to full near detail and restores its normal placement metadata");
     }
     runner.Expect(totalRecovered>0,"actual ridge camera rays now hit scenery where the old finite resident window exposed sky");
+}
+
+void TestCavernShieldToggleAndTutorial(RegressionRunner& runner) {
+    RailCavernShield shield;
+    const auto pose = RailCavernShield::Pose::FromCart(MakeIdentity4x4());
+    RailCavernShield::Contact contact;
+    const Vector3 outside{0.0f, .94f, 8.0f}, inside{0.0f, .94f, 4.0f};
+    AppInputEdges keys;
+    const auto updateFromSpace = [&] {
+        keys.BeginFrame();
+        shield.Update(.05f, true, keys.Consume(VK_SPACE), pose);
+    };
+    shield.Update(.05f, false, true, pose);
+    runner.Expect(!shield.Active(), "Space cannot deploy the shield before the cavern");
+    keys.Record(VK_SPACE, true);
+    updateFromSpace();
+    runner.Expect(shield.Active() && shield.Intersect(outside, inside, contact),
+        "the first press deploys a shield that intercepts projectile sweeps");
+    shield.Record(contact, 25.0f);
+    for (int frame = 0; frame < 24; ++frame) {
+        keys.Record(VK_SPACE, true);
+        updateFromSpace();
+    }
+    runner.Expect(shield.Active() && shield.Health() == 75,
+        "holding Space cannot stow the shield after the first press or after an impact");
+    keys.Record(VK_SPACE, false);
+    keys.Record(VK_SPACE, true);
+    updateFromSpace();
+    runner.Expect(!shield.Active() && shield.Available() && !shield.Intersect(outside, inside, contact),
+        "the next press immediately stows the shield for collisions while its surface fades");
+    keys.Record(VK_SPACE, false);
+    keys.Record(VK_SPACE, true);
+    updateFromSpace();
+    runner.Expect(shield.Active() && shield.Health() == 75, "redeploying during the fade preserves damage");
+    shield.Record(contact, 75.0f);
+    shield.Update(.05f, true, true, pose);
+    runner.Expect(shield.Broken() && !shield.Available(), "a press during the recharge cannot redeploy a broken shield");
+    for (int frame = 0; frame < 100; ++frame) shield.Update(.05f, true, false, pose);
+    runner.Expect(shield.Available() && !shield.Active() && shield.Health() == RailCavernShield::MaxHealth,
+        "recharging returns to standby and requires a fresh press");
+
+    RailShooterHudRenderer renderer;
+    const auto definition = RailShooterHudDefinitionAsset::Defaults();
+    RailShooterHudPresentationFrame presentation;
+    presentation.visible = true;
+    RailShooterHudRenderInput input{&definition, &presentation, 1280, 720};
+    input.cavernShieldTutorial = true;
+    const auto hasSpaceKeycap = [&] {
+        return std::any_of(renderer.Frame().commands.begin(), renderer.Frame().commands.end(),
+            [](const auto& command) { return command.kind == RailShooterHudDrawCommandKind::Text && command.text == "SPACE"; });
+    };
+    renderer.Update(input);
+    runner.Expect(hasSpaceKeycap(), "the Gatling tutorial presents Space as the shield control");
+    input.startCueActive = true;
+    renderer.Update(input);
+    runner.Expect(!hasSpaceKeycap(), "the tutorial yields to the course start cue");
+    input.startCueActive = false;
+    input.cavernShieldTutorial = false;
+    renderer.Update(input);
+    runner.Expect(!hasSpaceKeycap(), "the shield tutorial is absent outside the Gatling encounter");
 }
 
 void TestCavernClosedTerrainEnd(RegressionRunner& runner) {
@@ -45009,6 +45070,7 @@ int RunEditorCoreRegressionTests() {
         {"terrain chunk surface seams", [&]() { TestTerrainChunkSurfaceSeams(runner); }},
         {"ridge horizon continuity and visibility", [&]() { TestRidgeHorizonVisibility(runner); }},
         {"cavern closed terrain end", [&]() { TestCavernClosedTerrainEnd(runner); }},
+        {"cavern shield Space toggle and Gatling tutorial", [&]() { TestCavernShieldToggleAndTutorial(runner); }},
         {"shader nested include cache invalidation", [&]() { TestShaderNestedIncludeCache(runner); }},
         {"terrain chunk presentation continuity", [&]() { TestTerrainChunkPresentationContinuityPolicy(runner); }},
         {"terrain chunk latest-wins build policy", [&]() { TestTerrainChunkLatestWinsBuildPolicy(runner); }},

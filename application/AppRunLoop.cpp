@@ -2088,11 +2088,19 @@ bool AppRunLoop::AttachCrystalCavern(float landingDistance) {
 
     RailPath extendedRail;
     extended.ApplyToRailPath(extendedRail);
+    CourseRailTrackMeshBakePipeline extendedTrack;
+    if (!extendedTrack.Bake(railShooterTrackDefinition_, extendedRail, &error,
+            UsesCanyonPresentation(railShooterCoursePath_) ? 160.0f : 0.0f)) {
+        OutputDebugStringA(("[Crystal Cavern] Could not bake the extended track: " + error + "\n").c_str());
+        return false;
+    }
     if (!railShooterGameSession_.SetCourseLength(extendedRail.Length())) return false;
 
-    crystalCavern_.emplace(CrystalCavernContinuation{std::move(railShooterCourse_), joinDistance});
+    crystalCavern_.emplace(CrystalCavernContinuation{
+        std::move(railShooterCourse_), std::move(railShooterTrackMeshBake_), joinDistance});
     railShooterCourse_ = std::move(extended);
     railPath_ = std::move(extendedRail);
+    railShooterTrackMeshBake_ = std::move(extendedTrack);
     railShooterCourseRuntime_.SetTraversalEndDistance(railPath_.Length());
     terrainChunkManager_.InvalidateRailFrom(joinDistance);
     return true;
@@ -2105,6 +2113,7 @@ void AppRunLoop::RemoveCrystalCavern() {
 
     terrainChunkManager_.InvalidateRailFrom(crystalCavern_->joinDistance);
     railShooterCourse_ = std::move(crystalCavern_->originalCourse);
+    railShooterTrackMeshBake_ = std::move(crystalCavern_->originalTrack);
     crystalCavern_.reset();
     railShooterCourse_.ApplyToRailPath(railPath_);
     railShooterCourseRuntime_.SetTraversalEndDistance(ShortRunTravelEndDistance(railPath_.Length()));
@@ -3564,7 +3573,7 @@ bool AppRunLoop::EnsureRailLockOnHudAtlas(ID3D12GraphicsCommandList* commandList
         submissionJapaneseCodepoints.push_back(static_cast<int>(cp));
     for(char32_t cp:std::u32string_view(U"クリアタイム"))
         submissionJapaneseCodepoints.push_back(static_cast<int>(cp));
-    for(char32_t cp:std::u32string_view(U"シールド展開未解禁破壊再充填"))
+    for(char32_t cp:std::u32string_view(U"シールド展開未解禁破壊再充填押すたびに展開・収納ガトリング砲の弾を防ぐ"))
         submissionJapaneseCodepoints.push_back(static_cast<int>(cp));
     std::sort(submissionJapaneseCodepoints.begin(),submissionJapaneseCodepoints.end());
     submissionJapaneseCodepoints.erase(std::unique(submissionJapaneseCodepoints.begin(),submissionJapaneseCodepoints.end()),submissionJapaneseCodepoints.end());
@@ -5097,6 +5106,13 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     hudRenderInput.basicTutorial=hudLesson==RailBasicTutorial::Lesson::Boost ||
         (railShooterDistance_>=RailBasicTutorial::SpeedEnd && hudLesson==RailBasicTutorial::Lesson::Brake)
         ? nullptr : &railBasicTutorial_;
+    constexpr float shieldTutorialSeconds = 6.0f;
+    hudRenderInput.cavernShieldTutorial = cartVisible && railCavernShield_.Unlocked() &&
+        std::any_of(railShooterSpawnRuntime_.Enemies().begin(), railShooterSpawnRuntime_.Enemies().end(),
+            [](const auto& actor) {
+                return actor.desc.actorAssetId == RailGatling::CavernWeapon && actor.desc.hitPoints > 0.0f &&
+                    actor.age < shieldTutorialSeconds;
+            });
     if(titleEntry.blockingGameplay) {
         for(uint32_t index=0;index<railLockOnHudAtlasVertexCount_;++index) {
             const bool aiming=(index>=entryPipBegin && index<entryPipEnd) ||
@@ -12710,8 +12726,11 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     const bool cavernShieldCourse = cavernShieldPreview || standaloneCavern ||
         (crystalCavern_ && railPostBossSequence_.Complete());
     const float cavernJoin = crystalCavern_ ? crystalCavern_->joinDistance : 0.0f;
-    const bool cavernShieldSpace = cavernShieldCourse && railShooterDistance_ >= cavernJoin + RailCavernShield::PromptOffset;
-    const bool spacePressed = playerKeyboardAllowed && WasKeyPressed(VK_SPACE);
+    const bool cavernShieldSpace = cavernShieldCourse && railShooterDistance_ >= cavernJoin;
+    // A toggle uses only the window edge. The async poll can see the same press
+    // before WM_KEYDOWN reaches the queue on a later frame.
+    const bool spacePressed = playerKeyboardAllowed &&
+        (cavernShieldSpace ? inputEdges_.Consume(VK_SPACE) : WasKeyPressed(VK_SPACE));
     const bool keyboardDodgePressed =
         playerKeyboardAllowed && ((!cavernShieldSpace && spacePressed) || WasKeyPressed(VK_SHIFT));
     const bool evasionPressed =
@@ -13712,9 +13731,10 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             (railCavernShield_.HitCount() == 0 || reviewRedeploy);
         const bool resonanceDeploy = resonanceReview && railCavernResonance_.BarrageVisible() &&
             railCavernResonance_.Age() >= 2.86f && railCavernResonance_.Age() < 3.18f;
-        railCavernShield_.Update(gameplayDeltaTime, caveDistance >= RailCavernShield::PromptOffset,
-            (playerInputEnabled && spacePressed) || reviewDeploy || resonanceDeploy,
-            RailCavernShield::Pose::FromCart(railShooterVehicleRenderer_.Frame().worldMatrix));
+        railCavernShield_.Update(gameplayDeltaTime, caveDistance >= 0.0f,
+            cavernShieldSpace && playerInputEnabled && spacePressed,
+            RailCavernShield::Pose::FromCart(railShooterVehicleRenderer_.Frame().worldMatrix),
+            reviewDeploy || resonanceDeploy);
     }
     if(gameplayDeltaTime>0 && !coursePreviewOwnsRail && !titleEntryBlocked) {
         for(const auto& actor:railShooterSpawnRuntime_.Obstacles()) {

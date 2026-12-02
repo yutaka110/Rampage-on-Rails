@@ -1011,6 +1011,7 @@ private:
     AppGamepadInput railAimGamepad_{};
     struct CrystalCavernContinuation {
         CourseAsset originalCourse;
+        CourseRailTrackMeshBakePipeline originalTrack;
         float joinDistance = 0.0f;
     };
     std::optional<CrystalCavernContinuation> crystalCavern_;

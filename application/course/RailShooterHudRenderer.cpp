@@ -366,7 +366,21 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         return;
     }
 
-    if(input.basicTutorial && input.basicTutorial->Visible() && !input.bossVisible && !input.startCueActive) {
+    if (input.cavernShieldTutorial && !input.startCueActive) {
+        const float w = 510.0f * scale, x = (width - w) * .5f, y = height * .19f;
+        const Vector4 cyan{.45f, .90f, 1.0f, opacity};
+        rect(x, y, w, 104.0f * scale, {.008f, .018f, .028f, .92f * opacity});
+        rect(x, y, 3.0f * scale, 104.0f * scale, cyan);
+        rect(x + 22.0f * scale, y + 29.0f * scale, 94.0f * scale, 43.0f * scale, {.055f, .12f, .16f, opacity});
+        rect(x + 22.0f * scale, y + 29.0f * scale, 94.0f * scale, 2.0f * scale, cyan);
+        text("SPACE", x + 69.0f * scale, y + 56.0f * scale, .80f * scale, cyan, RailShooterHudTextAlignment::Center);
+        text(Utf8(u8"シールド"), x + 137.0f * scale, y + 27.0f * scale, .66f * scale, cyan);
+        text(Utf8(u8"押すたびに展開・収納"), x + 137.0f * scale, y + 55.0f * scale, .87f * scale,
+            {.94f, .98f, 1.0f, opacity});
+        text(Utf8(u8"ガトリング砲の弾を防ぐ"), x + 137.0f * scale, y + 82.0f * scale, .67f * scale,
+            {.67f, .80f, .87f, opacity});
+    }
+    else if(input.basicTutorial && input.basicTutorial->Visible() && !input.bossVisible && !input.startCueActive) {
         const auto& guide=*input.basicTutorial;
         using Lesson=RailBasicTutorial::Lesson;using LockStep=RailBasicTutorial::LockStep;
         const auto lesson=guide.Current();const bool success=guide.Success();
@@ -642,7 +656,8 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const bool showHealth = shield.phase == Phase::Deployed || broken || (ready && shield.health < shield.maximumHealth);
         std::string label = Utf8(u8"シールド");
         if (showHealth) label += "  " + std::to_string(shield.health) + "/" + std::to_string(shield.maximumHealth);
-        const auto status = ready ? u8"SPACE 展開" : charging ? u8"再充填" : broken ? u8"破壊" : locked ? u8"未解禁" : u8"";
+        const auto status = ready ? u8"SPACE 展開" : charging ? u8"再充填" : broken ? u8"破壊" :
+            locked ? u8"未解禁" : u8"SPACE 収納";
         const Vector4 accent = locked ? muted : Vector4{.58f, .85f, 1.0f, opacity};
         ink(label, safe, y + 19.0f * scale, .69f * scale, accent);
         ink(Utf8(status), safe + shieldWidth * .78f, y + 19.0f * scale, .63f * scale, accent, center);

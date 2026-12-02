@@ -21,7 +21,6 @@ public:
     static constexpr int MaxHealth = 100;
     static constexpr float Bottom = -.29f;
     static constexpr float EntryOffset = 28.0f;
-    static constexpr float PromptOffset = 18.0f;
     static constexpr float FadeDuration = .64f;
     static constexpr float DeployDuration = .64f;
     static constexpr float BreakDuration = 1.16f;
@@ -75,7 +74,7 @@ public:
 
     void Reset() { *this = {}; }
 
-    void Update(float dt, bool unlocked, bool deploy, const Pose& current) {
+    void Update(float dt, bool unlocked, bool togglePressed, const Pose& current, bool autoDeploy = false) {
         if (dt <= 0.0f) return;
         unlocked_ = unlocked;
         rechargeReadyAge_ = (std::min)(10.0f, rechargeReadyAge_ + dt);
@@ -85,8 +84,7 @@ public:
             poseStep_ = dt;
             age_ += dt;
             for (auto& hit : impacts_) hit.age += dt;
-            const auto* impact = RecentImpact();
-            if (!unlocked_ || Broken() || fade_ > 0.0f || (impact && impact->age > .80f))
+            if (!unlocked_ || Broken() || fade_ > 0.0f)
                 fade_ = (std::min)(FadeDuration, fade_ + dt);
             const bool restored = Broken() && BreakImpact().age >= RechargeDuration - .0001f;
             if (fade_ >= FadeDuration && (!Broken() || restored)) {
@@ -100,11 +98,17 @@ public:
                 preHitHealth_ = health_;
             }
         }
-        if (Available() && deploy) {
+        if (!unlocked_ || Broken()) return;
+        if (togglePressed && Active()) {
+            fade_ = (std::min)(FadeDuration, dt);
+        } else if (togglePressed || (autoDeploy && !started_)) {
             started_ = true;
             previous_ = pose_ = current;
             poseStep_ = dt;
             age_ = dt;
+            fade_ = 0.0f;
+            preHitHealth_ = health_;
+            impacts_ = {};
             rechargeReadyAge_ = 10.0f;
         }
     }
@@ -144,7 +148,7 @@ public:
     }
 
     bool Unlocked() const { return unlocked_; }
-    bool Available() const { return unlocked_ && !started_; }
+    bool Available() const { return unlocked_ && !Broken() && !Active(); }
     bool Active() const { return started_ && fade_ == 0.0f && health_ > 0.0f; }
     bool Broken() const { return health_ <= 0.0f; }
     bool Breaking() const { return Broken() && BreakImpact().age < BreakDuration; }
