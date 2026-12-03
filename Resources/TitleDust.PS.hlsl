@@ -33,6 +33,17 @@ float BurstNoise(float3 p) {
     return lerp(lower, upper, f.z);
 }
 float4 main(PixelInput input) : SV_TARGET0 {
+    if (input.texcoord.x >= 3680.0f && input.texcoord.x <= 3681.0f) {
+        const float locked = step(1.5f, input.texcoord.y);
+        const float2 uv = input.texcoord - float2(3680.0f, 2.0f * locked);
+        const float2 edgeInPixels = min(uv, 1.0f - uv) / max(fwidth(uv), 0.0001f);
+        const float distanceToEdge = min(edgeInPixels.x, edgeInPixels.y);
+        const float width = lerp(1.3f, 2.7f, locked);
+        const float border = 1.0f - smoothstep(width - .45f, width + .45f, distanceToEdge);
+        const float3 outlineColor = lerp(float3(1.13f, .12f, .13f), float3(1.60f, .22f, .18f), locked);
+        return float4(lerp(input.color.rgb, outlineColor, border),
+            lerp(input.color.a, lerp(.76f, .98f, locked), border));
+    }
     if (input.texcoord.x >= 3670.0f && input.texcoord.x <= 3671.0f) {
         const float2 p = float2(input.texcoord.x - 3670.5f, frac(input.texcoord.y * .5f) - .25f) * float2(2.0f, 4.0f);
         const float r2 = dot(p, p);

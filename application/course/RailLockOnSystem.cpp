@@ -107,6 +107,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     // ゲームパッドの照準補助とロック取得の両方で、今フレームのアンカー一覧を使う。
     registry_.Build(registryInput);
 
+    // 操作入力と今フレームのロック点を渡し、照準の前回と今回の位置を更新する。
     RailReticleFrameInput reticleInput{};
     reticleInput.hwnd = input.hwnd;
     reticleInput.deltaTime = input.deltaTime;
@@ -139,6 +140,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     raycastInput.terrainPreview = input.terrainPreview;
     raycastInput.playerDistance = input.playerDistance;
 
+    // 照準の速度と操作デバイスを使って、ワールド空間の照準レイを補正する。
     const Vector2 reticleVelocity = reticle_.State().velocity;
     RailAimAssistFrameInput aimAssistInput{};
     aimAssistInput.rawAim = &reticle_.State().aim;
@@ -154,6 +156,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     aimAssist_.Update(aimAssistInput);
     reticle_.SetAim(aimAssist_.AssistedAim());
 
+    // 補正後のレイでワールドの命中点を調べ、照準状態に保存する。
     raycastInput.aim = &reticle_.State().aim;
     reticle_.ApplyAimHit(RailWorldRaycast::Query(raycastInput));
 
@@ -175,6 +178,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
         lastRelease_.tokens = resolver_.ConsumeTokens();
     }
 
+    // 今フレームの候補と取得・解除の結果をデバッグ表示用にまとめる。
     debugFrame_.candidates = resolver_.Candidates();
     debugFrame_.tokens = resolver_.Tokens();
     debugFrame_.acquiredTokens = resolver_.AcceptedTokensThisFrame();

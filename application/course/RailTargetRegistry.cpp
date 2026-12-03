@@ -12,6 +12,21 @@
 #include <cmath>
 
 namespace {
+constexpr float kEnemyScreenRadiusPixelsPerUnit = 12.0f;
+constexpr float kObstacleScreenRadiusPixelsPerUnit = 8.0f;
+constexpr int kMothershipWeaponMaxStack = 4;
+constexpr float kMothershipWeaponLockIntervalSeconds = 0.22f;
+constexpr float kMothershipCoreLockIntervalSeconds = 0.12f;
+
+constexpr float kEnemyLockPriority = 1.0f;
+constexpr float kVeilSensorScreenRadiusPixels = 17.0f;
+constexpr float kVeilSensorLockPriority = 2.0f;
+constexpr float kRearPanelScreenRadiusPixels = 15.0f;
+constexpr float kRearPanelLockPriority = 1.4f;
+constexpr float kHeavyRoundScreenRadiusPixels = 32.0f;
+constexpr float kHeavyRoundLockPriority = 1.15f;
+constexpr float kObstacleLockPriority = 0.8f;
+
 Vector3 Add(const Vector3& a, const Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
@@ -52,11 +67,15 @@ bool SegmentIntersectsAabb(
     const Vector3& minBounds,
     const Vector3& maxBounds,
     float& outT) {
+    // t は視線の始点を0、終点を1とする割合。始点側の2%と終点側の4%を除く。
+    constexpr float kObstacleOcclusionMinT = 0.02f;
+    constexpr float kObstacleOcclusionMaxT = 0.96f;
+    constexpr float kParallelAxisEpsilon = 0.00001f;
     const Vector3 direction = Subtract(end, start);
-    float tMin = 0.02f;
-    float tMax = 0.96f;
+    float tMin = kObstacleOcclusionMinT;
+    float tMax = kObstacleOcclusionMaxT;
     const auto testAxis = [&](float startValue, float dirValue, float minValue, float maxValue) {
-        if (std::abs(dirValue) <= 0.00001f) {
+        if (std::abs(dirValue) <= kParallelAxisEpsilon) {
             return startValue >= minValue && startValue <= maxValue;
         }
         const float inv = 1.0f / dirValue;
@@ -79,7 +98,7 @@ bool SegmentIntersectsAabb(
     return true;
 }
 
-// カメラからロック点へ向かう視線を、静的な地形と障害物で確認する。
+// カメラからロック点までの視線を調べ、遮られていれば遮蔽物の情報を記録する。
 bool ResolveLineOfSightBlock(
     const RailTargetRegistryFrameInput& input,
     const RailLockTargetHandle& target,
@@ -90,10 +109,12 @@ bool ResolveLineOfSightBlock(
         return false;
     }
     const auto& cameraPosition = input.cameraPosition;
+    // カメラとロック点の間を地形や岩が遮っていれば、ここで確定する。
     if (input.visualOcclusion && input.visualOcclusion->Blocked(cameraPosition, targetPosition)) {
-        outOccluderActorId = 0; // Static environment has no runtime actor ID.
-        // 静的地形の照会では遮蔽の有無だけが分かるので、交差位置には固定値を使う。
-        outBlockT = 0.5f;
+        outOccluderActorId = 0; // 静的な地形や岩には実行時のアクターIDがない。
+        // 静的な遮蔽物の照会では遮蔽の有無だけが分かるので、交差位置には固定値を使う。
+        constexpr float kStaticOcclusionPlaceholderT = 0.5f;
+        outBlockT = kStaticOcclusionPlaceholderT;
         return true;
     }
 
@@ -118,6 +139,7 @@ bool ResolveLineOfSightBlock(
             obstacle.desc.halfExtents.z + padding,
         };
         float hitT = 0.0f;
+        // 視線と障害物の判定用ボックスを交差させ、最も手前の交差位置を残す。
         if (SegmentIntersectsAabb(
                 cameraPosition,
                 targetPosition,
@@ -141,6 +163,7 @@ bool ResolveLineOfSightBlock(
 
 // 敵機、露出部位、迎撃対象の大型弾、破壊可能な障害物からロック点を集める。
 void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
+    // 前回の要素を消し、今フレームの位置や対象の状態から一覧を作り直す。
     anchors_.clear();
     if (input.spawnRuntime == nullptr || input.railPath == nullptr || input.railPath->Length() <= 0.0f) {
         return;
@@ -156,6 +179,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
             continue;
         }
         const float distance = EnemyDistance(enemy);
+        // 敵の識別情報と狙う位置を、共通のロック点データにまとめる。
         RailLockAnchor anchor{};
         anchor.target.kind = RailLockTargetKind::Enemy;
         anchor.target.actorId = enemy.actorId;
@@ -171,31 +195,36 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
             enemy.desc.lateralOffset,
             enemy.desc.verticalOffset);
         // 最低限の画面半径を確保し、機体が大きければ判定半径を広げる。
-        anchor.screenRadius = (std::max)(input.settings.enemyScreenRadius, enemy.desc.radius * 12.0f);
+        anchor.screenRadius = (std::max)(
+            input.settings.enemyScreenRadius, enemy.desc.radius * kEnemyScreenRadiusPixelsPerUnit);
+        // 通常はコース上の距離差を使い、カメラ基準では視線方向の奥行きを使う。
         anchor.forwardDistance = distance - input.playerDistance;
         if (input.viewRelativeTargeting) {
             const auto delta = Subtract(anchor.worldPosition, input.cameraPosition);
             const auto& f = input.viewForward;
             anchor.forwardDistance = delta.x*f.x + delta.y*f.y + delta.z*f.z;
         }
-        anchor.priority = 1.0f;
+        anchor.priority = kEnemyLockPriority;
         // 母艦の武装とコアは、部位ごとの上限と間隔で重ねてロックできる。
         const bool weaponPart=RailMothership::PartIndex(enemy.desc.actorAssetId)>=0;
-        anchor.maxStack = weaponPart ? (std::min)(4,input.settings.maxLocks) :
+        anchor.maxStack = weaponPart ? (std::min)(kMothershipWeaponMaxStack, input.settings.maxLocks) :
             (enemy.desc.actorAssetId=="short_mothership_core" ? input.settings.maxLocks : 1);
-        anchor.stackAcquireIntervalSeconds = weaponPart ? 0.22f :
-            (enemy.desc.actorAssetId=="short_mothership_core" ? 0.12f : 0.0f);
+        anchor.stackAcquireIntervalSeconds = weaponPart ? kMothershipWeaponLockIntervalSeconds :
+            (enemy.desc.actorAssetId=="short_mothership_core" ? kMothershipCoreLockIntervalSeconds : 0.0f);
+        // 遮蔽結果をロック点に保存し、後段の判定で参照できるようにする。
         anchor.lineOfSightBlocked = ResolveLineOfSightBlock(input, anchor.target, anchor.worldPosition,
             anchor.lineOfSightOccluderActorId,
             anchor.lineOfSightBlockT);
-        // カメラ基準の照準時は、露出したセンサーと残っている背面装甲に個別のロック点を作る。
+        // カメラ基準の照準で機体の姿勢を使える場合は、部位ごとのロック点も登録する。
         if(input.viewRelativeTargeting && enemy.weaponMount.ready) {
+            // センサーは露出中で、耐久値が残っている間だけ狙える。
             if(enemy.desc.actorAssetId=="rear_veil" && enemy.veilSensorExposed && enemy.veilSensorHitPoints>0) {
                 RailLockAnchor sensor;
                 sensor.target={RailLockTargetKind::VeilSensor,enemy.actorId,enemy.actorId};
                 sensor.label="VEIL SENSOR";
                 sensor.worldPosition=VeilSensorWorldCenter(enemy.weaponMount.dronePose);
-                sensor.screenRadius=17.0f;sensor.priority=2.0f;
+                sensor.screenRadius = kVeilSensorScreenRadiusPixels;
+                sensor.priority = kVeilSensorLockPriority;
                 const auto delta=Subtract(sensor.worldPosition,input.cameraPosition);
                 const auto& f=input.viewForward;
                 sensor.forwardDistance=delta.x*f.x+delta.y*f.y+delta.z*f.z;
@@ -203,6 +232,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
                     sensor.lineOfSightOccluderActorId,sensor.lineOfSightBlockT);
                 anchors_.push_back(std::move(sensor));
             }
+            // 残っている背面装甲を個別に登録し、識別にはパネル番号と世代を含める。
             for(size_t index=0;index<kRearPanelAnchors.size();++index) {
                 if(!enemy.rearArmor.HasPanel(index)) continue;
                 RailLockAnchor panel;
@@ -212,11 +242,11 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
                 panel.target.generationId=enemy.rearArmor.generation[index];
                 panel.label="BOOST PANEL";
                 panel.worldPosition=RearSubsystemWorldCenter(enemy.weaponMount.dronePose,kRearPanelAnchors[index]);
-                panel.screenRadius=15.0f;
+                panel.screenRadius = kRearPanelScreenRadiusPixels;
                 const auto delta=Subtract(panel.worldPosition,input.cameraPosition);
                 const auto f=input.viewForward;
                 panel.forwardDistance=delta.x*f.x+delta.y*f.y+delta.z*f.z;
-                panel.priority=1.4f;
+                panel.priority = kRearPanelLockPriority;
                 panel.lineOfSightBlocked=ResolveLineOfSightBlock(input, panel.target, panel.worldPosition,
                     panel.lineOfSightOccluderActorId,panel.lineOfSightBlockT);
                 anchors_.push_back(std::move(panel));
@@ -229,19 +259,23 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
     for(const auto& p:input.spawnRuntime->Bullets()) {
         if(!p.active || p.hitConsumed || p.launchDelayRemaining>0 || p.age>=p.lifetime ||
             !p.shootDownEnabled || p.shootDownHitPoints<=0 || !RailHeavy::IsProjectile(p.definitionId))continue;
+        // 同じ敵が複数発撃っても区別できるよう、弾ごとのIDと現在位置を登録する。
         RailLockAnchor anchor;anchor.target.kind=RailLockTargetKind::Projectile;
         anchor.target.actorId=p.ownerActorId;anchor.target.generationId=p.ownerActorId;anchor.target.projectileId=p.projectileId;
         anchor.label="HEAVY ROUND";
         anchor.worldPosition=ResolveRailLocal(*input.railPath,p.spawnDistance,p.distanceOffset,p.lateralOffset,p.verticalOffset);
-        anchor.screenRadius=32;anchor.forwardDistance=p.spawnDistance+p.distanceOffset-input.playerDistance;
+        anchor.screenRadius = kHeavyRoundScreenRadiusPixels;
+        anchor.forwardDistance = p.spawnDistance + p.distanceOffset - input.playerDistance;
         if(input.viewRelativeTargeting) {
             const auto d=Subtract(anchor.worldPosition,input.cameraPosition);const auto f=input.viewForward;
             anchor.forwardDistance=d.x*f.x+d.y*f.y+d.z*f.z;
         }
-        anchor.priority=1.15f;
+        anchor.priority = kHeavyRoundLockPriority;
         // 残り耐久値を1発あたりの基準ダメージで割り、必要なロック数の目安を求める。
-        anchor.maxStack=(std::min)(input.settings.maxLocks,(std::min)(RailHeavy::InterceptLocks,
-            (std::max)(1,int(std::ceil(p.shootDownHitPoints/(std::max)(1.0f,input.settings.releaseDamage))))));
+        constexpr float kMinReleaseDamageForLockEstimate = 1.0f;
+        const float damagePerLock = (std::max)(kMinReleaseDamageForLockEstimate, input.settings.releaseDamage);
+        anchor.maxStack = (std::min)(input.settings.maxLocks, (std::min)(RailHeavy::InterceptLocks,
+            (std::max)(1, int(std::ceil(p.shootDownHitPoints / damagePerLock)))));
         anchor.stackAcquireIntervalSeconds=RailHeavy::LockStackSeconds;
         anchor.lineOfSightBlocked=ResolveLineOfSightBlock(input, anchor.target, anchor.worldPosition,
             anchor.lineOfSightOccluderActorId,anchor.lineOfSightBlockT);
@@ -259,6 +293,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
         anchor.target.generationId = obstacle.actorId;
         anchor.anchorId = 0;
         anchor.label = obstacle.desc.id;
+        // 障害物の中心を狙う位置とし、サイズに応じて画面上の判定半径を広げる。
         anchor.worldPosition = ResolveRailLocal(
             *input.railPath,
             obstacle.desc.spawnDistance,
@@ -266,14 +301,15 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
             obstacle.desc.lateralOffset,
             obstacle.desc.verticalOffset);
         const float size = (std::max)(obstacle.desc.halfExtents.x, obstacle.desc.halfExtents.y);
-        anchor.screenRadius = (std::max)(input.settings.obstacleScreenRadius, size * 8.0f);
+        anchor.screenRadius = (std::max)(
+            input.settings.obstacleScreenRadius, size * kObstacleScreenRadiusPixelsPerUnit);
         anchor.forwardDistance = distance - input.playerDistance;
         if (input.viewRelativeTargeting) {
             const auto delta = Subtract(anchor.worldPosition, input.cameraPosition);
             const auto& f = input.viewForward;
             anchor.forwardDistance = delta.x*f.x + delta.y*f.y + delta.z*f.z;
         }
-        anchor.priority = 0.8f;
+        anchor.priority = kObstacleLockPriority;
         anchor.maxStack = 1;
         anchor.lineOfSightBlocked = ResolveLineOfSightBlock(input, anchor.target, anchor.worldPosition,
             anchor.lineOfSightOccluderActorId,

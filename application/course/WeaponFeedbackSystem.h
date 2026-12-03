@@ -42,6 +42,7 @@ struct WeaponFeedbackEvent {
     Vector3 incomingDirection{};
     float requestedDamage = 0.0f;
     float appliedDamage = 0.0f;
+    float durabilityDamage = 0.0f;
     float remainingHitPoints = 0.0f;
     float intensity = 0.0f;
     float hudDuration = 0.0f;

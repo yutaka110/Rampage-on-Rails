@@ -2291,6 +2291,7 @@ void AppRunLoop::ApplyRailShooterCourse() {
     railEnemyAttackTelegraphSystem_.Reset();
     StopRailEnemyAttackFeedback();
     railShooterCollisionSystem_.Reset();
+    railDamageNumbers_.Reset();
     railPlayerDamagePresentationBridge_.Reset();
     railShooterPlayerMovement_.Reset();
     railShooterPlayerDodge_.Reset();
@@ -2639,6 +2640,7 @@ void AppRunLoop::TeleportRailShooterCourse(float distance) {
     railEnemyAttackTelegraphSystem_.Reset();
     StopRailEnemyAttackFeedback();
     railShooterCollisionSystem_.Reset();
+    railDamageNumbers_.Reset();
     railPlayerDamagePresentationBridge_.Reset();
     railShooterPlayerMovement_.Reset();
     railShooterPlayerDodge_.Reset();
@@ -3536,6 +3538,7 @@ bool AppRunLoop::EnsureRailLockOnHudAtlas(ID3D12GraphicsCommandList* commandList
         static_cast<int>(kRailHudAtlasHeight),
         "The native HUD font region must fit inside the shared atlas");
     std::vector<int> submissionJapaneseCodepoints{
+        0x2212, // Minus sign for damage taken.
         // Complete-run results and navigation.
         0x304B,0x304C,0x304D,0x304E,0x304F,0x3057,0x305B,0x305F,0x3067,0x306A,0x306B,0x306E,0x307E,0x3089,0x308A,0x308B,0x3092,0x3093,0x30A4,0x30BF,0x30C8,0x30EB,0x4E45,0x4E86,0x4EFB,0x4F53,0x518D,0x521D,0x5236,0x52D9,0x5305,0x533A,0x56F2,0x5931,0x5B8C,0x6226,0x623B,0x6311,0x6557,0x6642,0x6700,0x7834,0x7A81,0x8010,0x8ECA,0x904E,0x958B,0x9593,0x9650,
         // Title: レールであばレール (で is already in the HUD set below).
@@ -3564,7 +3567,7 @@ bool AppRunLoop::EnsureRailLockOnHudAtlas(ID3D12GraphicsCommandList* commandList
         submissionJapaneseCodepoints.push_back(static_cast<int>(cp));
     for(char32_t cp:std::u32string_view(U"旋"))
         submissionJapaneseCodepoints.push_back(static_cast<int>(cp));
-    for(char32_t cp:std::u32string_view(U"射程外回避追撃振り切れ突破可能進路待ち残り秒短縮"))
+    for(char32_t cp:std::u32string_view(U"射程外回避追撃振り切れ突破可能進路待ち残り秒短縮雷撃範囲落雷位置確定留まる"))
         submissionJapaneseCodepoints.push_back(static_cast<int>(cp));
     for(char32_t cp:std::u32string_view(U"複数の敵をまとめて攻撃できる右クリック長押し敵をなぞる離して一斉発射光る重砲弾を狙い合わせそのまま右クリック長押し離そう反撃チャンスダメージ通常速度で戦おうはれ！→×"))
         submissionJapaneseCodepoints.push_back(static_cast<int>(cp));
@@ -3710,6 +3713,44 @@ bool AppRunLoop::EnsureRailLockOnHudAtlas(ID3D12GraphicsCommandList* commandList
                             glyph.offset={source.xoff*unit,source.yoff*unit};
                             glyph.advance=source.xadvance*unit;
                             glyph.valid=source.x1>source.x0 && source.y1>source.y0;
+                        }
+                    }
+                }
+
+                // Rasterize the large Japanese cue in the remaining atlas rows.
+                constexpr int objectiveY = kClearTimeAtlasY + kClearTimeBitmapHeight;
+                constexpr int objectiveHeight = kRailHudAtlasHeight - objectiveY;
+                constexpr float objectivePixels = 76.0f;
+                int objectiveCodepoints[]{U'敵', U'を', U'振', U'り', U'切', U'れ'};
+                std::array<stbtt_packedchar, std::size(objectiveCodepoints)> objectiveGlyphs{};
+                std::vector<unsigned char> objectiveBitmap(kRailHudAtlasWidth * objectiveHeight);
+                stbtt_pack_context objectiveContext{};
+                if (stbtt_PackBegin(&objectiveContext, objectiveBitmap.data(), kRailHudAtlasWidth,
+                    objectiveHeight, 0, 2, nullptr)) {
+                    stbtt_PackSetOversampling(&objectiveContext, 2, 1);
+                    stbtt_pack_range range{};
+                    range.font_size = objectivePixels;
+                    range.array_of_unicode_codepoints = objectiveCodepoints;
+                    range.num_chars = static_cast<int>(objectiveGlyphs.size());
+                    range.chardata_for_range = objectiveGlyphs.data();
+                    const bool objectivePacked = stbtt_PackFontRanges(&objectiveContext, fontBytes.data(), 0, &range, 1) != 0;
+                    stbtt_PackEnd(&objectiveContext);
+                    if (objectivePacked) {
+                        for (int y = 0; y < objectiveHeight; ++y)
+                            for (int x = 0; x < static_cast<int>(kRailHudAtlasWidth); ++x)
+                                writePixel(x, objectiveY + y, objectiveBitmap[y * kRailHudAtlasWidth + x]);
+                        constexpr float unit = kSubmissionFontPixelHeight / objectivePixels;
+                        for (size_t i = 0; i < objectiveGlyphs.size(); ++i) {
+                            const auto& source = objectiveGlyphs[i];
+                            SubmissionHudGlyph glyph{};
+                            glyph.codepoint = static_cast<uint32_t>(objectiveCodepoints[i]);
+                            glyph.uv = {float(source.x0) / kRailHudAtlasWidth, float(source.y0 + objectiveY) / kRailHudAtlasHeight,
+                                float(source.x1) / kRailHudAtlasWidth, float(source.y1 + objectiveY) / kRailHudAtlasHeight};
+                            glyph.size = {(source.xoff2 - source.xoff) * unit, (source.yoff2 - source.yoff) * unit};
+                            glyph.offset = {source.xoff * unit, source.yoff * unit};
+                            glyph.advance = source.xadvance * unit;
+                            glyph.valid = source.x1 > source.x0 && source.y1 > source.y0;
+                            submissionStartCueGlyphs_.push_back(glyph);
                         }
                     }
                 }
@@ -4809,15 +4850,45 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
         drawRearChoice(veilChoice,rearChoice.empty()?.19f:.225f);
     }
     if(lightningWarning) {
-        const float cx=float(hudWidth)*.5f, cy=float(hudHeight)*.82f;
-        const float pulse=.70f+.26f*std::sin(lightning.age*19.0f);
-        for(int i=0;i<3;++i) {
-            if(lightning.age>=RailVeilLightning::StrikeTimes[i]+RailVeilLightning::CoreEnd)continue;
-            const float x=cx+(i-1)*22.0f*hudScale;
-            const auto color=Vector4{1.0f,.23f,.14f,pulse*opacity};
-            addLine({x-6*hudScale,cy-3*hudScale},{x,cy+3*hudScale},1.9f*hudScale,color);
-            addLine({x,cy+3*hudScale},{x+6*hudScale,cy-3*hudScale},1.9f*hudScale,color);
+        // Keep the upcoming bands readable while the rear camera cannot see the track ahead.
+        const float s = (std::min)(hudScale, float(hudWidth) / 420.0f);
+        const float width = 270.0f * s;
+        const float x = (std::max)(8.0f * s, float(hudWidth) - safeArea - width);
+        const float y = float(hudHeight) * 0.755f;
+        const bool locked = lightning.Locked();
+        const Vector4 edge{1.0f, 0.32f, 0.27f, opacity * (locked ? 1.0f : 0.77f)};
+        addQuad(x, y, width, 49.0f * s, uvWhite, {0.036f, 0.021f, 0.030f, 0.92f * opacity});
+        addQuad(x, y, 2.0f * s, 49.0f * s, uvWhite, edge);
+        addText(HudUtf8(locked ? u8"落雷位置確定" : u8"雷撃範囲"), x + 10.0f * s, y + 18.0f * s, 0.74f * s, edge);
+        const auto action = HudUtf8(u8"Q 長押しで手前に留まる");
+        addText(action, x + width - 10.0f * s - measureText(action, 0.70f * s),
+            y + 18.0f * s, 0.70f * s, {1.0f, 0.96f, 0.95f, opacity});
+
+        const float trackX = x + 11.0f * s;
+        const float trackY = y + 35.0f * s;
+        const float trackWidth = width - 25.0f * s;
+        const float lookAhead = (std::max)(58.0f, lightning.Bounds(0).farDistance - railShooterDistance_ + 3.0f);
+        const auto railToX = [&](float distance) {
+            return trackX + trackWidth * std::clamp((distance - railShooterDistance_ + 8.0f) / (lookAhead + 8.0f), 0.0f, 1.0f);
+        };
+        addQuad(trackX, trackY - s, trackWidth, 2.0f * s, uvWhite, {0.48f, 0.40f, 0.45f, 0.85f * opacity});
+        const float endX = trackX + trackWidth;
+        const Vector4 trackInk{0.82f, 0.74f, 0.77f, opacity};
+        addLine({endX - 5.0f * s, trackY - 4.0f * s}, {endX, trackY}, 1.2f * s, trackInk);
+        addLine({endX, trackY}, {endX - 5.0f * s, trackY + 4.0f * s}, 1.2f * s, trackInk);
+        for (size_t i = 0; i < lightning.positions.size(); ++i) {
+            if (!lightning.ShowsFootprint(i)) continue;
+            const auto span = lightning.Bounds(i);
+            const float nearX = railToX(span.nearDistance);
+            const float extent = railToX(span.farDistance) - nearX;
+            if (extent <= 0.0f) continue;
+            addQuad(nearX, trackY - 6.0f * s, extent, 12.0f * s, uvWhite,
+                {0.89f, 0.075f, 0.090f, opacity * (lightning.LocalAge(i) >= 0.0f ? 0.93f : 0.58f)});
+            addQuad(nearX, trackY - 6.0f * s, extent, s, uvWhite, edge);
+            addQuad(nearX, trackY + 5.0f * s, extent, s, uvWhite, edge);
         }
+        const float cartX = railToX(railShooterDistance_);
+        addQuad(cartX - 2.0f * s, trackY - 5.0f * s, 4.0f * s, 10.0f * s, uvWhite, {1, 1, 1, opacity});
     }
     if(railPostBossSequence_.CurrentPhase()==RailPostBossSequence::Phase::Combat) {
         const bool boost=railPostBossSequence_.PanelBoostRemaining()>0;
@@ -5257,23 +5328,55 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     };
     if(railGameOverScene_.Active() && !railTitleScreenVisible_) railLockOnHudAtlasVertexCount_=0;
     if(!victoryHud && !railPostBossSequence_.EscapeActive())emitHudCommands(railShooterHudRenderer_.Frame().commands);
-    if(railPostBossSequence_.CurrentPhase()==RailPostBossSequence::Phase::Combat) {
-        const float damageProgress=(std::clamp)(railPostBossSequence_.DamageDealt()/RailPostBossSequence::DamageGoal,0.f,1.f);
-        const unsigned seconds=unsigned(std::ceil((std::max)(0.0f,
-            RailPostBossSequence::SurvivalGoalSeconds-railPostBossSequence_.SurvivalSeconds())));
-        const auto damageWait=unsigned(std::ceil((std::max)(0.0f,
-            RailPostBossSequence::MinimumDamageExitSeconds-railPostBossSequence_.SurvivalSeconds())));
-        const auto label=railPostBossSequence_.BreakthroughEarned()?HudUtf8(u8"突破可能・進路待ち"):
-            (damageProgress>=1?HudUtf8(u8"突破まで "):HudUtf8(u8"追撃を振り切れ　残り "))+
-                std::to_string(damageProgress>=1?damageWait:seconds)+HudUtf8(u8"秒");
-        const float x=safeArea,y=float(hudHeight)*.849f;
-        addText(label,x,y,.71f*hudScale,{.85f,.94f,1,.96f});
-        if(damageProgress<1 && !railPostBossSequence_.BreakthroughEarned())
-            addText(HudUtf8(u8"反撃で短縮"),x+measureText(label,.71f*hudScale)+14*hudScale,
-                y,.65f*hudScale,{.48f,.78f,.86f,.96f});
-        addQuad(x,y+6*hudScale,132*hudScale,3*hudScale,uvWhite,{.038f,.065f,.082f,.90f});
-        if(damageProgress>0)
-            addQuad(x,y+6*hudScale,132*hudScale*damageProgress,3*hudScale,uvWhite,{.33f,.78f,.90f,.96f});
+    if (rearPursuitCombat && !railTitleScreenVisible_ && !railGameOverScene_.Active()) {
+        // Combat starts on the same tick that the rear camera finishes its turn.
+        constexpr float centerHoldSeconds = 0.80f;
+        constexpr float dockSeconds = 0.48f;
+        const float travel = std::clamp((railPostBossSequence_.PhaseAge() - centerHoldSeconds) / dockSeconds, 0.0f, 1.0f);
+        const float dock = travel * travel * (3.0f - 2.0f * travel);
+        const float s = (std::min)(responsiveScale, float(hudWidth) / 480.0f);
+        const float cx = float(hudWidth) * 0.5f;
+        const float cy = std::lerp(float(hudHeight) * 0.49f, 52.0f * s, dock);
+        const float width = std::lerp(430.0f, 352.0f, dock) * s;
+        const float height = std::lerp(78.0f, 42.0f, dock) * s;
+        const float left = cx - width * 0.5f;
+        const float top = cy - height * 0.5f;
+        const float cut = std::lerp(15.0f, 8.0f, dock) * s;
+        addQuadCorners({left + cut, top}, {left + width, top}, {left, top + height},
+            {left + width - cut, top + height}, uvWhite, {0.025f, 0.042f, 0.056f, 0.86f * opacity});
+        addQuad(left + cut, top, width - cut, s, uvWhite, {0.47f, 0.83f, 0.90f, 0.74f * opacity});
+
+        const auto title = HudUtf8(u8"敵を振り切れ");
+        constexpr auto titleStyle = RailShooterHudTextStyle::StartCue;
+        const float titleScale = std::lerp(3.05f, 0.90f, dock) * s;
+        const float dockTitleCenter = left + 16.0f * s + measureText(title, 0.90f * s, titleStyle) * 0.5f;
+        const float titleX = std::lerp(cx, dockTitleCenter, dock);
+        const float baseline = cy + std::lerp(22.0f, 4.0f, dock) * s;
+        addCenteredText(title, titleX, baseline + 2.0f * s, titleScale,
+            {0.004f, 0.012f, 0.020f, opacity}, titleStyle);
+        addCenteredText(title, titleX, baseline, titleScale, {0.95f, 0.99f, 1.0f, opacity}, titleStyle);
+
+        const float detailsAlpha = opacity * std::clamp((dock - 0.72f) / 0.28f, 0.0f, 1.0f);
+        if (detailsAlpha > 0.0f) {
+            const bool ready = railPostBossSequence_.BreakthroughEarned();
+            const float progress = std::clamp(railPostBossSequence_.DamageDealt() / RailPostBossSequence::DamageGoal, 0.0f, 1.0f);
+            const bool damageGoalMet = progress >= 1.0f;
+            const float goal = damageGoalMet ? RailPostBossSequence::MinimumDamageExitSeconds : RailPostBossSequence::SurvivalGoalSeconds;
+            const unsigned seconds = static_cast<unsigned>(std::ceil((std::max)(0.0f, goal - railPostBossSequence_.SurvivalSeconds())));
+            const auto status = ready ? HudUtf8(u8"突破可能・進路待ち")
+                : HudUtf8(damageGoalMet ? u8"突破まで " : u8"残り ") + std::to_string(seconds) + HudUtf8(u8"秒");
+            const float statusScale = 0.69f * s;
+            const float statusX = left + width - 17.0f * s - measureText(status, statusScale);
+            addText(status, statusX, baseline, statusScale, {0.79f, 0.95f, 1.0f, detailsAlpha});
+            if (!ready && !damageGoalMet)
+                addCenteredText(HudUtf8(u8"反撃で短縮"), cx + 27.0f * s, baseline, 0.56f * s,
+                    {0.54f, 0.76f, 0.83f, detailsAlpha});
+            const float track = width - 34.0f * s;
+            const float trackY = top + height - 8.0f * s;
+            addQuad(left + 17.0f * s, trackY, track, 2.0f * s, uvWhite, {0.14f, 0.23f, 0.28f, detailsAlpha});
+            if (progress > 0.0f)
+                addQuad(left + 17.0f * s, trackY, track * progress, 2.0f * s, uvWhite, {0.38f, 0.82f, 0.93f, detailsAlpha});
+        }
     }
     if(railPostBossSequence_.EscapeActive()) {
         const auto& escape=railPostBossSequence_.Escape();
@@ -5582,6 +5685,51 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     if(victoryHud) {
         railLockOnHudAtlasVertexCount_=0;
         if(hudVisible)emitHudCommands(railShooterHudRenderer_.Frame().commands);
+    }
+    const auto& damageNumberWreck = railGameOverScene_.Frame();
+    if (hudVisible && !victoryHud && !railTitleScreenVisible_ &&
+        (!railPostBossSequence_.EscapeActive() || railPostBossSequence_.Escape().Aiming()) &&
+        (!damageNumberWreck.active || (damageNumberWreck.wreck && damageNumberWreck.elapsed < RailDamageNumbers::Lifetime))) {
+        using Target = RailDamageNumbers::Target;
+        const auto& damageNumberCart = damageNumberWreck.active ? damageNumberWreck.vehicle : cartRender;
+        const auto cartPoint = ProjectRailOverlayPoint(
+            RailCavernShield::Pose::FromCart(damageNumberCart.worldMatrix).center,
+            frameState_.viewProjectionMatrix, hudWidth, hudHeight);
+        for (const auto& number : railDamageNumbers_.Items()) {
+            if (number.amount <= 0.0f || (damageNumberWreck.active && number.target != Target::PlayerHull)) continue;
+            const bool player = number.target == Target::PlayerHull || number.target == Target::PlayerShield;
+            const bool shield = number.target == Target::EnemyShield || number.target == Target::PlayerShield;
+            const auto point = player ? cartPoint : ProjectRailOverlayPoint(
+                number.impact, frameState_.viewProjectionMatrix, hudWidth, hudHeight);
+            if (!point.onscreen || !point.inDepth || point.behind || (player && !damageNumberCart.visible)) continue;
+
+            const float seconds = number.age + (damageNumberWreck.active ? damageNumberWreck.elapsed : 0.0f);
+            const float age = std::clamp(seconds / RailDamageNumbers::Lifetime, 0.0f, 1.0f);
+            const float fade = 1.0f - std::clamp((age - 0.44f) / 0.56f, 0.0f, 1.0f);
+            const float rise = 1.0f - (1.0f - age) * (1.0f - age);
+            const float font = hudScale * ((player ? 1.03f : 0.94f) +
+                0.11f * (1.0f - std::clamp(seconds / 0.10f, 0.0f, 1.0f)));
+            const auto label = (player ? HudUtf8(u8"−") : std::string{}) +
+                RailDamageNumbers::Format(number.amount);
+            const float textHalfWidth = measureText(label, font) * 0.5f;
+            const float margin = textHalfWidth + 4.0f * hudScale;
+            const float side = point.screen.x < hudWidth * 0.76f ? 1.0f : -1.0f;
+            const float x = std::clamp(point.screen.x + side * (player ? 80.0f : 27.0f) * hudScale,
+                margin, (std::max)(margin, hudWidth - margin)) - textHalfWidth;
+            const float y = std::clamp(point.screen.y - ((shield ? 41.0f : 15.0f) + 25.0f * rise) * hudScale,
+                27.0f * hudScale, (std::max)(27.0f * hudScale, hudHeight - 8.0f * hudScale));
+            const float alpha = opacity * fade;
+            const Vector4 ink = shield ? Vector4{0.45f, 0.92f, 1.0f, alpha}
+                : player ? Vector4{1.0f, 0.45f, 0.40f, alpha}
+                : Vector4{1.0f, 0.89f, 0.70f, alpha};
+            const Vector4 edge{0.025f, 0.035f, 0.055f, alpha * 0.96f};
+            const float outline = 1.15f * hudScale;
+            addText(label, x - outline, y, font, edge);
+            addText(label, x + outline, y, font, edge);
+            addText(label, x, y - outline, font, edge);
+            addText(label, x, y + outline, font, edge);
+            addText(label, x, y, font, ink);
+        }
     }
     const bool hasEnergyShields=!railTitleScreenVisible_ && !railGameOverScene_.Active() &&
         std::any_of(railShooterSpawnRuntime_.Enemies().begin(),railShooterSpawnRuntime_.Enemies().end(),[](const auto& actor) {
@@ -6397,6 +6545,38 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                 const float radius = std::lerp(1.94f, .63f, seal);
                 orbSurface(center, radius * 1.44f, radius, 3300.0f, 0.0f,
                     {.008f, .021f, .094f, appear * (1.0f - seal) * .90f});
+            }
+        }
+        if (lightningWarning) {
+            // Tile along the rail so the edges share the collision distances even in bends.
+            constexpr int segments = 4;
+            constexpr float deckHalfWidth = 3.55f;
+            constexpr float decalHeight = 0.08f;
+            constexpr float warningMode = 3680.0f;
+            const float uvState = lightning.Locked() ? 2.0f : 0.0f;
+            for (size_t i = 0; i < lightning.positions.size(); ++i) {
+                if (!lightning.ShowsFootprint(i)) continue;
+                if (railLockOnHudAtlasVertexCount_ + railTitleDustVertexCount_ + segments * 6 > kMaxAtlasVertices)
+                    break;
+                const auto span = lightning.Bounds(i);
+                const float fillAlpha = lightning.LocalAge(i) >= 0.0f ? .46f : lightning.Locked() ? .34f : .24f;
+                const Vector4 fill{0.98f, 0.028f, 0.048f, fillAlpha};
+                for (int segment = 0; segment < segments; ++segment) {
+                    const float u = float(segment) / segments;
+                    const float v = float(segment + 1) / segments;
+                    const float start = std::lerp(span.nearDistance, span.farDistance, u);
+                    const float end = std::lerp(span.nearDistance, span.farDistance, v);
+                    const auto a = RailLocalPoint(railPath_, start, -deckHalfWidth, decalHeight, 0);
+                    const auto b = RailLocalPoint(railPath_, start, deckHalfWidth, decalHeight, 0);
+                    const auto c = RailLocalPoint(railPath_, end, -deckHalfWidth, decalHeight, 0);
+                    const auto d = RailLocalPoint(railPath_, end, deckHalfWidth, decalHeight, 0);
+                    dustVertex(a, {warningMode, uvState + u}, fill);
+                    dustVertex(b, {warningMode + 1, uvState + u}, fill);
+                    dustVertex(c, {warningMode, uvState + v}, fill);
+                    dustVertex(c, {warningMode, uvState + v}, fill);
+                    dustVertex(b, {warningMode + 1, uvState + u}, fill);
+                    dustVertex(d, {warningMode + 1, uvState + v}, fill);
+                }
             }
         }
         const uint32_t dustCount=railTitleDustVertexCount_;
@@ -7520,30 +7700,13 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             const auto packed=[](float t,size_t i) {
                 return 2.0f*float(unsigned(std::clamp(t,0.0f,1.0f)*31)+32u*unsigned(i+1));
             };
-            if(lightning.BeforeFirstStrike()) {
-                const float pulse=(.52f+.27f*std::sin(lightning.age*24.0f))*
-                    TwinShieldDestructionSmooth(lightning.age,0,.13f);
-                for(float side:{-1.0f,1.0f})for(int segment=0;segment<4;++segment) {
-                    const float distance=railShooterDistance_+3.0f+float(segment)*2.8f;
-                    const auto basis=railPath_.Evaluate(distance);
-                    const auto point=RailLocalPoint(railPath_,distance,side*.93f,.03f,0);
-                    glowQuad(point,Scale(basis.tangent,1.2f),Scale(basis.right,.115f),32,
-                        {4.9f,.26f,.08f,pulse});
-                }
-            }
             for(size_t i=0;i<lightning.positions.size();++i) {
                 const float t=lightning.LocalAge(i);
+                if(t<0)continue;
                 const float distance=lightning.positions[i];
                 const auto basis=railPath_.Evaluate(distance);
                 const auto base=RailLocalPoint(railPath_,distance,RailVeilLightning::StrikeLanes[i],
                     RailVeilLightning::DeckHeight+.12f,0);
-                if(t<0) {
-                    const float charge=TwinShieldDestructionSmooth(lightning.age,0,.20f)*
-                        (.54f+.43f*TwinShieldDestructionSmooth(t,-.56f,0));
-                    glowQuad(base,Scale(basis.right,2.75f),Scale(basis.tangent,2.45f),90,
-                        {4.1f,.19f,.085f,charge},packed(1+t/1.26f,i));
-                    continue;
-                }
                 if(t<.24f) {
                     const float flare=1-TwinShieldDestructionSmooth(t,.03f,.24f);
                     glowQuad(base,Scale(basis.right,4.2f),Scale(basis.tangent,3.35f),60,{6.5f,.28f,.14f,flare});
@@ -15092,6 +15255,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     };
     collisionInput.traceScenery = queryScenery;
     const unsigned previousCavernShieldHits = railCavernShield_.HitCount();
+    const float cavernShieldPointsBefore = railCavernShield_.HitPoints();
     CourseCollisionFrameStats collisionStats =
         railShooterCollisionSystem_.Update(railShooterSpawnRuntime_, collisionInput,
             cavernShieldCourse && !coursePreviewOwnsRail && !titleEntryBlocked ? &railCavernShield_ : nullptr);
@@ -15772,7 +15936,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     if(postBossAudit) {
         static std::ofstream log("logs/post_boss_audit.csv");
         static bool header=false;
-        if(!header){log<<"time,distance,phase,age,phase_age,anchor,camera_weight,alive,rear_min,rear_max,rear_primary,rear_lock,player_hp,fang_rounds,veil_beams,cycles,fang_bonus_damage,veil_interrupted,fang_hull_hp,veil_hull_hp,veil_sensor_hp,player_speed,panel_boost,fang_panels,fang_gap,veil_projectiles,veil_beam_phase,veil_beam_remaining,veil_beam_contact,occupant_lateral,elite_fang_fire,elite_veil_fire,elite_shake,elite_lens,fang_recoil,veil_recoil,wing_kick,elite_charge_loop,crossfire_phase,crossfire_age,crossfire_panel,crossfire_rounds,crossfire_bank,crossfire_x,crossfire_lane,fang_followup,evasion_count,beam_front,beam_end,boost_held,fang_reserved,veil_reserved,fang_threat,veil_threat,lightning_age,lightning_fired,lightning_hits,lightning_nearest,brake_held,lightning_bonus_damage,fang_smoke_stage,veil_smoke_stage,fang_counter_audio,fang_counter_sparks\n";header=true;}
+        if(!header){log<<"time,distance,phase,age,phase_age,anchor,camera_weight,alive,rear_min,rear_max,rear_primary,rear_lock,player_hp,fang_rounds,veil_beams,cycles,fang_bonus_damage,veil_interrupted,fang_hull_hp,veil_hull_hp,veil_sensor_hp,player_speed,panel_boost,fang_panels,fang_gap,veil_projectiles,veil_beam_phase,veil_beam_remaining,veil_beam_contact,occupant_lateral,elite_fang_fire,elite_veil_fire,elite_shake,elite_lens,fang_recoil,veil_recoil,wing_kick,elite_charge_loop,crossfire_phase,crossfire_age,crossfire_panel,crossfire_rounds,crossfire_bank,crossfire_x,crossfire_lane,fang_followup,evasion_count,beam_front,beam_end,boost_held,fang_reserved,veil_reserved,fang_threat,veil_threat,lightning_age,lightning_fired,lightning_hits,lightning_nearest,brake_held,lightning_bonus_damage,fang_smoke_stage,veil_smoke_stage,fang_counter_audio,fang_counter_sparks,lightning_locked,lightning_near_edge,lightning_far_edge\n";header=true;}
         float fangHullHp=0,veilHullHp=0,veilSensorHp=0;
         float fangGap=1000;
         unsigned fangPanels=0;
@@ -15840,6 +16004,8 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             <<','<<railPostBossSequence_.HullSmoke(1).Stage()<<','<<fangCounterAudioPlayed
             <<','<<std::any_of(railShooterSpawnRuntime_.VfxCues().begin(),railShooterSpawnRuntime_.VfxCues().end(),
                 [](const auto& cue){return cue.desc.id==kFangCounterBurstId && cue.desc.hasWorldPosition;})
+            <<','<<lightning.Locked()<<','<<lightning.Bounds(lightning.positions.size()-1).nearDistance
+            <<','<<lightning.Bounds(lightning.positions.size()-1).farDistance
             <<'\n';log.flush();
     }
     if(coordinationReview && rearReviewCombat) {
@@ -16001,6 +16167,8 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         encounterReadabilityInput);
     railInputRouteDebug_.normalShotsFired = collisionStats.playerShotsFired;
     railInputRouteDebug_.normalShotHits = collisionStats.playerShotWorldHits;
+    railDamageNumbers_.Update(gameplayDeltaTime, railShooterCollisionSystem_.WeaponFeedback(),
+        railShooterCollisionSystem_.PlayerDamageResults(), cavernShieldPointsBefore - railCavernShield_.HitPoints());
     // Consume accepted primary kills directly, independently of tracer emission.
     unsigned shieldSounds=0;bool shieldGuardSound=false;
     if(shieldAudit) {
@@ -18898,6 +19066,7 @@ void AppRunLoop::DispatchPlayerDamagePresentation() {
 }
 
 void AppRunLoop::StopGameSessionPresentation() {
+    railDamageNumbers_.Reset(railShooterCollisionSystem_.WeaponFeedback().LastAcceptedEvent().sequence);
     railHeavyIntercept_.ResetAttempt();
     railBasicTutorial_.ResetAttempt();
     railLockVolley_.Reset();
@@ -22664,8 +22833,10 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     const auto& lightning=railPostBossSequence_.VeilLightning();
     const auto& counterHit=railShooterCollisionSystem_.WeaponFeedback().LastAcceptedEvent();
     const uint32_t veilFollowup=railPostBossSequence_.VeilLightningFollowupTarget();
+    static const float lightningWarningCaptureAge = 0.001f * float(
+        std::clamp(ReadEnvironmentUInt("GE3_LIGHTNING_WARNING_CAPTURE_MS", 500), 100u, 750u));
     const bool lightningReviewReady=postBossCapture && postPhase==RailPostBossSequence::Phase::Combat &&
-        lightning.Visible() && ((postStage==54 && lightning.BeforeFirstStrike() && lightning.age>=.50f) ||
+        lightning.Visible() && ((postStage==54 && lightning.BeforeFirstStrike() && lightning.age>=lightningWarningCaptureAge) ||
          (postStage==55 && veilFollowup && lightning.age>=1.88f && counterHit.targetActorId==veilFollowup &&
             !counterHit.lockOnContact && counterHit.appliedDamage>0) ||
          (postStage==56 && lightning.age>=RailVeilLightning::Clearance+.10f) ||

@@ -2259,6 +2259,9 @@
       <ClInclude Include="application\course\WeaponFeedbackSystem.h">
         <Filter>ヘッダー ファイル\application\course</Filter>
       </ClInclude>
+      <ClInclude Include="application\course\RailDamageNumbers.h">
+        <Filter>ヘッダー ファイル\application\course</Filter>
+      </ClInclude>
     <ClInclude Include="application\EffectComponentViews.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>

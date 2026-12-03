@@ -55,6 +55,57 @@ void TestEnergyShieldAuthority(RegressionRunner& runner) {
         "a frontal shield does not falsely protect the exposed rear");
 }
 
+void TestRailDamageNumbers(RegressionRunner& runner) {
+    using Target = RailDamageNumbers::Target;
+    EnergyShieldTestFixture f(runner);
+    RailDamageNumbers numbers;
+    const auto shown = [&](Target target) {
+        for (const auto& number : numbers.Items()) {
+            if (number.amount > 0.0f && number.target == target) return number.amount;
+        }
+        return 0.0f;
+    };
+    const auto& feedback = f.collision.WeaponFeedback();
+    f.collision.ApplyWeaponHit(f.runtime, &f.course, f.Request(1, true));
+    numbers.Update(0.0f, feedback, {}, 0.0f);
+    runner.Expect(shown(Target::EnemyShield) == 0.0f, "a shield lock guard with no depletion has no number");
+
+    for (uint64_t id = 2; id <= 5; ++id) {
+        auto request = f.Request(id);
+        if (id == 5) request.baseDamage = 30.0f;
+        f.collision.ApplyWeaponHit(f.runtime, &f.course, request);
+        numbers.Update(0.085f, feedback, {}, 0.0f);
+    }
+    f.collision.ApplyWeaponHit(f.runtime, &f.course, f.Request(6, true));
+    numbers.Update(0.085f, feedback, {}, 0.0f);
+    runner.Expect(shown(Target::EnemyShield) == 48.0f && shown(Target::EnemyHull) == 28.0f,
+        "rapid shield hits group at the shield cap, and the following overkill shows only the remaining hull");
+
+    PlayerDamageSystem player;
+    player.Reset(100.0f, 7.5f);
+    PlayerHitRequest request;
+    request.rawDamage = 12.0f;
+    const auto accepted = player.Submit(request);
+    const auto rejected = player.Submit(request);
+    RailCavernShield shield;
+    shield.Update(0.01f, true, true, RailCavernShield::Pose::FromCart(MakeIdentity4x4()));
+    RailCavernShield::Contact contact;
+    runner.Expect(shield.Intersect({0.0f, 0.94f, 8.0f}, {0.0f, 0.94f, 4.0f}, contact),
+        "deployed player shield intercepts a projectile before applying damage");
+    const float before = shield.HitPoints();
+    shield.Record(contact, 130.0f);
+    const std::array hits{accepted, rejected};
+    numbers.Update(0.0f, feedback, hits, before - shield.HitPoints());
+    runner.Expect(shown(Target::PlayerHull) == 7.5f && shown(Target::PlayerShield) == 100.0f &&
+        shown(Target::EnemyHull) == 28.0f && RailDamageNumbers::Format(7.5f) == "7.5",
+        "player and enemy numbers stay separate and show only accepted durability loss without replaying old contacts");
+
+    numbers.Update(RailDamageNumbers::Lifetime, feedback, {}, 0.0f);
+    runner.Expect(std::none_of(numbers.Items().begin(), numbers.Items().end(),
+        [](const auto& number) { return number.amount > 0.0f; }),
+        "numbers expire even while the underlying feedback history still contains hits");
+}
+
 void TestEnergyShieldVolley(RegressionRunner& runner) {
     for(int fps:{30,60,120})for(bool moving:{false,true}) {
         EnergyShieldTestFixture f(runner);RailLockVolley volley;RailLockToken token;

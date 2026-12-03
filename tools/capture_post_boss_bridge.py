@@ -185,7 +185,8 @@ def main():
         if stage in (54,55,56,57):
             attack=[row for row in rows if float(row['lightning_age'])>=0]
             assert attack and last['camera_weight']=='1' and last['alive']=='2',last
-            assert len({r['lightning_nearest'] for r in attack})==1,attack
+            locked=[row for row in attack if row['lightning_locked']=='1']
+            assert locked and len({r['lightning_nearest'] for r in locked})==1,attack
             if stage==54:assert last['lightning_fired']=='0' and last['lightning_hits']=='0',last
             else:
                 stages=list(dict.fromkeys(r['lightning_fired'] for r in attack))
@@ -197,7 +198,7 @@ def main():
                 slow=min(float(r['player_speed']) for r in attack if r['brake_held']=='1')
                 assert last['lightning_hits']=='0' and last['player_hp']==attack[0]['player_hp'],last
                 clear=next(r for r in attack if float(r['lightning_age'])>=1.545)
-                assert float(clear['lightning_nearest'])-float(clear['distance'])>1.25,clear
+                assert float(clear['distance'])<float(clear['lightning_near_edge']),clear
                 assert float(last['lightning_bonus_damage'])==18 and float(last['veil_hull_hp'])<veil_hp,last
                 assert float(last['player_speed'])>slow+2,last
             if stage==56:

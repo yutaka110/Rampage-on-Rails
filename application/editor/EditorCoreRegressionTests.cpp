@@ -328,6 +328,7 @@
 #include "../course/RailShooterHudPresentationBridge.h"
 #include "../course/RailShooterHudRenderer.h"
 #include "../course/RailCavernShield.h"
+#include "../course/RailDamageNumbers.h"
 #include "../course/RailVehicleCameraInertiaBridge.h"
 #include "../course/RailRideDirector.h"
 #include "../course/RailRideMotionEnvelope.h"
@@ -45272,6 +45273,7 @@ int RunEditorCoreRegressionTests() {
          {"post boss rear pursuit real combat and speed", [&]() { TestRearPursuitCombat(runner); }},
          {"post boss rear camera authoring and retry", [&]() { TestPostBossCameraAndRetry(runner); }},
          {"energy shield damage authority and lock defense", [&]() { TestEnergyShieldAuthority(runner); }},
+         {"damage numbers use actual durability and group rapid hits", [&]() { TestRailDamageNumbers(runner); }},
          {"energy shield real travelling lock interception", [&]() { TestEnergyShieldVolley(runner); }},
          {"energy shield banked geometry checkpoint and pause", [&]() { TestEnergyShieldPoseAndRetry(runner); }},
          {"energy shield authored production and shader", [&]() { TestEnergyShieldAuthoring(runner); }},

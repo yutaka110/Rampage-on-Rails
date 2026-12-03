@@ -1553,6 +1553,7 @@
       <ClInclude Include="application\course\WeaponDefinitionRegistry.h" />
       <ClInclude Include="application\course\WeaponFireSystem.h" />
       <ClInclude Include="application\course\WeaponFeedbackSystem.h" />
+      <ClInclude Include="application\course\RailDamageNumbers.h" />
     <ClInclude Include="application\terrain\RailPath.h" />
     <ClInclude Include="application\terrain\TerrainChunkManager.h" />
     <ClInclude Include="application\terrain\TerrainGroundSurface.h" />

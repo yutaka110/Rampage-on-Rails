@@ -390,25 +390,54 @@ void TestFangArmourImpact(RegressionRunner& runner) {
 void TestRearPursuitCombat(RegressionRunner& runner) {
     TestFangArmourImpact(runner);
     TestVeilSensorAim(runner);
+    {
+        RailVeilLightning::Chain aim;
+        aim.Begin(100.0f, RailVeilLightning::CruiseSpeed);
+        const auto initial = aim.Bounds(2);
+        aim.Advance(.20f, 110.0f, 50.0f);
+        runner.Expect(!aim.Locked() && aim.ShowsFootprint(2) && aim.Bounds(2).nearDistance > initial.nearDistance + 5.0f,
+            "the displayed lightning band tracks the changed speed before commit");
+        aim.Advance(.30f, 125.0f, 50.0f);
+        const auto committed = aim.positions;
+        const auto band = aim.Bounds(2);
+        runner.Expect(aim.Locked() && std::abs(band.farDistance-band.nearDistance-2*RailVeilLightning::HalfDepth)<.001f,
+            "the committed band exposes the exact longitudinal damage width");
+        for (const float position : {band.nearDistance - .02f, band.nearDistance, band.farDistance, band.farDistance + .02f}) {
+            auto strike = aim;
+            strike.Advance(.25f, position, 74.0f);
+            strike.Advance(.65f, position, 0.0f);
+            runner.Expect(strike.positions == committed &&
+                ((strike.hitNow & 4u) != 0) == band.Intersects(position,position),
+                "standing inside either marked edge takes the strike, and standing just outside avoids it");
+            strike.Advance(.16f, position, 0.0f);
+            runner.Expect(!strike.ShowsFootprint(2) && !strike.hitNow,"the third band clears when the core expires");
+        }
+    }
     for(int fps:{20,30,60,120}) for(float brakeDelay:{-1.0f,.70f,.75f}) {
         const bool brake=brakeDelay>=0;
         const float dt=1.0f/fps;
         RailVeilLightning::Chain chain;
         chain.Begin(100.0f,RailVeilLightning::CruiseSpeed);
-        const auto positions=chain.positions;
+        const auto initialPositions=chain.positions;
+        auto lockedPositions=initialPositions;
+        bool wasLocked=false;
         RailManualBrake input;
         float distance=100;
         uint8_t order=0;
         for(int frame=0;frame<fps*2;++frame) {
             input.SetInput(brake && frame*dt>=brakeDelay-.0001f,true);input.Update(dt);
-            distance+=dt*RailVeilLightning::CruiseSpeed*std::lerp(1.0f,RailManualBrake::MinimumMultiplier,input.Blend());
-            chain.Advance(dt,distance);
+            const float speed=RailVeilLightning::CruiseSpeed*std::lerp(1.0f,RailManualBrake::MinimumMultiplier,input.Blend());
+            distance+=dt*speed;
+            chain.Advance(dt,distance,speed);
+            if(chain.Locked() && !wasLocked)lockedPositions=chain.positions;
+            wasLocked=chain.Locked();
             if(chain.flashNow) {
                 runner.Expect(chain.flashNow==(1u<<order),"Veil rail lightning strikes far to near");
                 ++order;
             }
         }
-        runner.Expect(order==3 && chain.positions==positions && chain.hits==(brake?0u:4u) &&
+        runner.Expect(order==3 && chain.positions==lockedPositions &&
+            std::abs(lockedPositions.back()-initialPositions.back())<.01f && chain.hits==(brake?0u:4u) &&
             chain.CounterOpen()==brake,"cruise hits the nearest column, while braking from .70s (or one 20fps frame later) clears all three");
     }
     for(int fps:{30,60,120}) {

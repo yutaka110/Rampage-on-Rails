@@ -95,6 +95,7 @@ void RailReticleController::Reset() {
 void RailReticleController::Update(const RailReticleFrameInput& input) {
     const float width = static_cast<float>(input.viewportWidth);
     const float height = static_cast<float>(input.viewportHeight);
+    // 初回は画面中央を起点にし、照準の前回位置もそこから始める。
     if (!state_.initialized) {
         state_.currentScreenPosition = {width * 0.5f, height * 0.5f};
         state_.initialized = true;
@@ -104,6 +105,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
 
     // 入力や照準補助で今回位置を更新する前に、線分の始点を保存する。
     state_.previousScreenPosition = state_.currentScreenPosition;
+    // 吸着の有無と強さはフレームごとに求め直す。
     state_.aimFeelActive = false;
     state_.aimFeelStrength = 0.0f;
     state_.aimFeelPullPixels = 0.0f;
@@ -120,6 +122,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
         hasPointerSample = true;
     }
 
+    // キーの方向入力を横軸と縦軸にまとめる。入力の上書き指定があれば優先する。
     const float xAxis = !input.keyboardDirectionalAimEnabled
         ? 0.0f
         : (input.hasKeyboardAimOverride
@@ -137,6 +140,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
     const float axisLength = std::sqrt(xAxis * xAxis + yAxis * yAxis);
     Vector2 mouseDelta{};
     bool initialPointerSample = false;
+    // 初回のカーソル位置を基準にし、以降は前回からの移動量を求める。
     if (hasPointerSample) {
         cursor = ClampToViewport(cursor, input.viewportWidth, input.viewportHeight);
         if (rawPointerInitialized_) {
@@ -151,6 +155,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
         previousRawPointerPosition_ = cursor;
     }
 
+    // 今回の入力を渡し、どのデバイスで照準を動かすか更新する。
     AimInputDeviceRouterInput routerInput{};
     routerInput.deltaTime = input.deltaTime;
     routerInput.mouseDeltaPixels = mouseDelta;
@@ -159,6 +164,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
     routerInput.gamepadAim = input.gamepadAim;
     inputDeviceRouter_.Update(routerInput);
 
+    // ロック入力の状態を確定し、ロック中は照準補助による減速を無効にする。
     const bool currentLockHeld = input.hasLockHeldOverride
         ? input.lockHeldOverride
         : ((input.shiftLockEnabled &&
@@ -170,6 +176,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
     state_.appliedAimFrictionScale = frictionScale;
     const RailAimAssistInputDevice activeDevice =
         inputDeviceRouter_.State().activeDevice;
+    // マウス操作では、最初のカーソル位置に照準を合わせ、以降は移動量を加える。
     if (initialPointerSample &&
         activeDevice == RailAimAssistInputDevice::MouseKeyboard) {
         next = cursor;
@@ -178,6 +185,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
         next.y += mouseDelta.y * frictionScale;
     }
 
+    // 方向入力を正規化し、キーを斜めに押しても移動速度を一定にする。
     if (axisLength > 0.0001f &&
         activeDevice == RailAimAssistInputDevice::MouseKeyboard) {
         const float invLength = 1.0f / axisLength;
@@ -186,6 +194,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
         next.x += xAxis * invLength * move;
         next.y += yAxis * invLength * move;
     }
+    // スティックの倒し具合を移動量に反映し、画面の縦軸に合わせて上下を反転する。
     if (activeDevice == RailAimAssistInputDevice::Gamepad &&
         input.gamepadConnected) {
         const float move = input.settings.reticleGamepadSpeed *
@@ -235,6 +244,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
         float bestScore = -(std::numeric_limits<float>::max)();
         bool hasBest = false;
 
+        // 前方距離と投影結果を確認し、照準の吸着範囲に入るロック点を探す。
         for (const RailLockAnchor& anchor : *input.anchors) {
             if (anchor.forwardDistance < input.settings.minForwardDistance ||
                 anchor.forwardDistance > input.settings.maxForwardDistance) {
@@ -257,6 +267,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
                 continue;
             }
 
+            // 照準や画面中央からの近さ、前方距離、優先度を重み付けする。
             const float reticleScore = 1.0f - Clamp01(reticleDistance / magnetRadius);
             const float centerScore = 1.0f - Clamp01(Distance(projected.screen, screenCenter) / halfDiagonal);
             const float forwardScore =
@@ -277,6 +288,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
             }
         }
 
+        // 最もスコアの高い点へ、デッドゾーンと最大速度を守って照準を寄せる。
         if (hasBest && bestDistance > input.settings.lockAimDeadZone) {
             const float normalizedScore = Clamp01(bestScore);
             const float strength = normalizedScore * input.settings.lockAimMagnetStrength;
@@ -296,6 +308,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
         }
     }
 
+    // 前回からの移動量を毎秒の速度に換算し、後段の照準補助で使う。
     const float dt = (std::max)(input.deltaTime, 0.0001f);
     state_.velocity = {
         (next.x - state_.currentScreenPosition.x) / dt,

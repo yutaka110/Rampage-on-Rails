@@ -6,6 +6,7 @@
 #include "course/RailPulseShotPresentation.h"
 #include "course/RailPrimaryKillPresentation.h"
 #include "course/RailCombatImpactMarks.h"
+#include "course/RailDamageNumbers.h"
 #include "course/RailBoostPresentation.h"
 #include "course/RailBrakePresentation.h"
 #include "SunfallAtmosphere.h"
@@ -420,6 +421,7 @@ private:
     CourseAsset railShooterCourse_;
     CourseRuntime railShooterCourseRuntime_;
     CourseCollisionSystem railShooterCollisionSystem_;
+    RailDamageNumbers railDamageNumbers_;
     SectionCheckpointSystem railShooterCheckpointSystem_;
     GameSessionSystem railShooterGameSession_{};
     RailGameOverScene railGameOverScene_{};

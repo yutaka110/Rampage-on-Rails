@@ -155,6 +155,7 @@ public:
     bool Visible() const { return started_ && (fade_ < FadeDuration || Breaking()); }
     float Age() const { return age_; }
     int Health() const { return static_cast<int>(std::ceil(health_)); }
+    float HitPoints() const { return health_; }
     float HealthRatio() const { return health_ / MaxHealth; }
     float PreHitRatio() const { return preHitHealth_ / MaxHealth; }
     float HitAge() const { const auto* hit = RecentImpact(); return hit ? hit->age : 10.0f; }

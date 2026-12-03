@@ -279,6 +279,11 @@ WeaponFeedbackDispatchResult WeaponFeedbackSystem::Submit(
     event.incomingDirection = request.rayDirection;
     event.requestedDamage = damageResult.requestedDamage;
     event.appliedDamage = damageResult.appliedDamage;
+    // Rear panels break as a binary state and have no numeric durability.
+    if (!damageResult.rearPanelBroken) {
+        event.durabilityDamage = damageResult.shieldHit
+            ? damageResult.shieldDamage : damageResult.appliedDamage;
+    }
     event.remainingHitPoints = damageResult.remainingHitPoints;
     event.blocked = damageResult.blocked;
     event.weakPoint = damageResult.weakPointHit;

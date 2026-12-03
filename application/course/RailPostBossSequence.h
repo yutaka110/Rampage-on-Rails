@@ -323,9 +323,9 @@ public:
             if(phase_==Phase::Combat && veilLightning_.Visible()) {
                 // Keep the rear view and move the boom ahead of the near
                 // strikes so their bases can enter the foreground.
-                const float boom=Smooth(veilLightning_.age/.52f)*
+                const float boom=Smooth(veilLightning_.age/.40f)*
                     (1-Smooth((veilLightning_.age-RailVeilLightning::Clearance)/.78f));
-                view.positionOffset.z+=16.0f*boom;
+                view.positionOffset.z+=34.0f*boom;
                 view.positionOffset.y+=2.0f*boom;
                 view.pitch-=.06f*boom;
             }
@@ -485,7 +485,7 @@ private:
     }
 
     void UpdatePursuers(float dt,float distance,float speed,bool finish,CourseSpawnRuntime& runtime,const RailPursuerPerception* perception) {
-        veilLightning_.Advance(dt,distance);
+        veilLightning_.Advance(dt,distance,speed);
         RailPursuerCoordination::Input input;input.speed=speed;input.finishRequested=finish;
         input.acceleration=perception?perception->acceleration:(hasSpeed_?(speed-lastSpeed_)/dt:0);
         if(perception) {

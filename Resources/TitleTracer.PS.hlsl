@@ -977,15 +977,6 @@ float4 main(PixelInput input) : SV_TARGET0 {
         float sector=.83f+.17f*cos(4.0f*atan2(p.y,p.x));
         return float4(input.color.rgb,(rim+fringe)*sector*input.color.a);
     }
-    if(input.texcoord.x>=90.0f && input.texcoord.x<=91.0f) {
-        float2 p;float phase,seed;
-        ImpactCoordinates(input.texcoord,90,p,phase,seed);
-        float r=length(p),a=atan2(p.y,p.x);
-        float ring=exp(-pow((r-lerp(.70f,.56f,phase))/max(.035f,fwidth(r)),2));
-        float teeth=smoothstep(.08f,.28f,cos(a*12+seed));
-        float field=exp(-r*r*4.0f)*.23f;
-        return float4(input.color.rgb,(ring*(.42f+.58f*teeth)+field)*input.color.a);
-    }
     if(input.texcoord.x>=92.0f && input.texcoord.x<=93.0f) {
         float2 p;float phase,seed;
         ImpactCoordinates(input.texcoord,92,p,phase,seed);
