@@ -12,6 +12,7 @@
 #include "RailTurretGeometry.h"
 #include "CourseMeshRenderQueue.h"
 #include "../CaveSubjectMaterial.h"
+#include "../terrain/TerrainChunkManager.h"
 
 #include "CourseSpawnRuntime.h"
 #include "DebrisCompositionSystem.h"
@@ -154,6 +155,17 @@ bool IsCourseMeshRenderEligible(
     }
     return kind == CourseMeshRenderKind::Enemy ||
         !IsPlaceholderCourseMesh(meshId);
+}
+
+bool IsStaticDroneWreckMesh(std::string_view meshId) {
+    return meshId == "twin_shield_hull" || meshId == "twin_shield_panel" ||
+        meshId == "combat_interceptor_wreck";
+}
+
+RailPathSample StaticDroneWreckAnchor(const RailPath& railPath, const CourseTerrainPlacement& placement) {
+    auto anchor = railPath.Evaluate(placement.distance + placement.forwardOffset);
+    anchor.position = Add(anchor.position, Scale(anchor.right, placement.lateralOffset));
+    return anchor;
 }
 
 bool IsCarrierBatterySurfaceMesh(std::string_view meshId) {
@@ -372,7 +384,8 @@ void CourseMeshRenderQueue::SyncFromCourseRuntime(
     const Matrix4x4& projMatrix,
     const EnemyCombatPresentationBridge* enemyPresentation,
     const EnemyEncounterReadabilityDirector* enemyReadability,
-    bool includeStartupRearScenery,const RailVeilAttackFrame* veilAttack,const RailEliteFirePresentation* eliteFire) {
+    bool includeStartupRearScenery,const RailVeilAttackFrame* veilAttack,const RailEliteFirePresentation* eliteFire,
+    const TerrainChunkManager* terrain) {
     Reset();
     if (railPath.Length() <= 0.0f || models.empty()) {
         return;
@@ -407,7 +420,7 @@ void CourseMeshRenderQueue::SyncFromCourseRuntime(
         AddStartupRearScenery(railPath,models,viewProjection);
 
     if (course != nullptr) {
-        AppendTerrain(course->terrainPlacements,currentDistance,railPath,models,viewMatrix,projMatrix);
+        AppendTerrain(course->terrainPlacements,currentDistance,railPath,models,viewMatrix,projMatrix,terrain);
         AddCourseDebrisInstances(
             *course,
             currentDistance,
@@ -420,7 +433,7 @@ void CourseMeshRenderQueue::SyncFromCourseRuntime(
 
 void CourseMeshRenderQueue::AppendTerrain(std::span<const CourseTerrainPlacement> placements,
     float currentDistance,const RailPath& railPath,std::span<const CourseMeshModelBinding> models,
-    const Matrix4x4& viewMatrix,const Matrix4x4& projMatrix) {
+    const Matrix4x4& viewMatrix,const Matrix4x4& projMatrix,const TerrainChunkManager* terrain) {
     if(models.empty() || railPath.Length()<=0)return;
     const auto viewProjection=Multiply(viewMatrix,projMatrix);
         for (const CourseTerrainPlacement& placement : placements) {
@@ -442,6 +455,15 @@ void CourseMeshRenderQueue::AppendTerrain(std::span<const CourseTerrainPlacement
                 continue;
             }
 
+            const bool wreck = placement.layer == CourseTerrainLayer::HeroLandmark &&
+                IsStaticDroneWreckMesh(placement.meshId);
+            float verticalOffset = placement.verticalOffset;
+            if (wreck && terrain != nullptr) {
+                float groundHeight = 0.0f;
+                if (!terrain->QueryGroundSupport(StaticDroneWreckAnchor(railPath, placement), 0.0f, groundHeight))
+                    continue;
+                verticalOffset += groundHeight;
+            }
             CourseMeshRenderItem* item = AllocateItem();
             if (item == nullptr) {
                 break;
@@ -504,12 +526,22 @@ void CourseMeshRenderQueue::AppendTerrain(std::span<const CourseTerrainPlacement
                     {.74f,.78f,.82f},.66f,.36f,.84f),CourseSurfaceProfile::Structure);
                 item->useMaterialOverride=true;
             }
+            if (wreck && item->materialData != nullptr) {
+                Material armour{};
+                armour.color = {1, 1, 1, 1};
+                armour.enableLighting = true;
+                armour.uvTransform = MakeIdentity4x4();
+                // Interceptor paint is encoded in UV bands. Scouts use their original texture.
+                armour.specularMode = placement.meshId == "combat_interceptor_wreck" ? 31 : 30;
+                *item->materialData = armour;
+                item->useMaterialOverride = true;
+            }
             const Vector3 center = ResolveRailLocal(
                 railPath,
                 placement.distance,
                 placement.forwardOffset,
                 placement.lateralOffset,
-                placement.verticalOffset);
+                verticalOffset);
             WriteItemTransform(
                 *item,
                 model.rootLocal,
@@ -966,7 +998,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
         // draw the shrinking, camera-facing live actor during its retirement.
         if(enemyPresentation && std::any_of(enemyPresentation->Frame().destructionBursts.begin(),
                 enemyPresentation->Frame().destructionBursts.end(),[&](const auto& burst) {
-                    return (burst.twinShield || burst.groundTurret.Active()) && burst.actorId==enemy.actorId;
+                    return (burst.HasAirframeWreck() || burst.groundTurret.Active()) && burst.actorId==enemy.actorId;
                 })) continue;
 
         if (enemy.combatState.initialized &&
@@ -1823,19 +1855,36 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             } else draw(geometry.movingMesh,pose.barrel);
             continue;
         }
-        if(!burst.twinShield) continue;
+        if(!burst.HasAirframeWreck()) continue;
         auto pose=burst.frozenPose;
         pose.destructionAge=burst.age;
-        if(EvaluateTwinShieldDroneBreakup(pose).opacity<=0.001f) continue;
-        const uint32_t index=ResolveModelIndex(models,"twin_shield_hull",nullptr);
-        if(models[index].name!="twin_shield_hull" || !models[index].loaded) continue;
+        const float opacity=TwinShieldDroneWreckOpacity(pose,burst.age);
+        if(opacity<=0.001f) continue;
+        static const std::string twinShieldMesh="twin_shield_hull";
+        const auto& mesh=burst.twinShield?twinShieldMesh:burst.rigidAirframeMesh;
+        const uint32_t index=ResolveModelIndex(models,mesh,nullptr);
+        if(models[index].name!=mesh || !models[index].loaded) continue;
         auto* item=AllocateItem();
         if(!item) break;
         item->kind=CourseMeshRenderKind::Enemy; item->name="drone_wreck";
-        item->meshId="twin_shield_hull"; item->sourceActorId=burst.actorId;
+        item->meshId=mesh; item->sourceActorId=burst.actorId;
         item->modelIndex=index; item->collisionMode=CourseTerrainCollisionMode::None;
-        item->sortDistance=0; item->visible=item->transformData!=nullptr;
-        if(item->visible) WriteTwinShieldDrone(*item,pose,models,viewProjection);
+        item->sortDistance=0; item->visible=item->transformData!=nullptr && item->materialData!=nullptr;
+        if(!item->visible) continue;
+        if(burst.twinShield) {
+            WriteTwinShieldDrone(*item,pose,models,viewProjection);
+        } else {
+            auto& material=*item->materialData;
+            material={}; material.uvTransform=MakeIdentity4x4(); material.enableLighting=true;
+            material.specularMode=3; material.shininess=4.0f;
+            const float soot=1.0f-.38f*TwinShieldDestructionSmooth(burst.age,0,.52f);
+            material.color={soot,soot*.96f,soot*.91f,opacity};
+            item->useMaterialOverride=true;
+            auto world=Multiply(models[index].rootLocal,EvaluateTwinShieldDroneDestructionBody(pose,burst.age));
+            item->transformData->World=world;
+            item->transformData->WVP=Multiply(world,viewProjection);
+            item->transformData->WorldInverseTranspose=Transpose(Inverse(world));
+        }
     }
 
 }

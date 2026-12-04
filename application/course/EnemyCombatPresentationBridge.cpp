@@ -7,6 +7,7 @@
 #include "RailCavernVortexCharge.h"
 #include "RailBatteryThermalPresentation.h"
 #include "RailPrimaryKillPresentation.h"
+#include "RailEnemyCrashVisual.h"
 #include "RailLockVolley.h"
 
 #include "CourseSpawnRuntime.h"
@@ -533,7 +534,7 @@ void EnemyCombatPresentationBridge::Update(
             burst.age += std::isfinite(input.deltaTime) ? (std::max)(0.0f,input.deltaTime) : 0.0f;
             if(age<0 && burst.age>=-0.000001f)burst.age=0;
             const float impactAge=burst.groundTurret.Active()?RailGroundTurretCollapse::Slam:burst.frozenPose.destructionImpactAge;
-            if((!burst.twinShield && !burst.groundTurret.Active()) || impactAge<0 || burst.age<impactAge || burst.crashEmitted) continue;
+            if((!burst.HasAirframeWreck() && !burst.groundTurret.Active()) || impactAge<0 || burst.age<impactAge || burst.crashEmitted) continue;
             burst.crashEmitted=true;
             // An overdue effect must not replay after a long frame or resume.
             if(burst.age-impactAge>=0.50f) continue;
@@ -555,7 +556,7 @@ void EnemyCombatPresentationBridge::Update(
         std::erase_if(frame_.destructionBursts,
             [](const EnemyDestructionBurst& burst) {
                 const float impactAge=burst.frozenPose.destructionImpactAge;
-                const float lifetime=burst.twinShield ? (impactAge>=0 ? impactAge+2.25f :
+                const float lifetime=burst.HasAirframeWreck() ? (impactAge>=0 ? impactAge+RailEnemyCrash::Lifetime :
                     TwinShieldDroneSmokePuff::FallbackStop+TwinShieldDroneSmokePuff::Lifetime) : 0.65f;
                 return burst.age>=(burst.groundTurret.Active()?RailGroundTurretCollapse::Lifetime:lifetime);
             });
@@ -831,6 +832,8 @@ void EnemyCombatPresentationBridge::Update(
                 vfx.actorId = actor->actorId;
                 vfx.worldPosition = mix.position;
                 if (deathVfx) {
+                    const bool rigidAirframe=actor->desc.meshId=="combat_interceptor_hull" ||
+                        actor->desc.meshId=="combat_sniper_hull" || actor->desc.meshId=="combat_assault_hull";
                     // Bounded moving debris survives actor retirement and does
                     // not depend on optional particle textures/effect assets.
                     const bool alreadyVisible = std::any_of(
@@ -842,6 +845,7 @@ void EnemyCombatPresentationBridge::Update(
                             primaryKill ? -pendingPrimary->duration : 0.0f};
                         burst.twinShield=actor->desc.meshId=="twin_shield_hull" &&
                             !IsRailElitePursuer(actor->desc.actorAssetId);
+                        if(rigidAirframe)burst.rigidAirframeMesh=actor->desc.meshId;
                         if(RailGroundBattery::IsBattery(actor->desc.actorAssetId) &&
                             actor->groundPlacementResolved && RailTurret::IsMesh(actor->desc.meshId)) {
                             auto& wreck=burst.groundTurret;
@@ -877,15 +881,16 @@ void EnemyCombatPresentationBridge::Update(
                             }
                             burst.crashPosition=RailGroundTurretCollapse::Evaluate(wreck,RailGroundTurretCollapse::Slam).strike;
                         }
-                        if(burst.twinShield) {
+                        if(burst.HasAirframeWreck()) {
                             auto& pose=burst.frozenPose;
                             if(actor->hasDefeatedPose) pose=actor->defeatedPose;
+                            else if(rigidAirframe && actor->weaponMount.ready)pose=actor->weaponMount.dronePose;
                             else {
                                 const auto sample=input.railPath->Evaluate(actor->desc.spawnDistance+actor->desc.distanceOffset);
                                 pose.visible=true; pose.position=mix.position;
                                 pose.rotation=ResolveTwinShieldDroneFacing(sample.tangent,pose.position,
                                     input.listenerPosition,actor->desc.localRotation,{},false);
-                                const float size=actor->desc.radius*kTwinShieldGameplayModelScale;
+                                const float size=actor->desc.radius*(burst.twinShield?kTwinShieldGameplayModelScale:1.0f);
                                 pose.scale={size*actor->desc.localScale.x,size*actor->desc.localScale.y,size*actor->desc.localScale.z};
                             }
                             const auto sample=input.railPath->Evaluate(actor->desc.spawnDistance+actor->desc.distanceOffset);
@@ -935,9 +940,8 @@ void EnemyCombatPresentationBridge::Update(
                         }
                         frame_.destructionBursts.push_back(burst);
                     }
-                    // The depth-tested core cut and small connection arcs own
-                    // drone defeat. Keep the large particle blast for ground impact.
-                    if(primaryKill || actor->desc.meshId=="twin_shield_hull" ||
+                    // Airframe sparks belong to the hit; their only blast is at terrain contact.
+                    if(primaryKill || actor->desc.meshId=="twin_shield_hull" || rigidAirframe ||
                         (RailGroundBattery::IsBattery(actor->desc.actorAssetId) &&
                          actor->groundPlacementResolved && RailTurret::IsMesh(actor->desc.meshId)))continue;
                     // WeaponFeedback owns the contact impact. This is a larger,
@@ -1006,7 +1010,7 @@ void EnemyCombatPresentationBridge::Update(
 void EnemyCombatPresentationBridge::AppendDestructionPrimitives(
     ge3::debug::DebugDrawSystem& draw) const {
     for (const auto& burst : frame_.destructionBursts) {
-        const float sparkAge=burst.age-(burst.twinShield?0.14f:0.0f);
+        const float sparkAge=burst.age-(burst.HasAirframeWreck()?0.14f:0.0f);
         if(sparkAge<0 || sparkAge>=0.65f) continue;
         const float t = sparkAge / 0.65f;
         const float alpha = (1.0f - t) * (1.0f - t);

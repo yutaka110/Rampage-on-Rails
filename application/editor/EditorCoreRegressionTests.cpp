@@ -33,6 +33,8 @@
 #include "../course/RailLockVolley.h"
 #include "../course/RailPulseShotPresentation.h"
 #include "../course/RailPrimaryKillPresentation.h"
+#include "../course/RailEnemyCrashVisual.h"
+#include "../course/RailCartDamagePresentation.h"
 #include "../course/RailBoostPresentation.h"
 #include "../course/RailLockReticlePresentation.h"
 #include "../course/TwinShieldDroneKillFlash.h"
@@ -21704,6 +21706,15 @@ void TestPlayerDamageNotice(RegressionRunner& runner) {
         notice.damageNoticeText.find("-20") != std::string::npos &&
         notice.damageHealthText.find("100 -> 80") != std::string::npos && drawn,
         "accepted contact damage must render its cause and authoritative health loss beside the HUD");
+    runtime.maximumPlayerHealth=100.0f;
+    runtime.maximumVehicleIntegrity=250.0f;
+    runtime.vehicleIntegrity=200.0f;
+    hud.Update({&definition,&runtime,nullptr,.016f,&bridge.Frame()});
+    runner.Expect(hud.Frame().vehicleHpText=="200/250" &&
+        hud.Frame().damageHealthText==Utf8ForTest(u8"車体 250 -> 200") &&
+        hud.Frame().damageNoticeText.find("-50")!=std::string::npos,
+        "A mounted notice uses the same durability units as the cart gauge");
+    runtime.maximumVehicleIntegrity=0;
     bridge.Update({std::span{&hit, 1}, 1.0f, true});
     runner.Expect(bridge.Frame().audioCues.empty() && bridge.Frame().damageNoticeRemainingSeconds == 2.0f,
         "replayed results must not retrigger feedback or extend a damage notice");
@@ -23966,11 +23977,19 @@ void TestRailPulseShotPresentation(RegressionRunner& runner) {
             leftHead.z<after.end.z && std::abs(leftHead.z-leftTail.z-RailPulseShot::BoltLength)<.001f &&
             leftHead.x<0 && rightHead.x>0 && rightHead.x-leftHead.x<rightTail.x-leftTail.x,
             "Two short bolts advance away from the muzzle and converge toward the resolved point");
+        auto middle = after;
+        middle.age = middle.Duration() * 0.60f;
+        auto previousFrame = middle;
+        previousFrame.age -= input.deltaTime;
+        runner.Expect(middle.TrailStartDistance() <= previousFrame.HeadDistance() &&
+            middle.HeadDistance() - middle.TrailStartDistance() > RailPulseShot::BoltLength &&
+            middle.InFlight() && middle.TrailOpacity() == 1.0f,
+            "At 30/60/120 fps, a long miss keeps the span crossed since the previous frame visible");
         auto arrival=after;
         arrival.age=arrival.Duration();
         runner.Expect(arrival.Head(-1).x==arrival.end.x && arrival.Head(1).x==arrival.end.x &&
-            arrival.Head(-1).z==arrival.end.z && arrival.Head(1).z==arrival.end.z,
-            "Neither bolt passes the resolved point at arrival");
+            arrival.Head(-1).z==arrival.end.z && arrival.Head(1).z==arrival.end.z && !arrival.InFlight(),
+            "The bright bolts stop exactly at the resolved point");
         input.weapon.enabled=false;
         const auto blocked=collision.Update(runtime,input);
         runner.Expect(!blocked.playerShotsFired && collision.PlayerShotTraces().empty(),
@@ -23985,6 +24004,20 @@ void TestRailPulseShotPresentation(RegressionRunner& runner) {
         pulses.Reset();
         runner.Expect(!pulses.Visible(),"Retry/title return must clear every primary tracer");
     }
+    RailPulseShotPresentation shortRange;
+    runner.Expect(shortRange.Enqueue(1, {0, 4, 0}, {0, 4, 8}), "A close contact still draws a pulse");
+    const float arrivalAge = RailPulseShot::TravelDuration(8.0f);
+    shortRange.Update(arrivalAge);
+    runner.Expect(shortRange.Visible() && !shortRange.Shots().front().InFlight() &&
+        shortRange.Shots().front().HeadDistance() == 8.0f && shortRange.Shots().front().MuzzleOpacity() == 0.0f,
+        "Only the depth-tested trail survives a close arrival");
+    shortRange.Update(RailPulseShot::TrailSeconds * 0.5f);
+    runner.Expect(shortRange.Visible() && std::abs(shortRange.Shots().front().TrailOpacity() - 0.5f) < 0.001f &&
+        shortRange.Shots().front().TrailStartDistance() > 0.0f &&
+        shortRange.Shots().front().TrailStartDistance() < 8.0f,
+        "The afterglow gets shorter and fainter behind the fixed hit point");
+    shortRange.Update(RailPulseShot::TrailSeconds * 0.51f);
+    runner.Expect(!shortRange.Visible(), "The pulse leaves no lingering geometry after its trail expires");
 }
 
 void TestRailWorldShotRouting(RegressionRunner& runner) {
@@ -29359,7 +29392,15 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
         "Pausing must not advance or detonate a falling wreck");
     input.gameplayActive=true; input.deltaTime=impactAge-0.01f; bridge.Update(input);
     auto contactPose=grounded.frozenPose; contactPose.destructionAge=impactAge-0.01f;
-    runner.Expect(bridge.Frame().audioCues.empty() && EvaluateTwinShieldDroneBreakup(contactPose).opacity==1,
+    const auto crashVisual=[&](float age) {
+        return RailEnemyCrash::Evaluate(grounded.crashPosition,grounded.crashNormal,age,grounded.radius,grounded.actorId);
+    };
+    const auto anyPuff=[](const auto& puffs) {
+        return std::any_of(puffs.begin(),puffs.end(),[](const auto& puff){return puff.opacity>.001f;});
+    };
+    const auto approaching=crashVisual(bridge.Frame().destructionBursts.front().GroundContactAge());
+    runner.Expect(bridge.Frame().audioCues.empty() && EvaluateTwinShieldDroneBreakup(contactPose).opacity==1 &&
+        approaching.flash==0 && !anyPuff(approaching.dust) && !anyPuff(approaching.smoke),
         "The hull must remain visible until ground contact without an early explosion");
     input.deltaTime=0.03f; bridge.Update(input);
     const auto& crashFrame=bridge.Frame();
@@ -29367,6 +29408,13 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
         close(crashFrame.audioCues.front().worldPosition,grounded.crashPosition) && crashFrame.cameraShakeImpulse>0 &&
         groundQueries==cachedQueries && crashFrame.vfxCommands.empty(),
         "Contact must emit one spatial crash cue with no repeated terrain queries or combat damage effect");
+    runner.Expect(crashVisual(crashFrame.destructionBursts.front().GroundContactAge()).flash>0 &&
+        crashVisual(.14f).flash<crashVisual(.04f).flash && crashVisual(.24f).flash==0,
+        "A single flash begins on contact and fades without relighting");
+    const auto lingering=crashVisual(.75f),sootOnly=crashVisual(1.65f),clear=crashVisual(RailEnemyCrash::Lifetime);
+    runner.Expect(!anyPuff(crashVisual(.01f).dust) && anyPuff(lingering.dust) && anyPuff(lingering.smoke) &&
+        !anyPuff(sootOnly.dust) && anyPuff(sootOnly.smoke) && !anyPuff(clear.smoke),
+        "Sand builds after the flash and clears before the grounded smoke trail");
     contactPose.destructionAge=impactAge;
     const auto contactFrame=EvaluateTwinShieldDroneBreakup(contactPose);
     contactPose.destructionAge=impactAge+0.20f;
@@ -29376,7 +29424,7 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
     input.deltaTime=0.3f; bridge.Update(input);
     runner.Expect(bridge.Frame().audioCues.empty() && bridge.Frame().destructionBursts.size()==1,
         "The crash audio must not repeat while delayed dust remains visible");
-    input.deltaTime=2.0f; bridge.Update(input);
+    input.deltaTime=RailEnemyCrash::Lifetime; bridge.Update(input);
     runner.Expect(bridge.Frame().destructionBursts.empty() && groundQueries==cachedQueries,
         "Crash smoke must expire within its bounded lifetime without re-querying terrain");
 
@@ -29422,6 +29470,25 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
     runner.Expect(bridge.Frame().destructionBursts.empty() && bridge.Frame().audioCues.empty(),
         "A long frame must expire the crash without replaying an overdue explosion cue");
     bridge.Reset();
+
+    for(const auto* mesh:{"combat_interceptor_hull","combat_sniper_hull","combat_assault_hull"}) {
+        CourseSpawnRuntime rigidRuntime;
+        rigidRuntime.SpawnEnemyActor(BuildRailReadyDrone(0));
+        auto rigid=actor;
+        rigid.desc.meshId=mesh;
+        rigid.desc.actorAssetId="regular_airframe_fixture";
+        RestoreEnemyFixture(runner,rigidRuntime,rigid);
+        rigidRuntime.ConsumeEnemyCombatEvents();
+        rigidRuntime.DefeatEnemy(rigid.actorId);
+        const auto events=rigidRuntime.ConsumeEnemyCombatEvents();
+        input.runtime=&rigidRuntime; input.events=events; input.deltaTime=0;
+        bridge.Update(input);
+        const auto& bursts=bridge.Frame().destructionBursts;
+        runner.Expect(bursts.size()==1 && !bursts.front().twinShield && bursts.front().rigidAirframeMesh==mesh &&
+            bursts.front().frozenPose.destructionImpactAge>0 && bridge.Frame().vfxCommands.empty(),
+            "A rigid combat airframe uses its own model and caches a terrain crash without a premature blast");
+        bridge.Reset();
+    }
 
     // Verify side selection through real accepted damage, including feedback
     // propagation; a seeded centre-hit animation alone cannot satisfy this.
@@ -35131,7 +35198,45 @@ void TestVehicleDirectionalDamageResponse(RegressionRunner& runner) {
 }
 
 void TestVehicleImpactAudiovisualAndHud(RegressionRunner& runner) {
+    using CartStage=RailCartDamage::Stage;
+    runner.Expect(RailCartDamage::StageForHealth(.6001f)==CartStage::Clean &&
+        RailCartDamage::StageForHealth(.60f)==CartStage::Light &&
+        RailCartDamage::StageForHealth(.30f)==CartStage::Heavy &&
+        RailCartDamage::StageForHealth(.15f)==CartStage::Critical,
+        "Cart damage wear starts at the same HP boundaries at every maximum integrity");
+    const Vector2 aim{200,150};
+    runner.Expect(RailCartDamage::AimVisibility(aim,30,aim,1)==0 &&
+        RailCartDamage::AimVisibility({255,150},30,aim,1)==0 &&
+        RailCartDamage::AimVisibility({270,150},30,aim,1)>0 &&
+        RailCartDamage::AimVisibility({310,150},30,aim,1)==1,
+        "The smoke's whole footprint fades out before crossing the aiming area");
     for (int fps : {30,60,120}) {
+        RailCartDamage::Presentation wear;
+        auto cartPose=MakeIdentity4x4();
+        cartPose.m[3][2]=20;
+        const auto simulateWear=[&](float health) {
+            wear.Reset();
+            for(int step=0;step<fps*2;++step)wear.Update(1.0f/fps,health,cartPose,18,true);
+            return wear.Puffs().size();
+        };
+        const auto healthy=simulateWear(1.0f), light=simulateWear(.55f), heavy=simulateWear(.28f);
+        runner.Expect(healthy==0 && light<=1 && heavy>=3 && wear.Sparks().empty(),
+            "Light smoke is intermittent, while damaged carts leave a continuous low trail");
+        wear.Update(1.0f/fps,.15f,cartPose,18,true);
+        runner.Expect(!wear.Puffs().empty() && wear.Puffs().back().origin.z<cartPose.m[3][2]-3.0f &&
+            wear.Puffs().back().tint.x<.12f && wear.Sparks().size()==3 &&
+            wear.Sparks().front().origin.z<cartPose.m[3][2]-3.0f,
+            "Critical damage darkens the smoke and ejects only a few sparks from the back of the cart");
+        const float smokeAge=wear.Puffs().back().age;
+        wear.Update(0,.15f,cartPose,18,true);
+        runner.Expect(wear.Puffs().back().age==smokeAge && wear.Sparks().size()==3,
+            "The persistent damage effects remain frozen while gameplay is paused");
+        for(int step=0;step<fps;++step)wear.Update(1.0f/fps,1.0f,cartPose,18,true);
+        runner.Expect(!wear.Visible(),"A repaired cart stops emitting and lets the remaining smoke clear");
+        wear.Update(1.0f/fps,.10f,cartPose,18,true);
+        wear.Update(1.0f/fps,0,cartPose,18,true);
+        runner.Expect(!wear.Visible(),"Destruction clears the running cart's smoke and sparks");
+
         RailVehicleRuntimeState vehicle{};
         vehicle.initialized=true; vehicle.position={10,2,20}; vehicle.speed=15;
         vehicle.right={0,0,-1}; vehicle.forward={1,0,0}; vehicle.up={0,1,0};
@@ -35164,15 +35269,18 @@ void TestVehicleImpactAudiovisualAndHud(RegressionRunner& runner) {
         RailShooterHudRuntimeFrame runtime{};
         runtime.visible=true; runtime.gameplayActive=true;
         runtime.playerHealthNormalized=runtime.vehicleIntegrityNormalized=1;
+        runtime.vehicleIntegrity=runtime.maximumVehicleIntegrity=250;
         RailShooterHudPresentationBridge hud;
         RailShooterHudPresentationInput hi{};
         hi.definition=&definition; hi.runtime=&runtime; hi.deltaTime=input.deltaTime;
         hud.Update(hi);
         hi.vehicleDamage=&feedback.Frame();
         runtime.playerHealthNormalized=runtime.vehicleIntegrityNormalized=.8f;
+        runtime.vehicleIntegrity=200;
         hud.Update(hi);
         runner.Expect(hud.Frame().playerHealthNormalized==.8f && hud.Frame().vehicleIntegrityNormalized==.8f &&
             hud.Frame().playerHealthTrail==1 && hud.Frame().vehicleIntegrityTrail==1 &&
+            hud.Frame().vehicleHitFrom==1 && hud.Frame().vehicleHitFlash==1 && hud.Frame().vehicleHpText=="200/250" &&
             hud.Frame().damageDirectionAlpha[0]==1 && hud.Frame().damageDirectionAlpha[2]==1 &&
             hud.Frame().damageDirectionAlpha[1]==0 && hud.Frame().damageDirectionAlpha[3]==0,
             "HUD must immediately show real damage, retain the lost segment and identify only the struck sides");
@@ -35181,7 +35289,13 @@ void TestVehicleImpactAudiovisualAndHud(RegressionRunner& runner) {
             RailShooterHudRenderInput ri{};
             ri.definition=&definition; ri.presentation=&hud.Frame(); ri.viewportWidth=size.first; ri.viewportHeight=size.second;
             renderer.Update(ri);
-            size_t markers=0,trails=0;
+            const float scale=float(size.first)/1600;
+            const float gaugeX=definition.safeAreaPixels*scale;
+            const float gaugeWidth=definition.leftPanelWidth*definition.scale*scale;
+            size_t markers=0,trails=0,flashes=0;
+            bool hpBesideGauge=false;
+            for(const auto& c:renderer.Frame().commands) if(c.text=="200/250")
+                hpBesideGauge|=c.x>gaugeX+gaugeWidth && c.y<gaugeX+gaugeWidth*.5f;
             for(const auto& c:renderer.Frame().commands) if(c.kind==RailShooterHudDrawCommandKind::Rectangle) {
                 runner.Expect(c.x>=0 && c.y>=0 && c.x+c.width<=size.first+.01f && c.y+c.height<=size.second+.01f,
                     "damage HUD rectangles must fit the viewport");
@@ -35191,8 +35305,13 @@ void TestVehicleImpactAudiovisualAndHud(RegressionRunner& runner) {
                         "front-left markers must stay outside the central aiming area");
                 }
                 if(c.color.x==1 && c.color.y==.72f && c.color.z==.32f) ++trails;
+                if(c.color.x==1 && c.color.y==.93f && c.color.z==.73f) {
+                    ++flashes;
+                    runner.Expect(std::abs(c.x-(gaugeX+gaugeWidth*.8f))<.001f && std::abs(c.width-gaugeWidth*.2f)<.001f,
+                        "The bright edge marks the exact loss on the cart bar");
+                }
             }
-            runner.Expect(markers==6 && trails==2 && renderer.Frame().commands.size()<definition.maximumDrawCommands,
+            runner.Expect(hpBesideGauge && flashes==1 && markers==6 && trails==1 && renderer.Frame().commands.size()<definition.maximumDrawCommands,
                 "damage direction and both lost segments must render within the HUD command budget");
         }
         // A paused frame neither ages the particles nor consumes the damage hold.
@@ -35213,7 +35332,7 @@ void TestVehicleImpactAudiovisualAndHud(RegressionRunner& runner) {
                 "damage trail must hold the previous integrity briefly before shrinking");
         }
         runner.Expect(feedback.Frame().particles.empty() && hud.Frame().vehicleIntegrityTrail==.8f &&
-            hud.Frame().damageDirectionAlpha[0]==0 && hud.Frame().damageDirectionAlpha[2]==0,
+            hud.Frame().vehicleHitFlash==0 && hud.Frame().damageDirectionAlpha[0]==0 && hud.Frame().damageDirectionAlpha[2]==0,
             "all impact particles, direction markers and lost segments must settle despite duplicate results");
         runtime.playerHealthNormalized=runtime.vehicleIntegrityNormalized=1; hud.Update(hi);
         runner.Expect(hud.Frame().playerHealthTrail==1 && hud.Frame().vehicleIntegrityTrail==1,
@@ -40317,11 +40436,15 @@ void TestCarrierMinibossParts(RegressionRunner& runner) {
         runner.Expect(waves.RestoreCheckpoint(checkpoint,&error) && spawn.Enemies().size()==2,
             "miniboss checkpoint creates exactly two weapons and no damageable reactor");
         std::array<uint32_t,2> ids{};
+        std::array<float,2> lethalDamage{};
         for(const auto& actor:spawn.Enemies()) {
             const int i=RailMothership::PartIndex(actor.desc.actorAssetId);
             runner.Expect(i>=0 && actor.HoldsCombatPositionUntilResolved() && !actor.combatDefinition.pauseAttackDuringHitReact,
                 "weapon parts hold their combat position and chip damage cannot permanently suppress fire");
-            if(i>=0)ids[i]=actor.actorId;
+            if(i>=0) {
+                ids[i]=actor.actorId;
+                lethalDamage[i]=(actor.combatDefinition.maximumHitPoints+1.0f)/RailBatteryDamage::ArmoredMultiplier;
+            }
         }
         RailMothership::Reveal reveal;RailMothership::Battle battle;RailCameraDirector camera;
         RailTargetRegistry registry;CourseActorDamageReceiver receiver;
@@ -40360,8 +40483,7 @@ void TestCarrierMinibossParts(RegressionRunner& runner) {
             if(step==4*fps)chipApplied=hit(1-first,12,100).damageApplied;
             if(step==8*fps) {
                 runner.Expect(shots[0]>0 && shots[1]>0,"both weapon types produce real warned attacks before any part breaks");
-                // This lifecycle probe must remain lethal through 75% armor.
-                runner.Expect(hit(first,2000,200).destroyed,"either part may be destroyed first by authoritative weapon damage");
+                runner.Expect(hit(first,lethalDamage[first],200).destroyed,"either part may be destroyed first by authoritative weapon damage");
                 waves.NotifyEnemyDefeated(first==0?"short-mothership-rapid":"short-mothership-heavy");
                 waves.Update({dt,at,{}});partialSave=spawn.CaptureCheckpoint();
                 runner.Expect(waves.Phase(RailMothership::BossWaveId)==CourseGameplayWavePhase::Active,
@@ -40422,7 +40544,7 @@ void TestCarrierMinibossParts(RegressionRunner& runner) {
             "retry snapshot preserves the broken part and the survivor error="+error+" restored="+std::to_string(restored.Enemies().size()));
         RailMothership::Battle retry;retry.Update(reveal.Current(),restored,CourseGameplayWavePhase::Active,rail,3700,dt);
         runner.Expect(retry.Current().remainingParts==1 && retry.Current().partHealth[first]==0,"retry cannot resurrect a destroyed weapon");
-        runner.Expect(hit(1-first,2000,300).destroyed,"the remaining part can be broken");
+        runner.Expect(hit(1-first,lethalDamage[1-first],300).destroyed,"the remaining part can be broken");
         waves.NotifyEnemyDefeated(first==0?"short-mothership-heavy":"short-mothership-rapid");waves.Update({dt,3800,{}});
         runner.Expect(waves.Phase(RailMothership::BossWaveId)==CourseGameplayWavePhase::Completed,"both weapons broken completes only their wave");
         const auto before=battle.Current().center;
@@ -41482,7 +41604,7 @@ void TestMinibossCounterDamageBudget(RegressionRunner& runner) {
         CourseSpawnRuntime runtime;runtime.SpawnEnemyActor(actor);
         auto ready=runtime.CaptureCheckpoint();ready.enemies.front().combatState.phase=EnemyCombatPhase::Engaging;
         ready.enemies.front().combatState.canReceiveDamage=true;runtime.RestoreCheckpoint(ready,true,&error);
-        const auto id=runtime.Enemies().front().actorId;const float hp=part==0?420.0f:480.0f;
+        const auto id=runtime.Enemies().front().actorId;const float hp=part==0?460.0f:520.0f;
         runner.Expect(actor.hitPoints==hp && runtime.Enemies().front().combatDefinition.maximumHitPoints==hp,
             "authored and runtime maximum HP share the two-cycle damage budget");
         const auto* weapon=collision.FindWeaponDefinition(part==0?RailWeaponIds::PulseCannon:RailWeaponIds::LockOnIce);
@@ -41497,8 +41619,8 @@ void TestMinibossCounterDamageBudget(RegressionRunner& runner) {
                 damage+=collision.ApplyWeaponHit(runtime,nullptr,request).appliedDamage;
             }
             const float remaining=runtime.Enemies().front().desc.hitPoints;
-            if(cycle==0)runner.Expect(remaining>0 && damage/hp>.55f && damage/hp<.60f,
-                "an ordinary successful retaliation removes about 57 percent and leaves a second defense worthwhile");
+            if(cycle==0)runner.Expect(remaining>0 && damage/hp>.50f && damage/hp<.55f,
+                "an ordinary successful retaliation removes just over half of either battery's HP");
             else runner.Expect(remaining==0,"two ordinary successful retaliations can destroy either battery");
         }
     }
@@ -41541,6 +41663,7 @@ void TestMinibossVariableAttackOrder(RegressionRunner& runner) {
         RailMinibossCombatDirector director;RailCameraDirector camera;std::array<uint64_t,2> sequences{};
         std::vector<int> order;bool repeated=false,killed=false,paused=false;unsigned survivorShots=0;
         for(int frame=0;frame<120*fps && survivorShots<3;++frame) {
+            director.AdvanceFirstDefense(dt);
             director.Update(runtime,dt,true,true,true,at);
             unsigned gates=0;
             for(const auto& actor:runtime.Enemies())if(actor.encounterPacingAttackAllowed && actor.desc.hitPoints>0) {
@@ -41571,6 +41694,23 @@ void TestMinibossVariableAttackOrder(RegressionRunner& runner) {
                 if(actor.attackState.tokenReserved)
                     (void)runtime.MarkEnemyAttackTelegraphPresented(actor.actorId,actor.behaviorState.attackIntentSequence);
                 const int part=RailMothership::PartIndex(actor.desc.actorAssetId);if(part<0 || actor.fireSequence<=sequences[part])continue;
+                if(sequences[part]==0) {
+                    auto focus=director;
+                    const float duration=part==0?2.20f:2.80f;
+                    runner.Expect(focus.FirstDefensePart()==part && focus.FirstDefenseTimeScale()==1 &&
+                        focus.FirstDefenseRemainingFraction()==1,"the first volley starts its own real-time focus clock");
+                    focus.AdvanceFirstDefense(1.20f);
+                    runner.Expect(focus.FirstDefensePart()==part && std::abs(focus.FirstDefenseTimeScale()-.28f)<.001f,
+                        "focus leaves room for a late reaction at the slowest speed");
+                    focus.AdvanceFirstDefense(duration-1.25f);
+                    runner.Expect(focus.FirstDefenseTimeScale()>.85f && focus.FirstDefenseTimeScale()<1,
+                        "an unanswered focus eases back to normal as its time expires");
+                    focus.AdvanceFirstDefense(.06f);
+                    runner.Expect(focus.FirstDefensePart()==-1 && focus.FirstDefenseTimeScale()==1,
+                        "the first defense ends at its weapon-specific time limit");
+                } else {
+                    runner.Expect(director.FirstDefensePart()!=part,"repeat volleys do not retrigger focus");
+                }
                 sequences[part]=actor.fireSequence;order.push_back(part);
                 runner.Expect(actor.turretMotion.initialized && actor.turretMotion.lastFireAge==actor.age &&
                     (part==0?actor.turretMotion.rotorSpeed>13.9f:actor.turretMotion.rotorSpeed==0),
@@ -45263,6 +45403,7 @@ int RunEditorCoreRegressionTests() {
          {"carrier gatling scheduled burst", [&]() { TestCarrierGatlingBurst(runner); }},
          {"gatling held primary cancellation", [&]() { TestGatlingHeldPrimaryCancellation(runner); }},
          {"post boss relative vista bridge and rear timing", [&]() { TestPostBossTiming(runner); }},
+         {"rear warning preview skips carrier and enters pursuit", [&]() { TestRearWarningPreview(runner); }},
          {"independent pursuer movement reservation and sight", [&]() { TestPursuerCoordination(runner); }},
          {"bridge escape interaction and authoritative ride", [&]() { TestBridgeEscapeInteraction(runner); }},
          {"veil modular model geometry and beam alignment", [&]() { TestVeilModularModel(runner); }},

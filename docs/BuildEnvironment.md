@@ -35,6 +35,8 @@ Dependency/toolchain lock changes are review operations, not automatic updates. 
 
 `GE3_MSBUILD_PATH` may point to an approved `MSBuild.exe` when automatic Visual Studio discovery is not suitable.
 
+Visual Studio builds also support serviced SDK installations where `dxcompiler.dll` reports a DXC 1.x release version of at least `1.8.2505` and `dxil.dll` is absent. The build stages the compiler and records its SHA-256 so the submission packager can verify that the compiler supports internal validation. Earlier compiler versions require the companion DXIL DLL. The automated validation commands still check the exact toolchain in `Build/GE3.Dependencies.lock.json`.
+
 ## M1 target and Shipping separation
 
 M1 separates roles at the Visual Studio project boundary. Debug, Development, and Release build the `GE3` Editor target; Release is an optimized Editor and no longer acts as an implicit runtime build. Shipping builds `GE3.Runtime.vcxproj` and its `GE3.EngineRuntime.vcxproj` dependency, with no Editor, ImGui, Assimp, DirectXTex, importer, thumbnail, Document, or Transaction implementation.

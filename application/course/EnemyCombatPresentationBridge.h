@@ -129,6 +129,13 @@ struct EnemyDestructionBurst final {
     Vector3 crashPosition{}, crashNormal{0,1,0};
     bool crashEmitted = false;
     RailGroundTurretCollapse::Wreck groundTurret{};
+    std::string rigidAirframeMesh;
+
+    bool HasAirframeWreck() const { return twinShield || !rigidAirframeMesh.empty(); }
+    float GroundContactAge() const {
+        return HasAirframeWreck() && frozenPose.destructionImpactAge>=0
+            ? age-frozenPose.destructionImpactAge : -1.0f;
+    }
 };
 
 struct EnemyCombatPresentationFrame final {

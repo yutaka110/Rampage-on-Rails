@@ -39,6 +39,8 @@ cbuffer Camera : register(b2)
     RailBouncePatch railBouncePatches[5];
     float4 railCanyonGrade; // bridge blend, carrier arena blend, near-shadow receiver tagging
     float4 roadBatteryLights[2]; // live shell position and amber light strength
+    float4 wreckTrailStart;
+    float4 wreckTrailEnd;
 }
 
 static float3 RoadBatteryRadiance(float3 worldPosition,int source,out float3 direction)

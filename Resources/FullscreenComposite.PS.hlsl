@@ -441,9 +441,41 @@ float4 PresentSandTransition(float2 uv) {
     return float4(result,1.0f);
 }
 
+float4 RenderRailFirstDefense(float2 uv) {
+    const float strength = saturate(gLensLeak);
+    const float2 centerOffset = uv - gTunnelFocus;
+    const float2 radial = centerOffset * float2(max(gImpactScreen.y, .1f), 1.0f);
+    const float radius = length(radial);
+    const float4 original = gSceneColor.Sample(gSampler, uv);
+    // Keep the incoming projectile and aiming area crisp. Treat only the periphery.
+    const float peripheral = smoothstep(.13f, .65f, radius);
+    if (peripheral < .001f) return original;
+
+    const float2 spread = centerOffset * (.032f * peripheral * strength);
+    float3 scene = original.rgb * .46f;
+    scene += gSceneColor.Sample(gSampler, saturate(uv - spread)).rgb * .34f;
+    scene += gSceneColor.Sample(gSampler, saturate(uv - spread * 2.3f)).rgb * .20f;
+    const float luminance = dot(scene, float3(.2126f, .7152f, .0722f));
+    const float3 ink = lerp(float3(.51f, .88f, 1.0f), float3(1.0f, .54f, .80f), gImpactScreen.x);
+    const float shading = peripheral * strength;
+    scene = lerp(scene, luminance * lerp(1.0f, ink, .26f), shading * .67f);
+    scene *= 1.0f - shading * .53f;
+
+    // Angle-fixed streaks slide inward once on entry and hold around the play area.
+    const float sector = atan2(radial.y, radial.x) * (48.0f / 6.283185f);
+    const float seed = FilmBurnHash(float2(floor(sector), 11.0f));
+    const float angular = 1.0f - smoothstep(.011f, .036f + fwidth(sector), abs(frac(sector) - .5f));
+    const float screenEdge = length((uv - .5f) * float2(1.4f, 1.95f));
+    const float entry = 1.0f - smoothstep(.0f, .34f, gLensAge);
+    const float streak = smoothstep(.49f + .23f * seed + .13f * entry, .84f + .16f * seed + .13f * entry, screenEdge);
+    scene += ink * angular * streak * shading * lerp(.11f, .38f, seed);
+    return float4(scene, original.a);
+}
+
 float4 main(PSInput input) : SV_TARGET
 {
     float2 uv = saturate(input.uv);
+    if (gAux5 < -5.5f) return RenderRailFirstDefense(uv);
     if (gAux5 < -4.5f) {
         const float aspect = max(gImpactScreen.y, .1f);
         const float2 d = (uv - gTunnelFocus) * float2(aspect, 1.92f);

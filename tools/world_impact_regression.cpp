@@ -43,5 +43,30 @@ int main() {
     arrivals.Update(.05f);Require(arrivals.TakeArrivals().size()==1,"terrain contact arrives exactly once");
     arrivals.QueueFeedback(hit,90,.08f,.18f);arrivals.Update(.1f);
     Require(arrivals.TakeArrivals().empty(),"replayed terrain feedback cannot create another mark");
+
+    WeaponFeedbackEvent prop=hit;
+    prop.sequence=prop.shotId=2; prop.hitKind=RailAimHitKind::Obstacle;
+    arrivals.QueueFeedback(prop,50,.08f,.18f);
+    Require(arrivals.TakeArrivals().empty(),"obstacle dust must wait for the visible primary shot");
+    arrivals.Update(.081f);
+    const auto contacts=arrivals.TakeArrivals();
+    Require(contacts.size()==1 && contacts.front().event.shotId==2,"a blocked zero-damage obstacle produces one arrival");
+
+    Require(marks.AddWorld(Ground(1)) && marks.AddPrimaryDust(1,{0,0,0},{0,2,0},{0,-1,0},true),
+        "one floor contact can own both an afterglow and a dust burst");
+    Require(!marks.AddPrimaryDust(1,{0,0,0},{0,1,0},{0,-1,0},true) &&
+        !marks.AddPrimaryDust(3,{.1f,0,0},{0,1,0},{0,-1,0},true),"duplicate and tightly grouped hits do not fill the view with dust");
+    Require(marks.AddPrimaryDust(2,{0,0,0},{0,0,-2},{0,0,1},false),"an obstacle can emit dust without a second scorch");
+    const auto floorBirth=marks.PrimaryDust()[0].Puff(0);
+    marks.Advance(.08f);
+    const auto floor=marks.PrimaryDust()[0].Puff(0), face=marks.PrimaryDust()[1].Puff(0);
+    Require(floor.center.y>floorBirth.center.y && floor.radius>floorBirth.radius && floor.opacity>.1f && face.center.z<0.0f && face.opacity>.1f,
+        "dust lifts off the correct surface and grows into a small puff");
+    marks.Advance(.24f);
+    Require(marks.PrimaryDust().empty() && marks.Items().size()==1,"dust expires while the existing afterglow keeps its own lifetime");
+    for(uint64_t i=10;i<25;++i)marks.AddPrimaryDust(i,{float(i),0,0},{0,1,0},{0,-1,0},true);
+    Require(marks.PrimaryDust().size()==8 && marks.Items().size()==1,"dust capacity never evicts an afterglow");
+    marks.Reset();
+    Require(marks.PrimaryDust().empty(),"retry clears dust along with the marks");
     std::puts("PASS: merging, facing, capacity, combat priority, validation, expiry, classification, retry reset, visible arrival");
 }

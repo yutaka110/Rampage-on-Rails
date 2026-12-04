@@ -183,12 +183,14 @@ struct CameraForGPU {
     std::array<RailBouncePatch, 5> railBouncePatches{};
     Vector4 railCanyonGrade{}; // bridge blend, carrier arena blend, near-shadow receiver tagging
     std::array<Vector4, 2> roadBatteryLights{}; // live shell position and amber light strength
+    Vector4 wreckTrailStart{}, wreckTrailEnd{}; // world anchors and validity
 };
 static_assert(sizeof(RailBouncePatch) == 48);
 static_assert(offsetof(CameraForGPU, railBounceControl) == 784);
 static_assert(offsetof(CameraForGPU, railCanyonGrade) == 1040);
 static_assert(offsetof(CameraForGPU, roadBatteryLights) == 1056);
-static_assert(sizeof(CameraForGPU) == 1088);
+static_assert(offsetof(CameraForGPU, wreckTrailStart) == 1088);
+static_assert(sizeof(CameraForGPU) == 1120);
 
 struct CascadeShadowData {
     Matrix4x4 lightViewProjection[4]{};
@@ -349,7 +351,8 @@ public:
         std::span<const CourseTerrainPlacement> sequenceScenery = {},
         const RailVeilAttackFrame* veilAttack = nullptr,
         const RailEliteFirePresentation* eliteFire = nullptr,
-        Vector2 cartAimOffsets = {});
+        Vector2 cartAimOffsets = {},
+        const TerrainChunkManager* terrain = nullptr);
     void SyncRailVehicleRenderFrame(
         const RailVehicleRenderFrame& frame,
         const Matrix4x4& viewMatrix,

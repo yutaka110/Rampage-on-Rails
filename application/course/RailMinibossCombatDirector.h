@@ -25,7 +25,7 @@ struct RailGatlingInterceptFeedback final {
 
 class RailMinibossCombatDirector final {
 public:
-    static constexpr float RapidCounterSeconds=1.15f,HeavyCounterSeconds=1.80f;
+    static constexpr float RapidCounterSeconds=2.10f,HeavyCounterSeconds=3.00f;
     static constexpr float GatlingCompletionSeconds=.26f;
     static constexpr float CounterDamageMultiplier=RailBatteryDamage::CounterMultiplier;
     static constexpr float CounterFeedbackSeconds=.90f;
@@ -95,18 +95,24 @@ public:
     bool FirstVolley(int part)const{return InFlight() && volleyPart_==part && observed_[part]==1;}
     int FirstDefensePart()const{return firstDefensePart_;}
     float FirstDefenseAge()const{return firstDefenseAge_;}
+    float FirstDefenseRemainingFraction()const {
+        if(firstDefensePart_<0 || firstDefenseReleaseAge_>=0)return 0;
+        return (std::max)(0.0f,1-firstDefenseAge_/FirstDefenseDuration());
+    }
     void AdvanceFirstDefense(float realDt) {
         if(firstDefensePart_<0 || !std::isfinite(realDt) || realDt<=0)return;
         firstDefenseAge_+=realDt;
-        if(firstDefenseAge_>=FirstDefenseDuration())firstDefensePart_=-1;
+        const float end=firstDefenseReleaseAge_>=0?firstDefenseReleaseAge_+FirstDefenseFadeOut:FirstDefenseDuration();
+        if(firstDefenseAge_>=end)firstDefensePart_=-1;
     }
     float FirstDefenseWeight()const {
         if(firstDefensePart_<0)return 0;
-        const float t=(std::clamp)((std::min)(firstDefenseAge_/.10f,
-            (FirstDefenseDuration()-firstDefenseAge_)/.18f),0.0f,1.0f);
-        return t*t*(3-2*t);
+        if(firstDefenseReleaseAge_>=0)
+            return firstDefenseReleaseWeight_*EaseFirstDefense(1-(firstDefenseAge_-firstDefenseReleaseAge_)/FirstDefenseFadeOut);
+        return EaseFirstDefense((std::min)(firstDefenseAge_/.13f,
+            (FirstDefenseDuration()-firstDefenseAge_)/FirstDefenseFadeOut));
     }
-    float FirstDefenseTimeScale()const{return 1-.55f*FirstDefenseWeight();}
+    float FirstDefenseTimeScale()const{return 1-.72f*FirstDefenseWeight();}
     uint32_t VolleyOwner()const{return volleyOwner_;}
     bool GatlingGuardPoint(float playerDistance,Vector3& railPoint)const {
         if(!GatlingInFlight() || !guardValid_)return false;
@@ -205,7 +211,7 @@ public:
                 guardOffset_={guardSum.x*inv,guardSum.y*inv,guardSum.z*inv};guardValid_=true;
             }
             if(!count_)FinishTurn(.35f);
-            else if(firstLaunch){firstDefensePart_=part;firstDefenseAge_=0;}
+            else if(firstLaunch){firstDefensePart_=part;firstDefenseAge_=0;firstDefenseReleaseAge_=-1;}
         }
         // A fired volley owns its complete flight, even if another actor was
         // already queued. Existing reservation and visibility checks remain.
@@ -242,7 +248,12 @@ public:
         return true;
     }
 private:
-    float FirstDefenseDuration()const{return firstDefensePart_==0?.80f:1.12f;}
+    static constexpr float FirstDefenseFadeOut=.22f;
+    float FirstDefenseDuration()const{return firstDefensePart_==0?2.20f:2.80f;}
+    static float EaseFirstDefense(float value) {
+        const float t=(std::clamp)(value,0.0f,1.0f);
+        return t*t*(3-2*t);
+    }
     static const CourseEnemyActor* FindLiving(const CourseSpawnRuntime& runtime,uint32_t id) {
         for(const auto& actor:runtime.Enemies())if(actor.actorId==id && actor.desc.hitPoints>0 &&
             (!actor.combatState.initialized || (actor.combatState.phase!=EnemyCombatPhase::Dying &&
@@ -288,7 +299,18 @@ private:
             runtime.SetEnemyEncounterPacing(actor.actorId,true,available && actor.actorId==ids_[turn_]);
     }
     void ClearVolley(){projectiles_={};count_=0;intercepted_=0;volleyOwner_=0;volleyIntent_=0;volleyPart_=-1;}
-    void FinishTurn(float gap){if(volleyPart_>=0)turn_=1-volleyPart_;ClearVolley();gapRemaining_=gap;selectionPending_=true;}
+    void FinishTurn(float gap){
+        if(volleyPart_>=0) {
+            turn_=1-volleyPart_;
+            // A resolved volley releases the player into the counter window.
+            if(firstDefensePart_==volleyPart_ && firstDefenseReleaseAge_<0 &&
+                firstDefenseAge_+FirstDefenseFadeOut<FirstDefenseDuration()) {
+                firstDefenseReleaseWeight_=FirstDefenseWeight();
+                firstDefenseReleaseAge_=firstDefenseAge_;
+            }
+        }
+        ClearVolley();gapRemaining_=gap;selectionPending_=true;
+    }
     std::array<uint32_t,2> ids_{};
     std::array<uint64_t,2> observed_{};
     std::array<uint64_t,RailGatling::Rounds> projectiles_{};
@@ -297,6 +319,7 @@ private:
     int turn_=0,volleyPart_=-1;
     int firstDefensePart_=-1;
     float firstDefenseAge_=0;
+    float firstDefenseReleaseAge_=-1,firstDefenseReleaseWeight_=0;
     uint32_t volleyOwner_=0,counterOwner_=0;
     uint64_t volleyIntent_=0;
     float counterRemaining_=0,counterDuration_=0,gapRemaining_=0;

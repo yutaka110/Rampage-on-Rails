@@ -448,6 +448,7 @@
     "enemies/CombatAssault/CombatAssaultPod.obj.meta",
     "enemies/CombatInterceptor/CombatInterceptorHull.obj",
     "enemies/CombatInterceptor/CombatInterceptorHull.obj.meta",
+    "enemies/CombatInterceptor/CombatInterceptorWreck.obj",
     "enemies/CombatSniper/CombatSniperHull.obj",
     "enemies/CombatSniper/CombatSniperHull.obj.meta",
     "enemies/CavernLightning/CavernLightningHull.obj",

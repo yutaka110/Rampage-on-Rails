@@ -1080,6 +1080,15 @@ float4 main(PixelInput input) : SV_TARGET0 {
         return float4(lerp(input.color.rgb,float3(1.18f,2.1f,4.6f),core),
             (core*.78f+halo*.39f)*input.color.a);
     }
+    if (input.texcoord.x >= 218.0f && input.texcoord.x <= 219.0f) {
+        const float along = input.texcoord.x - 218.0f;
+        const float across = input.texcoord.y * 2.0f - 1.0f;
+        const float core = exp(-across * across * 12.0f);
+        const float halo = exp(-across * across * 3.8f) *
+            (1.0f - smoothstep(.73f, 1.0f, abs(across)));
+        const float ageFade = smoothstep(0.0f, 0.77f, along);
+        return float4(input.color.rgb, (core * .76f + halo * .24f) * ageFade * input.color.a);
+    }
     if(input.texcoord.x>=74.0f && input.texcoord.x<=75.0f) {
         // A compact laser bolt with a tight white core and a cyan shoulder.
         float along=input.texcoord.x-74.0f;
@@ -1090,7 +1099,7 @@ float4 main(PixelInput input) : SV_TARGET0 {
         float core=exp(-radiusSquared*14.0f);
         float shoulder=exp(-radiusSquared*3.5f)*.50f;
         float envelope=smoothstep(0.0f,.22f,along)*(1.0f-smoothstep(.68f,1.0f,radiusSquared));
-        float3 color=lerp(input.color.rgb,float3(4.25f,5.75f,6.5f),core);
+        float3 color=lerp(input.color.rgb,float3(4.75f,5.45f,5.65f),core);
         return float4(color,saturate(core+shoulder)*envelope*input.color.a);
     }
     if(input.texcoord.x>=76.0f && input.texcoord.x<=77.0f) {

@@ -76,29 +76,54 @@ float4 RailGatlingRing(float2 uv,float4 material) {
     return float4(color,alpha*material.a);
 }
 
-// Opening intensity, signed contact intensity (left/right), and counter window visibility.
+// Opening phase, signed hit intensity, remaining fraction and expiry intensity.
 float4 RailBatteryCounterArc(float2 uv,float4 material) {
-    float2 p=(uv-float2(52.5f,.5f))*2.0f;
-    float radius=length(p);
-    float aa=max(fwidth(radius),.001f);
-    if(radius<.54f || radius>.94f)return 0;
-    float2 side=float2(abs(p.x),p.y);
-    float angle=atan2(side.y,side.x);
-    float end=clamp(angle,-1.02f,1.02f);
-    float d=length(side-.72f*float2(cos(end),sin(end)));
-    float contact=saturate(p.x<0 ? -material.y : material.y);
-    float visibility=max(material.z,contact);
-    float flash=max(material.x,contact);
-    float core=RailGatlingWaveBand(d,max(.013f,aa*.55f));
-    float halo=RailGatlingWaveBand(d,.043f);
-    float taper=1.0f-.31f*smoothstep(.73f,1.03f,abs(angle));
-    float rim=core*(.88f+.12f*flash)+halo*(.13f+.22f*flash);
-    float lightAlpha=saturate(rim)*taper*visibility;
-    float3 gold=lerp(float3(.96f,.68f,.28f),float3(1.0f,.89f,.60f),core);
-    float3 struckGold=lerp(gold,float3(1.10f,.94f,.58f),contact);
-    float3 color=lerp(struckGold,float3(1.10f,1.04f,.90f),material.x);
-    float edgeAlpha=RailGatlingWaveBand(d,.067f)*.55f*taper*visibility*(1.0f-lightAlpha);
-    float alpha=lightAlpha+edgeAlpha;
-    color=(color*lightAlpha+float3(.055f,.038f,.017f)*edgeAlpha)/max(alpha,.00001f);
-    return float4(color,alpha);
+    const float2 p=(uv-float2(52.5f,.5f))*2.0f;
+    const float radius=length(p);
+    const float aa=max(fwidth(radius),.001f);
+    if(radius<.49f || radius>.998f)return 0;
+
+    const float phase=saturate(material.x);
+    const float settle=smoothstep(0,.52f,phase);
+    const float2 side=float2(abs(p.x),p.y);
+    const float angle=atan2(side.y,side.x);
+    const float arcAngle=lerp(.42f,1.02f,settle);
+    const float end=clamp(angle,-arcAngle,arcAngle);
+    const float arcRadius=lerp(.83f,.72f,settle);
+    const float d=length(side-arcRadius*float2(cos(end),sin(end)));
+    const float contact=saturate(p.x<0 ? -material.y : material.y);
+    const float open=step(.000001f,material.z);
+    const float flash=max(contact,open*(1.0f-smoothstep(.0f,.54f,phase)));
+    const float core=RailGatlingWaveBand(d,max(.022f,aa*.77f));
+    const float halo=RailGatlingWaveBand(d,.055f);
+    const float arcWeight=max(open,contact);
+    const float stroke=saturate(core*.93f+halo*(.16f+.38f*flash))*arcWeight;
+    const float tip=RailGatlingWaveBand(abs(angle)-arcAngle,.038f)*
+        smoothstep(arcRadius-.075f,arcRadius-.058f,radius)*(1.0f-smoothstep(arcRadius+.02f,arcRadius+.055f,radius));
+    const float arcLight=max(stroke,tip*arcWeight*.88f);
+
+    // Both segmented rails drain toward the top, with a thin empty track remaining visible.
+    const float path=(angle+1.01f)/2.02f;
+    const float cell=frac(path*7.0f);
+    const float dash=smoothstep(.02f,.13f,cell)*(1.0f-smoothstep(.82f,.95f,cell));
+    const float track=(1.0f-smoothstep(.980f,1.02f,abs(angle)))*dash*open*smoothstep(.17f,.56f,phase);
+    const float trackFade=RailGatlingWaveBand(radius-.859f,max(aa*.75f,.018f))*track;
+    const float gauge=trackFade*(1.0f-smoothstep(material.z-.028f,material.z+.012f,path));
+
+    // A single expanding kick under the brackets marks the armor giving way.
+    const float sweepRadius=lerp(.64f,.976f,smoothstep(0,1,phase));
+    const float sweeping=RailGatlingWaveBand(radius-sweepRadius,.024f)*open*
+        smoothstep(0,.075f,phase)*(1.0f-phase);
+    const float sweepBreaks=smoothstep(.14f,.55f,abs(sin(angle*8.0f+.4f)));
+    const float sparks=sweeping*lerp(.15f,.88f,sweepBreaks);
+
+    const float3 ink=lerp(float3(1.0f,.77f,.35f),float3(1.0f,.41f,.17f),saturate(material.w));
+    const float3 hot=lerp(ink,float3(1.0f,.97f,.82f),saturate(core*.42f+flash*.68f));
+    const float edge=max(RailGatlingWaveBand(d,.076f)*arcWeight*.56f,trackFade*.49f);
+    const float light=saturate(arcLight+gauge*.94f+sparks*.78f);
+    const float shade=edge*(1.0f-light);
+    const float alpha=light+shade;
+    const float3 glow=(hot*arcLight+ink*gauge*.94f+float3(1.0f,.85f,.53f)*sparks*.78f)/
+        max(arcLight+gauge*.94f+sparks*.78f,.00001f);
+    return float4((glow*light+float3(.055f,.038f,.017f)*shade)/max(alpha,.00001f),alpha);
 }

@@ -31,6 +31,8 @@ struct RailShooterHudPresentationFrame final {
     float vehicleIntegrityNormalized = 0.0f;
     float playerHealthTrail = 0.0f;
     float vehicleIntegrityTrail = 0.0f;
+    float vehicleHitFrom = 0.0f;
+    float vehicleHitFlash = 0.0f;
     // Left, right, ahead, behind. Screen-edge markers never cover the reticle.
     std::array<float,4> damageDirectionAlpha{};
     float courseProgressNormalized = 0.0f;
@@ -52,6 +54,7 @@ struct RailShooterHudPresentationFrame final {
 
     std::string healthText;
     std::string vehicleText;
+    std::string vehicleHpText;
     std::string speedText;
     std::string scoreText;
     std::string scoreGainText;

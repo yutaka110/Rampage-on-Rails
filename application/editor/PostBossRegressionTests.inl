@@ -174,6 +174,43 @@ void TestPostBossTiming(RegressionRunner& runner) {
     }
 }
 
+void TestRearWarningPreview(RegressionRunner& runner) {
+    using Phase = RailPostBossSequence::Phase;
+    CourseAsset course;
+    std::string error;
+    runner.Expect(course.LoadFromFile(RailShortCoursePath, &error), "rear preview loads the full production course");
+    const auto cooked = CourseWaveRuntimeCompiler{}.Compile(course, {});
+    runner.Expect(cooked.succeeded, "rear preview compiles the production waves");
+    CourseSpawnRuntime runtime;
+    CourseGameplayWaveRuntimeBridge waves;
+    runner.Expect(waves.Bind(&cooked.program, &runtime, 0.0f, &error), "rear preview binds the production waves");
+    float distance = ShortRunFinishDistance(cooked.program.railLength);
+    waves.Reset(distance, true);
+    runner.Expect(waves.Phase(RailPostBossSequence::MinibossWaveId) == CourseGameplayWavePhase::Completed &&
+        waves.Stats().completedWaves == cooked.program.waves.size() && runtime.Enemies().empty(),
+        "skipping earlier waves includes the carrier and spawns no earlier enemies");
+    runner.Expect(waves.RestoreCheckpoint(waves.CaptureCheckpoint(), &error) && runtime.Enemies().empty(),
+        "restoring a preview checkpoint does not resurrect the skipped waves");
+
+    RailPostBossSequence sequence;
+    CourseEventDispatcher dispatcher;
+    sequence.StartBeforeWarning(distance, &course.terrainEditLayer);
+    runner.Expect(sequence.CurrentPhase() == Phase::Aftermath && !sequence.Scenery().empty() && sequence.CameraWeight() == 0,
+        "preview starts before the warning with the forward camera and normal bridge scenery");
+    bool sawWarning = false;
+    bool sawTurn = false;
+    for (int frame = 0; frame < 60 * 12 && sequence.CurrentPhase() != Phase::Combat; ++frame) {
+        distance += 27.0f / 60.0f;
+        sequence.Update(1.0f / 60.0f, distance, false, runtime, dispatcher);
+        if (frame == 44) runner.Expect(sequence.CurrentPhase() == Phase::Aftermath, "the warning has a short lead-in");
+        if (frame == 62) runner.Expect(sequence.CurrentPhase() == Phase::Vista, "the warning starts after about one second");
+        sawWarning = sawWarning || sequence.CurrentPhase() == Phase::Notice;
+        sawTurn = sawTurn || (sequence.CurrentPhase() == Phase::Turning && sequence.CameraWeight() > 0);
+    }
+    runner.Expect(sawWarning && sawTurn && sequence.CameraWeight() == 1 && runtime.Enemies().size() == 2,
+        "the normal warning and camera turn lead to both live pursuers without fighting the carrier");
+}
+
 void TestVeilModularModel(RegressionRunner& runner) {
     size_t triangles=0;
     for(const auto& part:RailVeilModel::Parts) {
@@ -402,18 +439,24 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         const auto band = aim.Bounds(2);
         runner.Expect(aim.Locked() && std::abs(band.farDistance-band.nearDistance-2*RailVeilLightning::HalfDepth)<.001f,
             "the committed band exposes the exact longitudinal damage width");
+        auto warning = aim;
+        warning.Advance(RailVeilLightning::FirstStrikeSeconds - .01f - warning.age, band.nearDistance, 0.0f);
+        runner.Expect(warning.Locked() && warning.BeforeFirstStrike() && warning.ShowsFootprint(2) &&
+            warning.positions == committed && warning.hits == 0,
+            "the fixed red bands remain visible without striking during the extended reaction window");
         for (const float position : {band.nearDistance - .02f, band.nearDistance, band.farDistance, band.farDistance + .02f}) {
             auto strike = aim;
             strike.Advance(.25f, position, 74.0f);
-            strike.Advance(.65f, position, 0.0f);
+            strike.Advance(RailVeilLightning::StrikeTimes.back()+.12f-strike.age, position, 0.0f);
             runner.Expect(strike.positions == committed &&
                 ((strike.hitNow & 4u) != 0) == band.Intersects(position,position),
                 "standing inside either marked edge takes the strike, and standing just outside avoids it");
-            strike.Advance(.16f, position, 0.0f);
+            strike.Advance(RailVeilLightning::Clearance+.02f-strike.age, position, 0.0f);
             runner.Expect(!strike.ShowsFootprint(2) && !strike.hitNow,"the third band clears when the core expires");
         }
     }
-    for(int fps:{20,30,60,120}) for(float brakeDelay:{-1.0f,.70f,.75f}) {
+    for(int fps:{20,30,60,120}) for(float brakeDelay:{-1.0f,
+        RailVeilLightning::FirstStrikeSeconds-.13f, RailVeilLightning::FirstStrikeSeconds-.08f}) {
         const bool brake=brakeDelay>=0;
         const float dt=1.0f/fps;
         RailVeilLightning::Chain chain;
@@ -421,24 +464,30 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         const auto initialPositions=chain.positions;
         auto lockedPositions=initialPositions;
         bool wasLocked=false;
+        float lockedAt=0.0f;
         RailManualBrake input;
         float distance=100;
         uint8_t order=0;
-        for(int frame=0;frame<fps*2;++frame) {
+        for(int frame=0;frame*dt<RailVeilLightning::Clearance+.25f;++frame) {
             input.SetInput(brake && frame*dt>=brakeDelay-.0001f,true);input.Update(dt);
             const float speed=RailVeilLightning::CruiseSpeed*std::lerp(1.0f,RailManualBrake::MinimumMultiplier,input.Blend());
             distance+=dt*speed;
             chain.Advance(dt,distance,speed);
-            if(chain.Locked() && !wasLocked)lockedPositions=chain.positions;
+            if(chain.Locked() && !wasLocked) {
+                lockedPositions=chain.positions;
+                lockedAt=chain.age;
+            }
             wasLocked=chain.Locked();
             if(chain.flashNow) {
                 runner.Expect(chain.flashNow==(1u<<order),"Veil rail lightning strikes far to near");
+                if(order==0)runner.Expect(chain.age-lockedAt>=.82f-dt-.001f,
+                    "the first lightning column leaves at least .82 seconds after the lock, within one update");
                 ++order;
             }
         }
         runner.Expect(order==3 && chain.positions==lockedPositions &&
             std::abs(lockedPositions.back()-initialPositions.back())<.01f && chain.hits==(brake?0u:4u) &&
-            chain.CounterOpen()==brake,"cruise hits the nearest column, while braking from .70s (or one 20fps frame later) clears all three");
+            chain.CounterOpen()==brake,"cruise hits the nearest column, while late braking clears all three");
     }
     for(int fps:{30,60,120}) {
         using Phase=RailPursuerCoordination::CrossfirePhase;

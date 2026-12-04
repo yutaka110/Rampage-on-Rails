@@ -4,6 +4,7 @@
 #include "RailRearCartImpact.h"
 #include "RailLocalCartImpact.h"
 #include "RailCavernLightning.h"
+#include "RailSceneryImpact.h"
 #include "utils/math/MathUtils.h"
 #include <algorithm>
 #include <cmath>
@@ -58,6 +59,44 @@ struct Mark {
     bool surfaceProjected=false;
 };
 
+struct DustPuff final {
+    Vector3 center{};
+    float radius=0, opacity=0, rotation=0;
+};
+
+struct PrimaryDustBurst final {
+    uint64_t shot=0;
+    Vector3 point{}, normal{}, tangent{};
+    float age=0;
+    bool sand=false;
+
+    float Lifetime() const { return sand?.30f:.24f; }
+    int PuffCount() const { return sand?3:2; }
+
+    DustPuff Puff(int index) const {
+        const float t=age-.013f*float(index);
+        const float progress=t/(Lifetime()-.013f*float(index));
+        if(t<0 || progress>=1)return {};
+        const auto smooth=[](float x) {
+            x=(std::clamp)(x,0.0f,1.0f);
+            return x*x*(3.0f-2.0f*x);
+        };
+        const float drift=1.0f-std::exp(-progress*2.8f);
+        const float side=float(index==0?0:index==1?-1:1);
+        const auto across=RailSceneryImpact::Cross(normal,tangent);
+        const float lift=.075f+progress*(sand?.26f:.38f);
+        const float spread=side*(.035f+(sand?.22f:.14f)*drift);
+        const float carry=(sand?.27f:.16f)*drift;
+        const Vector3 center{point.x+normal.x*lift+tangent.x*carry+across.x*spread,
+            point.y+normal.y*lift+tangent.y*carry+across.y*spread,
+            point.z+normal.z*lift+tangent.z*carry+across.z*spread};
+        const float fade=smooth((t+.008f)/.035f)*(1.0f-smooth((progress-.23f)/.77f));
+        const float radius=(sand?.13f+.32f*drift:.10f+.22f*drift)*(index==0?1.0f:.78f);
+        return {center,radius,fade*(sand?.33f:.26f)*(index==0?1.0f:.83f),
+            2.399963f*float((shot+uint64_t(index)*7u)%47u)+progress*.42f};
+    }
+};
+
 inline bool SameWorldPatch(const Mark& older, const Mark& newer) {
     const Vector3 d{older.origin.x-newer.origin.x, older.origin.y-newer.origin.y, older.origin.z-newer.origin.z};
     const float facing = older.normal.x*newer.normal.x + older.normal.y*newer.normal.y + older.normal.z*newer.normal.z;
@@ -92,7 +131,7 @@ inline const Mark* LatestCartDischarge(std::span<const Mark> marks,bool gatling)
 
 class Marks final {
 public:
-    void Reset() {marks_.clear();cartSequence_=0;}
+    void Reset() {marks_.clear();primaryDust_.clear();cartSequence_=0;}
     void Advance(float dt,float cartPresentationDt=-1.0f) {
         if(!std::isfinite(dt) || dt<=0)return;
         for(auto& mark:marks_) {
@@ -105,6 +144,8 @@ public:
             if (mark.kind==Kind::Crystal) return mark.age>=CrystalLifetime;
             return mark.age>=(WorldSurface(mark.kind)?WorldLifetime:TransientCart(mark.kind)?CartDischargeDuration(mark):3.4f);
         });
+        for(auto& dust:primaryDust_)dust.age+=dt;
+        std::erase_if(primaryDust_,[](const auto& dust){return dust.age>=dust.Lifetime();});
     }
     bool AcceptCart(uint64_t sequence) {
         if(!sequence || sequence==cartSequence_)return false;
@@ -137,10 +178,30 @@ public:
         }
         marks_.push_back(std::move(mark));return true;
     }
+    bool AddPrimaryDust(uint64_t shot,Vector3 point,Vector3 normal,Vector3 incoming,bool sand) {
+        using namespace RailSceneryImpact;
+        if(!shot || !std::isfinite(point.x) || !std::isfinite(point.y) || !std::isfinite(point.z))return false;
+        normal=Unit(normal);
+        if(!std::isfinite(Dot(normal,normal)) || Dot(normal,normal)<.99f)return false;
+        for(const auto& burst:primaryDust_) {
+            if(burst.shot==shot)return false;
+            const auto offset=Sub(point,burst.point);
+            if(burst.age<.11f && Dot(offset,offset)<.25f*.25f && Dot(normal,burst.normal)>.94f)return false;
+        }
+        const float incidence=Dot(incoming,normal);
+        auto tangent=Unit({incoming.x-normal.x*incidence,incoming.y-normal.y*incidence,incoming.z-normal.z*incidence});
+        if(!std::isfinite(Dot(tangent,tangent)) || Dot(tangent,tangent)<.99f)
+            tangent=Unit(Cross(normal,std::abs(normal.y)<.80f?Vector3{0,1,0}:Vector3{1,0,0}));
+        if(primaryDust_.size()>=8)primaryDust_.erase(primaryDust_.begin());
+        primaryDust_.push_back({shot,point,normal,tangent,0,sand});
+        return true;
+    }
     std::span<Mark> Items() {return marks_;}
     std::span<const Mark> Items() const {return marks_;}
+    std::span<const PrimaryDustBurst> PrimaryDust() const {return primaryDust_;}
 private:
     std::vector<Mark> marks_;
+    std::vector<PrimaryDustBurst> primaryDust_;
     uint64_t cartSequence_=0;
 };
 }

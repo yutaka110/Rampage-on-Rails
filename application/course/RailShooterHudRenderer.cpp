@@ -130,6 +130,10 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             faultHud.playerHealthNormalized=faultHud.playerHealthTrail=0;
             faultHud.playerHealthCritical=true;
             faultHud.healthText=Utf8(u8"体力 0/")+std::to_string(int(result.maximumPlayerHealth));
+            const auto hpDivider=faultHud.vehicleHpText.find('/');
+            if(hpDivider!=std::string::npos)faultHud.vehicleHpText.replace(0,hpDivider,"0");
+            faultHud.vehicleIntegrityNormalized=faultHud.vehicleIntegrityTrail=0;
+            faultHud.vehicleHitFrom=faultHud.vehicleHitFlash=0;
             faultHud.showBanner=faultHud.showDamageNotice=false;
             auto faultSession=result;
             faultSession.phase=GameSessionPhase::Playing;faultSession.outcome=GameSessionOutcome::None;
@@ -468,6 +472,9 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const bool counter=input.miniBossCounterRemaining>0 && input.miniBossCounterDuration>0 &&
             input.miniBossCounterPart>=0 && input.miniBossCounterPart<2 &&
             input.miniBossPartHealth[input.miniBossCounterPart]>0;
+        const float counterProgress=counter?(std::clamp)(input.miniBossCounterRemaining/input.miniBossCounterDuration,0.0f,1.0f):0.0f;
+        const float urgency=counter?1.0f-(std::clamp)(input.miniBossCounterRemaining/.58f,0.0f,1.0f):0.0f;
+        const Vector4 counterInk{1.0f,.77f-.36f*urgency,.35f-.18f*urgency,opacity};
         if(counter && input.miniBossCounterInstruction) {
             const bool gatling=input.miniBossCounterPart==0;
             const float cardWidth=(std::min)((gatling?172.0f:182.0f)*scale,width-2*safe);
@@ -481,10 +488,11 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             const float nearY=above?target.y-radius-gap-cardHeight:target.y+radius+gap;
             const float cardY=anchored?(std::clamp)(nearY,safe,height-safe-cardHeight):y-cardHeight-11*scale;
             const float cardX=cx-cardWidth*.5f;
-            const Vector4 gold{1,.86f,.36f,opacity};
             rect(cardX,cardY,cardWidth,cardHeight,{.025f,.019f,.010f,.80f*opacity});
+            rect(cardX,cardY,2*scale,cardHeight,counterInk);
+            rect(cardX+cardWidth-2*scale,cardY,2*scale,cardHeight,counterInk);
             text(Utf8(gatling?u8"通常弾で反撃":u8"ロックオンで反撃"),
-                cx,cardY+18*scale,.85f*scale,gold,center);
+                cx,cardY+18*scale,.85f*scale,{1,.88f,.53f,opacity},center);
         } else if(!counter && input.miniBossGatlingFiring) {
             const float cardWidth=370*scale;
             const float cardY=y-87*scale,cardX=safe;
@@ -533,12 +541,12 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             if(alive) {
                 const auto& thermal=input.miniBossThermal[i];
                 if(thermal.valid) {
-                    using Phase=RailBatteryThermalPhase;const auto phase=thermal.phase;
+                    using Phase=RailBatteryThermalPhase;const auto phase=exposed?Phase::Counter:thermal.phase;
                     const bool charge=phase==Phase::Charging || phase==Phase::Imminent;
                     const auto& palette=i==0?RailEnemyEnergy::Gatling:RailEnemyEnergy::Heavy;
-                    const auto color=RailEnemyEnergy::Alpha(phase==Phase::Counter?Vector4{1,.85f,.35f,1}:
+                    const auto color=RailEnemyEnergy::Alpha(phase==Phase::Counter?counterInk:
                         phase==Phase::Imminent?palette.hotInk:phase==Phase::Cooling?Vector4{.60f,.72f,.78f,1}:palette.ink,opacity);
-                    float fill=charge?thermal.charge:phase==Phase::Cooling?thermal.coolingProgress:phase==Phase::Firing?1-thermal.firingProgress:
+                    float fill=phase==Phase::Counter?counterProgress:charge?thermal.charge:phase==Phase::Cooling?thermal.coolingProgress:phase==Phase::Firing?1-thermal.firingProgress:
                         phase==Phase::Standby?1-thermal.remainingSeconds/(std::max)(.01f,thermal.durationSeconds):1;
                     fill=(std::clamp)(fill,0.0f,1.0f);
                     const int segments=charge && i==0?3:1;
@@ -628,17 +636,24 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
     // Vehicle survival leads the mounted HUD.
     if(definition.showVehicleIntegrity) {
         const float y=safe;
-        const Vector4 color=hud.vehicleIntegrityCritical?critical:primary;
+        const Vector4 color=hud.vehicleIntegrityCritical?critical:hud.vehicleIntegrityNormalized<=.30f?warning:primary;
         // Small original cart silhouette; no external UI artwork.
         plate(safe,y+7*scale,32*scale,19*scale,color);
         rect(safe+6*scale,y+29*scale,6*scale,6*scale,textColor);
         rect(safe+23*scale,y+29*scale,6*scale,6*scale,textColor);
         ink(hud.vehicleText,safe+45*scale,y+28*scale,0.95f*scale,textColor);
         bar(safe,y+42*scale,gaugeWidth,18*scale,hud.vehicleIntegrityNormalized*startupGauge,
-            color,barBackground,hud.vehicleIntegrityTrail*startupGauge);
-        flashLostSegment(y+42*scale,gaugeWidth,18*scale,hud.vehicleIntegrityNormalized,hud.vehicleIntegrityTrail);
+            color,barBackground);
         // Tick marks aid estimating remaining durability without reading digits.
         for(int i=1;i<5;++i) rect(safe+gaugeWidth*i/5.0f,y+42*scale,2*scale,18*scale,panel);
+        const float lost=hud.vehicleHitFrom-hud.vehicleIntegrityNormalized;
+        if(lost>0.0f && hud.vehicleHitFlash>0.0f) {
+            const float x=safe+gaugeWidth*hud.vehicleIntegrityNormalized*startupGauge;
+            const float w=gaugeWidth*lost*startupGauge;
+            rect(x,y+42*scale,w,18*scale,{1.0f,.64f,.28f,opacity*hud.vehicleHitFlash});
+            rect(x,y+43*scale,w,3*scale,{1.0f,.93f,.73f,opacity*hud.vehicleHitFlash});
+        }
+        ink(hud.vehicleHpText,safe+gaugeWidth+13*scale,y+57*scale,.88f*scale,textColor);
         healthBottom=y+60*scale;
     }
     if (shieldGauge) {

@@ -111,6 +111,10 @@ struct AppFrameGraphBuildContext {
     // xy screen centre, z ring radius, w strength. Zero allocates no lens pass.
     Vector4 railEliteLens{};
     float railEliteLensAge=0;
+    Vector2 railFirstDefenseAnchor{.5f,.45f};
+    float railFirstDefenseWeight=0;
+    float railFirstDefenseAge=0;
+    bool railFirstDefenseHeavy=false;
     bool railNearShadowActive = false;
     RailLensMode railLensMode = RailLensMode::MuzzleRing;
     const D3D12_GPU_VIRTUAL_ADDRESS* railShadowAcceleration = nullptr;

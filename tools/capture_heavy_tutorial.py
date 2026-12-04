@@ -20,7 +20,9 @@ LABELS = ['aim', 'hold-one-lock', 'release-two-locks', 'lasers-in-flight',
           'first-heavy-charge', 'gatling-spin-start', 'gatling-spin-ready', 'heavy-armor-start', 'heavy-armor-open', 'heavy-hit-settle',
           'gatling-cart-energy', 'heavy-cart-energy', 'first-gatling-cue',
           'first-heavy-cue', 'first-heavy-release', 'first-defense-success',
-          'gatling-counter-open', 'heavy-counter-open', 'gatling-counter-hit']
+          'gatling-counter-open', 'heavy-counter-open', 'gatling-counter-hit',
+          'gatling-late-counter-hit', 'heavy-late-counter-hit']
+COUNTER_DURATION = (2.10, 3.00)
 
 
 def main():
@@ -33,9 +35,12 @@ def main():
     work = out / 'native'
     work.mkdir(parents=True, exist_ok=True)
     shutil.copytree(ROOT / 'Resources', work / 'Resources', dirs_exist_ok=True)
-    shutil.copy2(args.exe, work / 'GE3.exe')
+    exe = args.exe.resolve()
+    shutil.copy2(exe, work / 'GE3.exe')
     for name in ['dxcompiler.dll', 'dxil.dll']:
-        shutil.copy2(ROOT / 'generated/attack-warning/Release' / name, work / name)
+        runtime = exe.with_name(name)
+        if runtime.is_file():
+            shutil.copy2(runtime, work / name)
     original_course = (ROOT / 'Resources/courses/ShortCompleteRun.course').read_text(encoding='utf-8-sig')
     boss_lines = []
     intro_lines = []
@@ -91,30 +96,46 @@ def main():
             gatling = [r for r in rows if r['focus_part'] == '0']
             heavy = [r for r in rows if r['focus_part'] == '1']
             assert gatling and heavy
-            for focus, fire, expected in [(gatling,'rapid_fires',.80), (heavy,'heavy_fires',1.12)]:
+            for focus, fire, limit in [(gatling,'rapid_fires',2.20), (heavy,'heavy_fires',2.80)]:
                 assert {r[fire] for r in focus} == {'1'}
-                assert abs(float(focus[-1]['focus_age']) - expected) < .10, focus[-1]
-                assert .44 < min(float(r['scale']) for r in focus) < .46
-                assert .04 < float(focus[0]['camera_fov']) - min(float(r['camera_fov']) for r in focus) < .07
+                assert .98 < float(focus[-1]['focus_age']) <= limit, focus[-1]
+                assert .27 < min(float(r['scale']) for r in focus if float(r['age']) == 0 or r['learned'] == '0') < .29
+                assert .07 < float(focus[0]['camera_fov']) - min(float(r['camera_fov']) for r in focus) < .10
             primary = next(r for r in rows if r['focus_part']=='0' and r['primary_held']=='1')
             lock = next(r for r in rows if r['focus_part']=='1' and r['lock_held']=='1')
-            assert float(primary['focus_age']) >= .53 and float(lock['age']) >= .53
+            assert float(primary['focus_age']) >= .98 and float(lock['age']) >= .98
             assert int(last['gatling_intercepts']) == 24, 'Gatling defense must intercept the whole burst'
-            assert any(r['counter_part']=='0' and float(r['counter'])>=1.14 for r in rows)
+            assert any(r['counter_part']=='0' and float(r['counter'])>=COUNTER_DURATION[0]-.01 for r in rows)
             assert any(r['step']=='4' and r['locks']=='2' for r in rows)
             assert last['learned']=='1' and last['counter_part']=='1' and float(last['scale'])==1, last
             assert float(last['hp']) == float(rows[0]['hp']), last
-        if stage in (21,22,23):
-            assert last['counter_part'] == str(int(stage == 22)), last
+        if stage in (21,22,23,24,25):
+            part = int(stage in (22,25))
+            assert last['counter_part'] == str(part), last
             assert int(last['gatling_intercepts']) == 24 and float(last['hp']) == float(rows[0]['hp']), last
         if stage in (21,22):
-            duration = 1.15 if stage == 21 else 1.80
-            assert duration - .06 <= float(last['counter']) <= duration + .001, last
+            duration = COUNTER_DURATION[part]
+            assert any(abs(float(r['counter']) - duration) < .001 and r['counter_part'] == str(part) for r in rows)
+            assert .13 <= duration - float(last['counter']) <= .24, last
             assert float(last['counter_damage']) == 0, last
             if stage == 22:
                 assert last['learned'] == '1' and last['locks'] == '2', last
-        if stage == 23:
-            assert float(last['counter_damage']) > 0 and float(last['counter']) > 0, last
+        if stage in (23,24,25):
+            assert float(last['counter_damage']) > 0, last
+        if stage in (23,24):
+            assert float(last['counter']) > 0, last
+        if stage in (24,25):
+            before = 1.15 if stage == 24 else 1.80
+            key = 'primary_held' if stage == 24 else 'lock_held'
+            opened = next(i for i, r in enumerate(rows) if r['counter_part'] == str(part) and
+                          abs(float(r['counter']) - COUNTER_DURATION[part]) < .001)
+            started_index = next(i for i, r in enumerate(rows) if i > opened and r['counter_part'] == str(part)
+                                 and float(r['counter']) > 0 and r[key] == '1')
+            started = rows[started_index]
+            assert COUNTER_DURATION[part] - float(started['counter']) > before, started
+            if stage == 25:
+                released = next(r for r in rows[started_index+1:] if r['lock_held'] == '0')
+                assert float(released['counter']) > 0 and int(released['frame']) < int(last['frame']), released
         if stage == 1:
             assert last['locks'] == '1', last
         if stage in (2, 3):
@@ -123,7 +144,7 @@ def main():
             assert last['learned'] == '1', last
             assert any(r['step'] == '4' for r in rows), 'success must follow travelling lasers'
             success = next(r for r in rows if r['step'] == '5')
-            assert 1.79 <= float(success['counter']) <= 1.81, success
+            assert abs(float(success['counter']) - COUNTER_DURATION[1]) < .01, success
             assert float(success['age']) == 0, success
         if stage == 5:
             assert float(last['counter_damage']) > 0 and float(last['scale']) == 1, last

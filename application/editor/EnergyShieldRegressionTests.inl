@@ -76,10 +76,11 @@ void TestRailDamageNumbers(RegressionRunner& runner) {
         f.collision.ApplyWeaponHit(f.runtime, &f.course, request);
         numbers.Update(0.085f, feedback, {}, 0.0f);
     }
+    runner.Expect(shown(Target::EnemyShield) == 48.0f, "shield damage stacks up to the shield's remaining durability");
     f.collision.ApplyWeaponHit(f.runtime, &f.course, f.Request(6, true));
     numbers.Update(0.085f, feedback, {}, 0.0f);
-    runner.Expect(shown(Target::EnemyShield) == 48.0f && shown(Target::EnemyHull) == 28.0f,
-        "rapid shield hits group at the shield cap, and the following overkill shows only the remaining hull");
+    runner.Expect(shown(Target::EnemyShield) == 0.0f && shown(Target::EnemyHull) == 76.0f,
+        "the remaining hull damage adds to the shield total and switches the display to hull");
 
     PlayerDamageSystem player;
     player.Reset(100.0f, 7.5f);
@@ -97,13 +98,44 @@ void TestRailDamageNumbers(RegressionRunner& runner) {
     const std::array hits{accepted, rejected};
     numbers.Update(0.0f, feedback, hits, before - shield.HitPoints());
     runner.Expect(shown(Target::PlayerHull) == 7.5f && shown(Target::PlayerShield) == 100.0f &&
-        shown(Target::EnemyHull) == 28.0f && RailDamageNumbers::Format(7.5f) == "7.5",
+        shown(Target::EnemyHull) == 76.0f && RailDamageNumbers::Format(7.5f) == "7.5",
         "player and enemy numbers stay separate and show only accepted durability loss without replaying old contacts");
 
     numbers.Update(RailDamageNumbers::Lifetime, feedback, {}, 0.0f);
     runner.Expect(std::none_of(numbers.Items().begin(), numbers.Items().end(),
         [](const auto& number) { return number.amount > 0.0f; }),
         "numbers expire even while the underlying feedback history still contains hits");
+    numbers.Update(0.0f,feedback,hits,before-shield.HitPoints(),2.5f);
+    runner.Expect(shown(Target::PlayerHull)==19.0f && shown(Target::PlayerShield)==100.0f &&
+        shown(Target::EnemyHull)==0.0f,
+        "Mounted hull numbers match the cart gauge's rounded HP loss while shield points stay independent");
+
+    EnergyShieldTestFixture continuous(runner);
+    numbers.Reset();
+    const auto& continuousFeedback = continuous.collision.WeaponFeedback();
+    const auto hitHull = [&](uint64_t id, float dt) {
+        auto shot = continuous.Request(id, false, true);
+        shot.baseDamage = 2.0f;
+        continuous.collision.ApplyWeaponHit(continuous.runtime, &continuous.course, shot);
+        numbers.Update(dt, continuousFeedback, {}, 0.0f);
+    };
+    hitHull(1, 0.0f);
+    for (uint64_t id = 2; id <= 6; ++id) hitHull(id, 0.20f);
+    runner.Expect(shown(Target::EnemyHull) == 12.0f, "continuous hits keep stacking beyond the old total time limit");
+
+    numbers.Update(0.25f, continuousFeedback, {}, 0.0f);
+    hitHull(7, 0.24f);
+    runner.Expect(shown(Target::EnemyHull) == 14.0f, "a gap shorter than half a second preserves the total");
+
+    continuous.collision.ApplyWeaponHit(continuous.runtime, &continuous.course, continuous.Request(8));
+    numbers.Update(0.10f, continuousFeedback, {}, 0.0f);
+    runner.Expect(shown(Target::EnemyHull) == 0.0f && shown(Target::EnemyShield) == 26.0f,
+        "a shield hit after hull damage keeps the total and switches the display to shield");
+
+    numbers.Update(0.25f, continuousFeedback, {}, 0.0f);
+    hitHull(9, 0.25f);
+    runner.Expect(shown(Target::EnemyShield) == 0.0f && shown(Target::EnemyHull) == 2.0f,
+        "a hit after exactly half a second starts a new total when switching from shield to hull");
 }
 
 void TestEnergyShieldVolley(RegressionRunner& runner) {

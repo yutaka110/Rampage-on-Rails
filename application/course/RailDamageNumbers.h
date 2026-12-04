@@ -8,6 +8,7 @@
 #include <string>
 
 #include "PlayerDamageSystem.h"
+#include "RailVehicleHealthDisplay.h"
 #include "WeaponFeedbackSystem.h"
 
 class RailDamageNumbers final {
@@ -20,7 +21,6 @@ public:
         Vector3 impact{};
         float amount = 0.0f;
         float age = 0.0f;
-        float groupAge = 0.0f;
     };
 
     static constexpr float Lifetime = 0.64f;
@@ -31,10 +31,9 @@ public:
     }
 
     void Update(float dt, const WeaponFeedbackSystem& weaponFeedback,
-        std::span<const PlayerDamageResult> playerHits, float playerShieldDamage) {
+        std::span<const PlayerDamageResult> playerHits, float playerShieldDamage, float vehicleHealthScale=0.0f) {
         for (auto& number : numbers_) {
             number.age += dt;
-            number.groupAge += dt;
             if (number.age >= Lifetime) number.amount = 0.0f;
         }
 
@@ -49,7 +48,11 @@ public:
                 event.targetActorId, event.worldPosition, event.durabilityDamage);
         }
         for (const auto& hit : playerHits) {
-            if (hit.accepted) Add(Target::PlayerHull, 0, {}, hit.appliedDamage);
+            if(!hit.accepted) continue;
+            const float amount=vehicleHealthScale>0.0f
+                ? static_cast<float>(RailVehicleHealthDisplay::Loss(hit.hitPointsBefore,hit.hitPointsAfter,vehicleHealthScale))
+                : hit.appliedDamage;
+            Add(Target::PlayerHull,0,{},amount);
         }
         Add(Target::PlayerShield, 0, {}, playerShieldDamage);
     }
@@ -67,12 +70,20 @@ public:
     }
 
 private:
+    static constexpr float StackTimeout = 0.5f;
+
+    static bool IsEnemyTarget(Target target) {
+        return target == Target::EnemyHull || target == Target::EnemyShield;
+    }
+
     void Add(Target target, uint32_t actorId, Vector3 impact, float amount) {
         if (!std::isfinite(amount) || amount <= 0.0f) return;
         auto slot = std::find_if(numbers_.begin(), numbers_.end(), [&](const Number& number) {
-            return number.amount > 0.0f && number.target == target && number.actorId == actorId;
+            return number.amount > 0.0f && number.actorId == actorId &&
+                (number.target == target || (IsEnemyTarget(number.target) && IsEnemyTarget(target)));
         });
-        if (slot != numbers_.end() && slot->age <= 0.22f && slot->groupAge <= 0.72f) {
+        if (slot != numbers_.end() && slot->age < StackTimeout) {
+            slot->target = target;
             slot->impact = impact;
             slot->amount += amount;
             slot->age = 0.0f;

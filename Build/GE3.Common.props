@@ -23,8 +23,7 @@
       <AdditionalDependencies>dinput8.lib;dxguid.lib;mfplat.lib;mfreadwrite.lib;mfuuid.lib;mf.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxcompiler.dll" "$(TargetDir)dxcompiler.dll" || exit /b 1
-copy "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64\dxil.dll" "$(TargetDir)dxil.dll" || exit /b 1
+      <Command>powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirectory)CopyDxcRuntime.ps1" -SdkBin "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64" -OutputDirectory "$(TargetDir)." || exit /b 1
 if not exist "$(TargetDir)Licenses" mkdir "$(TargetDir)Licenses" || exit /b 1
 copy "$(ProjectDir)THIRD_PARTY_NOTICES.md" "$(TargetDir)THIRD_PARTY_NOTICES.md" || exit /b 1
 copy "$(ProjectDir)externals\assimp\LICENSE.txt" "$(TargetDir)Licenses\Assimp_LICENSE.txt" || exit /b 1

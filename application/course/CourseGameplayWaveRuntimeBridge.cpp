@@ -72,13 +72,23 @@ void CourseGameplayWaveRuntimeBridge::Unbind() {
     stats_ = {};
 }
 
-void CourseGameplayWaveRuntimeBridge::Reset(float startDistance) {
+void CourseGameplayWaveRuntimeBridge::Reset(float startDistance, bool skipEarlierWaves) {
     if (!IsBound()) {
         stats_ = {};
         return;
     }
     RemoveOwnedActors();
     InitializeState(startDistance);
+    if (skipEarlierWaves) {
+        for (std::size_t index = 0; index < program_->waves.size(); ++index) {
+            const auto& wave = program_->waves[index];
+            if (!wave.enabled || wave.triggerRailDistance >= playerDistance_) continue;
+            wavePhases_[index] = CourseGameplayWavePhase::Completed;
+            for (const uint32_t actorIndex : wave.actorIndices) {
+                actorPhases_[actorIndex] = CourseGameplayActorPhase::Retired;
+            }
+        }
+    }
     Update({0.0f, startDistance, {}});
 }
 

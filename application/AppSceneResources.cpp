@@ -3413,6 +3413,11 @@ bool AppSceneResources::Initialize(
         "CombatInterceptorHull.obj",
         "default");
     registerCourseMesh(
+        "combat_interceptor_wreck",
+        "Resources/enemies/CombatInterceptor",
+        "CombatInterceptorWreck.obj",
+        "default");
+    registerCourseMesh(
         "combat_shard_gate",
         "Resources/course_meshes/CombatShardGate",
         "CombatShardGate.obj",
@@ -4018,6 +4023,8 @@ void AppSceneResources::UpdateCameraWorldPosition(const Vector3& worldPosition) 
     mappedCamera->combatImpactLight = {};
     mappedCamera->roadBatteryLights = {};
     mappedCamera->combatImpactTint = {};
+    mappedCamera->wreckTrailStart = {};
+    mappedCamera->wreckTrailEnd = {};
 }
 
 SkinnedModelInstance* AppSceneResources::GetActiveSkinnedModel() {
@@ -4077,7 +4084,8 @@ void AppSceneResources::SyncCourseMeshRenderQueue(
     const TwinShieldDronePose* titlePursuer,
     bool includeStartupRearScenery,
     const RailMothership::Frame* mothership,std::span<const CourseTerrainPlacement> sequenceScenery,
-    const RailVeilAttackFrame* veilAttack,const RailEliteFirePresentation* eliteFire,Vector2 cartAimOffsets) {
+    const RailVeilAttackFrame* veilAttack,const RailEliteFirePresentation* eliteFire,Vector2 cartAimOffsets,
+    const TerrainChunkManager* terrain) {
     std::vector<CourseMeshModelBinding> bindings;
     bindings.reserve(vfxModelLibrary.size());
     for (const AppManagedModelResource& model : vfxModelLibrary) {
@@ -4101,7 +4109,7 @@ void AppSceneResources::SyncCourseMeshRenderQueue(
         projMatrix,
         enemyPresentation,
         enemyReadability,
-        includeStartupRearScenery,veilAttack,eliteFire);
+        includeStartupRearScenery,veilAttack,eliteFire,terrain);
     courseMeshRenderQueue.AppendTerrain(sequenceScenery,currentDistance,railPath,bindings,viewMatrix,projMatrix);
     if(mothership) {
         const auto& carrier=*mothership;

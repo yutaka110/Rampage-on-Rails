@@ -405,6 +405,19 @@ static float3 RailSurfaceLighting(float3 base, float metal, float rough,
         RailWorldEffectSurfaceLighting(base,metal,filteredRoughness,N,V,worldPosition);
 }
 
+static float ApplyWreckSand(float3 world, float3 normal, inout float3 base, inout float metal, inout float roughness)
+{
+    const float patch = CartSurfaceNoise(world.xz * float2(0.75f, 0.42f) + world.y * 0.56f);
+    const float grit = CartSurfaceNoise(world.xz * 7.0f + world.y * 5.0f);
+    const float deposit = saturate(normal.y * 0.55f + patch * 0.78f + grit * 0.12f);
+    const float sand = smoothstep(0.34f, 0.81f, deposit);
+    const float3 sandColor = float3(0.30f, 0.22f, 0.15f) * lerp(0.82f, 1.15f, grit);
+    base = lerp(base, sandColor, sand);
+    metal = lerp(metal, 0.04f, sand);
+    roughness = lerp(roughness, 0.90f, sand);
+    return sand;
+}
+
 static float FilteredCarrierNoise(float2 uv, float2 frequency, float seed)
 {
     float2 position = uv * frequency;
@@ -794,7 +807,7 @@ PixelShaderOutput main(VertexShaderOutput input)
         output.color=float4(lit+impactEmission,sceneAlpha);return output;
     }
 
-    if(gMaterial.specularMode==21 || gMaterial.specularMode==29) {
+    if(gMaterial.specularMode==21 || gMaterial.specularMode==29 || gMaterial.specularMode==31) {
         const bool cavernGunship = gMaterial.specularMode == 29;
         // UV bands are authored per surface, not sampled from a shared palette.
         // Hard surface bevels and recessed optics stay physical geometry.
@@ -831,6 +844,13 @@ PixelShaderOutput main(VertexShaderOutput input)
         }
         if(cavernGunship && band==5) base = float3(.018f, .066f, .15f);
         float3 N=SafeNormalize(input.normal),V=SafeNormalize(cameraWorldPosition-input.worldPosition);
+        if (gMaterial.specularMode == 31) {
+            if (band == 3 || band == 6) base *= 0.25f;
+            ApplyWreckSand(input.worldPosition, N, base, metal, rough);
+            output.color = float4(RailSurfaceLighting(base, metal, rough, N, V, input.worldPosition,
+                0.82f, GameplayCaveWeight(input.worldPosition)), 1.0f);
+            return output;
+        }
         float3 emission=CombatScorch(gMaterial.primaryImpactReceiver,input.worldPosition,N,base,rough);
         float3 lit=RailSurfaceLighting(base,metal,rough,N,V,input.worldPosition,.85f,GameplayCaveWeight(input.worldPosition));
         lit=max(lit,base*.20f);
@@ -1002,6 +1022,22 @@ PixelShaderOutput main(VertexShaderOutput input)
         float3 core = baseRgb*max(gMaterial.pad_,1.0f);
         if (titleSubject.w > 0.5f) core = TitleAtmosphere(core,input.worldPosition);
         output.color = float4(core,baseA);
+        return output;
+    }
+    if (gMaterial.specularMode == 30) {
+        const float3 p = input.worldPosition;
+        const float3 shapeN = SafeNormalize(input.normal);
+        const float4 surface = gReceivedTex.Sample(gSampler, uv);
+        const float3 mappedN = DroneNormal(input, surface.rgb);
+        float3 base = baseRgb * float3(0.70f, 0.78f, 0.82f);
+        float metal = 0.64f;
+        float roughness = clamp(surface.a, 0.31f, 0.67f);
+        const float sand = ApplyWreckSand(p, shapeN, base, metal, roughness);
+        const float3 N = SafeNormalize(lerp(mappedN, shapeN, sand * 0.75f));
+        const float3 V = SafeNormalize(cameraWorldPosition - p);
+        const float3 lit = RailSurfaceLighting(base, metal, roughness,
+            N, V, p, 0.82f, GameplayCaveWeight(p));
+        output.color = float4(lit, baseA);
         return output;
     }
     if (gMaterial.specularMode == 10) {

@@ -23,6 +23,7 @@ class EnemyEncounterReadabilityDirector;
 struct RailVeilAttackFrame;
 struct RailRearArmor;
 class RailEliteFirePresentation;
+class TerrainChunkManager;
 
 struct CourseMeshModelBinding {
     std::string name;
@@ -47,6 +48,8 @@ enum class CourseMeshRenderKind {
 bool IsCourseMeshRenderEligible(
     CourseMeshRenderKind kind,
     const std::string& meshId);
+bool IsStaticDroneWreckMesh(std::string_view meshId);
+RailPathSample StaticDroneWreckAnchor(const RailPath& railPath, const CourseTerrainPlacement& placement);
 
 // These authored OBJ surfaces share the gameplay terrain PBR pipeline.
 bool IsTitleLandscapeMesh(std::string_view meshId);
@@ -93,7 +96,8 @@ public:
         const Matrix4x4& viewMatrix, const Matrix4x4& projMatrix);
     void AppendTerrain(std::span<const CourseTerrainPlacement> placements,float currentDistance,
         const RailPath& railPath,std::span<const CourseMeshModelBinding> models,
-        const Matrix4x4& viewMatrix,const Matrix4x4& projMatrix);
+        const Matrix4x4& viewMatrix,const Matrix4x4& projMatrix,
+        const TerrainChunkManager* terrain = nullptr);
     void AppendMothership(const RailMothership::Frame& carrier,
         std::span<const CourseMeshModelBinding> models,
         const Matrix4x4& viewMatrix,const Matrix4x4& projMatrix,
@@ -110,7 +114,8 @@ public:
         const EnemyEncounterReadabilityDirector* enemyReadability = nullptr,
         bool includeStartupRearScenery = false,
         const RailVeilAttackFrame* veilAttack = nullptr,
-        const RailEliteFirePresentation* eliteFire = nullptr);
+        const RailEliteFirePresentation* eliteFire = nullptr,
+        const TerrainChunkManager* terrain = nullptr);
 
     const std::vector<CourseMeshRenderItem>& Items() const { return items_; }
     size_t Capacity() const { return items_.size(); }

@@ -575,6 +575,32 @@ void AppPostProcessPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                     "RailEliteLens","RailEliteLens","RailEliteLens",params);
             }});
     }
+    if(ctx.railFirstDefenseWeight>.002f) {
+        ctx.renderGraph->DeclareTransientRenderTarget("RailFirstDefenseFocus",1.0f,DXGI_FORMAT_R8G8B8A8_UNORM);
+        ctx.renderGraph->AddPass({"PostProcess.RailFirstDefenseFocus",ge3::graphics::RenderPassLayer::PostProcess,
+            {{finalOutputResource,ge3::graphics::RenderResourceAccessType::ReadSrv},
+             {"RailFirstDefenseFocus",ge3::graphics::RenderResourceAccessType::WriteRtv}},"",
+            [ctx,finalOutputResource](ge3::graphics::RenderPassContext& pass) {
+                uint32_t w=1280,h=720;
+                ctx.vfxRenderTargets->GetTargetSize(finalOutputResource,w,h);
+                const float params[16]={0,0,0,1,0,-6,0,0,
+                    ctx.railFirstDefenseAnchor.x,ctx.railFirstDefenseAnchor.y,
+                    ctx.railFirstDefenseHeavy?1.0f:0.0f,float(w)/(std::max)(1.0f,float(h)),
+                    ctx.railFirstDefenseWeight,ctx.railFirstDefenseAge,0,0};
+                ctx.vfxRenderTargets->ExecutePostProcessPass(pass.commandList,"RailFirstDefenseFocus",
+                    ctx.appPipelines->GetCompositeRootSignature(),ctx.appPipelines->GetCompositePSO(),
+                    finalOutputResource,finalOutputResource,finalOutputResource,params);
+            }});
+        ctx.renderGraph->AddPass({"PostProcess.RailFirstDefenseResolve",ge3::graphics::RenderPassLayer::PostProcess,
+            {{"RailFirstDefenseFocus",ge3::graphics::RenderResourceAccessType::ReadSrv},
+             {finalOutputResource,ge3::graphics::RenderResourceAccessType::WriteRtv}},"",
+            [ctx,finalOutputResource](ge3::graphics::RenderPassContext& pass) {
+                const float params[16]={0,0,0,1,0,-2};
+                ctx.vfxRenderTargets->ExecutePostProcessPass(pass.commandList,finalOutputResource,
+                    ctx.appPipelines->GetCompositeRootSignature(),ctx.appPipelines->GetCompositePSO(),
+                    "RailFirstDefenseFocus","RailFirstDefenseFocus","RailFirstDefenseFocus",params);
+            }});
+    }
     const bool editorViewportCompositedByImGui =
         ctx.railFilmBurnInEditorViewport ||
         (ctx.imguiLayer != nullptr && ctx.imguiLayer->WantsDeveloperDiagnostics());

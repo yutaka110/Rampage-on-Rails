@@ -41,6 +41,15 @@ public:
                 return w.editorGuid==MinibossWaveId && w.enabled;
             });
     }
+    void StartBeforeWarning(float distance, const TerrainEditLayer* preview) {
+        constexpr float leadSeconds = 1.0f;
+        constexpr float cruiseSpeed = 27.0f;
+        constexpr float elapsed = AftermathSeconds - leadSeconds;
+        Reset();
+        BeginAftermath((std::max)(0.0f, distance - elapsed * cruiseSpeed), preview);
+        age_ = phaseAge_ = elapsed;
+    }
+
     void Notify(std::span<const EnemyCombatEvent> events) {
         for(const auto& e:events)if(e.kind==EnemyCombatEventKind::Defeated)
             for(size_t i=0;i<ids_.size();++i)if(ids_[i]!=0 && ids_[i]==e.actorId)defeated_[i]=true;
@@ -404,10 +413,7 @@ private:
         class WaitingState final : public PhaseState {
             void Update(RailPostBossSequence& sequence,const PhaseTick& tick) const override {
                 if(!tick.bossDefeated)return;
-                sequence.anchor_=tick.distance;
-                sequence.Enter(Phase::Aftermath);
-                sequence.BuildScenery();
-                sequence.BuildValley(tick.preview);
+                sequence.BeginAftermath(tick.distance, tick.preview);
             }
         };
         class TimedState final : public PhaseState {
@@ -540,6 +546,12 @@ private:
     RailVeilLightning::Chain veilLightning_{};
     static float Smooth(float x){x=(std::clamp)(x,0.0f,1.0f);return x*x*(3-2*x);}
     void Enter(Phase phase){phase_=phase;phaseAge_=0;}
+    void BeginAftermath(float anchor, const TerrainEditLayer* preview) {
+        anchor_ = anchor;
+        Enter(Phase::Aftermath);
+        BuildScenery();
+        BuildValley(preview);
+    }
     void BuildValley(const TerrainEditLayer* preview) {
         terrainPreview_=preview?*preview:TerrainEditLayer{};
         std::vector<TerrainBrushStamp> stamps;

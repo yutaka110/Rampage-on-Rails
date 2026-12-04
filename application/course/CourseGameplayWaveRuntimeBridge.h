@@ -98,7 +98,7 @@ public:
         float startDistance = 0.0f,
         std::string* errorMessage = nullptr);
     void Unbind();
-    void Reset(float startDistance = 0.0f);
+    void Reset(float startDistance = 0.0f, bool skipEarlierWaves = false);
     void Update(const CourseGameplayWaveFrameInput& input);
 
     bool NotifyEnemyDefeated(std::string_view placementGuid);

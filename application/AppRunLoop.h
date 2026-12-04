@@ -9,6 +9,7 @@
 #include "course/RailDamageNumbers.h"
 #include "course/RailBoostPresentation.h"
 #include "course/RailBrakePresentation.h"
+#include "course/RailCartDamagePresentation.h"
 #include "SunfallAtmosphere.h"
 #include "RailNearShadow.h"
 #include "course/RailMothershipPresentation.h"
@@ -274,7 +275,7 @@ private:
     bool AttachCrystalCavern(float landingDistance);
     void RemoveCrystalCavern();
     bool SaveRailShooterCourse(std::string* errorMessage = nullptr);
-    void TeleportRailShooterCourse(float distance);
+    void TeleportRailShooterCourse(float distance, bool skipEarlierWaves = false);
     bool BeginEditorGameplaySpawns(std::string* errorMessage);
     bool ReconcileEditorSceneRuntime(std::string* errorMessage);
     void StopEditorGameplaySpawns();
@@ -616,6 +617,7 @@ private:
     RailCombatImpact::Marks railCombatImpactMarks_;
     RailBoostPresentation railBoostVfx_;
     RailBrakePresentation railBrakeVfx_;
+    RailCartDamage::Presentation railCartDamageVfx_;
     audio::SoundHandle railPulseFireSound_{};
     audio::SoundHandle railPrimaryHitSound_{},railPrimaryArmorSound_{};
     audio::SoundHandle railPrimaryHullResonance_{},railPrimaryPlateResonance_{};
@@ -975,6 +977,8 @@ private:
     };
     RailMinibossCombatDirector railMinibossCombat_{};
     RailHeavyInterceptPresentation railHeavyIntercept_{};
+    Vector2 railFirstDefenseAnchor_{.5f,.45f};
+    int railFirstDefenseAnchorPart_=-1;
     RailLockIntroPresentation railLockIntro_{};
     RailBasicTutorial railBasicTutorial_{};
     RailNeedlesPatrol railNeedlesPatrol_{};

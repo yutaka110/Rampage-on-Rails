@@ -6,7 +6,7 @@ without requiring an automated counter-attack strategy. Production boss HP
 and all rear-pursuit data remain unchanged. No runtime damage/defeat is injected.
 """
 from pathlib import Path
-import argparse,csv,hashlib,json,os,shutil,subprocess
+import argparse,csv,hashlib,json,os,shutil,subprocess,tempfile
 ROOT=Path(__file__).resolve().parents[1]
 
 def fixture_course(course):
@@ -19,19 +19,46 @@ def fixture_course(course):
         rows.append(line)
     return '\n'.join(rows)+'\n'
 
+def stage_carrier_course(work):
+    shutil.copytree(ROOT / 'Resources', work / 'Resources', dirs_exist_ok=True)
+    course = work / 'Resources/courses/ShortCompleteRun.course'
+    course.write_text(fixture_course(course.read_text(encoding='utf-8-sig')), encoding='utf-8')
+
+
+def play_review(exe, rear_pursuit):
+    exe = exe.resolve(strict=True)
+    generated = ROOT / 'generated'
+    generated.mkdir(exist_ok=True)
+    env = os.environ.copy()
+    for key in ('GE3_COURSE_FRAME_EXPORT', 'GE3_COURSE_FRAME_EXPORT_FRAMES', 'GE3_POST_BOSS_AUDIT'):
+        env.pop(key, None)
+    env.update(GE3_SUNFALL_PREVIEW_DISTANCE='0' if rear_pursuit else '3290',
+               GE3_SUNFALL_PREVIEW_FREEZE='0', GE3_REAR_PURSUIT_PREVIEW='1' if rear_pursuit else '0')
+    with tempfile.TemporaryDirectory(prefix='post-boss-play-', dir=generated) as folder:
+        work = Path(folder)
+        if rear_pursuit:
+            shutil.copytree(ROOT / 'Resources', work / 'Resources')
+        else:
+            stage_carrier_course(work)
+        return subprocess.run([str(exe), '--rail-shooter'], cwd=work, env=env).returncode
+
+
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('--stages',type=int,nargs='+',choices=range(62),default=[0,1,2,3])
-    parser.add_argument('--exe',type=Path,default=ROOT/'generated/attack-warning/Release/GE3.exe')
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--play',action='store_true',help='Play the carrier approach with normal controls and boss health.')
+    mode.add_argument('--play-rear',action='store_true',help='Skip the carrier battle and play from just before the rear warning.')
+    mode.add_argument('--stages',type=int,nargs='+',choices=range(62),default=[0,1,2,3])
+    parser.add_argument('--exe',type=Path)
     parser.add_argument('--output',type=Path,default=ROOT/'generated/post-boss-review')
     args=parser.parse_args()
+    if args.play or args.play_rear:
+        return play_review(args.exe or ROOT.parent/'generated/outputs/Release/GE3.exe', args.play_rear)
     out=args.output.resolve();work=out/'native';work.mkdir(parents=True,exist_ok=True)
-    shutil.copytree(ROOT/'Resources',work/'Resources',dirs_exist_ok=True)
-    shutil.copy2(args.exe,work/'GE3.exe')
+    stage_carrier_course(work)
+    shutil.copy2(args.exe or ROOT/'generated/attack-warning/Release/GE3.exe',work/'GE3.exe')
     for name in ['dxcompiler.dll','dxil.dll']:
         shutil.copy2(ROOT/'generated/attack-warning/Release'/name,work/name)
-    course=(ROOT/'Resources/courses/ShortCompleteRun.course').read_text(encoding='utf-8-sig')
-    (work/'Resources/courses/ShortCompleteRun.course').write_text(fixture_course(course),encoding='utf-8')
     for actor in ['short_mothership_rapid','short_mothership_heavy']:
         path=work/'Resources/courses/actors'/f'{actor}.actor'
         rows=[]
@@ -191,13 +218,16 @@ def main():
             else:
                 stages=list(dict.fromkeys(r['lightning_fired'] for r in attack))
                 assert stages==['0','1','3','7'],stages
+                first_strike=next(r for r in attack if r['lightning_fired']=='1')
+                assert 1.30<=float(first_strike['lightning_age'])<=1.36,first_strike
+                assert float(first_strike['lightning_age'])-float(locked[0]['lightning_age'])>=.76,first_strike
             if stage in (55,57):
                 first_brake=next(i for i,r in enumerate(attack) if r['brake_held']=='1')
-                assert first_brake>0 and .699<=float(attack[first_brake-1]['lightning_age'])<=.751,attack[first_brake]
+                assert first_brake>0 and 1.169<=float(attack[first_brake-1]['lightning_age'])<=1.221,attack[first_brake]
             if stage==55:
                 slow=min(float(r['player_speed']) for r in attack if r['brake_held']=='1')
                 assert last['lightning_hits']=='0' and last['player_hp']==attack[0]['player_hp'],last
-                clear=next(r for r in attack if float(r['lightning_age'])>=1.545)
+                clear=next(r for r in attack if float(r['lightning_age'])>=2.015)
                 assert float(clear['distance'])<float(clear['lightning_near_edge']),clear
                 assert float(last['lightning_bonus_damage'])==18 and float(last['veil_hull_hp'])<veil_hp,last
                 assert float(last['player_speed'])>slow+2,last
@@ -343,4 +373,4 @@ def main():
         item=dict(stage=label,last=last,notice=notice,build_sha256=build,fixture_boss_hp=[60,60])
         by_stage[label]=item;print(json.dumps(item),flush=True)
         manifest.write_text(json.dumps([by_stage[name] for name in labels if name in by_stage],indent=2),encoding='utf-8')
-if __name__=='__main__':main()
+if __name__=='__main__':raise SystemExit(main())

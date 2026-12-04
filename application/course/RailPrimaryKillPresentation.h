@@ -182,7 +182,8 @@ public:
         if(RailPrimaryContact::Matches(event) || RailPrimaryKill::Matches(event) ||
             (event.hitKind==RailAimHitKind::Obstacle && event.appliedDamage>0) ||
             (!event.lockOnContact && event.damageType==WeaponDamageType::Energy &&
-                (event.hitKind==RailAimHitKind::ProceduralTerrain || event.hitKind==RailAimHitKind::TerrainPlacement)))
+                (event.hitKind==RailAimHitKind::ProceduralTerrain || event.hitKind==RailAimHitKind::TerrainPlacement ||
+                    event.hitKind==RailAimHitKind::Obstacle)))
             pending_.push_back({event,distance,duration,muzzleGain});
     }
     uint64_t LastObservedSequence() const { return lastSequence_; }

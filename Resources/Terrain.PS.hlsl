@@ -304,6 +304,42 @@ static float ValueNoise(float3 p)
     return lerp(nxy0, nxy1, f.z);
 }
 
+static float3 WreckTrailTint(float3 worldPosition, float3 groundNormal)
+{
+    [branch] if (wreckTrailStart.w == 0.0f || wreckTrailEnd.w == 0.0f || groundNormal.y < 0.56f)
+        return 1.0f;
+
+    const float2 span = wreckTrailEnd.xz - wreckTrailStart.xz;
+    const float lengthAlong = max(length(span), 0.01f);
+    const float2 axis = span / lengthAlong;
+    const float2 delta = worldPosition.xz - wreckTrailStart.xz;
+    const float along = dot(delta, axis);
+    const float crossTrack = dot(delta, float2(-axis.y, axis.x));
+    const float u = saturate(along / lengthAlong);
+    const float floorHeight = lerp(wreckTrailStart.y, wreckTrailEnd.y, u);
+    [branch] if (along < -5.5f || along > lengthAlong + 5.5f ||
+                 abs(crossTrack) > 5.0f || abs(worldPosition.y - floorHeight) > 4.5f)
+        return 1.0f;
+
+    const float clumps = WorldMarkNoise(float2(along * 0.32f, crossTrack * 0.81f) + 17.0f);
+    const float grain = WorldMarkNoise(float2(along * 2.8f, crossTrack * 3.6f));
+    const float furrow = crossTrack + sin(u * 5.7f) * 0.72f + (clumps - 0.5f) * 0.60f;
+    const float width = lerp(0.44f, 1.30f, u);
+    const float alongFade = smoothstep(-1.0f, 5.5f, along) *
+        (1.0f - smoothstep(lengthAlong - 1.0f, lengthAlong + 3.5f, along));
+    const float cut = (1.0f - smoothstep(width * 0.22f, width, abs(furrow))) * alongFade;
+    const float berm = (1.0f - smoothstep(0.13f, 0.65f, abs(furrow - width * 1.18f))) *
+        alongFade * smoothstep(0.23f, 0.64f, clumps);
+    const float looseContact = 1.0f - smoothstep(0.26f, 1.0f,
+        length(float2(along - 0.7f, crossTrack * 1.35f)) / 3.3f);
+    const float hullContact = 1.0f - smoothstep(0.27f, 1.0f,
+        length(float2(along - lengthAlong, crossTrack * 1.30f)) / 4.7f);
+    const float floorFacing = smoothstep(0.56f, 0.86f, groundNormal.y);
+    const float shade = max(cut * lerp(0.36f, 0.66f, grain), max(looseContact * 0.40f, hullContact * 0.73f));
+    const float3 disturbed = lerp(1.0f, float3(0.42f, 0.33f, 0.26f), shade * floorFacing);
+    return disturbed + float3(0.27f, 0.18f, 0.09f) * berm * floorFacing;
+}
+
 static float3 CrystalGroundEmission(float3 worldPosition, float3 normal) {
     if (railBounceControl.z < .01f) return 0.0f;
     float footprint = min(.11f, length(fwidth(worldPosition.xz)) * .13f);
@@ -1137,6 +1173,7 @@ PixelShaderOutput main(VertexShaderOutput input)
     float variationAmount = saturate(abs(variationSigned) * 2.0f);
     rockColor *= lerp(float3(1.0f, 1.0f, 1.0f), variationTint, variationAmount * 0.42f);
     rockColor *= 0.92f + rockVariation * 0.18f;
+    rockColor *= WreckTrailTint(input.worldPosition, SafeNormalize(input.normal));
     if(titleSubject.w<.5f) {
         float mineral=ValueNoise(input.worldPosition*float3(.025f,.095f,.032f)+23.6f);
         float3 bedrock=lerp(float3(.69f,.73f,.77f),float3(1.07f,.95f,.80f),mineral);

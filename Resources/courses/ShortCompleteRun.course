@@ -305,6 +305,14 @@ terrain|948|hero_landmark|speed-feel-marker-948|rail_speed_marker|-6.6|0|0|1|1|1
 terrain|976|hero_landmark|speed-feel-marker-976|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-976|1|0
 terrain|1004|hero_landmark|speed-feel-marker-1004|rail_speed_marker|-6.6|0|0|1|1|1|0|180|0|none|14|70|140|speed-feel-marker-1004|1|0
 terrain|1032|hero_landmark|speed-feel-marker-1032|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-1032|1|0
+# Stone Needles crash. Vertical offsets are relative to the streamed ground surface.
+terrain|928|hero_landmark|needles-wreck-loose-shield|twin_shield_panel|-13.8|0.20|0|3.7|3.7|3.7|74|24|-8|none|15|80|140|needles-wreck-loose-shield|1|0
+terrain|952|hero_landmark|needles-wreck-hull|twin_shield_hull|-20.6|0.55|0|3.7|3.7|3.7|-23|-38|18|none|15|80|164|needles-wreck-hull|1|0
+terrain|954|hero_landmark|needles-wreck-crumpled-shield|twin_shield_panel|-23.0|0.20|0|3.5|3.5|3.5|63|-30|14|none|15|80|164|needles-wreck-crumpled-shield|1|0
+# Stone Gate approach. The overturned scout is out on the right shoulder of the bend.
+terrain|1262|hero_landmark|gate-wreck-torn-shield|twin_shield_panel|33.6|0.32|0|3.1|3.1|3.1|80|118|13|none|15|65|185|gate-wreck-torn-shield|1|0
+terrain|1268|hero_landmark|gate-wreck-overturned-hull|twin_shield_hull|37.0|0.76|0|3.85|3.85|3.85|13|137|148|none|15|65|190|gate-wreck-overturned-hull|1|0
+terrain|1270|hero_landmark|gate-wreck-folded-shield|twin_shield_panel|39.4|0.22|0|3.3|3.3|3.3|71|162|-18|none|15|65|192|gate-wreck-folded-shield|1|0
 terrain|1630|hero_landmark|speed-feel-marker-1630|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-1630|1|0
 terrain|1646|hero_landmark|speed-feel-marker-1646|rail_speed_marker|-6.6|0|0|1|1|1|0|180|0|none|14|70|140|speed-feel-marker-1646|1|0
 terrain|1662|hero_landmark|speed-feel-marker-1662|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-1662|1|0
@@ -336,6 +344,9 @@ terrain|2206|hero_landmark|speed-feel-marker-2206|rail_speed_marker|-6.6|0|0|1|1
 terrain|2234|hero_landmark|speed-feel-marker-2234|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-2234|1|0
 terrain|2262|hero_landmark|speed-feel-marker-2262|rail_speed_marker|-6.6|0|0|1|1|1|0|180|0|none|14|70|140|speed-feel-marker-2262|1|0
 terrain|2290|hero_landmark|speed-feel-marker-2290|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-2290|1|0
+# Ridge climb. The smoke is visible high on the far rise before the hull comes into view.
+terrain|2291|hero_landmark|ridge-wreck-buried-shield|twin_shield_panel|-28.8|-0.15|0|3.4|3.4|3.4|43|-37|38|none|15|80|222|ridge-wreck-buried-shield|1|0
+terrain|2295|hero_landmark|ridge-wreck-smoldering-hull|twin_shield_hull|-25.6|0.86|0|3.85|3.85|3.85|-10|-61|-53|none|15|85|226|ridge-wreck-smoldering-hull|1|0
 terrain|2318|hero_landmark|speed-feel-marker-2318|rail_speed_marker|-6.6|0|0|1|1|1|0|180|0|none|14|70|140|speed-feel-marker-2318|1|0
 terrain|2346|hero_landmark|speed-feel-marker-2346|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-2346|1|0
 terrain|2374|hero_landmark|speed-feel-marker-2374|rail_speed_marker|-6.6|0|0|1|1|1|0|180|0|none|14|70|140|speed-feel-marker-2374|1|0
@@ -353,6 +364,8 @@ terrain|2682|hero_landmark|speed-feel-marker-2682|rail_speed_marker|6.6|0|0|1|1|
 terrain|2710|hero_landmark|speed-feel-marker-2710|rail_speed_marker|-6.6|0|0|1|1|1|0|180|0|none|14|70|140|speed-feel-marker-2710|1|0
 terrain|2738|hero_landmark|speed-feel-marker-2738|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-2738|1|0
 terrain|2766|hero_landmark|speed-feel-marker-2766|rail_speed_marker|-6.6|0|0|1|1|1|0|180|0|none|14|70|140|speed-feel-marker-2766|1|0
+# Look down into the bend onto the interceptor's intact wing and exposed spar.
+terrain|2786|hero_landmark|dive-wing-wreck|combat_interceptor_wreck|18.3|0.88|0|4.8|4.8|4.8|-13|15|-12|none|15|95|192|dive-wing-wreck|1|0
 terrain|2794|hero_landmark|speed-feel-marker-2794|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-2794|1|0
 terrain|2822|hero_landmark|speed-feel-marker-2822|rail_speed_marker|-6.6|0|0|1|1|1|0|180|0|none|14|70|140|speed-feel-marker-2822|1|0
 terrain|2850|hero_landmark|speed-feel-marker-2850|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-2850|1|0

@@ -8,12 +8,16 @@
 
 namespace RailVeilLightning {
 inline constexpr char Source[]="rear_veil_rail_lightning";
-inline constexpr std::array<float,3> StrikeTimes{.83f,1.045f,1.26f};
-inline constexpr std::array<float,3> StrikeLanes{-.46f,.48f,0.0f};
 inline constexpr float LockSeconds=.48f;
+inline constexpr float LockedWarningSeconds=.82f;
+inline constexpr float FirstStrikeSeconds=LockSeconds+LockedWarningSeconds;
+inline constexpr float StrikeInterval=.215f;
+inline constexpr std::array<float,3> StrikeTimes{
+    FirstStrikeSeconds, FirstStrikeSeconds+StrikeInterval, FirstStrikeSeconds+2*StrikeInterval};
+inline constexpr std::array<float,3> StrikeLanes{-.46f,.48f,0.0f};
 inline constexpr float CoreStart=.045f,CoreEnd=.285f;
 inline constexpr float Clearance=StrikeTimes.back()+CoreEnd;
-inline constexpr float RecoveryEnd=2.55f,VisualEnd=2.80f;
+inline constexpr float RecoveryEnd=Clearance+1.005f,VisualEnd=RecoveryEnd+.25f;
 inline constexpr float DeckHeight=-.38f,HalfDepth=1.25f;
 inline constexpr float CruiseSpeed=36.45f;
 
@@ -77,7 +81,8 @@ private:
     void Aim(float distance,float speed,float sampleAge) {
         const float reference=(std::clamp)(speed,CruiseSpeed,74.0f);
         // The nearest core intersects the forecast unbraked crossing.
-        const float nearest=distance+reference*(1.385f-sampleAge);
+        const float crossingAge=StrikeTimes.back()+.125f;
+        const float nearest=distance+reference*(crossingAge-sampleAge);
         const float spacing=(std::clamp)(reference*.085f,3.05f,5.4f);
         for(size_t i=0;i<positions.size();++i)positions[i]=nearest+spacing*float(positions.size()-1-i);
     }

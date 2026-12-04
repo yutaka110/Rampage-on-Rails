@@ -229,6 +229,12 @@ struct TwinShieldDroneBreakupFrame final {
     float opacity=1.0f, coreOpacity=1.0f, coreGain=1.8f, hullFlash=0.0f;
 };
 
+inline float TwinShieldDroneWreckOpacity(const TwinShieldDronePose& pose,float age) {
+    return pose.destructionImpactAge>=0
+        ? 1-TwinShieldDestructionSmooth(age,pose.destructionImpactAge,pose.destructionImpactAge+0.18f)
+        : 1-TwinShieldDestructionSmooth(age,1.02f,TwinShieldDroneBreakupFrame::Lifetime);
+}
+
 inline TwinShieldDroneBreakupFrame EvaluateTwinShieldDroneBreakup(const TwinShieldDronePose& pose) {
     TwinShieldDroneBreakupFrame result;
     const float age=std::isfinite(pose.destructionAge) ? (std::max)(0.0f,pose.destructionAge) : 0.0f;
@@ -238,9 +244,7 @@ inline TwinShieldDroneBreakupFrame EvaluateTwinShieldDroneBreakup(const TwinShie
     result.coreOpacity=pose.primaryDestruction ? 1-smooth(age,0.08f,0.22f) : 1-smooth(age,0.11f,0.26f);
     // Keep the metal faces readable beneath the localized white contact/cut.
     result.hullFlash=(pose.primaryDestruction?0.03f:0.04f)*pulse;
-    result.opacity=pose.destructionImpactAge>=0
-        ? 1-smooth(age,pose.destructionImpactAge,pose.destructionImpactAge+0.18f)
-        : 1-smooth(age,1.02f,TwinShieldDroneBreakupFrame::Lifetime);
+    result.opacity=TwinShieldDroneWreckOpacity(pose,age);
     result.bodyWorld=EvaluateTwinShieldDroneDestructionBody(pose,age);
     const float size=(std::max)(0.25f,(pose.scale.x+pose.scale.y+pose.scale.z)/6.0f);
     const auto panel=[&](float side) {

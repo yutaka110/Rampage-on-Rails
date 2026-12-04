@@ -58,16 +58,18 @@ class Mesh:
         shape=[(x+r*math.cos(i*math.tau/n),y+r*math.sin(i*math.tau/n)) for i in range(n)]
         a=[(x,y,z-depth) for x,y in shape];b=[(x,y,z+depth) for x,y in shape]
         self.solid(name,[a,b]+[[a[i],a[(i+1)%n],b[(i+1)%n],b[i]] for i in range(n)],band,c)
-    def wing(self,name,side,band=0,inset=0):
-        poly=[(.36,.18),(1.72,-.91),(1.86,-.57),(.65,.77)]
-        if inset:poly=[(.51,.18),(1.60,-.72),(1.67,-.59),(.70,.59)]
+    def wing(self,name,side,band=0,inset=0,polygon=None):
+        if polygon is None:
+            polygon=[(.51,.18),(1.60,-.72),(1.67,-.59),(.70,.59)] if inset else [
+                (.36,.18),(1.72,-.91),(1.86,-.57),(.65,.77)]
         def point(x,z,y):return (side*x,y+.13*(x-.36)+.16*z,z)
         thick=.075 if not inset else .016
         lift=0 if not inset else .076
-        a=[point(x,z,lift-thick) for x,z in poly];b=[point(x,z,lift+thick) for x,z in poly]
-        center=tuple(sum(p[j] for p in a+b)/8 for j in range(3))
-        self.solid(name,[a,b]+[[a[i],a[(i+1)%4],b[(i+1)%4],b[i]] for i in range(4)],band,center)
-    def save(self,folder,filename):
+        a=[point(x,z,lift-thick) for x,z in polygon];b=[point(x,z,lift+thick) for x,z in polygon]
+        count=len(polygon)
+        center=tuple(sum(p[j] for p in a+b)/(2*count) for j in range(3))
+        self.solid(name,[a,b]+[[a[i],a[(i+1)%count],b[(i+1)%count],b[i]] for i in range(count)],band,center)
+    def save(self,folder,filename,write_audit=True):
         out=ROOT/'Resources/enemies'/folder;out.mkdir(parents=True,exist_ok=True)
         lines=['# Original airframe; Z/winding mirrored for Assimp ConvertToLeftHanded.', 'o '+filename[:-4]]
         next_index=1;total=0;audits=[]
@@ -94,7 +96,8 @@ class Mesh:
             assert all(v==2 for v in edges.values()),(name,collections.Counter(edges.values()))
             audits.append(dict(component=name,triangles=count,volume=volume,closed=True));total+=count
         (out/filename).write_text('\n'.join(lines)+'\n',encoding='ascii')
-        (out/'airframe-audit.json').write_text(json.dumps(dict(triangles=total,components=audits),indent=2),encoding='utf-8')
+        if write_audit:
+            (out/'airframe-audit.json').write_text(json.dumps(dict(triangles=total,components=audits),indent=2),encoding='utf-8')
         print(folder,':',total,'triangles,',len(audits),'closed components')
 
 def sniper():
@@ -142,6 +145,17 @@ def interceptor():
         m.box(f'wingtip_marker_{side}',(side*1.72,.12,-.76),(.055,.028,.085),5,.018)
     m.box('ventral_mechanics',(0,-.255,.26),(.25,.065,.33),7,.035)
     return m
+
+def interceptor_wreck():
+    mesh = interceptor()
+    removed = {'forward_wing_1', 'wing_inlay_1', 'wingtip_marker_1', 'exhaust_hot_1'}
+    mesh.parts = [(name, faces) for name, faces in mesh.parts if name not in removed]
+    mesh.wing('fractured_starboard_wing', 1, polygon=[(.36, .18), (1.21, -.48), (1.19, -.17), (.65, .77)])
+    mesh.wing('torn_starboard_inlay', 1, 1, 1, polygon=[(.51, .18), (1.09, -.34), (1.10, -.19), (.70, .59)])
+    mesh.box('exposed_outer_spar', (1.21, .075, -.35), (.155, .036, .056), 2, .028)
+    mesh.box('exposed_inner_spar', (1.18, .116, -.22), (.115, .029, .029), 2, .021)
+    return mesh
+
 
 def cavern_lightning():
     m = Mesh()
@@ -225,7 +239,10 @@ def cavern_lightning():
     return m
 
 if __name__=='__main__':
-    if '--cavern-lightning' not in sys.argv:
-        sniper().save('CombatSniper','CombatSniperHull.obj')
-        interceptor().save('CombatInterceptor','CombatInterceptorHull.obj')
-    cavern_lightning().save('CavernLightning','CavernLightningHull.obj')
+    if '--interceptor-wreck' in sys.argv:
+        interceptor_wreck().save('CombatInterceptor', 'CombatInterceptorWreck.obj', write_audit=False)
+    else:
+        if '--cavern-lightning' not in sys.argv:
+            sniper().save('CombatSniper','CombatSniperHull.obj')
+            interceptor().save('CombatInterceptor','CombatInterceptorHull.obj')
+        cavern_lightning().save('CavernLightning','CavernLightningHull.obj')

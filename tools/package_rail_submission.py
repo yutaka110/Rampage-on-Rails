@@ -75,8 +75,15 @@ def stage(build, output, crystal_cavern_demo=False):
             raise ValueError(f'Forbidden classroom resource in allowlist: {relative}')
         source = safe_file(ROOT / 'Resources', relative)
         copies.extend([(source, 'Resources/' + relative), (source, 'Source/Resources/' + relative)])
-    for name in ['GE3.exe', 'dxcompiler.dll', 'dxil.dll', 'THIRD_PARTY_NOTICES.md']:
+    for name in ['GE3.exe', 'dxcompiler.dll', 'THIRD_PARTY_NOTICES.md']:
         copies.append((safe_file(build, name), name))
+    validator = build / 'dxil.dll'
+    if validator.is_file():
+        copies.append((safe_file(build, validator.name), validator.name))
+    else:
+        stamp = safe_file(build, 'dxcompiler.internal-validator.sha256')
+        if stamp.read_text(encoding='ascii').strip().lower() != digest(safe_file(build, 'dxcompiler.dll')):
+            raise ValueError('DXC internal validator stamp does not match dxcompiler.dll; rebuild the game')
     for name in ['Assimp_LICENSE.txt', 'DirectXTex_LICENSE.txt', 'DearImGui_LICENSE.txt',
                  'WindowsSDK_LICENSE.rtf', 'WindowsSDK_THIRD_PARTY_NOTICES.rtf']:
         copies.append((safe_file(build, 'Licenses/' + name), 'Licenses/' + name))
