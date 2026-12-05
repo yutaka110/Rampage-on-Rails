@@ -22492,10 +22492,14 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                 for (const auto& crystal : railShooterCourse_.terrainPlacements) {
                     const float distance = std::abs(crystal.distance - railShooterDistance_);
                     if (!RailCrystalCavern::IsCrystalMesh(crystal.meshId) || distance >= 150.0f) continue;
-                    const auto position = RailLocalPoint(railPath_, crystal.distance, crystal.lateralOffset,
-                        crystal.verticalOffset + crystal.scale.y * 0.30f, crystal.forwardOffset);
                     const auto root = RailLocalPoint(railPath_, crystal.distance, crystal.lateralOffset,
                         crystal.verticalOffset, crystal.forwardOffset);
+                    const auto basis = railPath_.Evaluate(crystal.distance + crystal.forwardOffset);
+                    // A hanging cluster's emitter lies below its root, inside the cave.
+                    const auto rotation = MakeAffineMatrix(Vector3{1,1,1}, crystal.rotation, Vector3{});
+                    const auto core = RailSceneryImpact::TransformPoint({0, crystal.scale.y * .30f, 0}, rotation, 0);
+                    const auto position = Add(root, Add(Scale(basis.right, core.x),
+                        Add(Scale(basis.up, core.y), Scale(basis.tangent, core.z))));
                     const float radius = 20.0f + crystal.scale.y * 1.24f;
                     const float strength = (.52f + crystal.scale.y * .025f) *
                         (1.0f - RailMothership::Smooth(distance, 96.0f, 150.0f));

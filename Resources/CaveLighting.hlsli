@@ -31,7 +31,7 @@ float3 CaveOpeningIrradiance(float3 worldPosition, float3 normal, out float prox
     return float3(0.90f, 0.70f, 0.45f) * min(amount, 1.15f);
 }
 
-float3 RailBounceIrradiance(float3 worldPosition, float3 normal) {
+float3 RailBounceIrradiance(float3 worldPosition, float3 normal, float crystalWallResponse) {
     [branch] if (railBounceControl.x == 0.0f) return 0.0f;
     float3 irradiance = 0.0f;
     float coverage = 0.0f;
@@ -40,16 +40,34 @@ float3 RailBounceIrradiance(float3 worldPosition, float3 normal) {
         float3 delta = patch.positionRadius.xyz - worldPosition;
         float distanceSquared = dot(delta, delta);
         float radiusSquared = max(1.0f, patch.positionRadius.w * patch.positionRadius.w);
-        if (distanceSquared >= radiusSquared) continue;
+        const bool crystal = patch.normal.w > .5f;
+        const float diffuseRadiusSquared = crystal ? radiusSquared * 1.56f : radiusSquared;
+        if (distanceSquared >= diffuseRadiusSquared) continue;
         float edge = saturate(1.0f - distanceSquared / radiusSquared);
         float3 toPatch = delta * rsqrt(max(distanceSquared, 0.01f));
         // Crystal patches are point emitters and carry the crystal root in normal.xyz.
-        float emitter = patch.normal.w > .5f ? rcp(1.0f + distanceSquared * .0075f) :
+        float emitter = crystal ? rcp(1.0f + distanceSquared * .0075f) :
             saturate(dot(patch.normal.xyz, -toPatch));
         float receiver = saturate(dot(normal, toPatch));
         float weight = edge * edge * emitter;
         irradiance += patch.radiance.rgb * weight * receiver;
-        if (patch.normal.w > 1.5f && patch.radiance.w >= 1.0f) {
+        if (crystal) {
+            // Broad indirect light from the surrounding rock. A little wraps into
+            // grazing faces while the strongest blue stays close to the crystal.
+            const float diffuseEdge = saturate(1.0f - distanceSquared / diffuseRadiusSquared);
+            const float diffuse = diffuseEdge * diffuseEdge / (1.0f + distanceSquared * .0019f);
+            const bool landmark = patch.normal.w > 1.5f;
+            const float power = min(patch.radiance.b / 5.1f, landmark ? 2.25f : 1.65f);
+            const float gain = landmark ? 1.35f : 1.65f;
+            const float3 tint = lerp(float3(.13f, .66f, 2.60f), float3(.22f, 1.44f, 3.30f), edge);
+            const float diffuseStrength = power * diffuse * lerp(.18f, .94f, receiver);
+            irradiance += tint * (gain * diffuseStrength);
+            // The stronger blue fades out before the outer edge of the diffuse light.
+            const float nearWall = crystalWallResponse * smoothstep(.18f, .84f, diffuseEdge);
+            irradiance += float3(.08f, 1.60f, 7.00f) * (nearWall * diffuseStrength);
+            coverage += diffuse * .35f;
+        }
+        if (distanceSquared < radiusSquared && patch.normal.w > 1.5f && patch.radiance.w >= 1.0f) {
             float age = patch.radiance.w - 1.0f;
             float ignition = smoothstep(0.0f, .075f, age) * (1.0f - smoothstep(.31f, .67f, age));
             float3 nearLight = patch.normal.xyz + float3(0.0f, 4.2f, 0.0f) - worldPosition;

@@ -399,7 +399,7 @@ static float3 RailSurfaceLighting(float3 base, float metal, float rough,
     }
     float directFacing = saturate(dot(N, L)) * (1.0f - caveWeight);
     float3 bounceResponse = base * (1.0f - metal) * 0.80f + f0 * 0.28f;
-    float3 bounce = RailBounceIrradiance(worldPosition, N) * bounceResponse *
+    float3 bounce = RailBounceIrradiance(worldPosition, N, 0.0f) * bounceResponse *
         (contactVisibility * lerp(1.0f, 0.34f, directFacing));
     return lerp(outdoorLit, caveLit, caveWeight) + bounce +
         RailWorldEffectSurfaceLighting(base,metal,filteredRoughness,N,V,worldPosition);

@@ -1324,22 +1324,26 @@ PixelShaderOutput main(VertexShaderOutput input)
     caveBounce += float3(0.12f, 0.12f, 0.12f) * caveInteriorFill * caveSurfaceVisibility * caveFillHemisphere;
     lit += caveAmount * caveAlbedo * lerp(0.70f, 1.0f, ao) *
         (caveBounce + openingIrradiance);
+    const float3 bounceAlbedo = lerp(rockColor, sandstone, 0.40f);
+    const float sunWeight = saturate(nDotL * shadowVisibility);
     if(sunfallSky.x>0.5f && !titleLandscape) {
         float3 sky=SunfallSkyIrradiance(SafeNormalize(input.normal),lightDir,
             gDirectionalLight.color.rgb,gDirectionalLight.intensity);
         // Procedural dark crevices already tint rockColor; do not bake those
         // directional shadows a second time into the broad sky bounce.
-        float3 bounceAlbedo=lerp(rockColor,sandstone,0.40f);
-        float sunWeight=saturate(nDotL*shadowVisibility);
         float shadowFill=lerp(lerp(1.10f,.75f,sunWeight),lerp(.53f,.80f,sunWeight),valleyLight);
         lit+=bounceAlbedo*(1.0f-metallic)*sky*lerp(0.65f,1.0f,ao)*sunfallSky.y*sunfallSky.z*shadowFill;
-        float3 localBounce = RailBounceIrradiance(input.worldPosition, SafeNormalize(input.normal));
-        lit += bounceAlbedo * (1.0f - metallic) * localBounce * caveSurfaceVisibility *
-            lerp(0.62f, 0.22f, sunWeight * (1.0f - caveAmount));
         float3 reflectedSky=SunfallSkyRadiance(reflect(-viewDir,normal),lightDir,
             gDirectionalLight.color.rgb,gDirectionalLight.intensity);
         float2 envBrdf=EnvironmentBrdfApprox(roughness,nDotV);
         lit+=reflectedSky*(f0*envBrdf.x+envBrdf.y)*sunfallSky.y*0.32f*lerp(0.55f,1.0f,ao);
+    }
+    if (!titleLandscape && (sunfallSky.x > 0.5f || railBounceControl.z > 0.0f)) {
+        const float3 surfaceNormal = SafeNormalize(input.normal);
+        const float wallResponse = WallDetailMask(surfaceNormal);
+        const float3 localBounce = RailBounceIrradiance(input.worldPosition, surfaceNormal, wallResponse);
+        lit += bounceAlbedo * (1.0f - metallic) * localBounce * caveSurfaceVisibility *
+            lerp(0.62f, 0.22f, sunWeight * (1.0f - caveAmount));
     }
     float3 canyonAirLight = lerp(float3(0.42f, 0.46f, 0.47f), float3(0.76f, 0.78f, 0.76f), distanceAir);
     lit += CrystalGroundEmission(input.worldPosition, input.normal) * railBounceControl.z;
