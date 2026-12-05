@@ -69,6 +69,7 @@ public:
         lockTargetAbsent_=lesson_==Lesson::Lock && !in.lockTargetAvailable?lockTargetAbsent_+dt:0;
         const Lesson desired=StateFor(lesson_).Next(*this,in);
         if(desired!=lesson_ || waitingForRewardBoost_!=wasWaitingForRewardBoost){lesson_=desired;age_=0;}
+        lockOffered_|=lesson_==Lesson::Lock;
         visible_=lesson_!=Lesson::None || waitingForRewardBoost_;
         if(visible_)age_+=dt;
         progress_=StateFor(lesson_).Progress(*this);
@@ -79,14 +80,18 @@ private:
         virtual ~LessonState() = default;
         virtual float Progress(const RailBasicTutorial& tutorial) const = 0;
         virtual Lesson Next(RailBasicTutorial& tutorial, const RailBasicTutorialInput& input) const {
-            // When an exercise yields the card, preserve the route priority.
-            if(input.distance>=BoostGuideStart && !tutorial.Learned(Lesson::Brake))return Lesson::Brake;
+            const bool canTeachLock=input.lockTargetAvailable && !tutorial.Learned(Lesson::Lock);
+            // Give the first usable lock target a card even if the player skipped primary fire
+            // or the formation became visible late. Returning targets can wait for the speed lessons.
+            if(canTeachLock && (!tutorial.lockOffered_ || input.distance<BoostGuideStart))return Lesson::Lock;
+            if(input.distance>=BoostGuideStart && input.distance<SpeedEnd && !tutorial.Learned(Lesson::Brake))
+                return Lesson::Brake;
             if(input.distance>=BoostGuideStart && !tutorial.Learned(Lesson::Boost)) {
                 tutorial.waitingForRewardBoost_=input.rewardBoost;
                 return input.rewardBoost?Lesson::None:Lesson::Boost;
             }
             if(input.distance<SpeedEnd && input.targetVisible && !tutorial.Learned(Lesson::Primary))return Lesson::Primary;
-            if(input.lockTargetAvailable && !tutorial.Learned(Lesson::Lock))return Lesson::Lock;
+            if(canTeachLock)return Lesson::Lock;
             return Lesson::None;
         }
     };
@@ -135,7 +140,7 @@ private:
     static unsigned Bit(Lesson lesson){return 1u<<unsigned(lesson);}
     Lesson lesson_=Lesson::None;
     unsigned learned_=0,locks_=0,shots_=0;
-    bool visible_=false,success_=false,held_=false,waitingForRewardBoost_=false;
+    bool visible_=false,success_=false,held_=false,waitingForRewardBoost_=false,lockOffered_=false;
     float age_=0,progress_=0,primaryHold_=0,boostHold_=0,brakeHold_=0;
     float lockTargetAbsent_=0;
 };

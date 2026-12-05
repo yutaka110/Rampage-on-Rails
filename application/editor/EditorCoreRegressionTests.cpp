@@ -330,6 +330,9 @@
 #include "../course/RailShooterHudPresentationBridge.h"
 #include "../course/RailShooterHudRenderer.h"
 #include "../course/RailCavernShield.h"
+#include "../course/RailCavernLightning.h"
+#include "../course/RailCavernVortexCharge.h"
+#include "../course/RailGatlingAttack.h"
 #include "../course/RailDamageNumbers.h"
 #include "../course/RailVehicleCameraInertiaBridge.h"
 #include "../course/RailRideDirector.h"
@@ -17194,6 +17197,50 @@ void TestCavernShieldToggleAndTutorial(RegressionRunner& runner) {
     runner.Expect(!hasSpaceKeycap(), "the shield tutorial is absent outside the Gatling encounter");
 }
 
+void TestCavernGunshipsRepeatUntilDefeated(RegressionRunner& runner) {
+    for (const char* id : {RailGatling::CavernWeapon, RailCavernLightning::Actor, RailCavernVortexCharge::Actor}) {
+        CourseSpawnRuntime runtime;
+        CourseEventDispatcher dispatcher;
+        CourseEventMarker event{};
+        event.type = "enemy_wave";
+        event.id = id;
+        event.distance = 100.0f;
+        dispatcher.Dispatch({event}, runtime, event.distance);
+        const std::string context = std::string(id) + ": ";
+        runner.Expect(runtime.Enemies().size() == 1, context + "cavern wave spawns its gunship");
+        if (runtime.Enemies().size() != 1) continue;
+
+        CourseEnemyFireSafetyFrameInput safety{};
+        safety.playerDistance = event.distance;
+        safety.playerSpeed = 26.0f;
+        constexpr float dt = 1.0f / 60.0f;
+        safety.deltaTime = dt;
+        const auto actorId = runtime.Enemies().front().actorId;
+        auto tick = [&] {
+            safety.playerDistance += safety.playerSpeed * dt;
+            runtime.Update(dt, safety);
+        };
+        bool heldPosition = true;
+        for (int frame = 0; frame < 960 && !runtime.Enemies().empty(); ++frame) {
+            tick();
+            if (runtime.Enemies().empty()) break;
+            const auto& enemy = runtime.Enemies().front();
+            heldPosition &= enemy.behaviorState.state != EnemyBehaviorState::Retreating &&
+                !enemy.entranceExitState.exitRequested;
+            if (enemy.attackState.tokenReserved) {
+                runtime.MarkEnemyAttackTelegraphPresented(actorId, enemy.attackState.intentSequence);
+            }
+        }
+        runner.Expect(heldPosition && !runtime.Enemies().empty() &&
+            runtime.Enemies().front().age > runtime.Enemies().front().desc.lifetime &&
+            runtime.Enemies().front().fireSequence >= 2,
+            context + "repeats its attack and stays through the former lifetime");
+        runner.Expect(runtime.DefeatEnemy(actorId), context + "can still be defeated");
+        for (int frame = 0; frame < 180 && !runtime.Enemies().empty(); ++frame) tick();
+        runner.Expect(runtime.Enemies().empty(), context + "retires after defeat");
+    }
+}
+
 void TestCavernClosedTerrainEnd(RegressionRunner& runner) {
     CourseAsset course;
     std::string error;
@@ -27068,7 +27115,7 @@ void TestAutomaticRailTravelPrediction(RegressionRunner& runner) {
             RailRideMotionEnvelopeInput envelopeInput; envelopeInput.vehicleDefinition = &vehicle.Definition();
             envelopeInput.vehicleState = &vehicle.State(); envelopeInput.ride = &rideFrame; envelopeInput.railPath = &rail;
             envelopeInput.normalSpeedScale = policy.Settings().normalSpeedScale;
-            envelopeInput.manualBoostMultiplier = policy.BoostMultiplier();
+            policy.ApplyBoostToMotionEnvelope(envelopeInput);
             const auto& limits = envelope.Evaluate(envelopeInput);
             RailVehicleMovementInput movement; movement.courseRuntime = &travel; movement.railPath = &rail;
             movement.deltaTime = dt; movement.requestedSpeed = limits.requestedSpeed; movement.motionEnvelopeActive = limits.active;
@@ -29400,7 +29447,7 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
     };
     const auto approaching=crashVisual(bridge.Frame().destructionBursts.front().GroundContactAge());
     runner.Expect(bridge.Frame().audioCues.empty() && EvaluateTwinShieldDroneBreakup(contactPose).opacity==1 &&
-        approaching.flash==0 && !anyPuff(approaching.dust) && !anyPuff(approaching.smoke),
+        approaching.flash==0 && !anyPuff(approaching.sparks) && !anyPuff(approaching.dust) && !anyPuff(approaching.smoke),
         "The hull must remain visible until ground contact without an early explosion");
     input.deltaTime=0.03f; bridge.Update(input);
     const auto& crashFrame=bridge.Frame();
@@ -29408,9 +29455,15 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
         close(crashFrame.audioCues.front().worldPosition,grounded.crashPosition) && crashFrame.cameraShakeImpulse>0 &&
         groundQueries==cachedQueries && crashFrame.vfxCommands.empty(),
         "Contact must emit one spatial crash cue with no repeated terrain queries or combat damage effect");
-    runner.Expect(crashVisual(crashFrame.destructionBursts.front().GroundContactAge()).flash>0 &&
-        crashVisual(.14f).flash<crashVisual(.04f).flash && crashVisual(.24f).flash==0,
-        "A single flash begins on contact and fades without relighting");
+    const auto ignition=crashVisual(crashFrame.destructionBursts.front().GroundContactAge());
+    const auto expansion=crashVisual(.11f), cooling=crashVisual(.24f);
+    runner.Expect(ignition.flash>.9f && ignition.core>.9f && anyPuff(ignition.sparks) &&
+        expansion.flashRadius>ignition.flashRadius && expansion.core<ignition.core &&
+        cooling.flash>0 && cooling.flash<expansion.flash && cooling.core==0 &&
+        crashVisual(RailEnemyCrash::FlashSeconds).flash==0,
+        "The contact flash must ignite once, expand, and fade from a bright core into a softer fireball");
+    runner.Expect(anyPuff(crashVisual(.32f).sparks) && !anyPuff(crashVisual(RailEnemyCrash::SparkSeconds).sparks),
+        "Contact sparks must outlast the initial flash and fade before the resting dust and smoke");
     const auto lingering=crashVisual(.75f),sootOnly=crashVisual(1.65f),clear=crashVisual(RailEnemyCrash::Lifetime);
     runner.Expect(!anyPuff(crashVisual(.01f).dust) && anyPuff(lingering.dust) && anyPuff(lingering.smoke) &&
         !anyPuff(sootOnly.dust) && anyPuff(sootOnly.smoke) && !anyPuff(clear.smoke),
@@ -38861,8 +38914,8 @@ void TestFirstGroundBatteryCombat(RegressionRunner& runner,bool allBatteries=fal
                 RailRideDirectorInput rideInput;rideInput.course=&course;rideInput.railPath=&rail;rideInput.distance=travel.Distance();rideInput.baseRequestedSpeed=request.requestedSpeed;
                 const auto& profile=ride.Evaluate(rideInput);
                 RailRideMotionEnvelopeInput ei;ei.vehicleDefinition=&vehicle.Definition();ei.vehicleState=&vehicle.State();ei.ride=&profile;ei.railPath=&rail;
-                ei.normalSpeedScale=speedPolicy.Settings().normalSpeedScale;ei.manualBoostMultiplier=speedPolicy.BoostMultiplier();
-                ei.rewardBoostAttack=speedPolicy.KillBoost().Accelerating()?1.0f:0.0f;
+                ei.normalSpeedScale=speedPolicy.Settings().normalSpeedScale;
+                speedPolicy.ApplyBoostToMotionEnvelope(ei);
                 const auto& limits=envelope.Evaluate(ei);
                 RailVehicleMovementInput movement;movement.deltaTime=dt;movement.requestedSpeed=limits.requestedSpeed;movement.manualBoostMultiplier=limits.manualBoostMultiplier;
                 movement.movementEnabled=true;movement.motionEnvelopeActive=limits.active;movement.accelerationLimit=limits.accelerationLimit;
@@ -39057,7 +39110,6 @@ void TestManualBrakeTravel(RegressionRunner& runner) {
         RailSpeedDirector policy;
         policy.Configure(controls.speedPolicy);
         policy.SetManualBoostInput(true,true);
-        policy.SetManualBrakeInput(true,true);
         for(unsigned id=1;id<=6;++id) {
             EnemyCombatEvent event;
             event.kind=EnemyCombatEventKind::Defeated;
@@ -39069,9 +39121,6 @@ void TestManualBrakeTravel(RegressionRunner& runner) {
         forecastInput.vehicle=&vehicle;forecastInput.speedDirector=&policy;
         forecastInput.courseRuntime=&travel;forecastInput.course=&course;
         forecastInput.railPath=&rail;forecastInput.simulationStepSeconds=dt;
-        const auto forecast=BuildRailTravelPrediction(forecastInput,1.0f);
-        runner.Expect(forecast && travel.Distance()==1145 && policy.ManualBrake().Blend()==0,
-            "a braking forecast leaves the live policy and vehicle untouched");
         RailRideDirector ride;
         RailRideMotionEnvelope envelope;
         const auto advance=[&](float seconds) {
@@ -39088,9 +39137,7 @@ void TestManualBrakeTravel(RegressionRunner& runner) {
             ei.vehicleDefinition=&vehicle.Definition();ei.vehicleState=&vehicle.State();
             ei.ride=&profile;ei.railPath=&rail;ei.normalSpeedScale=policy.Settings().normalSpeedScale;
             const float rewardLimit=RailSpeedDirector::RewardMaximum(&course,si.distance);
-            ei.manualBoostMultiplier=policy.BoostMultiplier(rewardLimit);ei.manualBrakeBlend=policy.ManualBrake().Blend();
-            ei.rewardBoostAttack=policy.KillBoost().Accelerating()?
-                (rewardLimit-1.0f)/(RailKillBoost::MaximumMultiplier-1.0f):0.0f;
+            policy.ApplyBoostToMotionEnvelope(ei,rewardLimit);
             const auto& motion=envelope.Evaluate(ei);
             RailVehicleMovementInput mi;
             mi.deltaTime=seconds;mi.requestedSpeed=motion.requestedSpeed;
@@ -39100,18 +39147,44 @@ void TestManualBrakeTravel(RegressionRunner& runner) {
             policy.NotifyCourseEvents(vehicle.Update(mi).triggeredEvents);
         };
         for(int step=0;step<fps;++step)advance(dt);
-        runner.Expect(forecast && std::abs(forecast->DistanceAt(1)-travel.Distance())<.03f,
+        const auto& reward=policy.KillBoost();
+        const float heldAge=reward.Age(),heldRemaining=reward.Remaining(),heldCharge=reward.HoldRemaining();
+        const float beforeBrake=travel.Distance();
+        policy.SetManualBrakeInput(true,true);
+        policy.SetManualBoostInput(false,true);
+        const auto forecast=BuildRailTravelPrediction(forecastInput,2.0f);
+        runner.Expect(forecast && travel.Distance()==beforeBrake && policy.ManualBrake().Blend()==0,
+            "a braking forecast leaves the live policy and vehicle untouched");
+        for(int step=0;step<2*fps;++step)advance(dt);
+        runner.Expect(forecast && std::abs(forecast->DistanceAt(2)-travel.Distance())<.03f,
             "held braking and reward acceleration use identical live and forecast travel at every frame rate");
         runner.Expect(std::abs(vehicle.State().speed-envelope.Frame().normalRequestedSpeed*.6f)<.02f,
-            "full braking overrides both E and the active kill reward without stopping");
-        runner.Expect(policy.KillBoost().Age()>.9f,"the reward timer continues while braking");
+            "full braking overrides the active kill reward without stopping");
+        runner.Expect(reward.PausedByBrake() && reward.Age()==heldAge && reward.Remaining()==heldRemaining &&
+            reward.HoldRemaining()==heldCharge && reward.Blend()==0 && reward.IgnitionPulse()==0,
+            "braking preserves active boost time and the HUD gauge while suppressing the boost");
         const auto checkpoint=policy;
         const float distance=travel.Distance();
         advance(0);
         runner.Expect(policy.ManualBrake().Blend()==checkpoint.ManualBrake().Blend() && travel.Distance()==distance,
             "pause freezes braking and travel");
         policy.SetManualBrakeInput(false,true);
-        for(int step=0;step<fps;++step)advance(dt);
+        const auto releaseForecast=BuildRailTravelPrediction(forecastInput,1.0f);
+        const float brakingSpeed=vehicle.State().speed;
+        advance(dt);
+        const auto resumedFeedback=BuildRailKillBoostFeedback(reward,0,heldAge,true,dt);
+        runner.Expect(reward.ResumedThisFrame() && reward.Accelerating() && !reward.Spinning() &&
+            resumedFeedback.ignitionSound && reward.Serial()==1 && vehicle.State().speed>brakingSpeed &&
+            std::abs(reward.Remaining()-(heldRemaining-dt))<.0001f,
+            "releasing Q accelerates on the first tick and plays one ignition using only the saved reward");
+        for(int step=1;step<fps;++step) {
+            const float previousAge=reward.Age();
+            advance(dt);
+            runner.Expect(!BuildRailKillBoostFeedback(reward,0,previousAge,true,dt).ignitionSound,
+                "resuming cannot replay ignition later in the same burst");
+        }
+        runner.Expect(releaseForecast && std::abs(releaseForecast->DistanceAt(1)-travel.Distance())<.03f,
+            "forecast after Q release matches the live resumed acceleration");
         runner.Expect(policy.ManualBrake().Blend()==0 && vehicle.State().speed>envelope.Frame().normalRequestedSpeed,
             "release restores the still-active reward through normal movement");
         policy=checkpoint;
@@ -41329,6 +41402,15 @@ void TestHeavyBatteryForwardAccuracy(RegressionRunner& runner) {
         runner.Expect(aimed.targetingState.compensatesForwardTravel && aimed.targetingState.forwardInterceptReachable,
             "heavy predictive shot uses the same exact forward intercept as the gatling");
         aimed.attackState.tokenReserved=false;aimed.behaviorState.attackIntentActive=false;
+        auto opening=aimed;
+        opening.fireSequence=0;
+        const auto firstRound=ResolveEnemyProjectileScheduledLaunch(opening,0,0.0f);
+        const auto followUp=ResolveEnemyProjectileScheduledLaunch(aimed,0,0.0f);
+        runner.Expect(firstRound.projectile.active && followUp.projectile.active &&
+            std::abs(firstRound.projectile.maximumSpeed-desc.projectileDefinition.maximumSpeed)<.001f &&
+            std::abs(followUp.projectile.maximumSpeed-firstRound.projectile.maximumSpeed*RailHeavy::FollowUpSpeedScale)<.001f &&
+            followUp.flightSeconds>firstRound.flightSeconds+.15f,
+            "the first heavy round keeps its launch speed and the follow-up lead gives more time to intercept");
         EnemyProjectileSystem emit;runner.Expect(emit.SpawnVolley(aimed,saved.bullets)==1,"one real heavy round launches");
         runtime.RestoreCheckpoint(saved,true,&error);CourseCollisionSystem collision;unsigned hits=0;
         for(int frame=0;frame<fps*3;++frame) {
@@ -42062,7 +42144,8 @@ void TestCarrierPursuitReachability(RegressionRunner& runner) {
             RailVehicleMovementInput move;move.deltaTime=dt;move.courseRuntime=&travel;move.railPath=&rail;
             RailRideDirectorInput ri;ri.course=&course;ri.railPath=&rail;ri.distance=travel.Distance();ri.baseRequestedSpeed=wanted.requestedSpeed;
             const auto& intent=ride.Evaluate(ri);RailRideMotionEnvelopeInput ei;ei.vehicleDefinition=&vehicle.Definition();ei.vehicleState=&vehicle.State();
-            ei.ride=&intent;ei.railPath=&rail;ei.normalSpeedScale=speed.Settings().normalSpeedScale;ei.manualBoostMultiplier=speed.BoostMultiplier();
+            ei.ride=&intent;ei.railPath=&rail;ei.normalSpeedScale=speed.Settings().normalSpeedScale;
+            speed.ApplyBoostToMotionEnvelope(ei);
             const auto& limit=envelope.Evaluate(ei);move.requestedSpeed=limit.requestedSpeed;move.manualBoostMultiplier=limit.manualBoostMultiplier;
             move.motionEnvelopeActive=true;move.accelerationLimit=limit.accelerationLimit;move.brakingLimit=limit.brakingLimit;move.jerkLimit=limit.jerkLimit;
             const auto moved=vehicle.Update(move);
@@ -43537,7 +43620,7 @@ void TestShortCompleteRun(RegressionRunner& runner) {
             const auto& intent=ride.Evaluate(rideInput);
             RailRideMotionEnvelopeInput mi;mi.vehicleDefinition=&vehicle.Definition();mi.vehicleState=&vehicle.State();
             mi.ride=&intent;mi.railPath=&rail;mi.normalSpeedScale=policy.Settings().normalSpeedScale;
-            mi.manualBoostMultiplier=policy.BoostMultiplier();const auto& limit=envelope.Evaluate(mi);
+            policy.ApplyBoostToMotionEnvelope(mi);const auto& limit=envelope.Evaluate(mi);
             RailVehicleMovementInput movement;movement.deltaTime=dt;movement.courseRuntime=&travel;movement.railPath=&rail;
             movement.requestedSpeed=limit.requestedSpeed;movement.manualBoostMultiplier=limit.manualBoostMultiplier;
             movement.motionEnvelopeActive=true;movement.accelerationLimit=limit.accelerationLimit;
@@ -45272,6 +45355,7 @@ int RunEditorCoreRegressionTests() {
         {"ridge horizon continuity and visibility", [&]() { TestRidgeHorizonVisibility(runner); }},
         {"cavern closed terrain end", [&]() { TestCavernClosedTerrainEnd(runner); }},
         {"cavern shield Space toggle and Gatling tutorial", [&]() { TestCavernShieldToggleAndTutorial(runner); }},
+        {"cavern gunships repeat until defeated", [&]() { TestCavernGunshipsRepeatUntilDefeated(runner); }},
         {"shader nested include cache invalidation", [&]() { TestShaderNestedIncludeCache(runner); }},
         {"terrain chunk presentation continuity", [&]() { TestTerrainChunkPresentationContinuityPolicy(runner); }},
         {"terrain chunk latest-wins build policy", [&]() { TestTerrainChunkLatestWinsBuildPolicy(runner); }},
@@ -45420,6 +45504,7 @@ int RunEditorCoreRegressionTests() {
          {"energy shield authored production and shader", [&]() { TestEnergyShieldAuthoring(runner); }},
          {"energy shield contrast and accepted defense cue timeline", [&]() { TestEnergyShieldDefenseReadability(runner); }},
          {"six kill boost counting activation and retry", [&]() { TestKillBoostCountAndActivation(runner); }},
+         {"kill boost brake pause and resume transitions", [&]() { TestKillBoostBrakeTransitions(runner); }},
          {"six kill boost actual movement and enemy forecast", [&]() { TestKillBoostTravelPrediction(runner); }},
          {"six kill boost real primary and lock defeat credit", [&]() { TestKillBoostRealDefeats(runner); }},
          {"six kill boost spin stable camera and muzzle", [&]() { TestKillBoostSpinAndMuzzle(runner); }},

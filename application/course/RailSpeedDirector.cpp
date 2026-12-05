@@ -1,4 +1,5 @@
 #include "RailSpeedDirector.h"
+#include "RailRideMotionEnvelope.h"
 
 #include <algorithm>
 #include <cctype>
@@ -115,6 +116,15 @@ float RailSpeedDirector::RewardMaximum(const CourseAsset* course, float distance
     return std::lerp(RailKillBoost::MaximumMultiplier,batteryMaximum,protection);
 }
 
+void RailSpeedDirector::ApplyBoostToMotionEnvelope(RailRideMotionEnvelopeInput& input,
+        float rewardLimit, float panelBoostMultiplier) const {
+    input.manualBrakeBlend = manualBrake_.Blend();
+    input.manualBoostMultiplier = (std::max)(BoostMultiplier(rewardLimit), panelBoostMultiplier);
+    input.manualBoostAttackMultiplier = manualBoost_.HeldSpeedMultiplier();
+    input.rewardBoostAttack = panelBoostMultiplier > 1.0f ? 1.0f : killBoost_.Accelerating()
+        ? (rewardLimit - 1.0f) / (RailKillBoost::MaximumMultiplier - 1.0f) : 0.0f;
+}
+
 void RailSpeedDirector::NotifyCourseEvents(const std::vector<CourseEventMarker>& events) {
     for (const CourseEventMarker& event : events) {
         const std::string key = event.type + " " + event.id + " " + event.payload;
@@ -148,7 +158,9 @@ RailSpeedDirectorFrame RailSpeedDirector::Evaluate(const RailSpeedDirectorFrameI
     const float dt = (std::max)(0.0f, input.deltaTime);
     manualBoost_.Update(dt);
     manualBrake_.Update(dt);
-    killBoost_.Update(dt,true,input.killBoostAllowed);
+    killBoost_.Update(dt,true,input.killBoostAllowed,manualBrake_.Held());
+    if (dt > 0.0f && (killBoost_.ResumedThisFrame() || killBoost_.StartedThisFrame()))
+        manualBrake_.ReleaseImmediately();
     const RailPathSample sample = input.railPath->Evaluate(input.distance);
     frame.baseSpeed = (std::max)(settings_.minSpeed, sample.speed);
     frame.mode = ResolveMode(input.rideProfile, input.section);

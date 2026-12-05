@@ -380,16 +380,18 @@ EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
     const float crossingLead=actor.desc.waveId==RailGroundBattery::ShelfBatteryWave && actor.fireSequence==0 ? 4.0f : 0.0f;
     const Vector3 relative{result.targetRail.x-result.muzzleRail.x,result.targetRail.y-result.muzzleRail.y,
         playerAtLaunch+crossingLead-result.muzzleRail.z};
-    auto flight = forecast ? SolveEnemyPredictedForwardIntercept(*forecast,wait,relative,
-        actor.desc.projectileDefinition.initialSpeed,actor.desc.projectileDefinition.lifetime) :
-        SolveEnemyForwardIntercept(relative,state.playerForwardVelocity,
-            actor.desc.projectileDefinition.initialSpeed,actor.desc.projectileDefinition.lifetime);
     const auto& definition=actor.desc.projectileDefinition;
+    const float speedScale=RailHeavy::ProjectileSpeedScale(actor.desc.actorAssetId,definition.id,actor.fireSequence);
+    const float initialSpeed=definition.initialSpeed*speedScale;
+    auto flight = forecast ? SolveEnemyPredictedForwardIntercept(*forecast,wait,relative,
+        initialSpeed,definition.lifetime) :
+        SolveEnemyForwardIntercept(relative,state.playerForwardVelocity,
+            initialSpeed,definition.lifetime);
     if(definition.trajectory==EnemyProjectileTrajectory::Homing && definition.acceleration>0.0f) {
         // Integrate the same acceleration/cap as the live projectile. The first
         // crossing is used even when the rail carries the cart past the muzzle.
-        const double speed=definition.initialSpeed;
-        const double cap=(std::max)(definition.initialSpeed,definition.maximumSpeed);
+        const double speed=initialSpeed;
+        const double cap=(std::max)(definition.initialSpeed,definition.maximumSpeed)*speedScale;
         const double acceleration=definition.acceleration;
         const auto residual=[&](double seconds) {
             const double accelerated=(std::min)(seconds,(cap-speed)/acceleration);
@@ -651,7 +653,8 @@ void EnemyTargetingSystem::LockSolution(
     state.playerLateralVelocity = playerLateralVelocity;
     state.playerVerticalVelocity = playerVerticalVelocity;
     const float distanceToPlayer = std::abs(state.originDistance - input.playerDistance);
-    const float speed = (std::max)(1.0f, definition.initialSpeed);
+    const float speedScale=RailHeavy::ProjectileSpeedScale(actor.desc.actorAssetId,definition.id,actor.fireSequence);
+    const float speed = (std::max)(1.0f, definition.initialSpeed*speedScale);
     state.predictedFlightSeconds = (std::clamp)(
         distanceToPlayer / speed,
         0.0f,

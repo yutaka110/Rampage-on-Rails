@@ -4,7 +4,8 @@
 #include <array>
 
 namespace RailEnemyCrash {
-inline constexpr float FlashSeconds = .21f;
+inline constexpr float FlashSeconds = .30f;
+inline constexpr float SparkSeconds = .42f;
 inline constexpr float DustSeconds = 1.48f;
 inline constexpr float Lifetime = 2.70f;
 
@@ -15,10 +16,18 @@ struct Puff final {
     float rotation = 0;
 };
 
+struct Spark final {
+    Vector3 head{}, tail{};
+    float width = 0;
+    float opacity = 0;
+};
+
 struct Frame final {
     Vector3 flashPosition{};
     float flashRadius = 0;
     float flash = 0;
+    float core = 0;
+    std::array<Spark,12> sparks{};
     std::array<Puff,8> dust{};
     std::array<Puff,9> smoke{};
 };
@@ -31,15 +40,34 @@ inline Frame Evaluate(Vector3 contact, Vector3 normal, float age, float hullRadi
     const auto lift=[&](float height) {
         return Vector3{contact.x+normal.x*height,contact.y+normal.y*height,contact.z+normal.z*height};
     };
-    const float phase=TwinShieldDestructionSmooth(age,0,FlashSeconds);
-    frame.flash=1-phase;
-    frame.flashRadius=size*(.50f+.66f*phase);
+    const float expansion=1-std::exp(-age*18.0f);
+    frame.flash=1-TwinShieldDestructionSmooth(age,.035f,FlashSeconds);
+    frame.core=1-TwinShieldDestructionSmooth(age,.025f,.15f);
+    frame.flashRadius=size*(.89f+1.02f*expansion);
     // The wreck's lower hull owns the collision point. Lift its fireball
     // above the fuselage so the depth-tested metal doesn't swallow the flash.
-    frame.flashPosition=lift(size*(1.25f+.55f*phase));
+    frame.flashPosition=lift(size*(1.33f+.45f*expansion));
+
+    const float seedAngle=float(seed%43u)*2.399963f;
+    // Hot fragments fan along the impact slope and arc back toward the surface.
+    for(size_t i=0;i<frame.sparks.size() && age<SparkSeconds;++i) {
+        const float angle=seedAngle+2.399963f*float(i);
+        const float x=std::cos(angle),z=std::sin(angle);
+        const float slope=-(normal.x*x+normal.z*z)/(std::max)(normal.y,.36f);
+        const float speed=5.5f+.90f*float((i*7)%11);
+        const float rise=2.5f+.63f*float((i*5)%9);
+        const auto position=[&](float t) {
+            const float travel=size*(.21f+speed*t);
+            auto center=lift(size*(.84f+rise*t-10.4f*t*t));
+            return Vector3{center.x+x*travel,center.y+slope*travel,center.z+z*travel};
+        };
+        const float end=SparkSeconds-.021f*float(i%5);
+        const float opacity=1-TwinShieldDestructionSmooth(age,.072f,end);
+        frame.sparks[i]={position(age+.024f),position((std::max)(0.0f,age-.040f)),
+            size*(.033f+.009f*float(i%4)),opacity};
+    }
 
     // A shallow skirt travels across the ground while the soot column rises above it.
-    const float seedAngle=float(seed%43u)*2.399963f;
     for(size_t i=0;i<frame.dust.size();++i) {
         const float t=age-.024f-.012f*float(i%4);
         if(t<=0 || age>=DustSeconds)continue;

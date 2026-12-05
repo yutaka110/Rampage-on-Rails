@@ -12,10 +12,11 @@ public:
     // The faster ordinary pace has a small assist; the reward remains stronger.
     static constexpr float HeldMaximumMultiplier = 1.20f;
     static constexpr float MinimumBoostSpeed = 40.0f;
-    static constexpr float AttackSeconds = 0.22f;
+    static constexpr float AttackSeconds = 0.17f;
     static constexpr float AccelerationMultiplier = 1.9f;
     static constexpr float MaximumJerk = 240.0f;
-    static constexpr float IgnitionSeconds = 0.30f;
+    static constexpr float IgnitionSeconds = 0.26f;
+    static constexpr float IgnitionStrength = 0.68f;
     static constexpr float ReleaseSeconds = 0.70f;
 
     void Reset() { *this = RailManualBoost{}; }
@@ -29,22 +30,35 @@ public:
     void Update(float deltaTime) {
         if (!std::isfinite(deltaTime) || deltaTime <= 0.0f) return;
         startedThisFrame_ = false;
+        const bool active = Held();
+        if (!active) {
+            ignited_ = false;
+            ignitionAge_ = IgnitionSeconds;
+        }
         float remaining = (std::min)(deltaTime, 0.25f);
         while (remaining > 0.000001f) {
             const float dt = (std::min)(remaining, 1.0f / 120.0f);
-            const bool active = enabled_ && held_;
-            if (active && !wasActive_) {
-                startedThisFrame_ = true;
-                ignitionAge_ = 0.0f;
-            }
-            wasActive_ = active;
-            ignitionAge_ = (std::min)(IgnitionSeconds, ignitionAge_ + dt);
             blend_ = active ? (std::min)(1.0f, blend_ + dt / AttackSeconds)
                             : (std::max)(0.0f, blend_ - dt / ReleaseSeconds);
             remaining -= dt;
         }
     }
+
+    // Resolve ignition after movement has applied the curve and impact limits.
+    void UpdateFeedback(float deltaTime, bool canIgnite) {
+        startedThisFrame_ = false;
+        if (!std::isfinite(deltaTime) || deltaTime <= 0.0f || !Held()) return;
+        if (!ignited_ && canIgnite) {
+            ignited_ = true;
+            startedThisFrame_ = true;
+            ignitionAge_ = 0.0f;
+        } else {
+            ignitionAge_ = (std::min)(IgnitionSeconds, ignitionAge_ + deltaTime);
+        }
+    }
+
     float SpeedMultiplier() const { return 1.0f + (heldMaximumMultiplier_-1.0f) * Blend(); }
+    float HeldSpeedMultiplier() const { return Held() ? heldMaximumMultiplier_ : 1.0f; }
     static float ClampMultiplier(float value) {
         return std::isfinite(value) ? (std::clamp)(value, 1.0f, MaximumMultiplier) : 1.0f;
     }
@@ -60,12 +74,12 @@ public:
     }
     bool StartedThisFrame() const { return startedThisFrame_; }
     float IgnitionPulse() const {
-        if (!enabled_ || !held_) return 0.0f;
+        if (!Held() || ignitionAge_ >= IgnitionSeconds) return 0.0f;
         const float t = (std::clamp)(ignitionAge_ / IgnitionSeconds, 0.0f, 1.0f);
         return (1.0f - t) * (1.0f - t);
     }
     float SurgePulse() const {
-        if (!enabled_ || !held_) return 0.0f;
+        if (!Held() || ignitionAge_ >= IgnitionSeconds) return 0.0f;
         const float t = ignitionAge_ / IgnitionSeconds;
         return std::sin(3.141592654f * (std::clamp)(t, 0.0f, 1.0f));
     }
@@ -84,7 +98,7 @@ private:
     float blend_ = 0.0f;
     float heldMaximumMultiplier_ = HeldMaximumMultiplier;
     float ignitionAge_ = IgnitionSeconds;
-    bool wasActive_ = false;
+    bool ignited_ = false;
     bool startedThisFrame_ = false;
     bool held_ = false;
     bool enabled_ = false;

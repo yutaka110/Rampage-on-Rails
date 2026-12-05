@@ -14,11 +14,11 @@ struct Material
     float environmentCoefficient;
     int32_t specularMode;
     float pad_; // Mode 8: gameplay/title exposure ratio; otherwise padding.
-    // Modes 10, 27, 28 and 29: world-to-local columns, including translation.
+    // Modes 10, 27, 28 and cavern assembly: world-to-local columns, including translation.
     float4 caveSurface; // Mode 15: colour/roughness.
     float4 caveResponse; // Mode 15: response.
     float4 railLightingOrigin; // Mode 15: rail origin/distance.
-    float3 railLightingAxis; // Mode 29: spawn phase, charge, contact phase; mode 15: rail gradient; mode 10: shield attachment.
+    float3 railLightingAxis; // Cavern assembly: spawn phase, charge, contact phase; mode 15: rail gradient; mode 10: shield attachment.
 };
 
 struct DirectionalLight
@@ -466,14 +466,13 @@ static float2 CrystalVein(float3 localPosition, float footprint, float minimumCh
     return float2(halo, core) * charge * (1.0f - smoothstep(.045f, .27f, footprint));
 }
 
-static float3 CavernGunshipMembrane(float3 local, float3 N, float3 V, float phase, out float armor) {
+static float3 CavernGunshipMembrane(float3 local, float3 N, float3 V, float phase, float2 terminal, out float armor) {
     const float2 surface = float2(local.x + local.z * .55f, local.y * 1.50f - local.z * .45f);
     const float2 drift = float2(phase * .92f, -phase * .67f);
     const float clouds = CartSurfaceNoise(surface * 3.0f + drift);
     const float wisps = CartSurfaceNoise(surface * 8.0f - drift * 1.9f + 12.1f);
     const float span = abs(local.x);
     const bool shoulder = span > .89f || (span > .68f && local.y > .36f);
-    const float2 terminal = float2(gMaterial.shininess, gMaterial.environmentCoefficient);
     const float2 alongPlate = (float2(span, local.y) - terminal) * float2(.89f, .94f);
     const float travel = min(.30f, length(alongPlate) * .34f + .042f * saturate(local.z + .25f));
     // The arc and the start of each shoulder's dissolve share a contact phase.
@@ -493,6 +492,20 @@ static float3 CavernGunshipMembrane(float3 local, float3 N, float3 V, float phas
     return (cover * (blue * float3(.014f, .23f, .84f) +
         (ripple.x * .35f + ripple.y * .38f) * float3(.025f, .51f, 1.37f)) +
         tornEdge * float3(.022f, .34f, 1.13f)) * decay;
+}
+
+static bool CavernGunshipAssembling() {
+    return gMaterial.railLightingAxis.x >= 1.0f && gMaterial.railLightingAxis.x < 2.0f;
+}
+
+static float3 ApplyCavernGunshipAssembly(float3 shaded, float3 worldPosition, float3 N, float3 V, float2 terminal) {
+    if (!CavernGunshipAssembling()) return shaded;
+    const float4 world = float4(worldPosition, 1.0f);
+    const float3 local = float3(dot(world, gMaterial.caveSurface), dot(world, gMaterial.caveResponse),
+        dot(world, gMaterial.railLightingOrigin));
+    float armor;
+    const float3 membrane = CavernGunshipMembrane(local, N, V, gMaterial.railLightingAxis.x - 1.0f, terminal, armor);
+    return shaded * lerp(.09f, 1.0f, armor) + membrane;
 }
 
 static float3 CrystalLocalDirection(float3 direction) {
@@ -754,7 +767,8 @@ PixelShaderOutput main(VertexShaderOutput input)
         const float metalness[12]={.08f,.15f,.90f,0,.06f,.80f,.25f,.75f,1,.06f,0,.05f};
         float rough=roughness[band]+gMaterial.shininess;
         float metal=metalness[band]*saturate(gMaterial.environmentCoefficient);
-        float hull=saturate(gMaterial.caveSurface.z);
+        const bool assembling = CavernGunshipAssembling();
+        float hull=assembling ? 0.0f : saturate(gMaterial.caveSurface.z);
         float grain=FilteredCarrierNoise(detail,float2(8,26),4.2f);
         float broad=FilteredCarrierNoise(detail,float2(3,2),11.7f);
         bool painted=band==0 || band==1 || band==4 || band==9 || band==11;
@@ -787,7 +801,7 @@ PixelShaderOutput main(VertexShaderOutput input)
         float3 lit=RailSurfaceLighting(base,metal,rough,N,V,input.worldPosition,hullContact,GameplayCaveWeight(input.worldPosition));
         // Retain readable dark steel in shadow without the old orange outline.
         lit=max(lit,base*.16f);
-        float counter=saturate(gMaterial.caveSurface.x);
+        float counter=saturate(assembling ? gMaterial.railLightingAxis.y : gMaterial.caveSurface.x);
         float rim=pow(1-saturate(abs(dot(N,V))),3);
         lit+=float3(.12f,.075f,.012f)*counter*(.3f+.7f*rim);
         float carrierGrade=saturate(railCanyonGrade.x+railCanyonGrade.y);
@@ -804,7 +818,8 @@ PixelShaderOutput main(VertexShaderOutput input)
         // Mode 16 is opaque. Reserve one alpha value for the near-shadow
         // pass so the carrier can cast onto the deck without self-stippling.
         float sceneAlpha=railCanyonGrade.z>.5f ? kRailShadowCasterOnly : gMaterial.color.a;
-        output.color=float4(lit+impactEmission,sceneAlpha);return output;
+        const float3 shaded = ApplyCavernGunshipAssembly(lit + impactEmission, input.worldPosition, N, V, float2(0.0f, 0.0f));
+        output.color=float4(shaded,sceneAlpha);return output;
     }
 
     if(gMaterial.specularMode==21 || gMaterial.specularMode==29 || gMaterial.specularMode==31) {
@@ -866,15 +881,8 @@ PixelShaderOutput main(VertexShaderOutput input)
             if(band==6)emission+=float3(.95f,.19f,.035f);
         }
         lit=lerp(lit,float3(1.35f,1.20f,.96f),saturate(gMaterial.pad_)*.65f);
-        float3 shaded = lit + emission;
-        if (cavernGunship && gMaterial.railLightingAxis.x >= 1.0f) {
-            const float4 world = float4(input.worldPosition, 1.0f);
-            const float3 local = float3(dot(world, gMaterial.caveSurface), dot(world, gMaterial.caveResponse),
-                dot(world, gMaterial.railLightingOrigin));
-            float armor;
-            const float3 membrane = CavernGunshipMembrane(local, N, V, gMaterial.railLightingAxis.x - 1.0f, armor);
-            shaded = shaded * lerp(.09f, 1.0f, armor) + membrane;
-        }
+        const float2 terminal = float2(gMaterial.shininess, gMaterial.environmentCoefficient);
+        const float3 shaded = ApplyCavernGunshipAssembly(lit + emission, input.worldPosition, N, V, terminal);
         if(CartSurfaceNoise(input.position.xy*.73f)>gMaterial.color.a)discard;
         output.color=float4(shaded,1);return output;
     }

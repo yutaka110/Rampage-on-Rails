@@ -43,10 +43,10 @@ void TestBasicTutorialActions(RegressionRunner& runner) {
             "Q follows the full 1.25 second lock launch confirmation");
         runner.Expect(guide.Current()==Lesson::Brake && guide.Visible() && !guide.Learned(Lesson::Boost),
             "Q is offered first even with an active kill boost and E already held");
-        in.distance=RailBasicTutorial::SpeedEnd+1;in.speed=20;
+        in.distance=RailBasicTutorial::SpeedEnd-1;in.speed=20;
         for(int f=0;f<fps;++f)guide.Update(in);
         runner.Expect(!guide.Learned(Lesson::Brake) && guide.Visible(),
-            "speed alone cannot complete Q, and crossing the runway boundary does not discard the prompt");
+            "speed alone cannot complete Q while the player is on the practice runway");
         in.brakeHeld=true;
         for(int f=0;f<int(fps*.75f);++f)guide.Update(in);
         runner.Expect(guide.Learned(Lesson::Brake) && guide.Current()==Lesson::Brake && guide.Success(),
@@ -55,7 +55,8 @@ void TestBasicTutorialActions(RegressionRunner& runner) {
         for(int f=0;f<fps;++f)guide.Update(in);
         runner.Expect(guide.Visible() && guide.WaitingForRewardBoost() && guide.Current()==Lesson::None &&
             !guide.Learned(Lesson::Boost),"the HUD explains why E is waiting for the active reward");
-        guide.ResetAttempt();in.rewardBoost=false;in.targetVisible=true;in.speed=32;guide.Update(in);
+        guide.ResetAttempt();in.distance=RailBasicTutorial::SpeedEnd+1;
+        in.rewardBoost=false;in.targetVisible=true;in.speed=32;guide.Update(in);
         runner.Expect(guide.Current()==Lesson::Boost && guide.Visible(),
             "E resumes after the reward ends beyond the runway, including with enemies on screen");
         for(int f=0;f<fps;++f)guide.Update(in);
@@ -69,12 +70,16 @@ void TestBasicTutorialActions(RegressionRunner& runner) {
         guide.Reset();guide.Update(in);runner.Expect(!guide.Learned(Lesson::Primary),"new run resets tutorial knowledge");
         in.boss=true;guide.Update(in);runner.Expect(!guide.Visible(),"boss keeps only the local interception cue");
         guide.Reset();in.boss=false;in.targetVisible=true;
+        in.distance=RailBasicTutorial::SpeedEnd-1;
+        guide.Update(in);
+        runner.Expect(guide.Current()==Lesson::Brake && guide.Visible(),"Q remains available until the runway ends");
         in.distance=RailBasicTutorial::SpeedEnd;guide.Update(in);
-        runner.Expect(guide.Current()==Lesson::Brake && guide.Visible(),
-            "Q appears even if enemies obscured the original practice stretch and firearm lessons are incomplete");
+        runner.Expect(guide.Current()==Lesson::Boost && guide.Visible() && !guide.Learned(Lesson::Brake),
+            "passing the runway offers E without falsely completing the missed Q lesson");
         in.distance=445;
         in.brakeHeld=false;in.lockTargetAvailable=true;in.locks=std::span<const RailLockToken>(tokens.data(),1);guide.Update(in);
-        runner.Expect(guide.LockPhase()==LockStep::Release,"one captured enemy already permits release under normal combat rules");
+        runner.Expect(guide.Current()==Lesson::Lock && !guide.Learned(Lesson::Primary) && guide.LockPhase()==LockStep::Release,
+            "a real lock target opens the guide even if primary fire was skipped");
         in.release=in.locks;in.locks={};in.volleyAccepted=true;guide.Update(in);
         runner.Expect(guide.Learned(Lesson::Lock),"one accepted lock shot also teaches the control without requiring a full container");
 
@@ -153,7 +158,8 @@ void TestBasicTutorialLayoutAndRunway(RegressionRunner& runner) {
     guide.Reset();
     liveSession.courseDistance=RailBasicTutorial::SpeedEnd;
     action.distance=liveSession.courseDistance;guide.Update(action);liveHud.Update(input);
-    runner.Expect(hasControls(liveHud.Frame().commands),"the controls remain available after the tutorial runway");
+    runner.Expect(hasControls(liveHud.Frame().commands) && has(liveHud.Frame().commands,u8"E 長押しで加速"),
+        "after missing the runway, the E card appears alongside the permanent controls");
     input.bossVisible=true;
     input.viewportWidth=640;input.viewportHeight=360;
     liveHud.Update(input);

@@ -198,6 +198,7 @@ struct CourseEnemyActor {
     RailRearArmor rearArmor{};
     float veilSensorHitPoints = 0.0f;
     bool veilSensorExposed = false;
+    bool veilBeamCharging = false;
     bool veilDescentAimCaptured = false;
     Vector2 veilDescentAim{}; // Lateral and vertical cart position at descent entry.
     uint32_t bulletsEmittedThisFrame = 0;
@@ -223,17 +224,8 @@ struct CourseEnemyActor {
     TwinShieldDronePose defeatedPose{};
     bool hasDefeatedPose = false;
 
-    // Repeating front drones stay alive until defeated, including after their
-    // source section/Wave has completed. Only scene reset clears them outright.
-    bool HoldsCombatPositionUntilResolved() const {
-        const bool persistentFrontDrone = desc.meshId == "twin_shield_hull" ||
-            desc.actorAssetId == "short_interceptor" || desc.meshId == "combat_sniper_hull" ||
-            RailMothership::IsCombatActor(desc.actorAssetId);
-        return persistentFrontDrone &&
-            behaviorDefinition.commercialBehavior &&
-            behaviorDefinition.maintainForwardEngagementBand &&
-            !behaviorDefinition.choreographedAttackPass;
-    }
+    // Living combatants that stay ahead of the cart after their wave ends.
+    bool HoldsCombatPositionUntilResolved() const;
 };
 
 struct CourseObstacleActor {
@@ -320,7 +312,8 @@ public:
     void SetEnemyScreenPresence(uint32_t actorId, bool evaluated, bool attackAllowed);
     void SetEnemyEncounterPacing(uint32_t actorId, bool evaluated, bool attackAllowed);
     void UpdateRearArmor(float dt);
-    void SetRearPursuerFormation(uint32_t actorId, float gap, float lateral, float height, float bank, bool exposeSubsystem = false);
+    void SetRearPursuerFormation(uint32_t actorId, float gap, float lateral, float height, float bank,
+        bool exposeSubsystem = false, bool chargingVeilBeam = false);
     void ResetEnemyScreenPresence();
     void ResetEnemyEncounterPacing();
     bool SetEnemyRailPose(uint32_t actorId, float distanceOffset, float lateralOffset,

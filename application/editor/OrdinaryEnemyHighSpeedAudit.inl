@@ -185,7 +185,8 @@ __declspec(noinline) void TestOrdinaryEnemyHighSpeedAudit(RegressionRunner& runn
                 RailSpeedDirectorFrameInput si;si.course=&course;si.railPath=&rail;si.section=travel.CurrentSection();si.rideProfile=course.FindRideProfile(travel.Distance());si.distance=travel.Distance();si.deltaTime=dt;
                 const auto& request=speedPolicy.Evaluate(si);RailRideDirectorInput ri;ri.course=&course;ri.railPath=&rail;ri.distance=travel.Distance();ri.baseRequestedSpeed=request.requestedSpeed;
                 const auto& profile=ride.Evaluate(ri);RailRideMotionEnvelopeInput ei;ei.vehicleDefinition=&vehicle.Definition();ei.vehicleState=&vehicle.State();ei.ride=&profile;ei.railPath=&rail;
-                ei.normalSpeedScale=speedPolicy.Settings().normalSpeedScale;ei.manualBoostMultiplier=speedPolicy.BoostMultiplier();const auto& limits=envelope.Evaluate(ei);
+                ei.normalSpeedScale=speedPolicy.Settings().normalSpeedScale;
+                speedPolicy.ApplyBoostToMotionEnvelope(ei);const auto& limits=envelope.Evaluate(ei);
                 RailVehicleMovementInput movement;movement.deltaTime=dt;movement.requestedSpeed=limits.requestedSpeed;movement.manualBoostMultiplier=limits.manualBoostMultiplier;movement.movementEnabled=true;
                 movement.motionEnvelopeActive=limits.active;movement.accelerationLimit=limits.accelerationLimit;movement.brakingLimit=limits.brakingLimit;movement.jerkLimit=limits.jerkLimit;movement.courseRuntime=&travel;movement.railPath=&rail;
                 speedPolicy.NotifyCourseEvents(vehicle.Update(movement).triggeredEvents);

@@ -534,7 +534,7 @@ private:
         for(size_t i=0;i<ids_.size();++i) {
             const auto& n=coordination_.AircraftState(i);
             runtime.SetRearPursuerFormation(ids_[i],n.formation.x,n.formation.y,n.formation.z,n.bank,
-                i==1 && VeilSensorExposed());
+                i==1 && VeilSensorExposed(),i==1 && veilBeam_.Charging() && coordination_.VeilCanFire());
         }
     }
     RailPursuerCoordination coordination_{};

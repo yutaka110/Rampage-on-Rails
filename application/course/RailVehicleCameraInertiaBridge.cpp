@@ -121,7 +121,9 @@ const RailVehicleCameraInertiaFrame& RailVehicleCameraInertiaBridge::Update(
             manualSurge_.value*(input.aimFocusActive?.65f:1.6f))),Scale(right,lateral_.value));
     next.gameplayTargetOffset=Scale(right,targetLead_.value);
     next.rollOffsetRadians=roll_.value;
-    next.fovOffsetRadians=fov_.value+surge_.value*(input.aimFocusActive?1.25f:2.5f)*kPi/180.0f;
+    const float surgeFov = (std::max)(surge_.value * (input.aimFocusActive ? 1.25f : 2.5f),
+        manualSurge_.value * (input.aimFocusActive ? .35f : .95f));
+    next.fovOffsetRadians=fov_.value+surgeFov*kPi/180.0f;
     if (input.rideDynamics && input.rideDynamics->valid) {
         const float suspension=ClampAbs(
             -input.rideDynamics->suspensionOffset*input.settings.suspensionFollow,

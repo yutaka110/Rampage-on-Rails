@@ -9,6 +9,8 @@
 #include "RailKillBoost.h"
 #include "../terrain/RailPath.h"
 
+struct RailRideMotionEnvelopeInput;
+
 enum class RailSpeedZoneMode {
     Cruise,
     Combat,
@@ -75,6 +77,7 @@ public:
     void Reset();
     void SetManualBoostInput(bool held, bool enabled) { manualBoost_.SetInput(held, enabled); }
     const RailManualBoost& ManualBoost() const { return manualBoost_; }
+    void UpdateManualBoostFeedback(float deltaTime, bool canIgnite) { manualBoost_.UpdateFeedback(deltaTime, canIgnite); }
     void SetManualBrakeInput(bool held, bool enabled) { manualBrake_.SetInput(held, enabled); }
     const RailManualBrake& ManualBrake() const { return manualBrake_; }
     void SetManualBoostMaximum(float value) { manualBoost_.SetHeldMaximumMultiplier(value); }
@@ -85,6 +88,8 @@ public:
     }
     void ResetKillBoost() { killBoost_.Reset(); }
     static float RewardMaximum(const CourseAsset* course, float distance);
+    void ApplyBoostToMotionEnvelope(RailRideMotionEnvelopeInput& input,
+        float rewardLimit = RailKillBoost::MaximumMultiplier, float panelBoostMultiplier = 1.0f) const;
     float BoostMultiplier(float rewardLimit = RailKillBoost::MaximumMultiplier) const {
         const float manual=manualBoost_.SpeedMultiplier();
         const float rewardMaximum=(std::max)(manual,rewardLimit);
@@ -97,14 +102,14 @@ public:
         return (std::min)(killBoost_.Blend(),
             (std::clamp)((speed-normalSpeed)/(std::max)(1.0f,gain),0.0f,1.0f));
     }
-    float BoostIgnitionPulse()const{return (std::max)(manualBoost_.IgnitionPulse()*.45f,killBoost_.IgnitionPulse());}
+    float BoostIgnitionPulse()const{return (std::max)(manualBoost_.IgnitionPulse()*RailManualBoost::IgnitionStrength,killBoost_.IgnitionPulse());}
     float ManualPresentationStrength(float speed,float normalSpeed) const {
         // Normalize against the manual request, rather than the stronger reward.
         // Achieved travel still gates every effect through curves and collisions.
         if(!std::isfinite(speed) || !std::isfinite(normalSpeed) || normalSpeed<1)return 0;
         const float gain=RailManualBoost::RequestedSpeed(normalSpeed,manualBoost_.SpeedMultiplier())-normalSpeed;
         if(gain<.001f)return 0;
-        return .82f*(std::min)(manualBoost_.Blend(),(std::clamp)((speed-normalSpeed)/gain,0.0f,1.0f));
+        return .95f*(std::min)(manualBoost_.Blend(),(std::clamp)((speed-normalSpeed)/gain,0.0f,1.0f));
     }
     float TravelPresentationStrength(float speed,float normalSpeed,
         float rewardLimit = RailKillBoost::MaximumMultiplier)const {

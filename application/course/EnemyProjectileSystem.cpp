@@ -4,6 +4,7 @@
 #include "RailRearPursuitRules.h"
 #include "RailGatlingAttack.h"
 #include "RailGroundBatteryAttack.h"
+#include "RailHeavyAttack.h"
 #include "RailMothershipBattle.h"
 
 #include <algorithm>
@@ -153,6 +154,8 @@ EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
         const CourseEnemyActor& actor, int index, float launchDelaySeconds) {
     const EnemyProjectileDefinitionAsset& definition =
         actor.desc.projectileDefinition;
+    const float speedScale=RailHeavy::ProjectileSpeedScale(actor.desc.actorAssetId,definition.id,actor.fireSequence);
+    const float initialSpeed=definition.initialSpeed*speedScale;
     const int projectileCount = (std::max)(1, actor.desc.bulletCount);
     const float centerLane = static_cast<float>(projectileCount - 1) * 0.5f;
     const bool hasTarget = actor.targetingState.solutionLocked &&
@@ -188,7 +191,7 @@ EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
     projectile.previousVerticalOffset = projectile.verticalOffset;
     projectile.acceleration = definition.acceleration;
     projectile.maximumSpeed = (std::max)(
-        definition.initialSpeed, definition.maximumSpeed);
+        definition.initialSpeed, definition.maximumSpeed)*speedScale;
     projectile.homingTurnRateRadians = definition.homingTurnRateRadians;
     projectile.arcGravity = definition.arcGravity;
     projectile.radius = definition.radius;
@@ -254,13 +257,13 @@ EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
         const EnemyProjectileFlight& flight = ProjectileFlightFor(definition.trajectory);
         direction = flight.AimAtLaunch(direction, actor, projectile);
         direction = NormalizeOr(direction, {-1.0f, 0.0f, 0.0f});
-        projectile.forwardSpeed = direction.forward * definition.initialSpeed;
-        projectile.lateralSpeed = direction.lateral * definition.initialSpeed +
+        projectile.forwardSpeed = direction.forward * initialSpeed;
+        projectile.lateralSpeed = direction.lateral * initialSpeed +
             lane * actor.desc.bulletLateralSpreadSpeed;
-        projectile.verticalSpeed = direction.vertical * definition.initialSpeed +
+        projectile.verticalSpeed = direction.vertical * initialSpeed +
             std::abs(lane) * actor.desc.bulletVerticalSpreadSpeed;
     } else {
-        projectile.forwardSpeed = -actor.desc.bulletSpeed;
+        projectile.forwardSpeed = -actor.desc.bulletSpeed*speedScale;
         projectile.lateralSpeed =
             lane * actor.desc.bulletLateralSpreadSpeed;
         projectile.verticalSpeed =

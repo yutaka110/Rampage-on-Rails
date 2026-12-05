@@ -23,6 +23,7 @@
 #include "course/RailGatlingAimCycle.h"
 #include "course/RailGatlingAttack.h"
 #include "course/RailCavernLightning.h"
+#include "course/RailCavernAssembly.h"
 #include "course/RailCavernVortexCharge.h"
 #include "course/RailGatlingRingVisual.h"
 #include "course/RailKillBoostPose.h"
@@ -4285,11 +4286,14 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             addQuad(0,0,float(hudWidth),float(hudHeight),{48,0,49,1},
                 {killBoost.Age(),feedback.strength,killBoost.IgnitionPulse(),1});
         const float s=responsiveScale,cx=float(hudWidth)*.5f,y=96*s;
-        const bool confirmKill=killBoost.Active() && killBoost.ActivationAllowed() && killBoost.Age()<RailKillBoost::KillConfirmationSeconds;
+        const bool confirmKill=killBoost.Active() && killBoost.ActivationAllowed() &&
+            !killBoost.PausedByBrake() && !killBoost.Resuming() && killBoost.Age()<RailKillBoost::KillConfirmationSeconds;
         std::string label=HudUtf8(u8"撃破ブースト ")+std::to_string(killBoost.Charge())+"/6";
         if(killBoost.Active()) {
             std::ostringstream remaining;remaining<<std::fixed<<std::setprecision(1)<<killBoost.Remaining();
-            label=HudUtf8(killBoost.Spinning()?u8"発動 ":killBoost.HoldRemaining()<=0?u8"減速 ":u8"高速 ")+
+            if(killBoost.PausedByBrake())label=HudUtf8(u8"ブースト保留 ")+remaining.str()+HudUtf8(u8"秒");
+            else label=HudUtf8(killBoost.Resuming()?u8"再加速 ":killBoost.Spinning()?u8"発動 ":
+                killBoost.HoldRemaining()<=0?u8"減速 ":u8"高速 ")+
                 remaining.str()+HudUtf8(killBoost.ExtensionPulse()>.05f?u8"秒　延長！":u8"秒　撃破で延長");
         } else if(killBoost.Charge()==RailKillBoost::RequiredKills)label=HudUtf8(u8"ブースト準備完了");
         if(confirmKill)label=HudUtf8(u8"6体撃破 ブースト");
@@ -5152,12 +5156,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     }
 
     RailShooterHudRenderInput hudRenderInput{};
-    // Acceleration uses the persistent controls legend, without a large
-    // operation card. Brake guidance ends with the introductory runway.
-    const auto hudLesson=railBasicTutorial_.Current();
-    hudRenderInput.basicTutorial=hudLesson==RailBasicTutorial::Lesson::Boost ||
-        (railShooterDistance_>=RailBasicTutorial::SpeedEnd && hudLesson==RailBasicTutorial::Lesson::Brake)
-        ? nullptr : &railBasicTutorial_;
+    hudRenderInput.basicTutorial=&railBasicTutorial_;
     constexpr float shieldTutorialSeconds = 6.0f;
     hudRenderInput.cavernShieldTutorial = cartVisible && railCavernShield_.Unlocked() &&
         std::any_of(railShooterSpawnRuntime_.Enemies().begin(), railShooterSpawnRuntime_.Enemies().end(),
@@ -5866,9 +5865,15 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     }
     const bool hasCavernShield = cartVisible && !railTitleScreenVisible_ && !railGameOverScene_.Active() &&
         railCavernShield_.Visible();
-    const bool cavernAssembly = !railTitleScreenVisible_ && !railGameOverScene_.Active() && cavernLightningGunship &&
-        cavernLightningGunship->desc.meshId == RailCavernLightning::Mesh &&
-        cavernLightningGunship->age < RailCavernLightning::SpawnMembraneSeconds;
+    const auto& assemblyActors = railShooterSpawnRuntime_.Enemies();
+    const auto assemblyProfile = [](const CourseEnemyActor& enemy) {
+        return RailCavernAssembly::ActiveProfile(
+            enemy.desc.actorAssetId, enemy.desc.meshId, enemy.age, enemy.desc.hitPoints);
+    };
+    const bool cavernAssembly = !railTitleScreenVisible_ && !railGameOverScene_.Active() &&
+        std::any_of(assemblyActors.begin(), assemblyActors.end(), [&](const auto& enemy) {
+            return assemblyProfile(enemy) != nullptr;
+        });
     const auto* resonator = railCavernResonance_.Actor(railShooterSpawnRuntime_);
     const bool resonanceVisible = !railTitleScreenVisible_ && !railGameOverScene_.Active() &&
         ((resonator && resonator->desc.hitPoints > 0.0f) ||
@@ -6071,7 +6076,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                     if(puff.opacity<=.001f)continue;
                     billboards.push_back({puff.position,Scale(right,puff.radius*1.22f),Scale(up,puff.radius*.64f),
                         {.61f,.44f,.27f,puff.opacity},1000.0f+2.0f*float((i+wreck.actorId)%47u),
-                        wreck.crashPosition,crash.flash*.72f});
+                        crash.flashPosition,crash.flash*1.14f});
                 }
                 for(size_t i=0;i<crash.smoke.size();++i) {
                     const auto& puff=crash.smoke[i];
@@ -6901,31 +6906,19 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             }
         }
         if (cavernAssembly) {
-            const auto hull = std::find_if(courseMeshItems.begin(), courseMeshItems.end(), [&](const auto& item) {
-                return item.visible && item.sourceActorId == cavernLightningActorId &&
-                    item.meshId == RailCavernLightning::Mesh && item.transformData;
-            });
-            if (hull != courseMeshItems.end()) {
+            for (const auto& enemy : assemblyActors) {
+                const auto* profile = assemblyProfile(enemy);
+                if (!profile) continue;
+                const auto hull = std::find_if(courseMeshItems.begin(), courseMeshItems.end(), [&](const auto& item) {
+                    return item.visible && item.sourceActorId == enemy.actorId &&
+                        item.meshId == enemy.desc.meshId && item.transformData;
+                });
+                if (hull == courseMeshItems.end()) continue;
                 const auto& world = hull->transformData->World;
                 const float scale = std::hypot(world.m[0][0], world.m[0][1], world.m[0][2]);
-                const float phase = cavernLightningGunship->age / RailCavernLightning::SpawnMembraneSeconds;
+                const float phase = enemy.age / RailCavernAssembly::Duration;
                 const float finish = 1.0f - TwinShieldDestructionSmooth(phase, .90f, 1.0f);
-                constexpr auto terminal = RailCavernLightning::ShoulderContact;
-                constexpr float contactPhase = RailCavernLightning::AssemblyContactPhase;
-                // The feeder climbs through the open gap. Both forks start
-                // on the same inset where it lands and continue over the bevels.
-                constexpr std::array feeder{RailCavernLightning::EmitterContact,
-                    Vector3{.505f, -.049f, -1.41f}, Vector3{.57f, .019f, -1.35f},
-                    Vector3{.64f, .162f, -1.29f}, Vector3{.728f, .226f, -1.25f},
-                    Vector3{.802f, .343f, -1.19f}, Vector3{.886f, .417f, -1.15f}, terminal};
-                constexpr std::array upper{terminal, Vector3{.989f, .647f, -1.09f},
-                    Vector3{1.137f, .779f, -.972f}, Vector3{1.277f, .937f, -.68f},
-                    Vector3{1.439f, 1.112f, -.29f}, Vector3{1.652f, 1.158f, .37f}};
-                constexpr std::array lower{terminal, Vector3{1.092f, .464f, -1.057f},
-                    Vector3{1.212f, .442f, -.88f}, Vector3{1.397f, .542f, -.57f},
-                    Vector3{1.576f, .614f, -.24f}, Vector3{1.789f, .772f, .18f}};
-                constexpr std::array outside{upper[2], Vector3{1.079f, .832f, -.835f},
-                    Vector3{.976f, .859f, -.711f}};
+                constexpr float contactPhase = RailCavernAssembly::ContactPhase;
                 for (const float side : {-1.0f, 1.0f}) {
                     const auto drawArc = [&](const auto& points, float startPhase, float endPhase, float width, Vector4 color) {
                         const auto sample = [&](size_t index) {
@@ -6956,13 +6949,13 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                             a = b;
                         }
                     };
-                    drawArc(feeder, .17f, contactPhase, .076f, {3.2f, 5.6f, 8.7f, .95f});
-                    drawArc(upper, contactPhase, .758f, .055f, {2.45f, 4.7f, 8.3f, .94f});
-                    drawArc(lower, contactPhase, .796f, .048f, {1.5f, 4.0f, 7.4f, .86f});
-                    drawArc(outside, std::lerp(contactPhase, .758f, .4f), .76f, .031f, {.8f, 2.7f, 6.3f, .74f});
+                    drawArc(profile->feeder, .17f, contactPhase, .076f, {3.2f, 5.6f, 8.7f, .95f});
+                    drawArc(profile->upper, contactPhase, .758f, .055f, {2.45f, 4.7f, 8.3f, .94f});
+                    drawArc(profile->lower, contactPhase, .796f, .048f, {1.5f, 4.0f, 7.4f, .86f});
+                    drawArc(profile->outer, std::lerp(contactPhase, .758f, .4f), .76f, .031f, {.8f, 2.7f, 6.3f, .74f});
                     const float flashAge = phase - contactPhase;
                     if (flashAge >= 0.0f && flashAge < .135f) {
-                        auto tip = terminal;
+                        auto tip = profile->Shoulder();
                         tip.x *= side;
                         const float alpha = (1.0f - TwinShieldDestructionSmooth(flashAge, 0.0f, .135f)) * .91f;
                         glowQuad(RailSceneryImpact::TransformPoint(tip, world, 1),
@@ -9579,13 +9572,30 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             glowQuad(origin,Scale(right,0.16f),Scale(up,0.16f),2.0f,{2.4f,1.05f,0.24f,strength});
         }
         for(const auto& crash:droneCrashes) {
-            if(crash.flash<=.001f)continue;
-            const float radius=crash.flashRadius;
-            const float phase=2.0f*std::floor((1.0f-crash.flash)*31.0f);
-            glowQuad(crash.flashPosition,Scale(right,radius*1.35f),Scale(up,radius*1.15f),6.0f,
-                {2.0f,.66f,.13f,crash.flash*.72f});
-            glowQuad(crash.flashPosition,Scale(right,radius*1.30f),Scale(up,radius*.98f),30.0f,
-                {1,1,1,crash.flash},phase);
+            if(crash.flash>.001f) {
+                const float radius=crash.flashRadius;
+                const float phase=2.0f*std::floor((1.0f-crash.flash)*31.0f);
+                glowQuad(crash.flashPosition,Scale(right,radius*1.48f),Scale(up,radius*1.12f),6.0f,
+                    {3.15f,.85f,.12f,crash.flash*.92f});
+                glowQuad(crash.flashPosition,Scale(right,radius*1.27f),Scale(up,radius),30.0f,
+                    {1,1,1,crash.flash},phase);
+                if(crash.core>.001f)
+                    glowQuad(crash.flashPosition,Scale(right,radius*.94f),Scale(up,radius*.73f),2.0f,
+                        {4.15f,2.05f,.48f,crash.core*1.34f});
+            }
+            for(const auto& spark:crash.sparks) {
+                if(spark.opacity<=.001f)continue;
+                const auto center=Scale(Add(spark.head,spark.tail),.5f);
+                const auto halfLine=Scale(Subtract(spark.head,spark.tail),.5f);
+                const auto view=Subtract(eye,center);
+                const auto across=NormalizeOr(Cross(halfLine,view),right);
+                // Keep distant sparks visible while preserving depth and world position.
+                const float depth=(std::max)(0.0f,Dot(view,towardCamera));
+                const float pixelWorld=2*depth/((std::max)(.001f,std::abs(frameState_.projMatrix.m[1][1]))*float(hudHeight));
+                const float width=(std::max)(spark.width,(std::min)(.12f,pixelWorld*.84f));
+                glowQuad(center,halfLine,Scale(across,width),220.0f,
+                    {3.20f,1.12f,.17f,spark.opacity*.88f});
+            }
         }
         if(!railTitleScreenVisible_ && railReadyDroneSalvo_.MuzzleFlash()>0) {
             const auto muzzle=railReadyDroneSalvo_.MuzzlePosition();
@@ -12898,7 +12908,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         (playerKeyDown('E') || needlesReviewBoost || (basicAuditBoost && (!routePaceReview || routeReviewLesson)) || routeReviewBoost || coordinationBoost || liveAuditBoost || hazardAuditBoost || lightningBoost || rearBeamBoost ||
          railAimGamepad.boostHeld || speedFeelAuditHeld || ravineReviewBoost),
         playerInputEnabled && mountedMovementActive && !titleEntryBlocked &&
-        entryFrame.enemyFireAllowed && (playerKeyboardAllowed || basicAuditBoost || needlesReviewBoost || routeReviewBoost || hazardAuditBoost || lightningBoost || rearBeamBoost || ravineReviewBoost));
+        entryFrame.enemyFireAllowed && (playerKeyboardAllowed || basicAuditBoost || needlesReviewBoost || routeReviewBoost || hazardAuditBoost || lightningBoost || rearBeamBoost || speedFeelAuditHeld || ravineReviewBoost));
     speedInput.course = &railShooterCourse_;
     speedInput.railPath = &railPath_;
     speedInput.section = railShooterCourseRuntime_.CurrentSection();
@@ -12930,15 +12940,12 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     envelopeInput.ride = &rideFrame;
     envelopeInput.railPath = &railPath_;
     envelopeInput.normalSpeedScale = railShooterSpeedDirector_.Settings().normalSpeedScale;
-    envelopeInput.manualBrakeBlend = railShooterSpeedDirector_.ManualBrake().Blend();
     railPostBossSequence_.AdvancePanelBoost(railTravelDeltaTime);
     const auto& escapeMotion=railPostBossSequence_.Escape();
     const bool escapeActive=railPostBossSequence_.EscapeActive();
     const float panelBoostMultiplier=railPostBossSequence_.PanelBoostMultiplier();
     const float rewardSpeedLimit=RailSpeedDirector::RewardMaximum(speedInput.course,speedInput.distance);
-    envelopeInput.manualBoostMultiplier=(std::max)(railShooterSpeedDirector_.BoostMultiplier(rewardSpeedLimit),panelBoostMultiplier);
-    envelopeInput.rewardBoostAttack=panelBoostMultiplier>1 ? 1.0f :
-        railShooterSpeedDirector_.KillBoost().Accelerating() ? (rewardSpeedLimit-1.0f)/(RailKillBoost::MaximumMultiplier-1.0f) : 0.0f;
+    railShooterSpeedDirector_.ApplyBoostToMotionEnvelope(envelopeInput, rewardSpeedLimit, panelBoostMultiplier);
     const RailRideMotionEnvelopeFrame& motionEnvelope =
         railShooterRideMotionEnvelope_.Evaluate(envelopeInput);
     RailVehicleMovementInput vehicleInput{};
@@ -12990,8 +12997,19 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     // when a curve, authored stop or collision is already holding us back.
     const bool boostCanAccelerate=RailBoostHasAcceleration(speedBeforeMovement,vehicleFrame.state.speed,
         motionEnvelope.requestedSpeed,vehicleFrame.state.impactSlowdownRemainingSeconds);
-    const float manualBoostIgnition = boostCanAccelerate
-        ? railShooterSpeedDirector_.BoostIgnitionPulse() : 0.0f;
+    const auto& manualBoost = railShooterSpeedDirector_.ManualBoost();
+    const bool manualFeedbackAllowed = !escapeActive && panelBoostMultiplier <= 1.0f &&
+        vehicleFrame.state.impactSlowdownRemainingSeconds <= 0.0f;
+    const float safeBoostTarget = (std::min)(motionEnvelope.requestedSpeed, vehicleFrame.state.safeSpeed);
+    const bool manualCanIgnite = manualFeedbackAllowed &&
+        safeBoostTarget > motionEnvelope.normalRequestedSpeed + .01f &&
+        vehicleFrame.state.speed > speedBeforeMovement + .0001f &&
+        manualBoost.SpeedMultiplier() >= motionEnvelope.manualBoostMultiplier;
+    railShooterSpeedDirector_.UpdateManualBoostFeedback(railTravelDeltaTime, manualCanIgnite);
+    const float currentManualIgnition = manualFeedbackAllowed
+        ? manualBoost.IgnitionPulse() * RailManualBoost::IgnitionStrength : 0.0f;
+    const float manualBoostIgnition = (std::max)(currentManualIgnition,
+        boostCanAccelerate ? railShooterSpeedDirector_.KillBoost().IgnitionPulse() : 0.0f);
     RailTrackFeedbackInput trackFeedbackInput{};
     trackFeedbackInput.course = &railShooterCourse_;
     trackFeedbackInput.previousDistance = vehicleFrame.state.previousDistance;
@@ -13284,8 +13302,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     cameraInertiaInput.manualBoostStrength = manualBoostStrength;
     const auto escapeLaunchBeforeTick=escapeMotion.LaunchPresentation();
     cameraInertiaInput.manualBoostIgnition = escapeActive?escapeLaunchBeforeTick.IgnitionPulse():manualBoostIgnition;
-    cameraInertiaInput.manualBoostSurge=boostCanAccelerate?
-        railShooterSpeedDirector_.ManualBoost().SurgePulse()*(std::clamp)(manualBoostStrength*2,0.0f,1.0f):0;
+    cameraInertiaInput.manualBoostSurge=manualFeedbackAllowed ? manualBoost.SurgePulse() : 0.0f;
     cameraInertiaInput.rewardBoostSurge=railShooterVehicleMovement_.State().impactSlowdownRemainingSeconds<=0?
         railShooterSpeedDirector_.KillBoost().SurgePulse()*(std::clamp)(railShooterSpeedDirector_.BoostPresentationStrength(
             vehicleFrame.state.speed,motionEnvelope.normalRequestedSpeed,rewardSpeedLimit)*3,0.0f,1.0f):0;
@@ -13958,11 +13975,13 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     cameraInput.viewportHeight = metrics.height;
     cameraInput.nearClipDistance = runtimeState_.camera.nearZ;
     const RailVehicleRenderFrame& vehicleCameraBounds = railShooterVehicleRenderer_.Frame();
+    const auto& cameraReward=railShooterSpeedDirector_.KillBoost();
     const auto launchPresentation=railPostBossSequence_.EscapeActive()
-        ? escapeMotion.LaunchPresentation() : railShooterSpeedDirector_.KillBoost().LaunchPresentation();
+        ? escapeMotion.LaunchPresentation() : cameraReward.LaunchPresentation();
     cameraInput.vehicleFramingActive = vehicleCameraBounds.visible && (!coursePreviewOwnsRail || cameraSectionPreview);
     cameraInput.vehicleActionFramingWeight=(std::max)(railShooterSpeedDirector_.ManualBoost().Blend(),
-        railShooterSpeedDirector_.KillBoost().Active() && railShooterSpeedDirector_.KillBoost().ActivationAllowed()?1.0f:0.0f);
+        cameraReward.Active() && cameraReward.ActivationAllowed() &&
+        (!cameraReward.PausedByBrake() || launchPresentation.Spinning())?1.0f:0.0f);
     if (cameraInput.vehicleFramingActive) {
         // Include the raised safety trim above the collision body. Transform
         // the envelope with the rendered pose so banking/suspension count too.
@@ -14433,7 +14452,9 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             if(chooseBeamLock) {
                 const auto& tokens=railShooterLockOnSystem_.Tokens();
                 const auto kind=chooseBeamSensor?RailLockTargetKind::VeilSensor:RailLockTargetKind::Enemy;
-                postBossAuditBeamLockReleased=std::any_of(tokens.begin(),tokens.end(),[&](const auto& token) {
+                // The travelling hull lock lands just before the end of the warning.
+                const bool readyToRelease=chooseBeamSensor || railPostBossSequence_.VeilBeam().secondsToFire<=.42f;
+                postBossAuditBeamLockReleased=readyToRelease && std::any_of(tokens.begin(),tokens.end(),[&](const auto& token) {
                     return token.target.kind==kind && token.target.actorId==enemy.actorId;
                 });
                 lockOnInput.lockHeldOverride=!postBossAuditBeamLockReleased;
@@ -14627,6 +14648,10 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
                 defenseAimProgress=(std::clamp)((railHeavyIntercept_.Age()-defenseReaction)/defenseAim,0.0f,1.0f);
                 targetValid=true;
                 lockOnInput.lockHeldOverride=lockOnInput.lockHeldOverride && defenseAimProgress>=1;
+            } else if(heavyAuditStage==6 && !railMinibossCombat_.FirstVolley(1)) {
+                defenseAimProgress=(std::clamp)((railHeavyIntercept_.Age()-.30f)/.18f,0.0f,1.0f);
+                lockOnInput.lockHeldOverride=defenseAimProgress>=1 &&
+                    railHeavyIntercept_.Current()<RailHeavyInterceptPresentation::Step::Release;
             }
             if(ReadEnvironmentUInt("GE3_HEAVY_TUTORIAL_AUDIT_MISS",0)!=0)lockOnInput.lockHeldOverride=false;
         } else {
@@ -14661,6 +14686,9 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             }
         }
     }
+    const float lockPracticeStart=railShooterGameplayWaveBridge_.EffectiveTriggerDistance("short_lock");
+    const bool useOpeningFormation=lockPracticeStart>=0 && railShooterDistance_>=lockPracticeStart &&
+        railShooterDistance_<ShortRunLockPracticeEnd;
     bool basicAuditAiming=false,basicAuditPrimary=false;
     if(primaryContactAudit && !titleEntryBlocked && gameplayDeltaTime>0 &&
         railShooterDistance_>=(primaryRangeAudit?1172.0f:1280.0f)) {
@@ -14774,12 +14802,13 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         const auto& auditLockSettings=railShooterLockOnSystem_.Settings();
         for(const auto& actor:railShooterSpawnRuntime_.Enemies()) {
             if((speedLessonRun || needlesReview) && RailGroundBattery::IsFirstLiveBattery(actor.desc.waveId))continue;
-            if(actor.desc.waveId=="short_lock" && (basicAuditStage==50 ||
-                (reviewPracticeDeparture && (railShooterDistance_<815 || railShooterDistance_>=839))))continue;
+            const bool practiceTarget=actor.desc.waveId=="short_lock" || (useOpeningFormation && actor.desc.waveId=="short_fire");
+            if((basicAuditStage==50 && practiceTarget) || (actor.desc.waveId=="short_lock" &&
+                reviewPracticeDeparture && (railShooterDistance_<815 || railShooterDistance_>=839)))continue;
             const auto* proxy=railEnemyEncounterReadabilityDirector_.FindActor(actor.actorId);
             if(actor.desc.hitPoints<=0 || !proxy || !proxy->onScreen || !proxy->targetable)continue;
             const float forward=actor.desc.spawnDistance+actor.desc.distanceOffset-lockOnInput.playerDistance;
-            if(teachLock && (actor.desc.waveId!="short_lock" || forward<auditLockSettings.minForwardDistance ||
+            if(teachLock && (!practiceTarget || forward<auditLockSettings.minForwardDistance ||
                 forward>auditLockSettings.maxForwardDistance))continue;
             // Scout hulls accept one lock each: sweep to another real target
             // instead of waiting on the first already-captured enemy.
@@ -16000,7 +16029,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     const auto& currentReward=railShooterSpeedDirector_.KillBoost();
     const auto& feedbackVehicle=railShooterVehicleMovement_.State();
     bool rewardCanAccelerate=boostCanAccelerate;
-    if(currentReward.Active() && currentReward.Age()<.30f) {
+    if(currentReward.Active() && !currentReward.PausedByBrake() && currentReward.Age()<.30f) {
         auto probeInput=envelopeInput;probeInput.vehicleState=&feedbackVehicle;
         probeInput.manualBoostMultiplier=rewardSpeedLimit;
         RailRideMotionEnvelope probe;
@@ -16020,8 +16049,6 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             feedbackVehicle.speed,motionEnvelope.normalRequestedSpeed,rewardSpeedLimit));
     const auto rewardFeedback=BuildRailKillBoostFeedback(currentReward,rewardPresentationStrength,
         rewardAgeBefore,rewardCanAccelerate,gameplayDeltaTime);
-    const auto& manualBoost = railShooterSpeedDirector_.ManualBoost();
-    const float currentManualIgnition = boostCanAccelerate ? manualBoost.IgnitionPulse() * .45f : 0.0f;
     const bool manualBoostStarted = currentManualIgnition > 0.0f && manualBoost.StartedThisFrame();
     const float manualExhaustStrength = manualBoost.Held() ? railShooterSpeedDirector_.ManualPresentationStrength(
         feedbackVehicle.speed, motionEnvelope.normalRequestedSpeed) : 0.0f;
@@ -16030,8 +16057,8 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         manualBoostStarted);
     if(ignitionSoundPlayed) {
         audio_.Stop(railBoostIgnitionSound_);audio_.Stop(railBoostReleaseSound_);
-        (void)audio_.PlaySpatial(railBoostIgnitionSound_,rewardFeedback.ignitionSound?.36f:.22f,0,
-            rewardFeedback.ignitionSound?.86f:1.0f);
+        (void)audio_.PlaySpatial(railBoostIgnitionSound_,rewardFeedback.ignitionSound?.36f:.28f,0,
+            rewardFeedback.ignitionSound?.86f:.94f);
     }
     if(rewardFeedback.releaseSound)(void)audio_.PlaySpatial(railBoostReleaseSound_,.19f,0,1);
     if(gameplayDeltaTime>0 && currentReward.Extensions()!=rewardExtensionsBefore && currentBoostStrength>.02f && !ignitionSoundPlayed)
@@ -16045,7 +16072,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     boostVfxInput.manualBoostHeld = !escapeActive && manualBoost.Held();
     boostVfxInput.manualBoostSustaining = boostVfxInput.manualBoostHeld &&
         feedbackVehicle.impactSlowdownRemainingSeconds <= 0.0f &&
-        (boostCanAccelerate || manualExhaustStrength > .01f);
+        (manualBoostStarted || manualExhaustStrength > .01f);
     boostVfxInput.distance=railShooterVehicleMovement_.State().distance;
     boostVfxInput.speed=railShooterVehicleMovement_.State().speed;
     boostVfxInput.strength=currentBoostStrength;
@@ -16609,7 +16636,9 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             proxy->projectedDiameterPixels<30.0f*float(metrics.height)/720.0f ||
             visualVisibility.Blocked(frameState_.cameraWorldPosition,proxy->worldPosition))continue;
         tutorialInput.targetVisible=true;
-        if(!introFormation && !(speedLessonsLearned && actor.desc.waveId=="short_intercept"))continue;
+        const bool openingPractice=useOpeningFormation && actor.desc.waveId=="short_fire";
+        const bool laterPractice=speedLessonsLearned && actor.desc.waveId=="short_intercept";
+        if(!introFormation && !openingPractice && !laterPractice)continue;
         tutorialInput.lockTargetAvailable|=std::any_of(tutorialCandidates.begin(),tutorialCandidates.end(),
             [&](const auto& candidate) {
                 const auto& anchor=candidate.anchor;
@@ -23178,7 +23207,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             [](const auto& source){return source.firstHeavyCharge && source.visibleAge>=.15f;}));
     if(heavyCapture && heavyStage==6 && railHeavyIntercept_.HasIntercepted())
         for(const auto& actor:railShooterSpawnRuntime_.Enemies())if(RailHeavy::IsWeapon(actor.desc.actorAssetId) && actor.fireSequence>=2)
-            heavyCaptureReady=railMinibossCombat_.InFlight() && !railMinibossCombat_.GatlingInFlight();
+            heavyCaptureReady=heavyStep==HeavyStep::Miss || (heavyStep==HeavyStep::Counter && railHeavyIntercept_.SuccessAge()>=.12f);
     if(heavyCapture && carrierWeaponReview && heavyStage>=10 && heavyStage<=13) {
         const int selectedPart=heavyStage<12?0:1;
         const bool later=heavyStage%2!=0;
@@ -23524,7 +23553,8 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             const auto crash=RailEnemyCrash::Evaluate(wreck.crashPosition,wreck.crashNormal,age,wreck.radius,wreck.actorId);
             const auto visible=[](const auto& puff){return puff.opacity>.001f;};
             const auto point=ProjectRailOverlayPoint(wreck.crashPosition,frameState_.viewProjectionMatrix,windowWidth_,windowHeight_);
-            state<<"# drone_crash age="<<age<<" flash="<<crash.flash
+            state<<"# drone_crash age="<<age<<" flash="<<crash.flash<<" core="<<crash.core
+                <<" sparks="<<std::count_if(crash.sparks.begin(),crash.sparks.end(),visible)
                 <<" dust="<<std::count_if(crash.dust.begin(),crash.dust.end(),visible)
                 <<" smoke="<<std::count_if(crash.smoke.begin(),crash.smoke.end(),visible)
                 <<" screen="<<point.screen.x<<','<<point.screen.y

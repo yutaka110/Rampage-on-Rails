@@ -201,6 +201,8 @@ def main():
                 hit=next(r for r in first_charge if r['rear_lock']!='0' and float(r[field])<float(first_charge[0][field]))
                 fired=next(r for r in rows if r['veil_beam_phase']=='3')
                 assert float(hit['phase_age'])<float(fired['phase_age']),hit
+                if stage==12:
+                    assert hit['veil_beam_phase']=='2' and float(hit['veil_beam_remaining'])<=.15,hit
                 assert abs(float(fired['phase_age'])-float(first_charge[0]['phase_age'])-1.80)<.055,fired
                 assert all(r['veil_interrupted']=='0' for r in first_charge),hit
                 assert last['veil_beams']=='1' and last['veil_beam_phase']=='3',last

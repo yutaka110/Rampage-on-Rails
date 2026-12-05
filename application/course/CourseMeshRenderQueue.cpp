@@ -3,6 +3,7 @@
 #include "RailGatlingAttack.h"
 #include "RailRouteHazards.h"
 #include "RailCrystalCavern.h"
+#include "RailCavernAssembly.h"
 #include "RailCavernLightning.h"
 #include "RailRearPursuitRules.h"
 #include "RailRearPanelMaterial.h"
@@ -33,6 +34,17 @@ Vector3 Add(const Vector3& a, const Vector3& b) {
 
 Vector3 Scale(const Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
+}
+
+void SetCavernAssemblyMaterial(Material& material, const Matrix4x4& hullInverseTranspose, float age) {
+    // Use hull coordinates across separately animated parts, including the rotor.
+    for (int axis = 0; axis < 3; ++axis) {
+        for (int component = 0; component < 4; ++component) {
+            material.padding2[1 + axis * 4 + component] = hullInverseTranspose.m[axis][component];
+        }
+    }
+    material.padding2[13] = 1.0f + age / RailCavernAssembly::Duration;
+    material.padding2[15] = RailCavernAssembly::ContactPhase;
 }
 
 Vector3 TransformTurretPoint(Vector3 point,const Matrix4x4& world) {
@@ -1244,7 +1256,9 @@ void CourseMeshRenderQueue::AddEnemyInstances(
         if (enemy.desc.meshId == RailCavernLightning::Mesh ||
             enemy.desc.meshId == "combat_sniper_hull" ||
             enemy.desc.meshId == "combat_interceptor_hull") {
-            const bool cavernGunship = enemy.desc.meshId == RailCavernLightning::Mesh;
+            const auto* cavernProfile = RailCavernAssembly::FindProfile(enemy.desc.actorAssetId, enemy.desc.meshId);
+            const bool cavernGunship = cavernProfile != nullptr || enemy.desc.meshId == RailCavernLightning::Mesh;
+            const auto* assembly = RailCavernAssembly::IsActive(enemy.age, enemy.desc.hitPoints) ? cavernProfile : nullptr;
             // These are complete airframes. Do not add the blockout's shared
             // pods, floating core, enlarged outline, or sniper height stretch.
             if (item->materialData != nullptr) {
@@ -1279,22 +1293,11 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 }
             }
             WriteItemTransform(*item, model.rootLocal,airframeScale,rotation,center,viewProjection);
-            if (cavernGunship && enemy.desc.hitPoints > 0.0f &&
-                enemy.age < RailCavernLightning::SpawnMembraneSeconds &&
-                item->materialData && item->transformData) {
+            if (assembly && item->materialData && item->transformData) {
                 auto& material = *item->materialData;
-                const auto& local = item->transformData->WorldInverseTranspose;
-                // Match the current banking and recoil pose, so the pattern stays on the hull.
-                for (int axis = 0; axis < 3; ++axis) {
-                    for (int component = 0; component < 4; ++component) {
-                        material.padding2[1 + axis * 4 + component] = local.m[axis][component];
-                    }
-                }
-                material.padding2[13] = 1.0f + enemy.age / RailCavernLightning::SpawnMembraneSeconds;
-                material.padding2[15] = RailCavernLightning::AssemblyContactPhase;
-                // Mode 29 uses these two slots for the shoulder's dissolve origin.
-                material.shininess = RailCavernLightning::ShoulderContact.x;
-                material.environmentCoefficient = RailCavernLightning::ShoulderContact.y;
+                SetCavernAssemblyMaterial(material, item->transformData->WorldInverseTranspose, enemy.age);
+                material.shininess = assembly->Shoulder().x;
+                material.environmentCoefficient = assembly->Shoulder().y;
             }
             if (enemy.desc.actorAssetId == RailGatling::CavernWeapon && enemy.desc.hitPoints > 0.0f) {
                 const auto index = ResolveModelIndex(models, RailGatling::CavernRotorMesh, nullptr);
@@ -1321,6 +1324,11 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                         rotor->transformData->World = world;
                         rotor->transformData->WVP = Multiply(world, viewProjection);
                         rotor->transformData->WorldInverseTranspose = Transpose(Inverse(world));
+                        if (assembly && item->transformData) {
+                            auto& material = *rotor->materialData;
+                            material.padding2[14] = material.padding2[1];
+                            SetCavernAssemblyMaterial(material, item->transformData->WorldInverseTranspose, enemy.age);
+                        }
                     }
                 }
             }

@@ -207,6 +207,7 @@ DamageResult CourseActorDamageReceiver::ApplyActors(std::span<CourseEnemyActor> 
             }
             result.preserveEnemyAttack = result.damageApplied && !result.destroyed &&
                 (RailGroundBattery::IsBattery(enemy.desc.actorAssetId) ||
+                 (enemy.veilBeamCharging && request.lockOnContact) ||
                  (enemy.desc.actorAssetId == "rear_fang" &&
                   request.damageType == WeaponDamageType::Energy && !request.lockOnContact));
             return result;

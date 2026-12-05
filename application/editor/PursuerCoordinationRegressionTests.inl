@@ -41,7 +41,7 @@ void TestPursuerCoordination(RegressionRunner& runner) {
         const auto before=c.AircraftState(0);
         c.CancelVeil();
         runner.Expect(!c.VeilCanFire() && c.VeilInterrupted() && c.AircraftState(0).reserved==before.reserved &&
-            c.AircraftState(0).leaseAge==before.leaseAge,"a sensor interrupt releases only Veil");
+            c.AircraftState(0).leaseAge==before.leaseAge,"cancelling Veil's reservation leaves Fang's attack alone");
 
         for(bool accelerate:{false,true}) {
             RailVeilRearBeam::Frame beam;
@@ -80,7 +80,9 @@ void TestPursuerCoordination(RegressionRunner& runner) {
     for(int fps:{30,60,120}) {
         CourseAsset course;course.railPoints={{{0,24,0},70,36.45f},{{0,24,12000},70,36.45f}};
         RailPath path;course.ApplyToRailPath(path);CourseSpawnRuntime live;CourseEventDispatcher dispatcher;RailPostBossSequence sequence;
+        CourseCollisionSystem collision;
         float distance=4000;bool overlap=false,solo=false;uint64_t shots=0;
+        bool hitVeilDuringCharge=false;
         float chargeStart=-1,lockedAt=-1,firstShotAt=-1;
         const float dt=1.0f/fps;
         for(int i=0;i<fps*42;++i) {
@@ -94,6 +96,32 @@ void TestPursuerCoordination(RegressionRunner& runner) {
             // that the host presents through its real HUD/audio pipeline.
             for(const auto& actor:live.Enemies())if(actor.attackState.tokenReserved)
                 live.MarkEnemyAttackTelegraphPresented(actor.actorId,actor.attackState.intentSequence);
+            if(!hitVeilDuringCharge && sequence.VeilBeam().phase==RailVeilRearBeam::Phase::Locked &&
+                sequence.VeilBeam().secondsToFire<=.075f) {
+                const auto veil=std::find_if(live.Enemies().begin(),live.Enemies().end(),[&](const auto& actor) {
+                    return actor.actorId==sequence.ActorIds()[1];
+                });
+                if(veil!=live.Enemies().end()) {
+                    const auto phase=veil->combatState.phase;
+                    WeaponHitRequest hit;
+                    hit.shotId=1;
+                    hit.hitKind=RailAimHitKind::Enemy;
+                    hit.targetActorId=veil->actorId;
+                    hit.damageType=WeaponDamageType::Ice;
+                    hit.lockOnContact=true;
+                    hit.baseDamage=34;
+                    hit.hitPoint=veil->weaponMount.dronePose.position;
+                    hit.rayOrigin={hit.hitPoint.x,hit.hitPoint.y,hit.hitPoint.z+1};
+                    hit.rayDirection={0,0,-1};
+                    hit.hitNormal={0,0,1};
+                    hit.hitDistance=1;
+                    const auto damage=collision.ApplyWeaponHit(live,&course,hit);
+                    runner.Expect(veil->veilBeamCharging && damage.appliedDamage==34 && !damage.destroyed &&
+                        damage.preserveEnemyAttack && veil->combatState.phase==phase && veil->combatState.hitFlash>0,
+                        "a late lock-on hit damages Veil without replacing its firing pose with a stagger");
+                    hitVeilDuringCharge=damage.damageApplied;
+                }
+            }
             PlayerHitboxRuntimeState player;player.initialized=true;player.distance=distance;
             player.previousDistance=distance-36.45f*dt;player.verticalOffset=player.previousVerticalOffset=1.4f;
             const auto beamEvents=sequence.AdvanceVeilBeam(dt,live,path,player,{});
@@ -108,9 +136,9 @@ void TestPursuerCoordination(RegressionRunner& runner) {
             solo|=rounds && !sequence.Coordination().AircraftState(1).reserved;
             for(const auto& a:live.Enemies())if(a.actorId==sequence.ActorIds()[0])shots=a.fireSequence;
         }
-        runner.Expect(chargeStart>=0 && std::abs(lockedAt-chargeStart-1.10f)<=dt+.002f &&
+        runner.Expect(hitVeilDuringCharge && chargeStart>=0 && std::abs(lockedAt-chargeStart-1.10f)<=dt+.002f &&
             std::abs(firstShotAt-chargeStart-1.80f)<=dt+.002f,
-            "the original sightline stays thin for 1.10s, then warns at full strength for .70s");
+            "a late lock-on hit keeps the 1.10s tracking and .70s locked warning on schedule");
         runner.Expect(shots>0 && sequence.VeilBeamShots()>0 && overlap && solo,"the actual runtime launches both weapons and admits both overlapping and solo attacks fps="+
             std::to_string(fps)+" fang="+std::to_string(shots)+" veil="+std::to_string(sequence.VeilBeamShots())+" overlap="+std::to_string(overlap)+" solo="+std::to_string(solo));
     }

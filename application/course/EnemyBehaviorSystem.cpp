@@ -525,6 +525,10 @@ const EnemyBehaviorSystem::BehaviorState& EnemyBehaviorSystem::StateFor(EnemyBeh
             auto& state = actor.behaviorState;
             if (definition.choreographedAttackPass &&
                 state.stateElapsedSeconds >= definition.attackPassRecoilSeconds) {
+                if (actor.HoldsCombatPositionUntilResolved()) {
+                    tick.system.EnterState(actor, EnemyBehaviorState::Repositioning);
+                    return;
+                }
                 tick.system.EnterState(actor, EnemyBehaviorState::Retreating);
                 tick.runtime.RequestEnemyExit(actor.actorId);
                 state.engagementBandExitRequested = true;

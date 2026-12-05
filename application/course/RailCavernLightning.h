@@ -9,12 +9,7 @@ inline constexpr char Mesh[] = "cavern_lightning_hull";
 inline constexpr char Projectile[] = "enemy_cavern_lightning";
 inline constexpr char Visual[] = "visual_cavern_lightning";
 inline constexpr int HullMaterialMode = 29;
-inline constexpr float SpawnMembraneSeconds = 1.04f;
 inline constexpr Vector3 Muzzle{0.0f, -.27f, -1.598f};
-// Local positions just off the inset contacts on CavernLightningHull.
-inline constexpr Vector3 EmitterContact{.427f, -.145f, -1.461f};
-inline constexpr Vector3 ShoulderContact{.94f, .49f, -1.125f};
-inline constexpr float AssemblyContactPhase = .49f;
 inline constexpr float CoreUv = 162.0f;
 inline constexpr float WakeUv = 164.0f;
 inline constexpr float ArcUv = 166.0f;

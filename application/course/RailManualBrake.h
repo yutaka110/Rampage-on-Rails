@@ -12,6 +12,7 @@ public:
 
     void Reset() { *this = {}; }
     void SetInput(bool held, bool enabled) { held_ = held && enabled; }
+    void ReleaseImmediately() { blend_ = 0.0f; }
     void Update(float dt) {
         if(!std::isfinite(dt) || dt<=0) return;
         dt=(std::min)(dt,.25f);

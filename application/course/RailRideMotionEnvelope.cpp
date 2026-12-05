@@ -87,6 +87,14 @@ const RailRideMotionEnvelopeFrame& RailRideMotionEnvelope::Evaluate(
     next.accelerationLimit *= Lerp(1.0f, RailManualBoost::AccelerationMultiplier, boostBlend);
     if (boost > 1.00001f) next.jerkLimit = (std::min)(next.jerkLimit, RailManualBoost::MaximumJerk);
     const float rewardAttack=std::isfinite(input.rewardBoostAttack)?(std::clamp)(input.rewardBoostAttack,0.0f,1.0f):0;
+    const float manualAttack = RailManualBoost::ClampMultiplier(input.manualBoostAttackMultiplier);
+    if (brake == 0.0f && rewardAttack == 0.0f && manualAttack > 1.00001f && boost <= manualAttack) {
+        // Let the motor follow the held assist's short speed ramp on clear rail.
+        const float gain = RailManualBoost::RequestedSpeed(next.normalRequestedSpeed, manualAttack) - next.normalRequestedSpeed;
+        const float attack = RailManualBoost::AttackSeconds;
+        next.accelerationLimit = (std::max)(next.accelerationLimit, 1.5f * gain / attack);
+        next.jerkLimit = (std::max)(next.jerkLimit, 6.0f * gain / (attack * attack));
+    }
     if(rewardAttack>0 && boost>1.00001f) {
         // Budget the derivative and curvature of the independent 0.2s speed
         // ramp. Raising only the target leaves the normal motor/jerk limits

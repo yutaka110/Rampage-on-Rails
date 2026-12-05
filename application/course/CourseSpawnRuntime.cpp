@@ -2,6 +2,8 @@
 #include "RailRearPursuitRules.h"
 #include "RailGroundBatteryAttack.h"
 #include "RailGatlingAttack.h"
+#include "RailCavernLightning.h"
+#include "RailCavernVortexCharge.h"
 #include "RailTurretGeometry.h"
 #include "CourseSpawnRuntime.h"
 #include "RailNeedlesPatrol.h"
@@ -107,6 +109,16 @@ CourseEnemyFirePattern PatternForRole(const std::string& role) {
     return CourseEnemyFirePattern::Single;
 }
 } // namespace
+
+bool CourseEnemyActor::HoldsCombatPositionUntilResolved() const {
+    if (!behaviorDefinition.commercialBehavior || !behaviorDefinition.maintainForwardEngagementBand) return false;
+    // The cavern gunships repeat the same aim, attack and recoil choreography.
+    if (desc.actorAssetId == RailGatling::CavernWeapon || desc.actorAssetId == RailCavernLightning::Actor ||
+        desc.actorAssetId == RailCavernVortexCharge::Actor) return true;
+    return !behaviorDefinition.choreographedAttackPass &&
+        (desc.meshId == "twin_shield_hull" || desc.actorAssetId == "short_interceptor" ||
+            desc.meshId == "combat_sniper_hull" || RailMothership::IsCombatActor(desc.actorAssetId));
+}
 
 bool CourseEnemyFireSafetySettings::Validate(std::string* errorMessage) const {
     const bool valid = std::isfinite(minForwardDistance) && minForwardDistance >= 0.0f &&
@@ -225,16 +237,19 @@ void CourseSpawnRuntime::UpdateRearArmor(float dt) {
     }
 }
 
-void CourseSpawnRuntime::SetRearPursuerFormation(uint32_t actorId, float gap, float lateral, float height, float bank, bool exposeSubsystem) {
+void CourseSpawnRuntime::SetRearPursuerFormation(uint32_t actorId, float gap, float lateral, float height, float bank,
+        bool exposeSubsystem, bool chargingVeilBeam) {
     for(auto& actor:enemies_) {
         if(actor.actorId!=actorId || !IsRailElitePursuer(actor.desc.actorAssetId) || actor.desc.hitPoints<=0)continue;
         actor.behaviorState.hoverPreferredForwardDistance=gap;
         actor.behaviorState.authoredLateralOffset=lateral;
         actor.behaviorState.authoredVerticalOffset=height;
         actor.desc.localRotation.z=bank;
-        const bool sensorExposed=exposeSubsystem && actor.desc.actorAssetId=="rear_veil";
+        const bool veil=actor.desc.actorAssetId=="rear_veil";
+        const bool sensorExposed=exposeSubsystem && veil;
         if(sensorExposed && !actor.veilSensorExposed) actor.veilDescentAimCaptured=false;
         actor.veilSensorExposed=sensorExposed;
+        actor.veilBeamCharging=veil && chargingVeilBeam;
         return;
     }
 }

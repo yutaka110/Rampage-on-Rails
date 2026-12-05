@@ -119,8 +119,8 @@ struct KillBoostTravelFixture final {
         RailRideDirectorInput ri;ri.course=&course;ri.railPath=&rail;ri.distance=travel.Distance();ri.baseRequestedSpeed=policy.requestedSpeed;
         const auto& intent=ride.Evaluate(ri);
         RailRideMotionEnvelopeInput ei;ei.vehicleDefinition=&vehicle.Definition();ei.vehicleState=&vehicle.State();ei.ride=&intent;ei.railPath=&rail;
-        ei.normalSpeedScale=speed.Settings().normalSpeedScale;ei.manualBoostMultiplier=speed.BoostMultiplier();
-        ei.rewardBoostAttack=speed.KillBoost().Accelerating()?1.0f:0.0f;
+        ei.normalSpeedScale=speed.Settings().normalSpeedScale;
+        speed.ApplyBoostToMotionEnvelope(ei);
         const auto& limits=envelope.Evaluate(ei);
         RailVehicleMovementInput mi;mi.deltaTime=dt;mi.courseRuntime=&travel;mi.railPath=&rail;mi.requestedSpeed=limits.requestedSpeed;
         mi.manualBoostMultiplier=limits.manualBoostMultiplier;mi.motionEnvelopeActive=limits.active;mi.accelerationLimit=limits.accelerationLimit;
@@ -132,6 +132,44 @@ struct KillBoostTravelFixture final {
         input.course=&course;input.railPath=&rail;input.simulationStepSeconds=dt;return BuildRailTravelPrediction(input,horizon);
     }
 };
+
+void TestKillBoostBrakeTransitions(RegressionRunner& runner) {
+    KillBoostTravelFixture live;
+    constexpr float dt=1.0f/60.0f;
+    const auto& boost=live.speed.KillBoost();
+    live.speed.SetManualBrakeInput(true,true);
+    live.Charge();
+    live.Step(dt);
+    runner.Expect(!live.speed.ActivatePendingKillBoost() && !boost.Active() && boost.Charge()==RailKillBoost::RequiredKills,
+        "charging the reward under a held brake saves the ignition for release");
+    live.speed.SetManualBrakeInput(false,true);
+    live.Step(dt);
+    runner.Expect(boost.StartedThisFrame() && boost.Spinning() && !boost.ResumedThisFrame(),
+        "the original ignition starts once on release of a full pending gauge");
+
+    const float beforeTurn=boost.Age();
+    live.speed.SetManualBrakeInput(true,true);
+    for(int frame=0;frame<60;++frame)live.Step(dt);
+    runner.Expect(boost.Age()==beforeTurn && boost.PausedByBrake() && !boost.Spinning(),
+        "holding Q during launch saves the gauge while the cart completes its spin");
+    live.speed.SetManualBrakeInput(false,true);
+    for(int frame=0;frame<180 && boost.HoldRemaining()>.001f;++frame)live.Step(dt);
+    for(int frame=0;frame<12;++frame)live.Step(dt);
+    const float beforeBrake=boost.Remaining();
+    for(int tap=0;tap<3;++tap) {
+        live.speed.SetManualBrakeInput(true,true);
+        live.Step(.20f);
+        live.speed.SetManualBrakeInput(false,true);
+        live.Step(dt);
+        runner.Expect(boost.ResumedThisFrame() && boost.Serial()==1 && !boost.Spinning() &&
+            boost.SpeedMultiplier()<=RailKillBoost::MaximumMultiplier,
+            "quick brake cycles cannot restart the launch or raise its speed ceiling");
+    }
+    runner.Expect(std::abs(boost.Remaining()-(beforeBrake-3*dt))<.0001f,
+        "quick brake cycles in the release phase spend only the three unbraked ticks");
+    for(int frame=0;frame<60;++frame)live.Step(dt);
+    runner.Expect(!boost.Active() && boost.Serial()==1,"the saved release still expires after its remaining time");
+}
 
 __declspec(noinline) void TestFastNormalTravel(RegressionRunner& runner) {
     CourseAsset course;RailVehicleControlDefinitionAsset preset;std::string error;
@@ -158,7 +196,8 @@ __declspec(noinline) void TestFastNormalTravel(RegressionRunner& runner) {
             RailRideDirectorInput ri;ri.course=&course;ri.railPath=&rail;ri.distance=travel.Distance();ri.baseRequestedSpeed=policy.requestedSpeed;
             const auto intent=ride.Evaluate(ri);
             RailRideMotionEnvelopeInput ei;ei.vehicleDefinition=&preset.vehicle;ei.vehicleState=&vehicle.State();ei.ride=&intent;ei.railPath=&rail;
-            ei.normalSpeedScale=preset.speedPolicy.normalSpeedScale;ei.manualBoostMultiplier=speed.BoostMultiplier();
+            ei.normalSpeedScale=preset.speedPolicy.normalSpeedScale;
+            speed.ApplyBoostToMotionEnvelope(ei);
             const auto motion=envelope.Evaluate(ei);
             RailVehicleMovementInput mi;mi.deltaTime=dt;mi.requestedSpeed=motion.requestedSpeed;mi.motionEnvelopeActive=motion.active;
             mi.manualBoostMultiplier=motion.manualBoostMultiplier;mi.accelerationLimit=motion.accelerationLimit;mi.brakingLimit=motion.brakingLimit;
@@ -191,33 +230,67 @@ __declspec(noinline) void TestFastNormalTravel(RegressionRunner& runner) {
 }
 
 __declspec(noinline) void TestManualSpeedFeel(RegressionRunner& runner) {
+    RailManualBoost waiting;
+    constexpr float feedbackStep=1.0f/60.0f;
+    waiting.SetInput(true,true);
+    for(int frame=0;frame<60;++frame) {
+        waiting.Update(feedbackStep);
+        waiting.UpdateFeedback(feedbackStep,false);
+    }
+    runner.Expect(!waiting.StartedThisFrame() && waiting.IgnitionPulse()==0 && waiting.SurgePulse()==0,
+        "a speed limit can delay the held input without spending or playing the ignition");
+    waiting.UpdateFeedback(feedbackStep,true);
+    runner.Expect(waiting.StartedThisFrame() && waiting.IgnitionPulse()==1,
+        "the first eligible frame gets the whole ignition even when the hold began a second earlier");
+    waiting.UpdateFeedback(feedbackStep,false);
+    waiting.UpdateFeedback(feedbackStep,true);
+    runner.Expect(!waiting.StartedThisFrame() && waiting.IgnitionPulse()<1 && waiting.SurgePulse()>0,
+        "a second opening on the same hold cannot replay the point ignition");
+    waiting.SetInput(false,true);
+    waiting.Update(feedbackStep);
+    waiting.SetInput(true,true);
+    waiting.Update(feedbackStep);
+    waiting.UpdateFeedback(feedbackStep,true);
+    runner.Expect(waiting.StartedThisFrame(),"releasing the control rearms the next ignition");
+
     std::ofstream metrics("logs/manual_speed_feel.csv");
-    metrics<<"fps,multiplier,base,speed,target,flow,peak_lag,forecast_error\n";
+    metrics<<"fps,multiplier,base,speed,target,seconds_to_90_percent,flow,peak_lag,forecast_error\n";
     for(int fps:{30,60,120})for(float multiplier:{1.15f,1.20f})for(float base:{18.9f,32.0f,64.0f}) {
         const float dt=1.0f/fps;KillBoostTravelFixture live(base);
         live.speed.SetManualBoostMaximum(multiplier);live.speed.SetManualBoostInput(true,true);
         const auto forecast=live.Forecast(dt,3);
         RailVehicleCameraInertiaBridge camera;RailBoostPresentation flow;
-        float peakLag=0,error=0;size_t groundPeak=0;
+        const float target=RailManualBoost::RequestedSpeed(base,multiplier);
+        float peakLag=0,error=0,reachTime=0;size_t groundPeak=0;
+        unsigned ignitions=0;
         for(int frame=0;frame<fps*3;++frame) {
+            const float speedBefore=live.vehicle.State().speed;
             live.Step(dt);const auto& state=live.vehicle.State();
+            const float safeBoostTarget=(std::min)(live.envelope.Frame().requestedSpeed,state.safeSpeed);
+            live.speed.UpdateManualBoostFeedback(dt,safeBoostTarget>base+.01f && state.speed>speedBefore+.0001f);
+            const auto& boost=live.speed.ManualBoost();
+            ignitions+=boost.StartedThisFrame();
+            if(reachTime==0 && state.speed>=std::lerp(base,target,.90f))reachTime=(frame+1)*dt;
             const float strength=live.speed.TravelPresentationStrength(state.speed,base);
             RailVehicleCameraInertiaInput ci;ci.definition=&live.vehicle.Definition();ci.state=&state;ci.deltaTime=dt;
-            ci.manualBoostStrength=strength;ci.manualBoostSurge=live.speed.ManualBoost().SurgePulse();
+            ci.manualBoostStrength=strength;ci.manualBoostSurge=boost.SurgePulse();
+            ci.manualBoostIgnition=boost.IgnitionPulse()*RailManualBoost::IgnitionStrength;
             const auto view=camera.Update(ci);peakLag=(std::min)(peakLag,view.gameplayPositionOffset.z);
             RailBoostPresentationInput vi;vi.gameplayActive=true;vi.deltaTime=dt;vi.speed=state.speed;
             vi.distance=live.travel.Distance();vi.ground={0,0,vi.distance};vi.strength=strength;vi.nearFlow=strength;
+            vi.ignition=ci.manualBoostIgnition;vi.manualBoostStarted=boost.StartedThisFrame();vi.manualBoostHeld=boost.Held();
             flow.Update(vi);groundPeak=(std::max)(groundPeak,flow.Frame().groundMarkCount);
             error=(std::max)(error,std::abs(live.travel.Distance()-forecast->DistanceAt((frame+1)*dt)));
         }
-        const float target=RailManualBoost::RequestedSpeed(base,multiplier);
         runner.Expect(std::abs(live.vehicle.State().speed-target)<.03f && error<.06f,
             "both manual speed candidates achieve real travel and match enemy forecasts at 30/60/120fps");
-        runner.Expect(live.speed.ManualPresentationStrength(live.vehicle.State().speed,base)>.81f &&
+        runner.Expect(ignitions==1 && reachTime>0 && reachTime<=.24f,
+            "one ignition and a quick physical ramp support each held boost without overspeed");
+        runner.Expect(live.speed.ManualPresentationStrength(live.vehicle.State().speed,base)>.94f &&
             live.speed.TravelPresentationStrength(base,base)==0 && groundPeak>8 && peakLag<-.3f &&
             std::abs(camera.Frame().gameplayPositionOffset.z)<.01f,
             "manual-only travel has sustained near flow, a single settling catch-up and no effects without achieved speed");
-        metrics<<fps<<','<<multiplier<<','<<base<<','<<live.vehicle.State().speed<<','<<target<<','<<groundPeak<<','<<peakLag<<','<<error<<'\n';
+        metrics<<fps<<','<<multiplier<<','<<base<<','<<live.vehicle.State().speed<<','<<target<<','<<reachTime<<','<<groundPeak<<','<<peakLag<<','<<error<<'\n';
         runner.Expect(!live.speed.KillBoost().Active() && live.speed.KillBoost().TotalKills()==0,
             "manual comparison never injects a reward or defeats");
     }

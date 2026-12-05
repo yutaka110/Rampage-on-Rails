@@ -22,7 +22,7 @@ inline RailKillBoostFeedbackFrame BuildRailKillBoostFeedback(const RailKillBoost
     frame.strength=std::isfinite(achievedStrength)?(std::clamp)(achievedStrength,0.0f,1.0f):0;
     frame.ignition=canAccelerate?boost.IgnitionPulse():0;
     if(!std::isfinite(deltaTime) || deltaTime<=0)return frame;
-    frame.ignitionSound=boost.StartedThisFrame() && frame.ignition>0;
+    frame.ignitionSound=(boost.StartedThisFrame() || boost.ResumedThisFrame()) && frame.ignition>0;
     const float releaseAge=boost.ReleaseStartAge();
     frame.releaseSound=previousAge>=0 && previousAge<releaseAge && boost.Age()>=releaseAge && frame.strength>.02f;
     return frame;

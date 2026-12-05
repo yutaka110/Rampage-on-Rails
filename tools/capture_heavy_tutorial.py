@@ -149,8 +149,14 @@ def main():
         if stage == 5:
             assert float(last['counter_damage']) > 0 and float(last['scale']) == 1, last
         if stage == 6:
-            assert int(last['heavy_fires']) >= 2 and float(last['scale']) == 1 and last['step'] in ('1', '2'), last
+            assert last['heavy_fires'] == '2' and float(last['scale']) == 1 and last['step'] == '5', last
             assert last['focus_part'] == '-1' and last['focus_weight'] == '0', last
+            follow_up = [r for r in rows if r['heavy_fires'] == '2' and 1 <= int(r['step']) <= 4]
+            held = next(r for r in follow_up if r['lock_held'] == '1')
+            assert float(held['age']) >= .48, held
+            assert all(r['scale'] == '1' and r['focus_part'] == '-1' for r in follow_up)
+            assert any(r['step'] == '4' and r['locks'] == '2' for r in follow_up)
+            assert float(last['hp']) == float(rows[0]['hp']), last
             assert any(r['heavy_fires']=='1' and r['heavy_charging']=='1' for r in rows)
             assert all(r['first_heavy_charge']=='0' for r in rows if r['heavy_fires']!='0')
         if stage in (7,14):

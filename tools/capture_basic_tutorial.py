@@ -63,7 +63,9 @@ def main():
     shutil.copytree(ROOT / 'Resources', work / 'Resources', dirs_exist_ok=True)
     shutil.copy2(args.exe, work / 'GE3.exe')
     for name in ['dxcompiler.dll', 'dxil.dll']:
-        shutil.copy2(ROOT / 'generated/attack-warning/Release' / name, work / name)
+        runtime = args.exe.with_name(name)
+        if runtime.is_file():
+            shutil.copy2(runtime, work / name)
     build = hashlib.sha256((work / 'GE3.exe').read_bytes()).hexdigest()
     course_path = work / 'Resources/courses/ShortCompleteRun.course'
     production = course_path.read_bytes()
@@ -119,10 +121,10 @@ def main():
         if stage == 7:
             assert float(last['speed']) > float(last['normal']) * 1.03
         if stage == 47:
-            brake = next(r for r in rows if r['lesson']=='4' and r['success']=='1')
-            assert float(brake['distance']) >= 1200 and int(brake['learned']) & 24 == 16, brake
-            assert any(r['lesson']=='3' and r['visible']=='1' and r['threat']=='1' for r in rows), last
-            assert last['lesson']=='3' and int(last['learned']) & 24 == 24, last
+            prompt = next(r for r in rows if r['lesson']=='3' and r['visible']=='1' and r['success']=='0')
+            assert float(prompt['distance']) >= 1200 and int(prompt['learned']) & 24 == 0, prompt
+            assert all(r['brake']=='0' and int(r['learned']) & 16 == 0 for r in rows), last
+            assert last['lesson']=='3' and int(last['learned']) & 24 == 8, last
         if 48 <= stage <= 50:
             brake = next(i for i, r in enumerate(rows) if r['lesson']=='4' and r['visible']=='1')
             assert any(r['lesson']=='2' and r['visible']=='1' and r['success']=='0' for r in rows[:brake]), label
