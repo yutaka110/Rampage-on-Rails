@@ -426,6 +426,20 @@
       "status": "origin_unconfirmed",
       "evidence": "No definitive author or license evidence found in inspected local files.",
       "sourceUrls": []
+    },
+    {
+      "file": "Resources/course_meshes/NeedlesRockfall/NeedlesRockfall.obj",
+      "sha256": "aa8f4a1c40484288f0f9b340c05097508edb6043eb77979c6eccb6b7bee56af5",
+      "status": "generator_byte_match",
+      "evidence": "tools/generate_course_mesh_assets.py; separate regeneration in SubmissionGeneratedAssetVerification.json.",
+      "sourceUrls": []
+    },
+    {
+      "file": "Resources/course_meshes/NeedlesRockfall/organic_rock.mtl",
+      "sha256": "8b0edb3d83fdd9eab6011b3103caa3e885f5660400bb882a9825c49b2a75c6a4",
+      "status": "generator_byte_match",
+      "evidence": "tools/generate_course_mesh_assets.py; separate regeneration in SubmissionGeneratedAssetVerification.json.",
+      "sourceUrls": []
     }
   ]
 }

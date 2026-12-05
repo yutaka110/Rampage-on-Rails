@@ -1380,6 +1380,15 @@ PixelShaderOutput main(VertexShaderOutput input)
     // the sphere's texture or scene lighting. The owning attack gates them.
     if (gMaterial.specularMode == 5)
         outRgb = gMaterial.color.rgb * 1.6f;
+    if (gMaterial.specularMode == 33) {
+        // The white palette swatch belongs to the barricade's upper rail.
+        const float upperBand = 1.0f - smoothstep(.026f, .054f, abs(uv.x - .5f));
+        const float localX = dot(input.worldPosition - gMaterial.caveSurface.xyz, gMaterial.caveResponse.xyz);
+        const float spread = 1.0f - smoothstep(.12f, .75f, abs(localX - gMaterial.caveSurface.w));
+        const float reflection = upperBand * spread * gMaterial.caveResponse.w;
+        const float3 redLight = outRgb * float3(1.03f,.33f,.30f) + float3(.58f,.015f,.021f);
+        outRgb = lerp(outRgb, redLight, reflection * .77f);
+    }
     if (gMaterial.specularMode == 15) {
         outRgb = lerp(outRgb, caveSurfaceLit, caveSurfaceWeight);
         outRgb+=RailWorldEffectSurfaceLighting(lerp(baseRgb,texColor.rgb*gMaterial.caveSurface.rgb,caveSurfaceWeight),

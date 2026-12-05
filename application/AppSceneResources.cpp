@@ -3365,6 +3365,7 @@ bool AppSceneResources::Initialize(
     registerCourseMesh("twin_shield_core", "Resources/enemies/TwinShieldDrone", "TwinShieldCore.obj", "default");
     registerCourseMesh("energy_shield_emitter", "Resources/course_meshes/EnergyShieldEmitter", "EnergyShieldEmitter.obj", "default");
     registerCourseMesh("root_spire_column", "Resources/course_meshes/RootSpireColumn", "RootSpireColumn.obj", "courseRootRock");
+    registerCourseMesh("needles_rockfall", "Resources/course_meshes/NeedlesRockfall", "NeedlesRockfall.obj", "courseOrganicRock");
     registerCourseMesh("canyon_mesa", "Resources/course_meshes/CanyonMesa", "CanyonMesa.obj", "courseRootRock");
     registerCourseMesh("title_ground", "Resources/course_meshes/TitleLandscape", "TitleGround.obj", "titleCaveRock");
     registerCourseMesh("title_cliff", "Resources/course_meshes/TitleLandscape", "TitleCliff.obj", "titleCaveRock");

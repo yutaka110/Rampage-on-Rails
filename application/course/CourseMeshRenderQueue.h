@@ -48,8 +48,8 @@ enum class CourseMeshRenderKind {
 bool IsCourseMeshRenderEligible(
     CourseMeshRenderKind kind,
     const std::string& meshId);
-bool IsStaticDroneWreckMesh(std::string_view meshId);
-RailPathSample StaticDroneWreckAnchor(const RailPath& railPath, const CourseTerrainPlacement& placement);
+bool UsesTerrainGroundSupport(const CourseTerrainPlacement& placement);
+RailPathSample TerrainPlacementGroundAnchor(const RailPath& railPath, const CourseTerrainPlacement& placement);
 
 // These authored OBJ surfaces share the gameplay terrain PBR pipeline.
 bool IsTitleLandscapeMesh(std::string_view meshId);

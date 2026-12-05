@@ -156,6 +156,18 @@
       "regeneratedExactly": true,
       "sha256": "a6d4febfad189f2d8036acbe7cc537bc168e6702f1ffea424f35f604b9f9b15c",
       "regeneratedTextMatches": null
+    },
+    {
+      "file": "Resources/course_meshes/NeedlesRockfall/NeedlesRockfall.obj",
+      "regeneratedExactly": true,
+      "sha256": "aa8f4a1c40484288f0f9b340c05097508edb6043eb77979c6eccb6b7bee56af5",
+      "regeneratedTextMatches": null
+    },
+    {
+      "file": "Resources/course_meshes/NeedlesRockfall/organic_rock.mtl",
+      "regeneratedExactly": true,
+      "sha256": "8b0edb3d83fdd9eab6011b3103caa3e885f5660400bb882a9825c49b2a75c6a4",
+      "regeneratedTextMatches": null
     }
   ]
 }

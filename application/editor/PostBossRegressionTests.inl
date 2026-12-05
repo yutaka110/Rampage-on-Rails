@@ -777,6 +777,54 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
     }
 }
 
+void TestVeilLightningWarningFraming(RegressionRunner& runner) {
+    using namespace RailVeilLightning;
+    constexpr float start = 4370.0f;
+    for (float speed : {CruiseSpeed, 74.0f}) {
+        Chain attack;
+        attack.Begin(start, speed);
+        runner.Expect(attack.CameraBlend()==0 && attack.BeforeFirstStrike(),
+            "the warning starts from the ordinary rear camera");
+        attack.Advance(LockSeconds, start + speed * LockSeconds, speed);
+        const auto lockedPositions = attack.positions;
+        const float cartAtLock = attack.previousDistance;
+        const float eye = attack.CameraRailDistance(cartAtLock);
+        runner.Expect(attack.Locked() && attack.CameraBlend()==1.0f &&
+            eye >= attack.Bounds(0).farDistance + CameraWarningClearance,
+            "the settled camera is ahead of all three rail bands when the warning locks");
+
+        float distance = cartAtLock;
+        attack.Advance(LockedWarningSeconds-.01f,
+            distance += speed * (LockedWarningSeconds-.01f), speed);
+        runner.Expect(attack.fired==0 && attack.positions==lockedPositions,
+            "the complete locked warning interval precedes the first strike");
+        const float warningTravel = attack.CameraRailDistance(distance) - eye;
+        runner.Expect(warningTravel > (distance-cartAtLock)*.30f && warningTravel < distance-cartAtLock,
+            "the camera keeps drifting with the cart during the locked warning while the footprints stay fixed");
+        attack.Advance(.02f, distance += speed * .02f, speed);
+        runner.Expect(attack.flashNow==1 && attack.positions==lockedPositions,
+            "the first strike fires once at its locked footprint");
+
+        const float pastBands = attack.Bounds(0).farDistance+20.0f;
+        runner.Expect(attack.CameraRailDistance(pastBands) >= pastBands + CameraFollowLead,
+            "a fast cart can pass the strike footprints while the camera stays ahead");
+        while (attack.age < Clearance) attack.Advance(.01f, distance += speed * .01f, speed);
+        runner.Expect(attack.fired==7 && (attack.hits&4)!=0,
+            "the intended last column still hits a cart that cruises through its footprint");
+    }
+
+    Chain cancelled;
+    cancelled.Begin(start, CruiseSpeed);
+    cancelled.Advance(LockSeconds*.5f, start + CruiseSpeed * LockSeconds*.5f, CruiseSpeed);
+    const float weight = cancelled.CameraBlend();
+    cancelled.Cancel();
+    runner.Expect(!cancelled.Visible() && cancelled.CameraBlend()==weight,
+        "a cancelled charge clears the warning without snapping the camera");
+    cancelled.Advance(CameraCancelSeconds*2.0f, start, 0);
+    runner.Expect(cancelled.CameraBlend()<.0001f && cancelled.fired==0 && cancelled.hits==0,
+        "a cancelled charge returns smoothly and cannot emit a strike");
+}
+
 void TestPostBossCameraAndRetry(RegressionRunner& runner) {
     CourseAsset course;std::string error;
     runner.Expect(course.LoadFromFile(RailShortCoursePath,&error) && RailPostBossSequence::Enabled(course),"the production short course opts into the boss-relative extension");

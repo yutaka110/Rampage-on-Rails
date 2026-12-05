@@ -64,6 +64,7 @@ def main():
                          'audio/rail_carrier_intercept.wav','audio/rail_carrier_battery_hit.wav',
                          'courses/actors/short_shield_scout.actor',
                          'courses/waves/carrier_counter_escorts.wave',
+                         'courses/waves/carrier_heavy_counter_escorts.wave',
                          'courses/actors/short_rear_pursuer.actor',
                          'courses/actors/rear_fang.actor',
                          'courses/actors/rear_veil.actor',
@@ -108,6 +109,8 @@ def main():
                             target/'Resources/enemies'/mesh,dirs_exist_ok=True)
         shutil.copytree(ROOT/'Resources/course_meshes/CourseBlockoutBridge',
                         target/'Resources/course_meshes/CourseBlockoutBridge', dirs_exist_ok=True)
+        shutil.copytree(ROOT/'Resources/course_meshes/NeedlesRockfall',
+                        target/'Resources/course_meshes/NeedlesRockfall', dirs_exist_ok=True)
         shutil.copytree(ROOT/'Resources/course_meshes/RailSpeedMarker',
                         target/'Resources/course_meshes/RailSpeedMarker', dirs_exist_ok=True)
         shutil.copytree(ROOT/'Resources/course_meshes/EnergyShieldEmitter',

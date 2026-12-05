@@ -31,6 +31,7 @@ public:
     static constexpr float CounterDamageMultiplier=RailBatteryDamage::CounterMultiplier;
     static constexpr float CounterFeedbackSeconds=.90f;
     static constexpr char CounterEscortWaveId[]="carrier_counter_escorts";
+    static constexpr char HeavyCounterEscortWaveId[]="carrier_heavy_counter_escorts";
     void Reset(uint32_t seed=0x6d2b79f5u){*this={};random_=seed?seed:0x6d2b79f5u;}
     bool Active()const{return active_;}
     int Turn()const{return turn_;}
@@ -44,11 +45,13 @@ public:
         return counterRemaining_>0 && counterPart_>=0 && counterSerial_==firstCounters_[counterPart_];
     }
     bool DeployCounterEscorts(CourseSpawnRuntime& runtime,CourseEventDispatcher& dispatcher,float playerDistance) {
-        if(counterRemaining_<=0 || counterEscortsDeployed_ || !std::isfinite(playerDistance))return false;
-        counterEscortsDeployed_=true;
+        if(counterRemaining_<=0 || counterPart_<0 || !std::isfinite(playerDistance))return false;
+        const unsigned partBit=1u<<counterPart_;
+        if(counterEscortParts_&partBit)return false;
+        counterEscortParts_|=partBit;
         CourseEventMarker wave{};
         wave.type="enemy_wave";
-        wave.id=CounterEscortWaveId;
+        wave.id=counterPart_==0?CounterEscortWaveId:HeavyCounterEscortWaveId;
         wave.distance=playerDistance;
         dispatcher.Dispatch({wave},runtime,playerDistance);
         return true;
@@ -262,9 +265,11 @@ public:
     }
 private:
     void ClearCounterEscorts(CourseSpawnRuntime& runtime) const {
-        if(!counterEscortsDeployed_)return;
+        if(!counterEscortParts_)return;
         std::vector<uint32_t> ids;
-        for(const auto& actor:runtime.Enemies())if(actor.desc.waveId==CounterEscortWaveId)ids.push_back(actor.actorId);
+        for(const auto& actor:runtime.Enemies())
+            if(actor.desc.waveId==CounterEscortWaveId || actor.desc.waveId==HeavyCounterEscortWaveId)
+                ids.push_back(actor.actorId);
         if(!ids.empty())runtime.RetireEnemies(ids,false);
     }
     static constexpr float FirstDefenseFadeOut=.22f;
@@ -343,7 +348,7 @@ private:
     uint64_t volleyIntent_=0;
     float counterRemaining_=0,counterDuration_=0,gapRemaining_=0;
     uint64_t counterSerial_=0;
-    bool counterEscortsDeployed_=false;
+    unsigned counterEscortParts_=0;
     std::array<uint64_t,2> firstCounters_{};
     bool active_=false;
     std::array<float,2> cooldown_{};

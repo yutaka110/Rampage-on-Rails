@@ -26,6 +26,8 @@ public:
     static constexpr float BridgeStart=112, BridgeLength=4400;
     static constexpr float AftermathSeconds=2.35f, MinimumVistaSeconds=.55f, MinimumBreather=4.35f;
     static constexpr float NoticeSeconds=1.8f, TurnSeconds=1.8f;
+    static constexpr float LightningPreviewStartOffset=510.0f;
+    static constexpr float TurnPreviewStartOffset=125.0f;
     static constexpr float SurvivalGoalSeconds=65, MinimumDamageExitSeconds=28;
     static constexpr float DamageGoal=2852;
     static constexpr float TimeBudgetSeconds=99; // Preserve the original margin past the survival goal.
@@ -48,6 +50,20 @@ public:
         Reset();
         BeginAftermath((std::max)(0.0f, distance - elapsed * cruiseSpeed), preview);
         age_ = phaseAge_ = elapsed;
+    }
+
+    void StartBeforeLightning(float distance, const TerrainEditLayer* preview) {
+        StartBeforeWarning(distance - LightningPreviewStartOffset, preview);
+        Enter(Phase::Combat);
+        coordination_.PrepareLightningPreview();
+    }
+
+    void StartBeforeCameraTurn(float distance, const TerrainEditLayer* preview) {
+        constexpr float warningLeadSeconds = 1.25f;
+        StartBeforeWarning(distance - TurnPreviewStartOffset, preview);
+        Enter(Phase::Notice);
+        phaseAge_ = NoticeSeconds - warningLeadSeconds;
+        age_ = MinimumBreather + phaseAge_;
     }
 
     void Notify(std::span<const EnemyCombatEvent> events) {
@@ -325,18 +341,29 @@ public:
         if(phase_==Phase::Vista)return Smooth(phaseAge_/.24f)*(1-Smooth((phaseAge_-.25f)/.28f));
         return CameraWeight();
     }
-    CourseCameraViewDefinition View() const {
+    CourseCameraViewDefinition View(const RailPath& path, float distance) const {
         if(EscapeActive())return escape_.View();
         if(phase_!=Phase::Vista) {
             auto view=RearView();
-            if(phase_==Phase::Combat && veilLightning_.Visible()) {
-                // Keep the rear view and move the boom ahead of the near
-                // strikes so their bases can enter the foreground.
-                const float boom=Smooth(veilLightning_.age/.40f)*
-                    (1-Smooth((veilLightning_.age-RailVeilLightning::Clearance)/.78f));
-                view.positionOffset.z+=34.0f*boom;
-                view.positionOffset.y+=2.0f*boom;
-                view.pitch-=.06f*boom;
+            const float blend = veilLightning_.CameraBlend();
+            if (phase_==Phase::Combat && blend > 0.0f) {
+                const auto cart = path.Evaluate(distance);
+                const auto warning = path.EvaluateExtended(veilLightning_.CameraRailDistance(distance));
+                const auto local = [&cart](Vector3 v) {
+                    const auto dot = [v](Vector3 axis) { return v.x * axis.x + v.y * axis.y + v.z * axis.z; };
+                    return Vector3{dot(cart.right), dot(cart.up), dot(cart.tangent)};
+                };
+                const Vector3 delta{warning.position.x - cart.position.x, warning.position.y - cart.position.y,
+                    warning.position.z - cart.position.z};
+                const auto eye = local(RailMothership::Add(delta,
+                    RailMothership::Scale(warning.up, RailVeilLightning::CameraWarningHeight)));
+                view.positionOffset = RailMothership::Mix(view.positionOffset, eye, blend);
+                const auto look = local(RailMothership::Add(RailMothership::Scale(warning.tangent, -1.0f),
+                    RailMothership::Scale(warning.up, -RailVeilLightning::CameraWarningDownSlope)));
+                const float yaw = std::atan2(look.x, look.z);
+                view.yaw += std::remainder(yaw - view.yaw, 6.2831853f) * blend;
+                view.pitch = std::lerp(view.pitch, std::atan2(look.y, std::hypot(look.x, look.z)), blend);
+                view.fovY = std::lerp(view.fovY, RailVeilLightning::CameraWarningFovY, blend);
             }
             return view;
         }
@@ -516,10 +543,10 @@ private:
         const auto previousVeil=coordination_.AircraftState(1).grants;
         coordination_.Tick(dt,input,FangInterceptCounterRemaining());
         if(!coordination_.AircraftState(1).reserved && veilLightning_.BeforeFirstStrike())
-            veilLightning_={};
+            veilLightning_.Cancel();
         if(veilLightning_.flashNow&1) {
             if(coordination_.VeilCanFire())coordination_.NotifyVeilFired();
-            else veilLightning_={};
+            else veilLightning_.Cancel();
         }
         if(coordination_.AircraftState(1).grants!=previousVeil) {
             if(coordination_.AircraftState(1).attacks%2==1) {

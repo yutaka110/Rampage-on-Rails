@@ -434,6 +434,52 @@ def make_broken_bridge():
     return mesh
 
 
+def make_needles_rockfall():
+    mesh = Mesh("NeedlesRockfall", "organic_rock")
+    outline = [(-.74, -1.0), (.35, -.94), (.88, -.62), (1.0, .20),
+               (.51, .90), (-.35, 1.0), (-.97, .52), (-1.0, -.25)]
+    bedding = (.1, -.3, .17, .36, -.32, .24, .52, -.28)
+
+    def face(a, b, c):
+        normal = cross(sub(b, a), sub(c, a))
+        mesh.add_face(*(mesh.add_vertex(p, (p[0] * .23, p[1] * .23), normal) for p in (a, b, c)))
+
+    def block(profile, fracture):
+        rings = [[(x + u * width, y + bedding[i] * relief, z + v * depth)
+                  for i, (u, v) in enumerate(outline)] for x, y, z, width, depth, relief in profile]
+        for lower, upper in zip(rings, rings[1:]):
+            for i in range(len(outline)):
+                j = (i + 1) % len(outline)
+                face(lower[i], upper[i], upper[j])
+                face(lower[i], upper[j], lower[j])
+        top_x, top_y, top_z, _, _, _ = profile[-1]
+        cap = (top_x - .35, top_y + fracture, top_z + .24)
+        for i in range(len(outline)):
+            j = (i + 1) % len(outline)
+            face(rings[-1][i], cap, rings[-1][j])
+        for i in range(1, len(outline) - 1):
+            face(rings[0][0], rings[0][i], rings[0][i + 1])
+
+    # A leaning remnant with exposed bedding steps and an uneven break.
+    block([(3.4, -1.55, -1.2, 4.45, 3.9, .4), (3.2, 1.15, -1.1, 4.65, 3.55, 1.0),
+           (2.4, 2.62, -.85, 3.75, 3.65, 1.2), (2.1, 2.93, -.60, 3.62, 3.28, 1.1),
+           (1.4, 5.05, -.2, 3.15, 2.97, 1.25), (1.0, 5.43, .0, 2.84, 2.65, 1.28),
+           (.2, 8.00, .45, 2.28, 2.2, 1.8), (-.3, 8.62, .75, 1.88, 1.78, 3.15)], -.66)
+    block([(-2.3, -.90, 3.6, 3.05, 3.4, .3), (-2.8, .90, 3.95, 2.82, 3.1, .60),
+           (-1.92, 2.05, 4.10, 2.21, 2.6, 1.22), (-.91, 3.15, 3.85, 1.65, 2.06, 1.66)], -.24)
+    block([(3.6, -.75, 6.0, 2.05, 2.4, .3), (3.85, .90, 6.2, 1.90, 2.2, 1.0),
+           (4.12, 2.0, 5.6, 1.46, 1.76, 1.35)], -.19)
+
+    rng = random.Random(186)
+    for i in range(18):
+        travel = rng.random()
+        x = -1.8 - travel * 3.8 + rng.uniform(-1, 1)
+        z = 2.6 + travel * 5.1 + rng.uniform(-2.0, 2.8)
+        radius = rng.uniform(.25, .99) * (1 - .4 * travel)
+        add_fractured_boulder(mesh, (x, -.10, z), (radius, radius * .82, radius * 1.18), 810 + i)
+    return mesh
+
+
 def main():
     material_dir = MESH_ROOT / "materials"
     write_bmp(material_dir / "organic_rock_albedo.bmp", 256, 256, rock_sampler((142, 104, 78)))
@@ -446,6 +492,7 @@ def main():
         ("RibTunnelWall", "RibTunnelWall.obj", "rib_rock", "rib_rock_albedo.bmp", make_rib_tunnel()),
         ("RibTunnelInner", "RibTunnelInner.obj", "rib_rock", "rib_rock_albedo.bmp", make_rib_tunnel(True)),
         ("RootSpireColumn", "RootSpireColumn.obj", "root_rock", "root_rock_albedo.bmp", make_root_spire()),
+        ("NeedlesRockfall", "NeedlesRockfall.obj", "organic_rock", "organic_rock_albedo.bmp", make_needles_rockfall()),
         ("CurvedCanyonWall", "CurvedCanyonWall.obj", "organic_rock", "organic_rock_albedo.bmp", make_curved_wall()),
         ("VistaHoleWall", "VistaHoleWall.obj", "vista_rock", "vista_rock_albedo.bmp", make_vista_hole_wall()),
         ("SpireBrokenBridgeArc", "SpireBrokenBridgeArc.obj", "root_rock", "root_rock_albedo.bmp", make_broken_bridge()),

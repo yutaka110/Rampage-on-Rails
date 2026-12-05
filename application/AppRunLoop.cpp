@@ -13,6 +13,7 @@
 #include "course/RailBridgeCannonPresentation.h"
 #include "course/RailVeilWreckPresentation.h"
 #include "course/RailEnemyCrashVisual.h"
+#include "course/RailNeedlesRockfall.h"
 #include "course/RailLockReticlePresentation.h"
 #include "course/TwinShieldDroneKillFlash.h"
 #include "course/EnemyEnergyShieldPresentation.h"
@@ -1887,16 +1888,25 @@ AppRunLoop::AppRunLoop(
         }
         ApplyRailShooterCourse();
         // Optional direct entry for checking a distant section of the course.
-        const bool rearPursuitPreview = IsRailShortCourse(railShooterCoursePath_) &&
-            RailPostBossSequence::Enabled(railShooterCourse_) && ReadEnvironmentUInt("GE3_REAR_PURSUIT_PREVIEW", 0) != 0;
+        const unsigned rearPreviewMode = IsRailShortCourse(railShooterCoursePath_) &&
+            RailPostBossSequence::Enabled(railShooterCourse_) ? ReadEnvironmentUInt("GE3_REAR_PURSUIT_PREVIEW", 0) : 0;
+        const bool rearPursuitPreview = rearPreviewMode != 0;
+        const bool lightningPreview = rearPreviewMode == 2;
+        const bool rearTurnPreview = rearPreviewMode == 3;
         const uint32_t sunfallPreviewDistance = crystalDemo ? 0 : ReadEnvironmentUInt("GE3_SUNFALL_PREVIEW_DISTANCE",0);
         if(cavernShieldPreview || rearPursuitPreview || sunfallPreviewDistance>0) {
             EnterRailShooterScene();
             float distance = static_cast<float>(sunfallPreviewDistance);
             if (cavernShieldPreview) distance = RailCavernShield::EntryOffset - 16.0f;
             if (rearPursuitPreview) distance = ShortRunFinishDistance(railPath_.Length());
+            if (lightningPreview) distance += RailPostBossSequence::LightningPreviewStartOffset;
+            if (rearTurnPreview) distance += RailPostBossSequence::TurnPreviewStartOffset;
             TeleportRailShooterCourse(distance, rearPursuitPreview);
-            if (rearPursuitPreview) {
+            if (lightningPreview) {
+                railPostBossSequence_.StartBeforeLightning(railShooterDistance_, &runtimeState_.terrain.previewEditLayer);
+            } else if (rearTurnPreview) {
+                railPostBossSequence_.StartBeforeCameraTurn(railShooterDistance_, &runtimeState_.terrain.previewEditLayer);
+            } else if (rearPursuitPreview) {
                 railPostBossSequence_.StartBeforeWarning(railShooterDistance_, &runtimeState_.terrain.previewEditLayer);
             }
             imguiLayer_.SetVisible(false);
@@ -2143,8 +2153,15 @@ void AppRunLoop::RefreshRailGroundSupportRequests() {
         requests.push_back({anchor,battery.radius*RailTurret::ForMesh(battery.meshId).halfFootprint});
     }
     for (const auto& placement : railShooterCourse_.terrainPlacements) {
-        if (placement.layer == CourseTerrainLayer::HeroLandmark && IsStaticDroneWreckMesh(placement.meshId))
-            requests.push_back({StaticDroneWreckAnchor(railPath_, placement), 0.0f});
+        if (!UsesTerrainGroundSupport(placement)) continue;
+        const bool rockfall = placement.meshId == RailNeedlesRockfall::Mesh;
+        requests.push_back({TerrainPlacementGroundAnchor(railPath_, placement),
+            rockfall ? RailNeedlesRockfall::GroundFootprint : 0.0f});
+        if (rockfall) {
+            for (const auto& anchor : RailNeedlesRockfall::DustAnchors(
+                railPath_, placement.distance + placement.forwardOffset, placement.lateralOffset))
+                requests.push_back({anchor, RailNeedlesRockfall::GroundFootprint});
+        }
     }
     terrainChunkManager_.SetGroundSupportRequests(std::move(requests));
 }
@@ -5825,6 +5842,12 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     };
     const bool showRoadsideSmoke = !railTitleScreenVisible_ && !railGameOverScene_.Active() &&
         std::any_of(courseMeshItems.begin(), courseMeshItems.end(), isSmolderingWreck);
+    const auto& terrainPlacements = railShooterCourse_.terrainPlacements;
+    const auto rockfall = std::find_if(terrainPlacements.begin(), terrainPlacements.end(), [this](const auto& placement) {
+        const float ahead = placement.distance + placement.forwardOffset - railShooterDistance_;
+        return ahead > -4.0f && ahead < 136.0f && placement.meshId == RailNeedlesRockfall::Mesh;
+    });
+    const bool showRockfallSand = !railTitleScreenVisible_ && !railGameOverScene_.Active() && rockfall != terrainPlacements.end();
     const CourseEnemyActor* fangExhaust=nullptr;
     if(crossfireCombat && !railTitleScreenVisible_ && !railGameOverScene_.Active()) {
         for(const auto& actor:railShooterSpawnRuntime_.Enemies()) {
@@ -5883,7 +5906,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     const bool hasWingCartImpact=cartVisible && std::any_of(cartMarks.begin(),cartMarks.end(),[](const auto& mark) {
         return mark.owner==RailCombatImpact::CartOwner && mark.kind==RailCombatImpact::Kind::WingCart;
     });
-    if (hasWorldEffects || showPrimaryImpactDust || showRoadsideSmoke || rearCartMarks[0] || rearCartMarks[1] || hasWingCartImpact ||
+    if (hasWorldEffects || showPrimaryImpactDust || showRoadsideSmoke || showRockfallSand || rearCartMarks[0] || rearCartMarks[1] || hasWingCartImpact ||
         hasProjectileBursts || railAttackWarningPresentation_.HasDissolvingCharges()) {
         // Suppress every gameplay overlay, including the reticle built above.
         if (railTitleScreenVisible_) railLockOnHudAtlasVertexCount_ = 0;
@@ -5943,7 +5966,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
         const auto cartWorld=[&](Vector3 local) {
             return RailCombatImpact::Transform(local,cartRender.worldMatrix,1);
         };
-        const auto cartDamageVisibility=[&](Vector3 center,float extent) {
+        const auto airEffectAimVisibility=[&](Vector3 center,float extent) {
             const float depth=-Dot(Subtract(center,frameState_.cameraWorldPosition),towardCamera);
             if(depth<1.35f)return 0.0f;
             const auto projected=ProjectRailOverlayPoint(center,frameState_.viewProjectionMatrix,hudWidth,hudHeight);
@@ -5956,7 +5979,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
         if(showCartDamage)for(const auto& puff:railCartDamageVfx_.Puffs()) {
             const auto center=puff.Position();
             const float radius=puff.Radius();
-            const float alpha=puff.Opacity()*cartDamageVisibility(center,radius*1.55f);
+            const float alpha=puff.Opacity()*airEffectAimVisibility(center,radius*1.55f);
             if(alpha<=.002f)continue;
             const float angle=2.399963f*float(puff.seed%31u)+puff.age*.5f;
             const float c=std::cos(angle),s=std::sin(angle);
@@ -6327,6 +6350,49 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                 }
             }
         }
+        if (showRockfallSand) {
+            const auto anchors = RailNeedlesRockfall::DustAnchors(
+                railPath_, rockfall->distance + rockfall->forwardOffset, rockfall->lateralOffset);
+            std::array<Vector3, anchors.size()> ground{};
+            bool supported = true;
+            for (size_t i = 0; i < ground.size(); ++i) {
+                float height = 0.0f;
+                if (!terrainChunkManager_.QueryGroundSupport(anchors[i], RailNeedlesRockfall::GroundFootprint, height)) {
+                    supported = false;
+                    break;
+                }
+                ground[i] = Add(anchors[i].position, Scale(anchors[i].up, height));
+            }
+            if (supported) {
+                constexpr int puffCount = 13;
+                constexpr float lifetime = 3.45f;
+                constexpr float interval = lifetime / puffCount;
+                const float clock = railEnemyProjectilePresentationTime_;
+                const int newest = static_cast<int>(clock / interval);
+                const float phase = clock - newest * interval;
+                for (int i = 0; i < puffCount; ++i) {
+                    const float life = (phase + i * interval) / lifetime;
+                    const float path = life * (ground.size() - 1);
+                    const size_t knot = (std::min)(static_cast<size_t>(path), ground.size() - 2);
+                    const float mix = path - knot;
+                    const float seed = static_cast<float>((static_cast<unsigned>(newest - i) * 19u + 11u) % 47u);
+                    const auto flow = Normalize(Subtract(ground[knot + 1], ground[knot]));
+                    const float lateralDrift = .62f * std::sin(seed * .59f + life * 5.4f) * life;
+                    const auto center = Add(Add(ground[knot], Scale(Subtract(ground[knot + 1], ground[knot]), mix)),
+                        Add(Scale(anchors[knot].right, lateralDrift), Vector3{0,.21f + life * .17f,0}));
+                    const float length = std::lerp(1.70f, 3.45f, life) * (.88f + .12f * std::sin(seed * .83f));
+                    const float fade = RailCartDamage::Smooth(life / .14f) *
+                        (1.0f - RailCartDamage::Smooth((life - .54f) / .46f));
+                    const float gust = .70f + .30f * std::sin(clock * 2.6f - life * 7.0f);
+                    const float alpha = .15f * fade * gust * airEffectAimVisibility(center, length + .32f);
+                    if (alpha <= .002f) continue;
+                    // Overlap elongated wisps along the wind so they read as one flow.
+                    const auto horizontal = Scale(flow, length);
+                    const auto vertical = Scale(up, .18f + life * .16f);
+                    billboards.push_back({center,horizontal,vertical,{.60f,.46f,.31f,alpha},1000.0f + seed * 2.0f});
+                }
+            }
+        }
         if(showPursuerSmoke) {
             static constexpr std::array<std::array<Vector3,3>,2> vents{{
                 {{{-.62f,.11f,1.21f},{.66f,.13f,1.19f},{0,.44f,.62f}}},
@@ -6687,19 +6753,19 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                     {.008f, .021f, .094f, appear * (1.0f - seal) * .90f});
             }
         }
-        if (lightningWarning) {
+        if (lightningWarning && lightning.Locked()) {
             // Tile along the rail so the edges share the collision distances even in bends.
             constexpr int segments = 4;
             constexpr float deckHalfWidth = 3.55f;
             constexpr float decalHeight = 0.08f;
             constexpr float warningMode = 3680.0f;
-            const float uvState = lightning.Locked() ? 2.0f : 0.0f;
+            constexpr float uvState = 2.0f;
             for (size_t i = 0; i < lightning.positions.size(); ++i) {
                 if (!lightning.ShowsFootprint(i)) continue;
                 if (railLockOnHudAtlasVertexCount_ + railTitleDustVertexCount_ + segments * 6 > kMaxAtlasVertices)
                     break;
                 const auto span = lightning.Bounds(i);
-                const float fillAlpha = lightning.LocalAge(i) >= 0.0f ? .46f : lightning.Locked() ? .34f : .24f;
+                const float fillAlpha = lightning.LocalAge(i) >= 0.0f ? .46f : .34f;
                 const Vector4 fill{0.98f, 0.028f, 0.048f, fillAlpha};
                 for (int segment = 0; segment < segments; ++segment) {
                     const float u = float(segment) / segments;
@@ -7812,16 +7878,28 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             if(!showsBarricadeLamps(actor))continue;
             const float distance=actor.desc.spawnDistance+actor.desc.distanceOffset;
             const float gap=distance-railShooterDistance_;
-            const float pulse=.80f+.20f*std::sin(actor.age*4.4f);
-            const float radius=(std::clamp)(gap*.011f,1.35f,4.1f);
+            const auto track = railPath_.Evaluate(distance);
+            const float radius = (std::clamp)(gap*.016f, .82f, 3.0f);
+            const float nearFade = std::lerp(.37f, 1.0f, RailRouteHazards::Ease(gap, 6.0f, 32.0f));
             for(float side:{-1.0f,1.0f}) {
                 const float x=side*(actor.desc.halfExtents.x+RailRouteHazards::BarricadePostOffset);
                 const auto lamp=RailLocalPoint(railPath_,distance,x,RailRouteHazards::BarricadeBeaconHeight,0);
-                const auto front=Add(lamp,Scale(towardCamera,.78f));
-                glowQuad(front,Scale(right,radius),Scale(up,radius),60,
-                    {3.2f,1.18f,.12f,.67f*pulse});
-                glowQuad(front,Scale(right,radius*.42f),Scale(up,radius*.42f),60,
-                    {3.9f,2.07f,.37f,.95f});
+                const auto sweep = RailRouteHazards::SampleBarricadeBeacon(actor.age, side);
+                const auto beam = Add(Scale(track.right, sweep.direction.x), Scale(track.tangent, sweep.direction.z));
+                const auto eyeOffset = Subtract(frameState_.cameraWorldPosition, lamp);
+                const auto eye = NormalizeOr(Subtract(eyeOffset, Scale(track.up, Dot(eyeOffset, track.up))),
+                    Scale(track.tangent, -1.0f));
+                const float flash = RailRouteHazards::Ease(Dot(eye, beam), .55f, .98f);
+                const auto front = Add(lamp, Scale(towardCamera, .91f));
+                const float clearAim = std::lerp(airEffectAimVisibility(front, radius), 1.0f,
+                    RailRouteHazards::Ease(gap, 16.0f, 46.0f));
+                const float gain = nearFade * clearAim;
+                if (gain <= .002f) continue;
+                glowQuad(front, Scale(right, radius), Scale(up, radius), 16,
+                    {3.3f,.035f,.09f,gain*(.11f+.45f*flash)});
+                const auto lens = Add(front, Scale(beam, .36f));
+                glowQuad(lens, Scale(right, radius*.37f), Scale(up, radius*.32f), 16,
+                    {5.4f,.16f,.21f,gain*(.16f+.48f*flash)});
             }
         }
         if(lightningVisible) {
@@ -7843,9 +7921,9 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                     glowQuad(base,Scale(basis.right,3.9f),Scale(basis.tangent,3.7f),62,
                         {5.2f,.24f,.10f,.80f*flare},packed(t/.24f,i));
                 }
-                if(t>=.036f && t<.48f) {
-                    const float rise=TwinShieldDestructionSmooth(t,.036f,.175f);
-                    const float height=std::lerp(.64f,19.2f,rise);
+                if(t<.48f) {
+                    const float rise=TwinShieldDestructionSmooth(t,0,.16f);
+                    const float height=std::lerp(3.5f,19.2f,rise);
                     const auto center=Add(base,Scale(basis.up,height*.5f));
                     const auto width=Scale(right,std::lerp(1.55f,.79f,TwinShieldDestructionSmooth(t,.20f,.43f)));
                     const float life=.92f*(1-TwinShieldDestructionSmooth(t,.246f,.300f))+
@@ -9722,7 +9800,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             const auto center=Scale(Add(head,tail),.5f);
             const auto half=Scale(Subtract(head,tail),.5f);
             const float length=std::sqrt(Dot(half,half));
-            const float alpha=(1.0f-spark.age/spark.lifetime)*cartDamageVisibility(center,length+.12f);
+            const float alpha=(1.0f-spark.age/spark.lifetime)*airEffectAimVisibility(center,length+.12f);
             if(alpha<=.002f)continue;
             if(length<.031f) {
                 glowQuad(head,Scale(right,.13f),Scale(up,.10f),16.0f,{3.0f,1.32f,.20f,alpha*.82f});
@@ -13901,7 +13979,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     }
     RailCameraDirectorFrameInput cameraInput{};
     if(postBossEnabled && !cameraSectionPreview) {
-        cameraInput.sequenceView=railPostBossSequence_.View();
+        cameraInput.sequenceView=railPostBossSequence_.View(railPath_, railShooterDistance_);
         cameraInput.sequenceViewWeight=railPostBossSequence_.ViewWeight();
         cameraInput.stableAimPresentation=railPostBossSequence_.Escape().Aiming();
         if(escapeMotion.Current()==RailBridgeEscape::Phase::Turn)
@@ -23098,13 +23176,14 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     static const float lightningWarningCaptureAge = 0.001f * float(
         std::clamp(ReadEnvironmentUInt("GE3_LIGHTNING_WARNING_CAPTURE_MS", 1000),
             100u, latestLightningWarningCaptureMs));
-    const bool lightningReviewReady=postBossCapture && postPhase==RailPostBossSequence::Phase::Combat &&
+    const bool lightningTimelineCapture = postBossCapture && postStage == 54 && frameExportIndex > 0;
+    const bool lightningReviewReady=lightningTimelineCapture || (postBossCapture && postPhase==RailPostBossSequence::Phase::Combat &&
         lightning.Visible() && ((postStage==54 && lightning.BeforeFirstStrike() && lightning.age>=lightningWarningCaptureAge) ||
          (postStage==55 && veilFollowup && lightning.age>=RailVeilLightning::Clearance+.335f &&
             counterHit.targetActorId==veilFollowup &&
             !counterHit.lockOnContact && counterHit.appliedDamage>0) ||
          (postStage==56 && lightning.age>=RailVeilLightning::Clearance+.10f) ||
-         (postStage==57 && lightning.LocalAge(2)>=.15f));
+         (postStage==57 && lightning.LocalAge(2)>=.15f)));
     const bool rearBeamReviewReady=postBossCapture && postPhase==RailPostBossSequence::Phase::Combat &&
         ((postStage==49 && veilCapture.Charging() && veilCapture.secondsToFire<.61f) ||
          ((postStage==22 || postStage==23 || postStage==50 || postStage==52) &&

@@ -8,6 +8,7 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <numbers>
 #include <string_view>
 
 namespace RailRouteHazards {
@@ -83,6 +84,22 @@ inline float Ramp(float time,float start,float end) {
 inline float Ease(float time,float start,float end) {
     const float u=Ramp(time,start,end);
     return u*u*(3-2*u);
+}
+
+struct BarricadeBeaconSweep {
+    Vector3 direction{}; // Track-local, with -Z toward the approaching cart.
+    float panelCenter = 0.0f;
+    float panelStrength = 0.0f;
+};
+
+inline BarricadeBeaconSweep SampleBarricadeBeacon(float age, float side) {
+    constexpr float revolutionSeconds = 1.0f;
+    const float cycles = age / revolutionSeconds + (side > 0.0f ? .5f : 0.0f);
+    const float phase = cycles - std::floor(cycles);
+    const float angle = phase * (2.0f * std::numbers::pi_v<float>);
+    return {{std::cos(angle), 0.0f, -std::sin(angle)},
+        side * std::lerp(1.16f, -1.14f, Ramp(phase, .04f, .52f)),
+        Ease(phase, .04f, .16f) * (1.0f - Ease(phase, .38f, .52f))};
 }
 
 struct SlabPose {

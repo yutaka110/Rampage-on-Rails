@@ -42011,29 +42011,31 @@ void TestCarrierIntroAndCounterCycle(RegressionRunner& runner) {
                 if(rewarded) {
                     runner.Expect(cycle.CounterInstruction(),
                         "the first successful defense for each battery enables its own counter instruction");
-                    if(part==0 && fps==60 && !missSecondRapid) {
+                    if(fps==60) {
                         auto escortSpawn=spawn;
-                        auto escortCycle=cycle;
                         CourseEventDispatcher dispatcher;
                         RailMinibossCombatDirector unopened;
                         runner.Expect(!unopened.DeployCounterEscorts(escortSpawn,dispatcher,at),
                             "carrier escorts require an open counter window");
-                        runner.Expect(escortCycle.DeployCounterEscorts(escortSpawn,dispatcher,at) &&
-                            !escortCycle.DeployCounterEscorts(escortSpawn,dispatcher,at),
-                            "the first counter deploys just one escort wave");
+                        runner.Expect(cycle.DeployCounterEscorts(escortSpawn,dispatcher,at) &&
+                            !cycle.DeployCounterEscorts(escortSpawn,dispatcher,at),
+                            "each weapon's first counter deploys once, even after the other weapon deployed its escorts");
+                        const std::string_view wave=part==0 ? RailMinibossCombatDirector::CounterEscortWaveId
+                            : RailMinibossCombatDirector::HeavyCounterEscortWaveId;
                         unsigned escorts=0,shielded=0;
                         for(const auto& actor:escortSpawn.Enemies()) {
-                            if(actor.desc.waveId!=RailMinibossCombatDirector::CounterEscortWaveId)continue;
+                            if(actor.desc.waveId!=wave)continue;
                             ++escorts;
                             shielded+=actor.desc.energyShield.enabled;
                             runner.Expect(actor.desc.entrySource==EnemyEntrySource::LocalApproach &&
-                                escortCycle.DamageMultiplier(actor.actorId,false)==1.0f &&
-                                escortCycle.DamageMultiplier(actor.actorId,true)==1.0f,
+                                cycle.DamageMultiplier(actor.actorId,false)==1.0f &&
+                                cycle.DamageMultiplier(actor.actorId,true)==1.0f,
                                 "escorts arrive locally as ordinary targets without the carrier counter multiplier");
                         }
                         runner.Expect(escorts==3 && shielded==1,
                             "the authored escort wave contains three aircraft with one energy shield");
-                        escortCycle.Update(escortSpawn,dt,false,true,false,at);
+                        auto cleanupCycle=cycle;
+                        cleanupCycle.Update(escortSpawn,dt,false,true,false,at);
                         runner.Expect(escortSpawn.Enemies().size()==spawn.Enemies().size(),
                             "encounter completion clears the entire escort wave");
                     }
@@ -45522,6 +45524,7 @@ int RunEditorCoreRegressionTests() {
          {"fang eight rigid parts geometry pivots and damage", [&]() { TestFangRigidParts(runner); }},
          {"elite fire local refraction and sharp HUD graph", [&]() { TestEliteFirePostGraph(runner); }},
          {"post boss rear pursuit real combat and speed", [&]() { TestRearPursuitCombat(runner); }},
+         {"veil lightning warning framing and timing", [&]() { TestVeilLightningWarningFraming(runner); }},
          {"post boss rear camera authoring and retry", [&]() { TestPostBossCameraAndRetry(runner); }},
          {"energy shield damage authority and lock defense", [&]() { TestEnergyShieldAuthority(runner); }},
          {"damage numbers use actual durability and group rapid hits", [&]() { TestRailDamageNumbers(runner); }},

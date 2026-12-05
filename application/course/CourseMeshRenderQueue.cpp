@@ -2,6 +2,7 @@
 #include "RailGroundBatteryAttack.h"
 #include "RailGatlingAttack.h"
 #include "RailRouteHazards.h"
+#include "RailNeedlesRockfall.h"
 #include "RailCrystalCavern.h"
 #include "RailCavernAssembly.h"
 #include "RailCavernLightning.h"
@@ -169,12 +170,17 @@ bool IsCourseMeshRenderEligible(
         !IsPlaceholderCourseMesh(meshId);
 }
 
-bool IsStaticDroneWreckMesh(std::string_view meshId) {
+static bool IsStaticDroneWreckMesh(std::string_view meshId) {
     return meshId == "twin_shield_hull" || meshId == "twin_shield_panel" ||
         meshId == "combat_interceptor_wreck";
 }
 
-RailPathSample StaticDroneWreckAnchor(const RailPath& railPath, const CourseTerrainPlacement& placement) {
+bool UsesTerrainGroundSupport(const CourseTerrainPlacement& placement) {
+    return placement.layer == CourseTerrainLayer::HeroLandmark &&
+        (IsStaticDroneWreckMesh(placement.meshId) || placement.meshId == RailNeedlesRockfall::Mesh);
+}
+
+RailPathSample TerrainPlacementGroundAnchor(const RailPath& railPath, const CourseTerrainPlacement& placement) {
     auto anchor = railPath.Evaluate(placement.distance + placement.forwardOffset);
     anchor.position = Add(anchor.position, Scale(anchor.right, placement.lateralOffset));
     return anchor;
@@ -210,7 +216,7 @@ bool IsGameplayLandscapeMesh(std::string_view meshId) {
     return meshId == "root_spire_column" || meshId == "canyon_mesa" || meshId == "organic_arch_large" || meshId == "rear_boulder" ||
         meshId == "startup_rear_tunnel" || meshId == "startup_rear_floor" || meshId == "startup_rear_cap" ||
         meshId == "rib_tunnel_wall" || meshId == "rib_tunnel_inner" || meshId == "curved_canyon_wall" ||
-        meshId == "vista_hole_wall" || meshId == "spire_broken_bridge_arc";
+        meshId == "vista_hole_wall" || meshId == "spire_broken_bridge_arc" || meshId == RailNeedlesRockfall::Mesh;
 }
 
 Material BuildGameplayLandscapePbrMaterial(std::string_view meshId) {
@@ -226,7 +232,7 @@ Material BuildGameplayLandscapePbrMaterial(std::string_view meshId) {
     material.padding2[1]=0.35f;
     material.padding2[9]=0.40f;
     if (meshId == "organic_arch_large" || meshId == "rib_tunnel_wall" || meshId == "rib_tunnel_inner" ||
-        meshId == "rear_boulder" || meshId == "canyon_mesa") {
+        meshId == "rear_boulder" || meshId == "canyon_mesa" || meshId == RailNeedlesRockfall::Mesh) {
         // Match adjacent cliff strata/detail in world space, including the
         // buried aprons and fracture rocks baked into the same solid mesh.
         material.color = {0.90f, 0.84f, 0.77f, 0.55f};
@@ -470,9 +476,10 @@ void CourseMeshRenderQueue::AppendTerrain(std::span<const CourseTerrainPlacement
             const bool wreck = placement.layer == CourseTerrainLayer::HeroLandmark &&
                 IsStaticDroneWreckMesh(placement.meshId);
             float verticalOffset = placement.verticalOffset;
-            if (wreck && terrain != nullptr) {
+            if (terrain != nullptr && UsesTerrainGroundSupport(placement)) {
                 float groundHeight = 0.0f;
-                if (!terrain->QueryGroundSupport(StaticDroneWreckAnchor(railPath, placement), 0.0f, groundHeight))
+                const float footprint = placement.meshId == RailNeedlesRockfall::Mesh ? RailNeedlesRockfall::GroundFootprint : 0.0f;
+                if (!terrain->QueryGroundSupport(TerrainPlacementGroundAnchor(railPath, placement), footprint, groundHeight))
                     continue;
                 verticalOffset += groundHeight;
             }
@@ -662,11 +669,12 @@ void CourseMeshRenderQueue::AddObstacleInstances(
             const float distance=obstacle.desc.spawnDistance+obstacle.desc.distanceOffset;
             const auto track=railPath.Evaluate(distance);
             const auto facing=RotationFromRailTangent(track.tangent);
-            const auto draw=[&](const char* mesh,Vector3 rail,Vector3 size,Vector3 tilt,Vector4 ink,bool unlit=false) {
+            const auto draw=[&](const char* mesh,Vector3 rail,Vector3 size,Vector3 tilt,Vector4 ink,bool unlit=false)
+                -> CourseMeshRenderItem* {
                 const uint32_t index=ResolveModelIndex(models,mesh,nullptr);
-                if(models[index].name!=mesh || !models[index].loaded)return;
+                if(models[index].name!=mesh || !models[index].loaded)return nullptr;
                 auto* part=AllocateItem();
-                if(!part)return;
+                if(!part)return nullptr;
                 part->kind=CourseMeshRenderKind::Obstacle;part->sourceActorId=obstacle.actorId;
                 part->name=obstacle.desc.id;part->meshId=mesh;part->modelIndex=index;
                 part->sortDistance=rail.z;part->visible=part->transformData!=nullptr;
@@ -707,6 +715,7 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                     material.padding2[12]=flash;
                     material.padding2[13]=impact.x;material.padding2[14]=impact.y;material.padding2[15]=impact.z;
                 }
+                return part;
             };
             const float age=obstacle.age;
             if (IsRavineSlab(obstacle)) {
@@ -736,7 +745,7 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                 const float damage=1-(std::clamp)(obstacle.desc.hitPoints/BarricadeHealth,0.0f,1.0f);
                 for(float side:{-1.0f,1.0f}) {
                     const float spread=open?2.58f+2.45f*u:0;
-                    draw("route_barricade_panel",{side*(extents.x*.5f+spread),
+                    auto* panel = draw("route_barricade_panel",{side*(extents.x*.5f+spread),
                         obstacle.desc.verticalOffset+(open?1.8f*u-4.2f*u*u:0),distance+(open?u*1.45f:0)},
                         {extents.x*.5f,extents.y,extents.z},
                         {open?u*.48f:0,side*(open?.32f+1.4f*u:damage*.055f),side*(open?.17f+1.6f*u:damage*.045f)},
@@ -745,9 +754,23 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                     draw("route_barricade_post",{postX,-6.5f*u*u,distance},
                         {1,1,1},{u*.4f,0,-side*u*.5f},{1,1,1,1});
                     if(!open) {
-                        const float pulse=.80f+.20f*std::sin(age*4.4f);
+                        const auto sweep = SampleBarricadeBeacon(age, side);
                         draw("route_barricade_lamp",{postX,BarricadeBeaconHeight,distance},
-                            {1,1,1},{},{1.62f*pulse,.85f*pulse,.22f*pulse,1},true);
+                            {1,1,1},{},{.63f,.018f,.032f,1},true);
+                        if (panel && panel->materialData && panel->transformData) {
+                            const auto& world = panel->transformData->World;
+                            const auto& localX = panel->transformData->WorldInverseTranspose.m[0];
+                            auto& material = *panel->materialData;
+                            material.specularMode = 33;
+                            material.padding2[1] = world.m[3][0];
+                            material.padding2[2] = world.m[3][1];
+                            material.padding2[3] = world.m[3][2];
+                            material.padding2[4] = sweep.panelCenter;
+                            material.padding2[5] = localX[0];
+                            material.padding2[6] = localX[1];
+                            material.padding2[7] = localX[2];
+                            material.padding2[8] = sweep.panelStrength;
+                        }
                     }
                 }
                 if(!open && damage<.55f)

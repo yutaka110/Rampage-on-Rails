@@ -50,6 +50,11 @@ public:
         bool reserved=false,committed=false;unsigned grants=0;
         Vector3 formation{};float bank=0;unsigned attacks=0;
     };
+    void PrepareLightningPreview() {
+        nodes_[1].attacks = 1; // The direct entry skips Veil's opening beam.
+        lightningPreviewPending_ = true;
+    }
+
     void Tick(float dt,const Input& input,float fangCounterRemaining=0.0f) {
         if(!std::isfinite(dt) || dt<=0)return;
         dt=(std::min)(dt,.1f);input_=input;elapsed_+=dt;
@@ -113,8 +118,10 @@ public:
         if(warningSpacing_==0 && elapsed_>=1.35f && !input.finishRequested) {
             const bool fangReady=Eligible(0) && !input.fangThreat;
             const bool veilReady=Eligible(1) && !input.veilThreat;
-            if(veilReady && (!fangReady || input.speed>42 || input.acceleration<-7))Reserve(1);
-            else if(fangReady)Reserve(0);
+            if(veilReady && (lightningPreviewPending_ || !fangReady || input.speed>42 || input.acceleration<-7)) {
+                Reserve(1);
+                lightningPreviewPending_ = false;
+            } else if(fangReady && !lightningPreviewPending_)Reserve(0);
         }
         Move(dt,0,fangCounterRemaining);Move(dt,1,0.0f);
     }
@@ -250,6 +257,7 @@ private:
     float elapsed_=0,warningSpacing_=0,brakeRest_=0,brakeIntent_=0;
     uint64_t fangShotAtEntry_=0;
     bool fangBurstAfterInterrupt_=false;
+    bool lightningPreviewPending_=false;
     Crossfire crossfire_{};
     unsigned crossfireRoundLimit_=0;
 };

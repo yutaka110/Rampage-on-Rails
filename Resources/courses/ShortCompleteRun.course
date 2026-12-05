@@ -298,6 +298,8 @@ terrain|752|hero_landmark|speed-feel-marker-752|rail_speed_marker|6.6|0|0|1|1|1|
 terrain|780|hero_landmark|speed-feel-marker-780|rail_speed_marker|-6.6|0|0|1|1|1|0|180|0|none|14|70|140|speed-feel-marker-780|1|0
 terrain|808|hero_landmark|speed-feel-marker-808|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-808|1|0
 terrain|836|hero_landmark|speed-feel-marker-836|rail_speed_marker|-6.6|0|0|1|1|1|0|180|0|none|14|70|140|speed-feel-marker-836|1|0
+# A broken shoulder outcrop and its debris fan on the right of Stone Needles.
+terrain|848|hero_landmark|needles-shoulder-rockfall|needles_rockfall|23.5|-0.25|0|1.24|1.24|1.24|0|-14|0|none|18|95|205|needles-shoulder-rockfall|1|0
 terrain|864|hero_landmark|speed-feel-marker-864|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-864|1|0
 terrain|892|hero_landmark|speed-feel-marker-892|rail_speed_marker|-6.6|0|0|1|1|1|0|180|0|none|14|70|140|speed-feel-marker-892|1|0
 terrain|920|hero_landmark|speed-feel-marker-920|rail_speed_marker|6.6|0|0|1|1|1|0|0|0|none|14|70|140|speed-feel-marker-920|1|0
