@@ -1,0 +1,7 @@
+wave|carrier_counter_escorts|Carrier Counter Escorts
+deployment|local_approach
+formation|authored|from_ahead|split_sides|true|7|1.4|8|0|0.18|0.28|0|6|0|1.0|12|22
+# Clear the sightlines to both weapon mounts, with the shield unit above the two scouts.
+unitAsset|counter_scout_left|short_scout|assault_magenta_single|42|-11|8.2|0|1.15|90|0.8|0.75|0.65|1
+unitAsset|counter_scout_right|short_scout|assault_magenta_single|47|11|8.8|0|1.15|90|0.8|0.75|0.65|1
+unitAsset|counter_shield_scout|short_shield_scout|assault_magenta_single|54|5.5|14.5|0|1.2|90|0.8|0.75|0.65|1

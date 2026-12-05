@@ -15830,6 +15830,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             overload.radius=2.5f;overload.lifetime=.45f;overload.color={1.0f,.7f,.25f,1};
             railShooterSpawnRuntime_.SpawnVfxCue(std::move(overload));
         }
+        railMinibossCombat_.DeployCounterEscorts(railShooterSpawnRuntime_,railShooterEventDispatcher_,railShooterDistance_);
     }
     EnemyAttackDefenseResolutionInput defenseResolutionInput{};
     defenseResolutionInput.runtime = &railShooterSpawnRuntime_;

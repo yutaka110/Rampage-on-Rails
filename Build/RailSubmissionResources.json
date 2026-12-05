@@ -237,6 +237,8 @@
     "course_meshes/materials/vista_rock_albedo.bmp.meta",
     "courses/ShortCompleteRun.course",
     "courses/actors/short_scout.actor",
+    "courses/actors/short_shield_scout.actor",
+    "courses/waves/carrier_counter_escorts.wave",
     "courses/actors/short_interceptor.actor",
     "courses/actors/short_sniper.actor",
     "courses/actors/short_turret.actor",

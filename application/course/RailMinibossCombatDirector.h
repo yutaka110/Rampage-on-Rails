@@ -1,4 +1,5 @@
 #pragma once
+#include "CourseEventDispatcher.h"
 #include "CourseSpawnRuntime.h"
 #include "EnemyProjectileShootDownSystem.h"
 #include "RailMothershipPresentation.h"
@@ -29,6 +30,7 @@ public:
     static constexpr float GatlingCompletionSeconds=.26f;
     static constexpr float CounterDamageMultiplier=RailBatteryDamage::CounterMultiplier;
     static constexpr float CounterFeedbackSeconds=.90f;
+    static constexpr char CounterEscortWaveId[]="carrier_counter_escorts";
     void Reset(uint32_t seed=0x6d2b79f5u){*this={};random_=seed?seed:0x6d2b79f5u;}
     bool Active()const{return active_;}
     int Turn()const{return turn_;}
@@ -40,6 +42,16 @@ public:
     int CounterPart()const{return counterPart_;}
     bool CounterInstruction()const {
         return counterRemaining_>0 && counterPart_>=0 && counterSerial_==firstCounters_[counterPart_];
+    }
+    bool DeployCounterEscorts(CourseSpawnRuntime& runtime,CourseEventDispatcher& dispatcher,float playerDistance) {
+        if(counterRemaining_<=0 || counterEscortsDeployed_ || !std::isfinite(playerDistance))return false;
+        counterEscortsDeployed_=true;
+        CourseEventMarker wave{};
+        wave.type="enemy_wave";
+        wave.id=CounterEscortWaveId;
+        wave.distance=playerDistance;
+        dispatcher.Dispatch({wave},runtime,playerDistance);
+        return true;
     }
     float FeedbackDamage()const{return feedbackDamage_;}
     float FeedbackRemaining()const{return feedbackRemaining_;}
@@ -138,10 +150,11 @@ public:
 
     void Update(CourseSpawnRuntime& runtime,float deltaTime,bool enabled,bool gameplayActive,bool pacingAllowsAttack,
             float playerDistance=-1.0f) {
-        if(!enabled){Reset();return;}
+        if(!enabled){ClearCounterEscorts(runtime);Reset();return;}
         Bind(runtime);
         active_=Living(runtime,0) || Living(runtime,1);
         if(!active_) {
+            ClearCounterEscorts(runtime);
             counterRemaining_=0;gatlingCompletionRemaining_=0;
             for(auto& contact:gatlingContacts_)contact.remaining=0;
             ClearVolley();firstDefensePart_=-1;return;
@@ -248,6 +261,12 @@ public:
         return true;
     }
 private:
+    void ClearCounterEscorts(CourseSpawnRuntime& runtime) const {
+        if(!counterEscortsDeployed_)return;
+        std::vector<uint32_t> ids;
+        for(const auto& actor:runtime.Enemies())if(actor.desc.waveId==CounterEscortWaveId)ids.push_back(actor.actorId);
+        if(!ids.empty())runtime.RetireEnemies(ids,false);
+    }
     static constexpr float FirstDefenseFadeOut=.22f;
     float FirstDefenseDuration()const{return firstDefensePart_==0?2.20f:2.80f;}
     static float EaseFirstDefense(float value) {
@@ -324,6 +343,7 @@ private:
     uint64_t volleyIntent_=0;
     float counterRemaining_=0,counterDuration_=0,gapRemaining_=0;
     uint64_t counterSerial_=0;
+    bool counterEscortsDeployed_=false;
     std::array<uint64_t,2> firstCounters_{};
     bool active_=false;
     std::array<float,2> cooldown_{};

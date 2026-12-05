@@ -63,6 +63,7 @@ def main():
                          'audio/rail_arch_crack.wav','audio/rail_arch_land.wav',
                          'audio/rail_carrier_intercept.wav','audio/rail_carrier_battery_hit.wav',
                          'courses/actors/short_shield_scout.actor',
+                         'courses/waves/carrier_counter_escorts.wave',
                          'courses/actors/short_rear_pursuer.actor',
                          'courses/actors/rear_fang.actor',
                          'courses/actors/rear_veil.actor',

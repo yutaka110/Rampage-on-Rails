@@ -42011,6 +42011,32 @@ void TestCarrierIntroAndCounterCycle(RegressionRunner& runner) {
                 if(rewarded) {
                     runner.Expect(cycle.CounterInstruction(),
                         "the first successful defense for each battery enables its own counter instruction");
+                    if(part==0 && fps==60 && !missSecondRapid) {
+                        auto escortSpawn=spawn;
+                        auto escortCycle=cycle;
+                        CourseEventDispatcher dispatcher;
+                        RailMinibossCombatDirector unopened;
+                        runner.Expect(!unopened.DeployCounterEscorts(escortSpawn,dispatcher,at),
+                            "carrier escorts require an open counter window");
+                        runner.Expect(escortCycle.DeployCounterEscorts(escortSpawn,dispatcher,at) &&
+                            !escortCycle.DeployCounterEscorts(escortSpawn,dispatcher,at),
+                            "the first counter deploys just one escort wave");
+                        unsigned escorts=0,shielded=0;
+                        for(const auto& actor:escortSpawn.Enemies()) {
+                            if(actor.desc.waveId!=RailMinibossCombatDirector::CounterEscortWaveId)continue;
+                            ++escorts;
+                            shielded+=actor.desc.energyShield.enabled;
+                            runner.Expect(actor.desc.entrySource==EnemyEntrySource::LocalApproach &&
+                                escortCycle.DamageMultiplier(actor.actorId,false)==1.0f &&
+                                escortCycle.DamageMultiplier(actor.actorId,true)==1.0f,
+                                "escorts arrive locally as ordinary targets without the carrier counter multiplier");
+                        }
+                        runner.Expect(escorts==3 && shielded==1,
+                            "the authored escort wave contains three aircraft with one energy shield");
+                        escortCycle.Update(escortSpawn,dt,false,true,false,at);
+                        runner.Expect(escortSpawn.Enemies().size()==spawn.Enemies().size(),
+                            "encounter completion clears the entire escort wave");
+                    }
                     ExerciseCarrierCounterReward(runner,spawn,rail,cycle,at,dt);
                     runner.Expect(!cycle.NotifyIntercept(hit,spawn),"duplicate interception events cannot extend the reward");
                     if(part==0) {
