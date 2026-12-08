@@ -55,6 +55,7 @@ struct EnemyAttackTelegraphReadabilityStyle final {
 EnemyAttackTelegraphReadabilityStyle ResolveEnemyAttackTelegraphReadabilityStyle(
     EnemyAttackTelegraphPhase phase,
     float pulse = 0.0f) noexcept;
+float ResolveEnemyAttackTelegraphLaneOpacity(EnemyAttackTelegraphPhase phase) noexcept;
 std::string FormatEnemyAttackCountdown(float seconds);
 
 struct EnemyAttackTelegraphCue {

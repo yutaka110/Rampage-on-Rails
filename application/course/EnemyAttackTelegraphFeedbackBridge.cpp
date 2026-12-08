@@ -17,33 +17,6 @@ size_t KindIndex(EnemyAttackTelegraphEventKind kind) {
     return 0;
 }
 
-float KindPriority(EnemyAttackTelegraphEventKind kind) {
-    switch (kind) {
-    case EnemyAttackTelegraphEventKind::Acquired: return 0.25f;
-    case EnemyAttackTelegraphEventKind::Imminent: return 0.70f;
-    case EnemyAttackTelegraphEventKind::Fired: return 1.00f;
-    }
-    return 0.0f;
-}
-
-float KindVolume(EnemyAttackTelegraphEventKind kind) {
-    switch (kind) {
-    case EnemyAttackTelegraphEventKind::Acquired: return 0.52f;
-    case EnemyAttackTelegraphEventKind::Imminent: return 0.82f;
-    case EnemyAttackTelegraphEventKind::Fired: return 1.00f;
-    }
-    return 0.0f;
-}
-
-float KindPitch(EnemyAttackTelegraphEventKind kind) {
-    switch (kind) {
-    case EnemyAttackTelegraphEventKind::Acquired: return 0.94f;
-    case EnemyAttackTelegraphEventKind::Imminent: return 1.05f;
-    case EnemyAttackTelegraphEventKind::Fired: return 0.88f;
-    }
-    return 1.0f;
-}
-
 float CooldownFor(
     EnemyAttackTelegraphEventKind kind,
     const EnemyAttackTelegraphFeedbackSettings& settings) {
@@ -64,16 +37,32 @@ struct HapticProfile {
     float duration = 0.0f;
 };
 
-HapticProfile HapticsFor(EnemyAttackTelegraphEventKind kind) {
-    switch (kind) {
-    case EnemyAttackTelegraphEventKind::Acquired:
-        return {0.08f, 0.16f, 0.055f};
-    case EnemyAttackTelegraphEventKind::Imminent:
-        return {0.28f, 0.52f, 0.115f};
-    case EnemyAttackTelegraphEventKind::Fired:
-        return {0.48f, 0.66f, 0.095f};
+struct FeedbackProfile {
+    EnemyAttackTelegraphEventKind kind{};
+    float priority = 0.0f;
+    float volume = 0.0f;
+    float pitch = 1.0f;
+    HapticProfile haptics{};
+};
+
+constexpr FeedbackProfile kFeedbackProfiles[]{
+    {EnemyAttackTelegraphEventKind::Acquired, 0.25f, 0.52f, 0.94f,
+        {0.08f, 0.16f, 0.055f}},
+    {EnemyAttackTelegraphEventKind::Imminent, 0.70f, 0.82f, 1.05f,
+        {0.28f, 0.52f, 0.115f}},
+    {EnemyAttackTelegraphEventKind::Fired, 1.00f, 1.00f, 0.88f,
+        {0.48f, 0.66f, 0.095f}},
+};
+
+constexpr FeedbackProfile kFallbackFeedbackProfile{};
+
+const FeedbackProfile& FeedbackFor(EnemyAttackTelegraphEventKind kind) {
+    for (const FeedbackProfile& profile : kFeedbackProfiles) {
+        if (profile.kind == kind) {
+            return profile;
+        }
     }
-    return {};
+    return kFallbackFeedbackProfile;
 }
 
 float DirectionFor(
@@ -139,10 +128,10 @@ void EnemyAttackTelegraphFeedbackBridge::Update(
         orderedEvents.end(),
         [](const EnemyAttackTelegraphEvent* left,
            const EnemyAttackTelegraphEvent* right) {
-            const float leftPriority = KindPriority(left->kind) +
+            const float leftPriority = FeedbackFor(left->kind).priority +
                 Clamp01(left->severity) * 0.25f +
                 (left->offscreen ? 0.08f : 0.0f);
-            const float rightPriority = KindPriority(right->kind) +
+            const float rightPriority = FeedbackFor(right->kind).priority +
                 Clamp01(right->severity) * 0.25f +
                 (right->offscreen ? 0.08f : 0.0f);
             if (std::abs(leftPriority - rightPriority) > 0.00001f) {
@@ -153,7 +142,7 @@ void EnemyAttackTelegraphFeedbackBridge::Update(
 
     if (input.settings.hapticsEnabled) {
         for (const EnemyAttackTelegraphEvent* event : orderedEvents) {
-            const HapticProfile profile = HapticsFor(event->kind);
+            const HapticProfile& profile = FeedbackFor(event->kind).haptics;
             const float intensity = (std::clamp)(
                 0.62f + Clamp01(event->severity) * 0.30f +
                     (event->offscreen ? 0.08f : 0.0f),
@@ -187,6 +176,7 @@ void EnemyAttackTelegraphFeedbackBridge::Update(
                 ++frame_.stats.suppressedBudget;
                 continue;
             }
+            const FeedbackProfile& profile = FeedbackFor(event->kind);
             EnemyAttackTelegraphAudioCommand command{};
             command.kind = event->kind;
             command.actorId = event->actorId;
@@ -195,13 +185,13 @@ void EnemyAttackTelegraphFeedbackBridge::Update(
                 (std::clamp)(input.settings.stereoPanStrength, 0.0f, 1.0f);
             command.volume = Clamp01(
                 input.settings.masterVolume *
-                (KindVolume(event->kind) + Clamp01(event->severity) * 0.12f +
+                (profile.volume + Clamp01(event->severity) * 0.12f +
                     (event->offscreen ? input.settings.offscreenVolumeBoost : 0.0f)));
             command.pitch = (std::clamp)(
-                KindPitch(event->kind) + (Clamp01(event->severity) - 0.5f) * 0.12f,
+                profile.pitch + (Clamp01(event->severity) - 0.5f) * 0.12f,
                 0.72f,
                 1.30f);
-            command.priority = KindPriority(event->kind) +
+            command.priority = profile.priority +
                 Clamp01(event->severity) * 0.25f +
                 (event->offscreen ? 0.08f : 0.0f);
             frame_.audioCommands.push_back(command);

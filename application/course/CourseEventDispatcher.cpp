@@ -13,105 +13,35 @@
 #include <utility>
 
 namespace {
-Vector4 ColorForEventType(const std::string& type) {
-    if (type == "obstacle") {
-        return {1.0f, 0.62f, 0.12f, 1.0f};
-    }
-    if (type == "setpiece") {
-        return {0.75f, 0.38f, 1.0f, 1.0f};
-    }
-    if (type == "boss" || type == "boss_phase") {
-        return {1.0f, 0.08f, 0.26f, 1.0f};
-    }
-    if (type == "checkpoint") {
-        return {0.24f, 1.0f, 0.56f, 1.0f};
-    }
-    if (type == "vfx") {
-        return {0.30f, 0.82f, 1.0f, 1.0f};
-    }
-    return {1.0f, 1.0f, 1.0f, 1.0f};
-}
+struct EventSpawnProfile {
+    Vector4 color;
+    float radius;
+    float lifetime;
+};
 
-float RadiusForEventType(const std::string& type) {
-    if (type == "boss" || type == "boss_phase") {
-        return 7.5f;
-    }
-    if (type == "setpiece") {
-        return 6.0f;
-    }
-    if (type == "obstacle") {
-        return 3.0f;
-    }
-    return 2.5f;
-}
+struct EventSpawnProfileEntry {
+    std::string_view type;
+    EventSpawnProfile profile;
+};
 
-float LifetimeForEventType(const std::string& type) {
-    if (type == "boss" || type == "boss_phase") {
-        return 16.0f;
-    }
-    if (type == "setpiece") {
-        return 12.0f;
-    }
-    if (type == "checkpoint") {
-        return 10.0f;
-    }
-    return 7.0f;
-}
+constexpr EventSpawnProfile kDefaultEventSpawnProfile{{1.0f, 1.0f, 1.0f, 1.0f}, 2.5f, 7.0f};
+constexpr EventSpawnProfile kBossEventSpawnProfile{{1.0f, 0.08f, 0.26f, 1.0f}, 7.5f, 16.0f};
+constexpr EventSpawnProfileEntry kEventSpawnProfiles[]{
+    {"obstacle", {{1.0f, 0.62f, 0.12f, 1.0f}, 3.0f, 7.0f}},
+    {"setpiece", {{0.75f, 0.38f, 1.0f, 1.0f}, 6.0f, 12.0f}},
+    {"boss", kBossEventSpawnProfile},
+    {"boss_phase", kBossEventSpawnProfile},
+    {"checkpoint", {{0.24f, 1.0f, 0.56f, 1.0f}, 2.5f, 10.0f}},
+    {"vfx", {{0.30f, 0.82f, 1.0f, 1.0f}, 2.5f, 7.0f}},
+};
 
-bool RoleContains(const std::string& role, const char* token) {
-    return role.find(token) != std::string::npos;
-}
-
-CourseEnemyFirePattern FirePatternForRole(const std::string& role) {
-    if (RoleContains(role, "boss") || RoleContains(role, "gatekeeper")) {
-        return CourseEnemyFirePattern::BossArc;
+const EventSpawnProfile& SpawnProfileForEventType(std::string_view type) {
+    for (const EventSpawnProfileEntry& entry : kEventSpawnProfiles) {
+        if (entry.type == type) {
+            return entry.profile;
+        }
     }
-    if (RoleContains(role, "turret") || RoleContains(role, "crossfire")) {
-        return CourseEnemyFirePattern::Spread;
-    }
-    if (RoleContains(role, "chase") || RoleContains(role, "pursuit")) {
-        return CourseEnemyFirePattern::Twin;
-    }
-    return CourseEnemyFirePattern::Single;
-}
-
-float HitPointsForRole(const std::string& role) {
-    if (RoleContains(role, "boss") || RoleContains(role, "gatekeeper")) {
-        return 520.0f;
-    }
-    if (RoleContains(role, "turret")) {
-        return 90.0f;
-    }
-    if (RoleContains(role, "lead")) {
-        return 45.0f;
-    }
-    return 28.0f;
-}
-
-float FireIntervalForRole(const std::string& role) {
-    if (RoleContains(role, "boss") || RoleContains(role, "gatekeeper")) {
-        return 0.72f;
-    }
-    if (RoleContains(role, "turret") || RoleContains(role, "crossfire")) {
-        return 0.58f;
-    }
-    if (RoleContains(role, "chase") || RoleContains(role, "pursuit")) {
-        return 0.46f;
-    }
-    return 0.82f;
-}
-
-float BulletSpeedForRole(const std::string& role) {
-    if (RoleContains(role, "boss") || RoleContains(role, "gatekeeper")) {
-        return 58.0f;
-    }
-    if (RoleContains(role, "chase") || RoleContains(role, "pursuit")) {
-        return 64.0f;
-    }
-    if (RoleContains(role, "turret") || RoleContains(role, "crossfire")) {
-        return 52.0f;
-    }
-    return 46.0f;
+    return kDefaultEventSpawnProfile;
 }
 
 bool ContainsToken(const std::string& value, const char* token) {
@@ -137,31 +67,6 @@ std::string EffectForCourseEvent(const CourseEventMarker& event) {
     return "hit_ring";
 }
 
-std::string DefaultActorAssetForRole(const std::string& role) {
-    if (RoleContains(role, "boss") || RoleContains(role, "gatekeeper")) {
-        return "gatekeeper_boss";
-    }
-    if (RoleContains(role, "turret") || RoleContains(role, "crossfire")) {
-        return "cliff_turret";
-    }
-    if (RoleContains(role, "chase") || RoleContains(role, "pursuit")) {
-        return "drone_chaser";
-    }
-    return "drone_basic";
-}
-
-int DefaultBulletCountForPattern(CourseEnemyFirePattern pattern) {
-    if (pattern == CourseEnemyFirePattern::BossArc) {
-        return 5;
-    }
-    if (pattern == CourseEnemyFirePattern::Spread) {
-        return 3;
-    }
-    if (pattern == CourseEnemyFirePattern::Twin) {
-        return 2;
-    }
-    return 1;
-}
 } // namespace
 
 class CourseEventDispatcher::EventHandler {
@@ -269,8 +174,8 @@ bool CourseEventDispatcher::SpawnAuthoredEnemy(
             LoadBulletPatternAsset(desc.bulletPatternId)) {
         ApplyBulletPatternAsset(desc, *patternAsset);
     } else {
-        desc.firePattern = FirePatternForRole(desc.role);
-        desc.bulletCount = DefaultBulletCountForPattern(desc.firePattern);
+        desc.firePattern = ResolveCourseEnemyRoleDefaults(desc.role).firePattern;
+        desc.bulletCount = ResolveCourseEnemyFirePatternDefaults(desc.firePattern).bulletCount;
     }
     return spawnRuntime.SpawnEnemyActor(std::move(desc),errorMessage);
 }
@@ -410,7 +315,7 @@ void CourseEventDispatcher::ApplyBulletPatternAsset(
     desc.firePattern = asset.firePattern;
     desc.bulletCount = asset.bulletCount > 0
         ? asset.bulletCount
-        : DefaultBulletCountForPattern(asset.firePattern);
+        : ResolveCourseEnemyFirePatternDefaults(asset.firePattern).bulletCount;
     desc.bulletLateralSpreadSpeed = asset.lateralSpreadSpeed;
     desc.bulletVerticalSpreadSpeed = asset.verticalSpreadSpeed;
     desc.bulletRadius = asset.bulletRadius;
@@ -455,6 +360,7 @@ void CourseEventDispatcher::SpawnEnemyWave(
     const EnemyWaveAsset& wave,
     CourseSpawnRuntime& spawnRuntime) {
     for (const EnemyWaveUnit& unit : wave.units) {
+        const CourseEnemyRoleDefaults defaults = ResolveCourseEnemyRoleDefaults(unit.role);
         CourseEnemyActorDesc desc{};
         desc.waveId = event.payload == "route:adaptive" || event.payload == "route:support" ? event.editorGuid : event.id;
         if (wave.formationDefinition.has_value()) {
@@ -478,7 +384,7 @@ void CourseEventDispatcher::SpawnEnemyWave(
         }
         const std::string actorAssetId = !unit.actorAssetId.empty()
             ? unit.actorAssetId
-            : DefaultActorAssetForRole(unit.role);
+            : std::string{defaults.actorAssetId};
         if (const CourseActorAsset* actorAsset = LoadActorAsset(actorAssetId)) {
             ApplyActorAsset(desc, *actorAsset);
         }
@@ -495,10 +401,10 @@ void CourseEventDispatcher::SpawnEnemyWave(
         }
         if(RailRouteHazards::IsRockfallBattery(desc.waveId))desc.radius=unit.radius;
         if (desc.actorAssetId.empty()) {
-            desc.hitPoints = HitPointsForRole(unit.role);
-            desc.fireInterval = FireIntervalForRole(unit.role);
-            desc.bulletSpeed = BulletSpeedForRole(unit.role);
-            desc.firePattern = FirePatternForRole(unit.role);
+            desc.hitPoints = defaults.hitPoints;
+            desc.fireInterval = defaults.fireInterval;
+            desc.bulletSpeed = defaults.bulletSpeed;
+            desc.firePattern = defaults.firePattern;
         }
         desc.firstShotDelay += (std::abs(unit.lateralOffset) * 0.015f);
         const std::string patternId = !unit.bulletPatternId.empty()
@@ -507,8 +413,8 @@ void CourseEventDispatcher::SpawnEnemyWave(
         if (const BulletPatternAsset* patternAsset = LoadBulletPatternAsset(patternId)) {
             ApplyBulletPatternAsset(desc, *patternAsset);
         } else {
-            desc.firePattern = FirePatternForRole(unit.role);
-            desc.bulletCount = DefaultBulletCountForPattern(desc.firePattern);
+            desc.firePattern = defaults.firePattern;
+            desc.bulletCount = ResolveCourseEnemyFirePatternDefaults(desc.firePattern).bulletCount;
         }
         if(RailGroundBattery::IsFirstLiveBattery(desc.waveId) && RailGroundBattery::IsProjectile(desc.projectileDefinition.id)) {
             desc.projectileDefinition.initialSpeed=RailGroundBattery::FirstLiveProjectileSpeed;
@@ -522,15 +428,16 @@ void CourseEventDispatcher::SpawnEventObstacle(
     const CourseEventMarker& event,
     CourseSpawnRuntime& spawnRuntime,
     float spawnDistance) {
+    const EventSpawnProfile& profile = SpawnProfileForEventType(event.type);
     CourseObstacleActorDesc desc{};
     desc.id = event.id;
     desc.meshId = event.id;
     desc.payload = event.payload;
     desc.spawnDistance = spawnDistance;
     desc.distanceOffset = 22.0f;
-    desc.lifetime = LifetimeForEventType(event.type);
+    desc.lifetime = profile.lifetime;
     desc.halfExtents = {4.2f, 4.8f, 2.4f};
-    desc.color = ColorForEventType(event.type);
+    desc.color = profile.color;
     if (const ObstacleAsset* obstacleAsset = LoadObstacleAsset(event.id)) {
         desc.meshId = obstacleAsset->meshId;
         desc.distanceOffset = obstacleAsset->distanceOffset;
@@ -562,20 +469,22 @@ void CourseEventDispatcher::SpawnEventBoss(
     desc.lateralOffset = 0.0f;
     desc.verticalOffset = 8.0f;
     if (desc.actorAssetId.empty()) {
+        const EventSpawnProfile& profile = SpawnProfileForEventType(event.type);
+        const CourseEnemyRoleDefaults defaults = ResolveCourseEnemyRoleDefaults("gatekeeper_boss");
         desc.forwardSpeed = -2.0f;
-        desc.radius = RadiusForEventType(event.type);
-        desc.lifetime = LifetimeForEventType(event.type);
-        desc.hitPoints = HitPointsForRole("gatekeeper_boss");
-        desc.fireInterval = FireIntervalForRole("gatekeeper_boss");
+        desc.radius = profile.radius;
+        desc.lifetime = profile.lifetime;
+        desc.hitPoints = defaults.hitPoints;
+        desc.fireInterval = defaults.fireInterval;
         desc.firstShotDelay = 0.45f;
-        desc.bulletSpeed = BulletSpeedForRole("gatekeeper_boss");
-        desc.firePattern = CourseEnemyFirePattern::BossArc;
-        desc.color = ColorForEventType(event.type);
+        desc.bulletSpeed = defaults.bulletSpeed;
+        desc.firePattern = defaults.firePattern;
+        desc.color = profile.color;
     }
     if (const BulletPatternAsset* patternAsset = LoadBulletPatternAsset(desc.bulletPatternId)) {
         ApplyBulletPatternAsset(desc, *patternAsset);
     } else {
-        desc.bulletCount = DefaultBulletCountForPattern(desc.firePattern);
+        desc.bulletCount = ResolveCourseEnemyFirePatternDefaults(desc.firePattern).bulletCount;
     }
     spawnRuntime.SpawnEnemyActor(std::move(desc));
 }
@@ -584,6 +493,7 @@ void CourseEventDispatcher::SpawnEventCue(
     const CourseEventMarker& event,
     CourseSpawnRuntime& spawnRuntime,
     float spawnDistance) {
+    const EventSpawnProfile& profile = SpawnProfileForEventType(event.type);
     CourseVfxCueDesc cue{};
     cue.id = event.id;
     cue.effectName = EffectForCourseEvent(event);
@@ -591,9 +501,9 @@ void CourseEventDispatcher::SpawnEventCue(
     cue.spawnDistance = spawnDistance;
     cue.distanceOffset = event.type == "boss_phase" ? 30.0f : 22.0f;
     cue.verticalOffset = event.type == "checkpoint" ? 4.0f : 5.5f;
-    cue.radius = RadiusForEventType(event.type);
-    cue.lifetime = (std::min)(LifetimeForEventType(event.type), 5.0f);
-    cue.color = ColorForEventType(event.type);
+    cue.radius = profile.radius;
+    cue.lifetime = (std::min)(profile.lifetime, 5.0f);
+    cue.color = profile.color;
     spawnRuntime.SpawnVfxCue(std::move(cue));
 }
 

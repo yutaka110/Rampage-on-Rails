@@ -227,73 +227,81 @@ EnemyBehaviorDefinition EnemyBehaviorDefinition::LegacyDirect() {
 
 EnemyBehaviorDefinition EnemyBehaviorDefinition::Commercial(
     EnemyBehaviorArchetype archetype) {
-    EnemyBehaviorDefinition result{};
+    static const EnemyBehaviorDefinition kPresets[]{
+        {.archetype = EnemyBehaviorArchetype::Assault},
+        {
+            .archetype = EnemyBehaviorArchetype::Flanker,
+            .entryDurationSeconds = 0.28f,
+            .positioningDurationSeconds = 0.24f,
+            .lateralAmplitude = 4.2f,
+            .verticalAmplitude = 0.85f,
+            .movementFrequency = 0.58f,
+            .maximumBankRadians = 0.42f,
+        },
+        {
+            .archetype = EnemyBehaviorArchetype::Sniper,
+            .positioningDurationSeconds = 0.46f,
+            .aimingDurationSeconds = 0.52f,
+            .attackLeadSeconds = 0.82f,
+            .attackCooldownSeconds = 1.35f,
+            .lateralAmplitude = 0.65f,
+            .verticalAmplitude = 0.34f,
+            .movementFrequency = 0.32f,
+        },
+        {
+            .archetype = EnemyBehaviorArchetype::Interceptor,
+            .entryDurationSeconds = 0.22f,
+            .positioningDurationSeconds = 0.18f,
+            .aimingDurationSeconds = 0.18f,
+            .attackLeadSeconds = 0.46f,
+            .lateralAmplitude = 5.5f,
+            .verticalAmplitude = 1.25f,
+            .movementFrequency = 0.92f,
+            .maximumBankRadians = 0.50f,
+        },
+        {
+            .archetype = EnemyBehaviorArchetype::Turret,
+            .entryDurationSeconds = 0.18f,
+            .positioningDurationSeconds = 0.18f,
+            .aimingDurationSeconds = 0.34f,
+            .attackLeadSeconds = 0.68f,
+            .attackCooldownSeconds = 1.05f,
+            .lateralAmplitude = 0.0f,
+            .verticalAmplitude = 0.0f,
+            .movementFrequency = 0.0f,
+            .maximumBankRadians = 0.0f,
+            .movementEnabled = false,
+        },
+        {
+            .archetype = EnemyBehaviorArchetype::Support,
+            .positioningDurationSeconds = 0.38f,
+            .attackCooldownSeconds = 1.10f,
+            .lateralAmplitude = 2.6f,
+            .verticalAmplitude = 1.4f,
+            .movementFrequency = 0.44f,
+        },
+        {
+            .archetype = EnemyBehaviorArchetype::Boss,
+            .entryDurationSeconds = 0.52f,
+            .positioningDurationSeconds = 0.42f,
+            .aimingDurationSeconds = 0.38f,
+            .attackLeadSeconds = 0.76f,
+            .attackCooldownSeconds = 0.92f,
+            .evadeDurationSeconds = 0.34f,
+            .repositionDurationSeconds = 0.48f,
+            .lateralAmplitude = 3.4f,
+            .verticalAmplitude = 1.8f,
+            .movementFrequency = 0.28f,
+            .maximumBankRadians = 0.18f,
+        },
+    };
+
+    const auto preset = std::ranges::find(kPresets, archetype, &EnemyBehaviorDefinition::archetype);
+    EnemyBehaviorDefinition result = preset != std::ranges::end(kPresets)
+        ? *preset : EnemyBehaviorDefinition{};
     result.archetype = archetype;
     result.commercialBehavior = true;
     result.definitionId = std::string("commercial_") + ToString(archetype);
-    switch (archetype) {
-    case EnemyBehaviorArchetype::Assault:
-        break;
-    case EnemyBehaviorArchetype::Flanker:
-        result.entryDurationSeconds = 0.28f;
-        result.positioningDurationSeconds = 0.24f;
-        result.lateralAmplitude = 4.2f;
-        result.verticalAmplitude = 0.85f;
-        result.movementFrequency = 0.58f;
-        result.maximumBankRadians = 0.42f;
-        break;
-    case EnemyBehaviorArchetype::Sniper:
-        result.positioningDurationSeconds = 0.46f;
-        result.aimingDurationSeconds = 0.52f;
-        result.attackLeadSeconds = 0.82f;
-        result.attackCooldownSeconds = 1.35f;
-        result.lateralAmplitude = 0.65f;
-        result.verticalAmplitude = 0.34f;
-        result.movementFrequency = 0.32f;
-        break;
-    case EnemyBehaviorArchetype::Interceptor:
-        result.entryDurationSeconds = 0.22f;
-        result.positioningDurationSeconds = 0.18f;
-        result.aimingDurationSeconds = 0.18f;
-        result.attackLeadSeconds = 0.46f;
-        result.lateralAmplitude = 5.5f;
-        result.verticalAmplitude = 1.25f;
-        result.movementFrequency = 0.92f;
-        result.maximumBankRadians = 0.50f;
-        break;
-    case EnemyBehaviorArchetype::Turret:
-        result.entryDurationSeconds = 0.18f;
-        result.positioningDurationSeconds = 0.18f;
-        result.aimingDurationSeconds = 0.34f;
-        result.attackLeadSeconds = 0.68f;
-        result.attackCooldownSeconds = 1.05f;
-        result.lateralAmplitude = 0.0f;
-        result.verticalAmplitude = 0.0f;
-        result.movementFrequency = 0.0f;
-        result.movementEnabled = false;
-        result.maximumBankRadians = 0.0f;
-        break;
-    case EnemyBehaviorArchetype::Support:
-        result.positioningDurationSeconds = 0.38f;
-        result.attackCooldownSeconds = 1.10f;
-        result.lateralAmplitude = 2.6f;
-        result.verticalAmplitude = 1.4f;
-        result.movementFrequency = 0.44f;
-        break;
-    case EnemyBehaviorArchetype::Boss:
-        result.entryDurationSeconds = 0.52f;
-        result.positioningDurationSeconds = 0.42f;
-        result.aimingDurationSeconds = 0.38f;
-        result.attackLeadSeconds = 0.76f;
-        result.attackCooldownSeconds = 0.92f;
-        result.evadeDurationSeconds = 0.34f;
-        result.repositionDurationSeconds = 0.48f;
-        result.lateralAmplitude = 3.4f;
-        result.verticalAmplitude = 1.8f;
-        result.movementFrequency = 0.28f;
-        result.maximumBankRadians = 0.18f;
-        break;
-    }
     return result;
 }
 

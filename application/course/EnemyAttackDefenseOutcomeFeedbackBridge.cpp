@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
+#include <optional>
 #include <string_view>
 
 namespace {
@@ -12,8 +14,9 @@ std::string Utf8(std::u8string_view text) {
 }
 
 struct OutcomeProfile final {
-    EnemyAttackDefenseCelebrationStyle style =
-        EnemyAttackDefenseCelebrationStyle::None;
+    std::u8string_view headline = u8"防御成功!";
+    std::u8string_view perfectHeadline = u8"防御成功!";
+    std::u8string_view detailText{};
     Vector4 primaryColor{0.24f, 1.0f, 0.64f, 1.0f};
     Vector4 secondaryColor{1.0f, 1.0f, 1.0f, 1.0f};
     float displayDurationScale = 1.0f;
@@ -22,100 +25,106 @@ struct OutcomeProfile final {
     float hapticHigh = 0.0f;
     float cameraShake = 0.0f;
     float cameraPitch = 0.0f;
-    float cameraYaw = 0.0f;
     float audioVolume = 0.0f;
     float audioPitch = 1.0f;
+    float flashStrength = 0.0f;
+    float bannerPunch = 0.0f;
 };
 
-OutcomeProfile ProfileFor(const EnemyAttackDefenseResult& result) noexcept {
-    if (result.outcome == EnemyAttackDefenseOutcome::Failed) {
-        return {
-            EnemyAttackDefenseCelebrationStyle::FailureImpact,
-            {1.0f, 0.20f, 0.28f, 1.0f},
-            {1.0f, 0.62f, 0.18f, 1.0f},
-            1.0f, 1.15f, 0.58f, 0.34f,
-            0.115f, 0.018f, 0.0f, 0.34f, 0.76f};
-    }
+// Indexed by EnemyAttackDefenseCelebrationStyle.
+constexpr OutcomeProfile kOutcomeProfiles[] = {
+    {}, // None
+    {
+        .headline = u8"攻撃阻止!",
+        .perfectHeadline = u8"完全阻止!",
+        .primaryColor = {1.0f, 0.56f, 0.10f, 1.0f},
+        .secondaryColor = {1.0f, 0.88f, 0.30f, 1.0f},
+        .displayDurationScale = 1.05f,
+        .hapticDurationScale = 1.35f,
+        .hapticLow = 0.64f, .hapticHigh = 0.30f,
+        .cameraShake = 0.090f, .cameraPitch = -0.016f,
+        .audioVolume = 0.54f, .audioPitch = 0.84f,
+        .flashStrength = 0.18f, .bannerPunch = 0.12f,
+    },
+    {
+        .headline = u8"迎撃成功!",
+        .perfectHeadline = u8"完全迎撃!",
+        .primaryColor = {0.18f, 0.92f, 1.0f, 1.0f},
+        .secondaryColor = {0.82f, 1.0f, 1.0f, 1.0f},
+        .displayDurationScale = 0.98f,
+        .hapticDurationScale = 0.82f,
+        .hapticLow = 0.18f, .hapticHigh = 0.86f,
+        .cameraShake = 0.055f, .cameraPitch = -0.007f,
+        .audioVolume = 0.46f, .audioPitch = 1.24f,
+        .flashStrength = 0.24f, .bannerPunch = 0.16f,
+    },
+    {
+        .headline = u8"回避成功!",
+        .perfectHeadline = u8"完全回避!",
+        .primaryColor = {0.96f, 0.24f, 0.84f, 1.0f},
+        .secondaryColor = {0.58f, 0.76f, 1.0f, 1.0f},
+        .displayDurationScale = 0.90f,
+        .hapticDurationScale = 1.15f,
+        .hapticLow = 0.30f, .hapticHigh = 0.58f,
+        .cameraShake = 0.035f, .cameraPitch = 0.002f,
+        .audioVolume = 0.42f, .audioPitch = 1.04f,
+        .flashStrength = 0.12f, .bannerPunch = 0.08f,
+    },
+    {
+        .headline = u8"防御失敗",
+        .detailText = u8"連続終了",
+        .primaryColor = {1.0f, 0.20f, 0.28f, 1.0f},
+        .secondaryColor = {1.0f, 0.62f, 0.18f, 1.0f},
+        .hapticDurationScale = 1.15f,
+        .hapticLow = 0.58f, .hapticHigh = 0.34f,
+        .cameraShake = 0.115f, .cameraPitch = 0.018f,
+        .audioVolume = 0.34f, .audioPitch = 0.76f,
+        .flashStrength = 0.22f, .bannerPunch = 0.10f,
+    },
+};
 
-    OutcomeProfile profile{};
-    switch (result.method) {
-    case EnemyAttackDefenseMethod::Interrupt:
-        profile = {
-            EnemyAttackDefenseCelebrationStyle::InterruptBreak,
-            {1.0f, 0.56f, 0.10f, 1.0f},
-            {1.0f, 0.88f, 0.30f, 1.0f},
-            1.05f, 1.35f, 0.64f, 0.30f,
-            0.090f, -0.016f, 0.0f, 0.54f, 0.84f};
-        break;
-    case EnemyAttackDefenseMethod::ShootDown:
-        profile = {
-            EnemyAttackDefenseCelebrationStyle::ShootDownBurst,
-            {0.18f, 0.92f, 1.0f, 1.0f},
-            {0.82f, 1.0f, 1.0f, 1.0f},
-            0.98f, 0.82f, 0.18f, 0.86f,
-            0.055f, -0.007f, 0.0f, 0.46f, 1.24f};
-        break;
-    case EnemyAttackDefenseMethod::LeanLeft:
-    case EnemyAttackDefenseMethod::LeanRight:
-    case EnemyAttackDefenseMethod::Duck:
-        profile = {
-            EnemyAttackDefenseCelebrationStyle::EvasionFlow,
-            {0.96f, 0.24f, 0.84f, 1.0f},
-            {0.58f, 0.76f, 1.0f, 1.0f},
-            0.90f, 1.15f, 0.30f, 0.58f,
-            0.035f, 0.002f, 0.0f, 0.42f, 1.04f};
-        if (result.method == EnemyAttackDefenseMethod::LeanLeft) {
-            profile.cameraYaw = -0.018f;
-        } else if (result.method == EnemyAttackDefenseMethod::LeanRight) {
-            profile.cameraYaw = 0.018f;
-        } else {
-            profile.cameraPitch = 0.014f;
-        }
-        break;
-    case EnemyAttackDefenseMethod::None:
-        break;
-    }
+struct MethodPresentation final {
+    EnemyAttackDefenseCelebrationStyle style =
+        EnemyAttackDefenseCelebrationStyle::None;
+    float accentDirectionX = 0.0f;
+    float cameraYaw = 0.0f;
+    std::optional<float> cameraPitchOverride;
+};
 
-    if (result.grade == EnemyAttackDefenseGrade::Perfect) {
-        profile.secondaryColor = {1.0f, 0.84f, 0.22f, 1.0f};
-        profile.audioVolume *= 1.10f;
-        profile.audioPitch *= 1.08f;
-        profile.hapticLow = (std::min)(1.0f, profile.hapticLow + 0.08f);
-        profile.hapticHigh = (std::min)(1.0f, profile.hapticHigh + 0.08f);
-        profile.cameraShake *= 1.18f;
-    }
-    return profile;
+// Indexed by EnemyAttackDefenseMethod.
+constexpr MethodPresentation kMethodPresentations[] = {
+    {},
+    {EnemyAttackDefenseCelebrationStyle::InterruptBreak},
+    {EnemyAttackDefenseCelebrationStyle::ShootDownBurst},
+    {EnemyAttackDefenseCelebrationStyle::EvasionFlow, -1.0f, -0.018f},
+    {EnemyAttackDefenseCelebrationStyle::EvasionFlow, 1.0f, 0.018f},
+    {EnemyAttackDefenseCelebrationStyle::EvasionFlow, 0.0f, 0.0f, 0.014f},
+};
+
+const OutcomeProfile& ProfileFor(
+    EnemyAttackDefenseCelebrationStyle style) noexcept {
+    const auto index = static_cast<size_t>(style);
+    return kOutcomeProfiles[index < std::size(kOutcomeProfiles) ? index : 0];
 }
 
-std::string Headline(const EnemyAttackDefenseResult& result) {
-    if (result.outcome == EnemyAttackDefenseOutcome::Failed) {
-        return Utf8(u8"\u9632\u5fa1\u5931\u6557");
-    }
-    const bool perfect = result.grade == EnemyAttackDefenseGrade::Perfect;
-    switch (result.method) {
-    case EnemyAttackDefenseMethod::Interrupt:
-        return perfect
-            ? Utf8(u8"\u5b8c\u5168\u963b\u6b62!")
-            : Utf8(u8"\u653b\u6483\u963b\u6b62!");
-    case EnemyAttackDefenseMethod::ShootDown:
-        return perfect
-            ? Utf8(u8"\u5b8c\u5168\u8fce\u6483!")
-            : Utf8(u8"\u8fce\u6483\u6210\u529f!");
-    case EnemyAttackDefenseMethod::LeanLeft:
-    case EnemyAttackDefenseMethod::LeanRight:
-    case EnemyAttackDefenseMethod::Duck:
-        return perfect
-            ? Utf8(u8"\u5b8c\u5168\u56de\u907f!")
-            : Utf8(u8"\u56de\u907f\u6210\u529f!");
-    case EnemyAttackDefenseMethod::None: break;
-    }
-    return Utf8(u8"\u9632\u5fa1\u6210\u529f!");
+const MethodPresentation& PresentationFor(
+    EnemyAttackDefenseMethod method) noexcept {
+    const auto index = static_cast<size_t>(method);
+    return kMethodPresentations[index < std::size(kMethodPresentations) ? index : 0];
 }
 
-std::string Detail(const EnemyAttackDefenseResult& result) {
-    if (result.outcome == EnemyAttackDefenseOutcome::Failed) {
-        return Utf8(u8"\u9023\u7d9a\u7d42\u4e86");
-    }
+void ApplyPerfectBonus(OutcomeProfile& profile) noexcept {
+    profile.secondaryColor = {1.0f, 0.84f, 0.22f, 1.0f};
+    profile.audioVolume *= 1.10f;
+    profile.audioPitch *= 1.08f;
+    profile.hapticLow = (std::min)(1.0f, profile.hapticLow + 0.08f);
+    profile.hapticHigh = (std::min)(1.0f, profile.hapticHigh + 0.08f);
+    profile.cameraShake *= 1.18f;
+}
+
+std::string Detail(
+    const EnemyAttackDefenseResult& result, std::u8string_view detailText) {
+    if (!detailText.empty()) return Utf8(detailText);
     std::string detail = "+" + std::to_string(result.scoreAwarded);
     if (result.chainAfter > 1) {
         detail += "  " + Utf8(u8"\u9023\u7d9a") + "x" +
@@ -124,27 +133,6 @@ std::string Detail(const EnemyAttackDefenseResult& result) {
     return detail;
 }
 
-float FlashStrength(EnemyAttackDefenseCelebrationStyle style) noexcept {
-    switch (style) {
-    case EnemyAttackDefenseCelebrationStyle::InterruptBreak: return 0.18f;
-    case EnemyAttackDefenseCelebrationStyle::ShootDownBurst: return 0.24f;
-    case EnemyAttackDefenseCelebrationStyle::EvasionFlow: return 0.12f;
-    case EnemyAttackDefenseCelebrationStyle::FailureImpact: return 0.22f;
-    case EnemyAttackDefenseCelebrationStyle::None: break;
-    }
-    return 0.0f;
-}
-
-float BannerPunch(EnemyAttackDefenseCelebrationStyle style) noexcept {
-    switch (style) {
-    case EnemyAttackDefenseCelebrationStyle::InterruptBreak: return 0.12f;
-    case EnemyAttackDefenseCelebrationStyle::ShootDownBurst: return 0.16f;
-    case EnemyAttackDefenseCelebrationStyle::EvasionFlow: return 0.08f;
-    case EnemyAttackDefenseCelebrationStyle::FailureImpact: return 0.10f;
-    case EnemyAttackDefenseCelebrationStyle::None: break;
-    }
-    return 0.0f;
-}
 }
 
 void EnemyAttackDefenseOutcomeFeedbackBridge::Reset() {
@@ -188,20 +176,21 @@ void EnemyAttackDefenseOutcomeFeedbackBridge::Update(
             next.method = result.method;
             next.outcome = result.outcome;
             next.grade = result.grade;
-            next.headline = Headline(result);
-            next.detail = Detail(result);
+            const MethodPresentation& method = PresentationFor(result.method);
+            const bool failed = result.outcome == EnemyAttackDefenseOutcome::Failed;
+            const bool perfect = !failed && result.grade == EnemyAttackDefenseGrade::Perfect;
+            next.celebrationStyle = failed
+                ? EnemyAttackDefenseCelebrationStyle::FailureImpact : method.style;
+            OutcomeProfile profile = ProfileFor(next.celebrationStyle);
+            if (perfect) ApplyPerfectBonus(profile);
+            next.headline = Utf8(perfect ? profile.perfectHeadline : profile.headline);
+            next.detail = Detail(result, profile.detailText);
             next.scoreAwarded = result.scoreAwarded;
             next.chain = result.chainAfter;
             const bool success = result.outcome == EnemyAttackDefenseOutcome::Success;
-            const OutcomeProfile profile = ProfileFor(result);
-            next.celebrationStyle = profile.style;
             next.color = profile.primaryColor;
             next.secondaryColor = profile.secondaryColor;
-            next.accentDirectionX = result.method ==
-                    EnemyAttackDefenseMethod::LeanLeft
-                ? -1.0f
-                : (result.method == EnemyAttackDefenseMethod::LeanRight
-                    ? 1.0f : 0.0f);
+            next.accentDirectionX = method.accentDirectionX;
             displayDurationSeconds_ = success
                 ? input.settings.displayDurationSeconds *
                     profile.displayDurationScale
@@ -212,8 +201,10 @@ void EnemyAttackDefenseOutcomeFeedbackBridge::Update(
             next.hapticLow = profile.hapticLow;
             next.hapticHigh = profile.hapticHigh;
             next.cameraShake = profile.cameraShake;
-            next.cameraPitchImpulse = profile.cameraPitch;
-            next.cameraYawImpulse = profile.cameraYaw;
+            next.cameraPitchImpulse = failed
+                ? profile.cameraPitch
+                : method.cameraPitchOverride.value_or(profile.cameraPitch);
+            next.cameraYawImpulse = failed ? 0.0f : method.cameraYaw;
             if (next.audioCues.size() < input.settings.maximumAudioCuesPerFrame) {
                 EnemyAttackDefenseOutcomeAudioCue cue{};
                 cue.resultSequence = result.sequence;
@@ -242,10 +233,9 @@ void EnemyAttackDefenseOutcomeFeedbackBridge::Update(
         ? std::pow((std::max)(0.0f,
               1.0f - next.normalizedAge / 0.28f), 2.0f)
         : 0.0f;
-    next.screenFlashAlpha = next.impactPulse *
-        FlashStrength(next.celebrationStyle);
-    next.bannerScale = 1.0f + next.impactPulse *
-        BannerPunch(next.celebrationStyle);
+    const OutcomeProfile& presentation = ProfileFor(next.celebrationStyle);
+    next.screenFlashAlpha = next.impactPulse * presentation.flashStrength;
+    next.bannerScale = 1.0f + next.impactPulse * presentation.bannerPunch;
     next.hapticRemainingSeconds = hapticRemainingSeconds_;
     if (hapticRemainingSeconds_ <= 0.0f) {
         next.hapticLow = 0.0f;

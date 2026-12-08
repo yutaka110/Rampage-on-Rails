@@ -211,57 +211,97 @@ bool HigherPriority(
     }
     return left.actorId < right.actorId;
 }
+
+struct TelegraphPhaseProfile {
+    EnemyAttackTelegraphPhase phase;
+    EnemyAttackTelegraphReadabilityStyle style;
+    float laneOpacity = 0.0f;
+    float colorPulseScale = 0.0f;
+};
+
+constexpr TelegraphPhaseProfile kTelegraphPhaseProfiles[]{
+    {
+        .phase = EnemyAttackTelegraphPhase::None,
+        .style = {
+            .primaryColor = {1.0f, 0.48f, 0.04f, 0.0f},
+            .glowAlpha = 0.0f,
+            .markerScale = 0.0f,
+            .showCountdown = false,
+        },
+    },
+    {
+        .phase = EnemyAttackTelegraphPhase::Warming,
+        .style = {
+            .label = "予告",
+            .primaryColor = {1.0f, 0.82f, 0.16f, 0.74f},
+            .glowAlpha = 0.16f,
+            .markerScale = 0.92f,
+        },
+        .laneOpacity = 0.12f,
+    },
+    {
+        .phase = EnemyAttackTelegraphPhase::Tracking,
+        .style = {
+            .label = "予告",
+            .primaryColor = {1.0f, 0.48f, 0.04f, 0.88f},
+            .glowAlpha = 0.24f,
+            .markerScale = 1.0f,
+            .tier = 1,
+        },
+        .laneOpacity = 0.20f,
+    },
+    {
+        .phase = EnemyAttackTelegraphPhase::Imminent,
+        .style = {
+            .label = "危険",
+            .primaryColor = {1.0f, 0.10f, 0.02f, 0.94f},
+            .glowAlpha = 0.38f,
+            .markerScale = 1.12f,
+            .tier = 2,
+        },
+        .laneOpacity = 0.42f,
+        .colorPulseScale = 0.06f,
+    },
+    {
+        .phase = EnemyAttackTelegraphPhase::Fired,
+        .style = {
+            .label = "発射",
+            .primaryColor = {1.0f, 0.96f, 0.78f, 1.0f},
+            .glowAlpha = 0.48f,
+            .markerScale = 1.60f,
+            .tier = 3,
+            .showCountdown = false,
+        },
+    },
+};
+
+const TelegraphPhaseProfile* FindPhaseProfile(EnemyAttackTelegraphPhase phase) noexcept {
+    const auto profile = std::ranges::find(
+        kTelegraphPhaseProfiles, phase, &TelegraphPhaseProfile::phase);
+    return profile == std::ranges::end(kTelegraphPhaseProfiles) ? nullptr : profile;
+}
 } // namespace
 
 EnemyAttackTelegraphReadabilityStyle ResolveEnemyAttackTelegraphReadabilityStyle(
     EnemyAttackTelegraphPhase phase,
     float pulse) noexcept {
-    const float boundedPulse = Clamp01(pulse);
-    EnemyAttackTelegraphReadabilityStyle style{};
-    switch (phase) {
-    case EnemyAttackTelegraphPhase::Warming:
-        style.label = reinterpret_cast<const char*>(u8"\u4e88\u544a");
-        style.primaryColor = {1.0f, 0.82f, 0.16f, 0.74f};
-        style.glowAlpha = 0.16f;
-        style.markerScale = 0.92f;
-        style.tier = 0;
-        break;
-    case EnemyAttackTelegraphPhase::Tracking:
-        style.label = reinterpret_cast<const char*>(u8"\u4e88\u544a");
-        style.primaryColor = {1.0f, 0.48f, 0.04f, 0.88f};
-        style.glowAlpha = 0.24f;
-        style.markerScale = 1.0f;
-        style.tier = 1;
-        break;
-    case EnemyAttackTelegraphPhase::Imminent:
-        style.label = reinterpret_cast<const char*>(u8"\u5371\u967a");
-        style.primaryColor = {
-            1.0f,
-            0.10f + boundedPulse * 0.06f,
-            0.02f,
-            0.94f + boundedPulse * 0.06f};
-        style.glowAlpha = 0.38f;
-        style.markerScale = 1.12f;
-        style.tier = 2;
-        break;
-    case EnemyAttackTelegraphPhase::Fired:
-        style.label = reinterpret_cast<const char*>(u8"\u767a\u5c04");
-        style.primaryColor = {1.0f, 0.96f, 0.78f, 1.0f};
-        style.glowAlpha = 0.48f;
-        style.markerScale = 1.60f;
-        style.tier = 3;
-        style.showCountdown = false;
-        break;
-    case EnemyAttackTelegraphPhase::None:
-        style.label = "";
-        style.primaryColor = {1.0f, 0.48f, 0.04f, 0.0f};
-        style.glowAlpha = 0.0f;
-        style.markerScale = 0.0f;
-        style.tier = 0;
-        style.showCountdown = false;
-        break;
+    const TelegraphPhaseProfile* profile = FindPhaseProfile(phase);
+    if (!profile) {
+        return {};
+    }
+
+    EnemyAttackTelegraphReadabilityStyle style = profile->style;
+    if (profile->colorPulseScale != 0.0f) {
+        const float pulseOffset = Clamp01(pulse) * profile->colorPulseScale;
+        style.primaryColor.y += pulseOffset;
+        style.primaryColor.w += pulseOffset;
     }
     return style;
+}
+
+float ResolveEnemyAttackTelegraphLaneOpacity(EnemyAttackTelegraphPhase phase) noexcept {
+    const TelegraphPhaseProfile* profile = FindPhaseProfile(phase);
+    return profile ? profile->laneOpacity : 0.0f;
 }
 
 std::string FormatEnemyAttackCountdown(float seconds) {

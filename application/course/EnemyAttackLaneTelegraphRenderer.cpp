@@ -30,16 +30,6 @@ Vector3 NormalizeOr(Vector3 value, Vector3 fallback) noexcept {
     }
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
 }
-float PhaseOpacity(EnemyAttackTelegraphPhase phase) noexcept {
-    switch (phase) {
-    case EnemyAttackTelegraphPhase::Warming: return 0.12f;
-    case EnemyAttackTelegraphPhase::Tracking: return 0.20f;
-    case EnemyAttackTelegraphPhase::Imminent: return 0.42f;
-    case EnemyAttackTelegraphPhase::Fired: return 0.0f;
-    case EnemyAttackTelegraphPhase::None: return 0.0f;
-    }
-    return 0.0f;
-}
 EnemyAttackLaneShape ResolveShape(const EnemyAttackTelegraphCue& cue) noexcept {
     if (cue.projectileTrajectory == EnemyProjectileTrajectory::Homing) {
         return EnemyAttackLaneShape::Homing;
@@ -137,7 +127,7 @@ void EnemyAttackLaneTelegraphRenderer::Update(
                 targetSample.position,
                 Scale(targetSample.right, cue.targetLateralOffset)),
             Scale(targetSample.up, cue.targetVerticalOffset));
-        const float opacity = PhaseOpacity(cue.phase);
+        const float opacity = ResolveEnemyAttackTelegraphLaneOpacity(cue.phase);
         const EnemyAttackTelegraphReadabilityStyle style =
             ResolveEnemyAttackTelegraphReadabilityStyle(cue.phase, cue.pulse);
         const float urgency = (std::clamp)(cue.urgency, 0.0f, 1.0f);

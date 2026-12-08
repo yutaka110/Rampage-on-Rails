@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <utility>
 
 namespace {
@@ -92,23 +93,93 @@ Vector4 FadeColor(Vector4 color, float age, float lifetime, float floorAlpha = 0
     return color;
 }
 
-bool RoleContains(const std::string& role, const char* token) {
-    return role.find(token) != std::string::npos;
-}
+struct RoleKeywords {
+    std::string_view keyword;
+    std::string_view alias{};
 
-CourseEnemyFirePattern PatternForRole(const std::string& role) {
-    if (RoleContains(role, "boss") || RoleContains(role, "gatekeeper")) {
-        return CourseEnemyFirePattern::BossArc;
+    bool Matches(std::string_view role) const noexcept {
+        return role.find(keyword) != std::string_view::npos ||
+            (!alias.empty() && role.find(alias) != std::string_view::npos);
     }
-    if (RoleContains(role, "turret") || RoleContains(role, "crossfire")) {
-        return CourseEnemyFirePattern::Spread;
+};
+
+constexpr RoleKeywords kBossRole{"boss", "gatekeeper"};
+constexpr RoleKeywords kTurretRole{"turret"};
+constexpr RoleKeywords kEmplacementRole{"turret", "crossfire"};
+constexpr RoleKeywords kChaseRole{"chase", "pursuit"};
+constexpr RoleKeywords kLeaderRole{"lead"};
+
+struct RoleWeaponRule {
+    RoleKeywords keywords;
+    std::string_view actorAssetId;
+    CourseEnemyFirePattern firePattern;
+    float fireInterval;
+};
+
+struct RoleValueRule {
+    RoleKeywords keywords;
+    float value;
+};
+
+// Each table uses the first matching rule. In particular, a turret chaser
+// uses the turret pattern and interval, and the chase projectile speed.
+constexpr RoleWeaponRule kRoleWeaponRules[]{
+    {kBossRole, "gatekeeper_boss", CourseEnemyFirePattern::BossArc, 0.72f},
+    {kEmplacementRole, "cliff_turret", CourseEnemyFirePattern::Spread, 0.58f},
+    {kChaseRole, "drone_chaser", CourseEnemyFirePattern::Twin, 0.46f},
+};
+
+constexpr RoleValueRule kRoleHitPoints[]{
+    {kBossRole, 520.0f},
+    {kTurretRole, 90.0f},
+    {kLeaderRole, 45.0f},
+};
+
+constexpr RoleValueRule kRoleBulletSpeeds[]{
+    {kBossRole, 58.0f},
+    {kChaseRole, 64.0f},
+    {kEmplacementRole, 52.0f},
+};
+
+// Indexed by CourseEnemyFirePattern. A zero vertical speed means no override.
+constexpr CourseEnemyFirePatternDefaults kFirePatternDefaults[]{
+    {1, 0.0f, 0.0f},  // Single
+    {2, 1.3f, 0.0f},  // Twin
+    {3, 2.4f, 0.0f},  // Spread
+    {5, 3.2f, 0.55f}, // BossArc
+};
+
+float ResolveRoleValue(
+    std::string_view role, std::span<const RoleValueRule> rules, float fallback) noexcept {
+    for (const RoleValueRule& rule : rules) {
+        if (rule.keywords.Matches(role)) {
+            return rule.value;
+        }
     }
-    if (RoleContains(role, "chase") || RoleContains(role, "pursuit")) {
-        return CourseEnemyFirePattern::Twin;
-    }
-    return CourseEnemyFirePattern::Single;
+    return fallback;
 }
 } // namespace
+
+const CourseEnemyFirePatternDefaults& ResolveCourseEnemyFirePatternDefaults(
+    CourseEnemyFirePattern pattern) noexcept {
+    const auto index = static_cast<size_t>(pattern);
+    return kFirePatternDefaults[index < std::size(kFirePatternDefaults) ? index : 0];
+}
+
+CourseEnemyRoleDefaults ResolveCourseEnemyRoleDefaults(std::string_view role) noexcept {
+    CourseEnemyRoleDefaults defaults;
+    for (const RoleWeaponRule& rule : kRoleWeaponRules) {
+        if (rule.keywords.Matches(role)) {
+            defaults.actorAssetId = rule.actorAssetId;
+            defaults.firePattern = rule.firePattern;
+            defaults.fireInterval = rule.fireInterval;
+            break;
+        }
+    }
+    defaults.hitPoints = ResolveRoleValue(role, kRoleHitPoints, defaults.hitPoints);
+    defaults.bulletSpeed = ResolveRoleValue(role, kRoleBulletSpeeds, defaults.bulletSpeed);
+    return defaults;
+}
 
 bool CourseEnemyActor::HoldsCombatPositionUntilResolved() const {
     if (!behaviorDefinition.commercialBehavior || !behaviorDefinition.maintainForwardEngagementBand) return false;
@@ -1209,26 +1280,19 @@ bool CourseSpawnRuntime::SpawnEnemyActor(CourseEnemyActorDesc desc, std::string*
     desc.firstShotDelay = (std::max)(0.02f, desc.firstShotDelay);
     desc.bulletSpeed = (std::max)(1.0f, desc.bulletSpeed);
     if (desc.firePattern == CourseEnemyFirePattern::Single) {
-        desc.firePattern = PatternForRole(desc.role);
+        desc.firePattern = ResolveCourseEnemyRoleDefaults(desc.role).firePattern;
     }
+    const auto& defaults = ResolveCourseEnemyFirePatternDefaults(desc.firePattern);
     // Legacy role defaults must not turn an authored single projectile into a spread.
     if (desc.bulletCount <= 1 && desc.projectileDefinition.id.empty()) {
-        desc.bulletCount =
-            desc.firePattern == CourseEnemyFirePattern::BossArc ? 5 :
-            desc.firePattern == CourseEnemyFirePattern::Spread ? 3 :
-            desc.firePattern == CourseEnemyFirePattern::Twin ? 2 :
-            1;
+        desc.bulletCount = defaults.bulletCount;
     }
     if (desc.bulletLateralSpreadSpeed <= 0.0f) {
-        desc.bulletLateralSpreadSpeed =
-            desc.firePattern == CourseEnemyFirePattern::BossArc ? 3.2f :
-            desc.firePattern == CourseEnemyFirePattern::Spread ? 2.4f :
-            desc.firePattern == CourseEnemyFirePattern::Twin ? 1.3f :
-            0.0f;
+        desc.bulletLateralSpreadSpeed = defaults.lateralSpreadSpeed;
     }
     if (desc.bulletVerticalSpreadSpeed <= 0.0f &&
-        desc.firePattern == CourseEnemyFirePattern::BossArc) {
-        desc.bulletVerticalSpreadSpeed = 0.55f;
+        defaults.verticalSpreadSpeed > 0.0f) {
+        desc.bulletVerticalSpreadSpeed = defaults.verticalSpreadSpeed;
     }
     desc.bulletCount = (std::max)(1, desc.bulletCount);
     desc.bulletRadius = (std::max)(0.05f, desc.bulletRadius);

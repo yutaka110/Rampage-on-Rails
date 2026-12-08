@@ -19377,33 +19377,27 @@ void AppRunLoop::ResetEnemyProjectilePresentation(bool resetGrazeState) {
 }
 
 void AppRunLoop::DispatchEnemyAttackDefenseOutcomeFeedback() {
+    // Indexed by EnemyAttackDefenseMethod. Read the current sound handles at dispatch.
+    static constexpr audio::SoundHandle AppRunLoop::* kSuccessSounds[] = {
+        &AppRunLoop::railDefenseOutcomeSuccessSound_, // None
+        &AppRunLoop::railDefenseInterruptSound_,      // Interrupt
+        &AppRunLoop::railDefenseShootDownSound_,      // ShootDown
+        &AppRunLoop::railDefenseEvadeSound_,          // LeanLeft
+        &AppRunLoop::railDefenseEvadeSound_,          // LeanRight
+        &AppRunLoop::railDefenseEvadeSound_,          // Duck
+    };
     const EnemyAttackDefenseOutcomeFeedbackFrame& feedback =
         railEnemyAttackDefenseOutcomeFeedbackBridge_.Frame();
     for (const EnemyAttackDefenseOutcomeAudioCue& cue : feedback.audioCues) {
-        audio::SoundHandle sound = railDefenseOutcomeFailedSound_;
-        if (cue.outcome == EnemyAttackDefenseOutcome::Success) {
-            switch (cue.method) {
-            case EnemyAttackDefenseMethod::Interrupt:
-                sound = railDefenseInterruptSound_;
-                break;
-            case EnemyAttackDefenseMethod::ShootDown:
-                sound = railDefenseShootDownSound_;
-                break;
-            case EnemyAttackDefenseMethod::LeanLeft:
-            case EnemyAttackDefenseMethod::LeanRight:
-            case EnemyAttackDefenseMethod::Duck:
-                sound = railDefenseEvadeSound_;
-                break;
-            case EnemyAttackDefenseMethod::None:
-                sound = railDefenseOutcomeSuccessSound_;
-                break;
-            }
-        }
+        const bool success = cue.outcome == EnemyAttackDefenseOutcome::Success;
+        const auto methodIndex = static_cast<size_t>(cue.method);
+        const audio::SoundHandle sound = success && methodIndex < std::size(kSuccessSounds)
+            ? this->*kSuccessSounds[methodIndex]
+            : railDefenseOutcomeFailedSound_;
         if (sound.IsValid() && cue.volume > 0.0f) {
             (void)audio_.PlaySpatial(sound, cue.volume, 0.0f, cue.pitch);
         }
-        if (cue.outcome == EnemyAttackDefenseOutcome::Success &&
-            cue.grade == EnemyAttackDefenseGrade::Perfect &&
+        if (success && cue.grade == EnemyAttackDefenseGrade::Perfect &&
             railDefenseOutcomePerfectSound_.IsValid()) {
             (void)audio_.PlaySpatial(
                 railDefenseOutcomePerfectSound_,

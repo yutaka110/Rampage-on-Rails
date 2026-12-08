@@ -47,6 +47,25 @@ enum class CourseEnemyFirePattern {
     BossArc,
 };
 
+struct CourseEnemyFirePatternDefaults {
+    int bulletCount;
+    float lateralSpreadSpeed;
+    float verticalSpreadSpeed;
+};
+
+const CourseEnemyFirePatternDefaults& ResolveCourseEnemyFirePatternDefaults(
+    CourseEnemyFirePattern pattern) noexcept;
+
+struct CourseEnemyRoleDefaults {
+    std::string_view actorAssetId = "drone_basic";
+    CourseEnemyFirePattern firePattern = CourseEnemyFirePattern::Single;
+    float hitPoints = 28.0f;
+    float fireInterval = 0.82f;
+    float bulletSpeed = 46.0f;
+};
+
+CourseEnemyRoleDefaults ResolveCourseEnemyRoleDefaults(std::string_view role) noexcept;
+
 struct CourseEnemyFireSafetySettings {
     bool enabled = true;
     bool requireCameraAllowsFire = true;

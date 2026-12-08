@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <utility>
 
 namespace {
@@ -82,87 +83,137 @@ Vector4 DamageTypeColor(WeaponDamageType damageType) {
     return {1.0f, 1.0f, 1.0f, 0.90f};
 }
 
+struct DamageScaledValue {
+    float base;
+    float damageScale = 0.0f;
+
+    float ScaleWithDamage(float damageIntensity) const {
+        return damageScale == 0.0f ? base : base + damageIntensity * damageScale;
+    }
+};
+
+struct WeaponFeedbackProfile {
+    HitFeedbackKind kind;
+    DamageScaledValue intensity;
+    float hudDuration;
+    DamageScaledValue cameraShake;
+    std::optional<DamageScaledValue> hitStopSeconds;
+    std::optional<DamageScaledValue> controllerLowFrequency;
+    DamageScaledValue controllerHighFrequency;
+    const char* impactCueId;
+    const char* impactEffectName;
+    const char* iceImpactEffectName = nullptr;
+    const char* audioCueId;
+    std::optional<Vector4> impactColor;
+    DamageScaledValue impactRadius;
+    float impactLifetime;
+};
+
+constexpr WeaponFeedbackProfile kWeaponFeedbackProfiles[]{
+    {
+        .kind = HitFeedbackKind::Blocked,
+        .intensity = {0.34f},
+        .hudDuration = 0.12f,
+        .cameraShake = {0.14f},
+        .hitStopSeconds = DamageScaledValue{0.0f},
+        .controllerLowFrequency = DamageScaledValue{0.18f},
+        .controllerHighFrequency = {0.34f},
+        .impactCueId = "weapon_feedback_blocked",
+        .impactEffectName = "hit_plane_burst",
+        .audioCueId = "weapon_impact_blocked",
+        .impactColor = Vector4{1.0f, 0.62f, 0.18f, 0.88f},
+        .impactRadius = {0.78f},
+        .impactLifetime = 0.32f,
+    },
+    {
+        .kind = HitFeedbackKind::NormalHit,
+        .intensity = {0.45f, 0.25f},
+        .hudDuration = 0.18f,
+        .cameraShake = {0.20f, 0.10f},
+        .hitStopSeconds = DamageScaledValue{0.015f, 0.015f},
+        .controllerLowFrequency = DamageScaledValue{0.22f, 0.16f},
+        .controllerHighFrequency = {0.48f, 0.18f},
+        .impactCueId = "weapon_feedback_hit",
+        .impactEffectName = "hit_ring",
+        .iceImpactEffectName = "ice_impact",
+        .audioCueId = "weapon_impact_confirmed",
+        .impactRadius = {0.62f, 0.18f},
+        .impactLifetime = 0.44f,
+    },
+    {
+        .kind = HitFeedbackKind::WeakPointHit,
+        .intensity = {0.82f},
+        .hudDuration = 0.20f,
+        .cameraShake = {0.36f},
+        .hitStopSeconds = DamageScaledValue{0.045f},
+        .controllerLowFrequency = DamageScaledValue{0.52f},
+        .controllerHighFrequency = {0.82f},
+        .impactCueId = "weapon_feedback_weak_point",
+        .impactEffectName = "hit_ring",
+        .audioCueId = "weapon_impact_weak_point",
+        .impactColor = Vector4{1.0f, 0.90f, 0.24f, 0.96f},
+        .impactRadius = {0.92f},
+        .impactLifetime = 0.52f,
+    },
+    {
+        .kind = HitFeedbackKind::ArmorHit,
+        .intensity = {0.28f},
+        .hudDuration = 0.13f,
+        .cameraShake = {0.12f},
+        .controllerHighFrequency = {0.28f},
+        .impactCueId = "weapon_feedback_armor",
+        .impactEffectName = "hit_plane_burst",
+        .audioCueId = "weapon_impact_armor",
+        .impactColor = Vector4{0.72f, 0.76f, 0.82f, 0.86f},
+        .impactRadius = {0.70f},
+        .impactLifetime = 0.30f,
+    },
+    {
+        .kind = HitFeedbackKind::Destroyed,
+        .intensity = {1.0f},
+        .hudDuration = 0.40f,
+        .cameraShake = {0.48f, 0.16f},
+        .hitStopSeconds = DamageScaledValue{0.055f, 0.025f},
+        .controllerLowFrequency = DamageScaledValue{0.82f},
+        .controllerHighFrequency = {0.74f},
+        .impactCueId = "weapon_feedback_destroyed",
+        .impactEffectName = "hit_ring",
+        .audioCueId = "weapon_impact_destroyed",
+        .impactColor = Vector4{1.0f, 0.82f, 0.30f, 0.98f},
+        .impactRadius = {1.18f},
+        .impactLifetime = 0.70f,
+    },
+};
+
 void ConfigurePresentation(WeaponFeedbackEvent& event) {
     event.impactColor = DamageTypeColor(event.damageType);
-    const float damageIntensity = (std::clamp)(event.appliedDamage / 40.0f, 0.0f, 1.0f);
-    switch (event.feedbackKind) {
-    case HitFeedbackKind::Blocked:
-        event.intensity = 0.34f;
-        event.hudDuration = 0.12f;
-        event.cameraShake = 0.14f;
-        event.hitStopSeconds = 0.0f;
-        event.controllerLowFrequency = 0.18f;
-        event.controllerHighFrequency = 0.34f;
-        event.impactCueId = "weapon_feedback_blocked";
-        event.impactEffectName = "hit_plane_burst";
-        event.audioCueId = "weapon_impact_blocked";
-        event.impactColor = {1.0f, 0.62f, 0.18f, 0.88f};
-        event.impactRadius = 0.78f;
-        event.impactLifetime = 0.32f;
-        event.showHitMarker = true;
-        break;
-    case HitFeedbackKind::NormalHit:
-        event.intensity = 0.45f + damageIntensity * 0.25f;
-        event.hudDuration = 0.18f;
-        event.cameraShake = 0.20f + damageIntensity * 0.10f;
-        event.hitStopSeconds = 0.015f + damageIntensity * 0.015f;
-        event.controllerLowFrequency = 0.22f + damageIntensity * 0.16f;
-        event.controllerHighFrequency = 0.48f + damageIntensity * 0.18f;
-        event.impactCueId = "weapon_feedback_hit";
-        event.impactEffectName = event.damageType == WeaponDamageType::Ice
-            ? "ice_impact"
-            : "hit_ring";
-        event.audioCueId = "weapon_impact_confirmed";
-        event.impactRadius = 0.62f + damageIntensity * 0.18f;
-        event.impactLifetime = 0.44f;
-        event.showHitMarker = true;
-        break;
-    case HitFeedbackKind::WeakPointHit:
-        event.intensity = 0.82f;
-        event.hudDuration = 0.20f;
-        event.cameraShake = 0.36f;
-        event.hitStopSeconds = 0.045f;
-        event.controllerLowFrequency = 0.52f;
-        event.controllerHighFrequency = 0.82f;
-        event.impactCueId = "weapon_feedback_weak_point";
-        event.impactEffectName = "hit_ring";
-        event.audioCueId = "weapon_impact_weak_point";
-        event.impactColor = {1.0f, 0.90f, 0.24f, 0.96f};
-        event.impactRadius = 0.92f;
-        event.impactLifetime = 0.52f;
-        event.showHitMarker = true;
-        break;
-    case HitFeedbackKind::ArmorHit:
-        event.intensity = 0.28f;
-        event.hudDuration = 0.13f;
-        event.cameraShake = 0.12f;
-        event.controllerHighFrequency = 0.28f;
-        event.impactCueId = "weapon_feedback_armor";
-        event.impactEffectName = "hit_plane_burst";
-        event.audioCueId = "weapon_impact_armor";
-        event.impactColor = {0.72f, 0.76f, 0.82f, 0.86f};
-        event.impactRadius = 0.70f;
-        event.impactLifetime = 0.30f;
-        event.showHitMarker = true;
-        break;
-    case HitFeedbackKind::Destroyed:
-        event.intensity = 1.0f;
-        event.hudDuration = 0.40f;
-        event.cameraShake = 0.48f + damageIntensity * 0.16f;
-        event.hitStopSeconds = 0.055f + damageIntensity * 0.025f;
-        event.controllerLowFrequency = 0.82f;
-        event.controllerHighFrequency = 0.74f;
-        event.impactCueId = "weapon_feedback_destroyed";
-        event.impactEffectName = "hit_ring";
-        event.audioCueId = "weapon_impact_destroyed";
-        event.impactColor = {1.0f, 0.82f, 0.30f, 0.98f};
-        event.impactRadius = 1.18f;
-        event.impactLifetime = 0.70f;
-        event.showHitMarker = true;
-        break;
-    case HitFeedbackKind::None:
-        break;
+    const auto profile = std::ranges::find(
+        kWeaponFeedbackProfiles, event.feedbackKind, &WeaponFeedbackProfile::kind);
+    if (profile == std::ranges::end(kWeaponFeedbackProfiles)) {
+        return;
     }
+
+    const float damageIntensity = (std::clamp)(event.appliedDamage / 40.0f, 0.0f, 1.0f);
+    event.intensity = profile->intensity.ScaleWithDamage(damageIntensity);
+    event.hudDuration = profile->hudDuration;
+    event.cameraShake = profile->cameraShake.ScaleWithDamage(damageIntensity);
+    if (profile->hitStopSeconds) {
+        event.hitStopSeconds = profile->hitStopSeconds->ScaleWithDamage(damageIntensity);
+    }
+    if (profile->controllerLowFrequency) {
+        event.controllerLowFrequency = profile->controllerLowFrequency->ScaleWithDamage(damageIntensity);
+    }
+    event.controllerHighFrequency = profile->controllerHighFrequency.ScaleWithDamage(damageIntensity);
+    event.impactCueId = profile->impactCueId;
+    event.impactEffectName = event.damageType == WeaponDamageType::Ice && profile->iceImpactEffectName
+        ? profile->iceImpactEffectName : profile->impactEffectName;
+    event.audioCueId = profile->audioCueId;
+    if (profile->impactColor) {
+        event.impactColor = *profile->impactColor;
+    }
+    event.impactRadius = profile->impactRadius.ScaleWithDamage(damageIntensity);
+    event.impactLifetime = profile->impactLifetime;
+    event.showHitMarker = true;
 }
 
 void SpawnImpactVfx(CourseSpawnRuntime& runtime, const WeaponFeedbackEvent& event) {
