@@ -1917,7 +1917,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
 #endif
     // A gameplay screen needs only the switch until its editor is requested.
     // Avoid running showcase controls or changing gameplay VFX in this mode.
-    if (context.railGameplayScene && !showDeveloperTools_) {
+    if (!IsEditorWorkspaceVisible(context.railGameplayScene)) {
         imguiTiming.buildUiMs = EditorUiElapsedMs(buildUiStart, EditorUiTimingClock::now());
         LogEditorImguiBreakdown(imguiTiming);
         return;

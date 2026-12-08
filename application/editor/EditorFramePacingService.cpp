@@ -1,10 +1,32 @@
 #include "EditorFramePacingService.h"
 
+#include <Windows.h>
+
 #include <algorithm>
+#include <memory>
 #include <thread>
 
 namespace editor {
 namespace {
+
+bool WaitForGameplayDeadline(std::chrono::steady_clock::time_point deadline) {
+    // Each render thread reuses its own one-shot timer.
+    thread_local const std::unique_ptr<void, decltype(&CloseHandle)> timer(
+        CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+            TIMER_MODIFY_STATE | SYNCHRONIZE),
+        CloseHandle);
+    if (!timer) return false;
+
+    const auto remaining = deadline - std::chrono::steady_clock::now();
+    if (remaining <= std::chrono::steady_clock::duration::zero()) return true;
+
+    // Negative due times are relative, in units of 100 nanoseconds.
+    using TimerInterval = std::chrono::duration<LONGLONG, std::ratio<1, 10'000'000>>;
+    LARGE_INTEGER dueTime{};
+    dueTime.QuadPart = -std::chrono::ceil<TimerInterval>(remaining).count();
+    return SetWaitableTimer(timer.get(), &dueTime, 0, nullptr, nullptr, FALSE) &&
+        WaitForSingleObject(timer.get(), INFINITE) == WAIT_OBJECT_0;
+}
 
 uint32_t NormalizeFps(uint32_t value) {
     return (std::clamp)(value, 1u, 240u);
@@ -101,7 +123,9 @@ const EditorFramePacingSnapshot& EditorFramePacingService::Pace(
     } else {
         if (now < nextFrameDeadline_) {
             const Clock::time_point sleepStart = now;
-            std::this_thread::sleep_until(nextFrameDeadline_);
+            if (!input.playSessionActive || input.minimized || !WaitForGameplayDeadline(nextFrameDeadline_)) {
+                std::this_thread::sleep_until(nextFrameDeadline_);
+            }
             now = Clock::now();
             snapshot_.sleptMilliseconds =
                 std::chrono::duration<double, std::milli>(

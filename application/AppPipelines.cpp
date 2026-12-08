@@ -1799,6 +1799,19 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
     hr = device->CreateGraphicsPipelineState(&terrainPsoDesc, IID_PPV_ARGS(&terrainPso_));
     if (FAILED(hr)) return FailHr("CreateGraphicsPipelineState(Terrain)", hr);
 
+    // Match the color pass's vertex shader and rasterizer so stored depth compares exactly.
+    auto terrainDepthPrepassDesc = terrainPsoDesc;
+    terrainDepthPrepassDesc.PS = {};
+    terrainDepthPrepassDesc.BlendState.RenderTarget[0].RenderTargetWriteMask = 0;
+    hr = device->CreateGraphicsPipelineState(&terrainDepthPrepassDesc, IID_PPV_ARGS(&terrainDepthPrepassPso_));
+    if (FAILED(hr)) return FailHr("CreateGraphicsPipelineState(TerrainDepthPrepass)", hr);
+
+    auto terrainDepthEqualDesc = terrainPsoDesc;
+    terrainDepthEqualDesc.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ZERO;
+    terrainDepthEqualDesc.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_EQUAL;
+    hr = device->CreateGraphicsPipelineState(&terrainDepthEqualDesc, IID_PPV_ARGS(&terrainDepthEqualPso_));
+    if (FAILED(hr)) return FailHr("CreateGraphicsPipelineState(TerrainDepthEqual)", hr);
+
     D3D12_GRAPHICS_PIPELINE_STATE_DESC terrainDebrisPsoDesc = terrainPsoDesc;
     terrainDebrisPsoDesc.InputLayout = debrisInputLayoutDesc;
     terrainDebrisPsoDesc.VS = { terrainDebrisVs_->GetBufferPointer(), terrainDebrisVs_->GetBufferSize() };

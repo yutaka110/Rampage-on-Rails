@@ -1269,11 +1269,16 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                 return;
             }
 
+            const bool wireframe = ctx.runtimeState->terrain.displayMode == TerrainDisplayMode::Wireframe;
             ID3D12PipelineState* terrainPipeline = ctx.appPipelines->GetTerrainPSO();
-            if (!hasTitleLandscape && ctx.runtimeState->terrain.displayMode == TerrainDisplayMode::Wireframe &&
+            if (!hasTitleLandscape && wireframe &&
                 ctx.appPipelines->GetTerrainWireframePSO() != nullptr) {
                 terrainPipeline = ctx.appPipelines->GetTerrainWireframePSO();
             }
+            ID3D12PipelineState* depthPrepass = ctx.appPipelines->GetTerrainDepthPrepassPSO();
+            ID3D12PipelineState* depthEqual = ctx.appPipelines->GetTerrainDepthEqualPSO();
+            const bool useDepthPrepass = ctx.rearPursuitTerrainDepthPrepass &&
+                !chunks.empty() && !wireframe && depthPrepass != nullptr && depthEqual != nullptr;
 
             const bool ready = ctx.frameRenderer->PrepareMainPass(
                 passContext.commandList,
@@ -1281,7 +1286,7 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                 ctx.runtimeState->viewport,
                 ctx.runtimeState->scissorRect,
                 ctx.appPipelines->GetMainRootSignature(),
-                terrainPipeline);
+                useDepthPrepass ? depthPrepass : terrainPipeline);
             if (!ready) {
                 return;
             }
@@ -1317,45 +1322,59 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                     11,
                     ctx.scene->cascadeShadowSrvTableGpu);
             }
-            for (const CourseMeshRenderItem& item : courseItems) {
-                if (!item.visible || !(IsTitleLandscapeMesh(item.meshId) || IsGameplayLandscapeMesh(item.meshId)) ||
-                    !item.transformResource || !item.materialResource) continue;
-                const AppManagedModelResource* model = ctx.scene->FindManagedModel(item.modelIndex);
-                if (model == nullptr || model->mesh.indexCount == 0) continue;
-                ctx.frameRenderer->DrawMainModel(
-                    passContext.commandList, model->mesh.vbv, model->mesh.ibv,
-                    item.materialResource->GetGPUVirtualAddress(),
-                    item.transformResource->GetGPUVirtualAddress(),
-                    terrainTexture, terrainDetailCache, terrainDetailNormalMap,
-                    ctx.scene->skyboxTextureSrvHandleGPU,
-                    ctx.scene->directionalLightResource->GetGPUVirtualAddress(),
-                    ctx.scene->cameraResource->GetGPUVirtualAddress(),
-                    ctx.scene->pointLightResource->GetGPUVirtualAddress(),
-                    ctx.scene->spotLightResource->GetGPUVirtualAddress(), model->mesh.indexCount);
-            }
-            for (const TerrainRenderChunk& chunk : chunks) {
-                if (chunk.indexCount == 0 || chunk.transformResource == nullptr || chunk.transformGpuAddress == 0) {
-                    continue;
+            const auto drawAuthoredLandscape = [&] {
+                for (const CourseMeshRenderItem& item : courseItems) {
+                    if (!item.visible || !(IsTitleLandscapeMesh(item.meshId) || IsGameplayLandscapeMesh(item.meshId)) ||
+                        !item.transformResource || !item.materialResource) continue;
+                    const AppManagedModelResource* model = ctx.scene->FindManagedModel(item.modelIndex);
+                    if (model == nullptr || model->mesh.indexCount == 0) continue;
+                    ctx.frameRenderer->DrawMainModel(
+                        passContext.commandList, model->mesh.vbv, model->mesh.ibv,
+                        item.materialResource->GetGPUVirtualAddress(),
+                        item.transformResource->GetGPUVirtualAddress(),
+                        terrainTexture, terrainDetailCache, terrainDetailNormalMap,
+                        ctx.scene->skyboxTextureSrvHandleGPU,
+                        ctx.scene->directionalLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->cameraResource->GetGPUVirtualAddress(),
+                        ctx.scene->pointLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->spotLightResource->GetGPUVirtualAddress(), model->mesh.indexCount);
                 }
-                ctx.frameRenderer->DrawMainModel(
-                    passContext.commandList,
-                    chunk.vbv,
-                    chunk.ibv,
-                    ctx.scene->terrainMaterialResource->GetGPUVirtualAddress(),
-                    chunk.transformGpuAddress,
-                    terrainTexture,
-                    terrainDetailCache,
-                    terrainDetailNormalMap,
-                    ctx.scene->skyboxTextureSrvHandleGPU,
-                    ctx.scene->directionalLightResource->GetGPUVirtualAddress(),
-                    ctx.scene->cameraResource->GetGPUVirtualAddress(),
-                    ctx.scene->pointLightResource->GetGPUVirtualAddress(),
-                    ctx.scene->spotLightResource->GetGPUVirtualAddress(),
-                    chunk.indexCount);
+            };
+            // Let the canyon terrain depth reject hidden parts of the authored scenery.
+            const bool drawCanyonTerrainFirst = drawGameplayTerrain && ctx.scene->mappedCamera &&
+                ctx.scene->mappedCamera->railCanyonGrade.w > 0.0f;
+            const auto drawTerrainSurfaces = [&] {
+                if (!drawCanyonTerrainFirst) drawAuthoredLandscape();
+                for (const TerrainRenderChunk& chunk : chunks) {
+                    if (chunk.indexCount == 0 || chunk.transformResource == nullptr || chunk.transformGpuAddress == 0) {
+                        continue;
+                    }
+                    ctx.frameRenderer->DrawMainModel(
+                        passContext.commandList,
+                        chunk.vbv,
+                        chunk.ibv,
+                        ctx.scene->terrainMaterialResource->GetGPUVirtualAddress(),
+                        chunk.transformGpuAddress,
+                        terrainTexture,
+                        terrainDetailCache,
+                        terrainDetailNormalMap,
+                        ctx.scene->skyboxTextureSrvHandleGPU,
+                        ctx.scene->directionalLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->cameraResource->GetGPUVirtualAddress(),
+                        ctx.scene->pointLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->spotLightResource->GetGPUVirtualAddress(),
+                        chunk.indexCount);
+                }
+                if (drawCanyonTerrainFirst) drawAuthoredLandscape();
+            };
+            if (useDepthPrepass) {
+                drawTerrainSurfaces();
+                passContext.commandList->SetPipelineState(depthEqual);
             }
+            drawTerrainSurfaces();
 
             if (drawGameplayTerrain && !chunks.empty() &&
-                ctx.runtimeState->terrain.displayMode != TerrainDisplayMode::Wireframe &&
+                !wireframe &&
                 ctx.runtimeState->terrain.enableDebrisRendering &&
                 ctx.appPipelines->GetTerrainDebrisPSO() != nullptr) {
                 if (ctx.appPipelines->GetTerrainDebrisCullRootSignature() != nullptr &&

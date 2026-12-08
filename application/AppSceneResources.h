@@ -181,7 +181,7 @@ struct CameraForGPU {
     Vector4 combatImpactLight{},combatImpactTint{};
     Vector4 railBounceControl{}; // active patch count and distance fade
     std::array<RailBouncePatch, 5> railBouncePatches{};
-    Vector4 railCanyonGrade{}; // bridge blend, carrier arena blend, near-shadow receiver tagging
+    Vector4 railCanyonGrade{}; // bridge blend, carrier arena blend, near-shadow tagging, outdoor terrain detail blend
     std::array<Vector4, 2> roadBatteryLights{}; // live shell position and amber light strength
     Vector4 wreckTrailStart{}, wreckTrailEnd{}; // world anchors and validity
 };

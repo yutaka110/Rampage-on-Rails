@@ -15,6 +15,7 @@
 
 class CourseEventDispatcher {
 public:
+    void PreloadObstacleAssets(const CourseAsset& course);
     void Dispatch(
         const std::vector<CourseEventMarker>& events,
         CourseSpawnRuntime& spawnRuntime,

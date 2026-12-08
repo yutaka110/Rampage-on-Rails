@@ -219,6 +219,15 @@ const CourseEventDispatcher::EventHandler& CourseEventDispatcher::HandlerFor(std
     return cue;
 }
 
+void CourseEventDispatcher::PreloadObstacleAssets(const CourseAsset& course) {
+    obstacleAssetCache_.clear();
+    for (const CourseEventMarker& event : course.events) {
+        if (event.type == "obstacle") {
+            (void)LoadObstacleAsset(event.id);
+        }
+    }
+}
+
 void CourseEventDispatcher::Dispatch(
     const std::vector<CourseEventMarker>& events,
     CourseSpawnRuntime& spawnRuntime,

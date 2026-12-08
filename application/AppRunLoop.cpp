@@ -1982,12 +1982,11 @@ void AppRunLoop::LoadRailShooterCourse() {
         }
         railShooterCourseLoadStatus_ =
             "Loaded course \"" + railShooterCourse_.name + "\" from " + railShooterCoursePath_;
-        OutputDebugStringA(("[Course] " + railShooterCourseLoadStatus_ + "\n").c_str());
-        return;
+    } else {
+        railShooterCourse_.BuildFallbackCanyon(runtimeState_.terrain.settings.corridorRadius);
+        railShooterCourseLoadStatus_ = "Fallback course active. " + error;
     }
-
-    railShooterCourse_.BuildFallbackCanyon(runtimeState_.terrain.settings.corridorRadius);
-    railShooterCourseLoadStatus_ = "Fallback course active. " + error;
+    railShooterEventDispatcher_.PreloadObstacleAssets(railShooterCourse_);
     OutputDebugStringA(("[Course] " + railShooterCourseLoadStatus_ + "\n").c_str());
 }
 
@@ -21783,7 +21782,11 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     railPerfFrame_.waitFrameSlotMs = ElapsedMs(waitStart, RailPerfClock::now());
     ResolveCompletedRailGpuTiming(backBufferIndex);
     LogRailFrameStage(railShooterFrameIndex_, railShooterDistance_, "render.afterWaitForFrameSlot");
-    bool terrainMaterialReloadRequested =
+    // Keep the loaded watch signature so edits saved during Play are picked up after Stop.
+    const bool watchTerrainMaterials = app::kRuntimeAuthoringEnabled &&
+        imguiLayer_.IsEditorWorkspaceVisible(IsRailShooterSceneActive()) &&
+        !imguiLayer_.EditorPlaySession().IsPlaying();
+    bool terrainMaterialReloadRequested = watchTerrainMaterials &&
         scene_.PollTerrainMaterialHotReload();
     if (terrainMaterialReloadRequested && !frameCoordinator_.FlushGpu()) {
         OutputDebugStringA(
@@ -22709,9 +22712,14 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     }
     if (scene_.mappedCamera) {
         const bool caveLighting = IsRailShooterSceneActive() && !railTitleScreenVisible_ && runtimeState_.terrain.enabled;
+        const bool outdoorCanyon = caveLighting && !railGameOverScene_.Active() &&
+            IsRailShortCourse(railShooterCoursePath_) &&
+            (!crystalCavern_ || railShooterDistance_ < crystalCavern_->joinDistance);
+        const float canyonTerrainDetailBlend = outdoorCanyon
+            ? RailMothership::Smooth(graphContext.sunfallOutdoorBlend, .20f, .80f) : 0.0f;
         auto& camera = *scene_.mappedCamera;
         camera.railCanyonGrade = {graphContext.sunfallCanyonGrade.x, graphContext.sunfallCanyonGrade.y,
-            graphContext.railNearShadowActive ? 1.0f : 0.0f, 0};
+            graphContext.railNearShadowActive ? 1.0f : 0.0f, canyonTerrainDetailBlend};
         camera.railBounceControl = {};
         static const bool indirectLightEnabled = ReadEnvironmentUInt("GE3_RAIL_INDIRECT_LIGHT", 1) != 0;
         if (indirectLightEnabled && caveLighting && graphContext.sunfallActive && IsRailShortCourse(railShooterCoursePath_)) {
@@ -22782,6 +22790,9 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     graphContext.dsv = dsvHandle;
     graphContext.depthTextureHandle = engineContext_.GetDepthSrvGpuHandle();
     graphContext.terrainChunkManager = &terrainChunkManager_;
+    graphContext.rearPursuitTerrainDepthPrepass = IsRailShooterSceneActive() &&
+        !railTitleScreenVisible_ && !railGameOverScene_.Active() &&
+        railPostBossSequence_.CurrentPhase() == RailPostBossSequence::Phase::Combat;
     graphContext.productionScenePipeline = &imguiLayer_.ProductionScenePipeline();
     graphContext.transientMeshRenderPath = &imguiLayer_.TransientMeshRenderPath();
     graphContext.productionMaterialPipeline = &imguiLayer_.ProductionMaterialPipeline();

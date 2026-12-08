@@ -283,6 +283,9 @@ public:
     bool IsEnabled() const;
     void SetVisible(bool visible);
     bool IsVisible() const;
+    bool IsEditorWorkspaceVisible(bool railGameplayScene) const {
+        return IsVisible() && (!railGameplayScene || showDeveloperTools_);
+    }
     bool WantsDeveloperDiagnostics() const;
     bool ShouldAdvanceEditorRuntimeFrame() const;
     void CompleteEditorRuntimeFrameAdvance(bool advanced);

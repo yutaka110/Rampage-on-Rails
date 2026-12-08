@@ -37,7 +37,7 @@ cbuffer Camera : register(b2)
     float4 combatImpactTint;
     float4 railBounceControl; // patch count, distance fade, cavern weight, cavern time
     RailBouncePatch railBouncePatches[5];
-    float4 railCanyonGrade; // bridge blend, carrier arena blend, near-shadow receiver tagging
+    float4 railCanyonGrade; // bridge blend, carrier arena blend, near-shadow tagging, outdoor terrain detail blend
     float4 roadBatteryLights[2]; // live shell position and amber light strength
     float4 wreckTrailStart;
     float4 wreckTrailEnd;
