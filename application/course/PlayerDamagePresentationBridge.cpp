@@ -4,6 +4,16 @@
 #include <algorithm>
 #include <cmath>
 
+float PlayerDamagePresentationBridge::DamageEdgeOpacity(float age, float appliedDamage) noexcept {
+    if (!(age >= 0.0f && appliedDamage > 0.0f)) return 0.0f;
+
+    constexpr float holdSeconds = .07f;
+    constexpr float fadeSeconds = .20f;
+    const float t = (std::clamp)((age - holdSeconds) / fadeSeconds, 0.0f, 1.0f);
+    const float strength = .44f + .24f * (std::clamp)(appliedDamage / 30.0f, 0.0f, 1.0f);
+    return strength * (1.0f - t * t * (3.0f - 2.0f * t));
+}
+
 bool PlayerDamagePresentationSettings::Validate(std::string* errorMessage) const {
     return gameplay::settings::Result(
         gameplay::settings::NonNegative({flashDecayPerSecond, hapticDurationSeconds,

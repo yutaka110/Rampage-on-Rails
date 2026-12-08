@@ -345,8 +345,11 @@ Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& actor,i
 EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
     const CourseEnemyActor& actor, const Vector3& muzzle, float launchDelaySeconds) {
     const auto& state=actor.targetingState;
+    const auto& definition=actor.desc.projectileDefinition;
+    const float speedScale=RailHeavy::ProjectileSpeedScale(actor.desc.actorAssetId,definition.id,actor.fireSequence);
+    const float initialSpeed=definition.initialSpeed*speedScale;
     EnemyProjectileAimSolution result{{state.targetLateralOffset,state.targetVerticalOffset,state.targetDistance},
-        state.predictedFlightSeconds,true,muzzle};
+        state.predictedFlightSeconds,true,muzzle,initialSpeed};
     if (!state.compensatesForwardTravel) return result;
     const float wait=(std::max)(0.0f,launchDelaySeconds);
     const float enemyVelocity=actor.behaviorState.initialized?
@@ -380,13 +383,30 @@ EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
     const float crossingLead=actor.desc.waveId==RailGroundBattery::ShelfBatteryWave && actor.fireSequence==0 ? 4.0f : 0.0f;
     const Vector3 relative{result.targetRail.x-result.muzzleRail.x,result.targetRail.y-result.muzzleRail.y,
         playerAtLaunch+crossingLead-result.muzzleRail.z};
-    const auto& definition=actor.desc.projectileDefinition;
-    const float speedScale=RailHeavy::ProjectileSpeedScale(actor.desc.actorAssetId,definition.id,actor.fireSequence);
-    const float initialSpeed=definition.initialSpeed*speedScale;
-    auto flight = forecast ? SolveEnemyPredictedForwardIntercept(*forecast,wait,relative,
-        initialSpeed,definition.lifetime) :
-        SolveEnemyForwardIntercept(relative,state.playerForwardVelocity,
-            initialSpeed,definition.lifetime);
+    const bool heavyShell=definition.trajectory==EnemyProjectileTrajectory::Predictive &&
+        RailHeavy::IsWeapon(actor.desc.actorAssetId) && RailHeavy::IsProjectile(definition.id);
+    const float heavyCeiling=RailHeavy::InterceptSpeedCeiling*speedScale;
+    if(heavyShell && actor.fireSequence>0 && initialSpeed<heavyCeiling) {
+        // At high cart speeds the launch can be close to a tangent intercept.
+        // Blend in headroom before that point so muzzle tracking remains stable.
+        const float fastTravel=(std::clamp)((state.playerForwardVelocity-28.0f)/7.0f,0.0f,1.0f);
+        const float fastSpeed=(std::clamp)(heavyCeiling-.15f,initialSpeed,initialSpeed+3.55f);
+        result.projectileSpeed=std::lerp(initialSpeed,fastSpeed,fastTravel);
+    }
+    const auto solve=[&](float speed) {
+        return forecast ? SolveEnemyPredictedForwardIntercept(*forecast,wait,relative,speed,definition.lifetime) :
+            SolveEnemyForwardIntercept(relative,state.playerForwardVelocity,speed,definition.lifetime);
+    };
+    auto flight = solve(result.projectileSpeed);
+    if(!flight.Reachable() && heavyShell && result.projectileSpeed<heavyCeiling) {
+        const auto ceilingFlight=solve(heavyCeiling);
+        if(ceilingFlight.Reachable()) {
+            const float compromiseSpeed=std::lerp(result.projectileSpeed,heavyCeiling,.60f);
+            const auto compromiseFlight=solve(compromiseSpeed);
+            result.projectileSpeed=compromiseFlight.Reachable()?compromiseSpeed:heavyCeiling;
+            flight=compromiseFlight.Reachable()?compromiseFlight:ceilingFlight;
+        }
+    }
     if(definition.trajectory==EnemyProjectileTrajectory::Homing && definition.acceleration>0.0f) {
         // Integrate the same acceleration/cap as the live projectile. The first
         // crossing is used even when the rail carries the cart past the muzzle.

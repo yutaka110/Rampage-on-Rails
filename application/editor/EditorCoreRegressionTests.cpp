@@ -21790,6 +21790,38 @@ void TestPlayerDamageNotice(RegressionRunner& runner) {
     bridge.Update({std::span{&hit, 1}, 0.016f, true});
     runner.Expect(bridge.Frame().showDamageNotice,
         "retry must allow sequence numbers restored from a checkpoint");
+
+    damage.Reset(100.0f, 100.0f);
+    bridge.Reset();
+    request.rawDamage = 6.0f;
+    request.postHitInvulnerabilitySeconds = .02f;
+    const auto edgeOpacity = [&] {
+        const auto& frame = bridge.Frame();
+        return PlayerDamagePresentationBridge::DamageEdgeOpacity(
+            PlayerDamagePresentationBridge::DamageNoticeSeconds - frame.damageNoticeRemainingSeconds,
+            frame.lastDamage.appliedDamage);
+    };
+    const auto acceptRound = [&](float dt) {
+        damage.Update(dt);
+        ++request.sourceProjectileId;
+        const auto round = damage.Submit(request);
+        runner.Expect(round.accepted, "the damage edge is driven by real accepted rounds");
+        bridge.Update({std::span{&round, 1}, dt, true});
+    };
+    acceptRound(0.0f);
+    const float peak = edgeOpacity();
+    bridge.Update({{}, .06f, true});
+    runner.Expect(peak > .4f && edgeOpacity() == peak, "the red edge holds its full opacity before fading");
+    for (int round = 0; round < 3; ++round) {
+        acceptRound(.05f);
+        runner.Expect(edgeOpacity() == peak, "successive accepted rounds refresh one peak without stacking opacity");
+    }
+    const auto duplicate = damage.Submit(request);
+    bridge.Update({std::span{&duplicate, 1}, .17f, true});
+    runner.Expect(!duplicate.accepted && std::abs(edgeOpacity() - .5f * peak) < .001f,
+        "the edge reaches half opacity at 170 ms and a rejected round does not refresh it");
+    bridge.Update({{}, .101f, true});
+    runner.Expect(edgeOpacity() == 0.0f, "the edge has faded out by the end of the 270 ms pulse");
 }
 
 void TestRailPlayerMovementAndDodge(RegressionRunner& runner) {
@@ -41425,6 +41457,35 @@ void TestHeavyBatteryForwardAccuracy(RegressionRunner& runner) {
         runner.Expect(dodge ? hits==0 : (hits==1 && std::abs(collision.Player().hitPoints-70)<.001f),
             "heavy hits an undefended moving player and retains the announced lateral aim after a dodge: fps="+std::to_string(fps)+" hits="+std::to_string(hits));
     }
+    CourseEnemyActor fastCartFixture;
+    fastCartFixture.desc=record->actor;
+    fastCartFixture.desc.meshId.clear();
+    fastCartFixture.desc.spawnDistance=50.0f;
+    fastCartFixture.desc.distanceOffset=0.0f;
+    fastCartFixture.desc.lateralOffset=20.0f;
+    fastCartFixture.desc.verticalOffset=18.0f;
+    fastCartFixture.desc.radius=0.0f;
+    fastCartFixture.fireSequence=1;
+    auto& target=fastCartFixture.targetingState;
+    target.solutionLocked=target.compensatesForwardTravel=true;
+    target.targetVerticalOffset=4.0f;
+    target.playerForwardVelocity=36.45f;
+    const auto& definition=fastCartFixture.desc.projectileDefinition;
+    const float preferred=definition.initialSpeed*RailHeavy::FollowUpSpeedScale;
+    const auto muzzle=ResolveEnemyProjectileMuzzleRailPosition(fastCartFixture,0);
+    const auto tooSlow=SolveEnemyForwardIntercept({-20.0f,-14.0f,-50.0f},
+        target.playerForwardVelocity,preferred,definition.lifetime);
+    const auto aim=ResolveEnemyProjectileAimSolution(fastCartFixture,muzzle);
+    auto launch=ResolveEnemyProjectileScheduledLaunch(fastCartFixture,0,0.0f);
+    runner.Expect(!tooSlow.Reachable() && aim.reachable && launch.projectile.active &&
+        aim.projectileSpeed>preferred && aim.projectileSpeed<=RailHeavy::InterceptSpeedCeiling*RailHeavy::FollowUpSpeedScale &&
+        std::abs(launch.flightSeconds-aim.flightSeconds)<.001f,
+        "fast normal travel enables the bounded heavy fallback in both aim prediction and firing");
+    AdvanceEnemyProjectileTrajectory(launch.projectile,launch.flightSeconds);
+    runner.Expect(std::abs(launch.projectile.distanceOffset-aim.targetRail.z)<.001f &&
+        std::abs(launch.projectile.lateralOffset-aim.targetRail.x)<.001f &&
+        std::abs(launch.projectile.verticalOffset-aim.targetRail.y)<.001f,
+        "fallback speed still crosses the warned point");
 }
 
 void TestHeavyProjectileLockIdentity(RegressionRunner& runner) {
@@ -41791,7 +41852,8 @@ void TestMinibossVariableAttackOrder(RegressionRunner& runner) {
                     runner.Expect(focus.FirstDefensePart()==-1 && focus.FirstDefenseTimeScale()==1,
                         "the first defense ends at its weapon-specific time limit");
                 } else {
-                    runner.Expect(director.FirstDefensePart()!=part,"repeat volleys do not retrigger focus");
+                    runner.Expect(director.PracticingDefense(part) && director.FirstDefensePart()==part,
+                        "unanswered volleys repeat defense practice without changing the attack order");
                 }
                 sequences[part]=actor.fireSequence;order.push_back(part);
                 runner.Expect(actor.turretMotion.initialized && actor.turretMotion.lastFireAge==actor.age &&
@@ -41820,6 +41882,113 @@ void TestMinibossVariableAttackOrder(RegressionRunner& runner) {
     input.bossVisible=input.miniBossParts=true;input.miniBossPartHealth={1,1};input.miniBossPartCharge={.6f,0};input.miniBossCooldownRemaining={0,1};input.miniBossCooldownDuration={2.4f,2.6f};hud.Update(input);
     for(const auto label:{u8"チャージ",u8"冷却中"})runner.Expect(std::any_of(hud.Frame().commands.begin(),hud.Frame().commands.end(),[&](const auto& c){return c.text==Utf8ForTest(label);}),
         "the HUD exposes the actual charging and cooling weapon states");
+}
+
+void TestMinibossDefensePractice(RegressionRunner& runner) {
+    CourseSpawnRuntime runtime;
+    std::string error;
+    for (const auto id : RailMothership::PartActorIds) {
+        CourseEnemyActorDesc desc;
+        desc.actorAssetId = id;
+        desc.hitPoints = 100.0f;
+        const auto definition = RailHeavy::IsWeapon(id) ?
+            "Resources/courses/projectiles/enemy_mothership_heavy.projectile" :
+            "Resources/courses/projectiles/enemy_mothership_rapid.projectile";
+        if (!desc.projectileDefinition.LoadFromFile(definition, &error) || !runtime.SpawnEnemyActor(desc, &error)) {
+            runner.Expect(false, "defense practice fixture spawns both batteries: " + error);
+            return;
+        }
+    }
+    const float rapidSpeed = runtime.Enemies()[0].desc.projectileDefinition.initialSpeed;
+    const float heavySpeed = runtime.Enemies()[1].desc.projectileDefinition.initialSpeed;
+    RailPath rail;
+    rail.SetControlPoints({{{0, 0, 0}}, {{0, 0, 200}}});
+    RailMinibossCombatDirector director;
+    director.Update(runtime, 0, true, true, false);
+    const auto fire = [&](int part, bool practice) {
+        runtime.ClearProjectiles();
+        auto checkpoint = runtime.CaptureCheckpoint();
+        auto& actor = checkpoint.enemies[part];
+        const auto intent = ++actor.fireSequence;
+        actor.behaviorState.committedAttackSequence = intent;
+        runner.Expect(runtime.RestoreCheckpoint(checkpoint, true, &error), "restore the prepared weapon launch");
+        for (int round = 0; round < (part == 0 ? RailGatling::Rounds : 1); ++round) {
+            CourseBulletActor bullet;
+            bullet.initialized = bullet.active = bullet.shootDownEnabled = true;
+            bullet.ownerActorId = actor.actorId;
+            bullet.attackIntentSequence = intent;
+            bullet.definitionId = part == 0 ? "enemy_mothership_rapid" : "enemy_mothership_heavy";
+            bullet.distanceOffset = 20.0f + round;
+            bullet.verticalOffset = 4.0f;
+            bullet.radius = 1.0f;
+            bullet.lifetime = 5.0f;
+            bullet.shootDownHitPoints = bullet.shootDownMaximumHitPoints = part == 0 ? 1.0f : 36.0f;
+            runner.Expect(runtime.SpawnProjectile(bullet), "spawn an owned practice round");
+        }
+        director.ObserveFire(runtime);
+        director.AdvanceFirstDefense(.15f);
+        runner.Expect(director.InFlight() && director.PracticingDefense(part) == practice &&
+            director.FirstDefensePart() == (practice ? part : -1) &&
+            std::abs(director.FirstDefenseTimeScale() - (practice ? .28f : 1.0f)) < .001f,
+            "only a weapon awaiting its first successful defense starts focus");
+    };
+    uint64_t shot = 0;
+    const auto hit = [&](uint64_t projectile) {
+        EnemyProjectileShootDownSystem system;
+        EnemyProjectileShootDownRequest request;
+        request.shotId = ++shot;
+        request.targetProjectileId = projectile;
+        request.rayOrigin = {0, 4, 0};
+        request.maximumDistance = request.maximumWorldHitDistance = 80.0f;
+        request.damage = 34.0f;
+        const auto result = runtime.ShootDownProjectile(system, rail, request);
+        runner.Expect(result.accepted, "the selected projectile accepts the interception hit");
+        return director.NotifyIntercept(result, runtime);
+    };
+    const auto miss = [&] {
+        for (const auto& bullet : runtime.Bullets()) if (bullet.active && !bullet.hitConsumed)
+            (void)runtime.ConsumeProjectile(bullet.projectileId);
+        director.Update(runtime, 0, true, true, false);
+        director.AdvanceFirstDefense(.25f);
+        runner.Expect(!director.InFlight() && director.CounterRemaining() == 0, "a missed volley grants no counter");
+    };
+    fire(0, true);
+    for (int round = 0; round < RailGatling::Rounds - 1; ++round)
+        runner.Expect(!hit(runtime.Bullets()[round].projectileId), "partial gatling defense does not complete practice");
+    miss();
+    fire(1, true);
+    runner.Expect(!hit(runtime.Bullets().front().projectileId), "one heavy lock contact does not complete practice");
+    miss();
+    runner.Expect(runtime.Enemies()[1].desc.projectileDefinition.initialSpeed == heavySpeed,
+        "a miss keeps the practice shell's speed");
+
+    fire(0, true);
+    director.AdvanceFirstDefense(2.25f);
+    runner.Expect(director.FirstDefenseTimeScale() == 1.0f, "an unanswered retry still fades out on time");
+    for (int round = 0; round < RailGatling::Rounds; ++round)
+        runner.Expect(hit(runtime.Bullets()[round].projectileId) == (round == RailGatling::Rounds - 1),
+            "a full gatling defense counts even after focus fades");
+    fire(1, true);
+    const auto heavy = runtime.Bullets().front().projectileId;
+    runner.Expect(!hit(heavy) && runtime.Enemies()[1].desc.projectileDefinition.initialSpeed == heavySpeed,
+        "the first contact leaves the practice shell's speed alone");
+    runner.Expect(hit(heavy), "two heavy lock contacts complete the separate heavy practice");
+    director.AdvanceFirstDefense(.25f);
+
+    fire(0, false);
+    runtime.ClearProjectiles();
+    director.Update(runtime, 0, true, true, false);
+    fire(1, false);
+    const float postPracticeSpeed = heavySpeed * RailHeavy::PostPracticeSpeedScale;
+    const auto& weapon = runtime.Enemies()[1];
+    const auto aim = ResolveEnemyProjectileAimSolution(weapon, ResolveEnemyProjectileMuzzleRailPosition(weapon, 0));
+    runner.Expect(runtime.Enemies()[0].desc.projectileDefinition.initialSpeed == rapidSpeed &&
+        std::abs(aim.projectileSpeed - postPracticeSpeed * RailHeavy::FollowUpSpeedScale) < .001f,
+        "only normal heavy follow-ups inherit the slightly slower speed through aim prediction");
+    const auto followUp = runtime.Bullets().front().projectileId;
+    runner.Expect(!hit(followUp) && hit(followUp) &&
+        std::abs(runtime.Enemies()[1].desc.projectileDefinition.initialSpeed - postPracticeSpeed) < .001f,
+        "later heavy counters do not slow each successive volley");
 }
 
 void TestCarrierLocalDefenseFeedback(RegressionRunner& runner) {
@@ -45560,6 +45729,7 @@ int RunEditorCoreRegressionTests() {
          {"miniboss counter damage budget", [&]() { TestMinibossCounterDamageBudget(runner); }},
          {"carrier armor reception and feedback", [&]() { TestBatteryArmorReception(runner); }},
          {"miniboss variable attack order", [&]() { TestMinibossVariableAttackOrder(runner); }},
+         {"miniboss defense practice until success", [&]() { TestMinibossDefensePractice(runner); }},
          {"primary contact presentation coherence", [&]() { TestPrimaryContactPresentationCoherence(runner); }},
          {"carrier intro and interception counter cycle", [&]() { TestCarrierIntroAndCounterCycle(runner); }},
          {"carrier local defense feedback isolation", [&]() { TestCarrierLocalDefenseFeedback(runner); }},

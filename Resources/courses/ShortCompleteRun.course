@@ -141,6 +141,7 @@ event|1568.000|obstacle|route_arch_slab||short-route-arch-collapse|1|0
 event|1615.000|obstacle|route_break_barricade||short-route-fence-bridge-exit|1|0
 event|1638.000|enemy_wave|arch_inner_batteries|route:turret|short-arch-inner-batteries|1|0
 event|1895.000|obstacle|route_break_barricade||short-route-break-barricade|1|0
+event|1933.000|setpiece|canyon-ridge-tornado|scenery|short-ridge-tornado|1|0
 event|2060.000|enemy_wave|ridge_ground_battery|route:turret|short-route-2060|1|0
 event|2140.000|obstacle|side_breakable_rock||optional-side-rock-2320|1|0
 event|2210.000|enemy_wave|short_ridge_scout|route:skirmish|short-route-ridge-scout|1|0

@@ -119,31 +119,63 @@ void TestBasicTutorialLayoutAndRunway(RegressionRunner& runner) {
         const std::string value(reinterpret_cast<const char*>(text.data()),text.size());
         return std::any_of(commands.begin(),commands.end(),[&](const auto& c){return c.text.find(value)!=std::string::npos;});
     };
-    for(auto size:{Vector2{1280,720},Vector2{1600,900},Vector2{1024,768},Vector2{2560,1080}}) {
+    for(auto size:{Vector2{320,180},Vector2{1280,720},Vector2{1600,900},Vector2{1024,768},Vector2{2560,1080}}) {
         input.viewportWidth=uint32_t(size.x);input.viewportHeight=uint32_t(size.y);
         RailShooterHudRenderer renderer;renderer.Update(input);
-        runner.Expect(has(renderer.Frame().commands,u8"左クリック長押しで連射") && !has(renderer.Frame().commands,u8"砲台が"),"HUD teaches operation without prescribing combat tactics");
+        runner.Expect(has(renderer.Frame().commands,u8"左クリックを長押し") && !has(renderer.Frame().commands,u8"砲台が"),"HUD teaches operation without prescribing combat tactics");
         const auto primary=std::find_if(renderer.Frame().commands.begin(),renderer.Frame().commands.end(),
-            [](const auto& command){return command.text=="左クリック長押しで連射";});
+            [](const auto& command){return command.text=="左クリックを長押し";});
         const auto primaryText=primary!=renderer.Frame().commands.end()?*primary:RailShooterHudDrawCommand{};
+        const float responsive=(std::min)(size.x/1600.0f,size.y/900.0f);
+        runner.Expect(primaryText.fontScale>=1.4f*responsive,"the action line is large enough to lead the card");
+        runner.Expect(std::any_of(renderer.Frame().commands.begin(),renderer.Frame().commands.end(),[&](const auto& c) {
+            return c.kind==RailShooterHudDrawCommandKind::Rectangle && c.width>=600*responsive &&
+                c.height>=125*responsive && c.color.w>.8f && c.x+c.width*.5f==size.x*.5f &&
+                c.y>=size.y*.17f && c.y+c.height<=size.y*.34f;
+        }),"a wide, opaque card stays centered above the aiming area");
         const auto checkSpeedCard=[&](const RailBasicTutorial& speedGuide,const char* instruction,const char* key) {
             input.basicTutorial=&speedGuide;renderer.Update(input);
             const auto& commands=renderer.Frame().commands;
             runner.Expect(std::any_of(commands.begin(),commands.end(),[&](const auto& c) {
                 return c.text==instruction && c.x==primaryText.x && c.y==primaryText.y && c.fontScale==primaryText.fontScale;
             }) && std::any_of(commands.begin(),commands.end(),[&](const auto& c) {
-                return c.text==key && c.x<primaryText.x && c.y<primaryText.y+16*primaryText.fontScale;
+                return c.text==key && c.x<primaryText.x && c.fontScale>primaryText.fontScale;
             }),"speed lesson uses the primary tutorial's upper card and shows its keycap");
         };
-        checkSpeedCard(brakeGuide,"Q 長押しで減速","Q");
-        checkSpeedCard(boostGuide,"E 長押しで加速","E");
+        checkSpeedCard(brakeGuide,"長押しで減速","Q");
+        checkSpeedCard(boostGuide,"長押しで加速","E");
         input.basicTutorial=&guide;renderer.Update(input);
         runner.Expect(renderer.Frame().commands.size()<=definition.maximumDrawCommands,"tutorial stays within the production HUD budget");
         for(const auto& c:renderer.Frame().commands)if(c.kind==RailShooterHudDrawCommandKind::Rectangle)
             runner.Expect(c.x>=0 && c.y>=0 && c.x+c.width<=size.x+1 && c.y+c.height<=size.y+1,"tutorial rectangles fit supported viewports");
         input.bossVisible=true;renderer.Update(input);
-        runner.Expect(!has(renderer.Frame().commands,u8"左クリック長押しで連射"),"global guide yields to the boss");input.bossVisible=false;
+        runner.Expect(!has(renderer.Frame().commands,u8"左クリックを長押し"),"global guide yields to the boss");input.bossVisible=false;
     }
+    RailBasicTutorial lockGuide;
+    RailBasicTutorialInput lockAction;
+    lockAction.active=true;lockAction.dt=.016f;lockAction.distance=445;lockAction.lockTargetAvailable=true;
+    RailLockToken enemy;enemy.target.kind=RailLockTargetKind::Enemy;enemy.target.actorId=1;
+    RailShooterHudRenderer lockHud;
+    input.basicTutorial=&lockGuide;
+    const auto updateLockCard=[&](const char* instruction) {
+        lockGuide.Update(lockAction);
+        lockHud.Update(input);
+        const auto& commands=lockHud.Frame().commands;
+        const auto action=std::find_if(commands.begin(),commands.end(),[](const auto& c) {
+            return c.kind==RailShooterHudDrawCommandKind::Text && c.fontScale>1.4f &&
+                c.y>160 && c.y<360;
+        });
+        runner.Expect(action!=commands.end() && action->text==instruction,
+            "each lock phase shows only the next operation, followed by the accepted release confirmation");
+    };
+    updateLockCard("右クリックを長押し");
+    lockAction.lockHeld=true;
+    updateLockCard("押したまま敵をなぞる");
+    lockAction.locks=std::span{&enemy,1};
+    updateLockCard("右クリックを離す");
+    lockAction.release=lockAction.locks;lockAction.locks={};lockAction.lockHeld=false;lockAction.volleyAccepted=true;
+    updateLockCard("ロックオン発射！");
+    input.basicTutorial=&guide;
     GameSessionRuntimeState liveSession;liveSession.phase=GameSessionPhase::Playing;
     liveSession.courseDistance=RailBasicTutorial::SpeedEnd-1;
     guide.Reset();action.targetVisible=true;action.distance=liveSession.courseDistance;guide.Update(action);
@@ -154,11 +186,12 @@ void TestBasicTutorialLayoutAndRunway(RegressionRunner& runner) {
             has(commands,u8"長押しでブレーキ") && has(commands,u8"長押しで加速");
     };
     runner.Expect(hasControls(liveHud.Frame().commands),"all four controls are visible in the practice area");
-    runner.Expect(has(liveHud.Frame().commands,u8"Q 長押しで減速"),"the Q card and permanent controls are visible together");
+    runner.Expect(has(liveHud.Frame().commands,u8"長押しで減速"),"the Q card and permanent controls are visible together");
     guide.Reset();
     liveSession.courseDistance=RailBasicTutorial::SpeedEnd;
     action.distance=liveSession.courseDistance;guide.Update(action);liveHud.Update(input);
-    runner.Expect(hasControls(liveHud.Frame().commands) && has(liveHud.Frame().commands,u8"E 長押しで加速"),
+    runner.Expect(hasControls(liveHud.Frame().commands) && std::any_of(liveHud.Frame().commands.begin(),liveHud.Frame().commands.end(),
+        [&](const auto& c){return c.text=="長押しで加速" && c.y<input.viewportHeight*.34f;}),
         "after missing the runway, the E card appears alongside the permanent controls");
     input.bossVisible=true;
     input.viewportWidth=640;input.viewportHeight=360;

@@ -327,6 +327,8 @@ bool AppPipelines::HotReloadIfNeeded(ID3D12Device* device) {
         L"resources/Terrain.PS.hlsl",
         L"resources/Sprite.VS.hlsl",
         L"resources/Sprite.PS.hlsl",
+        L"Resources/TitleDust.PS.hlsl",
+        L"Resources/RailWaveRefraction.PS.hlsl",
         L"resources/Skybox.VS.hlsl",
         L"resources/Skybox.PS.hlsl",
         L"resources/MotionDetect.CS.hlsl",
@@ -378,6 +380,8 @@ bool AppPipelines::HotReloadIfNeeded(ID3D12Device* device) {
         L"resources/TitleLighting.hlsli",
         L"resources/SunfallVolume.PS.hlsl",
         L"resources/SunfallComposite.PS.hlsl",
+        L"Resources/CanyonTornadoVolume.PS.hlsl",
+        L"Resources/CanyonTornadoResolve.PS.hlsl",
         L"resources/RailNearShadow.PS.hlsl",
         L"resources/RailNearShadowDXR.PS.hlsl",
         L"resources/ContactAO.PS.hlsl",
@@ -1508,7 +1512,7 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
     compositeRootDesc.pParameters = compositeParams;
     compositeRootDesc.NumStaticSamplers = _countof(staticSamplers);
     compositeRootDesc.pStaticSamplers = staticSamplers;
-    compositeRootDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_NONE;
+    compositeRootDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
 
     ComPtr<ID3DBlob> compositeSigBlob;
     ComPtr<ID3DBlob> compositeErrBlob;
@@ -2048,6 +2052,16 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
         hr=device->CreateGraphicsPipelineState(&titleTracerDesc,IID_PPV_ARGS(&hdrPostProcessPsos_["WorldTracer"]));
         if(FAILED(hr)) return FailHr("CreateGraphicsPipelineState(WorldTracer HDR)",hr);
 
+        const auto waveRefractionPs = Compile_(L"Resources/RailWaveRefraction.PS.hlsl", L"ps_6_0");
+        if (!waveRefractionPs) return false;
+        auto refractionDesc = titleDustDesc;
+        refractionDesc.pRootSignature = compositeRootSignature_.Get();
+        refractionDesc.PS = {waveRefractionPs->GetBufferPointer(), waveRefractionPs->GetBufferSize()};
+        hr = device->CreateGraphicsPipelineState(&refractionDesc, IID_PPV_ARGS(&hdrPostProcessPsos_["RailWaveRefractionHDR"]));
+        if (FAILED(hr)) return FailHr("CreateGraphicsPipelineState(RailWaveRefraction HDR)", hr);
+        refractionDesc.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+        hr = device->CreateGraphicsPipelineState(&refractionDesc, IID_PPV_ARGS(&hdrPostProcessPsos_["RailWaveRefractionLDR"]));
+        if (FAILED(hr)) return FailHr("CreateGraphicsPipelineState(RailWaveRefraction LDR)", hr);
     }
 
     // ------------------------------
@@ -2195,6 +2209,33 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
         d.PS={sunfallCompositePs_->GetBufferPointer(),sunfallCompositePs_->GetBufferSize()};
         hr=device->CreateGraphicsPipelineState(&d,IID_PPV_ARGS(&sunfallCompositePso_));
         if(FAILED(hr)) return FailHr("CreateGraphicsPipelineState(SunfallComposite)",hr);
+    }
+
+    {
+        const auto volume = Compile_(L"Resources/CanyonTornadoVolume.PS.hlsl", L"ps_6_0");
+        const auto resolve = Compile_(L"Resources/CanyonTornadoResolve.PS.hlsl", L"ps_6_0");
+        if (!volume || !resolve) return false;
+        auto d = compositeDesc;
+        d.RTVFormats[0] = DXGI_FORMAT_R16G16B16A16_FLOAT;
+        d.pRootSignature = sunfallRootSignature_.Get();
+        d.PS = {volume->GetBufferPointer(), volume->GetBufferSize()};
+        hr = device->CreateGraphicsPipelineState(&d, IID_PPV_ARGS(&hdrPostProcessPsos_["CanyonTornadoVolume"]));
+        if (FAILED(hr)) return FailHr("CreateGraphicsPipelineState(CanyonTornadoVolume)", hr);
+        d.pRootSignature = compositeRootSignature_.Get();
+        d.PS = {resolve->GetBufferPointer(), resolve->GetBufferSize()};
+        auto& blend = d.BlendState.RenderTarget[0];
+        blend.BlendEnable = TRUE;
+        blend.SrcBlend = D3D12_BLEND_ONE;
+        blend.DestBlend = D3D12_BLEND_INV_SRC_ALPHA;
+        blend.BlendOp = D3D12_BLEND_OP_ADD;
+        blend.SrcBlendAlpha = D3D12_BLEND_ONE;
+        blend.DestBlendAlpha = D3D12_BLEND_INV_SRC_ALPHA;
+        blend.BlendOpAlpha = D3D12_BLEND_OP_ADD;
+        hr = device->CreateGraphicsPipelineState(&d, IID_PPV_ARGS(&hdrPostProcessPsos_["CanyonTornadoResolveHDR"]));
+        if (FAILED(hr)) return FailHr("CreateGraphicsPipelineState(CanyonTornadoResolve HDR)", hr);
+        d.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+        hr = device->CreateGraphicsPipelineState(&d, IID_PPV_ARGS(&hdrPostProcessPsos_["CanyonTornadoResolveLDR"]));
+        if (FAILED(hr)) return FailHr("CreateGraphicsPipelineState(CanyonTornadoResolve LDR)", hr);
     }
 
     {
@@ -2824,6 +2865,8 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
         L"resources/Terrain.PS.hlsl",
         L"resources/Sprite.VS.hlsl",
         L"resources/Sprite.PS.hlsl",
+        L"Resources/TitleDust.PS.hlsl",
+        L"Resources/RailWaveRefraction.PS.hlsl",
         L"resources/Skybox.VS.hlsl",
         L"resources/Skybox.PS.hlsl",
         L"resources/MotionDetect.CS.hlsl",
@@ -2875,6 +2918,8 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
         L"resources/TitleLighting.hlsli",
         L"resources/SunfallVolume.PS.hlsl",
         L"resources/SunfallComposite.PS.hlsl",
+        L"Resources/CanyonTornadoVolume.PS.hlsl",
+        L"Resources/CanyonTornadoResolve.PS.hlsl",
         L"resources/RailNearShadow.PS.hlsl",
         L"resources/RailNearShadowDXR.PS.hlsl",
         L"resources/ContactAO.PS.hlsl",

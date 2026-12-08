@@ -32,7 +32,151 @@ float BurstNoise(float3 p) {
         lerp(BurstHash(cell + float3(0, 1, 1)), BurstHash(cell + float3(1, 1, 1)), f.x), f.y);
     return lerp(lower, upper, f.z);
 }
-float4 main(PixelInput input) : SV_TARGET0 {
+// The gap between the two nearest moving cells forms narrow, irregular light lines.
+float WaterFilaments(float2 p, float time) {
+    const float2 cell = floor(p);
+    float first = 8.0f;
+    float second = 8.0f;
+    [unroll] for (int y = -1; y <= 1; ++y) {
+        [unroll] for (int x = -1; x <= 1; ++x) {
+            const float2 offset = float2(x, y);
+            const float2 id = cell + offset;
+            const float2 phase = float2(Hash(id), Hash(id + float2(19.3f, -7.1f)));
+            const float2 delta = offset + .5f + .34f * sin(phase * 6.2831853f + time) - frac(p);
+            const float dist = dot(delta, delta);
+            second = min(second, max(first, dist));
+            first = min(first, dist);
+        }
+    }
+    return second - first;
+}
+float2 WarpWaterLight(float2 p) {
+    const float2 current = float2(Noise(p * 1.43f + 4.5f), Noise(p * 1.62f + 16.2f)) - .5f;
+    const float2 ripple = float2(Noise(p * 3.84f + 28.8f), Noise(p * 3.36f + 22.7f)) - .5f;
+    return p + current * .93f + ripple * .24f;
+}
+float4 main(PixelInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET0 {
+    if (input.texcoord.x >= 3710.0f && input.texcoord.x <= 3711.0f) {
+        const float side = abs((input.texcoord.x - 3710.5f) * 2.0f);
+        const float core = exp2(-side * side * 27.0f);
+        const float halo = (1.0f - smoothstep(.17f, 1.0f, side)) * .25f;
+        return float4(input.color.rgb, input.color.a * (core + halo));
+    }
+    if (input.texcoord.x >= 3711.5f && input.texcoord.x <= 3712.5f) return input.color;
+    if (input.texcoord.x >= 3714.0f && input.texcoord.x <= 3715.0f) {
+        const float2 p = (float2(input.texcoord.x - 3714.0f, fmod(input.texcoord.y, 2.0f)) - .5f) * 2.0f;
+        const float age = floor(input.texcoord.y * .5f) / 60.0f;
+        const float radius = length(p);
+        const float angle = atan2(-p.y, p.x);
+        const float variation = Fbm(p * 5.4f + float2(-age * 1.6f, age * .83f));
+        const float arm = sin(angle * 2.0f + radius * 10.8f - age * 3.36f + variation * 1.75f);
+        const float stripes = smoothstep(.47f, .94f, .50f + .50f * arm) * smoothstep(.24f, .69f, variation);
+        const float outer = 1.0f - smoothstep(.48f, .995f, radius + (.46f - variation) * .32f);
+        const float glow = exp2(-radius * radius * 16.0f) * .61f;
+        const float spiral = smoothstep(.12f, .29f, radius) * stripes * smoothstep(.30f, .72f, variation) * .72f;
+        return float4(input.color.rgb, input.color.a * outer * (glow + spiral));
+    }
+    // Rail Cavern wave materials share the depth-tested world overlay pass.
+    if (input.texcoord.x >= 3690.0f && input.texcoord.x <= 3691.0f) {
+        const float2 uv = float2(input.texcoord.x - 3690.0f, fmod(input.texcoord.y, 2.0f));
+        const float time = floor(input.texcoord.y * .5f) / 60.0f;
+        const float2 flow = uv * float2(14.0f, 5.1f) + float2(time * .43f, -time * 2.15f);
+        const float surge = Noise(flow * .71f);
+        const float detail = Noise(flow * 3.79f + float2(5.1f, -time * .88f));
+        const float gap = WaterFilaments(WarpWaterLight(flow), time * 1.24f);
+        const float aa = min(fwidth(gap), .13f);
+        const float veins = (1.0f - smoothstep(.014f, .075f + aa, gap)) * smoothstep(.24f, .77f, detail);
+        const float2 folds = float2(uv.x * 20.0f + uv.y * 1.7f, time * 3.7f);
+        const float curl = Noise(folds);
+        const float fold = Noise(folds * 2.63f + float2(uv.y * 8.4f, 3.3f));
+        const float lipCenter = 5.0f / 7.0f + (curl - .5f) * .12f;
+        const float crest = exp2(-pow((uv.y - lipCenter) / (.043f + .074f * fold), 2.0f));
+        const float fingers = exp2(-pow((uv.y - lipCenter + .11f) / .12f, 2.0f)) *
+            smoothstep(.48f, .93f, curl * .65f + detail * .35f);
+        const float breakup = smoothstep(.34f, .78f, curl * .51f + fold * .22f + detail * .27f);
+        const float collapse = input.color.g;
+        const float foam = (crest * (.055f + .945f * breakup) + .57f * fingers * veins) *
+            input.color.r * (1.0f - collapse * .86f);
+        const float light = smoothstep(.06f, .71f, uv.y);
+        const float skin = smoothstep(.01f + .12f * detail, .26f + .13f * surge, uv.y) *
+            (1.0f - smoothstep(.89f + .06f * fold, 1.0f, uv.y));
+        const float edge = smoothstep(0.0f, .049f + .066f * detail, uv.x) *
+            (1.0f - smoothstep(.908f + .06f * surge, 1.0f, uv.x));
+        const float3 water = lerp(float3(.026f, .075f, .18f), float3(.13f, .37f, .83f), light * surge);
+        const float3 reflected = float3(.44f, .82f, 1.47f) * veins * (.29f + .53f * light);
+        const float3 sheen = float3(.12f, .32f, .63f) * crest * (.52f + surge);
+        const float3 glint = float3(4.2f, 4.86f, 5.62f) * foam * (.29f + .71f * fold);
+        const float holes = smoothstep(.44f, .76f, uv.y) * smoothstep(.16f, .74f, detail * .64f + fold * .36f);
+        const float torn = 1.0f - collapse * (.22f + .78f * holes);
+        const float alpha = skin * edge * torn * (.08f + .20f * surge + .19f * veins + .40f * foam);
+        return float4(water + reflected + sheen + glint, input.color.a * alpha);
+    }
+    if (input.texcoord.x >= 3692.0f && input.texcoord.x <= 3693.0f) {
+        const float2 uv = float2(input.texcoord.x - 3692.0f, fmod(input.texcoord.y, 2.0f));
+        const float time = floor(input.texcoord.y * .5f) / 60.0f;
+        const float2 p = uv * float2(11.0f, 19.0f) + float2(time * .29f, time * 20.0f);
+        const float broad = Noise(p * .32f);
+        const float gap = WaterFilaments(WarpWaterLight(p + .42f * broad), time * .72f);
+        const float breakUp = Noise(p * 2.18f + 3.28f);
+        const float filament = (1.0f - smoothstep(.010f, .089f + min(fwidth(gap), .16f), gap)) *
+            smoothstep(.21f, .68f, breakUp);
+        const float edge = smoothstep(.012f, .23f + .18f * broad, uv.x) *
+            (1.0f - smoothstep(.71f + .19f * broad, 1.0f, uv.x));
+        const float fade = smoothstep(.16f, .65f, broad) * (1.0f - smoothstep(.32f, 1.0f, uv.y));
+        const float alpha = input.color.a * edge * fade * (.25f + .66f * filament);
+        return float4(input.color.rgb * (.51f + 1.12f * filament), alpha);
+    }
+    if (input.texcoord.x >= 3694.0f && input.texcoord.x <= 3695.0f) {
+        float2 p = (float2(input.texcoord.x - 3694.0f, fmod(input.texcoord.y, 2.0f)) - .5f) * 2.0f;
+        const float variant = floor(input.texcoord.y * .5f);
+        const float seed = fmod(variant, 11.0f);
+        const bool large = variant >= 11.0f;
+        p.x += (.49f - Hash(float2(seed, 7.1f))) * p.y;
+        p.x *= lerp(1.0f, 1.42f, smoothstep(-.3f, 1.0f, p.y));
+        const float radius = length(p * float2(1.06f, .92f));
+        const float coverage = 1.0f - smoothstep(large ? .69f : .26f, .97f, radius);
+        const float2 tip = p + float2(.22f, .34f);
+        const float glint = exp2(-14.0f * dot(tip, tip));
+        if (large) {
+            const float lowerEdge = exp2(-pow((radius - .75f) * 8.4f, 2.0f)) * smoothstep(-.12f, .73f, p.y);
+            const float3 transmitted = float3(.075f, .20f, .37f) * (.57f + .61f * lowerEdge);
+            return float4(transmitted + input.color.rgb * (1.15f * glint + .29f * lowerEdge),
+                input.color.a * coverage * (.22f + .72f * glint + .42f * lowerEdge));
+        }
+        return float4(input.color.rgb * (.77f + 1.21f * glint), input.color.a * coverage * (.71f + .29f * glint));
+    }
+    if (input.texcoord.x >= 3696.0f && input.texcoord.x <= 3697.0f) {
+        const float t = floor(input.texcoord.y * .5f) / 60.0f;
+        const float u = input.texcoord.x - 3696.0f;
+        const float v = fmod(input.texcoord.y, 2.0f);
+        const float pulse = .68f + .32f * sin(6.2831853f * (v - t * 3.0f));
+        const float edge = smoothstep(0.0f, .24f, u) * (1.0f - smoothstep(.76f, 1.0f, u));
+        return float4(input.color.rgb, input.color.a * pulse * edge);
+    }
+    if (input.texcoord.x >= 3698.0f && input.texcoord.x <= 3699.0f) {
+        const float2 p = (float2(input.texcoord.x - 3698.0f, fmod(input.texcoord.y, 2.0f)) - .5f) * 2.0f;
+        const float seed = floor(input.texcoord.y * .5f);
+        const float turbulence = Fbm(p * float2(2.7f, 2.2f) + seed * 1.37f);
+        const float r = length(p) + (.57f - turbulence) * .53f;
+        const float coverage = (1.0f - smoothstep(.19f, .96f, r)) * smoothstep(.17f, .76f, turbulence);
+        return float4(input.color.rgb * (.75f + .63f * turbulence), input.color.a * coverage);
+    }
+    if (input.texcoord.x >= 3700.0f && input.texcoord.x <= 3701.0f) {
+        const float2 uv = float2(input.texcoord.x - 3700.0f, fmod(input.texcoord.y, 2.0f));
+        const float time = floor(input.texcoord.y * .5f) / 60.0f;
+        const float angle = uv.y * 6.2831853f;
+        const float2 crossSection = float2(cos(angle), sin(angle));
+        const float flow = Noise(float2(uv.x * 14.0f - time * 13.0f, crossSection.x * 2.4f));
+        const float light = .5f + .5f * crossSection.y;
+        const float reflected = pow(saturate(dot(crossSection, float2(-.39f, .92f))), 8.8f);
+        const float backlight = pow(saturate(dot(crossSection, float2(.47f, -.88f))), 6.0f);
+        const float glint = reflected * (.17f + .83f * smoothstep(.23f, .78f, flow));
+        const float3 transmission = lerp(float3(.031f, .11f, .24f), float3(.24f, .60f, 1.12f), light * (.63f + .37f * flow));
+        const float3 specular = float3(2.54f, 3.07f, 3.46f) * glint + float3(.19f, .39f, .65f) * backlight;
+        const float endFade = smoothstep(.0f, .18f, uv.x) * (1.0f - smoothstep(.85f, 1.0f, uv.x));
+        const float opacity = (frontFace ? .74f : .35f) * (.29f + .28f * light + .34f * glint);
+        return float4(transmission + specular, input.color.a * endFade * opacity);
+    }
     if (input.texcoord.x >= 3680.0f && input.texcoord.x <= 3681.0f) {
         const float locked = step(1.5f, input.texcoord.y);
         const float2 uv = input.texcoord - float2(3680.0f, 2.0f * locked);

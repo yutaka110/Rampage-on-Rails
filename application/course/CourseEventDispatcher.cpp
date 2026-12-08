@@ -224,7 +224,7 @@ void CourseEventDispatcher::Dispatch(
     CourseSpawnRuntime& spawnRuntime,
     float currentDistance) {
     for (const CourseEventMarker& event : events) {
-        if (event.id == "post-boss-white-bridge") continue;
+        if (event.id == "post-boss-white-bridge" || event.id == "canyon-ridge-tornado") continue;
         const float spawnDistance = event.distance > 0.0f ? event.distance : currentDistance;
         const EventHandler& handler = HandlerFor(event.type);
         LogDispatch(event, handler.Execute(*this, event, spawnRuntime, spawnDistance));
@@ -458,7 +458,8 @@ void CourseEventDispatcher::SpawnEnemyWave(
         desc.spawnDistance = event.distance;
         desc.entrySource = wave.entrySource;
         desc.establishedEntrance = wave.localApproach;
-        if(RailNeedlesPatrol::Slot(desc.waveId)>=0)desc.suppressFire=true;
+        if(RailNeedlesPatrol::Slot(desc.waveId)>=0 || event.payload == "cavern:water-wave")
+            desc.suppressFire = true;
         // Wake fixed batteries before the old trigger so their spawn, aiming
         // and exposure gates finish before a fast cart enters the warning window.
         // The distance-based first-shot gate still owns when they may attack.

@@ -311,6 +311,7 @@ public:
     void ClearProjectiles();
     void SetEnemyScreenPresence(uint32_t actorId, bool evaluated, bool attackAllowed);
     void SetEnemyEncounterPacing(uint32_t actorId, bool evaluated, bool attackAllowed);
+    void LimitEnemyProjectileInitialSpeed(uint32_t actorId, float speed);
     void UpdateRearArmor(float dt);
     void SetRearPursuerFormation(uint32_t actorId, float gap, float lateral, float height, float bank,
         bool exposeSubsystem = false, bool chargingVeilBeam = false);

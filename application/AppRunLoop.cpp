@@ -26,6 +26,7 @@
 #include "course/RailCavernLightning.h"
 #include "course/RailCavernAssembly.h"
 #include "course/RailCavernVortexCharge.h"
+#include "course/RailCavernWaterWaveRender.h"
 #include "course/RailGatlingRingVisual.h"
 #include "course/RailKillBoostPose.h"
 #include "course/RailKillBoostFeedback.h"
@@ -70,6 +71,7 @@
 #include "AppRuntimeState.h"
 #include "AppSceneResources.h"
 #include "EngineContext.h"
+#include "SunfallAtmosphere.h"
 #include "editor/CourseObjectPropertyAdapter.h"
 #include "editor/EditorPropertyEditService.h"
 #include "editor/EditorPropertyEditSession.h"
@@ -588,9 +590,22 @@ const CourseEnemyActor* FindCavernLightningGunship(const CourseSpawnRuntime& run
 const CourseEnemyActor* FindCavernVortexGunship(const CourseSpawnRuntime& runtime) {
     const auto& enemies = runtime.Enemies();
     const auto actor = std::find_if(enemies.begin(), enemies.end(), [](const auto& candidate) {
-        return candidate.desc.actorAssetId == RailCavernVortexCharge::Actor && candidate.desc.hitPoints > 0.0f;
+        return candidate.desc.actorAssetId == RailCavernVortexCharge::Actor &&
+            candidate.desc.waveId != RailCavernWaterWave::Encounter && candidate.desc.hitPoints > 0.0f;
     });
     return actor == enemies.end() ? nullptr : &*actor;
+}
+
+unsigned CavernWaterWaveReview() {
+    static const unsigned mode = GetEnvironmentVariableW(L"GE3_COURSE_FRAME_EXPORT", nullptr, 0) > 0
+        ? ReadEnvironmentUInt("GE3_CAVERN_WATER_WAVE_REVIEW", 0) : 0;
+    return mode;
+}
+
+bool CanyonTornadoFixedReview() {
+    static const bool enabled = GetEnvironmentVariableW(L"GE3_COURSE_FRAME_EXPORT", nullptr, 0) > 0 &&
+        ReadEnvironmentUInt("GE3_SUNFALL_PREVIEW_FREEZE", 0) != 0 && ReadEnvironmentUInt("GE3_CANYON_TORNADO_REVIEW", 0) != 0;
+    return enabled;
 }
 
 RailOverlayProjectedPoint ProjectRailOverlayPoint(
@@ -2132,6 +2147,7 @@ bool AppRunLoop::AttachCrystalCavern(float landingDistance) {
 void AppRunLoop::RemoveCrystalCavern() {
     railCavernShield_.Reset();
     railCavernResonance_.Reset();
+    railCavernWaterWave_ = {};
     if (!crystalCavern_) return;
 
     terrainChunkManager_.InvalidateRailFrom(crystalCavern_->joinDistance);
@@ -2261,6 +2277,7 @@ void AppRunLoop::ApplyRailShooterCourse() {
         ? ShortRunTravelEndDistance(railPath_.Length()) : -1.0f);
     railShooterCourseRuntime_.Reset(runtimeState_.terrain.previewDistance);
     railShooterSpawnRuntime_.Reset();
+    railCavernWaterWave_ = {};
     railMinibossCombat_.Reset();
     railHeavyIntercept_.Reset();
     railLockIntro_.Reset();
@@ -2665,6 +2682,7 @@ void AppRunLoop::TeleportRailShooterCourse(float distance, bool skipEarlierWaves
     railShooterDistance_ = railShooterCourseRuntime_.Distance();
     railShooterSpawnRuntime_.Reset();
     railCavernShield_.Reset();
+    railCavernWaterWave_ = {};
     railMinibossCombat_.Reset();
     railHeavyIntercept_.ResetAttempt();
     if(IsRailShortCourse(railShooterCoursePath_) && !skipEarlierWaves)
@@ -3905,10 +3923,11 @@ bool AppRunLoop::EnsureRailLockOnHudAtlas(ID3D12GraphicsCommandList* commandList
     return railLockOnHudAtlasReady_;
 }
 
-bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
+bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& tornado) {
     constexpr uint32_t kMaxAtlasVertices = 16384;
     railLockOnHudAtlasVertexCount_ = 0;
     railTitleDustVertexCount_ = 0;
+    railWaveRefractionVertexCount_ = 0;
     railTitleTracerVertexCount_ = 0;
     railVortexForegroundVertexCount_ = 0;
     const RenderViewportMetrics hudMetrics =
@@ -4339,9 +4358,14 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     const PlayerDamagePresentationFrame& damagePresentation =
         railPlayerDamagePresentationBridge_.Frame();
     const auto& lastImpact=damagePresentation.lastDamage;
-    const bool mountedProjectileImpact=lastImpact.accepted && !lastImpact.lethal &&
-        lastImpact.request.kind==PlayerHitKind::EnemyProjectile &&
-        railShooterVehicleCollisionFeedback_.Frame().lastConsumedResultSequence==lastImpact.sequence;
+    const auto& cartRender=railShooterVehicleRenderer_.Frame();
+    const bool cartVisible=cartRender.visible && cartRender.meshId=="rail_vehicle.mine_cart" && !lastImpact.lethal;
+    // Protected rounds can still rattle the cart. The red edge follows the last
+    // accepted damage, even when that round is no longer the latest contact.
+    const bool mountedAttackImpact=lastImpact.accepted && !lastImpact.lethal &&
+        (lastImpact.request.kind==PlayerHitKind::EnemyProjectile || lastImpact.request.kind==PlayerHitKind::ScriptedHazard) &&
+        cartVisible && railShooterVehicleCollisionFeedbackSettings_.enabled;
+    const bool mountedProjectileImpact=mountedAttackImpact && lastImpact.request.kind==PlayerHitKind::EnemyProjectile;
     const bool cavernLightningHit=mountedProjectileImpact &&
         lastImpact.request.sourceId==RailCavernLightning::Projectile;
     const auto impactKind=mountedProjectileImpact?RailEnemyEnergy::KindForProjectile(lastImpact.request.sourceId):RailEnemyEnergy::BatteryKind::None;
@@ -4351,10 +4375,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
     const bool localImpactFlash=mountedProjectileImpact && lastImpact.request.hasWorldImpact &&
         heavyCartImpact &&
         impactAge<impactFlashLength;
-    const auto& cartRender=railShooterVehicleRenderer_.Frame();
     RailCartImpactEnergy::Frame cartEnergy;
     const auto cartMarks=railCombatImpactMarks_.Items();
-    const bool cartVisible=cartRender.visible && cartRender.meshId=="rail_vehicle.mine_cart" && !lastImpact.lethal;
     const auto* cartDischarge=cartVisible?RailCombatImpact::LatestCartDischarge(cartMarks,false):nullptr;
     const auto* gatlingDischarge=cartVisible?RailCombatImpact::LatestCartDischarge(cartMarks,true):nullptr;
     std::array<const RailCombatImpact::Mark*,2> rearCartMarks{};
@@ -4385,18 +4407,22 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
         damageFlashIntensity = damagePresentation.screenFlashIntensity;
         damageFlashColor = damagePresentation.screenFlashColor;
     }
-    if(mountedProjectileImpact && damagePresentation.screenFlashIntensity>.001f) {
+    // The red edge stays at its peak briefly. Each accepted hit refreshes the
+    // timestamp, so a rapid burst shares one fade instead of adding flashes.
+    const float attackEdgeOpacity=cavernLightningHit?damagePresentation.screenFlashIntensity*.32f:
+        PlayerDamagePresentationBridge::DamageEdgeOpacity(impactAge,lastImpact.appliedDamage);
+    if(mountedAttackImpact && attackEdgeOpacity>.001f) {
         const auto& directions=railShooterHudPresentation_.Frame().damageDirectionAlpha;
         const bool directional=std::any_of(directions.begin(),directions.end(),[](float a){return a>0;});
-        const float depth=float((std::min)(hudWidth,hudHeight))*(heavyCartImpact?.16f:.11f);
+        const float depth=float((std::min)(hudWidth,hudHeight))*(cavernLightningHit?.11f:heavyCartImpact?.16f:.135f);
         const float u=(uvWhite.x+uvWhite.z)*.5f,v=(uvWhite.y+uvWhite.w)*.5f;
-        const Vector4 clear=cavernLightningHit?Vector4{.18f,.65f,1,0}:Vector4{1,.18f,.045f,0};
+        const Vector4 clear=cavernLightningHit?Vector4{.18f,.65f,1,0}:Vector4{1,.105f,.045f,0};
         for(size_t edge=0;edge<4;++edge) {
             const float weight=directional?directions[edge]:(edge>=2?.55f:0.0f);
             if(weight<=0 || railLockOnHudAtlasVertexCount_+6>kMaxAtlasVertices)continue;
             const float w=float(hudWidth),h=float(hudHeight);
             auto ink=clear;
-            ink.w=weight*damagePresentation.screenFlashIntensity*(cavernLightningHit?.32f:heavyCartImpact?.69f:.62f);
+            ink.w=weight*attackEdgeOpacity;
             if(edge<2) {
                 const float left=edge==0?0:w-depth,right=edge==0?depth:w;
                 const auto a=edge==0?ink:clear,b=edge==0?clear:ink;
@@ -4409,7 +4435,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                 push(0,bottom,u,v,b);push(w,top,u,v,a);push(w,bottom,u,v,b);
             }
         }
-    } else if(damageFlashIntensity>0.001f && !mountedProjectileImpact) {
+    } else if(damageFlashIntensity>0.001f && !mountedAttackImpact) {
         addQuad(
             0.0f,
             0.0f,
@@ -5510,6 +5536,17 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             addCenteredText(HudUtf8(u8"連鎖爆発  ［SPACE］シールド"), x, y + 4.0f * s,
                 .83f * s, {.91f, .81f, 1.0f, 1.0f});
         }
+        if (!railTitleScreenVisible_ && railCavernWaterWave_.Visible() && !railCavernWaterWave_.Passed()) {
+            const float x = hudWidth * .5f, y = hudHeight * .80f, s = hudScale;
+            const float gap = railCavernWaterWave_.CrestDistance(railCavernWaterWave_.Age(), 0.0f) - railShooterDistance_;
+            const float approachSpeed = RailCavernWaterWave::Speed + railShooterVehicleMovement_.State().speed;
+            const bool imminent = railCavernWaterWave_.Fired() && gap <= approachSpeed * .155f;
+            addQuad(x - 133.0f * s, y - 16.0f * s, 266.0f * s, 30.0f * s, uvWhite,
+                {.018f, .044f, .094f, .83f});
+            addCenteredText(imminent ? HudUtf8(u8"今！  右へ回避  [D + SHIFT]") :
+                HudUtf8(u8"大波接近  右へ回避"), x, y + 4.0f * s, .83f * s,
+                imminent ? Vector4{.88f, .98f, 1.0f, 1.0f} : Vector4{.55f, .80f, 1.0f, .96f});
+        }
     }
     const auto addFirstDefenseMeter=[&](int part,float x,float y,float width,Vector4 ink) {
         if(railMinibossCombat_.FirstDefensePart()!=part)return;
@@ -5525,12 +5562,12 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
         const Vector2 aimPoint=minibossAimPoint.screen;
         if(minibossAimOnscreen && minibossAimCue.phase==RailGatlingAimPhase::Guard) {
             addGatlingEnergyRing(aimPoint,s,minibossAimCue.progress);
-            const bool firstGuard=railMinibossCombat_.FirstVolley(0);
-            const auto label=HudUtf8(firstGuard?u8"左クリック長押しで相殺":u8"ここで弾列を相殺")+
+            const bool practicing=railMinibossCombat_.PracticingDefense(0);
+            const auto label=HudUtf8(practicing?u8"左クリック長押しで相殺":u8"ここで弾列を相殺")+
                 "  "+std::to_string(railMinibossCombat_.InterceptedCount())+"/24";
             const float labelY=aimPoint.y+(RailGatlingRing::TickOuter+19)*s;
             const Vector4 cyan{.28f,.92f,1,.92f};
-            if(firstGuard) {
+            if(practicing) {
                 const float font=.88f*s,w=measureText(label,font)+18*s;
                 const float x=(std::clamp)(aimPoint.x,safeArea+w*.5f,float(hudWidth)-safeArea-w*.5f);
                 const float y=(std::min)(labelY,float(hudHeight)-safeArea-10*s);
@@ -5627,7 +5664,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                 if(slot<count)addQuad(x+2*s,y+2*s,16*s,4*s,uvWhite,ink);
             }
             using HeavyStep=RailHeavyInterceptPresentation::Step;
-            const bool teach=railMinibossCombat_.FirstVolley(1) &&
+            const bool teach=railMinibossCombat_.PracticingDefense(1) &&
                 round.projectileId==railHeavyIntercept_.Projectile();
             const auto step=railHeavyIntercept_.Current();
             const auto label=HudUtf8(!teach?u8"2ロックで迎撃":step==HeavyStep::InFlight?
@@ -5902,11 +5939,12 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
         ((resonator && resonator->desc.hitPoints > 0.0f) ||
             railCavernResonance_.HasWallWarning() || railCavernResonance_.BarrageVisible());
     const bool showCartDamage=cartVisible && !railTitleScreenVisible_ && !railGameOverScene_.Active() && railCartDamageVfx_.Visible();
-    const bool hasWorldEffects=showCartDamage || resonanceVisible || cavernAssembly || hasCavernShield || crystalEffectCount > 0 || sideRockVfx || hasLocalCartImpact || fangInterceptVisible || fangExhaust || barricadeLamps || impactSpall || showPursuerSmoke || routeSlab || cartEnergy.count>0 || gatlingDischarge || localImpactFlash || railPostBossSequence_.EscapeActive() || railEliteFire_.Visible() || railBrakeVfx_.Visible() || showVeilBeam || showCrossfire || lightningVisible || hasFangImpacts || showPursuitShadows || railGameOverScene_.Active() || hasEnemyOrbs || hasBatteryThermals || hasEnergyShields || !railAttackWarningPresentation_.Sources().empty() || railTitleScreenVisible_ || railReadyDroneSalvo_.Visible() || railLockVolley_.Visible() || railPulseShots_.Visible() || railPrimaryKills_.Visible() || railBoostVfx_.Visible() || !wrecks.empty();
+    const bool waterWaveVisible = !railTitleScreenVisible_ && !railGameOverScene_.Active() && railCavernWaterWave_.Visible();
+    const bool hasWorldEffects=waterWaveVisible || showCartDamage || resonanceVisible || cavernAssembly || hasCavernShield || crystalEffectCount > 0 || sideRockVfx || hasLocalCartImpact || fangInterceptVisible || fangExhaust || barricadeLamps || impactSpall || showPursuerSmoke || routeSlab || cartEnergy.count>0 || gatlingDischarge || localImpactFlash || railPostBossSequence_.EscapeActive() || railEliteFire_.Visible() || railBrakeVfx_.Visible() || showVeilBeam || showCrossfire || lightningVisible || hasFangImpacts || showPursuitShadows || railGameOverScene_.Active() || hasEnemyOrbs || hasBatteryThermals || hasEnergyShields || !railAttackWarningPresentation_.Sources().empty() || railTitleScreenVisible_ || railReadyDroneSalvo_.Visible() || railLockVolley_.Visible() || railPulseShots_.Visible() || railPrimaryKills_.Visible() || railBoostVfx_.Visible() || !wrecks.empty();
     const bool hasWingCartImpact=cartVisible && std::any_of(cartMarks.begin(),cartMarks.end(),[](const auto& mark) {
         return mark.owner==RailCombatImpact::CartOwner && mark.kind==RailCombatImpact::Kind::WingCart;
     });
-    if (hasWorldEffects || showPrimaryImpactDust || showRoadsideSmoke || showRockfallSand || rearCartMarks[0] || rearCartMarks[1] || hasWingCartImpact ||
+    if (tornado.visibility > .001f || hasWorldEffects || showPrimaryImpactDust || showRoadsideSmoke || showRockfallSand || rearCartMarks[0] || rearCartMarks[1] || hasWingCartImpact ||
         hasProjectileBursts || railAttackWarningPresentation_.HasDissolvingCharges()) {
         // Suppress every gameplay overlay, including the reticle built above.
         if (railTitleScreenVisible_) railLockOnHudAtlasVertexCount_ = 0;
@@ -5954,6 +5992,19 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
             dustVertex(a,{uvBase,uvY},color); dustVertex(b,{uvBase+1,uvY},color); dustVertex(c,{uvBase,uvY+1},color);
             dustVertex(c,{uvBase,uvY+1},color); dustVertex(b,{uvBase+1,uvY},color); dustVertex(d,{uvBase+1,uvY+1},color);
         };
+        const uint32_t waveVertexBudget = kMaxAtlasVertices - railLockOnHudAtlasVertexCount_ - railTitleDustVertexCount_;
+        if (waterWaveVisible && waveVertexBudget >= RailCavernWaterWave::SurfaceVertices) {
+            const uint32_t first = railLockOnHudAtlasVertexCount_ + railTitleDustVertexCount_;
+            const auto refraction = RailCavernWaterWave::Draw(railCavernWaterWave_, railShooterDistance_, right, up, waveVertexBudget,
+                [&](float distance, float lateral, float height) {
+                    return RailLocalPoint(railPath_, distance, lateral, height, 0.0f);
+                }, dustVertex, glowQuad);
+            railWaveRefractionFirstVertex_ = first + refraction.first;
+            railWaveRefractionVertexCount_ = refraction.count;
+        }
+        if (tornado.visibility > .001f) {
+            RailCanyonTornado::Draw(tornado, frameState_.cameraWorldPosition, right, up, dustVertex, glowQuad);
+        }
         struct SandBillboard {
             Vector3 center,horizontal,vertical; Vector4 color; float seed;
             Vector3 impactOrigin{};
@@ -8493,24 +8544,39 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads() {
                     // The thin sightline previews the actual rail path and joins the live muzzle.
                     const auto source=RailPostBossSequence::VeilMuzzleRail(actor,railPath_,railVeilModel_.Frame());
                     const bool locked=veilBeam.phase==RailPostBossSequence::BeamPhase::Locked;
-                    const float urgency=locked?1-veilBeam.secondsToFire/RailVeilRearBeam::LockSeconds:0;
+                    const float urgency=locked?(std::clamp)(
+                        1.0f-veilBeam.secondsToFire/RailVeilRearBeam::LockSeconds,0.0f,1.0f):0.0f;
                     const auto along=[&](float distance,float lateral=0) {
                         const auto center=veilBeam.Center(distance,source);
                         return RailLocalPoint(railPath_,distance,center.x+lateral,center.y,0);
                     };
-                    auto start=mouth;
-                    for(float a=source.z;a<veilBeam.end;a+=4.0f) {
-                        const float b=(std::min)(a+4.0f,veilBeam.end);
-                        const auto end=along(b);
+                    const auto drawSightline=[&](Vector3 start,Vector3 end,float width,Vector4 ink) {
                         const auto middle=Scale(Add(start,end),.5f);
                         const auto axis=Scale(Subtract(end,start),.5f);
                         const auto side=NormalizeOr(Cross(axis,Subtract(eye,middle)),right);
-                        glowQuad(middle,axis,Scale(side,locked?.15f:.095f),42,
-                            {.68f,.50f,2.9f,locked?.65f+urgency*.29f:.55f});
-                        start=end;
-                    }
+                        glowQuad(middle,Scale(side,width),axis,3710.0f,ink);
+                    };
                     const float mark=(std::min)(railShooterDistance_-2.0f,veilBeam.end);
+                    const float progressEnd=std::lerp(source.z,(std::max)(source.z,mark),urgency);
+                    const float spacing=locked?4.0f:6.4f;
+                    const float visibleLength=locked?spacing:3.4f;
+                    const Vector4 guideInk=locked?Vector4{.66f,.48f,1.68f,.74f}:Vector4{.68f,.70f,2.7f,.82f};
+                    const Vector4 progressInk{1.34f,.16f,3.75f,1.0f};
+                    for(float a=source.z;a<veilBeam.end;a+=spacing) {
+                        const float b=(std::min)(a+visibleLength,veilBeam.end);
+                        const auto start=a==source.z?mouth:along(a);
+                        const auto end=along(b);
+                        drawSightline(start,end,.22f,guideInk);
+                        if(locked && progressEnd>a)
+                            drawSightline(start,progressEnd>=b?end:along(progressEnd),.20f,progressInk);
+                    }
                     if(mark>source.z+10.0f) {
+                        if(locked) {
+                            const float arriving=TwinShieldDestructionSmooth(urgency,.77f,.99f);
+                            drawSightline(along(mark,-.56f),along(mark,.56f),.18f,
+                                {std::lerp(.88f,progressInk.x,arriving),std::lerp(.64f,progressInk.y,arriving),
+                                    std::lerp(2.55f,progressInk.z,arriving),.94f});
+                        }
                         for(float edge:{-RailVeilRearBeam::HalfWidth,RailVeilRearBeam::HalfWidth}) {
                             const auto a=along(mark-4.0f,edge);
                             const auto b=along((std::min)(mark+4.0f,veilBeam.end),edge);
@@ -9954,16 +10020,142 @@ void AppRunLoop::RegisterRailLockOnHudPass(
         return;
     }
 
-    const bool atlasReady =
-        EnsureRailLockOnHudAtlas(commandList) &&
-        BuildRailLockOnHudAtlasQuads();
+    RailCanyonTornado::Frame tornado{};
+    if (IsRailShooterSceneActive() && !railTitleScreenVisible_ && !railGameOverScene_.Active() && runtimeState_.terrain.enabled) {
+        const auto& events = railShooterCourse_.events;
+        const auto marker = std::find_if(events.begin(), events.end(), [](const auto& event) {
+            return event.id == RailCanyonTornado::Marker;
+        });
+        if (marker != events.end()) {
+            const float gap = marker->distance - railShooterDistance_;
+            if (gap > -23.0f && gap < 177.0f) {
+                auto anchor = railPath_.Evaluate(marker->distance);
+                anchor.position = Add(anchor.position, Scale(anchor.right, RailCanyonTornado::Lateral));
+                float floor = 0.0f;
+                if (terrainChunkManager_.QueryGroundSupport(anchor, .44f, floor)) {
+                    float clock = railEnemyProjectilePresentationTime_;
+                    if (CanyonTornadoFixedReview()) {
+                        // Authoring capture advances only the effect while the camera stays parked.
+                        static float reviewClock = .49f;
+                        clock = reviewClock;
+                        reviewClock += 1.0f / 24.0f;
+                    }
+                    tornado = RailCanyonTornado::Sample(Add(anchor.position, Scale(anchor.up, floor)), gap, clock);
+                }
+            }
+        }
+    }
+    const bool atlasReady = EnsureRailLockOnHudAtlas(commandList) && BuildRailLockOnHudAtlasQuads(tornado);
     if (!atlasReady) {
         return;
     }
 
-    const bool hdrWorld=std::string_view(AppPostProcessPipeline::WorldVfxTarget(graphContext))=="SunfallColor";
+    const std::string worldTarget = AppPostProcessPipeline::WorldVfxTarget(graphContext);
+    const bool hdrWorld = worldTarget == "SunfallColor";
+    if (tornado.visibility > .001f && graphContext.depthTextureHandle.ptr != 0) {
+        using Access = ge3::graphics::RenderResourceAccessType;
+        using Layer = ge3::graphics::RenderPassLayer;
+        constexpr const char* volume = "CanyonTornadoVolume";
+        auto* volumePipeline = appPipelines_.GetHdrPostProcessPSO(volume);
+        auto* resolvePipeline = appPipelines_.GetHdrPostProcessPSO(hdrWorld ? "CanyonTornadoResolveHDR" : "CanyonTornadoResolveLDR");
+        renderGraph_.DeclareTransientRenderTarget(volume, .5f, DXGI_FORMAT_R16G16B16A16_FLOAT);
+        renderGraph_.AddPass({"VFX.CanyonTornadoVolume", Layer::Vfx,
+            {{"SceneDepth", Access::ReadDepth}, {volume, Access::WriteRtv}}, "",
+            [this, tornado, depth = graphContext.depthTextureHandle, volumePipeline](ge3::graphics::RenderPassContext& pass) {
+                struct Constants {
+                    Matrix4x4 inverseViewProjection;
+                    Vector4 eyeAndAge, groundAndHeight, sunAndVisibility, dischargeAndFlash;
+                    Vector4 flowTiming, flowMotion;
+                    std::array<Vector4, 4> middleArc;
+                };
+                static_assert(sizeof(Constants) == kSunfallFrameDwords * sizeof(float));
+                const auto eye = frameState_.cameraWorldPosition;
+                const auto sun = runtimeState_.directionalLightData.direction;
+                const auto ground = tornado.ground;
+                const auto light = tornado.discharge;
+                auto viewProjection = frameState_.viewProjectionMatrix;
+                Constants constants{Inverse(viewProjection), {eye.x, eye.y, eye.z, tornado.age},
+                    {ground.x, ground.y, ground.z, RailCanyonTornado::Height}, {-sun.x, -sun.y, -sun.z, tornado.visibility},
+                    {light.x, light.y, light.z, tornado.flash},
+                    {RailCanyonTornado::IntakeRadius, RailCanyonTornado::ThroatRadius,
+                        RailCanyonTornado::IntakeSeconds, RailCanyonTornado::RiseSpeed},
+                    {RailCanyonTornado::GroundTurnSpeed, RailCanyonTornado::ThroatTurnSpeed,
+                        RailCanyonTornado::LiftHeight, RailCanyonTornado::LiftEaseSeconds}, {}};
+                if (tornado.flash > .01f) {
+                    const auto bolt = RailCanyonTornado::SampleMainBolt(tornado);
+                    // Trace the lit area using knots from the visible middle section of the bolt.
+                    const std::array<Vector3, 4> points{RailCanyonTornado::BoltPoint(bolt.lower, 5),
+                        bolt.upper.from, RailCanyonTornado::BoltPoint(bolt.upper, 4), bolt.upper.to};
+                    for (size_t i = 0; i < points.size(); ++i) {
+                        const auto p = RailCanyonTornado::Subtract(points[i], ground);
+                        float inverseLengthSquared = 0.0f;
+                        if (i + 1 < points.size()) {
+                            const auto segment = RailCanyonTornado::Subtract(points[i + 1], points[i]);
+                            inverseLengthSquared = 1.0f / RailCanyonTornado::Dot(segment, segment);
+                        }
+                        constants.middleArc[i] = {p.x, p.y, p.z, inverseLengthSquared};
+                    }
+                }
+                auto* list = pass.commandList;
+                ID3D12DescriptorHeap* heaps[] = {srvDescriptorHeap_.Get()};
+                list->SetDescriptorHeaps(1, heaps);
+                list->SetGraphicsRootSignature(appPipelines_.GetSunfallRootSignature());
+                list->SetPipelineState(volumePipeline);
+                list->SetGraphicsRootDescriptorTable(0, depth);
+                list->SetGraphicsRoot32BitConstants(2, sizeof(Constants) / sizeof(float), &constants, 0);
+                list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+                list->DrawInstanced(3, 1, 0, 0);
+            }});
+        renderGraph_.AddPass({"VFX.CanyonTornadoResolve", Layer::Vfx,
+            {{volume, Access::ReadSrv}, {"SceneDepth", Access::ReadDepth}, {worldTarget, Access::WriteRtv}}, "",
+            [this, graphContext, worldTarget, resolvePipeline](ge3::graphics::RenderPassContext& pass) {
+                const auto& p = frameState_.projMatrix.m;
+                const float parameters[16]{-p[3][2] / p[2][2], -p[3][2] / (p[2][2] - 1.0f)};
+                const auto target = graphContext.vfxRenderTargets->GetSrvHandle(volume);
+                graphContext.vfxRenderTargets->ExecuteDebugPreviewPass(pass.commandList, worldTarget,
+                    appPipelines_.GetCompositeRootSignature(), resolvePipeline,
+                    target, graphContext.depthTextureHandle, graphContext.depthTextureHandle, parameters);
+            }});
+    }
     ID3D12PipelineState* dustPipeline=hdrWorld ? appPipelines_.GetHdrPostProcessPSO("WorldDust") : appPipelines_.GetTitleDustPSO();
     ID3D12PipelineState* tracerPipeline=hdrWorld ? appPipelines_.GetHdrPostProcessPSO("WorldTracer") : appPipelines_.GetTitleTracerPSO();
+    if (railWaveRefractionVertexCount_ > 0 && graphContext.depthTextureHandle.ptr != 0 && CavernWaterWaveReview() != 3) {
+        using Access = ge3::graphics::RenderResourceAccessType;
+        using Layer = ge3::graphics::RenderPassLayer;
+        constexpr const char* background = "RailWaveBackground";
+        auto* copyPipeline = hdrWorld ? appPipelines_.GetHdrPostProcessPSO("FullscreenComposite") : appPipelines_.GetCompositePSO();
+        auto* refractionPipeline = appPipelines_.GetHdrPostProcessPSO(hdrWorld ? "RailWaveRefractionHDR" : "RailWaveRefractionLDR");
+        // Snapshot the lit scene before the depth-tested wave samples it. The
+        // snapshot and the live color remain distinct graph resources.
+        renderGraph_.DeclareTransientRenderTarget(background, 1.0f,
+            hdrWorld ? DXGI_FORMAT_R16G16B16A16_FLOAT : DXGI_FORMAT_R8G8B8A8_UNORM);
+        renderGraph_.AddPass({"VFX.CavernWaveBackground", Layer::Vfx,
+            {{worldTarget, Access::ReadSrv}, {background, Access::WriteRtv}}, "",
+            [graphContext, worldTarget, copyPipeline](ge3::graphics::RenderPassContext& pass) {
+                const float passthrough[16] = {0, 0, 0, 1, 0, -2};
+                graphContext.vfxRenderTargets->ExecutePostProcessPass(pass.commandList, background,
+                    graphContext.appPipelines->GetCompositeRootSignature(), copyPipeline,
+                    worldTarget, worldTarget, worldTarget, passthrough);
+            }});
+        renderGraph_.AddPass({"VFX.CavernWaveRefraction", Layer::Vfx,
+            {{background, Access::ReadSrv}, {"SceneDepth", Access::ReadDepth}, {worldTarget, Access::WriteRtv}}, "SceneDepth",
+            [this, graphContext, refractionPipeline](ge3::graphics::RenderPassContext& pass) {
+                const auto scene = graphContext.vfxRenderTargets->GetSrvHandle(background);
+                if (!refractionPipeline || scene.ptr == 0) return;
+                auto* list = pass.commandList;
+                list->RSSetViewports(1, &runtimeState_.viewport);
+                list->RSSetScissorRects(1, &runtimeState_.scissorRect);
+                list->SetGraphicsRootSignature(appPipelines_.GetCompositeRootSignature());
+                list->SetPipelineState(refractionPipeline);
+                ID3D12DescriptorHeap* heaps[] = {srvDescriptorHeap_.Get()};
+                list->SetDescriptorHeaps(1, heaps);
+                list->SetGraphicsRootDescriptorTable(0, scene);
+                list->SetGraphicsRootDescriptorTable(1, graphContext.depthTextureHandle);
+                list->IASetVertexBuffers(0, 1, &railLockOnHudAtlasVertexBufferView_);
+                list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+                list->DrawInstanced(railWaveRefractionVertexCount_, 1, railWaveRefractionFirstVertex_, 0);
+            }});
+    }
     if(railTitleDustVertexCount_>0 && dustPipeline) {
         AppPostProcessPipeline::RegisterWorldVfxPass(graphContext,"VFX.TitleGroundDust",
             [this,dustPipeline](ge3::graphics::RenderPassContext& passContext) {
@@ -12036,6 +12228,7 @@ void AppRunLoop::EnterRailShooterScene() {
     runtimeState_.weaponDrawTelemetry = {};
 
     ClearShowcaseEffects();
+    railCavernWaterWave_ = {};
     railShooterCourseRuntime_.Reset(runtimeState_.terrain.previewDistance);
     railShooterDistance_ = railShooterCourseRuntime_.Distance();
     railShooterPlayerMovement_.Reset();
@@ -12619,6 +12812,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     railShooterLastUpdateTime_ = updateStart;
     railShooterHasLastUpdateTime_ = true;
     if (crystalDemoAudit) realGameplayDeltaTime = .05f;
+    if (CavernWaterWaveReview()) realGameplayDeltaTime = 1.0f / 60.0f;
     const bool wasTitleStartupBlocked = railTitleGameplayEntry_.Frame().blockingGameplay;
     const bool editorRuntimeAdvance = imguiLayer_.ShouldAdvanceEditorRuntimeFrame();
     const bool coursePreviewOwnsRail = coursePreviewSimulationSystem_.IsActive();
@@ -13167,6 +13361,16 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     mountedEvasionInput.evadePressed = evasionPressed;
     mountedEvasionInput.directionX = dodgeInput.directionX*(railPostBossSequence_.CameraWeight()>.999f?-1.0f:1.0f);
     mountedEvasionInput.directionY = dodgeInput.directionY;
+    if (CavernWaterWaveReview() >= 2 && railCavernWaterWave_.Visible() &&
+        railCavernWaterWave_.Fired() && !railCavernWaterWave_.Passed()) {
+        const float gap = railCavernWaterWave_.CrestDistance(railCavernWaterWave_.Age(), 0.0f) - railShooterDistance_;
+        const float approachSpeed = RailCavernWaterWave::Speed + vehicleFrame.state.speed;
+        if (gap > 0.0f && gap <= approachSpeed * .155f) {
+            mountedEvasionInput.evadePressed = true;
+            mountedEvasionInput.directionX = 1.0f;
+            mountedEvasionInput.directionY = 0.0f;
+        }
+    }
     float clearanceDirectionX = mountedEvasionInput.directionX;
     float clearanceDirectionY = mountedEvasionInput.directionY;
     const RailVehicleMountedEvasionRuntimeState& previousEvasionState =
@@ -14722,11 +14926,11 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
                 heavyAuditReadyAt=railHeavyIntercept_.Age();
             lockOnInput.lockHeldOverride=railHeavyIntercept_.Age()>=.20f &&
                 (heavyAuditReadyAt<0 || railHeavyIntercept_.Age()-heavyAuditReadyAt<.05f);
-            if(firstDefenseAudit && railMinibossCombat_.FirstVolley(1)) {
+            if(firstDefenseAudit && railMinibossCombat_.PracticingDefense(1)) {
                 defenseAimProgress=(std::clamp)((railHeavyIntercept_.Age()-defenseReaction)/defenseAim,0.0f,1.0f);
                 targetValid=true;
                 lockOnInput.lockHeldOverride=lockOnInput.lockHeldOverride && defenseAimProgress>=1;
-            } else if(heavyAuditStage==6 && !railMinibossCombat_.FirstVolley(1)) {
+            } else if(heavyAuditStage==6 && !railMinibossCombat_.PracticingDefense(1)) {
                 defenseAimProgress=(std::clamp)((railHeavyIntercept_.Age()-.30f)/.18f,0.0f,1.0f);
                 lockOnInput.lockHeldOverride=defenseAimProgress>=1 &&
                     railHeavyIntercept_.Current()<RailHeavyInterceptPresentation::Step::Release;
@@ -14736,7 +14940,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             const auto cue=BuildRailGatlingAimCue(railMinibossCombat_,railShooterSpawnRuntime_,railPath_,railShooterDistance_);
             const float counterAge=railMinibossCombat_.CounterDuration()-railMinibossCombat_.CounterRemaining();
             if(cue.phase==RailGatlingAimPhase::Guard) {
-                if(firstDefenseAudit && railMinibossCombat_.FirstVolley(0))
+                if(firstDefenseAudit && railMinibossCombat_.PracticingDefense(0))
                     defenseAimProgress=(std::clamp)((railMinibossCombat_.FirstDefenseAge()-defenseReaction)/defenseAim,0.0f,1.0f);
                 target=cue.world;targetValid=true;heavyAuditPrimary=defenseAimProgress>=1;
             }
@@ -15463,7 +15667,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     collisionInput.weapon = railShooterCombatFeelSystem_.BuildWeaponState(combatFeelInput);
     collisionInput.worldAim = &worldAim;
     collisionInput.convergePrimaryOnGatling=railMinibossCombat_.GatlingInFlight();
-    collisionInput.firstGatlingDefense=railMinibossCombat_.FirstVolley(0);
+    collisionInput.firstGatlingDefense=railMinibossCombat_.PracticingDefense(0);
     collisionInput.primaryTerrainSettings=&runtimeState_.terrain.settings;
     if(railPostBossSequence_.Started()) {
         collisionInput.rearBridgeStart=railPostBossSequence_.Anchor()+RailPostBossSequence::BridgeStart-10;
@@ -15537,9 +15741,62 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     collisionInput.traceScenery = queryScenery;
     const unsigned previousCavernShieldHits = railCavernShield_.HitCount();
     const float cavernShieldPointsBefore = railCavernShield_.HitPoints();
+    const float previousPlayerHurtRadius = railShooterCollisionSystem_.PlayerHitbox().State().hurtRadius;
     CourseCollisionFrameStats collisionStats =
         railShooterCollisionSystem_.Update(railShooterSpawnRuntime_, collisionInput,
             cavernShieldCourse && !coursePreviewOwnsRail && !titleEntryBlocked ? &railCavernShield_ : nullptr);
+    if ((cavernShieldCourse || crystalDemo) && !coursePreviewOwnsRail && !titleEntryBlocked && gameplayDeltaTime > 0.0f &&
+        (!railCavernWaterWave_.Started() || railCavernWaterWave_.Visible())) {
+        const auto& wave = railCavernWaterWave_;
+        const auto& player = railShooterCollisionSystem_.PlayerHitbox().State();
+        const auto& enemies = railShooterSpawnRuntime_.Enemies();
+        const auto source = std::find_if(enemies.begin(), enemies.end(), [&](const auto& actor) {
+            return actor.desc.waveId == RailCavernWaterWave::Encounter && actor.desc.hitPoints > 0.0f &&
+                (!wave.Started() || actor.actorId == wave.ActorId());
+        });
+        if (!wave.Started() && source != enemies.end() && fireSafetyInput.cameraAllowsEnemyFire &&
+            source->age >= .40f && source->combatState.presentationAlpha > .70f) {
+            const float sourceDistance = source->desc.spawnDistance + source->desc.distanceOffset;
+            const float minimumGap = (vehicleFrame.state.speed + 13.0f) * RailCavernWaterWave::WarningSeconds + 15.0f;
+            if (sourceDistance - player.distance >= minimumGap) {
+                railCavernWaterWave_.Start(source->actorId, sourceDistance);
+                (void)audio_.PlaySpatial(railLockFullSound_, .40f, -.46f, .65f);
+            }
+        } else if (wave.Started()) {
+            const bool wasFired = wave.Fired();
+            const auto crossing = railCavernWaterWave_.Update(gameplayDeltaTime, source != enemies.end(),
+                {player.previousDistance, player.previousLateralOffset, player.previousVerticalOffset, previousPlayerHurtRadius},
+                {player.distance, player.lateralOffset, player.verticalOffset, player.hurtRadius});
+            if (!wasFired && wave.Fired())
+                (void)audio_.PlaySpatial(railEnemyProjectileImpactSound_, .58f, -.38f, .54f);
+            if (crossing) {
+                PlayerDamageResult result{};
+                if (crossing->hit) {
+                    PlayerHitRequest request{};
+                    request.kind = PlayerHitKind::ScriptedHazard;
+                    request.sourceActorId = wave.ActorId();
+                    request.sourceId = RailCavernWaterWave::AttackSource;
+                    request.rawDamage = 11.0f;
+                    request.postHitInvulnerabilitySeconds = .65f;
+                    request.railDistance = crossing->distance;
+                    request.lateralOffset = crossing->lateral;
+                    request.verticalOffset = crossing->height;
+                    request.impactWorldPosition = RailLocalPoint(railPath_, crossing->distance,
+                        crossing->lateral, crossing->height, 0.0f);
+                    request.impactNormalWorld = Scale(railPath_.Evaluate(crossing->distance).tangent, -1.0f);
+                    request.hasWorldImpact = true;
+                    result = railShooterCollisionSystem_.ApplyPlayerHit(request);
+                }
+                if (CavernWaterWaveReview()) {
+                    std::ofstream log("logs/cavern_water_wave_contact.csv");
+                    log << "age,crest_distance,lateral,height,hurt_radius,right_edge,dodge,hit,accepted,damage\n"
+                        << crossing->age << ',' << crossing->distance << ',' << crossing->lateral << ','
+                        << crossing->height << ',' << crossing->radius << ',' << RailCavernWaterWave::Right << ','
+                        << player.dodgeActive << ',' << crossing->hit << ',' << result.accepted << ',' << result.appliedDamage << '\n';
+                }
+            }
+        }
+    }
     if (resonanceGameplay && ravineDistance >= RailCavernResonance::AppearAt &&
         railShooterVehicleRenderer_.Frame().visible) {
         const auto pose = RailCavernShield::Pose::FromCart(railShooterVehicleRenderer_.Frame().worldMatrix);
@@ -23248,7 +23505,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         ((postStage==18 || postStage==19) && std::any_of(railEnemyProjectileVfxRenderer_.Frame().lifecycleBursts.begin(),
             railEnemyProjectileVfxRenderer_.Frame().lifecycleBursts.end(),[&](const auto& burst){
                 return burst.fangImpact && burst.surfaceImpact==(postStage==19) && burst.normalizedAge>=.10f && burst.normalizedAge<.36f;})) ||
-        (postStage==20 && veilCapture.phase==RailPostBossSequence::BeamPhase::Tracking) ||
+        (postStage==20 && (veilCapture.phase==RailPostBossSequence::BeamPhase::Tracking || frameExportIndex>0)) ||
         (postStage==21 && veilCapture.phase==RailPostBossSequence::BeamPhase::Locked && veilCapture.secondsToFire<.33f) ||
         (postStage==24 && railEliteFire_.FangFired()) ||
         (postStage==25 && veilCapture.phase==RailPostBossSequence::BeamPhase::Flash && veilCapture.flashAge>=.065f && railEliteFire_.LensPulse()) ||
@@ -23429,13 +23686,17 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     const auto& cartDamage=railPlayerDamagePresentationBridge_.Frame();
     const float cartImpactAge=PlayerDamagePresentationBridge::DamageNoticeSeconds-cartDamage.damageNoticeRemainingSeconds;
     const auto cartImpactKind=RailEnemyEnergy::KindForProjectile(cartDamage.lastDamage.request.sourceId);
-    const bool energyCapture=heavyCapture && cartDamage.lastDamage.accepted && !cartDamage.lastDamage.lethal &&
-        ((heavyStage==15 && cartImpactKind==RailEnemyEnergy::BatteryKind::Gatling && cartImpactAge>=.061f && cartImpactAge<.115f) ||
-         (heavyStage==16 && cartImpactKind==RailEnemyEnergy::BatteryKind::Heavy && cartImpactAge>=.142f && cartImpactAge<.205f));
+    const bool energyCapture=heavyCapture &&
+        ((heavyStage==15 && frameExportIndex>0) ||
+         (cartDamage.lastDamage.accepted && !cartDamage.lastDamage.lethal &&
+          ((heavyStage==15 && cartImpactKind==RailEnemyEnergy::BatteryKind::Gatling &&
+            (frameExportCount>1?cartImpactAge<.053f:cartImpactAge>=.061f && cartImpactAge<.115f)) ||
+           (heavyStage==16 && cartImpactKind==RailEnemyEnergy::BatteryKind::Heavy && cartImpactAge>=.142f && cartImpactAge<.205f))));
     if(heavyStage==15 || heavyStage==16)heavyCaptureReady=energyCapture;
-    const bool cartImpactCapture=(basicStage==19 || basicStage==20) && cartDamage.lastDamage.accepted &&
-        cartDamage.lastDamage.request.sourceId=="enemy_turret_predictive" &&
-        (basicStage==19?cartImpactAge<.053f:cartImpactAge>=.04f && cartImpactAge<.12f);
+    const bool cartImpactCapture=(basicStage==19 && frameExportIndex>0) ||
+        ((basicStage==19 || basicStage==20) && cartDamage.lastDamage.accepted &&
+         cartDamage.lastDamage.request.sourceId=="enemy_turret_predictive" &&
+         (basicStage==19?cartImpactAge<.053f:cartImpactAge>=.04f && cartImpactAge<.12f));
     const auto kills=railPrimaryKills_.Kills();
     const bool speedLessonRunCapture=basicStage==45 && railBasicTutorial_.Learned(BasicLesson::Boost) &&
         std::any_of(railShooterSpawnRuntime_.Enemies().begin(),railShooterSpawnRuntime_.Enemies().end(),[&](const auto& actor) {
@@ -23526,16 +23787,23 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         const auto distanceName=std::to_wstring(static_cast<int>(needlesShots[needlesShot++]));
         frameExportPath=(base.parent_path()/(base.stem().wstring()+L"-"+distanceName+L".png")).wstring();
     }
-    const bool sequenceFrameReady = frameExportIndex == 0 || frameExportElapsed >= 1.0f / 24.0f;
+    const bool sequenceFrameReady = CavernWaterWaveReview() == 4 || CanyonTornadoFixedReview() ||
+        frameExportIndex == 0 || frameExportElapsed >= 1.0f / 24.0f;
     const bool cavernShieldReview = ReadEnvironmentUInt("GE3_CAVERN_SHIELD_REVIEW", 0) != 0;
     const bool cavernShieldCaptureReady = !cavernShieldReview || IsCrystalCavernShieldPreviewMode() || (crystalCavern_ &&
         railShooterDistance_ >= crystalCavern_->joinDistance - 8.0f);
+    constexpr std::array waterWaveCaptureAges{.25f, .84f, 1.12f, 1.26f, 1.40f, 1.57f, 1.85f};
+    const float waterWaveCaptureAge = CavernWaterWaveReview() == 4 ? .74f + float(frameExportIndex) / 30.0f :
+        waterWaveCaptureAges[(std::min)(size_t(frameExportIndex), waterWaveCaptureAges.size() - 1)];
+    const bool waterWaveCaptureReady = CavernWaterWaveReview() == 0 ||
+        (railCavernWaterWave_.Passed() && !railCavernWaterWave_.Visible()) ||
+        railCavernWaterWave_.Age() >= waterWaveCaptureAge;
     if(openingCapture || airframeCapture || worldCapture || rockCapture || localCartReady || needlesCaptureReady || (!openingReview && !airframeCaptureMode && !worldReview && !rockReview && !localCartCapture && !frameExportPath.empty() && !frameExportDone && ++frameExportWait>=frameExportMinimum && sequenceFrameReady &&
-        killBoostCaptureReady && shieldCaptureReady && postBossCaptureReady && cavernShieldCaptureReady && (heavyCaptureReady || carrierFinishCapture) &&
+        killBoostCaptureReady && shieldCaptureReady && postBossCaptureReady && cavernShieldCaptureReady && waterWaveCaptureReady && (heavyCaptureReady || carrierFinishCapture) &&
         (carrierContinuityCapture?carrierCaptureReady:basicCaptureReady) && hazardCaptureReady &&
         railShooterDistance_>=float(speedFeelCaptureDistance) &&
         (carrierContinuityCapture || cartImpactCapture || energyCapture || primaryContactCapture || primaryFlightCapture || primaryPresentationCapture || lockStageCapture || lockContactCapture || scoutContactCapture || rearPanelReviewReady || crossfireReviewReady || rearBeamReviewReady || lightningReviewReady || rearHullReviewReady ||
-            cavernShieldReview || frameExportIndex > 0 || terrainChunkManager_.RenderChunks().size()==terrainChunkManager_.Chunks().size()))) {
+            cavernShieldReview || CavernWaterWaveReview() || frameExportIndex > 0 || terrainChunkManager_.RenderChunks().size()==terrainChunkManager_.Chunks().size()))) {
         frameExportDone=!needlesCaptureReady && !captureDefeatedWreck && (!structureReview || structureShot==structureFrameCount) &&
             (!carrierContinuityCapture || carrierCaptureIndex++==lastCarrierCapture);
         if(captureDefeatedDamage)defeatedDamageCaptured=true;

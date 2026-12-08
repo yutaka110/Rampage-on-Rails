@@ -86,6 +86,7 @@ struct EnemyProjectileAimSolution final {
     float flightSeconds = 0.0f;
     bool reachable = true;
     Vector3 muzzleRail{};
+    float projectileSpeed = 0.0f;
 };
 EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
     const CourseEnemyActor& actor, const Vector3& muzzle, float launchDelaySeconds = 0.0f);

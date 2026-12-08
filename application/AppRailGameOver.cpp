@@ -275,6 +275,7 @@ bool AppRunLoop::RetryRailCheckpoint() {
         railShooterVehicleActor_.Reset();
         railShooterVehicleRenderer_.Reset();
         railShooterVehicleAudioBridge_.Reset();
+        railCavernWaterWave_ = {};
         railEnemyCombatPresentationBridge_.Reset();
         ResetEnemyProjectilePresentation(false);
         railPlayerDamagePresentationBridge_.Reset();

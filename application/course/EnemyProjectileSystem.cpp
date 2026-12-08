@@ -155,7 +155,6 @@ EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
     const EnemyProjectileDefinitionAsset& definition =
         actor.desc.projectileDefinition;
     const float speedScale=RailHeavy::ProjectileSpeedScale(actor.desc.actorAssetId,definition.id,actor.fireSequence);
-    const float initialSpeed=definition.initialSpeed*speedScale;
     const int projectileCount = (std::max)(1, actor.desc.bulletCount);
     const float centerLane = static_cast<float>(projectileCount - 1) * 0.5f;
     const bool hasTarget = actor.targetingState.solutionLocked &&
@@ -217,6 +216,7 @@ EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
             return solution;
         }
         solution.flightSeconds = actor.targetingState.compensatesForwardTravel ? aim.flightSeconds : 0.0f;
+        projectile.maximumSpeed = (std::max)(projectile.maximumSpeed, aim.projectileSpeed);
         projectile.distanceOffset = aim.muzzleRail.z;
         projectile.lateralOffset = aim.muzzleRail.x;
         projectile.verticalOffset = aim.muzzleRail.y;
@@ -257,10 +257,10 @@ EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
         const EnemyProjectileFlight& flight = ProjectileFlightFor(definition.trajectory);
         direction = flight.AimAtLaunch(direction, actor, projectile);
         direction = NormalizeOr(direction, {-1.0f, 0.0f, 0.0f});
-        projectile.forwardSpeed = direction.forward * initialSpeed;
-        projectile.lateralSpeed = direction.lateral * initialSpeed +
+        projectile.forwardSpeed = direction.forward * aim.projectileSpeed;
+        projectile.lateralSpeed = direction.lateral * aim.projectileSpeed +
             lane * actor.desc.bulletLateralSpreadSpeed;
-        projectile.verticalSpeed = direction.vertical * initialSpeed +
+        projectile.verticalSpeed = direction.vertical * aim.projectileSpeed +
             std::abs(lane) * actor.desc.bulletVerticalSpreadSpeed;
     } else {
         projectile.forwardSpeed = -actor.desc.bulletSpeed*speedScale;

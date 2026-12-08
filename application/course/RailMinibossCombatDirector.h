@@ -7,6 +7,7 @@
 #include "WeaponFireSystem.h"
 #include "RailLockOnTypes.h"
 #include "RailGatlingAttack.h"
+#include "RailHeavyAttack.h"
 #include "RailBatteryDamagePolicy.h"
 #include <array>
 #include <algorithm>
@@ -107,7 +108,7 @@ public:
     }
     bool InFlight()const{return count_>0;}
     bool GatlingInFlight()const{return InFlight() && volleyPart_==0;}
-    bool FirstVolley(int part)const{return InFlight() && volleyPart_==part && observed_[part]==1;}
+    bool PracticingDefense(int part)const{return InFlight() && volleyPart_==part && firstCounters_[part]==0;}
     int FirstDefensePart()const{return firstDefensePart_;}
     float FirstDefenseAge()const{return firstDefenseAge_;}
     float FirstDefenseRemainingFraction()const {
@@ -194,7 +195,6 @@ public:
         for(int part=0;part<2;++part) {
             const auto* actor=FindLiving(runtime,ids_[part]);
             if(!actor || actor->fireSequence<=observed_[part])continue;
-            const bool firstLaunch=(introduced_&(1u<<part))==0;
             observed_[part]=actor->fireSequence;introduced_|=1u<<part;
             if(InFlight())continue;
             cooldown_[part]=CooldownDuration(runtime,part);
@@ -227,7 +227,7 @@ public:
                 guardOffset_={guardSum.x*inv,guardSum.y*inv,guardSum.z*inv};guardValid_=true;
             }
             if(!count_)FinishTurn(.35f);
-            else if(firstLaunch){firstDefensePart_=part;firstDefenseAge_=0;firstDefenseReleaseAge_=-1;}
+            else if(PracticingDefense(part)){firstDefensePart_=part;firstDefenseAge_=0;firstDefenseReleaseAge_=-1;}
         }
         // A fired volley owns its complete flight, even if another actor was
         // already queued. Existing reservation and visibility checks remain.
@@ -235,8 +235,9 @@ public:
     }
 
     bool NotifyIntercept(const EnemyProjectileShootDownResult& result,CourseSpawnRuntime& runtime) {
-        if(!active_ || !result.accepted || !result.destroyed || result.ownerActorId!=volleyOwner_ ||
-            !FindLiving(runtime,volleyOwner_))return false;
+        if(!active_ || !result.accepted || !result.destroyed || result.ownerActorId!=volleyOwner_)return false;
+        const auto* owner=FindLiving(runtime,volleyOwner_);
+        if(!owner)return false;
         const auto it=std::find(projectiles_.begin(),projectiles_.begin()+count_,result.projectileId);
         if(it==projectiles_.begin()+count_)return false;
         const unsigned bit=1u<<unsigned(it-projectiles_.begin());
@@ -259,7 +260,12 @@ public:
         counterDuration_=volleyPart_==0?RapidCounterSeconds:HeavyCounterSeconds;
         counterRemaining_=counterDuration_;++counterSerial_;
         auto& firstCounter=firstCounters_[counterPart_];
-        if(firstCounter==0)firstCounter=counterSerial_;
+        if(firstCounter==0) {
+            firstCounter=counterSerial_;
+            if(counterPart_==1 && RailHeavy::IsProjectile(owner->desc.projectileDefinition.id))
+                runtime.LimitEnemyProjectileInitialSpeed(volleyOwner_,
+                    owner->desc.projectileDefinition.maximumSpeed*RailHeavy::PostPracticeSpeedScale);
+        }
         FinishTurn(0);ApplyGate(runtime,false);
         return true;
     }
@@ -301,7 +307,7 @@ private:
     }
     void SelectTurn(const CourseSpawnRuntime& runtime) {
         const bool alive[2]={Living(runtime,0),Living(runtime,1)};
-        // Teach both existing controls before introducing variable order.
+        // Show each weapon before introducing variable order, even on a missed defense.
         for(int part=0;part<2;++part)if(alive[part] && !(introduced_&(1u<<part))) {
             turn_=part;selectionPending_=CooldownRemaining(runtime,part)>.0001f;return;
         }

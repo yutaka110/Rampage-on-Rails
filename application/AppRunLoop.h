@@ -17,6 +17,8 @@
 #include "course/RailPostBossSequence.h"
 #include "course/RailCavernShield.h"
 #include "course/RailCavernResonance.h"
+#include "course/RailCavernWaterWave.h"
+#include "course/RailCanyonTornado.h"
 #include "course/EnemyCombatEventPublisher.h"
 #include "course/RailAttackWarningPresentation.h"
 #include "CaveLighting.h"
@@ -284,7 +286,7 @@ private:
     void DrawRailLockOnDebugPanel();
     void BuildRailVisibilityDebugOverlay(editor::EditorViewportOverlayService& overlay);
     bool EnsureRailLockOnHudAtlas(ID3D12GraphicsCommandList* commandList);
-    bool BuildRailLockOnHudAtlasQuads();
+    bool BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& tornado);
     void RegisterRailLockOnHudPass(
         ID3D12GraphicsCommandList* commandList,
         const std::string& targetResourceName,
@@ -642,6 +644,8 @@ private:
     D3D12_VERTEX_BUFFER_VIEW railLockOnHudAtlasVertexBufferView_{};
     uint32_t railLockOnHudAtlasVertexCount_ = 0;
     uint32_t railTitleDustVertexCount_ = 0;
+    uint32_t railWaveRefractionFirstVertex_ = 0;
+    uint32_t railWaveRefractionVertexCount_ = 0;
     uint32_t railTitleTracerVertexCount_ = 0;
     uint32_t railVortexForegroundVertexCount_ = 0;
     bool railLockOnHudAtlasReady_ = false;
@@ -1023,4 +1027,5 @@ private:
     std::optional<CrystalCavernContinuation> crystalCavern_;
     RailCavernShield railCavernShield_;
     RailCavernResonance railCavernResonance_;
+    RailCavernWaterWave::Attack railCavernWaterWave_;
 };

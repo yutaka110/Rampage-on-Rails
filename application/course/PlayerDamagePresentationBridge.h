@@ -75,6 +75,7 @@ struct PlayerDamagePresentationInput final {
 class PlayerDamagePresentationBridge final {
 public:
     static constexpr float DamageNoticeSeconds=3.0f;
+    static float DamageEdgeOpacity(float age, float appliedDamage) noexcept;
     void Reset();
     void Update(const PlayerDamagePresentationInput& input);
 

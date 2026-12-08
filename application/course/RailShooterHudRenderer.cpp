@@ -370,85 +370,124 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         return;
     }
 
+    enum class TutorialControl { LeftMouse, RightMouse, RightMouseRelease, Brake, Boost, Shield };
+    const auto tutorialCard = [&](const char8_t* title, const char8_t* instruction, const char8_t* detail,
+                                  TutorialControl control, Vector4 accent, std::string status = {},
+                                  float progress = -1.0f) {
+        constexpr float cardWidth = 640.0f;
+        constexpr float cardHeight = 136.0f;
+        const float s = (std::min)({scale, width * .80f / cardWidth, height * .16f / cardHeight});
+        const float w = cardWidth * s, h = cardHeight * s, x = (width - w) * .5f, y = height * .18f;
+        const float alpha = accent.w;
+        const Vector4 ink{.012f, .025f, .037f, alpha};
+        const Vector4 edge = WithOpacity(accent, .34f);
+        rect(x - 3*s, y + 4*s, w + 6*s, h + 3*s, {.003f, .008f, .012f, .60f * alpha});
+        rect(x, y, w, h, ink);
+        rect(x, y, w, 3*s, accent);
+        rect(x, y + 3*s, 5*s, h - 3*s, accent);
+        rect(x + 5*s, y + h - 2*s, w - 5*s, 2*s, edge);
+        rect(x + w - 2*s, y + 3*s, 2*s, h - 5*s, edge);
+
+        const float iconX = x + 22*s, iconY = y + 24*s;
+        rect(iconX, iconY, 88*s, 88*s, {.045f, .105f, .14f, alpha});
+        const bool rightMouse = control == TutorialControl::RightMouse || control == TutorialControl::RightMouseRelease;
+        if (control == TutorialControl::LeftMouse || rightMouse) {
+            const float mouseX = iconX + 22*s, mouseY = iconY + 12*s;
+            rect(mouseX, mouseY, 44*s, 64*s, {.35f, .50f, .58f, alpha});
+            rect(mouseX + 2*s, mouseY + 2*s, 40*s, 60*s, ink);
+            const float buttonX = mouseX + (rightMouse ? 23 : 2)*s;
+            rect(buttonX, mouseY + 2*s, 19*s, 25*s, accent);
+            if (control == TutorialControl::RightMouseRelease)
+                rect(buttonX + 2*s, mouseY + 4*s, 15*s, 21*s, ink);
+            rect(mouseX, mouseY + 27*s, 44*s, 2*s, {.35f, .50f, .58f, alpha});
+        } else {
+            const bool shield = control == TutorialControl::Shield;
+            const char* key = shield ? "SPACE" : control == TutorialControl::Brake ? "Q" : "E";
+            rect(iconX + 6*s, iconY + 12*s, 76*s, 64*s, accent);
+            rect(iconX + 8*s, iconY + 14*s, 72*s, 58*s, ink);
+            text(key, iconX + 44*s, iconY + (shield ? 51 : 57)*s, (shield ? 1.08f : 2.0f)*s,
+                accent, RailShooterHudTextAlignment::Center);
+        }
+
+        const float textX = x + 132*s;
+        text(Utf8(title), textX, y + 33*s, .88f*s, accent);
+        text(Utf8(instruction), textX, y + 75*s, 1.48f*s, {.98f, .99f, 1.0f, alpha});
+        text(Utf8(detail), textX, y + 103*s, .83f*s, {.74f, .84f, .89f, alpha});
+        text(std::move(status), x + w - 88*s, y + 33*s, .82f*s, accent);
+        if (progress >= 0.0f) {
+            const float trackWidth = w - 156*s;
+            rect(textX, y + 118*s, trackWidth, 4*s, {.12f, .22f, .27f, alpha});
+            rect(textX, y + 118*s, trackWidth * progress, 4*s, accent);
+        }
+    };
+
     if (input.cavernShieldTutorial && !input.startCueActive) {
-        const float w = 510.0f * scale, x = (width - w) * .5f, y = height * .19f;
-        const Vector4 cyan{.45f, .90f, 1.0f, opacity};
-        rect(x, y, w, 104.0f * scale, {.008f, .018f, .028f, .92f * opacity});
-        rect(x, y, 3.0f * scale, 104.0f * scale, cyan);
-        rect(x + 22.0f * scale, y + 29.0f * scale, 94.0f * scale, 43.0f * scale, {.055f, .12f, .16f, opacity});
-        rect(x + 22.0f * scale, y + 29.0f * scale, 94.0f * scale, 2.0f * scale, cyan);
-        text("SPACE", x + 69.0f * scale, y + 56.0f * scale, .80f * scale, cyan, RailShooterHudTextAlignment::Center);
-        text(Utf8(u8"シールド"), x + 137.0f * scale, y + 27.0f * scale, .66f * scale, cyan);
-        text(Utf8(u8"押すたびに展開・収納"), x + 137.0f * scale, y + 55.0f * scale, .87f * scale,
-            {.94f, .98f, 1.0f, opacity});
-        text(Utf8(u8"ガトリング砲の弾を防ぐ"), x + 137.0f * scale, y + 82.0f * scale, .67f * scale,
-            {.67f, .80f, .87f, opacity});
+        tutorialCard(u8"シールド", u8"押すたびに展開・収納", u8"ガトリング砲の弾を防ぐ",
+            TutorialControl::Shield, {.37f, .91f, 1, opacity});
     }
     else if(input.basicTutorial && input.basicTutorial->Visible() && !input.bossVisible && !input.startCueActive) {
         const auto& guide=*input.basicTutorial;
         using Lesson=RailBasicTutorial::Lesson;using LockStep=RailBasicTutorial::LockStep;
         const auto lesson=guide.Current();const bool success=guide.Success();
-        const float fade=(std::min)(1.0f,guide.Age()*7+.25f)*opacity;
-        const Vector4 accent=WithOpacity(success?Vector4{.48f,1,.72f,1}:Vector4{.45f,.90f,1,1},fade);
-        const Vector4 white{.94f,.98f,1,fade},muted{.62f,.73f,.80f,fade};
+        const float fade=(std::min)(1.0f,guide.Age()*4+.86f)*opacity;
+        const Vector4 accent=WithOpacity(success?Vector4{.48f,1,.72f,1}:Vector4{.37f,.91f,1,1},fade);
         if(guide.WaitingForRewardBoost()) {
             const float x=safe,y=height-130*responsive;
             rect(x,y,315*responsive,26*responsive,{.008f,.018f,.028f,.83f*fade});
-            text(Utf8(u8"撃破ブースト終了後に加速を練習"),x+10*responsive,y+18*responsive,.68f*responsive,muted);
+            text(Utf8(u8"撃破ブースト終了後に加速を練習"),x+10*responsive,y+18*responsive,.68f*responsive,
+                {.62f,.73f,.80f,fade});
         } else {
-            // Restore the original upper-centre anchor. Card width and type
-            // sizes remain unchanged; visibility is still owned by the host.
-            const float w=550*scale,x=(width-w)*.5f,y=height*.19f;
-            rect(x,y,w,120*scale,{.008f,.018f,.028f,.92f*fade});
-            rect(x,y,3*scale,120*scale,accent);
-            const float iconX=x+24*scale,iconY=y+23*scale;
-            const bool brake=lesson==Lesson::Brake,boost=lesson==Lesson::Boost;
-            if(brake || boost) {
-                rect(iconX,iconY+7*scale,58*scale,58*scale,accent);
-                rect(iconX+3*scale,iconY+10*scale,52*scale,52*scale,{.035f,.065f,.085f,fade});
-                text(brake?"Q":"E",iconX+29*scale,iconY+47*scale,1.6f*scale,accent,RailShooterHudTextAlignment::Center);
-            } else {
-                // A mouse silhouette with the actual left/right button highlighted.
-                rect(iconX,iconY,58*scale,73*scale,{.15f,.22f,.28f,fade});
-                rect(iconX+3*scale,iconY+3*scale,52*scale,67*scale,{.035f,.065f,.085f,fade});
-                rect(iconX+3*scale+(lesson==Lesson::Lock?27:0)*scale,iconY+3*scale,25*scale,30*scale,accent);
-                rect(iconX+27*scale,iconY+3*scale,3*scale,32*scale,{.008f,.018f,.028f,fade});
-            }
             const char8_t* title;
             const char8_t* instruction;
             const char8_t* detail;
+            TutorialControl control;
+            std::string status;
             switch(lesson) {
             case Lesson::Brake:
+                control=TutorialControl::Brake;
                 title=u8"03 / 04   ブレーキ";
-                instruction=success?u8"減速を確認":u8"Q 長押しで減速";
+                instruction=success?u8"減速を確認":u8"長押しで減速";
                 detail=u8"狙う時間を作る";
                 break;
             case Lesson::Boost:
+                control=TutorialControl::Boost;
                 title=u8"04 / 04   アクセル";
-                instruction=success?u8"加速を確認":u8"E 長押しで加速";
+                instruction=success?u8"加速を確認":u8"長押しで加速";
                 detail=u8"危険区間を早く抜ける";
                 break;
             case Lesson::Lock:
+                control=TutorialControl::RightMouse;
                 title=u8"02 / 04   ロックオン";
-                instruction=success?u8"ロックオン発射！":guide.LockPhase()==LockStep::Release?u8"右クリックを離して一斉発射":
-                    guide.LockPhase()==LockStep::Sweep?u8"押したまま敵をなぞる":u8"右クリック長押しでロックオン";
-                detail=success?u8"複数の敵をまとめて攻撃できる":u8"押したまま敵をなぞると複数ロック";
+                if(success) {
+                    instruction=u8"ロックオン発射！";
+                    detail=u8"複数の敵をまとめて攻撃できる";
+                } else {
+                    status="LOCK "+std::to_string(guide.Locks());
+                    switch(guide.LockPhase()) {
+                    default:
+                        instruction=u8"右クリックを長押し";
+                        detail=u8"押したまま敵に照準を合わせる";
+                        break;
+                    case LockStep::Sweep:
+                        instruction=u8"押したまま敵をなぞる";
+                        detail=u8"複数の敵をロックできる";
+                        break;
+                    case LockStep::Release:
+                        control=TutorialControl::RightMouseRelease;
+                        instruction=u8"右クリックを離す";
+                        detail=u8"ロックした敵に一斉発射";
+                        break;
+                    }
+                }
                 break;
             default:
+                control=TutorialControl::LeftMouse;
                 title=u8"01 / 04   通常攻撃";
-                instruction=success?u8"通常攻撃を確認":u8"左クリック長押しで連射";
-                detail=u8"マウスで照準を合わせる";
+                instruction=success?u8"通常攻撃を確認":u8"左クリックを長押し";
+                detail=u8"照準を合わせて連射";
                 break;
             }
-            text(Utf8(title),x+111*scale,y+27*scale,.64f*scale,accent);
-            text(Utf8(instruction),x+111*scale,y+62*scale,.84f*scale,white);
-            text(Utf8(detail),x+111*scale,y+90*scale,.64f*scale,muted);
-            if(lesson==Lesson::Lock && !success)
-                text("LOCK "+std::to_string(guide.Locks()),x+w-92*scale,y+27*scale,.62f*scale,accent);
-            const float pulse=.42f+.16f*std::sin(guide.Age()*4);
-            rect(x+111*scale,y+106*scale,w-135*scale,2*scale,{.13f,.21f,.27f,fade});
-            rect(x+111*scale,y+106*scale,(w-135*scale)*(std::max)(success?1.0f:.015f,guide.Progress()),3*scale,
-                WithOpacity(accent,success?1.0f:pulse+.35f));
+            tutorialCard(title,instruction,detail,control,accent,std::move(status),guide.Progress());
         }
     }
     else if(input.lockIntro && input.lockIntro->Visible() && !input.bossVisible && !input.startCueActive) {

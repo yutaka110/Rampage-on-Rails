@@ -223,6 +223,15 @@ void CourseSpawnRuntime::SetEnemyEncounterPacing(
     }
 }
 
+void CourseSpawnRuntime::LimitEnemyProjectileInitialSpeed(uint32_t actorId, float speed) {
+    if (!std::isfinite(speed) || speed <= 0.0f) return;
+    for (auto& actor : enemies_) if (actor.actorId == actorId) {
+        auto& initialSpeed = actor.desc.projectileDefinition.initialSpeed;
+        initialSpeed = (std::min)(initialSpeed, speed);
+        return;
+    }
+}
+
 void CourseSpawnRuntime::ResetEnemyScreenPresence() {
     for (CourseEnemyActor& actor : enemies_) {
         actor.screenPresenceEvaluated = false;

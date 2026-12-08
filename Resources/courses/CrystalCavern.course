@@ -115,6 +115,9 @@ event|218|enemy_wave|cavern_lightning|cavern:lightning|crystal-lightning-ambush|
 # The second gunship gathers a vortex at its muzzle in the lower chamber.
 event|438|enemy_wave|cavern_vortex_gunship|cavern:vortex|crystal-vortex-charge-encounter|1|0
 
+# A gunship pushes a wave down the left side of the open grotto sweep.
+event|680|enemy_wave|cavern_water_wave|cavern:water-wave|crystal-water-wave-encounter|1|0
+
 # Give the crest time to read, accelerate down the face and limit bank for aim.
 ride_profile|crystal-ride-approach|0|263|CAVE APPROACH|HighSpeed|1|26|1|1|105|40|1|32|0.85|12|0|28|-|1|1|0
 ride_profile|crystal-ride-crest|263|330|ASCENT CREST|HighSpeed|1|28|1|1|105|42|1|36|0.85|12|12|17|-|1|1|0

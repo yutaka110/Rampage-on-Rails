@@ -1,0 +1,232 @@
+#pragma once
+
+#include "utils/math/MathUtils.h"
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <string_view>
+
+namespace RailCanyonTornado {
+inline constexpr std::string_view Marker = "canyon-ridge-tornado";
+inline constexpr float Lateral = -20.0f;
+inline constexpr float Height = 34.0f;
+inline constexpr float IntakeRadius = 11.8f;
+inline constexpr float ThroatRadius = 1.78f;
+inline constexpr float IntakeSeconds = 1.86f;
+inline constexpr float RiseSpeed = 7.8f;
+inline constexpr float GroundTurnSpeed = 1.15f;
+inline constexpr float ThroatTurnSpeed = 2.18f;
+inline constexpr float LiftHeight = 1.35f;
+inline constexpr float LiftEaseSeconds = .24f;
+
+inline Vector3 Add(Vector3 a, Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+inline Vector3 Subtract(Vector3 a, Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+inline Vector3 Scale(Vector3 a, float s) { return {a.x * s, a.y * s, a.z * s}; }
+inline float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline Vector3 Cross(Vector3 a, Vector3 b) {
+    return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
+}
+inline Vector3 Unit(Vector3 value, Vector3 fallback) {
+    const float length = std::sqrt(Dot(value, value));
+    return length > .00001f ? Scale(value, 1.0f / length) : fallback;
+}
+
+inline float Smooth(float low, float high, float value) {
+    const float t = std::clamp((value - low) / (high - low), 0.0f, 1.0f);
+    return t * t * (3.0f - 2.0f * t);
+}
+
+struct Frame {
+    Vector3 ground{};
+    Vector3 discharge{};
+    float age = 0.0f;
+    float visibility = 0.0f;
+    float flash = 0.0f;
+    float boltAge = 0.0f;
+    unsigned cycle = 0;
+};
+
+inline Frame Sample(Vector3 ground, float gap, float age) {
+    Frame result{};
+    result.ground = ground;
+    result.age = age;
+    result.visibility = Smooth(-23.0f, 4.0f, gap) * (1.0f - Smooth(110.0f, 177.0f, gap));
+    constexpr float period = 2.76f;
+    result.cycle = static_cast<unsigned>(age / period);
+    result.boltAge = std::fmod(age, period);
+    const float first = 1.0f - Smooth(.019f, .137f, result.boltAge);
+    const float echo = Smooth(.127f, .143f, result.boltAge) * (1.0f - Smooth(.153f, .242f, result.boltAge));
+    result.flash = first + .58f * echo;
+    const float angle = 2.39996f * float(result.cycle);
+    result.discharge = Add(ground, {std::cos(angle) * 2.6f, 3.15f, std::sin(angle) * 2.6f});
+    return result;
+}
+
+inline Vector3 Axis(float height, float age) {
+    const float h = height / Height;
+    const float upper = Smooth(.13f, .67f, h);
+    const float swing = 2.42f * h * upper;
+    const float bend = h * 2.85f - age * .38f;
+    return {swing * std::sin(bend) - .85f * h * h * upper, height,
+        swing * std::cos(bend) * .64f};
+}
+
+inline Vector3 VortexPoint(const Frame& storm, float height, float angle, float radius) {
+    return Add(storm.ground, Add(Axis(height, storm.age),
+        {radius * std::cos(angle), 0.0f, radius * std::sin(angle)}));
+}
+
+struct BoltSpan {
+    Vector3 from;
+    Vector3 to;
+    int steps;
+    float spread;
+    float seed;
+};
+
+struct MainBolt {
+    BoltSpan lower;
+    BoltSpan upper;
+    float angle;
+};
+
+inline MainBolt SampleMainBolt(const Frame& storm) {
+    const float angle = 2.39996f * float(storm.cycle);
+    const auto root = VortexPoint(storm, .72f, angle - .20f, 3.5f);
+    const auto elbow = VortexPoint(storm, 10.0f, angle + .28f, 6.6f);
+    const auto tip = VortexPoint(storm, 20.0f, angle + .33f, 10.4f);
+    const float seed = float(storm.cycle * 79u + unsigned(storm.boltAge > .13f) * 31u);
+    return {{root, elbow, 8, 1.15f, seed}, {elbow, tip, 9, 1.30f, seed + 4.2f}, angle};
+}
+
+inline Vector3 BoltPoint(const BoltSpan& span, int index) {
+    const float u = float(index) / float(span.steps);
+    const float envelope = index == span.steps ? 0.0f : std::sin(u * 3.14159265f) * span.spread;
+    const auto point = Add(span.from, Scale(Subtract(span.to, span.from), u));
+    return Add(point, {std::sin(float(index) * 12.6f + span.seed) * envelope,
+        std::cos(float(index) * 8.53f + span.seed) * envelope * .62f,
+        std::cos(float(index) * 11.18f - span.seed) * envelope * .77f});
+}
+
+inline float FunnelRadius(float height) {
+    const float h = std::clamp(height / Height, 0.0f, 1.0f);
+    return 2.24f + 6.35f * h * h + .94f * std::sin(h * 3.14159265f);
+}
+
+inline float TurnAlongFlow(float travel) {
+    const float ground = (std::min)(travel, IntakeSeconds);
+    return GroundTurnSpeed * ground + .5f * (ThroatTurnSpeed - GroundTurnSpeed) * ground * ground / IntakeSeconds +
+        ThroatTurnSpeed * (travel - ground);
+}
+
+inline Vector3 DustAlongFlow(float travel, float seed, float clock) {
+    const float intake = std::clamp(travel / IntakeSeconds, 0.0f, 1.0f);
+    const float rise = (std::max)(0.0f, travel - IntakeSeconds);
+    const float y = std::lerp(.24f, LiftHeight, Smooth(.52f, 1.0f, intake)) +
+        RiseSpeed * rise * rise / (rise + LiftEaseSeconds);
+    const float outside = 1.0f - intake;
+    const float radius = ThroatRadius + (IntakeRadius - ThroatRadius) * outside * outside +
+        (FunnelRadius(y) - FunnelRadius(0.0f)) * (.66f + .28f * std::sin(seed * 3.17f));
+    const float theta = seed * 2.39996f + TurnAlongFlow(travel);
+    return Add(Axis(y, clock), {radius * std::cos(theta), 0.0f, radius * std::sin(theta)});
+}
+
+template<typename Vertex, typename Billboard>
+void Draw(const Frame& storm, Vector3 eye, Vector3 right, Vector3 up, Vertex vertex, Billboard billboard) {
+    const float age = storm.age;
+    const auto local = [&](Vector3 p) { return Add(storm.ground, p); };
+    const auto point = [&](float y, float theta, float radius) {
+        return VortexPoint(storm, y, theta, radius);
+    };
+    const auto ray = [&](Vector3 a, Vector3 b, float halfWidth, Vector4 ink) {
+        const auto side = Scale(Unit(Cross(Subtract(b, a), Subtract(eye, a)), right), halfWidth);
+        const auto a0 = Subtract(a, side), a1 = Add(a, side);
+        const auto b0 = Subtract(b, side), b1 = Add(b, side);
+        vertex(a0, {3710.0f, 0.0f}, ink); vertex(a1, {3711.0f, 0.0f}, ink);
+        vertex(b0, {3710.0f, 1.0f}, ink); vertex(b0, {3710.0f, 1.0f}, ink);
+        vertex(a1, {3711.0f, 0.0f}, ink); vertex(b1, {3711.0f, 1.0f}, ink);
+    };
+    const auto bolt = [&](const BoltSpan& span, float width, float light) {
+        Vector3 previous = span.from;
+        for (int i = 1; i <= span.steps; ++i) {
+            const float u = float(i) / float(span.steps);
+            const auto next = BoltPoint(span, i);
+            ray(previous, next, width * std::lerp(1.0f, .63f, u),
+                {7.6f * light, 11.3f * light, 17.2f * light, storm.visibility});
+            previous = next;
+        }
+    };
+
+    // The ground puff continues up the same path through the intake.
+    const float groundTick = 2.0f * std::floor(age * 60.0f);
+    const float spill = storm.flash;
+    billboard(local({0.0f, .17f, 0.0f}), {IntakeRadius, 0.0f, 0.0f}, {0.0f, 0.0f, IntakeRadius},
+        3714.0f, {.40f + .69f * spill, .63f + 1.04f * spill, .95f + 1.80f * spill,
+            (.17f + .34f * spill) * storm.visibility}, groundTick);
+    for (int i = 0; i < 25; ++i) {
+        const float seed = float(i);
+        const float duration = IntakeSeconds + 3.15f + .19f * float(i % 5);
+        const float travel = std::fmod(age + seed * .618034f * duration, duration);
+        const auto position = DustAlongFlow(travel, seed, age);
+        const auto next = DustAlongFlow(travel + .045f, seed, age);
+        const auto flow = Subtract(next, position);
+        const auto stretch = Unit(Add(Scale(right, Dot(flow, right)), Scale(up, Dot(flow, up))), up);
+        const auto across = Unit(Add(Scale(right, Dot(stretch, up)), Scale(up, -Dot(stretch, right))), right);
+        const float lift = Smooth(.6f, 6.2f, position.y);
+        const float alpha = Smooth(.05f, .35f, travel) * (1.0f - Smooth(duration - 1.2f, duration, travel));
+        const float light = .49f + storm.flash * .71f;
+        billboard(local(position), Scale(stretch, std::lerp(2.40f, 1.79f, lift)), Scale(across, std::lerp(.58f, .85f, lift)),
+            3698.0f, {.43f * light, .69f * light, 1.13f * light, alpha * std::lerp(.42f, .27f, lift) * storm.visibility}, 2.0f * seed);
+    }
+
+    // Separate glints and world-space rock facets establish the vortex scale.
+    for (int i = 0; i < 64; ++i) {
+        const float seed = float(i);
+        const float progress = std::fmod(age * (.22f + .035f * float(i % 5)) + seed * .618034f, 1.0f);
+        const bool rock = i < 16;
+        const float y = .46f + std::pow(progress, 1.6f) * (rock ? 20.0f : 25.0f);
+        const float theta = seed * 2.39996f + age * (rock ? 1.88f : 2.94f) + progress * 2.1f;
+        const auto center = point(y, theta, FunnelRadius(y) + std::lerp(6.2f, 1.2f, progress));
+        const float alpha = Smooth(.02f, .18f, progress) * (1.0f - Smooth(.75f, 1.0f, progress)) * storm.visibility;
+        if (!rock) {
+            const float intensity = .60f + .61f * std::sin(3.0f + seed + age * 8.3f) + storm.flash;
+            billboard(center, Scale(right, .043f + .014f * float(i % 4)), Scale(up, .071f),
+                3694.0f, {.53f + intensity, .85f + intensity, 1.18f + intensity, alpha * .81f}, 0.0f);
+            continue;
+        }
+        const float size = .16f + .058f * float(i % 6);
+        const float turn = seed * 3.49f + age * (2.7f + .2f * float(i % 4));
+        const Vector3 side{std::cos(turn) * size, .17f * size * std::sin(turn * 1.3f), std::sin(turn) * size};
+        const Vector3 nose{-std::sin(turn) * size * .77f, -.30f * size, std::cos(turn) * size * .77f};
+        const std::array<Vector3, 6> corners{Add(center, {0, size, 0}), Add(center, {0, -.64f * size, 0}),
+            Add(center, side), Add(center, nose), Subtract(center, Scale(side, .76f)), Subtract(center, Scale(nose, 1.22f))};
+        for (int face = 0; face < 8; ++face) {
+            const auto a = corners[face / 4];
+            const auto b = corners[2 + face % 4];
+            const auto c = corners[2 + (face + 1) % 4];
+            const auto normal = Unit(Cross(Subtract(b, a), Subtract(c, a)), {0, 1, 0});
+            const float shade = .16f + .48f * std::abs(Dot(normal, {.36f, .84f, -.39f}));
+            const Vector4 tint{.42f * shade + storm.flash * .13f, .32f * shade + storm.flash * .23f,
+                .25f * shade + storm.flash * .38f, alpha * .94f};
+            vertex(a, {3712.0f, 0.0f}, tint); vertex(b, {3712.0f, 0.0f}, tint); vertex(c, {3712.0f, 0.0f}, tint);
+        }
+    }
+
+    const float pulse = std::fmod(age + .19f, .47f);
+    if (pulse < .125f) {
+        const float theta = std::floor((age + .19f) / .47f) * 2.39996f;
+        bolt({point(.50f, theta, 2.3f), point(2.15f, theta + 1.0f, 4.5f), 6, .34f, theta},
+            .19f, .29f * (1.0f - Smooth(.025f, .125f, pulse)));
+    }
+    if (storm.flash > .01f) {
+        const auto main = SampleMainBolt(storm);
+        bolt(main.lower, .32f, storm.flash);
+        bolt(main.upper, .26f, storm.flash);
+        bolt({main.upper.from, point(15.0f, main.angle - .47f, 9.3f), 6, .94f, main.lower.seed + 9.5f},
+            .16f, storm.flash * .66f);
+        bolt({main.lower.from, point(2.20f, main.angle + .84f, 8.4f), 7, .31f, main.lower.seed + 1.6f},
+            .22f, storm.flash * .81f);
+    }
+}
+}
