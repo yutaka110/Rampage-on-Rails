@@ -28,6 +28,7 @@ struct EnemyAttackTelegraphAudioCommand {
     float pan = 0.0f;
     float pitch = 1.0f;
     float priority = 0.0f;
+    bool audioOnly = false;
 };
 
 struct EnemyAttackTelegraphHapticCommand {
@@ -72,6 +73,7 @@ public:
 
 private:
     std::array<float, 3> audioCooldownRemaining_{};
+    std::array<float, 3> offscreenAudioCooldownRemaining_{};
     float hapticRemaining_ = 0.0f;
     float hapticDuration_ = 0.0f;
     float hapticLowPeak_ = 0.0f;

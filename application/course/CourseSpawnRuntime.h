@@ -77,6 +77,9 @@ struct CourseEnemyFireSafetySettings {
     bool Validate(std::string* errorMessage = nullptr) const;
 };
 
+inline constexpr std::string_view kEnemyAttackViewportBlockReason =
+    "offscreen / warning safe-area gate";
+
 struct CourseEnemyFireSafetyFrameInput {
     std::span<const RailEnemyIngressRoute> ingressRoutes{};
     // One-time placement against the visible resident terrain, not the SDF.

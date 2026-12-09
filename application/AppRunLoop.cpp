@@ -6,6 +6,7 @@
 #include "course/RailCrystalCavern.h"
 #include "AppRunLoop.h"
 #include "AppLogFile.h"
+#include "course/EnemyAttackTelegraphAudioPreset.h"
 #include "diagnostics/DronePerformanceProfile.h"
 #include "course/RailWorldRaycast.h"
 #include "course/RailPursuerVisibility.h"
@@ -1821,9 +1822,10 @@ AppRunLoop::AppRunLoop(
         railShooterCoursePath_=ResolveRailCoursePathFromCommandLine();
         const bool combatLoopExpansionEnabled =
             ResolveCombatLoopExpansionModeFromCommandLine();
-        if (!crystalDemo && !cavernShieldPreview && (combatLoopExpansionEnabled ||
+        const bool useCombatLoop = !crystalDemo && !cavernShieldPreview && (combatLoopExpansionEnabled ||
             ResolveCombatLoop10SecondModeFromCommandLine() ||
-            railDefenseUiProofEnabled_)) {
+            railDefenseUiProofEnabled_);
+        if (useCombatLoop) {
             railShooterCoursePath_ = combatLoopExpansionEnabled
                 ? "Resources/courses/CombatLoopExpansion.course"
                 : "Resources/courses/CombatLoop10s.course";
@@ -1891,6 +1893,9 @@ AppRunLoop::AppRunLoop(
                     "[AppRunLoop] Defense UI proof: interrupt, shoot-down, evade.\n");
             }
         }
+        railEnemyAttackTelegraphAudioPresetPath_ =
+            enemy_attack_telegraph_audio_preset::PathForMode(useCombatLoop);
+        ReloadRailEnemyAttackTelegraphAudioPreset();
         sceneStateManager_.Initialize(std::make_unique<RailShooterSceneState>(), *this);
         std::string presetError;
         terrainPresetStore_.Load(runtimeState_.terrain, &presetError);
@@ -10527,6 +10532,40 @@ void AppRunLoop::RegisterSubmissionHudPass(
         true});
 }
 
+void AppRunLoop::ReloadRailEnemyAttackTelegraphAudioPreset() {
+    if (enemy_attack_telegraph_audio_preset::Load(
+            railEnemyAttackTelegraphAudioPresetPath_, railEnemyAttackTelegraphFeedbackSettings_,
+            railEnemyAttackTelegraphAudioPresetStatus_)) {
+        railEnemyAttackTelegraphAudioPresetStatus_ = "Telegraph audio preset loaded.";
+    }
+}
+
+void AppRunLoop::DrawRailEnemyAttackTelegraphAudioPresetControls() {
+#if defined(GE3_ENABLE_IMGUI) && GE3_ENABLE_IMGUI
+    auto& settings = railEnemyAttackTelegraphFeedbackSettings_;
+    ImGui::DragFloat("Telegraph Master Volume", &settings.masterVolume, 0.01f, 0.0f, 1.0f, "%.2f");
+    ImGui::DragFloat("Telegraph Stereo Pan", &settings.stereoPanStrength, 0.01f, 0.0f, 1.0f, "%.2f");
+    ImGui::DragFloat("Offscreen Warning Boost", &settings.offscreenVolumeBoost, 0.01f, 0.0f, 0.5f, "%.2f");
+    settings.masterVolume = (std::clamp)(settings.masterVolume, 0.0f, 1.0f);
+    settings.stereoPanStrength = (std::clamp)(settings.stereoPanStrength, 0.0f, 1.0f);
+    settings.offscreenVolumeBoost = (std::clamp)(settings.offscreenVolumeBoost, 0.0f, 0.5f);
+
+    const std::string path = railEnemyAttackTelegraphAudioPresetPath_.generic_string();
+    ImGui::TextWrapped("Preset file: %s", path.c_str());
+    if (ImGui::Button("Save Telegraph Audio Preset")) {
+        if (enemy_attack_telegraph_audio_preset::Save(
+                railEnemyAttackTelegraphAudioPresetPath_, settings, railEnemyAttackTelegraphAudioPresetStatus_)) {
+            railEnemyAttackTelegraphAudioPresetStatus_ = "Telegraph audio preset saved.";
+        }
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Reload Telegraph Audio Preset")) {
+        ReloadRailEnemyAttackTelegraphAudioPreset();
+    }
+    ImGui::TextWrapped("%s", railEnemyAttackTelegraphAudioPresetStatus_.c_str());
+#endif
+}
+
 void AppRunLoop::DrawRailLockOnDebugPanel() {
 #if defined(GE3_ENABLE_IMGUI) && GE3_ENABLE_IMGUI
     const auto reasonLabel = [](RailLockRejectReason reason) {
@@ -11170,15 +11209,7 @@ void AppRunLoop::DrawRailLockOnDebugPanel() {
         ImGui::Checkbox("Telegraph Feedback Enabled", &telegraphFeedbackSettings.enabled);
         ImGui::Checkbox("Telegraph Warning Audio", &telegraphFeedbackSettings.audioEnabled);
         ImGui::Checkbox("Telegraph Warning Haptics", &telegraphFeedbackSettings.hapticsEnabled);
-        ImGui::DragFloat("Telegraph Master Volume", &telegraphFeedbackSettings.masterVolume, 0.01f, 0.0f, 1.0f, "%.2f");
-        ImGui::DragFloat("Telegraph Stereo Pan", &telegraphFeedbackSettings.stereoPanStrength, 0.01f, 0.0f, 1.0f, "%.2f");
-        ImGui::DragFloat("Offscreen Warning Boost", &telegraphFeedbackSettings.offscreenVolumeBoost, 0.01f, 0.0f, 0.5f, "%.2f");
-        telegraphFeedbackSettings.masterVolume = (std::clamp)(
-            telegraphFeedbackSettings.masterVolume, 0.0f, 1.0f);
-        telegraphFeedbackSettings.stereoPanStrength = (std::clamp)(
-            telegraphFeedbackSettings.stereoPanStrength, 0.0f, 1.0f);
-        telegraphFeedbackSettings.offscreenVolumeBoost = (std::clamp)(
-            telegraphFeedbackSettings.offscreenVolumeBoost, 0.0f, 0.5f);
+        DrawRailEnemyAttackTelegraphAudioPresetControls();
         ImGui::Text(
             "Feedback events=%u audio=%u haptic=%u cooldown=%u budget=%u inactive=%u motors=%.2f/%.2f revision=%llu",
             telegraphFeedbackFrame.stats.inputEvents,
@@ -18753,7 +18784,8 @@ void AppRunLoop::DispatchRailEnemyAttackFeedback(
                     log<<railShooterFrameIndex_<<','<<command.actorId<<','<<command.volume<<','<<played<<'\n';
                 }
             }
-            if(phase!=1 || railSiegeTurretLatchSound_.IsValid())continue;
+            if ((phase == 1 && railSiegeTurretLatchSound_.IsValid()) ||
+                (phase != 1 && !command.audioOnly)) continue;
         }
         if(phase==2 && actor!=railShooterSpawnRuntime_.Enemies().end() && IsRailElitePursuer(actor->desc.actorAssetId))continue;
         if(railAttackWarningSounds_[weapon][phase].IsValid())sound=railAttackWarningSounds_[weapon][phase];

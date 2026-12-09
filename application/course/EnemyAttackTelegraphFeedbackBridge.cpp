@@ -79,6 +79,7 @@ float DirectionFor(
 
 void EnemyAttackTelegraphFeedbackBridge::Reset() {
     audioCooldownRemaining_.fill(0.0f);
+    offscreenAudioCooldownRemaining_.fill(0.0f);
     hapticRemaining_ = 0.0f;
     hapticDuration_ = 0.0f;
     hapticLowPeak_ = 0.0f;
@@ -93,6 +94,9 @@ void EnemyAttackTelegraphFeedbackBridge::Update(
     frame_.revision = ++revision_;
     const float dt = (std::clamp)(input.deltaTime, 0.0f, 0.1f);
     for (float& cooldown : audioCooldownRemaining_) {
+        cooldown = (std::max)(0.0f, cooldown - dt);
+    }
+    for (float& cooldown : offscreenAudioCooldownRemaining_) {
         cooldown = (std::max)(0.0f, cooldown - dt);
     }
     hapticRemaining_ = (std::max)(0.0f, hapticRemaining_ - dt);
@@ -128,6 +132,9 @@ void EnemyAttackTelegraphFeedbackBridge::Update(
         orderedEvents.end(),
         [](const EnemyAttackTelegraphEvent* left,
            const EnemyAttackTelegraphEvent* right) {
+            if (left->audioOnly != right->audioOnly) {
+                return !left->audioOnly;
+            }
             const float leftPriority = FeedbackFor(left->kind).priority +
                 Clamp01(left->severity) * 0.25f +
                 (left->offscreen ? 0.08f : 0.0f);
@@ -142,6 +149,7 @@ void EnemyAttackTelegraphFeedbackBridge::Update(
 
     if (input.settings.hapticsEnabled) {
         for (const EnemyAttackTelegraphEvent* event : orderedEvents) {
+            if (event->audioOnly) continue;
             const HapticProfile& profile = FeedbackFor(event->kind).haptics;
             const float intensity = (std::clamp)(
                 0.62f + Clamp01(event->severity) * 0.30f +
@@ -168,7 +176,12 @@ void EnemyAttackTelegraphFeedbackBridge::Update(
             1u, input.settings.maximumAudioCommandsPerFrame);
         for (const EnemyAttackTelegraphEvent* event : orderedEvents) {
             const size_t kindIndex = KindIndex(event->kind);
-            if (audioCooldownRemaining_[kindIndex] > 0.0f) {
+            // A sound from outside the viewport cannot consume a visible
+            // warning's cooldown, even when the events are on different frames.
+            float& cooldown = event->audioOnly
+                ? offscreenAudioCooldownRemaining_[kindIndex]
+                : audioCooldownRemaining_[kindIndex];
+            if (cooldown > 0.0f) {
                 ++frame_.stats.suppressedCooldown;
                 continue;
             }
@@ -181,7 +194,11 @@ void EnemyAttackTelegraphFeedbackBridge::Update(
             command.kind = event->kind;
             command.actorId = event->actorId;
             command.fireSequence = event->fireSequence;
-            command.pan = DirectionFor(telegraph, event->actorId) *
+            command.audioOnly = event->audioOnly;
+            const float direction = event->audioOnly
+                ? (std::clamp)(event->horizontalDirection, -1.0f, 1.0f)
+                : DirectionFor(telegraph, event->actorId);
+            command.pan = direction *
                 (std::clamp)(input.settings.stereoPanStrength, 0.0f, 1.0f);
             command.volume = Clamp01(
                 input.settings.masterVolume *
@@ -195,7 +212,7 @@ void EnemyAttackTelegraphFeedbackBridge::Update(
                 Clamp01(event->severity) * 0.25f +
                 (event->offscreen ? 0.08f : 0.0f);
             frame_.audioCommands.push_back(command);
-            audioCooldownRemaining_[kindIndex] = (std::max)(
+            cooldown = (std::max)(
                 0.0f, CooldownFor(event->kind, input.settings));
         }
     }

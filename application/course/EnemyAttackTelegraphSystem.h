@@ -101,6 +101,8 @@ struct EnemyAttackTelegraphEvent {
     EnemyAttackTelegraphEventKind kind = EnemyAttackTelegraphEventKind::Acquired;
     float severity = 0.0f;
     bool offscreen = false;
+    bool audioOnly = false;
+    float horizontalDirection = 0.0f;
 };
 
 struct EnemyAttackTelegraphFrameStats {
@@ -159,6 +161,9 @@ private:
         float firedFlashRemaining = 0.0f;
         EnemyAttackTelegraphPhase lastPresentedPhase =
             EnemyAttackTelegraphPhase::None;
+        EnemyAttackTelegraphPhase lastOffscreenPhase =
+            EnemyAttackTelegraphPhase::None;
+        uint64_t lastOffscreenFireSequence = 0;
         bool wasPresented = false;
     };
 

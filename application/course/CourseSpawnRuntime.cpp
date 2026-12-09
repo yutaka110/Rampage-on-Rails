@@ -1083,7 +1083,7 @@ bool CourseSpawnRuntime::UpdateEnemyFireEnvironment(
             std::abs(x) >= w * 0.90f || std::abs(y) >= w * 0.90f) {
             enemy.fireVisibleTime = 0.0f;
             enemy.fireSafetyAllowed = false;
-            enemy.fireSafetyReason = "offscreen / warning safe-area gate";
+            enemy.fireSafetyReason = kEnemyAttackViewportBlockReason;
             ++fireSafetyStats_.blockedByVisibilityTime;
             fireSafetyStats_.lastBlockedReason = enemy.fireSafetyReason;
             return false;

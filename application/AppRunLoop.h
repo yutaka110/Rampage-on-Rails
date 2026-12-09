@@ -28,6 +28,7 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <optional>
 #include <span>
@@ -284,6 +285,8 @@ private:
     void LogCourseEvents(const std::vector<CourseEventMarker>& events);
     void ApplyRailShooterVisualPresets(float distance);
     void DrawRailLockOnDebugPanel();
+    void DrawRailEnemyAttackTelegraphAudioPresetControls();
+    void ReloadRailEnemyAttackTelegraphAudioPreset();
     void BuildRailVisibilityDebugOverlay(editor::EditorViewportOverlayService& overlay);
     bool EnsureRailLockOnHudAtlas(ID3D12GraphicsCommandList* commandList);
     bool BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& tornado);
@@ -525,6 +528,8 @@ private:
         railEnemyAttackLaneTelegraphRendererSettings_{};
     EnemyAttackTelegraphFeedbackBridge railEnemyAttackTelegraphFeedbackBridge_{};
     EnemyAttackTelegraphFeedbackSettings railEnemyAttackTelegraphFeedbackSettings_{};
+    std::filesystem::path railEnemyAttackTelegraphAudioPresetPath_;
+    std::string railEnemyAttackTelegraphAudioPresetStatus_;
     EnemyAttackDefensePresentationBridge
         railEnemyAttackDefensePresentationBridge_{};
     EnemyAttackDefensePresentationSettings

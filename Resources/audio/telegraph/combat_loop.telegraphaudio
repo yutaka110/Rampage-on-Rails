@@ -1,0 +1,4 @@
+# Enemy attack telegraph audio
+masterVolume=0.84
+stereoPanStrength=0.82
+offscreenVolumeBoost=0.12

@@ -20288,8 +20288,43 @@ void TestEnemyAttackTelegraphSystem(RegressionRunner& runner) {
     const EnemyAttackTelegraphFrame& offscreenFrame = telegraph.Frame();
     runner.Expect(
         offscreenFrame.cues.empty() &&
-            !hasEvent(offscreenFrame, EnemyAttackTelegraphEventKind::Fired),
-        "offscreen enemies must not leave a countdown or replay an old fired flash after reset");
+            offscreenFrame.events.size() == 1 &&
+            offscreenFrame.events.front().kind == EnemyAttackTelegraphEventKind::Acquired &&
+            offscreenFrame.events.front().offscreen &&
+            offscreenFrame.events.front().audioOnly &&
+            offscreenFrame.events.front().horizontalDirection > 0.0f,
+        "offscreen tracking should give a directional audio warning without a countdown or replaying an old shot");
+    telegraph.Update(input);
+    runner.Expect(telegraph.Frame().events.empty(),
+        "a sustained offscreen phase should not play another warning each frame");
+
+    auto safetySettings = runtime.FireSafetySettings();
+    safetySettings.enabled = true;
+    runner.Expect(runtime.ConfigureFireSafety(safetySettings), "Enable the runtime fire-safety gate");
+    CourseEnemyFireSafetyFrameInput fireSafety{};
+    fireSafety.railPath = &rail;
+    fireSafety.viewProjection = &viewProjection;
+    fireSafety.playerDistance = input.playerDistance;
+    runtime.Update(0.01f, fireSafety);
+    telegraph.Reset();
+    telegraph.Update(input);
+    runner.Expect(
+        runtime.Enemies().front().fireSafetyReason == kEnemyAttackViewportBlockReason &&
+            !runtime.Enemies().front().fireSafetyAllowed &&
+            runtime.Enemies().front().fireSequence == 1 &&
+            runtime.Enemies().front().bulletsEmittedThisFrame == 0 &&
+            telegraph.Frame().cues.empty() &&
+            telegraph.Frame().events.size() == 1 && telegraph.Frame().events.front().audioOnly,
+        "an enemy held by the viewport fire-safety gate should warn audibly without firing");
+    safetySettings.enabled = false;
+    runner.Expect(runtime.ConfigureFireSafety(safetySettings), "Restore the fixture's unrestricted fire safety");
+
+    runtime.SetEnemyRailPose(runtime.Enemies().front().actorId,
+        runtime.Enemies().front().desc.distanceOffset, 46.0f,
+        runtime.Enemies().front().desc.verticalOffset, runtime.Enemies().front().desc.forwardSpeed);
+    telegraph.Update(input);
+    runner.Expect(telegraph.Frame().cues.empty() && telegraph.Frame().events.empty(),
+        "an enemy inside the actual viewport but outside the HUD safe area should not trigger offscreen audio");
 
     runtime.SetEnemyRailPose(runtime.Enemies().front().actorId,
         runtime.Enemies().front().desc.distanceOffset, 0.0f,
@@ -20380,6 +20415,41 @@ void TestEnemyAttackTelegraphFeedbackBridge(RegressionRunner& runner) {
         bridge.Frame().audioCommands.empty() &&
             bridge.Frame().haptics.active,
         "audio and haptics accessibility toggles should remain independently controllable");
+
+    EnemyAttackTelegraphFeedbackBridge baseVolume;
+    EnemyAttackTelegraphFeedbackBridge boostedVolume;
+    input.settings.audioEnabled = true;
+    input.settings.maximumAudioCommandsPerFrame = 1;
+    telegraph.events = {
+        {44, 0, EnemyAttackTelegraphEventKind::Acquired, 0.35f, true, true, -0.75f}};
+    input.settings.offscreenVolumeBoost = 0.0f;
+    baseVolume.Update(input);
+    input.settings.offscreenVolumeBoost = 0.25f;
+    boostedVolume.Update(input);
+    runner.Expect(
+        baseVolume.Frame().audioCommands.size() == 1 &&
+            boostedVolume.Frame().audioCommands.size() == 1 &&
+            boostedVolume.Frame().audioCommands.front().audioOnly &&
+            boostedVolume.Frame().audioCommands.front().pan < -0.60f &&
+            std::abs(boostedVolume.Frame().audioCommands.front().volume -
+                baseVolume.Frame().audioCommands.front().volume -
+                input.settings.masterVolume * 0.25f) < 0.00001f &&
+            !boostedVolume.Frame().haptics.active,
+        "only the offscreen audio warning should receive the preset gain and it should never vibrate");
+
+    telegraph.events.push_back(
+        {33, 0, EnemyAttackTelegraphEventKind::Acquired, 0.35f, false});
+    baseVolume.Update(input);
+    boostedVolume.Update(input);
+    runner.Expect(
+        baseVolume.Frame().audioCommands.size() == 1 &&
+            boostedVolume.Frame().audioCommands.size() == 1 &&
+            boostedVolume.Frame().audioCommands.front().actorId == 33 &&
+            !boostedVolume.Frame().audioCommands.front().audioOnly &&
+            baseVolume.Frame().audioCommands.front().volume ==
+                boostedVolume.Frame().audioCommands.front().volume &&
+            boostedVolume.Frame().stats.hapticEvents == 1,
+        "offscreen audio must not spend the visible warning's cooldown, voice slot, or haptic envelope");
 
     audio::AudioSystem audioSystem;
     const audio::SoundHandle tone = audioSystem.CreateTone(

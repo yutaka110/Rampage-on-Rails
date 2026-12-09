@@ -70,6 +70,7 @@ struct ProjectedThreat {
     Vector2 screen{};
     Vector2 directionFromCenter{};
     float depth = 0.0f;
+    bool withinViewport = false;
     bool onScreen = false;
     bool behind = false;
 };
@@ -124,11 +125,11 @@ ProjectedThreat ProjectThreat(
     const float maxX = (std::max)(margin, static_cast<float>(width) - margin);
     const float minY = margin;
     const float maxY = (std::max)(margin, static_cast<float>(height) - margin);
-    const bool withinViewport = !result.behind &&
+    result.withinViewport = !result.behind &&
         result.depth >= 0.0f && result.depth <= 1.0f &&
         result.rawScreen.x >= 0.0f && result.rawScreen.x <= static_cast<float>(width) &&
         result.rawScreen.y >= 0.0f && result.rawScreen.y <= static_cast<float>(height);
-    result.onScreen = withinViewport &&
+    result.onScreen = result.withinViewport &&
         result.rawScreen.x >= minX && result.rawScreen.x <= maxX &&
         result.rawScreen.y >= minY && result.rawScreen.y <= maxY;
     if (result.onScreen) {
@@ -159,6 +160,14 @@ float PatternSeverity(CourseEnemyFirePattern pattern) {
     case CourseEnemyFirePattern::BossArc: return 1.00f;
     }
     return 0.34f;
+}
+
+float TelegraphSeverity(const CourseEnemyActor& enemy) {
+    const int extraProjectiles = (std::max)(1, enemy.desc.bulletCount) - 1;
+    return Clamp01(
+        PatternSeverity(enemy.desc.firePattern) +
+        Clamp01(enemy.desc.bulletDamage / 40.0f) * 0.12f +
+        Clamp01(static_cast<float>(extraProjectiles) / 6.0f) * 0.10f);
 }
 
 bool IsVisibilityWarmup(const CourseEnemyActor& enemy) {
@@ -370,6 +379,7 @@ void EnemyAttackTelegraphSystem::Update(
             // merely because this actor already has a non-zero sequence.
             tracked.lastFireSequence = enemy.fireSequence;
             tracked.lastNotifiedFireSequence = enemy.fireSequence;
+            tracked.lastOffscreenFireSequence = enemy.fireSequence;
         }
         tracked.firedFlashRemaining = (std::max)(
             0.0f, tracked.firedFlashRemaining - dt);
@@ -385,6 +395,54 @@ void EnemyAttackTelegraphSystem::Update(
         const bool warming = IsVisibilityWarmup(enemy);
         const bool behaviorDriven = enemy.behaviorState.initialized &&
             enemy.behaviorDefinition.commercialBehavior;
+        const auto publishOffscreenAudio = [&](const ProjectedThreat& projected,
+                EnemyAttackTelegraphPhase phase) {
+            if (projected.withinViewport) {
+                tracked.lastOffscreenPhase = EnemyAttackTelegraphPhase::None;
+                return;
+            }
+            const auto previousPhase = tracked.lastOffscreenPhase;
+            tracked.lastOffscreenPhase = phase;
+            const float horizontalDirection = projected.behind
+                ? -projected.directionFromCenter.x : projected.directionFromCenter.x;
+            const auto emit = [&](EnemyAttackTelegraphEventKind kind) {
+                frame_.events.push_back({
+                    enemy.actorId, enemy.fireSequence, kind, TelegraphSeverity(enemy),
+                    true, true, horizontalDirection});
+            };
+            if (phase == EnemyAttackTelegraphPhase::Fired) {
+                if (enemy.fireSequence > tracked.lastOffscreenFireSequence &&
+                    enemy.fireSequence > tracked.lastNotifiedFireSequence) {
+                    emit(EnemyAttackTelegraphEventKind::Fired);
+                    tracked.lastOffscreenFireSequence = enemy.fireSequence;
+                }
+            } else if (phase == EnemyAttackTelegraphPhase::Imminent) {
+                if (previousPhase != EnemyAttackTelegraphPhase::Imminent) {
+                    emit(EnemyAttackTelegraphEventKind::Imminent);
+                }
+            } else if (previousPhase == EnemyAttackTelegraphPhase::None ||
+                       previousPhase == EnemyAttackTelegraphPhase::Fired) {
+                emit(EnemyAttackTelegraphEventKind::Acquired);
+            }
+        };
+        // The fire-safety pass can withhold a reservation solely because of the
+        // viewport. An active request can warn audibly without a reservation.
+        if (!firedFlash && input.cameraAllowsAttack &&
+            enemy.fireSafetyReason == kEnemyAttackViewportBlockReason &&
+            (behaviorDriven ? enemy.behaviorState.attackIntentActive
+                            : input.spawnRuntime->FireSafetySettings().enabled)) {
+            const float remaining = behaviorDriven
+                ? enemy.behaviorState.attackTimeRemaining : enemy.fireTimer;
+            if (remaining > 0.0f &&
+                (behaviorDriven || remaining <= leadSeconds)) {
+                publishOffscreenAudio(ProjectThreat(
+                    EnemyWorldPosition(enemy, *input.railPath), *input.viewProjection,
+                    input.viewportWidth, input.viewportHeight, input.settings.safeAreaPixels),
+                    remaining <= imminentSeconds
+                        ? EnemyAttackTelegraphPhase::Imminent
+                        : EnemyAttackTelegraphPhase::Tracking);
+            }
+        }
         if(behaviorDriven && !firedFlash &&
             (!enemy.targetingState.forwardInterceptReachable ||
              !CanEnemyProjectileVolleyReachTarget(enemy))) continue;
@@ -482,10 +540,7 @@ void EnemyAttackTelegraphSystem::Update(
         cue.urgency = firedFlash
             ? 1.0f
             : 1.0f - Clamp01(timeToFire / actorLeadSeconds);
-        cue.severity = Clamp01(
-            PatternSeverity(enemy.desc.firePattern) +
-            Clamp01(enemy.desc.bulletDamage / 40.0f) * 0.12f +
-            Clamp01(static_cast<float>(cue.projectileCount - 1) / 6.0f) * 0.10f);
+        cue.severity = TelegraphSeverity(enemy);
         const ProjectedThreat projected = ProjectThreat(
             cue.worldPosition,
             *input.viewProjection,
@@ -496,7 +551,9 @@ void EnemyAttackTelegraphSystem::Update(
         cue.directionFromCenter = projected.directionFromCenter;
         cue.onScreen = projected.onScreen;
         cue.behindCamera = projected.behind;
+        publishOffscreenAudio(projected, cue.phase);
         if (!cue.onScreen) {
+            // Only the existing visible cue can authorize an attack.
             input.spawnRuntime->InvalidateEnemyAttackWarning(enemy.actorId);
             continue;
         }

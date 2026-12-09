@@ -1157,6 +1157,9 @@
     <ClCompile Include="application\course\EnemyAttackTelegraphFeedbackBridge.cpp">
       <Filter>ソース ファイル\application\course</Filter>
     </ClCompile>
+    <ClCompile Include="application\course\EnemyAttackTelegraphAudioPreset.cpp">
+      <Filter>ソース ファイル\application\course</Filter>
+    </ClCompile>
     <ClCompile Include="application\course\EnemyWaveAsset.cpp">
       <Filter>ソース ファイル\application\course</Filter>
     </ClCompile>
@@ -1963,6 +1966,9 @@
       <Filter>ヘッダー ファイル\application\course</Filter>
     </ClInclude>
     <ClInclude Include="application\course\EnemyAttackTelegraphFeedbackBridge.h">
+      <Filter>ヘッダー ファイル\application\course</Filter>
+    </ClInclude>
+    <ClInclude Include="application\course\EnemyAttackTelegraphAudioPreset.h">
       <Filter>ヘッダー ファイル\application\course</Filter>
     </ClInclude>
     <ClInclude Include="application\course\EnemyWaveAsset.h">
@@ -3191,5 +3197,7 @@
     <None Include="Resources\iceShard.png" />
     <None Include="Resources\postprocess\default.postpreset" />
     <None Include="Resources\terrain\default.terrainpreset" />
+    <None Include="Resources\audio\telegraph\default.telegraphaudio" />
+    <None Include="Resources\audio\telegraph\combat_loop.telegraphaudio" />
   </ItemGroup>
 </Project>
