@@ -3990,11 +3990,11 @@ void PrepareTerrainChunkGpuResources(ID3D12Device* device, TerrainChunkCpuBuild&
 
 TerrainChunkCpuBuild BuildTerrainChunkCpu(
     ID3D12Device* device,
-    TerrainChunkDebugInfo debugChunk,
-    RailPath railPath,
-    TerrainGenerationSettings settings,
-    TerrainEditLayer editLayer,
-    TerrainEditLayer previewLayer,
+    const TerrainChunkDebugInfo& debugChunk,
+    const RailPath& railPath,
+    const TerrainGenerationSettings& settings,
+    const TerrainEditLayer& editLayer,
+    const TerrainEditLayer& previewLayer,
     uint32_t settingsHash,
     float closedEndExtension,
     std::stop_token stopToken) {
@@ -5079,14 +5079,14 @@ void TerrainChunkManager::RebuildRenderChunks(
                  deviceForJob,
                  settingsHashForJob,
                  closedEndExtension,
-                 stopToken]() mutable {
+                 stopToken]() {
                     return BuildTerrainChunkCpu(
                         deviceForJob,
-                        std::move(debugCopy),
-                        std::move(railPathCopy),
+                        debugCopy,
+                        railPathCopy,
                         settingsCopy,
-                        std::move(editCopy),
-                        std::move(previewCopy),
+                        editCopy,
+                        previewCopy,
                         settingsHashForJob,
                         closedEndExtension,
                         stopToken);
@@ -5669,7 +5669,7 @@ bool QueryResidentGroundSupport(std::span<const TerrainRenderChunk> chunks,
 }
 }
 
-void TerrainGroundSupportCache::SetRequests(std::vector<TerrainGroundSupportRequest> requests) {
+void TerrainGroundSupportCache::SetRequests(const std::vector<TerrainGroundSupportRequest>& requests) {
     entries_.clear();
     // This is a placement cache, not an unbounded copy of streamed terrain.
     for(const auto& request:requests) {
@@ -5723,8 +5723,8 @@ bool TerrainGroundSupportCache::Query(const RailPathSample& anchor,float halfFoo
     return false;
 }
 
-void TerrainChunkManager::SetGroundSupportRequests(std::vector<TerrainGroundSupportRequest> requests) {
-    groundSupportCache_.SetRequests(std::move(requests));
+void TerrainChunkManager::SetGroundSupportRequests(const std::vector<TerrainGroundSupportRequest>& requests) {
+    groundSupportCache_.SetRequests(requests);
 }
 
 void TerrainChunkManager::PrepareGroundSupport() {

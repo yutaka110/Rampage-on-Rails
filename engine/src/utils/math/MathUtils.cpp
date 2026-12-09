@@ -14,7 +14,7 @@ Matrix4x4 MakeIdentity4x4()
 	return result;
 }
 
-Matrix4x4 Multiply(Matrix4x4 m1, Matrix4x4 m2)
+Matrix4x4 Multiply(const Matrix4x4& m1, const Matrix4x4& m2)
 {
 	Matrix4x4 result;
 
@@ -318,9 +318,9 @@ Matrix4x4 MakeAffineMatrix(const Vector3& scale, const Quaternion& rotate, const
 	return Multiply(Multiply(scaleMatrix, rotateMatrix), translateMatrix);
 }
 
-Matrix4x4 Inverse(Matrix4x4& m) {
+Matrix4x4 Inverse(const Matrix4x4& m) {
 	Matrix4x4 result;
-	float* a = &m.m[0][0];
+	const float* a = &m.m[0][0];
 
 	float cof[16];
 	float det;

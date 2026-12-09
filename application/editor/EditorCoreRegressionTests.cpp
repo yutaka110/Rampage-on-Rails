@@ -29350,7 +29350,7 @@ void TestRailLockReticlePresentation(RegressionRunner& runner) {
 }
 
 void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
-    const auto inverse=[](Matrix4x4 matrix) { return Inverse(matrix); };
+    const auto inverse=[](const Matrix4x4& matrix) { return Inverse(matrix); };
     const auto close=[](Vector3 a,Vector3 b) {
         return std::abs(a.x-b.x)+std::abs(a.y-b.y)+std::abs(a.z-b.z)<0.001f;
     };

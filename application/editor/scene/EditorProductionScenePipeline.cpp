@@ -568,8 +568,7 @@ bool EditorProductionScenePipeline::Sync(
         instance.entityGuid = entity.guid;
         instance.assetGuid = assetGuid;
         instance.world = resolveWorld(resolveWorld, entity);
-        Matrix4x4 worldCopy = instance.world;
-        instance.inverseWorld = Inverse(worldCopy);
+        instance.inverseWorld = Inverse(instance.world);
         TransformBounds(resource->mesh.boundsMin, resource->mesh.boundsMax, instance.world,
             instance.boundsMin, instance.boundsMax);
         const Vector3 center = Scale(Add(instance.boundsMin, instance.boundsMax), 0.5f);
@@ -842,8 +841,7 @@ bool EditorProductionScenePipeline::EnsureTransform(
     (void)scheduledFenceValue;
     found->second.mapped->World = world;
     found->second.mapped->WVP = Multiply(world, viewProjection);
-    Matrix4x4 worldCopy = world;
-    found->second.mapped->WorldInverseTranspose = Transpose(Inverse(worldCopy));
+    found->second.mapped->WorldInverseTranspose = Transpose(Inverse(world));
     return true;
 }
 

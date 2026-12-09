@@ -77,7 +77,7 @@ public:
         CourseMapVisualBakeStatus sourceStatus,
         const CourseOverviewMapProjection& projection);
 
-    bool SetSettings(CourseMapHologramSettings settings, std::string* errorMessage = nullptr);
+    bool SetSettings(const CourseMapHologramSettings& settings, std::string* errorMessage = nullptr);
     const CourseMapHologramSettings& Settings() const noexcept { return settings_; }
     void Invalidate() noexcept;
     uint64_t SettingsRevision() const noexcept { return settingsRevision_; }

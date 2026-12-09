@@ -713,8 +713,7 @@ void EnemyProjectileVfxRenderer::Update(
     std::optional<Matrix4x4> worldToVehicle;
     const auto vehicleInverse = [&]() -> const Matrix4x4& {
         if (!worldToVehicle) {
-            auto world = *input.vehicleWorld;
-            worldToVehicle = Inverse(world);
+            worldToVehicle = Inverse(*input.vehicleWorld);
         }
         return *worldToVehicle;
     };

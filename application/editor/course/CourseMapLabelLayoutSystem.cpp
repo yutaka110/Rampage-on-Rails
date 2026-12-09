@@ -220,7 +220,7 @@ bool CourseMapLabelLayoutSettings::Validate(std::string* errorMessage) const {
 }
 
 bool CourseMapLabelLayoutSystem::SetSettings(
-    CourseMapLabelLayoutSettings settings, std::string* errorMessage) {
+    const CourseMapLabelLayoutSettings& settings, std::string* errorMessage) {
     if (!settings.Validate(errorMessage)) return false;
     if (SameSettings(settings_, settings)) return true;
     settings_ = settings;

@@ -513,7 +513,7 @@ bool CourseMapCartographyRenderSettings::Validate(std::string* errorMessage) con
 }
 
 bool CourseMapCartographyRenderer::SetSettings(
-    CourseMapCartographyRenderSettings settings, std::string* errorMessage) {
+    const CourseMapCartographyRenderSettings& settings, std::string* errorMessage) {
     if (!settings.Validate(errorMessage)) return false;
     if (SameSettings(settings_, settings)) return true;
     settings_ = settings;

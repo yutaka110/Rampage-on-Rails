@@ -173,7 +173,7 @@ struct CourseMap3DDynamicOverlay final {
 class CourseMap3DViewportRenderer final {
 public:
     CourseMap3DFrame Build(const CourseMap3DRenderInput& input) const;
-    bool SetSettings(CourseMap3DRenderSettings settings, std::string* errorMessage = nullptr);
+    bool SetSettings(const CourseMap3DRenderSettings& settings, std::string* errorMessage = nullptr);
     const CourseMap3DRenderSettings& Settings() const noexcept { return settings_; }
     uint64_t SettingsRevision() const noexcept { return settingsRevision_; }
 

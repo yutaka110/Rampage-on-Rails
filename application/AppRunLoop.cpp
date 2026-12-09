@@ -102,7 +102,7 @@ using namespace Microsoft::WRL;
 namespace {
 constexpr const char* kFangCounterBurstId="fang_counter_burst";
 constexpr const char* kFangInterceptBurstId="fang_intercept_burst";
-RailCartImpactEnergy::Frame EvaluateCartImpact(const RailCombatImpact::Mark& hit,Matrix4x4 world,
+RailCartImpactEnergy::Frame EvaluateCartImpact(const RailCombatImpact::Mark& hit,const Matrix4x4& world,
         const RailVehicleWheelContactPresentationFrame& wheels,bool drawStrokes=true) {
     if(RailCombatImpact::LocalCart(hit.kind))return {};
     std::array<Vector3,2> rearHubs{{{-2.00f,-.44f,-1.86f},{2.00f,-.44f,-1.86f}}};
@@ -136,8 +136,8 @@ float CrystalSurgeFlash(float age) {
 }
 // The gameplay collider is deliberately simpler than the art. Snap the heat
 // stamp to the first visible triangle near the accepted contact, once per hit.
-bool ProjectPrimaryContactToMesh(const ModelData& model, Matrix4x4 world, Vector3 origin,
-    Vector3 direction, float& nearest, Vector3& point, Vector3& normal) {
+bool ProjectPrimaryContactToMesh(const ModelData& model, const Matrix4x4& world, const Vector3& origin,
+    const Vector3& direction, float& nearest, Vector3& point, Vector3& normal) {
     const auto inverse=Inverse(world);
     const auto localOrigin=RailCombatImpact::Transform(origin,inverse,1);
     const auto localVector=RailCombatImpact::Transform(direction,inverse,0);
@@ -2176,7 +2176,7 @@ void AppRunLoop::RefreshRailGroundSupportRequests() {
                 requests.push_back({anchor, RailNeedlesRockfall::GroundFootprint});
         }
     }
-    terrainChunkManager_.SetGroundSupportRequests(std::move(requests));
+    terrainChunkManager_.SetGroundSupportRequests(requests);
 }
 
 void AppRunLoop::ApplyRailShooterCourse() {
@@ -8101,8 +8101,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         if(cartVisible)for(const auto& mark:cartMarks) {
             if(mark.owner!=RailCombatImpact::CartOwner || mark.kind!=RailCombatImpact::Kind::CavernLightningCart ||
                 mark.age>=RailCavernLightning::ImpactSeconds)continue;
-            auto world=cartRender.worldMatrix;
-            const auto toLocal=Inverse(world);
+            const auto toLocal=Inverse(cartRender.worldMatrix);
             const auto& wheelFrame=railShooterWheelContactPresentation_.Frame();
             std::array<Vector3,4> wheels;
             for(size_t i=0;i<wheels.size();++i) {
@@ -10065,8 +10064,7 @@ void AppRunLoop::RegisterRailLockOnHudPass(
                 const auto sun = runtimeState_.directionalLightData.direction;
                 const auto ground = tornado.ground;
                 const auto light = tornado.discharge;
-                auto viewProjection = frameState_.viewProjectionMatrix;
-                Constants constants{Inverse(viewProjection), {eye.x, eye.y, eye.z, tornado.age},
+                Constants constants{Inverse(frameState_.viewProjectionMatrix), {eye.x, eye.y, eye.z, tornado.age},
                     {ground.x, ground.y, ground.z, RailCanyonTornado::Height}, {-sun.x, -sun.y, -sun.z, tornado.visibility},
                     {light.x, light.y, light.z, tornado.flash},
                     {RailCanyonTornado::IntakeRadius, RailCanyonTornado::ThroatRadius,
@@ -12789,7 +12787,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     ++railShooterFrameIndex_;
     ResetRailPerfFrame(railShooterFrameIndex_);
     const RailWorldRaycast::FrameCacheScope raycastFrameCache(&terrainCollisionWorld_);
-    const RailVisualOcclusion visualVisibility([this](Vector3 eye,Vector3 target) {
+    const RailVisualOcclusion visualVisibility([this](const Vector3& eye, const Vector3& target) {
         const auto delta=Subtract(target,eye);
         const float range=std::hypot(delta.x,delta.y,delta.z);
         if(range<.8f || range>600.0f)return false;
@@ -16128,8 +16126,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         if(cartDamage.accepted && !cartDamage.lethal && hit.kind==PlayerHitKind::EnemyProjectile &&
             hit.hasWorldImpact && hit.sourceId==RailCavernLightning::Projectile &&
             railCombatImpactMarks_.AcceptCart(cartDamage.sequence)) {
-            auto world=impactVehicle.worldMatrix;
-            const auto worldToCart=Inverse(world);
+            const auto worldToCart=Inverse(impactVehicle.worldMatrix);
             const auto point=RailCombatImpact::Transform(hit.impactWorldPosition,worldToCart,1);
             const auto normal=NormalizeOr(RailCombatImpact::Transform(hit.impactNormalWorld,worldToCart,0),{0,1,0});
             railCombatImpactMarks_.Add({CartOwner,cartDamage.sequence,point,normal,
@@ -22575,8 +22572,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                         part->materialData->padding[1]=static_cast<float>(mark.owner);
                         if(mark.needsSurfaceBinding) {
                             if(!surfaceProjected) {
-                                auto worldAtImpact=*world;
-                                mark.localPoint=RailCombatImpact::Transform(mark.origin,Inverse(worldAtImpact),1);
+                                mark.localPoint=RailCombatImpact::Transform(mark.origin,Inverse(*world),1);
                                 mark.localNormal=NormalizeOr(RailCombatImpact::Transform(mark.normal,Transpose(*world),0),{0,0,-1});
                             }
                             if(surfaceProjected && mark.arc==Arc::Blue) {

@@ -1537,10 +1537,6 @@ namespace {
         return { matrix.m[3][0], matrix.m[3][1], matrix.m[3][2] };
     }
 
-    Matrix4x4 InverseCopy(Matrix4x4 matrix) {
-        return Inverse(matrix);
-    }
-
     ComPtr<ID3D12Resource> CreateUavBufferResource(
         ComPtr<ID3D12Device> device,
         size_t sizeInBytes,
@@ -1959,7 +1955,7 @@ namespace {
                 skinCluster.meshRootInverseMatrix);
             skinCluster.paletteEntries[jointIndex].skeletonSpaceMatrix = skinMatrix;
             skinCluster.paletteEntries[jointIndex].skeletonSpaceInverseTransposeMatrix =
-                Transpose(InverseCopy(skinMatrix));
+                Transpose(Inverse(skinMatrix));
         }
         skinCluster.paletteDirty = true;
     }

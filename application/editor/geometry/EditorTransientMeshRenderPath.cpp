@@ -465,8 +465,7 @@ bool EditorTransientMeshRenderPath::EnsureTransform(
     }
     found->second.mapped->World = world;
     found->second.mapped->WVP = Multiply(world, viewProjection);
-    Matrix4x4 worldCopy = world;
-    found->second.mapped->WorldInverseTranspose = Transpose(Inverse(worldCopy));
+    found->second.mapped->WorldInverseTranspose = Transpose(Inverse(world));
     return true;
 }
 

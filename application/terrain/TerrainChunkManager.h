@@ -190,7 +190,7 @@ struct TerrainGroundSupportRequest {
 // this cache; it samples the same resident triangles used for rendering.
 class TerrainGroundSupportCache {
 public:
-    void SetRequests(std::vector<TerrainGroundSupportRequest> requests);
+    void SetRequests(const std::vector<TerrainGroundSupportRequest>& requests);
     void Invalidate();
     void Prepare(std::span<const TerrainRenderChunk> chunks,
         std::span<const TerrainChunkDebugInfo> requested = {}, uint32_t settingsHash = 0);
@@ -281,7 +281,7 @@ public:
         const TerrainAuthoringState& authoring) const;
 
     bool QueryGroundSupport(const RailPathSample& anchor,float halfFootprint,float& outHeight) const;
-    void SetGroundSupportRequests(std::vector<TerrainGroundSupportRequest> requests);
+    void SetGroundSupportRequests(const std::vector<TerrainGroundSupportRequest>& requests);
     void PrepareGroundSupport();
     const std::vector<TerrainChunkDebugInfo>& Chunks() const { return chunks_; }
     const std::vector<TerrainRenderChunk>& RenderChunks() const { return renderChunks_; }

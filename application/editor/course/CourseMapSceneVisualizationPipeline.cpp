@@ -403,7 +403,7 @@ bool CourseMapSceneVisualizationSettings::Validate(std::string* errorMessage) co
 }
 
 bool CourseMapSceneVisualizationPipeline::SetSettings(
-    CourseMapSceneVisualizationSettings settings, std::string* errorMessage) {
+    const CourseMapSceneVisualizationSettings& settings, std::string* errorMessage) {
     if (!settings.Validate(errorMessage)) return false;
     if (VisualizationSettingsEqual(settings_, settings)) return true;
     settings_ = settings;

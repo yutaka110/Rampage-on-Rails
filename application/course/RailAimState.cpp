@@ -94,8 +94,7 @@ RailAimState BuildRailAimState(const RailAimRayBuildInput& input) {
         clampedPixel.x / width * 2.0f - 1.0f,
         1.0f - clampedPixel.y / height * 2.0f};
 
-    Matrix4x4 viewProjectionCopy = input.gameplayViewProjection;
-    const Matrix4x4 inverseViewProjection = Inverse(viewProjectionCopy);
+    const Matrix4x4 inverseViewProjection = Inverse(input.gameplayViewProjection);
     if (!Finite(inverseViewProjection)) {
         return result;
     }

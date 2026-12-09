@@ -156,10 +156,10 @@ void EnsureModelDataMaterialLayout(ModelData& modelData);
 // 関数プロトタイプ
 //================================
 Matrix4x4 MakeIdentity4x4();
-Matrix4x4 Multiply(Matrix4x4 m1, Matrix4x4 m2);
+Matrix4x4 Multiply(const Matrix4x4& m1, const Matrix4x4& m2);
 // Applies the row-vector transform and retains homogeneous W for clipping.
 Vector4 TransformToClipSpace(const Vector4& position, const Matrix4x4& matrix) noexcept;
-Matrix4x4 Inverse(Matrix4x4& m);
+Matrix4x4 Inverse(const Matrix4x4& m);
 Matrix4x4 Transpose(const Matrix4x4& mat);
 Vector3   Normalize(const Vector3& v);
 Quaternion Normalize(const Quaternion& q);

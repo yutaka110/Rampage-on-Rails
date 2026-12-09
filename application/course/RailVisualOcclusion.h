@@ -47,13 +47,14 @@ inline bool SegmentIntersectsAabb(
 // A single gameplay frame's view of the rendered stone and terrain.
 class RailVisualOcclusion final {
 public:
-    using Query = std::function<bool(Vector3, Vector3)>;
+    // The callback borrows the endpoints for the duration of the query.
+    using Query = std::function<bool(const Vector3&, const Vector3&)>;
 
     explicit RailVisualOcclusion(Query query = {}, Vector3 eye = {})
         : query_(std::move(query)), eye_(eye) {}
 
-    bool Blocked(Vector3 eye, Vector3 target) const { return query_ && query_(eye, target); }
-    bool FromCamera(Vector3 target) const { return Blocked(eye_, target); }
+    bool Blocked(const Vector3& eye, const Vector3& target) const { return query_ && query_(eye, target); }
+    bool FromCamera(const Vector3& target) const { return Blocked(eye_, target); }
 
 private:
     Query query_;

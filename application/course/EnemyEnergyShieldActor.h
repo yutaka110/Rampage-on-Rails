@@ -2,8 +2,8 @@
 #include "CourseSpawnRuntime.h"
 #include "RailLockOnTypes.h"
 
-inline Vector3 ResolveEnemyShieldLockEndpoint(RailLockTargetHandle target,Vector3 muzzle,
-    Vector3 bodyPoint,const CourseSpawnRuntime& runtime) {
+inline Vector3 ResolveEnemyShieldLockEndpoint(const RailLockTargetHandle& target,const Vector3& muzzle,
+    const Vector3& bodyPoint,const CourseSpawnRuntime& runtime) {
     if(target.kind!=RailLockTargetKind::Enemy)return bodyPoint;
     for(const auto& actor:runtime.Enemies())if(actor.actorId==target.actorId &&
         actor.energyShield.Active(actor.desc.energyShield) && actor.weaponMount.ready) {

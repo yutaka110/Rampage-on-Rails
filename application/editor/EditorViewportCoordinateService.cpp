@@ -155,8 +155,7 @@ EditorViewportWorldRay EditorViewportCoordinateService::RenderToWorldRay(
         return {};
     }
 
-    Matrix4x4 viewProjectionCopy = context_.viewProjection;
-    const Matrix4x4 inverseViewProjection = Inverse(viewProjectionCopy);
+    const Matrix4x4 inverseViewProjection = Inverse(context_.viewProjection);
     const Vector3 nearPoint = TransformCoordLocal({ndc.x, ndc.y, 0.0f}, inverseViewProjection);
     const Vector3 farPoint = TransformCoordLocal({ndc.x, ndc.y, 1.0f}, inverseViewProjection);
     return {

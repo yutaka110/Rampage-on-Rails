@@ -69,7 +69,7 @@ public:
     bool Configure(
         const CourseRailAuthoringModel* rail,
         CourseOverviewMapRect rect,
-        CourseOverviewMapProjectionSettings settings,
+        const CourseOverviewMapProjectionSettings& settings,
         std::string* errorMessage = nullptr,
         const CourseRailAuthoringModel* boundsRail = nullptr,
         const std::vector<Vector3>* additionalFitPoints = nullptr);

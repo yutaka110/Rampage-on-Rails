@@ -204,7 +204,7 @@ bool RailLockVolley::Visible() const {
     return !contacts_.empty() || std::any_of(lasers_.begin(),lasers_.end(),[](const auto& s){return s.Opacity()>0.001f;});
 }
 // 対象の生存や部位の状態を再確認し、現在のワールド座標を求める。
-bool RailLockVolley::TargetPosition(RailLockTargetHandle target,const RailPath& rail,
+bool RailLockVolley::TargetPosition(const RailLockTargetHandle& target,const RailPath& rail,
         const CourseSpawnRuntime& runtime,Vector3& position) {
     // 大型弾は個別の弾IDを使い、飛行中で迎撃可能な弾だけを追う。
     if(target.kind==RailLockTargetKind::Projectile) {

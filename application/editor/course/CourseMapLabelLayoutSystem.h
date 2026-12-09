@@ -82,7 +82,7 @@ public:
     const CourseMapLabelLayoutFrame& Build(
         const std::vector<CourseMapLabelCandidate>& candidates,
         CourseOverviewMapRect rect);
-    bool SetSettings(CourseMapLabelLayoutSettings settings, std::string* errorMessage = nullptr);
+    bool SetSettings(const CourseMapLabelLayoutSettings& settings, std::string* errorMessage = nullptr);
     const CourseMapLabelLayoutSettings& Settings() const noexcept { return settings_; }
     void Invalidate() noexcept;
 

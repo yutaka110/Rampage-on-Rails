@@ -90,7 +90,7 @@ public:
     std::span<const DamageResult> Hits() const {return hits_;}
     std::span<const RailLockContact> Contacts() const {return contacts_;}
     std::span<const RailLockVolleyResult> Completed() const {return completed_;}
-    static bool TargetPosition(RailLockTargetHandle target,const RailPath& rail,
+    static bool TargetPosition(const RailLockTargetHandle& target,const RailPath& rail,
         const CourseSpawnRuntime& runtime,Vector3& position);
 private:
     struct Batch {uint64_t id=0;uint32_t tokens=0,pending=0,hits=0,maxLocks=0,defeats=0;};

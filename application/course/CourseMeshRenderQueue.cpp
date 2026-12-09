@@ -181,7 +181,7 @@ bool IsCarrierBatterySurfaceMesh(std::string_view meshId) {
         meshId=="carrier_heavy_turret_shutter";
 }
 
-Material BuildCarrierBatterySurfaceMaterial(std::string_view meshId,Vector4 tint,float hitFlash,float counter) {
+Material BuildCarrierBatterySurfaceMaterial(std::string_view meshId,const Vector4& tint,float hitFlash,float counter) {
     Material material{};material.color=tint;material.enableLighting=true;material.uvTransform=MakeIdentity4x4();
     material.specularMode=IsCarrierBatterySurfaceMesh(meshId)?16:3;
     if(material.specularMode!=16){material.shininess=5;material.environmentCoefficient=.025f;return material;}
@@ -398,8 +398,7 @@ void CourseMeshRenderQueue::SyncFromCourseRuntime(
     }
 
     const Matrix4x4 viewProjection = Multiply(viewMatrix, projMatrix);
-    Matrix4x4 cameraView = viewMatrix;
-    const Matrix4x4 cameraWorld = Inverse(cameraView);
+    const Matrix4x4 cameraWorld = Inverse(viewMatrix);
     const Vector3 cameraPosition{cameraWorld.m[3][0], cameraWorld.m[3][1], cameraWorld.m[3][2]};
 
     // Gameplay targets are submitted before scenery and decorative debris so
@@ -958,7 +957,7 @@ bool CourseMeshRenderQueue::WriteVeil(CourseMeshRenderItem& hull,const TwinShiel
         if(!models[indices[i]].loaded || models[indices[i]].name!=RailVeilModel::Parts[i].id)return false;
     }
     const auto parent=BuildTwinShieldDroneWorldMatrix(pose);
-    const auto writeWorld=[&](CourseMeshRenderItem& item,Matrix4x4 world) {
+    const auto writeWorld=[&](CourseMeshRenderItem& item,const Matrix4x4& world) {
         item.transformData->World=world;
         item.transformData->WVP=Multiply(world,viewProjection);
         item.transformData->WorldInverseTranspose=Transpose(Inverse(world));
@@ -1252,8 +1251,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                                     Multiply(RearPanelLocal(index,broken),BuildTwinShieldDroneWorldMatrix(pose)));
                                 panel->transformData->World=world;
                                 panel->transformData->WVP=Multiply(world,viewProjection);
-                                auto inverseSource=world;
-                                panel->transformData->WorldInverseTranspose=Transpose(Inverse(inverseSource));
+                                panel->transformData->WorldInverseTranspose=Transpose(Inverse(world));
                                 WriteRearPanelMaterial(*panel, alpha, index, false, broken);
                             }
                         }

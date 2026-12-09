@@ -37,7 +37,7 @@ public:
             for(const auto& model:models) if(model.mesh==name) return model.model;
             return nullptr;
         };
-        const auto add=[&](std::string_view name,Matrix4x4 world,int group,bool wheel=false,bool panel=false) {
+        const auto add=[&](std::string_view name,const Matrix4x4& world,int group,bool wheel=false,bool panel=false) {
             if(const auto* model=find(name);model && !model->indices.empty()) parts.push_back({model,world,group,wheel,panel});
         };
         const auto about=[](Vector3 pivot,Vector3 angles,Vector3 offset) {
@@ -87,8 +87,7 @@ public:
             maximum={(std::max)(maximum.x,hi.x),(std::max)(maximum.y,hi.y),(std::max)(maximum.z,hi.z)};
             shadows_.push_back({{(lo.x+hi.x)*0.5f,0.01f,(lo.z+hi.z)*0.5f},
                 (std::max)(0.30f,(hi.x-lo.x)*0.52f),(std::max)(0.35f,(hi.z-lo.z)*0.52f)});
-            auto inverse=part.world;
-            const auto normalMatrix=Transpose(Inverse(inverse));
+            const auto normalMatrix=Transpose(Inverse(part.world));
             for(const auto& sub:part.model->subMeshes) {
                 const auto& material=part.model->materials[sub.materialIndex];
                 Vector3 albedo{0.40f,0.31f,0.20f};

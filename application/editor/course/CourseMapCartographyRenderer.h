@@ -119,7 +119,7 @@ public:
         const CourseOverviewMapProjection& projection,
         CourseMapCartographyBuildOptions options = {});
 
-    bool SetSettings(CourseMapCartographyRenderSettings settings, std::string* errorMessage = nullptr);
+    bool SetSettings(const CourseMapCartographyRenderSettings& settings, std::string* errorMessage = nullptr);
     const CourseMapCartographyRenderSettings& Settings() const noexcept {
         return settings_;
     }

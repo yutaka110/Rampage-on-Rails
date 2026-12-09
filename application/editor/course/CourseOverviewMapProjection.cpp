@@ -48,7 +48,7 @@ bool CourseOverviewMapProjectionSettings::Validate(std::string* errorMessage) co
 bool CourseOverviewMapProjection::Configure(
     const CourseRailAuthoringModel* rail,
     CourseOverviewMapRect rect,
-    CourseOverviewMapProjectionSettings settings,
+    const CourseOverviewMapProjectionSettings& settings,
     std::string* errorMessage,
     const CourseRailAuthoringModel* boundsRail,
     const std::vector<Vector3>* additionalFitPoints) {

@@ -359,7 +359,7 @@ bool CourseMap3DRenderSettings::Validate(std::string* errorMessage) const {
 }
 
 bool CourseMap3DViewportRenderer::SetSettings(
-    CourseMap3DRenderSettings settings, std::string* errorMessage) {
+    const CourseMap3DRenderSettings& settings, std::string* errorMessage) {
     if (!settings.Validate(errorMessage)) return false;
     settings_ = settings;
     ++settingsRevision_;

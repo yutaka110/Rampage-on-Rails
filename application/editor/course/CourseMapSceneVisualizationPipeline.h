@@ -153,7 +153,7 @@ public:
     const CourseMapSceneVisualizationFrame* CurrentFrame(
         CourseOverviewMapProjectionMode mode) const noexcept;
 
-    bool SetSettings(CourseMapSceneVisualizationSettings settings, std::string* errorMessage = nullptr);
+    bool SetSettings(const CourseMapSceneVisualizationSettings& settings, std::string* errorMessage = nullptr);
     const CourseMapSceneVisualizationSettings& Settings() const noexcept {
         return settings_;
     }

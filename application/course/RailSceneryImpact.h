@@ -34,7 +34,7 @@ struct Bounds {
         lo={(std::min)(lo.x,p.x),(std::min)(lo.y,p.y),(std::min)(lo.z,p.z)};
         hi={(std::max)(hi.x,p.x),(std::max)(hi.y,p.y),(std::max)(hi.z,p.z)};
     }
-    bool Hit(Vector3 origin,Vector3 direction,float limit) const {
+    bool Hit(const Vector3& origin,const Vector3& direction,float limit) const {
         const float o[]{origin.x,origin.y,origin.z},d[]{direction.x,direction.y,direction.z};
         const float a[]{lo.x,lo.y,lo.z},b[]{hi.x,hi.y,hi.z};
         float entryDistance = 0.0f;
@@ -70,7 +70,7 @@ class Mesh final {
         const auto left=Build(begin,middle),right=Build(middle,end);
         nodes_[index].left=left;nodes_[index].right=right;return index;
     }
-    bool TraceNode(uint32_t index,Vector3 origin,Vector3 direction,float& distance,Vector3& normal) const {
+    bool TraceNode(uint32_t index,const Vector3& origin,const Vector3& direction,float& distance,Vector3& normal) const {
         const auto& node=nodes_[index];if(!node.bounds.Hit(origin,direction,distance))return false;
         if(!node.count) {
             const bool left=TraceNode(node.left,origin,direction,distance,normal);
