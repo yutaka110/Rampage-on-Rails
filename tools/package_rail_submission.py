@@ -45,10 +45,13 @@ def source_paths():
     paths = subprocess.check_output(
         ['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], cwd=ROOT
     ).decode('utf-8').split('\0')
+    deleted = subprocess.check_output(
+        ['git', 'ls-files', '-z', '--deleted'], cwd=ROOT
+    ).decode('utf-8').split('\0')
     roots = {'application', 'engine', 'Build', 'lib', 'tools'}
     externals = ('externals/assimp/', 'externals/DirectXTex/', 'externals/imgui/')
     root_extensions = {'.sln', '.vcxproj', '.filters', '.cpp', '.h'}
-    for relative in sorted(set(paths)):
+    for relative in sorted(set(paths).difference(deleted)):
         if not relative:
             continue
         path = Path(relative)

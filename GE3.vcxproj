@@ -600,9 +600,6 @@
     <ClCompile Include="application\src\vfx\TrailRenderer.cpp" />
     <ClCompile Include="application\src\vfx\VfxComponentDraw.cpp" />
     <ClCompile Include="application\src\vfx\VfxResourceResolver.cpp" />
-    <ClCompile Include="application\streaming\CameraCapture.cpp" />
-    <ClCompile Include="application\streaming\ColorConverter.cpp" />
-    <ClCompile Include="application\streaming\CustomByteStream.cpp" />
     <ClCompile Include="engine\src\assets\ObjLoader.cpp" />
     <ClCompile Include="engine\src\audio\AudioSystem.cpp" />
     <ClCompile Include="engine\src\audio\AudioWave.cpp" />
@@ -646,20 +643,13 @@
     <ClCompile Include="externals\imgui\imgui_widgets.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="application\streaming\H264Encoder.cpp" />
-    <ClCompile Include="lib\Receiver\startTcpReciverRgb32.cpp" />
     <ClCompile Include="main.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">MaxSpeed</Optimization>
       <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Development|x64'">true</WholeProgramOptimization>
     </ClCompile>
     <ClCompile Include="Matrix4x4.cpp" />
-    <ClCompile Include="application\streaming\MfH264Receiver.cpp" />
-    <ClCompile Include="application\streaming\MfH264Sender.cpp" />
-    <ClCompile Include="application\streaming\NalUtils.cpp" />
-    <ClCompile Include="application\streaming\NetworkManager.cpp" />
     <ClCompile Include="TextureHelper.cpp" />
     <ClCompile Include="TextureUploader.cpp" />
-    <ClCompile Include="application\streaming\UdpByteStream.cpp" />
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Object3D.PS.hlsl">
@@ -1618,9 +1608,6 @@
     <ClInclude Include="application\include\vfx\VfxResourceResolver.h" />
     <ClInclude Include="application\src\vfx\VfxComponentDraw.h" />
     <ClInclude Include="application\ModelLoaderAssimp.h" />
-    <ClInclude Include="application\streaming\CameraCapture.h" />
-    <ClInclude Include="application\streaming\ColorConverter.h" />
-    <ClInclude Include="application\streaming\CustomByteStream.h" />
     <ClInclude Include="engine\include\assets\ObjLoader.h" />
     <ClInclude Include="engine\include\audio\AudioSystem.h" />
     <ClInclude Include="engine\include\audio\AudioWave.h" />
@@ -1656,17 +1643,9 @@
     <ClInclude Include="externals\imgui\imstb_rectpack.h" />
     <ClInclude Include="externals\imgui\imstb_textedit.h" />
     <ClInclude Include="externals\imgui\imstb_truetype.h" />
-    <ClInclude Include="application\streaming\H264Encoder.h" />
-    <ClInclude Include="lib\Receiver\FrameProto.h" />
-    <ClInclude Include="lib\Receiver\startTcpReceiverRgb32.h" />
     <ClInclude Include="Matrix4x4.h" />
-    <ClInclude Include="application\streaming\MfH264Receiver.h" />
-    <ClInclude Include="application\streaming\MfH264Sender.h" />
-    <ClInclude Include="application\streaming\NalUtils.h" />
-    <ClInclude Include="application\streaming\NetworkManager.h" />
     <ClInclude Include="TextureHelper.h" />
     <ClInclude Include="TextureUploader.h" />
-    <ClInclude Include="application\streaming\UdpByteStream.h" />
     <ClInclude Include="Vertex.h" />
   </ItemGroup>
   <ItemGroup>

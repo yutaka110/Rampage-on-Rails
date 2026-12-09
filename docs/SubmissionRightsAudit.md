@@ -50,7 +50,7 @@ CC0素材も、同じファイル名という理由だけで由来を確定し�
 
 - `uvChecker.png`（複製を含む）、`fence/fence.png`、`circle.png`、`circle2.png`、`gradationLine.png`、`streakNoise.png`、`beamRamp_lightning.png`、`iceShard.png`、`warpTunnelFlipbook.bmp`、`terrain/terrain_detail_normal.png`：自作・教材・外部配布の根拠と条件を今回のファイル群から確定できなかった。
 - 上記で生成経路を示したもの以外のモデル、教材由来のBlenderファイル、人物テクスチャ等：学校の配布一覧・制作履歴との対応が必要。
-- 学校提供コード、参考実装、`lib/Receiver`等：著作権ヘッダーがないことは自由利用の証拠ではない。外部提出の許諾と、自作担当範囲を確認する。
+- 学校提供コード、参考実装：著作権ヘッダーがないことは自由利用の証拠ではない。外部提出の許諾と、自作担当範囲を確認する。旧TCP受信用の `lib/Receiver` は提出プロジェクトから除外済み。
 - 提出する動画・説明資料に別のBGM・画像・ロゴを加える場合は別途確認。現在の監査は完成した提出物一式の確認ではない。
 - 選考会の外部素材、AI支援、学校コード、共同制作の申告規定は、添付の提出方式の画像だけでは判断できない。
 
