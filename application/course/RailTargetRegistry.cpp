@@ -27,29 +27,8 @@ constexpr float kHeavyRoundScreenRadiusPixels = 32.0f;
 constexpr float kHeavyRoundLockPriority = 1.15f;
 constexpr float kObstacleLockPriority = 0.8f;
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
-    return {a.x + b.x, a.y + b.y, a.z + b.z};
-}
-
 Vector3 Subtract(const Vector3& a, const Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
-}
-
-Vector3 Scale(const Vector3& value, float scale) {
-    return {value.x * scale, value.y * scale, value.z * scale};
-}
-
-// レール上の距離と横・高さのずれから、対象のワールド座標を求める。
-Vector3 ResolveRailLocal(
-    const RailPath& railPath,
-    float spawnDistance,
-    float distanceOffset,
-    float lateralOffset,
-    float verticalOffset) {
-    const RailPathSample sample = railPath.Evaluate(spawnDistance + distanceOffset);
-    return Add(
-        Add(sample.position, Scale(sample.right, lateralOffset)),
-        Scale(sample.up, verticalOffset));
 }
 
 float EnemyDistance(const CourseEnemyActor& enemy) {
@@ -61,43 +40,6 @@ float ObstacleDistance(const CourseObstacleActor& obstacle) {
 }
 
 // 視線の区間が障害物の境界箱を通るかを調べる。
-bool SegmentIntersectsAabb(
-    const Vector3& start,
-    const Vector3& end,
-    const Vector3& minBounds,
-    const Vector3& maxBounds,
-    float& outT) {
-    // t は視線の始点を0、終点を1とする割合。始点側の2%と終点側の4%を除く。
-    constexpr float kObstacleOcclusionMinT = 0.02f;
-    constexpr float kObstacleOcclusionMaxT = 0.96f;
-    constexpr float kParallelAxisEpsilon = 0.00001f;
-    const Vector3 direction = Subtract(end, start);
-    float tMin = kObstacleOcclusionMinT;
-    float tMax = kObstacleOcclusionMaxT;
-    const auto testAxis = [&](float startValue, float dirValue, float minValue, float maxValue) {
-        if (std::abs(dirValue) <= kParallelAxisEpsilon) {
-            return startValue >= minValue && startValue <= maxValue;
-        }
-        const float inv = 1.0f / dirValue;
-        float t1 = (minValue - startValue) * inv;
-        float t2 = (maxValue - startValue) * inv;
-        if (t1 > t2) {
-            std::swap(t1, t2);
-        }
-        tMin = (std::max)(tMin, t1);
-        tMax = (std::min)(tMax, t2);
-        return tMin <= tMax;
-    };
-
-    if (!testAxis(start.x, direction.x, minBounds.x, maxBounds.x) ||
-        !testAxis(start.y, direction.y, minBounds.y, maxBounds.y) ||
-        !testAxis(start.z, direction.z, minBounds.z, maxBounds.z)) {
-        return false;
-    }
-    outT = tMin;
-    return true;
-}
-
 // カメラからロック点までの視線を調べ、遮られていれば遮蔽物の情報を記録する。
 bool ResolveLineOfSightBlock(
     const RailTargetRegistryFrameInput& input,
@@ -140,7 +82,7 @@ bool ResolveLineOfSightBlock(
         };
         float hitT = 0.0f;
         // 視線と障害物の判定用ボックスを交差させ、最も手前の交差位置を残す。
-        if (SegmentIntersectsAabb(
+        if (rail_visual_occlusion::SegmentIntersectsAabb(
                 cameraPosition,
                 targetPosition,
                 {center.x - extent.x, center.y - extent.y, center.z - extent.z},

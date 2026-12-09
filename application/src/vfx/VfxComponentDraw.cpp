@@ -8,6 +8,8 @@
 #include "../../AppSceneResources.h"
 #include "vfx/VfxResources.h"
 
+#include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <string_view>
 
@@ -44,6 +46,33 @@ void WriteParticleDrawDiagnostic(
 }
 
 } // namespace
+
+Vector4 MultiplyColor(const Vector4& instanceColor, const Vector4& componentColor) noexcept {
+    return {
+        instanceColor.x * componentColor.x,
+        instanceColor.y * componentColor.y,
+        instanceColor.z * componentColor.z,
+        instanceColor.w * componentColor.w,
+    };
+}
+
+Vector4 ResolveComponentColor(
+    const Vector4& instanceColor, const Vector4& componentColor, float emissive) noexcept {
+    Vector4 color = MultiplyColor(instanceColor, componentColor);
+    color.x *= emissive;
+    color.y *= emissive;
+    color.z *= emissive;
+    return color;
+}
+
+float ResolveComponentFadeAlpha(float normalizedAge, float fadeOut) noexcept {
+    const float fade = (std::max)(0.0f, fadeOut);
+    if (fade <= 0.0f) {
+        return 1.0f;
+    }
+    const float age = (std::max)(0.0f, (std::min)(1.0f, normalizedAge));
+    return std::pow(1.0f - age, fade);
+}
 
 ComponentDrawParams ResolveParticleDrawParams(
     const EffectParticleSettings* settings,

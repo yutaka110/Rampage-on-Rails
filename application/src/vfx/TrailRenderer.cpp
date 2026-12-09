@@ -379,12 +379,7 @@ void TrailRenderer::Simulate(
             direction.z * length,
             0.0f,
         };
-        constants.color = {
-            instance.color.x * component.color.x,
-            instance.color.y * component.color.y,
-            instance.color.z * component.color.z,
-            instance.color.w * component.color.w,
-        };
+        constants.color = vfx::MultiplyColor(instance.color, component.color);
         constants.widthAlpha = {
             (std::max)(0.0f, settings.widthHead),
             (std::max)(0.0f, settings.widthTail),

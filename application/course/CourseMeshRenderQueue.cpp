@@ -68,18 +68,6 @@ void DrawHeavyTurretArmor(const Matrix4x4& head,const Matrix4x4& moving,float op
     }
 }
 
-Vector3 ResolveRailLocal(
-    const RailPath& railPath,
-    float spawnDistance,
-    float distanceOffset,
-    float lateralOffset,
-    float verticalOffset) {
-    const RailPathSample sample = railPath.Evaluate(spawnDistance + distanceOffset);
-    return Add(
-        Add(sample.position, Scale(sample.right, lateralOffset)),
-        Scale(sample.up, verticalOffset));
-}
-
 Vector3 RotationFromRailTangent(const Vector3& tangent) {
     const float yaw = std::atan2(tangent.x, tangent.z);
     const float pitch = std::asin((std::clamp)(-tangent.y, -1.0f, 1.0f));

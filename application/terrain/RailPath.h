@@ -72,3 +72,11 @@ private:
     std::vector<float> cumulativeLengths_;
     float totalLength_ = 0.0f;
 };
+
+// Resolves an offset actor position in the sampled rail frame.
+Vector3 ResolveRailLocal(
+    const RailPath& railPath,
+    float spawnDistance,
+    float distanceOffset,
+    float lateralOffset,
+    float verticalOffset);

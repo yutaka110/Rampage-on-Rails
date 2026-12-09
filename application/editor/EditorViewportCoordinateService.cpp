@@ -19,33 +19,11 @@ Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
 }
 
 Vector3 TransformCoordLocal(const Vector3& point, const Matrix4x4& matrix) {
-    const float x =
-        point.x * matrix.m[0][0] + point.y * matrix.m[1][0] + point.z * matrix.m[2][0] + matrix.m[3][0];
-    const float y =
-        point.x * matrix.m[0][1] + point.y * matrix.m[1][1] + point.z * matrix.m[2][1] + matrix.m[3][1];
-    const float z =
-        point.x * matrix.m[0][2] + point.y * matrix.m[1][2] + point.z * matrix.m[2][2] + matrix.m[3][2];
-    const float w =
-        point.x * matrix.m[0][3] + point.y * matrix.m[1][3] + point.z * matrix.m[2][3] + matrix.m[3][3];
+    const auto [x, y, z, w] = TransformToClipSpace({point.x, point.y, point.z, 1.0f}, matrix);
     if (std::abs(w) <= 0.00001f) {
         return {x, y, z};
     }
     return {x / w, y / w, z / w};
-}
-
-struct HomogeneousPoint {
-    float x = 0.0f;
-    float y = 0.0f;
-    float z = 0.0f;
-    float w = 0.0f;
-};
-
-HomogeneousPoint TransformHomogeneous(const Vector3& point, const Matrix4x4& matrix) {
-    return {
-        point.x * matrix.m[0][0] + point.y * matrix.m[1][0] + point.z * matrix.m[2][0] + matrix.m[3][0],
-        point.x * matrix.m[0][1] + point.y * matrix.m[1][1] + point.z * matrix.m[2][1] + matrix.m[3][1],
-        point.x * matrix.m[0][2] + point.y * matrix.m[1][2] + point.z * matrix.m[2][2] + matrix.m[3][2],
-        point.x * matrix.m[0][3] + point.y * matrix.m[1][3] + point.z * matrix.m[2][3] + matrix.m[3][3]};
 }
 
 } // namespace
@@ -130,7 +108,7 @@ EditorViewportProjectedPoint EditorViewportCoordinateService::ProjectWorld(const
         return result;
     }
 
-    const HomogeneousPoint clip = TransformHomogeneous(world, context_.viewProjection);
+    const Vector4 clip = TransformToClipSpace({world.x, world.y, world.z, 1.0f}, context_.viewProjection);
     if (clip.w <= 0.00001f) {
         result.behind = true;
         return result;

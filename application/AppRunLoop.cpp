@@ -484,14 +484,7 @@ void TransitionSceneDepthIfNeeded(
 }
 
 Vector3 TransformCoord(const Vector3& point, const Matrix4x4& matrix) {
-    const float x =
-        point.x * matrix.m[0][0] + point.y * matrix.m[1][0] + point.z * matrix.m[2][0] + matrix.m[3][0];
-    const float y =
-        point.x * matrix.m[0][1] + point.y * matrix.m[1][1] + point.z * matrix.m[2][1] + matrix.m[3][1];
-    const float z =
-        point.x * matrix.m[0][2] + point.y * matrix.m[1][2] + point.z * matrix.m[2][2] + matrix.m[3][2];
-    const float w =
-        point.x * matrix.m[0][3] + point.y * matrix.m[1][3] + point.z * matrix.m[2][3] + matrix.m[3][3];
+    const auto [x, y, z, w] = TransformToClipSpace({point.x, point.y, point.z, 1.0f}, matrix);
     if (std::abs(w) <= 0.00001f) {
         return {x, y, z};
     }
@@ -4590,14 +4583,14 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const auto style=RailAttackWarningPresentation::OrdinaryStyle(source);
                 const auto batteryStyle=RailAttackWarningPresentation::BatteryStyle(source);
                 const float markOpacity=ordinary?style.opacity:batteryStyle.opacity;
-                const auto& m=frameState_.viewProjectionMatrix.m;
                 std::array<Vector2,2> marks{};size_t markCount=0;
                 for(size_t barrel=0;barrel<(std::min)(source.muzzleCount,source.muzzles.size());++barrel) {
                     const auto p=source.muzzles[barrel];
-                    const float w=p.x*m[0][3]+p.y*m[1][3]+p.z*m[2][3]+m[3][3];
-                    if(w<=.001f)continue;
-                    const float nx=(p.x*m[0][0]+p.y*m[1][0]+p.z*m[2][0]+m[3][0])/w;
-                    const float ny=-(p.x*m[0][1]+p.y*m[1][1]+p.z*m[2][1]+m[3][1])/w;
+                    const Vector4 clip = TransformToClipSpace(
+                        {p.x, p.y, p.z, 1.0f}, frameState_.viewProjectionMatrix);
+                    if (clip.w <= .001f) continue;
+                    const float nx = clip.x / clip.w;
+                    const float ny = -clip.y / clip.w;
                     if(std::abs(nx)>.95f || std::abs(ny)>.90f)continue;
                     const Vector2 point{(nx*.5f+.5f)*hudWidth,(ny*.5f+.5f)*hudHeight};
                     marks[markCount++]=point;
@@ -4685,11 +4678,13 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         const auto incoming=RailAttackWarningPresentation::Incoming(railShooterSpawnRuntime_,railPath_,
             railShooterDistance_,railShooterPlayerLateralOffset_,railShooterPlayerVerticalOffset_,cartSpeed,1.6f,markedShell);
         if(incoming.active && !rearPursuitCombat) {
-            const auto& m=frameState_.viewProjectionMatrix.m;const auto p=incoming.world;
-            const float w=p.x*m[0][3]+p.y*m[1][3]+p.z*m[2][3]+m[3][3];
-            const float ax=p.x*m[0][0]+p.y*m[1][0]+p.z*m[2][0]+m[3][0];
-            const float ay=p.x*m[0][1]+p.y*m[1][1]+p.z*m[2][1]+m[3][1];
-            const float nx=ax/(std::max)(.001f,std::abs(w)),ny=-ay/(std::max)(.001f,std::abs(w));
+            const auto p = incoming.world;
+            const Vector4 clip = TransformToClipSpace(
+                {p.x, p.y, p.z, 1.0f}, frameState_.viewProjectionMatrix);
+            const float w = clip.w;
+            const float divisor = (std::max)(.001f, std::abs(w));
+            const float nx = clip.x / divisor;
+            const float ny = -clip.y / divisor;
             const bool onScreen=w>0 && std::abs(nx)<.9f && std::abs(ny)<.85f;
             const Vector4 c=incoming.critical?Vector4{1,.20f,.05f,.95f}:Vector4{1,.75f,.25f,.8f};
             Vector2 point{(nx*.5f+.5f)*hudWidth,(ny*.5f+.5f)*hudHeight};
@@ -5299,10 +5294,10 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         hudRenderInput.miniBossCounterMarkerRadius=RailGatlingRing::CounterRadius(hudRenderInput.miniBossCounterPart)*hudScale;
     }
     const auto projectTransitionPoint=[&](Vector3 world,Vector2& screen) {
-        const auto& m=frameState_.viewProjectionMatrix.m;
-        const float w=world.x*m[0][3]+world.y*m[1][3]+world.z*m[2][3]+m[3][3];
-        if(!std::isfinite(w) || w<=0.1f) return false;
-        const Vector3 point=TransformCoord(world,frameState_.viewProjectionMatrix);
+        const Vector4 clip = TransformToClipSpace(
+            {world.x, world.y, world.z, 1.0f}, frameState_.viewProjectionMatrix);
+        if (!std::isfinite(clip.w) || clip.w <= 0.1f) return false;
+        const Vector3 point{clip.x / clip.w, clip.y / clip.w, clip.z / clip.w};
         if(!std::isfinite(point.x) || !std::isfinite(point.y) ||
             point.z<0.0f || point.z>1.0f || std::abs(point.x)>2.0f || std::abs(point.y)>2.0f) return false;
         screen={(point.x*0.5f+0.5f)*hudWidth,(0.5f-point.y*0.5f)*hudHeight};
@@ -5981,11 +5976,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         auto dustVertex=[&](Vector3 world,Vector2 texcoord,Vector4 color) {
             const uint32_t index=railLockOnHudAtlasVertexCount_+railTitleDustVertexCount_;
             if(index>=kMaxAtlasVertices) return;
-            const auto& m=frameState_.viewProjectionMatrix.m;
-            const Vector4 projected{world.x*m[0][0]+world.y*m[1][0]+world.z*m[2][0]+m[3][0],
-                world.x*m[0][1]+world.y*m[1][1]+world.z*m[2][1]+m[3][1],
-                world.x*m[0][2]+world.y*m[1][2]+world.z*m[2][2]+m[3][2],
-                world.x*m[0][3]+world.y*m[1][3]+world.z*m[2][3]+m[3][3]};
+            const Vector4 projected = TransformToClipSpace(
+                {world.x, world.y, world.z, 1.0f}, frameState_.viewProjectionMatrix);
             railLockOnHudAtlasMappedVertices_[index]={projected,texcoord,color};
             ++railTitleDustVertexCount_;
         };
@@ -6201,8 +6193,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             }
         }
         const auto debrisRadius=[&](const RailLockDebris& chip) {
-            const auto& m=frameState_.viewProjectionMatrix.m;
-            const float w=chip.position.x*m[0][3]+chip.position.y*m[1][3]+chip.position.z*m[2][3]+m[3][3];
+            const float w = TransformToClipSpace(
+                {chip.position.x, chip.position.y, chip.position.z, 1.0f}, frameState_.viewProjectionMatrix).w;
             const float pixelWorld=2*(std::max)(0.0f,w)/
                 ((std::max)(0.001f,std::abs(frameState_.projMatrix.m[1][1]))*float(hudHeight));
             return (std::max)(chip.radius,pixelWorld*0.8f);
@@ -9951,25 +9943,21 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const auto center=Scale(Add(ribbon.head,ribbon.tail),0.5f);
                 const auto delta=Add(ribbon.head,Scale(ribbon.tail,-1));
                 float opacity=ribbon.opacity;
+                float width=ribbon.width;
                 if(!ribbon.propulsion) {
-                    const auto& m=frameState_.viewProjectionMatrix.m;
-                    const float w=center.x*m[0][3]+center.y*m[1][3]+center.z*m[2][3]+m[3][3];
-                    if(w<0.75f) continue;
-                    const float x=(center.x*m[0][0]+center.y*m[1][0]+center.z*m[2][0]+m[3][0])/w;
-                    const float y=(center.x*m[0][1]+center.y*m[1][1]+center.z*m[2][1]+m[3][1])/w;
+                    const Vector4 clip = TransformToClipSpace(
+                        {center.x, center.y, center.z, 1.0f}, frameState_.viewProjectionMatrix);
+                    if (clip.w < 0.75f) continue;
+                    const float x = clip.x / clip.w;
+                    const float y = clip.y / clip.w;
                     const float edge=(std::max)(std::abs(x)/0.48f,std::abs(y-0.05f)/0.48f);
                     opacity*=(std::clamp)((edge-1)*2,0.0f,1.0f);
                     if(opacity<0.002f) continue;
+                    const float pixelWorld=2*clip.w/((std::max)(0.001f,std::abs(frameState_.projMatrix.m[1][1]))*float(hudHeight));
+                    width=(std::max)(width,pixelWorld*0.55f);
                 }
                 const auto across=NormalizeOr(Cross(NormalizeOr(delta,up),
                     NormalizeOr(Add(eye,Scale(center,-1)),right)),right);
-                float width=ribbon.width;
-                if(!ribbon.propulsion) {
-                    const auto& m=frameState_.viewProjectionMatrix.m;
-                    const float w=center.x*m[0][3]+center.y*m[1][3]+center.z*m[2][3]+m[3][3];
-                    const float pixelWorld=2*w/((std::max)(0.001f,std::abs(frameState_.projMatrix.m[1][1]))*float(hudHeight));
-                    width=(std::max)(width,pixelWorld*0.55f);
-                }
                 if(ribbon.propulsion) {
                     const float manual = ribbon.wake ? 1.0f : boost.manualCore;
                     const float plumeUvY = boost.animationUvY + (ribbon.wake ? 128.0f : 0.0f);
@@ -22845,10 +22833,9 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         graphContext.railCollapseDustStrength=0.68f*(std::clamp)(covered/0.65f,0.0f,1.0f);
     }
     const auto projectPresentationPoint=[&](Vector3 world,Vector2& uv) {
-        const auto& m=frameState_.viewProjectionMatrix.m;
-        const float w=world.x*m[0][3]+world.y*m[1][3]+world.z*m[2][3]+m[3][3];
-        if(!std::isfinite(w) || w<=0.1f) return false;
-        const auto point=TransformCoord(world,frameState_.viewProjectionMatrix);
+        const Vector4 clip = TransformToClipSpace({world.x, world.y, world.z, 1.0f}, frameState_.viewProjectionMatrix);
+        if(!std::isfinite(clip.w) || clip.w<=0.1f) return false;
+        const Vector3 point{clip.x / clip.w, clip.y / clip.w, clip.z / clip.w};
         if(!std::isfinite(point.x) || !std::isfinite(point.y) ||
             !std::isfinite(point.z) || point.z<0.0f || point.z>1.0f) return false;
         uv={(std::clamp)(point.x*0.5f+0.5f,0.04f,0.96f),
@@ -22897,12 +22884,11 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         // Off-screen/behind-camera roots contribute no clamped edge flare.
         for(size_t source=0;source<2 && source<boost.ribbonCount;++source) {
             const auto root=boost.ribbons[source].head;
-            const auto& m=frameState_.viewProjectionMatrix.m;
-            const float w=root.x*m[0][3]+root.y*m[1][3]+root.z*m[2][3]+m[3][3];
-            if(!std::isfinite(w) || w<=0.1f || !boost.ribbons[source].propulsion) continue;
-            const auto clip=TransformCoord(root,frameState_.viewProjectionMatrix);
-            if(!std::isfinite(clip.x+clip.y+clip.z) || clip.z<0 || clip.z>1) continue;
-            const Vector2 uv={clip.x*0.5f+0.5f,0.5f-clip.y*0.5f};
+            const Vector4 clip = TransformToClipSpace({root.x, root.y, root.z, 1.0f}, frameState_.viewProjectionMatrix);
+            if(!std::isfinite(clip.w) || clip.w<=0.1f || !boost.ribbons[source].propulsion) continue;
+            const Vector3 ndc{clip.x / clip.w, clip.y / clip.w, clip.z / clip.w};
+            if(!std::isfinite(ndc.x+ndc.y+ndc.z) || ndc.z<0 || ndc.z>1) continue;
+            const Vector2 uv={ndc.x*0.5f+0.5f,0.5f-ndc.y*0.5f};
             const float edge=(std::min)({uv.x,1-uv.x,uv.y,1-uv.y});
             graphContext.railBoostLensSources[source]=uv;
             graphContext.railBoostLensVisibility[source]=rail_boost_detail::Smooth(edge/0.06f);

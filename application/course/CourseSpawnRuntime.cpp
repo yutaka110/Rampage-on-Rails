@@ -75,18 +75,6 @@ Vector3 Scale(const Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector3 ResolveRailLocal(
-    const RailPath& railPath,
-    float spawnDistance,
-    float distanceOffset,
-    float lateralOffset,
-    float verticalOffset) {
-    const RailPathSample sample = railPath.Evaluate(spawnDistance + distanceOffset);
-    return Add(
-        Add(sample.position, Scale(sample.right, lateralOffset)),
-        Scale(sample.up, verticalOffset));
-}
-
 Vector4 FadeColor(Vector4 color, float age, float lifetime, float floorAlpha = 0.20f) {
     const float t = lifetime > 0.0f ? (std::clamp)(age / lifetime, 0.0f, 1.0f) : 1.0f;
     color.w *= (std::max)(floorAlpha, 1.0f - t);
@@ -1074,13 +1062,10 @@ bool CourseSpawnRuntime::UpdateEnemyFireEnvironment(
         const Vector3 world = ResolveRailLocal(*safetyInput.railPath,
             enemy.desc.spawnDistance, enemy.desc.distanceOffset,
             enemy.desc.lateralOffset, enemy.desc.verticalOffset);
-        const auto& m = safetyInput.viewProjection->m;
-        const float x = world.x * m[0][0] + world.y * m[1][0] + world.z * m[2][0] + m[3][0];
-        const float y = world.x * m[0][1] + world.y * m[1][1] + world.z * m[2][1] + m[3][1];
-        const float z = world.x * m[0][2] + world.y * m[1][2] + world.z * m[2][2] + m[3][2];
-        const float w = world.x * m[0][3] + world.y * m[1][3] + world.z * m[2][3] + m[3][3];
-        if (w <= 0.0001f || z < 0.0f || z > w ||
-            std::abs(x) >= w * 0.90f || std::abs(y) >= w * 0.90f) {
+        const Vector4 clip = TransformToClipSpace(
+            {world.x, world.y, world.z, 1.0f}, *safetyInput.viewProjection);
+        if (clip.w <= 0.0001f || clip.z < 0.0f || clip.z > clip.w ||
+            std::abs(clip.x) >= clip.w * 0.90f || std::abs(clip.y) >= clip.w * 0.90f) {
             enemy.fireVisibleTime = 0.0f;
             enemy.fireSafetyAllowed = false;
             enemy.fireSafetyReason = kEnemyAttackViewportBlockReason;

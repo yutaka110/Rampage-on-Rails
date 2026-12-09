@@ -14,6 +14,11 @@ struct ComponentDrawParams {
     float trailTailFade = 1.35f;
 };
 
+Vector4 MultiplyColor(const Vector4& instanceColor, const Vector4& componentColor) noexcept;
+Vector4 ResolveComponentColor(
+    const Vector4& instanceColor, const Vector4& componentColor, float emissive) noexcept;
+float ResolveComponentFadeAlpha(float normalizedAge, float fadeOut) noexcept;
+
 ComponentDrawParams ResolveParticleDrawParams(
     const EffectParticleSettings* settings,
     const EffectParticleSettings* fallback,

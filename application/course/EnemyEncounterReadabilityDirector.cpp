@@ -37,14 +37,8 @@ Projection Project(
     uint32_t width,
     uint32_t height,
     float margin) noexcept {
-    const float clipX = world.x * matrix.m[0][0] +
-        world.y * matrix.m[1][0] + world.z * matrix.m[2][0] + matrix.m[3][0];
-    const float clipY = world.x * matrix.m[0][1] +
-        world.y * matrix.m[1][1] + world.z * matrix.m[2][1] + matrix.m[3][1];
-    const float clipZ = world.x * matrix.m[0][2] +
-        world.y * matrix.m[1][2] + world.z * matrix.m[2][2] + matrix.m[3][2];
-    const float clipW = world.x * matrix.m[0][3] +
-        world.y * matrix.m[1][3] + world.z * matrix.m[2][3] + matrix.m[3][3];
+    const auto [clipX, clipY, clipZ, clipW] =
+        TransformToClipSpace({world.x, world.y, world.z, 1.0f}, matrix);
     Projection result{};
     result.clipW = clipW;
     result.behind = clipW <= kEpsilon;

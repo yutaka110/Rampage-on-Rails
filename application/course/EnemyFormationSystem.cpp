@@ -11,6 +11,7 @@
 #include "CourseSpawnRuntime.h"
 #include "../terrain/TerrainCollisionWorld.h"
 #include "../terrain/TerrainGenerationSettings.h"
+#include "utils/math/MathUtils.h"
 
 namespace {
 std::string FormationId(const CourseEnemyActor& actor) {
@@ -376,10 +377,8 @@ void EnemyFormationSystem::ApplyHoverSpacing(std::span<CourseEnemyActor> actors,
             const Vector3 p{sample.position.x+sample.right.x*lateral+sample.up.x*vertical,
                 sample.position.y+sample.right.y*lateral+sample.up.y*vertical,
                 sample.position.z+sample.right.z*lateral+sample.up.z*vertical};
-            const auto& m=*spatialContext->viewProjection;
-            const float w=p.x*m.m[0][3]+p.y*m.m[1][3]+p.z*m.m[2][3]+m.m[3][3];
-            if(w>0.01f) return Vector2{(p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+m.m[3][0])/w,
-                (p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+m.m[3][1])/w};
+            const Vector4 clip = TransformToClipSpace({p.x, p.y, p.z, 1.0f}, *spatialContext->viewProjection);
+            if (clip.w > 0.01f) return Vector2{clip.x / clip.w, clip.y / clip.w};
             return Vector2{100.0f,100.0f};
         }
         // Headless terrain previews still score positions in perspective.

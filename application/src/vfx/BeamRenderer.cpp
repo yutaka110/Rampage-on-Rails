@@ -159,13 +159,8 @@ void BeamRenderer::Draw(
         world *
         ToXmmatrix(context.frameState->viewMatrix) *
         ToXmmatrix(context.frameState->projMatrix);
-    const XMFLOAT4 color = {
-        instance.color.x * component.color.x,
-        instance.color.y * component.color.y,
-        instance.color.z * component.color.z,
-        instance.color.w * component.color.w,
-    };
-    DrawTest(cmdList, wvp, color, input.settings->emissive);
+    const auto [red, green, blue, alpha] = vfx::MultiplyColor(instance.color, component.color);
+    DrawTest(cmdList, wvp, {red, green, blue, alpha}, input.settings->emissive);
 }
 
 // 邁｡譏薙・繝ｫ繝・
@@ -275,12 +270,7 @@ void BeamRenderer::Simulate(
         input.settings != nullptr) {
         const EffectInstance& instance = *input.primary.instance;
         const EffectComponentCommon& component = *input.primary.componentCommon;
-        tint = {
-            instance.color.x * component.color.x,
-            instance.color.y * component.color.y,
-            instance.color.z * component.color.z,
-            instance.color.w * component.color.w,
-        };
+        tint = vfx::MultiplyColor(instance.color, component.color);
         scale = {
             instance.transform.scale.x * component.size.x,
             instance.transform.scale.y * component.size.y,

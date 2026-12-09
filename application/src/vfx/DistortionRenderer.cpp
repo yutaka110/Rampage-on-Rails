@@ -191,12 +191,7 @@ void DistortionRenderer::Simulate(
         const EffectInstance& instance = *input.primary.instance;
         const EffectComponentCommon& component = *input.primary.componentCommon;
         const EffectDistortionSettings& settings = *input.settings;
-        tint = {
-            instance.color.x * component.color.x,
-            instance.color.y * component.color.y,
-            instance.color.z * component.color.z,
-            instance.color.w * component.color.w,
-        };
+        tint = vfx::MultiplyColor(instance.color, component.color);
         scale = instance.transform.scale;
         emissive = 1.0f + settings.strength;
         turbulence = settings.noiseStrength + settings.strength;

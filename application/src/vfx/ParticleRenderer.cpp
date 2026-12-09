@@ -210,6 +210,61 @@ ParticleRendererOperationalStatus EvaluateParticleRendererOperationalStatus(
 } // namespace vfx
 
 namespace {
+struct ParticleSimulationSettings {
+    Vector4 tint{1.0f, 1.0f, 1.0f, 1.0f};
+    Vector3 scale{1.0f, 1.0f, 1.0f};
+    float emissive = 1.0f;
+    float turbulence = 0.0f;
+    float pulseSpeed = 5.0f;
+    float spawnRadius = 4.0f;
+    float uvScrollSpeed = 0.0f;
+    float lifetime = 0.0f;
+    float spawnCount = 0.0f;
+    float spawnFrequency = 0.0f;
+    float randomRotation = 0.0f;
+    float scaleYMin = 1.0f;
+    float scaleYMax = 1.0f;
+    Vector4 uvRect{0.0f, 0.0f, 1.0f, 1.0f};
+    Vector3 emitterPosition{};
+};
+
+ParticleSimulationSettings ResolveParticleSimulationSettings(const ParticleRenderInput& input) {
+    const bool usePrimary = input.primary.instance != nullptr &&
+        input.primary.componentCommon != nullptr && input.settings != nullptr;
+    const auto* component = usePrimary ? input.primary.componentCommon : input.fallbackCommon;
+    const auto* settings = usePrimary ? input.settings : input.fallbackSettings;
+    ParticleSimulationSettings result{};
+    if (component == nullptr || settings == nullptr) {
+        return result;
+    }
+
+    result.tint = component->color;
+    result.scale = component->size;
+    if (usePrimary) {
+        const auto& instance = *input.primary.instance;
+        result.tint = vfx::MultiplyColor(instance.color, component->color);
+        result.scale = {
+            instance.transform.scale.x * component->size.x,
+            instance.transform.scale.y * component->size.y,
+            instance.transform.scale.z * component->size.z,
+        };
+        result.emitterPosition = instance.transform.translate;
+    }
+    result.lifetime = settings->lifetime > 0.0f ? settings->lifetime : component->duration;
+    result.emissive = settings->emissive;
+    result.turbulence = settings->noiseStrength + settings->distortionStrength;
+    result.pulseSpeed = settings->pulseSpeed;
+    result.spawnRadius = settings->spawnRadius;
+    result.uvScrollSpeed = settings->uvScrollSpeed;
+    result.spawnCount = settings->spawnCount;
+    result.spawnFrequency = settings->spawnFrequency;
+    result.randomRotation = settings->randomRotation;
+    result.scaleYMin = settings->scaleYMin;
+    result.scaleYMax = settings->scaleYMax;
+    result.uvRect = component->uvRect;
+    return result;
+}
+
 uint32_t HashGpuEmitterKey(uint32_t instanceId, uint32_t componentId, uint32_t renderQueue, uint32_t fallbackIndex) {
     uint32_t key = 2166136261u;
     key = (key ^ (instanceId != 0 ? instanceId : 0x9e3779b9u + fallbackIndex)) * 16777619u;
@@ -377,73 +432,11 @@ void ParticleRenderer::Simulate(
         context.vfxTextureDescriptorIndex != 0 ? context.vfxTextureDescriptorIndex : 1;
 
     auto simulateSlice = [&](const ParticleRenderInput& input, uint32_t sliceOffset, uint32_t sliceCapacity) -> uint32_t {
-        Vector4 tint = {1.0f, 1.0f, 1.0f, 1.0f};
-        Vector3 scale = {1.0f, 1.0f, 1.0f};
-        float emissive = 1.0f;
-        float turbulence = 0.0f;
-        float pulseSpeed = 5.0f;
-        float spawnRadius = 4.0f;
-        float uvScrollSpeed = 0.0f;
-        float particleLifetime = 0.0f;
-        float spawnCount = 0.0f;
-        float randomRotation = 0.0f;
-        float scaleYMin = 1.0f;
-        float scaleYMax = 1.0f;
-        Vector4 uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
-        Vector3 emitterPosition = {0.0f, 0.0f, 0.0f};
-
-        if (input.primary.instance != nullptr &&
-            input.primary.componentCommon != nullptr &&
-            input.settings != nullptr) {
-            const EffectInstance& instance = *input.primary.instance;
-            const EffectComponentCommon& component = *input.primary.componentCommon;
-            const EffectParticleSettings& settings = *input.settings;
-            tint = {
-                instance.color.x * component.color.x,
-                instance.color.y * component.color.y,
-                instance.color.z * component.color.z,
-                instance.color.w * component.color.w,
-            };
-            scale = {
-                instance.transform.scale.x * component.size.x,
-                instance.transform.scale.y * component.size.y,
-                instance.transform.scale.z * component.size.z,
-            };
-            emitterPosition = instance.transform.translate;
-            particleLifetime = settings.lifetime > 0.0f
-                ? settings.lifetime
-                : component.duration;
-            emissive = settings.emissive;
-            turbulence = settings.noiseStrength + settings.distortionStrength;
-            pulseSpeed = settings.pulseSpeed;
-            spawnRadius = settings.spawnRadius;
-            uvScrollSpeed = settings.uvScrollSpeed;
-            spawnCount = settings.spawnCount;
-            randomRotation = settings.randomRotation;
-            scaleYMin = settings.scaleYMin;
-            scaleYMax = settings.scaleYMax;
-            uvRect = component.uvRect;
-        } else if (input.fallbackCommon != nullptr && input.fallbackSettings != nullptr) {
-            tint = input.fallbackCommon->color;
-            scale = input.fallbackCommon->size;
-            particleLifetime = input.fallbackSettings->lifetime > 0.0f
-                ? input.fallbackSettings->lifetime
-                : input.fallbackCommon->duration;
-            emissive = input.fallbackSettings->emissive;
-            turbulence = input.fallbackSettings->noiseStrength + input.fallbackSettings->distortionStrength;
-            pulseSpeed = input.fallbackSettings->pulseSpeed;
-            spawnRadius = input.fallbackSettings->spawnRadius;
-            uvScrollSpeed = input.fallbackSettings->uvScrollSpeed;
-            spawnCount = input.fallbackSettings->spawnCount;
-            randomRotation = input.fallbackSettings->randomRotation;
-            scaleYMin = input.fallbackSettings->scaleYMin;
-            scaleYMax = input.fallbackSettings->scaleYMax;
-            uvRect = input.fallbackCommon->uvRect;
-        }
+        const auto settings = ResolveParticleSimulationSettings(input);
         const uint32_t textureIndex = ResolveParticleTextureIndex(context, input);
 
-        const uint32_t requestedCount = spawnCount > 0.0f
-            ? static_cast<uint32_t>((std::max)(1.0f, std::round(spawnCount)))
+        const uint32_t requestedCount = settings.spawnCount > 0.0f
+            ? static_cast<uint32_t>((std::max)(1.0f, std::round(settings.spawnCount)))
             : sliceCapacity;
         const uint32_t sliceCount = (std::min)(sliceCapacity, requestedCount);
         if (sliceCount == 0) {
@@ -457,113 +450,48 @@ void ParticleRenderer::Simulate(
             context.frameState->viewProjectionMatrix,
             0.016f,
             context.beamTime,
-            tint,
-            scale,
-            emissive,
-            turbulence,
-            pulseSpeed,
-            spawnRadius,
-            uvScrollSpeed,
+            settings.tint,
+            settings.scale,
+            settings.emissive,
+            settings.turbulence,
+            settings.pulseSpeed,
+            settings.spawnRadius,
+            settings.uvScrollSpeed,
             renderBufferResource,
             stateBufferResource,
-            particleLifetime,
+            settings.lifetime,
             static_cast<float>(sliceCount),
-            randomRotation,
-            scaleYMin,
-            scaleYMax,
-            uvRect,
+            settings.randomRotation,
+            settings.scaleYMin,
+            settings.scaleYMax,
+            settings.uvRect,
             textureIndex,
-            emitterPosition,
+            settings.emitterPosition,
             sliceOffset,
             sliceCount);
         return sliceCount;
     };
 
     auto simulateGpuManaged = [&](const ParticleRenderInput& input, bool updateExistingParticles, uint32_t fallbackEmitterIndex) -> uint32_t {
-        Vector4 tint = {1.0f, 1.0f, 1.0f, 1.0f};
-        Vector3 scale = {1.0f, 1.0f, 1.0f};
-        float emissive = 1.0f;
-        float turbulence = 0.0f;
-        float pulseSpeed = 5.0f;
-        float spawnRadius = 4.0f;
-        float uvScrollSpeed = 0.0f;
-        float particleLifetime = 0.0f;
-        float spawnCount = 0.0f;
-        float spawnFrequency = 0.0f;
-        float randomRotation = 0.0f;
-        float scaleYMin = 1.0f;
-        float scaleYMax = 1.0f;
-        Vector4 uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
-        Vector3 emitterPosition = {0.0f, 0.0f, 0.0f};
-
-        if (input.primary.instance != nullptr &&
-            input.primary.componentCommon != nullptr &&
-            input.settings != nullptr) {
-            const EffectInstance& instance = *input.primary.instance;
-            const EffectComponentCommon& component = *input.primary.componentCommon;
-            const EffectParticleSettings& settings = *input.settings;
-            tint = {
-                instance.color.x * component.color.x,
-                instance.color.y * component.color.y,
-                instance.color.z * component.color.z,
-                instance.color.w * component.color.w,
-            };
-            scale = {
-                instance.transform.scale.x * component.size.x,
-                instance.transform.scale.y * component.size.y,
-                instance.transform.scale.z * component.size.z,
-            };
-            emitterPosition = instance.transform.translate;
-            particleLifetime = settings.lifetime > 0.0f
-                ? settings.lifetime
-                : component.duration;
-            emissive = settings.emissive;
-            turbulence = settings.noiseStrength + settings.distortionStrength;
-            pulseSpeed = settings.pulseSpeed;
-            spawnRadius = settings.spawnRadius;
-            uvScrollSpeed = settings.uvScrollSpeed;
-            spawnCount = settings.spawnCount;
-            spawnFrequency = settings.spawnFrequency;
-            randomRotation = settings.randomRotation;
-            scaleYMin = settings.scaleYMin;
-            scaleYMax = settings.scaleYMax;
-            uvRect = component.uvRect;
-        } else if (input.fallbackCommon != nullptr && input.fallbackSettings != nullptr) {
-            tint = input.fallbackCommon->color;
-            scale = input.fallbackCommon->size;
-            particleLifetime = input.fallbackSettings->lifetime > 0.0f
-                ? input.fallbackSettings->lifetime
-                : input.fallbackCommon->duration;
-            emissive = input.fallbackSettings->emissive;
-            turbulence = input.fallbackSettings->noiseStrength + input.fallbackSettings->distortionStrength;
-            pulseSpeed = input.fallbackSettings->pulseSpeed;
-            spawnRadius = input.fallbackSettings->spawnRadius;
-            uvScrollSpeed = input.fallbackSettings->uvScrollSpeed;
-            spawnCount = input.fallbackSettings->spawnCount;
-            spawnFrequency = input.fallbackSettings->spawnFrequency;
-            randomRotation = input.fallbackSettings->randomRotation;
-            scaleYMin = input.fallbackSettings->scaleYMin;
-            scaleYMax = input.fallbackSettings->scaleYMax;
-            uvRect = input.fallbackCommon->uvRect;
-        }
+        const auto settings = ResolveParticleSimulationSettings(input);
         const uint32_t textureIndex = ResolveParticleTextureIndex(context, input);
 
-        const uint32_t requestedCount = spawnCount > 0.0f
-            ? static_cast<uint32_t>((std::max)(1.0f, std::round(spawnCount)))
+        const uint32_t requestedCount = settings.spawnCount > 0.0f
+            ? static_cast<uint32_t>((std::max)(1.0f, std::round(settings.spawnCount)))
             : 0u;
         const uint32_t emitterKey = ResolveGpuEmitterKey(input, fallbackEmitterIndex);
         const uint32_t emitterResetToken = emitterKey;
         const float emitterTimelineAge = ResolveGpuEmitterTimelineAge(input, context.beamTime);
         const float deltaTime = context.frameState != nullptr ? context.frameState->deltaTime : 0.016f;
         if (updateExistingParticles) {
-            gpuManagedFrameTint = tint;
-            gpuManagedFrameScale = scale;
-            gpuManagedFrameEmissive = emissive;
-            gpuManagedFrameTurbulence = turbulence;
-            gpuManagedFramePulseSpeed = pulseSpeed;
-            gpuManagedFrameSpawnRadius = spawnRadius;
-            gpuManagedFrameUvScrollSpeed = uvScrollSpeed;
-            gpuManagedFrameUvRect = uvRect;
+            gpuManagedFrameTint = settings.tint;
+            gpuManagedFrameScale = settings.scale;
+            gpuManagedFrameEmissive = settings.emissive;
+            gpuManagedFrameTurbulence = settings.turbulence;
+            gpuManagedFramePulseSpeed = settings.pulseSpeed;
+            gpuManagedFrameSpawnRadius = settings.spawnRadius;
+            gpuManagedFrameUvScrollSpeed = settings.uvScrollSpeed;
+            gpuManagedFrameUvRect = settings.uvRect;
             gpuManagedFrameTextureIndex = textureIndex;
         }
         context.gpuParticleSystem->SimulateGpuManagedParticles(
@@ -577,22 +505,22 @@ void ParticleRenderer::Simulate(
             context.frameState->viewProjectionMatrix,
             deltaTime,
             context.beamTime,
-            tint,
-            scale,
-            emissive,
-            turbulence,
-            pulseSpeed,
-            spawnRadius,
-            uvScrollSpeed,
-            particleLifetime,
+            settings.tint,
+            settings.scale,
+            settings.emissive,
+            settings.turbulence,
+            settings.pulseSpeed,
+            settings.spawnRadius,
+            settings.uvScrollSpeed,
+            settings.lifetime,
             static_cast<float>(requestedCount),
-            spawnFrequency,
-            randomRotation,
-            scaleYMin,
-            scaleYMax,
-            uvRect,
+            settings.spawnFrequency,
+            settings.randomRotation,
+            settings.scaleYMin,
+            settings.scaleYMax,
+            settings.uvRect,
             textureIndex,
-            emitterPosition,
+            settings.emitterPosition,
             updateExistingParticles,
             fallbackEmitterIndex,
             emitterKey,

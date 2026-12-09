@@ -9,11 +9,7 @@
 // Terrain and the vehicle still occlude portions genuinely behind them.
 namespace RailProjectileOrbSurface {
 inline Vector4 Project(const Vector3& point, const Matrix4x4& matrix) {
-    return {
-        point.x*matrix.m[0][0]+point.y*matrix.m[1][0]+point.z*matrix.m[2][0]+matrix.m[3][0],
-        point.x*matrix.m[0][1]+point.y*matrix.m[1][1]+point.z*matrix.m[2][1]+matrix.m[3][1],
-        point.x*matrix.m[0][2]+point.y*matrix.m[1][2]+point.z*matrix.m[2][2]+matrix.m[3][2],
-        point.x*matrix.m[0][3]+point.y*matrix.m[1][3]+point.z*matrix.m[2][3]+matrix.m[3][3]};
+    return TransformToClipSpace({point.x, point.y, point.z, 1.0f}, matrix);
 }
 
 inline Vector4 Vertex(const Vector3& center, const Vector3& right,

@@ -5,6 +5,7 @@
 
 #include "CourseSpawnRuntime.h"
 #include "RailRouteHazards.h"
+#include "RailVisualOcclusion.h"
 
 #include <algorithm>
 #include <cctype>
@@ -164,18 +165,6 @@ float RadiansToDegrees(float value) {
     return value * 180.0f / kPi;
 }
 
-Vector3 ResolveRailLocal(
-    const RailPath& railPath,
-    float spawnDistance,
-    float distanceOffset,
-    float lateralOffset,
-    float verticalOffset) {
-    const RailPathSample sample = railPath.Evaluate(spawnDistance + distanceOffset);
-    return Add(
-        Add(sample.position, Scale(sample.right, lateralOffset)),
-        Scale(sample.up, verticalOffset));
-}
-
 float ActorDistance(float spawnDistance, float distanceOffset) {
     return spawnDistance + distanceOffset;
 }
@@ -218,39 +207,6 @@ RailCameraCompositionProjection ProjectCompositionPoint(
     return result;
 }
 
-bool SegmentIntersectsAabb(
-    const Vector3& start,
-    const Vector3& end,
-    const Vector3& minBounds,
-    const Vector3& maxBounds,
-    float& outT) {
-    const Vector3 direction = Subtract(end, start);
-    float tMin = 0.02f;
-    float tMax = 0.96f;
-    const auto testAxis = [&](float startValue, float dirValue, float minValue, float maxValue) {
-        if (std::abs(dirValue) <= 0.00001f) {
-            return startValue >= minValue && startValue <= maxValue;
-        }
-        const float inv = 1.0f / dirValue;
-        float t1 = (minValue - startValue) * inv;
-        float t2 = (maxValue - startValue) * inv;
-        if (t1 > t2) {
-            std::swap(t1, t2);
-        }
-        tMin = (std::max)(tMin, t1);
-        tMax = (std::min)(tMax, t2);
-        return tMin <= tMax;
-    };
-
-    if (!testAxis(start.x, direction.x, minBounds.x, maxBounds.x) ||
-        !testAxis(start.y, direction.y, minBounds.y, maxBounds.y) ||
-        !testAxis(start.z, direction.z, minBounds.z, maxBounds.z)) {
-        return false;
-    }
-    outT = tMin;
-    return true;
-}
-
 bool ResolveObstacleLineOfSightBlock(
     const CourseSpawnRuntime& runtime,
     const RailPath& railPath,
@@ -278,7 +234,7 @@ bool ResolveObstacleLineOfSightBlock(
             obstacle.desc.halfExtents.z + padding,
         };
         float hitT = 0.0f;
-        if (SegmentIntersectsAabb(
+        if (rail_visual_occlusion::SegmentIntersectsAabb(
                 start,
                 target,
                 {center.x - extent.x, center.y - extent.y, center.z - extent.z},

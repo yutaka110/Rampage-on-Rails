@@ -1,5 +1,6 @@
 #include "vfx/SpearRenderer.h"
 
+#include "VfxComponentDraw.h"
 #include "../../AppFrameGraphBuilder.h"
 #include "../../AppFrameState.h"
 #include "../../AppPipelines.h"
@@ -9,9 +10,6 @@
 #include "vfx/AppVfxRendererSet.h"
 #include "vfx/VfxPassRegistration.h"
 
-#include <algorithm>
-#include <cmath>
-
 namespace {
 struct SpearDrawConstants {
     Matrix4x4 worldViewProjection{};
@@ -19,26 +17,6 @@ struct SpearDrawConstants {
     Vector4 spearParams{};
 };
 
-Vector4 MultiplyColor(const Vector4& a, const Vector4& b) {
-    return {
-        a.x * b.x,
-        a.y * b.y,
-        a.z * b.z,
-        a.w * b.w,
-    };
-}
-
-float Clamp01(float value) {
-    return (std::max)(0.0f, (std::min)(1.0f, value));
-}
-
-float ResolveAlpha(float normalizedAge, float fadeOut) {
-    const float fade = (std::max)(0.0f, fadeOut);
-    if (fade <= 0.0f) {
-        return 1.0f;
-    }
-    return std::pow(1.0f - Clamp01(normalizedAge), fade);
-}
 
 bool IsSpearComponent(const EffectComponentCommon& component) {
     return component.rendererId == "SpearRenderer" || component.techniqueId == "SpearMesh";
@@ -126,11 +104,8 @@ void SpearRenderer::Draw(
             instance.transform.rotate,
             instance.transform.translate);
 
-        const float alpha = ResolveAlpha(item.common.normalizedAge, settings.fadeOut);
-        Vector4 color = MultiplyColor(instance.color, component.color);
-        color.x *= settings.emissive;
-        color.y *= settings.emissive;
-        color.z *= settings.emissive;
+        const float alpha = vfx::ResolveComponentFadeAlpha(item.common.normalizedAge, settings.fadeOut);
+        const Vector4 color = vfx::ResolveComponentColor(instance.color, component.color, settings.emissive);
 
         SpearDrawConstants constants{};
         constants.worldViewProjection = Multiply(world, context.frameState->viewProjectionMatrix);

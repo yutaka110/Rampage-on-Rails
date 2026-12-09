@@ -1,5 +1,6 @@
 #include "vfx/CylinderRenderer.h"
 
+#include "VfxComponentDraw.h"
 #include "../../AppFrameGraphBuilder.h"
 #include "../../AppFrameState.h"
 #include "../../AppPipelines.h"
@@ -10,7 +11,6 @@
 #include "vfx/VfxPassRegistration.h"
 
 #include <algorithm>
-#include <cmath>
 
 namespace {
 struct CylinderDrawConstants {
@@ -20,26 +20,10 @@ struct CylinderDrawConstants {
     Vector4 cylinderParams1{};
 };
 
-Vector4 MultiplyColor(const Vector4& a, const Vector4& b) {
-    return {
-        a.x * b.x,
-        a.y * b.y,
-        a.z * b.z,
-        a.w * b.w,
-    };
-}
-
 float Clamp01(float value) {
     return (std::max)(0.0f, (std::min)(1.0f, value));
 }
 
-float ResolveAlpha(float normalizedAge, float fadeOut) {
-    const float fade = (std::max)(0.0f, fadeOut);
-    if (fade <= 0.0f) {
-        return 1.0f;
-    }
-    return std::pow(1.0f - Clamp01(normalizedAge), fade);
-}
 } // namespace
 
 void CylinderRenderer::RegisterPasses(
@@ -130,11 +114,8 @@ void CylinderRenderer::Draw(
         const float topRadius = (std::max)(0.0f, settings.topRadius);
         const float bottomRadius = (std::max)(0.0f, settings.bottomRadius);
         const float height = (std::max)(0.001f, settings.height);
-        const float alpha = ResolveAlpha(item.common.normalizedAge, settings.fadeOut);
-        Vector4 color = MultiplyColor(instance.color, component.color);
-        color.x *= settings.emissive;
-        color.y *= settings.emissive;
-        color.z *= settings.emissive;
+        const float alpha = vfx::ResolveComponentFadeAlpha(item.common.normalizedAge, settings.fadeOut);
+        const Vector4 color = vfx::ResolveComponentColor(instance.color, component.color, settings.emissive);
 
         CylinderDrawConstants constants{};
         constants.worldViewProjection = Multiply(world, context.frameState->viewProjectionMatrix);

@@ -36,6 +36,19 @@ Matrix4x4 Multiply(Matrix4x4 m1, Matrix4x4 m2)
 	return result;
 }
 
+Vector4 TransformToClipSpace(const Vector4& position, const Matrix4x4& matrix) noexcept {
+    return {
+        position.x * matrix.m[0][0] + position.y * matrix.m[1][0] +
+            position.z * matrix.m[2][0] + position.w * matrix.m[3][0],
+        position.x * matrix.m[0][1] + position.y * matrix.m[1][1] +
+            position.z * matrix.m[2][1] + position.w * matrix.m[3][1],
+        position.x * matrix.m[0][2] + position.y * matrix.m[1][2] +
+            position.z * matrix.m[2][2] + position.w * matrix.m[3][2],
+        position.x * matrix.m[0][3] + position.y * matrix.m[1][3] +
+            position.z * matrix.m[2][3] + position.w * matrix.m[3][3],
+    };
+}
+
 Matrix4x4 Transpose(const Matrix4x4& mat) {
 	Matrix4x4 result;
 

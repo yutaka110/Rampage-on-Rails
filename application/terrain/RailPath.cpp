@@ -183,6 +183,18 @@ RailPathSample RailPath::Evaluate(float distance) const {
     return sample;
 }
 
+Vector3 ResolveRailLocal(
+    const RailPath& railPath,
+    float spawnDistance,
+    float distanceOffset,
+    float lateralOffset,
+    float verticalOffset) {
+    const RailPathSample sample = railPath.Evaluate(spawnDistance + distanceOffset);
+    return Add(
+        Add(sample.position, Scale(sample.right, lateralOffset)),
+        Scale(sample.up, verticalOffset));
+}
+
 RailPathSample RailPath::EvaluateExtended(float distance) const {
     RailPathSample sample = Evaluate(distance);
     if (controlPoints_.size() > 1 && totalLength_ > 0.0f && std::isfinite(distance)) {
