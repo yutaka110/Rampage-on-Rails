@@ -24,7 +24,7 @@ struct Field {
 constexpr std::array kFields{
     Field{"masterVolume", &EnemyAttackTelegraphFeedbackSettings::masterVolume, 1.0f},
     Field{"stereoPanStrength", &EnemyAttackTelegraphFeedbackSettings::stereoPanStrength, 1.0f},
-    Field{"offscreenVolumeBoost", &EnemyAttackTelegraphFeedbackSettings::offscreenVolumeBoost, 0.5f},
+    Field{"offscreenVolumeBoost", &EnemyAttackTelegraphFeedbackSettings::offscreenVolumeBoost, kMaximumOffscreenVolumeBoost},
 };
 
 bool IsValidValue(const Field& field, float value) {

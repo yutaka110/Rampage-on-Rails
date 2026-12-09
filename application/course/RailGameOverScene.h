@@ -698,8 +698,9 @@ private:
         const float delay=FadeStartTime()-FadeBegin;
         frame_.blackout=Ramp(t,frame_.wreck?FadeStartTime():0.15f,frame_.wreck?FadeEndTime():0.75f);
         const float title=frame_.wreck?TitleBegin+delay:0.9f,menu=frame_.wreck?MenuBegin+delay:1.3f;
-        frame_.titleOpacity=Ramp(t,title,title+0.3f);frame_.menuOpacity=Ramp(t,menu,menu+0.25f);
-        frame_.menuReady=t>=menu+0.25f;
+        constexpr float kMenuFadeSeconds = 0.25f;
+        frame_.titleOpacity=Ramp(t,title,title+0.3f);frame_.menuOpacity=Ramp(t,menu,menu+kMenuFadeSeconds);
+        frame_.menuReady=t>=menu+kMenuFadeSeconds;
         const float impactTime=DetachBegin+impactFlight_;
         frame_.speedRatio=RailSpeedRatio((std::min)(t,DetachBegin));
         if(hasImpact_ && t>=impactTime) frame_.speedRatio*=GroundRetention*SkidAt((std::min)(t-impactTime,CornerFallDuration)).speed;
@@ -810,8 +811,9 @@ private:
         }
         const float impactAge=t-impactTime,sideTime=impactTime+CornerFallDuration,sideAge=t-sideTime;
         const auto impulse=[&](float age,float strength) {
-            if(!hasImpact_ || age<0 || age>=0.25f) return;
-            const float envelope=1-Ramp(age,0,0.25f);
+            constexpr float kImpactCameraImpulseSeconds = 0.25f;
+            if(!hasImpact_ || age<0 || age>=kImpactCameraImpulseSeconds) return;
+            const float envelope=1-Ramp(age,0,kImpactCameraImpulseSeconds);
             const auto shake=Add(Mul(Vector3{0,1,0},std::sin(age*67)*strength*envelope),
                 Mul(releaseRight_,std::sin(age*47)*strength*0.48f*envelope));
             frame_.cameraEye=Add(frame_.cameraEye,shake);frame_.cameraTarget=Add(frame_.cameraTarget,shake);

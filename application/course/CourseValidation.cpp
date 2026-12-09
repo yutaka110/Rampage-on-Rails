@@ -409,7 +409,7 @@ CourseValidationReport ValidateCourseAsset(
         if (cluster.count == 0) {
             AddIssue(report, CourseValidationSeverity::Warning, subject, "Rock cluster count is zero.", cluster.distance);
         }
-        if (cluster.count > 32) {
+        if (cluster.count > CourseRockCluster::kMaximumRenderedInstances) {
             AddIssue(report, CourseValidationSeverity::Warning, subject, "Rock cluster count will be clamped at runtime.", cluster.distance);
         }
         const uint32_t authoredLimit =

@@ -27,7 +27,7 @@ bool RailSpeedDirectorSettings::Validate(std::string* errorMessage) const {
         if (errorMessage != nullptr) *errorMessage = message;
         return false;
     };
-    if (!FiniteInRange(normalSpeedScale, 0.5f, 2.0f)) {
+    if (!FiniteInRange(normalSpeedScale, kMinimumNormalSpeedScale, kMaximumNormalSpeedScale)) {
         return reject("Normal travel speed scale must be between 0.5 and 2.0.");
     }
     if (!FiniteInRange(minSpeed, 0.0f, 1000.0f) ||
@@ -103,6 +103,9 @@ void RailSpeedDirector::Reset() {
 
 float RailSpeedDirector::RewardMaximum(const CourseAsset* course, float distance) {
     constexpr float batteryMaximum=1.125f;
+    constexpr float kBatteryApproachProtectionDistance = 100.0f;
+    constexpr float kBatteryDepartureProtectionDistance = 180.0f;
+    constexpr float kBatteryProtectionBlendDistance = 80.0f;
     if(!course) return RailKillBoost::MaximumMultiplier;
     float protection=0.0f;
     for(const auto& event:course->events) {
@@ -110,7 +113,8 @@ float RailSpeedDirector::RewardMaximum(const CourseAsset* course, float distance
         // The marker precedes the stationary battery. Keep the lower reward
         // speed from first sight through the pass, with room to settle.
         const float offset=distance-event.distance;
-        const float t=std::clamp((std::max)(-100.0f-offset,offset-180.0f)/80.0f,0.0f,1.0f);
+        const float t=std::clamp((std::max)(-kBatteryApproachProtectionDistance-offset,
+            offset-kBatteryDepartureProtectionDistance)/kBatteryProtectionBlendDistance,0.0f,1.0f);
         protection=(std::max)(protection,1.0f-t*t*(3.0f-2.0f*t));
     }
     return std::lerp(RailKillBoost::MaximumMultiplier,batteryMaximum,protection);

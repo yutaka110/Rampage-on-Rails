@@ -23,6 +23,9 @@ enum class RailSpeedZoneMode {
 };
 
 struct RailSpeedDirectorSettings {
+    static constexpr float kMinimumNormalSpeedScale = 0.5f;
+    static constexpr float kMaximumNormalSpeedScale = 2.0f;
+
     bool enabled = true;
     // Applied by the shared motion envelope after authored ride overrides.
     float normalSpeedScale = 1.0f;

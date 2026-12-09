@@ -556,6 +556,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
     }
 
     if (!input.externalBodyCollisionAuthority) {
+        constexpr float kBodyContactInvulnerabilitySeconds = 0.80f;
         for (const CourseObstacleActor& obstacle : runtime.Obstacles()) {
             if (!PlayerOverlapsObstacle(player_, obstacle)) {
                 continue;
@@ -568,7 +569,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
             request.sourceId = obstacle.desc.id;
             request.impactEffectId = "hit_ring";
             request.rawDamage = kObstacleContactDamage;
-            request.postHitInvulnerabilitySeconds = 0.80f;
+            request.postHitInvulnerabilitySeconds = kBodyContactInvulnerabilitySeconds;
             request.railDistance = player_.distance;
             request.lateralOffset = player_.lateralOffset;
             request.verticalOffset = player_.verticalOffset;
@@ -596,7 +597,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
                     : placement.editorGuid;
                 request.impactEffectId = "hit_ring";
                 request.rawDamage = kTerrainContactDamage;
-                request.postHitInvulnerabilitySeconds = 0.80f;
+                request.postHitInvulnerabilitySeconds = kBodyContactInvulnerabilitySeconds;
                 request.railDistance = player_.distance;
                 request.lateralOffset = player_.lateralOffset;
                 request.verticalOffset = player_.verticalOffset;

@@ -92,6 +92,7 @@ struct RailVehicleImpactParticle final {
 struct RailVehicleCollisionFeedbackFrame final {
     static constexpr size_t kMaximumAudioCues = 8;
     static constexpr size_t kMaximumVfxCommands = 8;
+    static constexpr float kMaximumWheelLiftDistance = 0.12f;
 
     std::array<RailVehicleCollisionAudioCue, kMaximumAudioCues> audioCues{};
     std::array<RailVehicleCollisionVfxCommand, kMaximumVfxCommands> vfxCommands{};

@@ -7,6 +7,12 @@
 #include <vector>
 
 namespace {
+constexpr uint32_t kParticleComputeThreadGroupSize = GE3_PARTICLE_COMPUTE_THREAD_GROUP_SIZE;
+
+constexpr uint32_t ParticleComputeGroupCount(uint32_t threadCount) {
+    return (threadCount + (kParticleComputeThreadGroupSize - 1)) / kParticleComputeThreadGroupSize;
+}
+
 struct ParticleForGpuLayout {
     Matrix4x4 WVP;
     Matrix4x4 World;
@@ -22,12 +28,8 @@ struct TrailHistoryPointLayout {
     Vector4 position;
 };
 
-constexpr size_t kParticlePoolCounterBytes = sizeof(uint32_t) * 8;
-constexpr size_t kParticleCounterAliveCountOffset = 0;
-constexpr size_t kParticleCounterDeadCountOffset = sizeof(uint32_t);
-constexpr size_t kParticleCounterSpawnThreadCountOffset = sizeof(uint32_t) * 5;
-constexpr size_t kParticleCounterTotalSpawnRequestOffset = sizeof(uint32_t) * 6;
-constexpr size_t kParticleCounterDeadListShortageOffset = sizeof(uint32_t) * 7;
+static_assert(sizeof(uint32_t) == GE3_PARTICLE_COUNTER_WORD_BYTES);
+constexpr size_t kParticlePoolCounterBytes = GE3_PARTICLE_COUNTER_BUFFER_BYTES;
 
 void LogGpuEmitterSlotOverflow(
     uint32_t emitterKey,
@@ -1049,7 +1051,7 @@ bool AppGpuParticleSystem::ResetParticlePool(
 
     commandList->SetComputeRoot32BitConstants(0, GpuManagedParticleConstantDwordCount, &constants, 0);
     commandList->SetComputeRootDescriptorTable(2, stateUav);
-    const uint32_t dispatchGroupCount = (constants.sliceCount + 255) / 256;
+    const uint32_t dispatchGroupCount = ParticleComputeGroupCount(constants.sliceCount);
     commandList->Dispatch(dispatchGroupCount, 1, 1);
     return true;
 }
@@ -1146,7 +1148,7 @@ bool AppGpuParticleSystem::ResetGpuManagedParticlePool(
     commandList->SetComputeRootDescriptorTable(8, particleEmitterSpawnRequestsUav_.gpu);
     commandList->SetComputeRootDescriptorTable(9, particleEmitterSpawnOffsetsUav_.gpu);
     commandList->SetComputeRootDescriptorTable(10, particleSpawnDispatchArgsUav_.gpu);
-    commandList->Dispatch((maxParticles_ + 255) / 256, 1, 1);
+    commandList->Dispatch(ParticleComputeGroupCount(maxParticles_), 1, 1);
     D3D12_RESOURCE_BARRIER barriers[] = {
         MakeUavBarrier(particleOutput_.Get()),
         MakeUavBarrier(particleState_.Get()),
@@ -1262,7 +1264,7 @@ void AppGpuParticleSystem::DispatchGpuManagedFrameBegin(
     ID3D12GraphicsCommandList* commandList,
     ID3D12PipelineState* beginPipelineState) {
     commandList->SetPipelineState(beginPipelineState);
-    commandList->Dispatch((kMaxGpuParticleEmitters + 255) / 256, 1, 1);
+    commandList->Dispatch(ParticleComputeGroupCount(kMaxGpuParticleEmitters), 1, 1);
     D3D12_RESOURCE_BARRIER beginBarriers[] = {
         MakeUavBarrier(particleCounters_.Get()),
         MakeUavBarrier(particleEmitterSpawnRequests_.Get()),
@@ -1458,7 +1460,7 @@ void AppGpuParticleSystem::SimulateGpuManagedParticles(
         requestedEmitterKey,
         emitterResetToken,
         emitterTimelineAge);
-    const uint32_t dispatchGroupCount = (maxParticles_ + 255) / 256;
+    const uint32_t dispatchGroupCount = ParticleComputeGroupCount(maxParticles_);
     TransitionGpuManagedParticleResources(commandList, true);
     BindGpuManagedParticleRoot(commandList, srvDescriptorHeap, rootSignature, constants);
     if (updateExistingParticles) {
@@ -1543,7 +1545,7 @@ void AppGpuParticleSystem::FinishGpuManagedParticleFrame(
         0,
         0,
         0.0f);
-    const uint32_t dispatchGroupCount = (maxParticles_ + 255) / 256;
+    const uint32_t dispatchGroupCount = ParticleComputeGroupCount(maxParticles_);
     TransitionGpuManagedParticleResources(commandList, true);
     BindGpuManagedParticleRoot(commandList, srvDescriptorHeap, rootSignature, constants);
     DispatchGpuManagedParticleUpdate(commandList, updatePipelineState, dispatchGroupCount);
@@ -2286,7 +2288,7 @@ void AppGpuParticleSystem::Simulate(
     commandList->SetComputeRoot32BitConstants(0, GpuManagedParticleConstantDwordCount, &constants, 0);
     commandList->SetComputeRootDescriptorTable(1, outputUav);
     commandList->SetComputeRootDescriptorTable(2, stateUav);
-    const uint32_t dispatchGroupCount = (constants.sliceCount + 255) / 256;
+    const uint32_t dispatchGroupCount = ParticleComputeGroupCount(constants.sliceCount);
     particleSimulationTelemetry_.valid = true;
     particleSimulationTelemetry_.usedDedicatedResources =
         renderBufferResource == "ParticleDedicatedRenderBuffer" ||
@@ -2942,13 +2944,13 @@ void AppGpuParticleSystem::ResolveParticlePoolTelemetry() {
     }
 
     particleSimulationTelemetry_.deadListAvailableBeforeSpawn =
-        counters[kParticleCounterDeadCountOffset / sizeof(uint32_t)];
+        counters[GE3_PARTICLE_COUNTER_DEAD_OFFSET / sizeof(uint32_t)];
     particleSimulationTelemetry_.spawnThreadCount =
-        counters[kParticleCounterSpawnThreadCountOffset / sizeof(uint32_t)];
+        counters[GE3_PARTICLE_COUNTER_SPAWN_THREADS_OFFSET / sizeof(uint32_t)];
     particleSimulationTelemetry_.totalSpawnRequest =
-        counters[kParticleCounterTotalSpawnRequestOffset / sizeof(uint32_t)];
+        counters[GE3_PARTICLE_COUNTER_SPAWN_REQUESTS_OFFSET / sizeof(uint32_t)];
     particleSimulationTelemetry_.deadListShortageCount =
-        counters[kParticleCounterDeadListShortageOffset / sizeof(uint32_t)];
+        counters[GE3_PARTICLE_COUNTER_DEAD_SHORTAGE_OFFSET / sizeof(uint32_t)];
     particleSimulationTelemetry_.indirectDispatchGroups = dispatchArgs.ThreadGroupCountX;
     particleSimulationTelemetry_.gpuPoolTelemetryValid = true;
     particlePoolTelemetryPending_ = false;

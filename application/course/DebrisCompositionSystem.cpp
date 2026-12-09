@@ -183,7 +183,7 @@ void DebrisCompositionSystem::BuildVisibleRockInstances(
         }
 
         const uint32_t clusterSeed = HashString(cluster.id) ^ MixHash(static_cast<uint32_t>(cluster.distance * 10.0f));
-        const uint32_t count = (std::min)(cluster.count, 32u);
+        const uint32_t count = (std::min)(cluster.count, CourseRockCluster::kMaximumRenderedInstances);
         for (uint32_t index = 0; index < count; ++index) {
             const uint32_t seed = MixHash(clusterSeed + index * 977u + 31u);
             const float normalizedIndex = count > 1u

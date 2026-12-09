@@ -1,3 +1,5 @@
+#include "ParticleComputeConfig.hlsli"
+
 struct ParticleForGPU
 {
     float4x4 WVP;
@@ -71,7 +73,7 @@ float4x4 MakeWorld(float3 position, float3 scale, float rotationZ)
         position.x, position.y, position.z, 1.0f);
 }
 
-[numthreads(256, 1, 1)]
+[numthreads(GE3_PARTICLE_COMPUTE_THREAD_GROUP_SIZE, 1, 1)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
     uint id = dispatchThreadId.x;

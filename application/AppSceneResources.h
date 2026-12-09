@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "../Resources/CombatMarkConfig.hlsli"
 #include "../../externals/DirectXTex/DirectXTex.h"
 #include "AppRuntimeState.h"
 #include "CaveLighting.h"
@@ -175,9 +176,9 @@ struct CameraForGPU {
     Vector4 bridgeBeamStart{}; // world source and radiant strength
     Vector4 bridgeBeamEnd{};   // live beam head and influence radius
     std::array<Vector4, 2> batteryFootContacts{};
-    std::array<Vector4,6> combatMarkPosition{};
-    std::array<Vector4,6> combatMarkNormalAge{};
-    std::array<Vector4,6> combatMarkTintRadius{};
+    std::array<Vector4, GE3_COMBAT_MARK_DRAW_CAPACITY> combatMarkPosition{};
+    std::array<Vector4, GE3_COMBAT_MARK_DRAW_CAPACITY> combatMarkNormalAge{};
+    std::array<Vector4, GE3_COMBAT_MARK_DRAW_CAPACITY> combatMarkTintRadius{};
     Vector4 combatImpactLight{},combatImpactTint{};
     Vector4 railBounceControl{}; // active patch count and distance fade
     std::array<RailBouncePatch, 5> railBouncePatches{};

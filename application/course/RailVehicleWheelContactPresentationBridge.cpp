@@ -88,7 +88,8 @@ void RailVehicleWheelContactPresentationBridge::Update(
         wheel.suspensionOffset = suspensionOffsets[index];
         if (input.collisionFeedback != nullptr) {
             // A wheel hops above the rail; it never sinks through its contact.
-            const float lift = (std::clamp)(input.collisionFeedback->wheelLiftOffsets[index],0.0f,0.12f);
+            const float lift = (std::clamp)(input.collisionFeedback->wheelLiftOffsets[index],
+                0.0f,RailVehicleCollisionFeedbackFrame::kMaximumWheelLiftDistance);
             wheel.axleCenter = Add(wheel.axleCenter,Scale(contacts.up,lift));
             wheel.suspensionOffset += lift;
         }

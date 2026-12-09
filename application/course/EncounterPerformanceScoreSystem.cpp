@@ -9,6 +9,15 @@
 
 namespace {
 
+constexpr float kShowcaseDurationSeconds = 1.25f;
+constexpr float kInterceptWindowSeconds = 2.5f;
+constexpr float kMaximumShowcaseUpdateSeconds = 0.25f;
+constexpr size_t kMaximumShowcaseKeys = 128;
+constexpr size_t kMaximumInterceptOwners = 64;
+constexpr size_t kMaximumTrackedInterceptProjectiles = 256;
+constexpr uint32_t kLockSweepMinimumDefeats = 4;
+constexpr uint32_t kShowcaseMinimumIntercepts = 2;
+
 void SetError(std::string* errorMessage, const char* message) {
     if (errorMessage != nullptr) *errorMessage = message;
 }
@@ -203,7 +212,7 @@ void EncounterPerformanceScoreSystem::Update(
 
 void EncounterPerformanceScoreSystem::AwardShowcase(EncounterPerformanceScoreKind kind,
     const std::string& key, uint32_t count, uint32_t score, size_t maximumResults) {
-    if (Contains(state_.showcaseKeys,key) || state_.showcaseKeys.size()>=128) return;
+    if (Contains(state_.showcaseKeys,key) || state_.showcaseKeys.size()>=kMaximumShowcaseKeys) return;
     EncounterPerformanceScoreResult result;
     result.kind=kind;result.encounterId=key;result.scoreAwarded=score;
     // The kills/defense events already extend the chain. This is an extra
@@ -214,19 +223,19 @@ void EncounterPerformanceScoreSystem::AwardShowcase(EncounterPerformanceScoreKin
     if (resultsThisFrame_.size()==before) return;
     state_.showcaseKeys.push_back(key);
     state_.showcaseKind=kind;state_.showcaseCount=count;state_.showcaseScore=score;
-    state_.showcaseSecondsRemaining=1.25f;
+    state_.showcaseSecondsRemaining=kShowcaseDurationSeconds;
 }
 
 void EncounterPerformanceScoreSystem::UpdateShowcases(const EncounterPerformanceScoreInput& input,
     const EncounterPerformanceScoreSettings& settings) {
-    const float dt=std::isfinite(input.deltaTime)?(std::clamp)(input.deltaTime,0.0f,0.25f):0.0f;
+    const float dt=std::isfinite(input.deltaTime)?(std::clamp)(input.deltaTime,0.0f,kMaximumShowcaseUpdateSeconds):0.0f;
     if (dt<=0) return;
     state_.showcaseSecondsRemaining=(std::max)(0.0f,state_.showcaseSecondsRemaining-dt);
     state_.interceptWindowRemaining=(std::max)(0.0f,state_.interceptWindowRemaining-dt);
     if (state_.interceptWindowRemaining==0) state_.interceptCount=0;
     const auto wave=input.pacing?input.pacing->waveGuid:std::string{};
     if (wave=="short_lock" || wave=="short-exit-guard") {
-        for (const auto& volley:input.lockVolleys) if (volley.defeats>=4)
+        for (const auto& volley:input.lockVolleys) if (volley.defeats>=kLockSweepMinimumDefeats)
             AwardShowcase(EncounterPerformanceScoreKind::LockSweep,"sweep:"+wave,volley.defeats,
                 settings.lockSweepScore,settings.maximumResultsPerFrame);
     }
@@ -242,16 +251,17 @@ void EncounterPerformanceScoreSystem::UpdateShowcases(const EncounterPerformance
     }
     if (input.runtime && wave=="short_intercept") {
         for (const auto& actor:input.runtime->Enemies()) if(actor.desc.waveId==wave &&
-            !Contains(state_.interceptOwnerIds,actor.actorId) && state_.interceptOwnerIds.size()<64)
+            !Contains(state_.interceptOwnerIds,actor.actorId) && state_.interceptOwnerIds.size()<kMaximumInterceptOwners)
             state_.interceptOwnerIds.push_back(actor.actorId);
     }
     for (const auto& shot:input.shootDownResults) {
         if (!shot.accepted || !shot.destroyed || !shot.projectileId ||
-            !Contains(state_.interceptOwnerIds,shot.ownerActorId) || state_.interceptProjectileIds.size()>=256 ||
+            !Contains(state_.interceptOwnerIds,shot.ownerActorId) ||
+            state_.interceptProjectileIds.size()>=kMaximumTrackedInterceptProjectiles ||
             std::find(state_.interceptProjectileIds.begin(),state_.interceptProjectileIds.end(),shot.projectileId)!=state_.interceptProjectileIds.end()) continue;
         state_.interceptProjectileIds.push_back(shot.projectileId);
-        if (!state_.interceptCount) state_.interceptWindowRemaining=2.5f;
-        if (++state_.interceptCount>=2) AwardShowcase(EncounterPerformanceScoreKind::ProjectileIntercept,
+        if (!state_.interceptCount) state_.interceptWindowRemaining=kInterceptWindowSeconds;
+        if (++state_.interceptCount>=kShowcaseMinimumIntercepts) AwardShowcase(EncounterPerformanceScoreKind::ProjectileIntercept,
             "intercept:short_intercept",state_.interceptCount,settings.projectileInterceptScore,settings.maximumResultsPerFrame);
     }
 }
@@ -262,10 +272,13 @@ bool EncounterPerformanceScoreSystem::RestoreState(
     if (state.chain > state.maximumChain ||
         !std::isfinite(state.maximumThreatBudget) ||
         state.maximumThreatBudget < 0.0f ||
-        state.maximumConcurrentAttackers == 0 || state.showcaseKeys.size()>128 || state.interceptOwnerIds.size()>64 ||
-        state.interceptProjectileIds.size()>256 || !std::isfinite(state.interceptWindowRemaining) ||
-        state.interceptWindowRemaining<0 || state.interceptWindowRemaining>2.5f ||
-        !std::isfinite(state.showcaseSecondsRemaining) || state.showcaseSecondsRemaining<0 || state.showcaseSecondsRemaining>1.25f) {
+        state.maximumConcurrentAttackers == 0 || state.showcaseKeys.size()>kMaximumShowcaseKeys ||
+        state.interceptOwnerIds.size()>kMaximumInterceptOwners ||
+        state.interceptProjectileIds.size()>kMaximumTrackedInterceptProjectiles ||
+        !std::isfinite(state.interceptWindowRemaining) ||
+        state.interceptWindowRemaining<0 || state.interceptWindowRemaining>kInterceptWindowSeconds ||
+        !std::isfinite(state.showcaseSecondsRemaining) ||
+        state.showcaseSecondsRemaining<0 || state.showcaseSecondsRemaining>kShowcaseDurationSeconds) {
         SetError(errorMessage, "Encounter score checkpoint is invalid.");
         return false;
     }

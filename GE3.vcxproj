@@ -1672,6 +1672,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\Particle.hlsli" />
+    <None Include="Resources\ParticleComputeConfig.hlsli" />
     <None Include="Resources\RailChargeStroke.hlsli" />
     <None Include="Resources\EditorAssetThumbnailPreview.PS.hlsl" />
     <None Include="Resources\EditorAssetThumbnailPreview.VS.hlsl" />
@@ -1690,6 +1691,8 @@
     <None Include="Resources\TerrainDebris.VS.hlsl" />
     <None Include="Resources\TerrainDebrisShadow.VS.hlsl" />
     <None Include="Resources\Terrain.PS.hlsl" />
+    <None Include="Resources\TerrainSurfaceEncoding.hlsli" />
+    <None Include="Resources\CombatMarkConfig.hlsli" />
     <None Include="Resources\TerrainShadow.VS.hlsl" />
     <None Include="Resources\ProductionVisibility.CS.hlsl" />
     <None Include="Resources\postprocess\default.postpreset" />

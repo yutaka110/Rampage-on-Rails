@@ -1,5 +1,6 @@
 #include "TerrainChunkManager.h"
 #include "../AppLogFile.h"
+#include "../../Resources/TerrainSurfaceEncoding.hlsli"
 
 #include <algorithm>
 #include <bit>
@@ -234,11 +235,12 @@ Vector2 PackTerrainSurfaceAttributes(Vector2 uv, float contactAo, float rockVari
         return uv;
     }
 
-    const float contactBucket = std::floor(clampedAo * 15.0f + 0.5f);
+    const float contactBucket = std::floor(clampedAo * GE3_TERRAIN_SURFACE_MAX_BUCKET + 0.5f);
     const float variation = hasVariation ? (std::clamp)(rockVariation, 0.0f, 1.0f) : 0.5f;
-    const float variationBucket = std::floor(variation * 15.0f + 0.5f);
+    const float variationBucket = std::floor(variation * GE3_TERRAIN_SURFACE_MAX_BUCKET + 0.5f);
     const float localV = uv.y - std::floor(uv.y);
-    return {uv.x, 16.0f + contactBucket + variationBucket * 16.0f + localV};
+    return {uv.x, GE3_TERRAIN_SURFACE_UV_OFFSET + contactBucket +
+        variationBucket * GE3_TERRAIN_SURFACE_BUCKET_COUNT + localV};
 }
 
 float SignedNoise(uint32_t seed, int32_t a, int32_t b) {

@@ -1,3 +1,5 @@
+#include "ParticleComputeConfig.hlsli"
+
 struct ParticleForGPU
 {
     float4x4 WVP;
@@ -71,10 +73,10 @@ void StoreInactive(uint index)
     gParticleOutput[index] = output;
 }
 
-[numthreads(256, 1, 1)]
+[numthreads(GE3_PARTICLE_COMPUTE_THREAD_GROUP_SIZE, 1, 1)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
-    if (gCounters.Load(16) == 0 || gEmitterKey == 0)
+    if (gCounters.Load(GE3_PARTICLE_COUNTER_EMITTER_RESET_OFFSET) == 0 || gEmitterKey == 0)
     {
         return;
     }

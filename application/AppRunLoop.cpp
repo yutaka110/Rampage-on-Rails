@@ -1830,13 +1830,16 @@ AppRunLoop::AppRunLoop(
             // The focused encounter promises a full decision window. Keep this
             // local to the lab course until the telegraph presentation is tuned
             // and promoted to the production route.
-            railEnemyAttackTelegraphSettings_.leadSeconds = 1.25f;
-            railEnemyAttackTelegraphSettings_.imminentSeconds = 0.38f;
+            constexpr float kCombatLoopTelegraphLeadSeconds = 1.25f;
+            constexpr float kCombatLoopTelegraphImminentSeconds = 0.38f;
+            constexpr float kCombatLoopFallbackMasterVolume = 0.84f;
+            railEnemyAttackTelegraphSettings_.leadSeconds = kCombatLoopTelegraphLeadSeconds;
+            railEnemyAttackTelegraphSettings_.imminentSeconds = kCombatLoopTelegraphImminentSeconds;
             railEnemyAttackLaneTelegraphRendererSettings_.baseLaneWidth = 0.22f;
             railEnemyAttackLaneTelegraphRendererSettings_.sourceMarkerRadius = 0.68f;
             railEnemyAttackLaneTelegraphRendererSettings_.targetMarkerRadius = 0.64f;
             railEnemyAttackLaneTelegraphRendererSettings_.imminentScale = 1.10f;
-            railEnemyAttackTelegraphFeedbackSettings_.masterVolume = 0.84f;
+            railEnemyAttackTelegraphFeedbackSettings_.masterVolume = kCombatLoopFallbackMasterVolume;
             // Preserve the proven screen-presence contract while allowing the
             // expansion route to show a full formation without visual overlap.
             railEnemyEncounterReadabilitySettings_.presence.
@@ -9175,8 +9178,9 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const float pixel=2*std::sqrt(Dot(ray,ray))/
                         ((std::max)(.001f,std::abs(frameState_.projMatrix.m[1][1]))*float(hudHeight));
                     const float width=(std::clamp)(pixel*(blue?2.15f:1.30f),.028f,.30f);
-                    if(blue && mark.age<.055f) {
-                        const float flash=1-TwinShieldDestructionSmooth(mark.age,0,.055f);
+                    constexpr float kBlueArcFlashDurationSeconds = 0.055f;
+                    if(blue && mark.age<kBlueArcFlashDurationSeconds) {
+                        const float flash=1-TwinShieldDestructionSmooth(mark.age,0,kBlueArcFlashDurationSeconds);
                         const float size=(std::clamp)(pixel*8.0f,.20f,.72f);
                         glowQuad(root,Scale(right,size),Scale(up,size),60,{.60f,2.2f,6.1f,.80f*flash});
                     }
@@ -10528,13 +10532,16 @@ void AppRunLoop::ReloadRailEnemyAttackTelegraphAudioPreset() {
 
 void AppRunLoop::DrawRailEnemyAttackTelegraphAudioPresetControls() {
 #if defined(GE3_ENABLE_IMGUI) && GE3_ENABLE_IMGUI
+    constexpr float kAudioPresetDragStep = 0.01f;
     auto& settings = railEnemyAttackTelegraphFeedbackSettings_;
-    ImGui::DragFloat("Telegraph Master Volume", &settings.masterVolume, 0.01f, 0.0f, 1.0f, "%.2f");
-    ImGui::DragFloat("Telegraph Stereo Pan", &settings.stereoPanStrength, 0.01f, 0.0f, 1.0f, "%.2f");
-    ImGui::DragFloat("Offscreen Warning Boost", &settings.offscreenVolumeBoost, 0.01f, 0.0f, 0.5f, "%.2f");
+    ImGui::DragFloat("Telegraph Master Volume", &settings.masterVolume, kAudioPresetDragStep, 0.0f, 1.0f, "%.2f");
+    ImGui::DragFloat("Telegraph Stereo Pan", &settings.stereoPanStrength, kAudioPresetDragStep, 0.0f, 1.0f, "%.2f");
+    ImGui::DragFloat("Offscreen Warning Boost", &settings.offscreenVolumeBoost, kAudioPresetDragStep, 0.0f,
+        enemy_attack_telegraph_audio_preset::kMaximumOffscreenVolumeBoost, "%.2f");
     settings.masterVolume = (std::clamp)(settings.masterVolume, 0.0f, 1.0f);
     settings.stereoPanStrength = (std::clamp)(settings.stereoPanStrength, 0.0f, 1.0f);
-    settings.offscreenVolumeBoost = (std::clamp)(settings.offscreenVolumeBoost, 0.0f, 0.5f);
+    settings.offscreenVolumeBoost = (std::clamp)(settings.offscreenVolumeBoost, 0.0f,
+        enemy_attack_telegraph_audio_preset::kMaximumOffscreenVolumeBoost);
 
     const std::string path = railEnemyAttackTelegraphAudioPresetPath_.generic_string();
     ImGui::TextWrapped("Preset file: %s", path.c_str());
@@ -10846,12 +10853,18 @@ void AppRunLoop::DrawRailLockOnDebugPanel() {
             ClearRailCameraTuningRecording();
         }
 
+        constexpr int kMinimumCameraSampleStride = 1;
+        constexpr int kMaximumCameraSampleStride = 60;
+        constexpr int kMinimumCameraSamples = 300;
+        constexpr int kMaximumCameraSamples = 60000;
         int sampleStride = static_cast<int>(railCameraTuningRecorder_.sampleStride);
         int maxSamples = static_cast<int>(railCameraTuningRecorder_.maxSamples);
-        ImGui::DragInt("Sample Stride", &sampleStride, 1.0f, 1, 60);
-        ImGui::DragInt("Max Samples", &maxSamples, 100.0f, 300, 60000);
-        railCameraTuningRecorder_.sampleStride = static_cast<uint32_t>((std::clamp)(sampleStride, 1, 60));
-        railCameraTuningRecorder_.maxSamples = static_cast<uint32_t>((std::clamp)(maxSamples, 300, 60000));
+        ImGui::DragInt("Sample Stride", &sampleStride, 1.0f, kMinimumCameraSampleStride, kMaximumCameraSampleStride);
+        ImGui::DragInt("Max Samples", &maxSamples, 100.0f, kMinimumCameraSamples, kMaximumCameraSamples);
+        railCameraTuningRecorder_.sampleStride = static_cast<uint32_t>(
+            (std::clamp)(sampleStride, kMinimumCameraSampleStride, kMaximumCameraSampleStride));
+        railCameraTuningRecorder_.maxSamples = static_cast<uint32_t>(
+            (std::clamp)(maxSamples, kMinimumCameraSamples, kMaximumCameraSamples));
 
         ImGui::Text(
             "status=%s samples=%zu recorded=%u dropped=%u time=%.2f sec",
@@ -10885,7 +10898,8 @@ void AppRunLoop::DrawRailLockOnDebugPanel() {
             speedFrame.zoneMultiplier,
             speedFrame.eventMultiplier);
         ImGui::DragFloat("Min Speed", &speedSettings.minSpeed, 0.25f, 1.0f, 80.0f, "%.2f");
-        ImGui::DragFloat("Normal Speed Scale", &speedSettings.normalSpeedScale, 0.01f, 0.5f, 2.0f, "%.2fx");
+        ImGui::DragFloat("Normal Speed Scale", &speedSettings.normalSpeedScale, 0.01f,
+            RailSpeedDirectorSettings::kMinimumNormalSpeedScale, RailSpeedDirectorSettings::kMaximumNormalSpeedScale, "%.2fx");
         ImGui::DragFloat("Max Speed", &speedSettings.maxSpeed, 0.25f, 8.0f, 160.0f, "%.2f");
         ImGui::DragFloat("Cruise Mult", &speedSettings.cruiseMultiplier, 0.01f, 0.25f, 2.0f, "%.2f");
         ImGui::DragFloat("Combat Mult", &speedSettings.combatMultiplier, 0.01f, 0.25f, 2.0f, "%.2f");
@@ -11119,22 +11133,31 @@ void AppRunLoop::DrawRailLockOnDebugPanel() {
     }
 
     if (ImGui::CollapsingHeader("Enemy Attack Telegraph", ImGuiTreeNodeFlags_DefaultOpen)) {
+        constexpr float kMinimumEditorTelegraphLeadSeconds = 0.10f;
+        constexpr float kMinimumEditorTelegraphImminentSeconds = 0.03f;
+        constexpr float kMinimumEditorTelegraphFlashSeconds = 0.03f;
+        constexpr int kMinimumEditorTelegraphCueLimit = 1;
+        constexpr int kMaximumEditorTelegraphCueLimit = 24;
         ImGui::Checkbox("Telegraph Enabled", &telegraphSettings.enabled);
         ImGui::Checkbox("Telegraph World Visibility", &telegraphSettings.requireWorldVisibility);
         ImGui::Checkbox("Suppress Occluded Telegraphs", &telegraphSettings.suppressOccluded);
-        ImGui::DragFloat("Telegraph Lead Seconds", &telegraphSettings.leadSeconds, 0.01f, 0.10f, 3.0f, "%.2f");
-        ImGui::DragFloat("Telegraph Imminent Seconds", &telegraphSettings.imminentSeconds, 0.01f, 0.03f, 1.0f, "%.2f");
-        ImGui::DragFloat("Telegraph Fired Flash", &telegraphSettings.firedFlashSeconds, 0.01f, 0.03f, 0.8f, "%.2f");
+        ImGui::DragFloat("Telegraph Lead Seconds", &telegraphSettings.leadSeconds, 0.01f,
+            kMinimumEditorTelegraphLeadSeconds, 3.0f, "%.2f");
+        ImGui::DragFloat("Telegraph Imminent Seconds", &telegraphSettings.imminentSeconds, 0.01f,
+            kMinimumEditorTelegraphImminentSeconds, 1.0f, "%.2f");
+        ImGui::DragFloat("Telegraph Fired Flash", &telegraphSettings.firedFlashSeconds, 0.01f,
+            kMinimumEditorTelegraphFlashSeconds, 0.8f, "%.2f");
         ImGui::DragFloat("Telegraph Safe Area", &telegraphSettings.safeAreaPixels, 1.0f, 12.0f, 240.0f, "%.0f px");
         int maximumVisibleCues = static_cast<int>(telegraphSettings.maximumVisibleCues);
-        if (ImGui::DragInt("Telegraph Visible Cue Limit", &maximumVisibleCues, 1.0f, 1, 24)) {
+        if (ImGui::DragInt("Telegraph Visible Cue Limit", &maximumVisibleCues, 1.0f,
+                kMinimumEditorTelegraphCueLimit, kMaximumEditorTelegraphCueLimit)) {
             telegraphSettings.maximumVisibleCues = static_cast<uint32_t>(
-                (std::clamp)(maximumVisibleCues, 1, 24));
+                (std::clamp)(maximumVisibleCues, kMinimumEditorTelegraphCueLimit, kMaximumEditorTelegraphCueLimit));
         }
-        telegraphSettings.leadSeconds = (std::max)(0.10f, telegraphSettings.leadSeconds);
+        telegraphSettings.leadSeconds = (std::max)(kMinimumEditorTelegraphLeadSeconds, telegraphSettings.leadSeconds);
         telegraphSettings.imminentSeconds = (std::clamp)(
-            telegraphSettings.imminentSeconds, 0.03f, telegraphSettings.leadSeconds);
-        telegraphSettings.firedFlashSeconds = (std::max)(0.03f, telegraphSettings.firedFlashSeconds);
+            telegraphSettings.imminentSeconds, kMinimumEditorTelegraphImminentSeconds, telegraphSettings.leadSeconds);
+        telegraphSettings.firedFlashSeconds = (std::max)(kMinimumEditorTelegraphFlashSeconds, telegraphSettings.firedFlashSeconds);
         ImGui::Text(
             "Cues=%u on=%u off=%u occluded=%u suppressed=%u LOS=%u budgetMiss=%u priority=%.2f revision=%llu",
             telegraphFrame.stats.visibleCues,

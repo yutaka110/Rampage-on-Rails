@@ -1,3 +1,5 @@
+#include "ParticleComputeConfig.hlsli"
+
 struct EmitterState
 {
     float frequencyTime;
@@ -108,7 +110,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     }
     state.lastTimelineAge = gTimelineAge;
     gEmitterStates[emitterIndex] = state;
-    gCounters.Store(16, needsEmitterReset ? 1 : 0);
+    gCounters.Store(GE3_PARTICLE_COUNTER_EMITTER_RESET_OFFSET, needsEmitterReset ? 1 : 0);
 
     EmitterSpawnRequest request;
     request.spawnRequest = spawnRequest;

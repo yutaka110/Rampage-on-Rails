@@ -1,4 +1,5 @@
 #include "Object3d.hlsli"
+#include "TerrainSurfaceEncoding.hlsli"
 
 struct TransformationMatrix
 {
@@ -40,9 +41,10 @@ static float3 SafeNormalize(float3 v)
 
 static float2 PackTerrainSurfaceAttributes(float2 uv, float contactAo, float rockVariation)
 {
-    float contactBucket = floor(saturate(contactAo) * 15.0f + 0.5f);
-    float variationBucket = floor(saturate(rockVariation) * 15.0f + 0.5f);
-    return float2(uv.x, 16.0f + contactBucket + variationBucket * 16.0f + frac(uv.y));
+    float contactBucket = floor(saturate(contactAo) * GE3_TERRAIN_SURFACE_MAX_BUCKET + 0.5f);
+    float variationBucket = floor(saturate(rockVariation) * GE3_TERRAIN_SURFACE_MAX_BUCKET + 0.5f);
+    return float2(uv.x, GE3_TERRAIN_SURFACE_UV_OFFSET + contactBucket +
+        variationBucket * GE3_TERRAIN_SURFACE_BUCKET_COUNT + frac(uv.y));
 }
 
 VertexShaderOutput main(VertexShaderInput input)

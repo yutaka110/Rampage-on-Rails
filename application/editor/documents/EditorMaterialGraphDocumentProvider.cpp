@@ -12,6 +12,8 @@
 namespace editor {
 namespace {
 
+constexpr size_t kMaximumMaterialGraphBytes = 64u * 1024u * 1024u;
+
 void AddIssue(
     EditorDocumentValidationReport& report,
     EditorDocumentIssueSeverity severity,
@@ -80,7 +82,7 @@ bool EditorMaterialGraphDocumentProvider::ReadSource(
             content, errorMessage);
     }
     content->bytes.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
-    if (content->bytes.size() > 64u * 1024u * 1024u) {
+    if (content->bytes.size() > kMaximumMaterialGraphBytes) {
         if (errorMessage != nullptr) *errorMessage = "Material Graph exceeds the 64 MiB safety limit.";
         return false;
     }
@@ -120,7 +122,7 @@ bool EditorMaterialGraphDocumentProvider::Deserialize(
 EditorDocumentValidationReport EditorMaterialGraphDocumentProvider::Validate(
     const EditorDocumentContent& content) const {
     EditorDocumentValidationReport report;
-    if (content.bytes.size() > 64u * 1024u * 1024u) {
+    if (content.bytes.size() > kMaximumMaterialGraphBytes) {
         AddIssue(report, EditorDocumentIssueSeverity::Error, "material_graph.size",
             "Material Graph exceeds the 64 MiB safety limit.");
         return report;
@@ -236,7 +238,7 @@ bool EditorMaterialGraphDocumentProvider::Decode(
     const EditorDocumentContent& content,
     EditorMaterialGraphAsset* asset,
     std::string* errorMessage) {
-    if (asset == nullptr || content.bytes.empty() || content.bytes.size() > 64u * 1024u * 1024u) {
+    if (asset == nullptr || content.bytes.empty() || content.bytes.size() > kMaximumMaterialGraphBytes) {
         if (errorMessage != nullptr) *errorMessage = "Material Graph content is empty or too large.";
         return false;
     }

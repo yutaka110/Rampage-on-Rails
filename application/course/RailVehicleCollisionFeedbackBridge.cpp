@@ -371,7 +371,8 @@ void RailVehicleCollisionFeedbackBridge::Update(
         const float t=(std::clamp)(response.elapsed/response.duration,0.0f,1.0f);
         // Ease in with zero velocity, one compression/rebound, ease out to rest.
         const float cycles=(std::clamp)(input.settings.oscillationFrequencyHz*response.duration,0.8f,1.2f);
-        const float onset=(std::min)(1.0f,t/0.12f);
+        constexpr float kRecoilOnsetPhase = 0.12f;
+        const float onset=(std::min)(1.0f,t/kRecoilOnsetPhase);
         const float easedOnset=onset*onset*(3.0f-2.0f*onset);
         float pulse=2.2f*std::sin(kTau*cycles*t)*std::exp(-2.0f*t)*(1-t)*(1-t)*easedOnset;
         pulse*=response.intensity;
@@ -383,7 +384,8 @@ void RailVehicleCollisionFeedbackBridge::Update(
             const float fore=index>=2?1.0f:-1.0f;
             const float weight=(0.5f+0.5f*side*response.directionLocal.x)*
                 (0.5f+0.5f*fore*response.directionLocal.z);
-            frame_.wheelLiftOffsets[index]+=0.12f*weight*(std::max)(0.0f,pulse);
+            constexpr float kWheelLiftDistancePerUnitPulse = 0.12f;
+            frame_.wheelLiftOffsets[index]+=kWheelLiftDistancePerUnitPulse*weight*(std::max)(0.0f,pulse);
         }
     }
     if(vehicle!=nullptr) {
@@ -405,7 +407,8 @@ void RailVehicleCollisionFeedbackBridge::Update(
             .32f*(std::clamp)(gatlingPitch,-1.0f,1.0f) + (std::clamp)(rearPitch,0.0f,2.05f) +
             1.8f*(std::clamp)(projectilePitch,-1.0f,1.0f));
         // No yaw kick: preserve the cart's heading while its suspension reacts.
-        for(float& lift:frame_.wheelLiftOffsets) lift=(std::clamp)(lift,0.0f,0.12f);
+        for(float& lift:frame_.wheelLiftOffsets)
+            lift=(std::clamp)(lift,0.0f,RailVehicleCollisionFeedbackFrame::kMaximumWheelLiftDistance);
     }
 
     frame_.particles = particles_;

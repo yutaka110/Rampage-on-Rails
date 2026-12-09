@@ -1,3 +1,5 @@
+#include "ParticleComputeConfig.hlsli"
+
 struct EmitterSpawnRequest
 {
     uint spawnRequest;
@@ -46,12 +48,9 @@ RWStructuredBuffer<EmitterSpawnRequest> gEmitterSpawnRequests : register(u7);
 RWStructuredBuffer<uint> gEmitterSpawnOffsets : register(u8);
 RWStructuredBuffer<DispatchArgs> gSpawnDispatchArgs : register(u9);
 
-static const uint kMaxEmitters = 1024;
-static const uint kSpawnThreadGroupSize = 256;
+groupshared uint sPrefix[GE3_PARTICLE_EMITTER_CAPACITY];
 
-groupshared uint sPrefix[kMaxEmitters];
-
-[numthreads(1024, 1, 1)]
+[numthreads(GE3_PARTICLE_EMITTER_CAPACITY, 1, 1)]
 void main(uint3 groupThreadId : SV_GroupThreadID)
 {
     uint emitterIndex = groupThreadId.x;
@@ -61,7 +60,7 @@ void main(uint3 groupThreadId : SV_GroupThreadID)
     GroupMemoryBarrierWithGroupSync();
 
     [unroll]
-    for (uint offset = 1; offset < kMaxEmitters; offset <<= 1)
+    for (uint offset = 1; offset < GE3_PARTICLE_EMITTER_CAPACITY; offset <<= 1)
     {
         uint add = emitterIndex >= offset ? sPrefix[emitterIndex - offset] : 0;
         GroupMemoryBarrierWithGroupSync();
@@ -72,18 +71,19 @@ void main(uint3 groupThreadId : SV_GroupThreadID)
     uint inclusiveOffset = sPrefix[emitterIndex];
     gEmitterSpawnOffsets[emitterIndex] = inclusiveOffset;
 
-    if (emitterIndex == kMaxEmitters - 1)
+    if (emitterIndex == GE3_PARTICLE_EMITTER_CAPACITY - 1)
     {
         uint totalSpawnRequest = inclusiveOffset;
         uint totalSpawn = min(totalSpawnRequest, gMaxParticles);
-        uint availableDead = gCounters.Load(4);
+        uint availableDead = gCounters.Load(GE3_PARTICLE_COUNTER_DEAD_OFFSET);
         uint deadListShortage = totalSpawnRequest > availableDead ? totalSpawnRequest - availableDead : 0;
-        gCounters.Store(20, totalSpawn);
-        gCounters.Store(24, totalSpawnRequest);
-        gCounters.Store(28, deadListShortage);
+        gCounters.Store(GE3_PARTICLE_COUNTER_SPAWN_THREADS_OFFSET, totalSpawn);
+        gCounters.Store(GE3_PARTICLE_COUNTER_SPAWN_REQUESTS_OFFSET, totalSpawnRequest);
+        gCounters.Store(GE3_PARTICLE_COUNTER_DEAD_SHORTAGE_OFFSET, deadListShortage);
 
         DispatchArgs args;
-        args.threadGroupCountX = max(1, (totalSpawn + kSpawnThreadGroupSize - 1) / kSpawnThreadGroupSize);
+        args.threadGroupCountX = max(1, (totalSpawn + GE3_PARTICLE_COMPUTE_THREAD_GROUP_SIZE - 1)
+            / GE3_PARTICLE_COMPUTE_THREAD_GROUP_SIZE);
         args.threadGroupCountY = 1;
         args.threadGroupCountZ = 1;
         gSpawnDispatchArgs[0] = args;

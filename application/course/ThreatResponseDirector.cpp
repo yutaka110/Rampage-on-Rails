@@ -15,8 +15,13 @@ float Approach(float value, float target, float amount) noexcept {
 }
 
 bool IsMilestone(uint32_t chain) noexcept {
-    return chain == 5 || chain == 10 || chain == 20 ||
-        (chain > 20 && chain % 10 == 0);
+    constexpr uint32_t kFirstGrazeMilestone = 5;
+    constexpr uint32_t kSecondGrazeMilestone = 10;
+    constexpr uint32_t kFirstRecurringGrazeMilestone = 20;
+    constexpr uint32_t kRecurringGrazeMilestoneInterval = 10;
+    return chain == kFirstGrazeMilestone || chain == kSecondGrazeMilestone ||
+        chain == kFirstRecurringGrazeMilestone ||
+        (chain > kFirstRecurringGrazeMilestone && chain % kRecurringGrazeMilestoneInterval == 0);
 }
 
 } // namespace

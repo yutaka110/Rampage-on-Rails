@@ -1,3 +1,5 @@
+#include "ParticleComputeConfig.hlsli"
+
 struct ParticleForGPU
 {
     float4x4 WVP;
@@ -109,7 +111,7 @@ bool PopDead(out uint particleIndex)
     [loop]
     for (uint attempt = 0; attempt < 64; ++attempt)
     {
-        uint oldCount = gCounters.Load(4);
+        uint oldCount = gCounters.Load(GE3_PARTICLE_COUNTER_DEAD_OFFSET);
         if (oldCount == 0)
         {
             particleIndex = 0;
@@ -117,7 +119,7 @@ bool PopDead(out uint particleIndex)
         }
         uint desired = oldCount - 1;
         uint original;
-        gCounters.InterlockedCompareExchange(4, oldCount, desired, original);
+        gCounters.InterlockedCompareExchange(GE3_PARTICLE_COUNTER_DEAD_OFFSET, oldCount, desired, original);
         if (original == oldCount)
         {
             particleIndex = gDeadList[desired];
@@ -128,20 +130,19 @@ bool PopDead(out uint particleIndex)
     return false;
 }
 
-static const uint kMaxEmitters = 1024;
 
-[numthreads(256, 1, 1)]
+[numthreads(GE3_PARTICLE_COMPUTE_THREAD_GROUP_SIZE, 1, 1)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
     uint globalSpawnIndex = dispatchThreadId.x;
-    uint totalSpawn = gCounters.Load(20);
+    uint totalSpawn = gCounters.Load(GE3_PARTICLE_COUNTER_SPAWN_THREADS_OFFSET);
     if (globalSpawnIndex >= totalSpawn)
     {
         return;
     }
 
     uint low = 0;
-    uint high = kMaxEmitters - 1;
+    uint high = GE3_PARTICLE_EMITTER_CAPACITY - 1;
     [unroll]
     for (uint step = 0; step < 10; ++step)
     {
@@ -219,7 +220,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     gParticleState[particleIndex] = state;
 
     uint aliveSlot;
-    gCounters.InterlockedAdd(0, 1, aliveSlot);
+    gCounters.InterlockedAdd(GE3_PARTICLE_COUNTER_ALIVE_OFFSET, 1, aliveSlot);
     if (aliveSlot < gMaxParticles)
     {
         gAliveList[aliveSlot] = particleIndex;

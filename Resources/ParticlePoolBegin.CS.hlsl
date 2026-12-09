@@ -1,3 +1,5 @@
+#include "ParticleComputeConfig.hlsli"
+
 cbuffer PoolConstants : register(b0)
 {
     float4x4 gViewProjection;
@@ -48,28 +50,27 @@ RWStructuredBuffer<EmitterSpawnRequest> gEmitterSpawnRequests : register(u7);
 RWStructuredBuffer<uint> gEmitterSpawnOffsets : register(u8);
 RWStructuredBuffer<DispatchArgs> gSpawnDispatchArgs : register(u9);
 
-static const uint kMaxEmitters = 1024;
 
-[numthreads(256, 1, 1)]
+[numthreads(GE3_PARTICLE_COMPUTE_THREAD_GROUP_SIZE, 1, 1)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
     uint id = dispatchThreadId.x;
     if (id == 0)
     {
-        gCounters.Store(0, 0);
-        gCounters.Store(8, 0);
-        gCounters.Store(12, 0);
-        gCounters.Store(16, 0);
-        gCounters.Store(20, 0);
-        gCounters.Store(24, 0);
-        gCounters.Store(28, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_ALIVE_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_RESERVED_2_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_RESERVED_3_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_EMITTER_RESET_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_SPAWN_THREADS_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_SPAWN_REQUESTS_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_DEAD_SHORTAGE_OFFSET, 0);
         DispatchArgs args;
         args.threadGroupCountX = 1;
         args.threadGroupCountY = 1;
         args.threadGroupCountZ = 1;
         gSpawnDispatchArgs[0] = args;
     }
-    if (id < kMaxEmitters)
+    if (id < GE3_PARTICLE_EMITTER_CAPACITY)
     {
         EmitterSpawnRequest request = (EmitterSpawnRequest)0;
         gEmitterSpawnRequests[id] = request;

@@ -4,6 +4,10 @@
 #include <cmath>
 
 namespace {
+constexpr float kMinimumClipW = 0.00001f;
+constexpr float kMinimumDirectionLengthSquared = 0.000001f;
+constexpr float kHitDistanceTolerance = 0.001f;
+
 bool Finite(float value) {
     return std::isfinite(value);
 }
@@ -29,7 +33,7 @@ bool Finite(const Matrix4x4& value) {
 
 Vector3 TransformCoordinate(const Vector3& point, const Matrix4x4& matrix) {
     const auto [x, y, z, w] = TransformToClipSpace({point.x, point.y, point.z, 1.0f}, matrix);
-    if (!Finite(w) || std::abs(w) <= 0.00001f) {
+    if (!Finite(w) || std::abs(w) <= kMinimumClipW) {
         return {NAN, NAN, NAN};
     }
     return {x / w, y / w, z / w};
@@ -38,7 +42,7 @@ Vector3 TransformCoordinate(const Vector3& point, const Matrix4x4& matrix) {
 Vector3 NormalizeDirection(const Vector3& value) {
     const float lengthSquared =
         value.x * value.x + value.y * value.y + value.z * value.z;
-    if (!Finite(lengthSquared) || lengthSquared <= 0.000001f) {
+    if (!Finite(lengthSquared) || lengthSquared <= kMinimumDirectionLengthSquared) {
         return {NAN, NAN, NAN};
     }
     const float inverseLength = 1.0f / std::sqrt(lengthSquared);
@@ -57,7 +61,7 @@ RailAimScreenProjection ProjectRailAimPointToScreen(
     const auto [x, y, z, w] =
         TransformToClipSpace({point.x, point.y, point.z, 1.0f}, viewProjection);
     RailAimScreenProjection result{};
-    if (w <= 0.00001f) {
+    if (w <= kMinimumClipW) {
         result.behind = true;
         return result;
     }
@@ -142,7 +146,7 @@ void ApplyRailAimHit(RailAimState& aim, const RailAimHit& hit) {
 
     if (!aim.valid || !hit.hit || hit.kind == RailAimHitKind::None ||
         !Finite(hit.position) || !Finite(hit.normal) || !Finite(hit.distance) ||
-        hit.distance < 0.0f || hit.distance > aim.maxDistance + 0.001f) {
+        hit.distance < 0.0f || hit.distance > aim.maxDistance + kHitDistanceTolerance) {
         return;
     }
 

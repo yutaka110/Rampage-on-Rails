@@ -15,7 +15,7 @@ static float WorldMarkNoise(float2 p)
 static float3 ApplyWorldScorch(float3 lit,float3 world,float3 geometricNormal,bool terrainReceiver)
 {
     if(titleSubject.w>.5f)return lit;
-    [unroll] for(int i=0;i<6;++i) {
+    [unroll] for(int i=0;i<GE3_COMBAT_MARK_DRAW_CAPACITY;++i) {
         float4 stamp=combatMarkPosition[i], contact=combatMarkNormalAge[i], ink=combatMarkTintRadius[i];
         [branch] if((stamp.w==-2 || stamp.w==-3) && ink.w>0) {
             float3 delta=world-stamp.xyz;

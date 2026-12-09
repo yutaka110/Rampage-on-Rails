@@ -1,3 +1,4 @@
+#include "TerrainSurfaceEncoding.hlsli"
 #include "Object3d.hlsli"
 
 struct Material
@@ -584,16 +585,17 @@ static float FloorSandShadow(float3 worldPosition, float3 normal)
 static float2 DecodeTerrainSurfaceAttributes(inout float2 uv)
 {
     float rawY = uv.y;
-    if (rawY < 16.0f)
+    if (rawY < GE3_TERRAIN_SURFACE_UV_OFFSET)
     {
         return float2(0.0f, 0.5f);
     }
 
-    float packed = floor(rawY) - 16.0f;
+    float packed = floor(rawY) - GE3_TERRAIN_SURFACE_UV_OFFSET;
     uv.y = frac(rawY);
-    float contactBucket = fmod(packed, 16.0f);
-    float variationBucket = floor(packed / 16.0f);
-    return float2(saturate(contactBucket / 15.0f), saturate(variationBucket / 15.0f));
+    float contactBucket = fmod(packed, GE3_TERRAIN_SURFACE_BUCKET_COUNT);
+    float variationBucket = floor(packed / GE3_TERRAIN_SURFACE_BUCKET_COUNT);
+    return float2(saturate(contactBucket / GE3_TERRAIN_SURFACE_MAX_BUCKET),
+        saturate(variationBucket / GE3_TERRAIN_SURFACE_MAX_BUCKET));
 }
 
 static float Smooth01(float v)
@@ -819,33 +821,38 @@ static float3 SampleTerrainDetailNormalMapTiled(float2 uv, float2 worldTileCoord
     return SafeNormalize(lerp(lerp(c00, c10, f.x), lerp(c01, c11, f.x), f.y));
 }
 
+static const float kMinimumTerrainDetailScale = 0.01f;
+static const float kTerrainDetailTextureFrequency = 0.055f;
+static const float kMinimumTerrainDetailTileWorldSize = 1.0f;
+static const float kTerrainDetailAxisTileOffset = 11.0f;
+
 static float4 SampleTerrainDetailCache(float3 worldPosition, float3 normal, float detailCacheScale, float detailTileWorldSize)
 {
-    float scale = max(detailCacheScale, 0.01f) * 0.055f;
-    float tileWorldSize = max(detailTileWorldSize, 1.0f);
+    float scale = max(detailCacheScale, kMinimumTerrainDetailScale) * kTerrainDetailTextureFrequency;
+    float tileWorldSize = max(detailTileWorldSize, kMinimumTerrainDetailTileWorldSize);
     float2 worldTileCoord = worldPosition.xz / tileWorldSize;
     float3 blend = TriplanarBlendWeights(normal);
     float2 uvX = worldPosition.zy * scale;
     float2 uvY = worldPosition.xz * scale;
     float2 uvZ = worldPosition.xy * scale;
-    float4 sx = SampleTerrainDetailCacheTiled(uvX, worldTileCoord + float2(11.0f, 0.0f));
+    float4 sx = SampleTerrainDetailCacheTiled(uvX, worldTileCoord + float2(kTerrainDetailAxisTileOffset, 0.0f));
     float4 sy = SampleTerrainDetailCacheTiled(uvY, worldTileCoord);
-    float4 sz = SampleTerrainDetailCacheTiled(uvZ, worldTileCoord + float2(0.0f, 11.0f));
+    float4 sz = SampleTerrainDetailCacheTiled(uvZ, worldTileCoord + float2(0.0f, kTerrainDetailAxisTileOffset));
     return sx * blend.x + sy * blend.y + sz * blend.z;
 }
 
 static float3 SampleTerrainDetailNormalMap(float3 worldPosition, float3 normal, float detailMapScale, float detailTileWorldSize)
 {
-    float scale = max(detailMapScale, 0.01f) * 0.055f;
-    float tileWorldSize = max(detailTileWorldSize, 1.0f);
+    float scale = max(detailMapScale, kMinimumTerrainDetailScale) * kTerrainDetailTextureFrequency;
+    float tileWorldSize = max(detailTileWorldSize, kMinimumTerrainDetailTileWorldSize);
     float2 worldTileCoord = worldPosition.xz / tileWorldSize;
     float3 blend = TriplanarBlendWeights(normal);
     float2 uvX = worldPosition.zy * scale;
     float2 uvY = worldPosition.xz * scale;
     float2 uvZ = worldPosition.xy * scale;
-    float3 sx = SampleTerrainDetailNormalMapTiled(uvX, worldTileCoord + float2(11.0f, 0.0f));
+    float3 sx = SampleTerrainDetailNormalMapTiled(uvX, worldTileCoord + float2(kTerrainDetailAxisTileOffset, 0.0f));
     float3 sy = SampleTerrainDetailNormalMapTiled(uvY, worldTileCoord);
-    float3 sz = SampleTerrainDetailNormalMapTiled(uvZ, worldTileCoord + float2(0.0f, 11.0f));
+    float3 sz = SampleTerrainDetailNormalMapTiled(uvZ, worldTileCoord + float2(0.0f, kTerrainDetailAxisTileOffset));
     return SafeNormalize(sx * blend.x + sy * blend.y + sz * blend.z);
 }
 

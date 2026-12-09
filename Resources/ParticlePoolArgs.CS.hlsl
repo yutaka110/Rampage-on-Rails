@@ -1,3 +1,5 @@
+#include "ParticleComputeConfig.hlsli"
+
 cbuffer PoolConstants : register(b0)
 {
     float4x4 gViewProjection;
@@ -36,7 +38,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
     DrawIndexedArgs args;
     args.indexCountPerInstance = 6;
-    args.instanceCount = min(gCounters.Load(0), gMaxParticles);
+    args.instanceCount = min(gCounters.Load(GE3_PARTICLE_COUNTER_ALIVE_OFFSET), gMaxParticles);
     args.startIndexLocation = 0;
     args.baseVertexLocation = 0;
     args.startInstanceLocation = 0;

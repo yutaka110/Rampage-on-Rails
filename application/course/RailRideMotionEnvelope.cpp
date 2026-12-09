@@ -2,11 +2,15 @@
 #include "RailManualBoost.h"
 #include "RailKillBoost.h"
 #include "RailManualBrake.h"
+#include "RailSpeedDirector.h"
 
 #include <algorithm>
 #include <cmath>
 
 namespace {
+
+constexpr float kMaximumEnvelopeJerk = 10000.0f;
+constexpr float kMinimumActiveBoostMultiplier = 1.00001f;
 
 float Dot(Vector3 a, Vector3 b) noexcept {
     return a.x * b.x + a.y * b.y + a.z * b.z;
@@ -54,7 +58,8 @@ const RailRideMotionEnvelopeFrame& RailRideMotionEnvelope::Evaluate(
     // The normal cap is unchanged; only an authorized boost opens headroom.
     const float speedCeiling = definition.maximumSpeed * boost;
     const float normalScale = std::isfinite(input.normalSpeedScale)
-        ? (std::clamp)(input.normalSpeedScale, 0.5f, 2.0f) : 1.0f;
+        ? (std::clamp)(input.normalSpeedScale, RailSpeedDirectorSettings::kMinimumNormalSpeedScale,
+            RailSpeedDirectorSettings::kMaximumNormalSpeedScale) : 1.0f;
     next.normalRequestedSpeed = (std::clamp)(ride.requestedSpeed * normalScale,
         0.0f, definition.maximumSpeed);
     next.manualBoostMultiplier = boost;
@@ -68,8 +73,9 @@ const RailRideMotionEnvelopeFrame& RailRideMotionEnvelope::Evaluate(
     next.cornerSafeSpeed = speedCeiling;
     next.accelerationLimit = definition.acceleration;
     next.brakingLimit = definition.serviceBrakeDeceleration;
-    next.jerkLimit = 10000.0f;
-    next.active = ride.active || brake>0 || boost > 1.00001f || std::abs(normalScale-1.0f) > 0.00001f;
+    next.jerkLimit = kMaximumEnvelopeJerk;
+    next.active = ride.active || brake>0 || boost > kMinimumActiveBoostMultiplier ||
+        std::abs(normalScale-1.0f) > 0.00001f;
     if (!next.active) {
         frame_ = next;
         return frame_;
@@ -81,21 +87,21 @@ const RailRideMotionEnvelopeFrame& RailRideMotionEnvelope::Evaluate(
     next.brakingLimit = definition.serviceBrakeDeceleration *
         Lerp(1.0f, ride.brakingScale, blend);
     next.jerkLimit = blend > 0.0001f
-        ? (std::min)(10000.0f, ride.maximumJerk / blend)
-        : 10000.0f;
+        ? (std::min)(kMaximumEnvelopeJerk, ride.maximumJerk / blend)
+        : kMaximumEnvelopeJerk;
     const float boostBlend = (boost - 1.0f) / RailManualBoost::SpeedGain;
     next.accelerationLimit *= Lerp(1.0f, RailManualBoost::AccelerationMultiplier, boostBlend);
-    if (boost > 1.00001f) next.jerkLimit = (std::min)(next.jerkLimit, RailManualBoost::MaximumJerk);
+    if (boost > kMinimumActiveBoostMultiplier) next.jerkLimit = (std::min)(next.jerkLimit, RailManualBoost::MaximumJerk);
     const float rewardAttack=std::isfinite(input.rewardBoostAttack)?(std::clamp)(input.rewardBoostAttack,0.0f,1.0f):0;
     const float manualAttack = RailManualBoost::ClampMultiplier(input.manualBoostAttackMultiplier);
-    if (brake == 0.0f && rewardAttack == 0.0f && manualAttack > 1.00001f && boost <= manualAttack) {
+    if (brake == 0.0f && rewardAttack == 0.0f && manualAttack > kMinimumActiveBoostMultiplier && boost <= manualAttack) {
         // Let the motor follow the held assist's short speed ramp on clear rail.
         const float gain = RailManualBoost::RequestedSpeed(next.normalRequestedSpeed, manualAttack) - next.normalRequestedSpeed;
         const float attack = RailManualBoost::AttackSeconds;
         next.accelerationLimit = (std::max)(next.accelerationLimit, 1.5f * gain / attack);
         next.jerkLimit = (std::max)(next.jerkLimit, 6.0f * gain / (attack * attack));
     }
-    if(rewardAttack>0 && boost>1.00001f) {
+    if(rewardAttack>0 && boost>kMinimumActiveBoostMultiplier) {
         // Budget the derivative and curvature of the independent 0.2s speed
         // ramp. Raising only the target leaves the normal motor/jerk limits
         // stretching actual acceleration back across the body spin.

@@ -234,7 +234,7 @@ static float3 CombatScorch(float owner,float3 world,float3 normal,inout float3 b
     float3 emission=0;
     if(owner==0 || titleSubject.w>.5f)return emission;
     float pixelWorld=max(length(ddx(world)),length(ddy(world)));
-    [unroll] for(int i=0;i<6;++i) {
+    [unroll] for(int i=0;i<GE3_COMBAT_MARK_DRAW_CAPACITY;++i) {
         float4 stamp=combatMarkPosition[i], contact=combatMarkNormalAge[i], ink=combatMarkTintRadius[i];
         [branch] if(floor(stamp.w)==owner && ink.w>0) {
             float3 delta=world-stamp.xyz;

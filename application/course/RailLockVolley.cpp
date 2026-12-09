@@ -8,6 +8,14 @@
 #include <cmath>
 
 namespace {
+constexpr float kLaserFadeDurationSeconds = 0.14f;
+constexpr float kDestroyedContactBurstDurationSeconds = 0.14f;
+constexpr float kContactShockStartSeconds = 0.018f;
+constexpr float kDestroyedShockDurationSeconds = 0.24f;
+constexpr float kDestroyedRuptureStartSeconds = 0.055f;
+constexpr float kMinimumLaserTravelDurationSeconds = 0.01f;
+constexpr float kMinimumVisibleLaserOpacity = 0.001f;
+
 Vector3 Add(Vector3 a,Vector3 b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
 Vector3 Scale(Vector3 v,float s){return {v.x*s,v.y*s,v.z*s};}
 float Length(Vector3 v){return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);}
@@ -28,8 +36,8 @@ RailLockImpactFrame RailLockContact::Presentation() const {
     frame.burstOpacity=1-smooth(frame.burstPhase,0.20f,1.0f);
     frame.haloOpacity=1-smooth(age,0.0f,0.065f);
     frame.shockExtent=scale*1.65f;
-    if(age>=0.018f) {
-        frame.shockPhase=(std::min)(1.0f,(age-0.018f)/(destroyed?0.22f:0.15f));
+    if(age>=kContactShockStartSeconds) {
+        frame.shockPhase=(std::min)(1.0f,(age-kContactShockStartSeconds)/(destroyed?0.22f:0.15f));
         frame.shockOpacity=smooth(frame.shockPhase,0,0.12f)*(1-smooth(frame.shockPhase,0.30f,1));
     }
     frame.fragments=destroyed?12u:7u;
@@ -46,16 +54,16 @@ RailLockImpactFrame RailLockContact::Presentation() const {
     }
     if(destroyed) {
         // 撃破の閃光を内部の破裂へ切り替え、その後は飛び散る金属片を見せる。
-        frame.burstPhase=(std::min)(1.0f,age/0.14f);
+        frame.burstPhase=(std::min)(1.0f,age/kDestroyedContactBurstDurationSeconds);
         frame.burstRadius=size*(0.36f+0.72f*(1-std::exp(-age*85)));
         frame.burstOpacity=1-smooth(age,0.040f,0.16f);
         frame.haloOpacity=1-smooth(age,0.012f,0.065f);
         frame.shockExtent=size*2.60f;
-        frame.shockPhase=0.08f+0.92f*(std::clamp)(age/0.24f,0.0f,1.0f);
-        frame.shockOpacity=(0.65f+0.35f*smooth(age,0,0.018f))*(1-smooth(age,0.085f,0.24f));
-        frame.rupturePhase=(std::clamp)((age-0.055f)/0.18f,0.0f,1.0f);
+        frame.shockPhase=0.08f+0.92f*(std::clamp)(age/kDestroyedShockDurationSeconds,0.0f,1.0f);
+        frame.shockOpacity=(0.65f+0.35f*smooth(age,0,0.018f))*(1-smooth(age,0.085f,kDestroyedShockDurationSeconds));
+        frame.rupturePhase=(std::clamp)((age-kDestroyedRuptureStartSeconds)/0.18f,0.0f,1.0f);
         frame.ruptureRadius=size*(0.30f+0.82f*(1-std::exp(-frame.rupturePhase*4)));
-        frame.ruptureOpacity=smooth(age,0.055f,0.085f)*(1-smooth(age,0.11f,0.235f));
+        frame.ruptureOpacity=smooth(age,kDestroyedRuptureStartSeconds,0.085f)*(1-smooth(age,0.11f,0.235f));
     }
     return frame;
 }
@@ -124,7 +132,7 @@ RailLockDebrisFrame RailLockContact::Debris() const {
     const float detach=hasWreckPose?TwinShieldDroneDetachAge(wreckPose,side):0.24f;
     for(uint32_t i=0;i<frame.fragments.size();++i) {
         const bool armor=i>=4;
-        const float born=armor?detach+0.003f*float(i-4):0.055f+0.012f*float(i);
+        const float born=armor?detach+0.003f*float(i-4):kDestroyedRuptureStartSeconds+0.012f*float(i);
         const float t=age-born,life=armor?0.42f+0.020f*float(i%4):0.25f+0.015f*float(i);
         if(t<0 || t>=life) continue;
         const float seed=float((shotId+i*17)%97)*0.731f;
@@ -158,12 +166,12 @@ RailLockDebrisFrame RailLockContact::Debris() const {
 // 発射待ち時間を除いた飛行の進行率を求め、解決後はその時点の値を保つ。
 float RailLockLaser::Progress() const {
     const float clock=resolved?endedAge:age;
-    return (std::clamp)((clock-delay)/(std::max)(0.01f,duration),0.0f,1.0f);
+    return (std::clamp)((clock-delay)/(std::max)(kMinimumLaserTravelDurationSeconds,duration),0.0f,1.0f);
 }
 // 発射前は透明にし、解決後はレーザーの残光を徐々に消す。
 float RailLockLaser::Opacity() const {
     if(!launched) return 0;
-    return resolved ? (std::max)(0.0f,1.0f-(age-endedAge)/0.14f) : 1.0f;
+    return resolved ? (std::max)(0.0f,1.0f-(age-endedAge)/kLaserFadeDurationSeconds) : 1.0f;
 }
 // 各対象に向かうレーザーを、発射順に応じて左右へ広げた曲線として求める。
 Vector3 RailLockLaser::Curve(float progress) const {
@@ -197,11 +205,11 @@ void RailLockVolley::UpdateDefeatPresentation(float dt) {
         laser.launched=true;laser.position=laser.Curve(laser.Progress());
         if(laser.Progress()>=1) {laser.resolved=true;laser.endedAge=laser.age;}
     }
-    std::erase_if(lasers_,[](const auto& s){return s.resolved && s.age-s.endedAge>=0.14f;});
+    std::erase_if(lasers_,[](const auto& s){return s.resolved && s.age-s.endedAge>=kLaserFadeDurationSeconds;});
 }
 // 飛行中のレーザーや着弾演出など、描画対象が残っているかを調べる。
 bool RailLockVolley::Visible() const {
-    return !contacts_.empty() || std::any_of(lasers_.begin(),lasers_.end(),[](const auto& s){return s.Opacity()>0.001f;});
+    return !contacts_.empty() || std::any_of(lasers_.begin(),lasers_.end(),[](const auto& s){return s.Opacity()>kMinimumVisibleLaserOpacity;});
 }
 // 対象の生存や部位の状態を再確認し、現在のワールド座標を求める。
 bool RailLockVolley::TargetPosition(const RailLockTargetHandle& target,const RailPath& rail,
@@ -392,5 +400,5 @@ void RailLockVolley::Update(float dt,Vector3 muzzle,const RailPath& rail,CourseS
     // 未処理の弾がなくなった一斉射撃だけを、完了結果として公開する。
     for(const auto& batch:batches_) if(batch.pending==0) completed_.push_back({batch.tokens,batch.hits,batch.maxLocks,batch.defeats});
     std::erase_if(batches_,[](const auto& b){return b.pending==0;});
-    std::erase_if(lasers_,[](const auto& s){return s.resolved && s.age-s.endedAge>=0.14f;});
+    std::erase_if(lasers_,[](const auto& s){return s.resolved && s.age-s.endedAge>=kLaserFadeDurationSeconds;});
 }

@@ -142,6 +142,8 @@ struct CourseTerrainPlacement {
 };
 
 struct CourseRockCluster {
+    static constexpr uint32_t kMaximumRenderedInstances = 32u;
+
     float distance = 0.0f;
     std::string id;
     std::string meshId = "curved_canyon_wall";

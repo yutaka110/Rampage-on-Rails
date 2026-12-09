@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../Resources/CombatMarkConfig.hlsli"
 #include "RailCartImpactEnergy.h"
 #include "RailRearCartImpact.h"
 #include "RailLocalCartImpact.h"
@@ -15,7 +16,7 @@
 // Geometry keeps the heat mark in the struck object's space. Spall and smoke
 // retain the emission pose in world space once the shot has broken the surface.
 namespace RailCombatImpact {
-inline constexpr size_t DrawCapacity=6;
+inline constexpr size_t DrawCapacity=GE3_COMBAT_MARK_DRAW_CAPACITY;
 inline constexpr uint32_t CartOwner=0;
 inline constexpr float ArcLifetime=.18f;
 inline constexpr float BlueArcDelay=.018f;

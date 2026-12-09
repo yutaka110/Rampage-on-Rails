@@ -6,6 +6,8 @@
 #include "CourseSpawnRuntime.h"
 
 namespace {
+constexpr float kPerfectEvasionCloseness = 0.72f;
+
 const EnemyProjectileRuntimeState* FindProjectile(
     const CourseSpawnRuntime* runtime, uint64_t projectileId) noexcept {
     if (runtime == nullptr || projectileId == 0) return nullptr;
@@ -261,7 +263,7 @@ void EnemyAttackDefenseResolutionSystem::Update(
         result.projectileId = projectileId;
         result.method = pose;
         result.outcome = EnemyAttackDefenseOutcome::Success;
-        result.grade = nearMiss.request.closeness >= 0.72f
+        result.grade = nearMiss.request.closeness >= kPerfectEvasionCloseness
             ? EnemyAttackDefenseGrade::Perfect
             : EnemyAttackDefenseGrade::Good;
         result.closeness = nearMiss.request.closeness;

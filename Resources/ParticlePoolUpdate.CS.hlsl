@@ -1,3 +1,5 @@
+#include "ParticleComputeConfig.hlsli"
+
 struct ParticleForGPU
 {
     float4x4 WVP;
@@ -73,7 +75,7 @@ void StoreInactive(uint index)
     gParticleOutput[index] = output;
 }
 
-[numthreads(256, 1, 1)]
+[numthreads(GE3_PARTICLE_COMPUTE_THREAD_GROUP_SIZE, 1, 1)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
     uint id = dispatchThreadId.x;
@@ -90,7 +92,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         gParticleState[id] = state;
         StoreInactive(id);
         uint deadSlot;
-        gCounters.InterlockedAdd(4, 1, deadSlot);
+        gCounters.InterlockedAdd(GE3_PARTICLE_COUNTER_DEAD_OFFSET, 1, deadSlot);
         if (deadSlot < gMaxParticles)
         {
             gDeadList[deadSlot] = id;
@@ -112,7 +114,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
         gParticleState[id] = state;
         StoreInactive(id);
         uint deadSlot;
-        gCounters.InterlockedAdd(4, 1, deadSlot);
+        gCounters.InterlockedAdd(GE3_PARTICLE_COUNTER_DEAD_OFFSET, 1, deadSlot);
         if (deadSlot < gMaxParticles)
         {
             gDeadList[deadSlot] = id;
@@ -130,7 +132,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     gParticleState[id] = state;
 
     uint aliveSlot;
-    gCounters.InterlockedAdd(0, 1, aliveSlot);
+    gCounters.InterlockedAdd(GE3_PARTICLE_COUNTER_ALIVE_OFFSET, 1, aliveSlot);
     if (aliveSlot < gMaxParticles)
     {
         gAliveList[aliveSlot] = id;

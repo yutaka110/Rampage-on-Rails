@@ -1,3 +1,5 @@
+#include "ParticleComputeConfig.hlsli"
+
 struct ParticleState
 {
     float3 position;
@@ -49,7 +51,7 @@ float3 HashSpawn(uint id, float seed, float radius)
     return float3((x - 0.5f) * radius * 2.0f, (y - 0.5f) * radius * 2.0f, (z - 0.5f) * radius * 2.0f);
 }
 
-[numthreads(256, 1, 1)]
+[numthreads(GE3_PARTICLE_COMPUTE_THREAD_GROUP_SIZE, 1, 1)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
     uint id = dispatchThreadId.x;

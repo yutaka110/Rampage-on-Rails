@@ -1,3 +1,5 @@
+#include "ParticleComputeConfig.hlsli"
+
 struct ParticleForGPU
 {
     float4x4 WVP;
@@ -99,20 +101,20 @@ float4x4 MakeWorld(float3 position, float3 scale, float rotationZ)
         position.x, position.y, position.z, 1.0f);
 }
 
-[numthreads(256, 1, 1)]
+[numthreads(GE3_PARTICLE_COMPUTE_THREAD_GROUP_SIZE, 1, 1)]
 void main(uint3 dispatchThreadId : SV_DispatchThreadID)
 {
     uint id = dispatchThreadId.x;
     if (id == 0)
     {
-        gCounters.Store(0, 0);
-        gCounters.Store(4, gMaxParticles);
-        gCounters.Store(8, 0);
-        gCounters.Store(12, 0);
-        gCounters.Store(16, 0);
-        gCounters.Store(20, 0);
-        gCounters.Store(24, 0);
-        gCounters.Store(28, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_ALIVE_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_DEAD_OFFSET, gMaxParticles);
+        gCounters.Store(GE3_PARTICLE_COUNTER_RESERVED_2_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_RESERVED_3_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_EMITTER_RESET_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_SPAWN_THREADS_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_SPAWN_REQUESTS_OFFSET, 0);
+        gCounters.Store(GE3_PARTICLE_COUNTER_DEAD_SHORTAGE_OFFSET, 0);
         DispatchArgs args;
         args.threadGroupCountX = 1;
         args.threadGroupCountY = 1;
@@ -139,7 +141,7 @@ void main(uint3 dispatchThreadId : SV_DispatchThreadID)
     gParticleState[id] = state;
     gAliveList[id] = 0;
     gDeadList[id] = gMaxParticles - 1 - id;
-    if (id < 1024)
+    if (id < GE3_PARTICLE_EMITTER_CAPACITY)
     {
         EmitterState emitter;
         emitter.frequencyTime = 0.0f;

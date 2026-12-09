@@ -7,6 +7,7 @@
 #include <d3d12.h>
 #include <wrl/client.h>
 
+#include "../Resources/ParticleComputeConfig.hlsli"
 #include "core/DescriptorHeap.h"
 #include "graphics/RenderGraph.h"
 #include "utils/math/MathUtils.h"
@@ -20,7 +21,7 @@ public:
     static constexpr uint32_t kTrailTelemetryIndexSampleCount =
         kTrailTelemetrySegmentSampleCount * 6;
     static constexpr uint32_t kParticleDedicatedTelemetrySampleCount = 4;
-    static constexpr uint32_t kMaxGpuParticleEmitters = 1024;
+    static constexpr uint32_t kMaxGpuParticleEmitters = GE3_PARTICLE_EMITTER_CAPACITY;
 
     struct ParticleRenderSample {
         Matrix4x4 WVP{};

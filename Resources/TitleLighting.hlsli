@@ -1,5 +1,6 @@
 #ifndef GE3_TITLE_LIGHTING
 #define GE3_TITLE_LIGHTING
+#include "CombatMarkConfig.hlsli"
 
 // Shared b2 layout matches CameraForGPU; the first 16 bytes are the camera ABI.
 struct RailBouncePatch {
@@ -30,9 +31,9 @@ cbuffer Camera : register(b2)
     float4 bridgeBeamStart;
     float4 bridgeBeamEnd;
     float4 batteryFootContacts[2];
-    float4 combatMarkPosition[6]; // world position and receiver id (0 means empty)
-    float4 combatMarkNormalAge[6];
-    float4 combatMarkTintRadius[6];
+    float4 combatMarkPosition[GE3_COMBAT_MARK_DRAW_CAPACITY]; // world position and receiver id (0 means empty)
+    float4 combatMarkNormalAge[GE3_COMBAT_MARK_DRAW_CAPACITY];
+    float4 combatMarkTintRadius[GE3_COMBAT_MARK_DRAW_CAPACITY];
     float4 combatImpactLight;
     float4 combatImpactTint;
     float4 railBounceControl; // patch count, distance fade, cavern weight, cavern time
