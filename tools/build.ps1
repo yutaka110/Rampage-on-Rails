@@ -4,10 +4,14 @@ param(
     [string]$Configuration = 'Development',
     [ValidateSet('x64')]
     [string]$Platform = 'x64',
-    [switch]$Clean
+    [switch]$Clean,
+    [string]$WarningLogDirectory
 )
 
 $ErrorActionPreference = 'Stop'
+if ($WarningLogDirectory -and -not $Clean) {
+    throw 'Warning verification requires a solution rebuild. Pass -Clean.'
+}
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $solution = Join-Path $repoRoot 'CG4.sln'
 $generatedRoot = Join-Path (Split-Path -Parent $repoRoot) 'generated'
@@ -23,6 +27,8 @@ if (-not $msbuildPath -or -not (Test-Path -LiteralPath $msbuildPath)) {
     Write-Error 'MSBuild could not be resolved.'
     exit 2
 }
+$compilerDirectory = (Get-Item -LiteralPath $prerequisites.compilerPath).Directory
+$vcToolsVersion = $compilerDirectory.Parent.Parent.Parent.Name
 
 $target = if ($Clean) { 'Rebuild' } else { 'Build' }
 if ($Clean) {
@@ -43,16 +49,60 @@ $arguments = @(
     "/t:$target",
     "/p:Configuration=$Configuration",
     "/p:Platform=$Platform",
+    '/p:PreferredToolArchitecture=x64',
+    "/p:VCToolsVersion=$vcToolsVersion",
     '/m',
     '/nr:false',
     '/nologo',
     '/verbosity:minimal'
 )
 
+if ($WarningLogDirectory) {
+    $logDirectory = if ([IO.Path]::IsPathRooted($WarningLogDirectory)) {
+        $WarningLogDirectory
+    } else {
+        Join-Path $repoRoot $WarningLogDirectory
+    }
+    New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
+    $warningLog = Join-Path $logDirectory "$Configuration.log"
+    $arguments += @(
+        "/flp:logfile=$warningLog;verbosity=normal;encoding=UTF-8",
+        "/bl:$(Join-Path $logDirectory "$Configuration.binlog")"
+    )
+}
+
 Write-Output ("Building CG4: configuration={0} platform={1} target={2}" -f $Configuration, $Platform, $target)
 & $msbuildPath @arguments
 $buildExitCode = $LASTEXITCODE
 if ($buildExitCode -ne 0) { exit $buildExitCode }
+
+if ($WarningLogDirectory) {
+    $log = Get-Content -LiteralPath $warningLog
+    $warnings = @($log | Select-String '^\s*(\d+)\s+(?:Warning\(s\)|個の警告)\s*$')
+    $errors = @($log | Select-String '^\s*(\d+)\s+(?:Error\(s\)|エラー)\s*$')
+    if ($warnings.Count -eq 0 -or $errors.Count -eq 0 -or
+        $warnings[-1].Matches[0].Groups[1].Value -ne '0' -or
+        $errors[-1].Matches[0].Groups[1].Value -ne '0') {
+        throw "Expected an MSBuild summary with 0 warnings and 0 errors for $Configuration. See $warningLog."
+    }
+
+    $compilerCommands = @($log -match '(?i)\bcl\.exe\s+/c\b')
+    $linkerCommands = @($log -match '(?i)\blink\.exe\s+')
+    if ($compilerCommands.Count -eq 0 -or $linkerCommands.Count -eq 0) {
+        throw "MSBuild did not log both compiler and linker commands for $Configuration. See $warningLog."
+    }
+    $invalidCompilerCommands = $compilerCommands | Where-Object {
+        $_ -notmatch '(?i)(?<!\S)/(W[34]|Wall)(?!\S)' -or $_ -match '(?i)(?<!\S)/W[012](?!\S)' -or
+        $_ -notmatch '(?i)(?<!\S)/WX(?!\S)' -or $_ -match '(?i)(?<!\S)/WX-(?!\S)'
+    }
+    $invalidLinkerCommands = $linkerCommands | Where-Object {
+        $_ -notmatch '(?i)(?<!\S)/WX(?!\S)' -or $_ -match '(?i)(?<!\S)/WX:NO(?!\S)'
+    }
+    if ($invalidCompilerCommands -or $invalidLinkerCommands) {
+        throw "Expected /W3 or higher and /WX on the compiler, and /WX on the linker. See $warningLog."
+    }
+    Write-Output "$Configuration $Platform solution Rebuild: 0 warnings, 0 errors; compiler /W3 or higher, compiler and linker /WX verified."
+}
 
 $engineModuleRequirements = @('GE3.EngineCore', 'GE3.EngineRenderer', 'GE3.EngineRuntime') | ForEach-Object {
     [pscustomobject]@{

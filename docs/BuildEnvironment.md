@@ -92,6 +92,12 @@ object-file section count.
 
 Use a solution rebuild for each configuration when verifying warning counts.
 Keep the build log so the compiler options and final warning count can be audited.
+`tools/build.ps1 -Configuration Release -Clean -WarningLogDirectory logs/warnings`
+verifies the final warning and error counts and the compiler and linker warning
+options. The Windows Warning Zero workflow runs this verification for each x64
+configuration and uploads the prerequisite report and MSBuild logs per job.
+The Editor and Shipping validation workflow continues to check runtime and
+commercial gates.
 
 ## Outputs
 

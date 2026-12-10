@@ -1,0 +1,60 @@
+name: Windows Warning Zero
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    name: ${{ matrix.configuration }} x64
+    runs-on: windows-2025
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Development, Release, Shipping]
+    env:
+      GE3_CONFIGURATION: ${{ matrix.configuration }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Configure MSBuild
+        uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
+        with:
+          vs-version: '[18.0,19.0)'
+          msbuild-architecture: x64
+
+      - name: Check prerequisites
+        shell: pwsh
+        run: |
+          $env:GE3_MSBUILD_PATH = (Get-Command MSBuild.exe -ErrorAction Stop).Source
+          "GE3_MSBUILD_PATH=$env:GE3_MSBUILD_PATH" >> $env:GITHUB_ENV
+          ./tools/check_prerequisites.ps1 -Configuration $env:GE3_CONFIGURATION -ReportPath "logs/warnings/$env:GE3_CONFIGURATION-prerequisites.json"
+          exit $LASTEXITCODE
+
+      - name: Rebuild and verify zero warnings
+        shell: pwsh
+        run: |
+          ./tools/build.ps1 -Configuration $env:GE3_CONFIGURATION -Clean -WarningLogDirectory logs/warnings
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "- **$env:GE3_CONFIGURATION x64** — 0 warnings, 0 errors ($env:GITHUB_SHA)" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Verify clean source tree
+        shell: pwsh
+        run: ./tools/assert_clean_tree.ps1
+
+      - name: Upload warning verification logs
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: warning-zero-${{ matrix.configuration }}-${{ github.sha }}
+          path: logs/warnings/
+          if-no-files-found: warn
