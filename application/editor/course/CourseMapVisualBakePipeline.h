@@ -12,11 +12,11 @@
 namespace editor {
 
 enum class CourseMapVisualBakeStatus : uint8_t {
-    Missing,
-    Current,
-    Stale,
-    Incompatible,
-    Failed,
+    kMissing,
+    kCurrent,
+    kStale,
+    kIncompatible,
+    kFailed,
 };
 
 struct CourseMapVisualBakeSettings final {
@@ -58,7 +58,7 @@ struct CourseMapVisualBakeStats final {
 };
 
 struct CourseMapVisualBakeResult final {
-    CourseMapVisualBakeStatus status = CourseMapVisualBakeStatus::Missing;
+    CourseMapVisualBakeStatus status = CourseMapVisualBakeStatus::kMissing;
     bool assetAvailable = false;
     bool bakedThisCall = false;
     bool loadedFromCache = false;

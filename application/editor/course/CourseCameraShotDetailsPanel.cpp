@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseCameraShotDetailsPanel.h"
 
 #if defined(_MSC_VER)
@@ -15,11 +16,11 @@ namespace {
 
 const char* ViewModeLabel(CourseCameraViewMode mode) {
     switch (mode) {
-    case CourseCameraViewMode::Inherit: return "通常追従";
-    case CourseCameraViewMode::FirstPerson: return "一人称";
-    case CourseCameraViewMode::Rear: return "後方視点";
-    case CourseCameraViewMode::CloseUp: return "アップ";
-    case CourseCameraViewMode::Custom: return "自由構図";
+    case CourseCameraViewMode::kInherit: return "通常追従";
+    case CourseCameraViewMode::kFirstPerson: return "一人称";
+    case CourseCameraViewMode::kRear: return "後方視点";
+    case CourseCameraViewMode::kCloseUp: return "アップ";
+    case CourseCameraViewMode::kCustom: return "自由構図";
     }
     return "不明";
 }
@@ -140,12 +141,12 @@ void CourseCameraShotDetailsPanel::Draw(
         CommitContinuousEdit(context, "Edit Camera Shot Mode");
 
     ImGui::SeparatorText("構図の初期設定");
-    int viewMode = static_cast<int>(buffer_.view.mode);
+    std::int32_t viewMode = static_cast<std::int32_t>(buffer_.view.mode);
     if (ImGui::Combo("初期構図", &viewMode, "通常追従\0一人称\0後方視点\0アップ\0自由構図\0")) {
         auto changed = buffer_;
-        const int priority = changed.view.priority;
-        if (viewMode == static_cast<int>(CourseCameraViewMode::Custom))
-            changed.view.mode = CourseCameraViewMode::Custom;
+        const std::int32_t priority = changed.view.priority;
+        if (viewMode == static_cast<std::int32_t>(CourseCameraViewMode::kCustom))
+            changed.view.mode = CourseCameraViewMode::kCustom;
         else changed.view = CourseCameraViewDefinition::Preset(static_cast<CourseCameraViewMode>(viewMode));
         changed.view.priority = priority;
         composition_.Stop();
@@ -153,7 +154,7 @@ void CourseCameraShotDetailsPanel::Draw(
             PreviewAt(context, (buffer_.startDistance + buffer_.endDistance)*0.5f, false);
     }
     ImGui::TextWrapped("初期構図を選んだ後、画面や3Dマップ上で自由に調整できます。");
-    if (buffer_.view.mode != CourseCameraViewMode::Inherit) {
+    if (buffer_.view.mode != CourseCameraViewMode::kInherit) {
         bool hide = buffer_.view.hideVehicle;
         if (ImGui::Checkbox("自機と搭乗者を隠す", &hide)) {
             auto changed = buffer_; changed.view.hideVehicle = hide;
@@ -162,14 +163,14 @@ void CourseCameraShotDetailsPanel::Draw(
         }
     }
     if (ImGui::CollapsingHeader("位置・向き・優先度の詳細")) {
-    int priority = buffer_.view.priority;
+    std::int32_t priority = buffer_.view.priority;
     if (ImGui::InputInt("優先度", &priority)) {
         auto changed = buffer_;
         changed.view.priority = (std::clamp)(priority, -1000, 1000);
         CommitShot(context, changed, "Set Camera Priority");
     }
     ImGui::TextWrapped("重複時は優先度が高い区間を優先し、同じ場合は影響度で選びます。");
-    if (buffer_.view.mode != CourseCameraViewMode::Inherit) {
+    if (buffer_.view.mode != CourseCameraViewMode::kInherit) {
         editFloat("撮影位置・左右", &buffer_.view.positionOffset.x, 0.05f, -1000, 1000, "Move Camera Side");
         editFloat("撮影位置・高さ", &buffer_.view.positionOffset.y, 0.05f, -1000, 1000, "Move Camera Height");
         editFloat("撮影位置・前後", &buffer_.view.positionOffset.z, 0.05f, -1000, 1000, "Move Camera Forward");
@@ -225,7 +226,7 @@ void CourseCameraShotDetailsPanel::Draw(
         0.01f, 0.0f, 4.0f, "Edit Camera Shot Weight");
 
     ImGui::SeparatorText("通常追従の補正");
-    ImGui::BeginDisabled(buffer_.view.mode != CourseCameraViewMode::Inherit);
+    ImGui::BeginDisabled(buffer_.view.mode != CourseCameraViewMode::kInherit);
     editFloat("後方への距離", &buffer_.backDistanceOffset,
         0.05f, -100.0f, 100.0f, "Edit Camera Back Offset");
     editFloat("高さの補正", &buffer_.verticalOffset,
@@ -241,7 +242,7 @@ void CourseCameraShotDetailsPanel::Draw(
     editDegrees("画角の補正", &buffer_.fovOffset,
         -45.0f, 45.0f, "Edit Camera FOV Offset");
     ImGui::EndDisabled();
-    if (buffer_.view.mode != CourseCameraViewMode::Inherit)
+    if (buffer_.view.mode != CourseCameraViewMode::kInherit)
         ImGui::TextWrapped("一人称などの構図は、上の撮影位置・向きで調整してください。");
     editDegrees("画面の傾き補正", &buffer_.rollOffset,
         -90.0f, 90.0f, "Edit Camera Roll Offset");
@@ -362,8 +363,8 @@ void CourseCameraShotDetailsPanel::DrawEditor(const CourseCameraShotDetailsPanel
     if (ImGui::BeginListBox("カメラ区間一覧", ImVec2(-1, 95))) {
         for (const auto& shot : context.course->cinematicCameraShots) {
             const auto state = context.provider->BuildCameraShotState(shot);
-            const std::string label = shot.id + "  [" + std::to_string(int(shot.startDistance)) +
-                  " - " + std::to_string(int(shot.endDistance)) + "]  " + ViewModeLabel(shot.view.mode);
+            const std::string label = shot.id + "  [" + std::to_string(std::int32_t(shot.startDistance)) +
+                  " - " + std::to_string(std::int32_t(shot.endDistance)) + "]  " + ViewModeLabel(shot.view.mode);
             if (ImGui::Selectable(label.c_str(), context.sequencer->IsSelected(state.handle)))
                 context.sequencer->Select(state.handle, false, false);
         }
@@ -536,8 +537,8 @@ void CourseCameraShotDetailsPanel::DrawMapControls(const CourseCameraShotDetails
     if (ImGui::BeginCombo("編集する区間", selectedId_.empty() ? "区間を選択してください" : selectedId_.c_str())) {
         for (const auto& shot : context.course->cinematicCameraShots) {
             const auto state = context.provider->BuildCameraShotState(shot);
-            const std::string label = shot.id + "  [" + std::to_string(int(shot.startDistance)) +
-                " - " + std::to_string(int(shot.endDistance)) + "]";
+            const std::string label = shot.id + "  [" + std::to_string(std::int32_t(shot.startDistance)) +
+                " - " + std::to_string(std::int32_t(shot.endDistance)) + "]";
             if (ImGui::Selectable(label.c_str(), context.sequencer->IsSelected(state.handle))) {
                 context.sequencer->Select(state.handle, false, false);
                 Sync(context, shot.id);
@@ -552,10 +553,10 @@ void CourseCameraShotDetailsPanel::DrawMapControls(const CourseCameraShotDetails
         ImGui::BeginDisabled(!context.canMutateAuthoring);
         ImGui::BeginDisabled(composition_.Changed());
         ImGui::TextWrapped("初期構図の選択は区間に直接反映されます。");
-        int preset=static_cast<int>(buffer_.view.mode);
+        std::int32_t preset=static_cast<std::int32_t>(buffer_.view.mode);
         if (ImGui::Combo("初期構図",&preset,"通常追従\0一人称\0後方視点\0アップ\0自由構図\0")) {
             auto changed=buffer_;
-            if (preset==static_cast<int>(CourseCameraViewMode::Custom)) changed.view.mode=CourseCameraViewMode::Custom;
+            if (preset==static_cast<std::int32_t>(CourseCameraViewMode::kCustom)) changed.view.mode=CourseCameraViewMode::kCustom;
             else {
                 changed.view=CourseCameraViewDefinition::Preset(static_cast<CourseCameraViewMode>(preset));
                 changed.view.priority=buffer_.view.priority;

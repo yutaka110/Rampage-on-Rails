@@ -21,7 +21,7 @@ const EditorDocumentRecord* ActiveSceneDocument(
     const EditorDocumentRecord* active =
         documents != nullptr ? documents->Active() : nullptr;
     return active != nullptr && active->open &&
-            active->id.type == EditorDocumentTypes::Scene
+            active->id.type == EditorDocumentTypes::kScene
         ? active
         : nullptr;
 }
@@ -117,7 +117,7 @@ void EditorBlenderSceneImportCommandProvider::RegisterCommands(
             },
             [documents, workflow, selectFile]() {
                 return ExecuteImport(
-                    EditorBlenderSceneImportMode::Import,
+                    EditorBlenderSceneImportMode::kImport,
                     documents,
                     workflow,
                     selectFile);
@@ -148,7 +148,7 @@ void EditorBlenderSceneImportCommandProvider::RegisterCommands(
             },
             [documents, workflow, selectFile]() {
                 return ExecuteImport(
-                    EditorBlenderSceneImportMode::Reimport,
+                    EditorBlenderSceneImportMode::kReimport,
                     documents,
                     workflow,
                     selectFile);

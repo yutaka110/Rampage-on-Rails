@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseMapCartographyBakePipeline.h"
 #include "../EditorSettingsValidation.h"
 
@@ -231,7 +232,7 @@ const CourseMapCartographyBakeResult& CourseMapCartographyBakePipeline::Ensure(
     const CourseMapCartographyBakeInput& input) {
     lastResult_ = {};
     if (input.visualAsset == nullptr) {
-        lastResult_.status = CourseMapCartographyBakeStatus::Failed;
+        lastResult_.status = CourseMapCartographyBakeStatus::kFailed;
         lastResult_.message = "Cartography bake requires a current Course Map visual asset.";
         lastResult_.stats = lifetimeStats_;
         return lastResult_;
@@ -245,7 +246,7 @@ const CourseMapCartographyBakeResult& CourseMapCartographyBakePipeline::Ensure(
     if (cacheLoadPending_) {
         if (PollCacheLoad(input, meshRegistryFingerprint, settingsHash,
                 cacheStillPending) && !forceRebuild_) {
-            lastResult_.status = CourseMapCartographyBakeStatus::Current;
+            lastResult_.status = CourseMapCartographyBakeStatus::kCurrent;
             lastResult_.assetAvailable = true;
             lastResult_.loadedFromCache = true;
             lastResult_.fallbackRequired = false;
@@ -256,7 +257,7 @@ const CourseMapCartographyBakeResult& CourseMapCartographyBakePipeline::Ensure(
             return lastResult_;
         }
         if (cacheStillPending) {
-            lastResult_.status = CourseMapCartographyBakeStatus::Loading;
+            lastResult_.status = CourseMapCartographyBakeStatus::kLoading;
             lastResult_.message =
                 "Loading Course Map cartography in the background; visual fallback remains interactive.";
             lastResult_.stats = lifetimeStats_;
@@ -267,10 +268,10 @@ const CourseMapCartographyBakeResult& CourseMapCartographyBakePipeline::Ensure(
     const bool fastCurrent = !asset_.Empty() && IsFastSourceCurrent(
         asset_, input, meshRegistryFingerprint, settingsHash);
     const CourseMapCartographyBakeStatus status = asset_.Empty()
-        ? CourseMapCartographyBakeStatus::Missing
-        : fastCurrent ? CourseMapCartographyBakeStatus::Current
-                      : CourseMapCartographyBakeStatus::Stale;
-    if (!forceRebuild_ && status == CourseMapCartographyBakeStatus::Current) {
+        ? CourseMapCartographyBakeStatus::kMissing
+        : fastCurrent ? CourseMapCartographyBakeStatus::kCurrent
+                      : CourseMapCartographyBakeStatus::kStale;
+    if (!forceRebuild_ && status == CourseMapCartographyBakeStatus::kCurrent) {
         ++lifetimeStats_.currentHits;
         lastResult_.status = status;
         lastResult_.assetAvailable = true;
@@ -283,7 +284,7 @@ const CourseMapCartographyBakeResult& CourseMapCartographyBakePipeline::Ensure(
 
     if (!forceRebuild_ && !cacheAttempted_ && asset_.Empty()) {
         BeginCacheLoad(input, meshRegistryFingerprint, settingsHash);
-        lastResult_.status = CourseMapCartographyBakeStatus::Loading;
+        lastResult_.status = CourseMapCartographyBakeStatus::kLoading;
         lastResult_.message =
             "Loading Course Map cartography in the background; visual fallback remains interactive.";
         lastResult_.stats = lifetimeStats_;
@@ -291,7 +292,7 @@ const CourseMapCartographyBakeResult& CourseMapCartographyBakePipeline::Ensure(
     }
 
     lastResult_.status = forceRebuild_
-        ? CourseMapCartographyBakeStatus::Stale : status;
+        ? CourseMapCartographyBakeStatus::kStale : status;
     lastResult_.fallbackRequired = true;
     if (!settings_.autoBake && !forceRebuild_) {
         lastResult_.message = std::string("Course Map cartography asset is ") +
@@ -310,7 +311,7 @@ CourseMapCartographyBakeResult CourseMapCartographyBakePipeline::Bake(
     result.cachePath = CachePath(input);
     const CourseMapGeometryExtractionResult& extraction = ResolveExtraction(input);
     if (input.visualAsset == nullptr || !extraction.succeeded) {
-        result.status = CourseMapCartographyBakeStatus::Failed;
+        result.status = CourseMapCartographyBakeStatus::kFailed;
         result.message = extraction.message.empty()
             ? "Course Map cartography source is unavailable." : extraction.message;
         result.stats = lifetimeStats_;
@@ -378,8 +379,7 @@ CourseMapCartographyBakeResult CourseMapCartographyBakePipeline::Bake(
         region.worldCentroid.z *= inverseCount;
         region.footprint.reserve(footprint.size());
         for (FootprintPoint point : footprint) {
-            region.footprint.push_back(
-                {point.x, region.worldCentroid.y, point.z});
+            region.footprint.push_back( {point.x, region.worldCentroid.y, point.z});
         }
         baked.worldMinimum.x = (std::min)(baked.worldMinimum.x, source->worldMinimum.x);
         baked.worldMinimum.y = (std::min)(baked.worldMinimum.y, source->worldMinimum.y);
@@ -395,7 +395,7 @@ CourseMapCartographyBakeResult CourseMapCartographyBakePipeline::Bake(
         baked.regions.push_back(std::move(region));
     }
     if (baked.regions.empty()) {
-        result.status = CourseMapCartographyBakeStatus::Missing;
+        result.status = CourseMapCartographyBakeStatus::kMissing;
         result.message = "Course Map cartography bake produced no readable regions.";
         result.fallbackRequired = true;
         result.stats = lifetimeStats_;
@@ -426,7 +426,7 @@ CourseMapCartographyBakeResult CourseMapCartographyBakePipeline::Bake(
     baked.contentRevision = asset_.contentRevision + 1u;
     std::string validationError;
     if (!baked.Validate(&validationError)) {
-        result.status = CourseMapCartographyBakeStatus::Failed;
+        result.status = CourseMapCartographyBakeStatus::kFailed;
         result.message = "Course Map region validation failed: " + validationError;
         result.fallbackRequired = true;
         result.stats = lifetimeStats_;
@@ -458,7 +458,7 @@ CourseMapCartographyBakeResult CourseMapCartographyBakePipeline::Bake(
             result.message = "Cartography baked in memory; cache write failed: " + saveError;
         }
     }
-    result.status = CourseMapCartographyBakeStatus::Current;
+    result.status = CourseMapCartographyBakeStatus::kCurrent;
     result.assetAvailable = true;
     result.bakedThisCall = true;
     result.fallbackRequired = false;
@@ -476,19 +476,19 @@ CourseMapCartographyBakeStatus CourseMapCartographyBakePipeline::Assess(
     const CourseMapCartographyBakeInput& input,
     uint64_t* expectedFingerprint) {
     const CourseMapGeometryExtractionResult& extraction = ResolveExtraction(input);
-    if (!extraction.succeeded) return CourseMapCartographyBakeStatus::Failed;
+    if (!extraction.succeeded) return CourseMapCartographyBakeStatus::kFailed;
     const uint64_t fingerprint = ResolveFingerprint(input, extraction);
     if (expectedFingerprint != nullptr) *expectedFingerprint = fingerprint;
-    if (asset.Empty()) return CourseMapCartographyBakeStatus::Missing;
+    if (asset.Empty()) return CourseMapCartographyBakeStatus::kMissing;
     if (asset.schemaVersion != kCourseMapRegionAssetSchemaVersion ||
         asset.bakerVersion != kCourseMapCartographyBakerVersion) {
-        return CourseMapCartographyBakeStatus::Incompatible;
+        return CourseMapCartographyBakeStatus::kIncompatible;
     }
     std::string error;
-    if (!asset.Validate(&error)) return CourseMapCartographyBakeStatus::Incompatible;
+    if (!asset.Validate(&error)) return CourseMapCartographyBakeStatus::kIncompatible;
     return asset.IsSourceCurrent(fingerprint)
-        ? CourseMapCartographyBakeStatus::Current
-        : CourseMapCartographyBakeStatus::Stale;
+        ? CourseMapCartographyBakeStatus::kCurrent
+        : CourseMapCartographyBakeStatus::kStale;
 }
 
 const CourseMapGeometryExtractionResult&
@@ -538,9 +538,9 @@ uint64_t CourseMapCartographyBakePipeline::ResolveMeshRegistryFingerprint(
         return meshRegistryFingerprint_;
     }
     std::vector<const EditorAssetRecord*> meshes;
-    meshes.reserve(assets->Count(EditorAssetKind::Mesh));
+    meshes.reserve(assets->Count(EditorAssetKind::kMesh));
     for (const EditorAssetRecord& record : assets->Records()) {
-        if (record.kind == EditorAssetKind::Mesh) meshes.push_back(&record);
+        if (record.kind == EditorAssetKind::kMesh) meshes.push_back(&record);
     }
     std::sort(meshes.begin(), meshes.end(),
         [](const EditorAssetRecord* lhs, const EditorAssetRecord* rhs) {
@@ -741,18 +741,18 @@ void CourseMapCartographyBakePipeline::SetCacheRoot(
 
 const CourseMapRegionAsset*
 CourseMapCartographyBakePipeline::CurrentAsset() const noexcept {
-    return lastResult_.status == CourseMapCartographyBakeStatus::Current &&
+    return lastResult_.status == CourseMapCartographyBakeStatus::kCurrent &&
         !asset_.Empty() ? &asset_ : nullptr;
 }
 
 const char* ToString(CourseMapCartographyBakeStatus status) noexcept {
     switch (status) {
-    case CourseMapCartographyBakeStatus::Missing: return "Missing";
-    case CourseMapCartographyBakeStatus::Loading: return "Loading";
-    case CourseMapCartographyBakeStatus::Current: return "Current";
-    case CourseMapCartographyBakeStatus::Stale: return "Stale";
-    case CourseMapCartographyBakeStatus::Incompatible: return "Incompatible";
-    case CourseMapCartographyBakeStatus::Failed: return "Failed";
+    case CourseMapCartographyBakeStatus::kMissing: return "Missing";
+    case CourseMapCartographyBakeStatus::kLoading: return "Loading";
+    case CourseMapCartographyBakeStatus::kCurrent: return "Current";
+    case CourseMapCartographyBakeStatus::kStale: return "Stale";
+    case CourseMapCartographyBakeStatus::kIncompatible: return "Incompatible";
+    case CourseMapCartographyBakeStatus::kFailed: return "Failed";
     }
     return "Unknown";
 }

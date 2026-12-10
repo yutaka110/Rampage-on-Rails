@@ -69,7 +69,7 @@ bool ApplyEditorGimmickEventSequenceMutation(
     };
 
     switch (mutation.kind) {
-    case EditorGimmickEventSequenceMutationKind::Add:
+    case EditorGimmickEventSequenceMutationKind::kAdd:
         if (authored.steps.size() >=
                 EditorGimmickEventSequenceComponent::kMaximumSteps ||
             mutation.value.id.empty() ||
@@ -86,7 +86,7 @@ bool ApplyEditorGimmickEventSequenceMutation(
         }
         authored.steps.push_back(mutation.value);
         break;
-    case EditorGimmickEventSequenceMutationKind::Remove: {
+    case EditorGimmickEventSequenceMutationKind::kRemove: {
         const auto found = findStep(mutation.stepId);
         if (found == authored.steps.end()) {
             SetError(
@@ -97,7 +97,7 @@ bool ApplyEditorGimmickEventSequenceMutation(
         authored.steps.erase(found);
         break;
     }
-    case EditorGimmickEventSequenceMutationKind::Replace: {
+    case EditorGimmickEventSequenceMutationKind::kReplace: {
         const auto found = findStep(mutation.stepId);
         if (found == authored.steps.end() ||
             mutation.value.id != mutation.stepId) {
@@ -120,8 +120,8 @@ bool ApplyEditorGimmickEventSequenceMutation(
         *found = mutation.value;
         break;
     }
-    case EditorGimmickEventSequenceMutationKind::MoveEarlier:
-    case EditorGimmickEventSequenceMutationKind::MoveLater: {
+    case EditorGimmickEventSequenceMutationKind::kMoveEarlier:
+    case EditorGimmickEventSequenceMutationKind::kMoveLater: {
         const auto found = findStep(mutation.stepId);
         if (found == authored.steps.end()) {
             SetError(
@@ -133,7 +133,7 @@ bool ApplyEditorGimmickEventSequenceMutation(
             std::distance(authored.steps.begin(), found));
         const bool earlier =
             mutation.kind ==
-            EditorGimmickEventSequenceMutationKind::MoveEarlier;
+            EditorGimmickEventSequenceMutationKind::kMoveEarlier;
         if ((earlier && index == 0) ||
             (!earlier && index + 1 >= authored.steps.size())) {
             SetError(
@@ -145,7 +145,7 @@ bool ApplyEditorGimmickEventSequenceMutation(
         std::swap(authored.steps[index], authored.steps[other]);
         break;
     }
-    case EditorGimmickEventSequenceMutationKind::SetSettings:
+    case EditorGimmickEventSequenceMutationKind::kSetSettings:
         if (authored.sourceEvent == mutation.sourceEvent &&
             authored.playbackPolicy == mutation.playbackPolicy) {
             SetError(

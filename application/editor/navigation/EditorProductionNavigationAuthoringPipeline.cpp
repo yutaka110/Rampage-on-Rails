@@ -23,12 +23,12 @@ public:
         auto* service = dynamic_cast<EditorProductionNavigationAuthoringPipeline*>(
             context.Find(EditorProductionNavigationAuthoringPipeline::kServiceId));
         if (service == nullptr)
-            return EditorUndoResult::Failure(EditorErrorCode::MissingService,
+            return EditorUndoResult::Failure(EditorErrorCode::kMissingService,
                 "Navigation authoring execution service is unavailable.");
         std::string error;
         if (!service->PublishFromCommand(document_,
-                mode == EditorTransactionApplyMode::Undo ? before_ : after_, error))
-            return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, std::move(error));
+                mode == EditorTransactionApplyMode::kUndo ? before_ : after_, error))
+            return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, std::move(error));
         return EditorUndoResult::Success();
     }
 
@@ -94,7 +94,7 @@ void EditorProductionNavigationAuthoringPipeline::SetActiveDocument(EditorDocume
 }
 
 EditorNavigationAuthoringAsset* EditorProductionNavigationAuthoringPipeline::ActiveAsset() {
-    return provider_ != nullptr && activeDocument_.type == EditorDocumentTypes::NavigationData
+    return provider_ != nullptr && activeDocument_.type == EditorDocumentTypes::kNavigationData
         ? provider_->Asset(activeDocument_) : nullptr;
 }
 const EditorNavigationAuthoringAsset* EditorProductionNavigationAuthoringPipeline::ActiveAsset() const {
@@ -237,7 +237,7 @@ bool EditorProductionNavigationAuthoringPipeline::Commit(std::string_view label,
         provider_->Publish(activeDocument_, before);
         return false;
     }
-    EditorObjectHandle target{EditorDomainId::NavigationAuthoring, activeDocument_.assetGuid,
+    EditorObjectHandle target{EditorDomainId::kNavigationAuthoring, activeDocument_.assetGuid,
         0, 0, after.name};
     EditorError error;
     if (!transactions_->PushCommand(std::string(label), std::move(target),

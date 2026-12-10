@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <array>
 #include <d3d12.h>
 
@@ -13,7 +15,7 @@ struct RenderTargetPreviewPanelInput {
     D3D12_GPU_DESCRIPTOR_HANDLE emissivePreview{};
     D3D12_GPU_DESCRIPTOR_HANDLE terrainHiZPreview{};
     std::array<D3D12_GPU_DESCRIPTOR_HANDLE, 4> cascadeShadowPreviews{};
-    int selectedCascadeShadow = 0;
+    std::int32_t selectedCascadeShadow = 0;
     bool showCascadeShadowPreview = true;
 };
 

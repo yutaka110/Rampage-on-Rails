@@ -9,11 +9,11 @@ namespace editor {
 namespace {
 ImVec4 SeverityColor(EditorModalConfirmSeverity severity) {
     switch (severity) {
-    case EditorModalConfirmSeverity::Info:
+    case EditorModalConfirmSeverity::kInfo:
         return ImVec4(0.35f, 0.72f, 1.0f, 1.0f);
-    case EditorModalConfirmSeverity::Warning:
+    case EditorModalConfirmSeverity::kWarning:
         return ImVec4(1.0f, 0.72f, 0.22f, 1.0f);
-    case EditorModalConfirmSeverity::Error:
+    case EditorModalConfirmSeverity::kError:
         return ImVec4(1.0f, 0.30f, 0.30f, 1.0f);
     }
     return ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -21,20 +21,20 @@ ImVec4 SeverityColor(EditorModalConfirmSeverity severity) {
 } // namespace
 
 void DrawEditorModalConfirmPanel(EditorModalConfirmService& service) {
-    static uint64_t openedRequestId = 0;
+    static uint64_t sOpenedRequestId = 0;
     const EditorModalConfirmRequest* pending = service.Pending();
-    if (pending != nullptr && pending->id != openedRequestId) {
-        openedRequestId = pending->id;
+    if (pending != nullptr && pending->id != sOpenedRequestId) {
+        sOpenedRequestId = pending->id;
         ImGui::OpenPopup("Editor Confirm");
     }
     if (pending == nullptr) {
-        openedRequestId = 0;
+        sOpenedRequestId = 0;
     }
 
-    constexpr ImGuiWindowFlags flags =
+    constexpr ImGuiWindowFlags kFlags =
         ImGuiWindowFlags_AlwaysAutoResize |
         ImGuiWindowFlags_NoSavedSettings;
-    if (ImGui::BeginPopupModal("Editor Confirm", nullptr, flags)) {
+    if (ImGui::BeginPopupModal("Editor Confirm", nullptr, kFlags)) {
         pending = service.Pending();
         if (pending == nullptr) {
             ImGui::CloseCurrentPopup();

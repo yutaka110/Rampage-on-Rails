@@ -22,28 +22,28 @@ void CopyText(std::array<char, N>& destination, const std::string& source) {
 }
 
 constexpr CourseRideSpeedMode kSpeedModes[]{
-    CourseRideSpeedMode::Inherit,
-    CourseRideSpeedMode::Cruise,
-    CourseRideSpeedMode::Combat,
-    CourseRideSpeedMode::HighSpeed,
-    CourseRideSpeedMode::Tunnel,
-    CourseRideSpeedMode::Boss,
-    CourseRideSpeedMode::Setpiece,
-    CourseRideSpeedMode::Cinematic,
-    CourseRideSpeedMode::Recovery,
+    CourseRideSpeedMode::kInherit,
+    CourseRideSpeedMode::kCruise,
+    CourseRideSpeedMode::kCombat,
+    CourseRideSpeedMode::kHighSpeed,
+    CourseRideSpeedMode::kTunnel,
+    CourseRideSpeedMode::kBoss,
+    CourseRideSpeedMode::kSetpiece,
+    CourseRideSpeedMode::kCinematic,
+    CourseRideSpeedMode::kRecovery,
 };
 
 const char* SpeedModeLabel(CourseRideSpeedMode mode) {
     switch (mode) {
-    case CourseRideSpeedMode::Inherit: return "コース設定を継承";
-    case CourseRideSpeedMode::Cruise: return "通常走行";
-    case CourseRideSpeedMode::Combat: return "戦闘";
-    case CourseRideSpeedMode::HighSpeed: return "高速走行";
-    case CourseRideSpeedMode::Tunnel: return "トンネル";
-    case CourseRideSpeedMode::Boss: return "ボス戦";
-    case CourseRideSpeedMode::Setpiece: return "特殊演出";
-    case CourseRideSpeedMode::Cinematic: return "映像演出";
-    case CourseRideSpeedMode::Recovery: return "復帰";
+    case CourseRideSpeedMode::kInherit: return "コース設定を継承";
+    case CourseRideSpeedMode::kCruise: return "通常走行";
+    case CourseRideSpeedMode::kCombat: return "戦闘";
+    case CourseRideSpeedMode::kHighSpeed: return "高速走行";
+    case CourseRideSpeedMode::kTunnel: return "トンネル";
+    case CourseRideSpeedMode::kBoss: return "ボス戦";
+    case CourseRideSpeedMode::kSetpiece: return "特殊演出";
+    case CourseRideSpeedMode::kCinematic: return "映像演出";
+    case CourseRideSpeedMode::kRecovery: return "復帰";
     }
     return "不明";
 }

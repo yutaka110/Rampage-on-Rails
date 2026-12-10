@@ -7,9 +7,9 @@
 #include "utils/math/Vector.h"
 
 enum class RailPathTangentMode : uint8_t {
-    Auto,
-    Mirrored,
-    Broken,
+    kAuto,
+    kMirrored,
+    kBroken,
 };
 
 struct RailPathControlPoint {
@@ -21,7 +21,7 @@ struct RailPathControlPoint {
     std::string editorGuid;
     // Handle offsets are relative to position. incomingTangent points toward
     // the previous segment and outgoingTangent toward the next segment.
-    RailPathTangentMode tangentMode = RailPathTangentMode::Auto;
+    RailPathTangentMode tangentMode = RailPathTangentMode::kAuto;
     ge3::Vector3 incomingTangent{};
     ge3::Vector3 outgoingTangent{};
 };

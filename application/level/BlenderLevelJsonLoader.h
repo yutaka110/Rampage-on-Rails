@@ -13,16 +13,16 @@ namespace ge3::level {
 inline constexpr uint32_t kBlenderLevelSchemaVersion = 1;
 
 enum class BlenderSpawnKind : uint32_t {
-    None = 0,
-    Player = 1,
-    Enemy = 2,
+    kNone = 0,
+    kPlayer = 1,
+    kEnemy = 2,
 };
 
 enum class BlenderEnemyType : uint32_t {
-    None = 0,
-    Drone = 1,
-    Turret = 2,
-    Boss = 3,
+    kNone = 0,
+    kDrone = 1,
+    kTurret = 2,
+    kBoss = 3,
 };
 
 struct BlenderLevelVector3 {
@@ -47,8 +47,8 @@ struct BlenderLevelObject {
     std::string guid;
     std::string blenderType;
     std::string name;
-    BlenderSpawnKind spawnKind = BlenderSpawnKind::None;
-    BlenderEnemyType enemyType = BlenderEnemyType::None;
+    BlenderSpawnKind spawnKind = BlenderSpawnKind::kNone;
+    BlenderEnemyType enemyType = BlenderEnemyType::kNone;
     BlenderLevelTransform transform{};
     std::optional<std::string> fileName;
     std::optional<BlenderLevelCollider> collider;
@@ -79,18 +79,18 @@ struct BlenderLevelData {
 };
 
 enum class BlenderLevelLoadErrorCode : uint32_t {
-    None = 0,
-    FileOpenFailed,
-    FileReadFailed,
-    FileTooLarge,
-    InvalidUtf8,
-    JsonSyntax,
-    SchemaViolation,
-    ResourceLimit,
+    kNone = 0,
+    kFileOpenFailed,
+    kFileReadFailed,
+    kFileTooLarge,
+    kInvalidUtf8,
+    kJsonSyntax,
+    kSchemaViolation,
+    kResourceLimit,
 };
 
 struct BlenderLevelLoadError {
-    BlenderLevelLoadErrorCode code = BlenderLevelLoadErrorCode::None;
+    BlenderLevelLoadErrorCode code = BlenderLevelLoadErrorCode::kNone;
     std::filesystem::path source;
     std::string jsonPath;
     std::size_t line = 0;

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppEffectInstancePanel.h"
 
 #include "AppEffectAuthoringUi.h"
@@ -91,10 +92,10 @@ void DrawLoaderDiagnosticSummary(const LoadedEffectAsset* loaded) {
 }
 
 bool HasTechniqueMetadataOverride(const EffectComponentCommon& common) {
-    return common.techniqueMetadataSource != EffectTechniqueMetadataSource::Registry ||
-        common.techniqueDisplayNameSource != EffectTechniqueMetadataSource::Registry ||
-        common.techniqueCategorySource != EffectTechniqueMetadataSource::Registry ||
-        common.techniqueDescriptionSource != EffectTechniqueMetadataSource::Registry;
+    return common.techniqueMetadataSource != EffectTechniqueMetadataSource::kRegistry ||
+        common.techniqueDisplayNameSource != EffectTechniqueMetadataSource::kRegistry ||
+        common.techniqueCategorySource != EffectTechniqueMetadataSource::kRegistry ||
+        common.techniqueDescriptionSource != EffectTechniqueMetadataSource::kRegistry;
 }
 
 bool HasRegistryAttention(
@@ -280,11 +281,11 @@ void DrawComponentAuthoringDebug(
         RegistryState(!common.simulationId.empty(), simulationResolved));
     ImGui::Text(
         "compatMirror technique=%d(%s) renderer=%d(%s) simulation=%d(%s)",
-        static_cast<int>(common.technique),
+        static_cast<std::int32_t>(common.technique),
         EffectTechniqueLabel(common.technique),
-        static_cast<int>(common.rendererType),
+        static_cast<std::int32_t>(common.rendererType),
         EffectRendererTypeLabel(common.rendererType),
-        static_cast<int>(common.simulationType),
+        static_cast<std::int32_t>(common.simulationType),
         EffectSimulationTypeLabel(common.simulationType));
     ImGui::Text(
         "metadataPriority=registry<asset<component effectiveSource=%s",
@@ -376,7 +377,7 @@ void DrawEffectInstancePanel(
                 ImGui::SetTooltip(
                     "age=%.2f  components=%u",
                     instance->age,
-                    static_cast<unsigned int>(instance->components.size()));
+                    static_cast<std::uint32_t>(instance->components.size()));
             }
         }
         ImGui::EndChild();
@@ -386,12 +387,12 @@ void DrawEffectInstancePanel(
         const EffectInstance* selectedInstance = FindInstanceById(instances, selectedInstanceId);
 
         if (selectedInstance != nullptr) {
-            ImGui::PushID(static_cast<int>(selectedInstance->id));
+            ImGui::PushID(static_cast<std::int32_t>(selectedInstance->id));
             ImGui::Text("id=%u asset=%s age=%.2f components=%u",
                 selectedInstance->id,
                 selectedInstance->asset->name.c_str(),
                 selectedInstance->age,
-                static_cast<unsigned int>(selectedInstance->components.size()));
+                static_cast<std::uint32_t>(selectedInstance->components.size()));
             DrawLoaderDiagnosticSummary(
                 FindLoadedEffectAsset(input.loadedEffectAssets, selectedInstance->asset->name));
             float timelineAge = selectedInstance->age;
@@ -415,7 +416,7 @@ void DrawEffectInstancePanel(
                 for (const EffectComponentInstance& componentInstance : selectedInstance->components) {
                     const EffectComponentCommon* common =
                         FindComponentCommon(*selectedInstance->asset, componentInstance.componentId);
-                    ImGui::PushID(static_cast<int>(componentInstance.componentId));
+                    ImGui::PushID(static_cast<std::int32_t>(componentInstance.componentId));
                     if (common == nullptr) {
                         ImGui::TextColored(
                             ImVec4(1.0f, 0.35f, 0.35f, 1.0f),

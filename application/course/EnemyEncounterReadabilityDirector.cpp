@@ -155,7 +155,7 @@ void EnemyEncounterReadabilityDirector::Update(
 
         // The cave gun is staged in a clear lane. The cave splice can make the
         // coarse terrain ray report an obstruction in that visible lane.
-        const bool visuallyClear = actor.desc.actorAssetId == RailGatling::CavernWeapon ||
+        const bool visuallyClear = actor.desc.actorAssetId == RailGatling::kCavernWeapon ||
             !input.visualOcclusion || !input.visualOcclusion->FromCamera(world);
         EnemyScreenPresenceInput presenceInput{};
         presenceInput.projectedDiameterPixels = diameter;
@@ -167,7 +167,7 @@ void EnemyEncounterReadabilityDirector::Update(
         presenceInput.attackEngaged = attackEngaged;
         presenceInput.boss = RoleIsBoss(actor.desc.role);
         presenceInput.readableOffscreenWarning = warning != nullptr &&
-            !warning->occluded && warning->phase != EnemyAttackTelegraphPhase::None;
+            !warning->occluded && warning->phase != EnemyAttackTelegraphPhase::kNone;
         presenceInput.settings = input.settings.presence;
         if (!twinShield && actor.desc.actorAssetId == "drone_scout" &&
             input.playerDistance >= 0.0f &&

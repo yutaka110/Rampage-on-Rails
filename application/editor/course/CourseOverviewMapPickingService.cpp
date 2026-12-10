@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseOverviewMapPickingService.h"
 
 #include <algorithm>
@@ -23,12 +24,12 @@ float PointSegmentDistance(ge3::Vector2 point, ge3::Vector2 a, ge3::Vector2 b) {
     return std::sqrt(SquaredDistance(point, {a.x + x * t, a.y + y * t}));
 }
 
-int Priority(CourseOverviewMapItemKind kind) {
+std::int32_t Priority(CourseOverviewMapItemKind kind) {
     switch (kind) {
-    case CourseOverviewMapItemKind::EnemyPlacement: return 0;
-    case CourseOverviewMapItemKind::Wave: return 1;
-    case CourseOverviewMapItemKind::RailControlPoint: return 2;
-    case CourseOverviewMapItemKind::RailSegment: return 3;
+    case CourseOverviewMapItemKind::kEnemyPlacement: return 0;
+    case CourseOverviewMapItemKind::kWave: return 1;
+    case CourseOverviewMapItemKind::kRailControlPoint: return 2;
+    case CourseOverviewMapItemKind::kRailSegment: return 3;
     default: return 100;
     }
 }
@@ -73,8 +74,8 @@ std::vector<CourseOverviewMapPickResult> CourseOverviewMapPickingService::PickAl
     }
     std::stable_sort(unique.begin(), unique.end(),
         [](const CourseOverviewMapPickResult& a, const CourseOverviewMapPickResult& b) {
-            const int ap = Priority(a.kind);
-            const int bp = Priority(b.kind);
+            const std::int32_t ap = Priority(a.kind);
+            const std::int32_t bp = Priority(b.kind);
             if (ap != bp) return ap < bp;
             if (a.distancePixels != b.distancePixels) return a.distancePixels < b.distancePixels;
             return a.handle.stableId < b.handle.stableId;

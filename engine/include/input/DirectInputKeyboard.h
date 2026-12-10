@@ -1,4 +1,6 @@
 #pragma once
+
+#include <cstdint>
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
 #include <array>
@@ -17,9 +19,9 @@ public:
     void Update();
 
     // クエリ
-    bool IsPressed(int scanCode) const { return currentKeyStates_[scanCode] != 0; }
-    bool IsTriggered(int scanCode) const { return currentKeyStates_[scanCode] && !previousKeyStates_[scanCode]; }
-    bool IsReleased(int scanCode) const { return !currentKeyStates_[scanCode] && previousKeyStates_[scanCode]; }
+    bool IsPressed(std::int32_t scanCode) const { return currentKeyStates_[scanCode] != 0; }
+    bool IsTriggered(std::int32_t scanCode) const { return currentKeyStates_[scanCode] && !previousKeyStates_[scanCode]; }
+    bool IsReleased(std::int32_t scanCode) const { return !currentKeyStates_[scanCode] && previousKeyStates_[scanCode]; }
 
     // 生の配列（必要なら参照用）
     const unsigned char* Current() const { return currentKeyStates_.data(); }

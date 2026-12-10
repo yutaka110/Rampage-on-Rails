@@ -84,8 +84,8 @@ bool ProjectedIntersects(const std::vector<ge3::Vector3>& worldPoints,
 
 bool LayerVisible(CourseMapVisualLayer layer,
     const CourseMapSemanticLODPolicy& lod) {
-    if (layer == CourseMapVisualLayer::VistaBackground) return lod.showVistaTerrain;
-    if (layer == CourseMapVisualLayer::RockMass) return lod.showRockInstances;
+    if (layer == CourseMapVisualLayer::kVistaBackground) return lod.showVistaTerrain;
+    if (layer == CourseMapVisualLayer::kRockMass) return lod.showRockInstances;
     return true;
 }
 
@@ -100,29 +100,29 @@ void ResolvePalette(CourseMapVisualLayer layer,
             255u, static_cast<uint32_t>(value) + shade));
     };
     switch (layer) {
-    case CourseMapVisualLayer::GameplayTerrain:
+    case CourseMapVisualLayer::kGameplayTerrain:
         fill = Color(18, addShade(105), addShade(122), Alpha(settings.terrainOpacity));
         outline = Color(75, 218, 226, 205);
         glow = Color(38, 200, 220, 48);
         break;
-    case CourseMapVisualLayer::HeroLandmark:
+    case CourseMapVisualLayer::kHeroLandmark:
         fill = Color(25, addShade(142), addShade(162),
             Alpha(settings.terrainOpacity + 0.12f));
         outline = Color(132, 246, 250, 240);
         glow = Color(61, 229, 242, 76);
         break;
-    case CourseMapVisualLayer::VistaBackground:
+    case CourseMapVisualLayer::kVistaBackground:
         fill = Color(16, addShade(62), addShade(85), Alpha(settings.vistaOpacity));
         outline = Color(49, 135, 161, 125);
         glow = Color(27, 126, 162, 24);
         break;
-    case CourseMapVisualLayer::RockMass:
+    case CourseMapVisualLayer::kRockMass:
         fill = Color(27, addShade(88), addShade(102),
             Alpha(settings.structureOpacity * 0.78f));
         outline = Color(78, 174, 188, 175);
         glow = Color(38, 166, 182, 38);
         break;
-    case CourseMapVisualLayer::SceneStructure:
+    case CourseMapVisualLayer::kSceneStructure:
         fill = Color(31, addShade(118), addShade(153),
             Alpha(settings.structureOpacity));
         outline = Color(102, 225, 246, 215);
@@ -134,10 +134,10 @@ void ResolvePalette(CourseMapVisualLayer layer,
 uint32_t TriangleBudget(CourseMapSemanticLODLevel level,
     const CourseMapCartographyRenderSettings& settings) {
     switch (level) {
-    case CourseMapSemanticLODLevel::Course: return settings.courseTriangleBudget;
-    case CourseMapSemanticLODLevel::Region: return settings.regionTriangleBudget;
-    case CourseMapSemanticLODLevel::Detail: return settings.detailTriangleBudget;
-    case CourseMapSemanticLODLevel::Inspect: return settings.inspectTriangleBudget;
+    case CourseMapSemanticLODLevel::kCourse: return settings.courseTriangleBudget;
+    case CourseMapSemanticLODLevel::kRegion: return settings.regionTriangleBudget;
+    case CourseMapSemanticLODLevel::kDetail: return settings.detailTriangleBudget;
+    case CourseMapSemanticLODLevel::kInspect: return settings.inspectTriangleBudget;
     }
     return settings.courseTriangleBudget;
 }
@@ -186,7 +186,7 @@ const CourseMapCartographyFrame& CourseMapCartographyRenderer::Build(
     CourseMapCartographyBakeStatus sourceStatus,
     const CourseOverviewMapProjection& projection,
     CourseMapCartographyBuildOptions options) {
-    if (!settings_.enabled || sourceStatus != CourseMapCartographyBakeStatus::Current ||
+    if (!settings_.enabled || sourceStatus != CourseMapCartographyBakeStatus::kCurrent ||
         asset == nullptr || !projection.State().valid) {
         const std::size_t fallbackIndex = (std::min)(
             static_cast<std::size_t>(projection.Settings().mode),
@@ -265,7 +265,7 @@ CourseMapCartographyFrame CourseMapCartographyRenderer::BuildFrame(
     frame.valid = true;
     frame.fallbackRequested = false;
     frame.rect = projection.State().rect;
-    frame.sourceStatus = CourseMapCartographyBakeStatus::Current;
+    frame.sourceStatus = CourseMapCartographyBakeStatus::kCurrent;
     frame.projectionMode = projection.Settings().mode;
     frame.semanticLod = lod.level;
     frame.stats.sourceRegions = static_cast<uint32_t>(asset.regions.size());
@@ -324,7 +324,7 @@ CourseMapCartographyFrame CourseMapCartographyRenderer::BuildFrame(
             outline.color = outlineColor;
             outline.glowColor = settings.glow ? glowColor : 0u;
             outline.thickness = region.exactSourceGeometry ? 1.35f : 0.95f;
-            outline.glowThickness = region.layer == CourseMapVisualLayer::HeroLandmark
+            outline.glowThickness = region.layer == CourseMapVisualLayer::kHeroLandmark
                 ? 5.2f : 3.4f;
             outline.locked = region.locked;
             outline.exactSourceGeometry = region.exactSourceGeometry;

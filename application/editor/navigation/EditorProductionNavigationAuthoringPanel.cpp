@@ -12,7 +12,7 @@ namespace editor {
 namespace {
 void Notify(EditorNotificationCenter* notifications, std::string message) {
     if (notifications != nullptr && !message.empty())
-        notifications->Push(EditorNotificationSeverity::Error,
+        notifications->Push(EditorNotificationSeverity::kError,
             "Navigation Authoring", std::move(message));
 }
 
@@ -36,10 +36,10 @@ void DrawEditorProductionNavigationAuthoringPanel(
     if (pipeline.ActiveAsset() == nullptr) {
         const EditorAssetHandle* selected = context.assetSelection != nullptr
             ? context.assetSelection->Primary() : nullptr;
-        if (selected != nullptr && selected->kind == EditorAssetKind::NavigationData) {
+        if (selected != nullptr && selected->kind == EditorAssetKind::kNavigationData) {
             if (ImGui::Button("Open Navigation Data")) {
                 const auto result = context.documents->Open(
-                    EditorDocumentTypes::NavigationData, selected->sourcePath);
+                    EditorDocumentTypes::kNavigationData, selected->sourcePath);
                 if (result.succeeded) {
                     context.documents->SetActive(result.id);
                     pipeline.SetActiveDocument(result.id);
@@ -84,13 +84,13 @@ void DrawEditorProductionNavigationAuthoringPanel(
             }
             ImGui::PopID();
         }
-        static char newArea[64] = "Area";
+        static char sNewArea[64] = "Area";
         ImGui::SetNextItemWidth(160.0f);
-        ImGui::InputText("##newArea", newArea, sizeof(newArea));
+        ImGui::InputText("##newArea", sNewArea, sizeof(sNewArea));
         ImGui::SameLine();
         if (context.canMutate && ImGui::Button("Add Area")) {
             std::string error;
-            if (!pipeline.AddArea({newArea, 1.0f, {0.25f, 0.75f, 1.0f}, true}, error))
+            if (!pipeline.AddArea({sNewArea, 1.0f, {0.25f, 0.75f, 1.0f}, true}, error))
                 Notify(context.notifications, error);
         }
     }
@@ -121,13 +121,13 @@ void DrawEditorProductionNavigationAuthoringPanel(
             }
             ImGui::PopID();
         }
-        static char newProfile[64] = "Agent";
+        static char sNewProfile[64] = "Agent";
         ImGui::SetNextItemWidth(160.0f);
-        ImGui::InputText("##newProfile", newProfile, sizeof(newProfile));
+        ImGui::InputText("##newProfile", sNewProfile, sizeof(sNewProfile));
         ImGui::SameLine();
         if (context.canMutate && ImGui::Button("Add Profile")) {
             std::string error;
-            if (!pipeline.AddAgentProfile({newProfile}, error)) Notify(context.notifications, error);
+            if (!pipeline.AddAgentProfile({sNewProfile}, error)) Notify(context.notifications, error);
         }
     }
 
@@ -177,14 +177,14 @@ void DrawEditorProductionNavigationAuthoringPanel(
             }
             ImGui::PopID();
         }
-        static char newLink[64] = "Link";
+        static char sNewLink[64] = "Link";
         ImGui::SetNextItemWidth(160.0f);
-        ImGui::InputText("##newLink", newLink, sizeof(newLink));
+        ImGui::InputText("##newLink", sNewLink, sizeof(sNewLink));
         ImGui::SameLine();
         if (context.canMutate && ImGui::Button("Add Link")) {
             std::string error;
             EditorNavigationOffMeshLink link;
-            link.id = newLink;
+            link.id = sNewLink;
             link.end = {4.0f, 0.0f, 0.0f};
             if (!pipeline.AddOffMeshLink(std::move(link), error)) Notify(context.notifications, error);
         }

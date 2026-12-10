@@ -241,21 +241,21 @@ inline std::vector<ge3::graphics::RenderPassResourceAccess> SimulationAccesses(
         return accesses;
     }
 
-    accesses.push_back({resources.stateBuffer, RenderResourceAccessType::ReadUav});
-    accesses.push_back({resources.stateBuffer, RenderResourceAccessType::WriteUav});
-    accesses.push_back({resources.renderBuffer, RenderResourceAccessType::WriteUav});
+    accesses.push_back({resources.stateBuffer, RenderResourceAccessType::kReadUav});
+    accesses.push_back({resources.stateBuffer, RenderResourceAccessType::kWriteUav});
+    accesses.push_back({resources.renderBuffer, RenderResourceAccessType::kWriteUav});
     if (std::string_view(resources.stateBuffer) == "ParticleState" &&
         std::string_view(resources.renderBuffer) == "ParticleRenderBuffer" &&
         std::string_view(resources.indirectArgs) == "ParticleIndirectArgs") {
-        accesses.push_back({"ParticleAliveList", RenderResourceAccessType::WriteUav});
-        accesses.push_back({"ParticleDeadList", RenderResourceAccessType::WriteUav});
-        accesses.push_back({"ParticleCounters", RenderResourceAccessType::WriteUav});
-        accesses.push_back({"ParticleEmitterStates", RenderResourceAccessType::WriteUav});
-        accesses.push_back({"ParticleEmitterSpawnRequests", RenderResourceAccessType::WriteUav});
-        accesses.push_back({"ParticleEmitterSpawnOffsets", RenderResourceAccessType::WriteUav});
-        accesses.push_back({"ParticleSpawnDispatchArgs", RenderResourceAccessType::WriteUav});
-        accesses.push_back({"ParticleSpawnDispatchArgs", RenderResourceAccessType::ReadIndirect});
-        accesses.push_back({resources.indirectArgs, RenderResourceAccessType::WriteUav});
+        accesses.push_back({"ParticleAliveList", RenderResourceAccessType::kWriteUav});
+        accesses.push_back({"ParticleDeadList", RenderResourceAccessType::kWriteUav});
+        accesses.push_back({"ParticleCounters", RenderResourceAccessType::kWriteUav});
+        accesses.push_back({"ParticleEmitterStates", RenderResourceAccessType::kWriteUav});
+        accesses.push_back({"ParticleEmitterSpawnRequests", RenderResourceAccessType::kWriteUav});
+        accesses.push_back({"ParticleEmitterSpawnOffsets", RenderResourceAccessType::kWriteUav});
+        accesses.push_back({"ParticleSpawnDispatchArgs", RenderResourceAccessType::kWriteUav});
+        accesses.push_back({"ParticleSpawnDispatchArgs", RenderResourceAccessType::kReadIndirect});
+        accesses.push_back({resources.indirectArgs, RenderResourceAccessType::kWriteUav});
     }
     return accesses;
 }
@@ -266,20 +266,19 @@ inline std::vector<ge3::graphics::RenderPassResourceAccess> DrawAccesses(
     using ge3::graphics::RenderResourceAccessType;
 
     std::vector<RenderPassResourceAccess> accesses = {
-        {resources.sceneColor, RenderResourceAccessType::ReadSrv},
-        {resources.sceneDepth, RenderResourceAccessType::ReadDepth},
+        {resources.sceneColor, RenderResourceAccessType::kReadSrv}, {resources.sceneDepth, RenderResourceAccessType::kReadDepth},
     };
 
     if (resources.usesIndirectSprite) {
-        accesses.push_back({resources.renderBuffer, RenderResourceAccessType::ReadSrv});
-        accesses.push_back({resources.indirectArgs, RenderResourceAccessType::ReadIndirect});
+        accesses.push_back({resources.renderBuffer, RenderResourceAccessType::kReadSrv});
+        accesses.push_back({resources.indirectArgs, RenderResourceAccessType::kReadIndirect});
         if (std::string_view(resources.renderBuffer) == "ParticleRenderBuffer" &&
             std::string_view(resources.indirectArgs) == "ParticleIndirectArgs") {
-            accesses.push_back({"ParticleAliveList", RenderResourceAccessType::ReadSrv});
+            accesses.push_back({"ParticleAliveList", RenderResourceAccessType::kReadSrv});
         }
     }
 
-    accesses.push_back({resources.accumulationTarget, RenderResourceAccessType::WriteRtv});
+    accesses.push_back({resources.accumulationTarget, RenderResourceAccessType::kWriteRtv});
     return accesses;
 }
 
@@ -291,19 +290,19 @@ inline std::vector<ge3::graphics::RenderPassResourceAccess> DrawAccesses(
     std::vector<RenderPassResourceAccess> accesses = DrawAccesses(resources.indirectSprite);
     const TrailMeshStreamResourceSet& meshStream = resources.meshStream;
     if (meshStream.controlPointBuffer[0] != '\0') {
-        accesses.push_back({meshStream.controlPointBuffer, RenderResourceAccessType::ReadSrv});
+        accesses.push_back({meshStream.controlPointBuffer, RenderResourceAccessType::kReadSrv});
     }
     if (meshStream.segmentBuffer[0] != '\0') {
-        accesses.push_back({meshStream.segmentBuffer, RenderResourceAccessType::ReadSrv});
+        accesses.push_back({meshStream.segmentBuffer, RenderResourceAccessType::kReadSrv});
     }
     if (meshStream.vertexBuffer[0] != '\0') {
-        accesses.push_back({meshStream.vertexBuffer, RenderResourceAccessType::ReadVertexBuffer});
+        accesses.push_back({meshStream.vertexBuffer, RenderResourceAccessType::kReadVertexBuffer});
     }
     if (meshStream.indexBuffer[0] != '\0') {
-        accesses.push_back({meshStream.indexBuffer, RenderResourceAccessType::ReadIndexBuffer});
+        accesses.push_back({meshStream.indexBuffer, RenderResourceAccessType::kReadIndexBuffer});
     }
     if (meshStream.drawArgs[0] != '\0') {
-        accesses.push_back({meshStream.drawArgs, RenderResourceAccessType::ReadIndirect});
+        accesses.push_back({meshStream.drawArgs, RenderResourceAccessType::kReadIndirect});
     }
     return accesses;
 }
@@ -315,10 +314,10 @@ inline std::vector<ge3::graphics::RenderPassResourceAccess> TrailMeshStreamSimul
 
     std::vector<RenderPassResourceAccess> accesses;
     if (resources.controlPointBuffer[0] != '\0') {
-        accesses.push_back({resources.controlPointBuffer, RenderResourceAccessType::WriteUav});
+        accesses.push_back({resources.controlPointBuffer, RenderResourceAccessType::kWriteUav});
     }
     if (resources.segmentBuffer[0] != '\0') {
-        accesses.push_back({resources.segmentBuffer, RenderResourceAccessType::WriteUav});
+        accesses.push_back({resources.segmentBuffer, RenderResourceAccessType::kWriteUav});
     }
     return accesses;
 }
@@ -330,19 +329,19 @@ inline std::vector<ge3::graphics::RenderPassResourceAccess> TrailMeshBuildAccess
 
     std::vector<RenderPassResourceAccess> accesses;
     if (resources.controlPointBuffer[0] != '\0') {
-        accesses.push_back({resources.controlPointBuffer, RenderResourceAccessType::ReadSrv});
+        accesses.push_back({resources.controlPointBuffer, RenderResourceAccessType::kReadSrv});
     }
     if (resources.segmentBuffer[0] != '\0') {
-        accesses.push_back({resources.segmentBuffer, RenderResourceAccessType::ReadSrv});
+        accesses.push_back({resources.segmentBuffer, RenderResourceAccessType::kReadSrv});
     }
     if (resources.vertexBuffer[0] != '\0') {
-        accesses.push_back({resources.vertexBuffer, RenderResourceAccessType::WriteUav});
+        accesses.push_back({resources.vertexBuffer, RenderResourceAccessType::kWriteUav});
     }
     if (resources.indexBuffer[0] != '\0') {
-        accesses.push_back({resources.indexBuffer, RenderResourceAccessType::WriteUav});
+        accesses.push_back({resources.indexBuffer, RenderResourceAccessType::kWriteUav});
     }
     if (resources.drawArgs[0] != '\0') {
-        accesses.push_back({resources.drawArgs, RenderResourceAccessType::WriteUav});
+        accesses.push_back({resources.drawArgs, RenderResourceAccessType::kWriteUav});
     }
     return accesses;
 }

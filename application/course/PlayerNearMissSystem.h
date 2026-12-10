@@ -12,7 +12,7 @@ struct PlayerNearMissRequest final {
     uint32_t sourceActorId = 0;
     uint64_t attackIntentSequence = 0;
     uint64_t attackTokenId = 0;
-    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::Direct;
+    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::kDirect;
     std::string sourceId;
     float closeness = 0.0f;
     float surfaceSeparation = 0.0f;

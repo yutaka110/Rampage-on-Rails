@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseMapSceneVisualizationPipeline.h"
 #include "../EditorSettingsValidation.h"
 
@@ -177,18 +178,18 @@ void TerrainColors(
     uint32_t& outline,
     CourseMapSceneVisualKind& kind) {
     switch (layer) {
-    case CourseTerrainLayer::GameplayCollision:
-        kind = CourseMapSceneVisualKind::GameplayTerrain;
+    case CourseTerrainLayer::kGameplayCollision:
+        kind = CourseMapSceneVisualKind::kGameplayTerrain;
         fill = Color(30, 188, 174, Alpha(opacity * 0.86f));
         outline = Color(77, 255, 229, 205);
         break;
-    case CourseTerrainLayer::HeroLandmark:
-        kind = CourseMapSceneVisualKind::HeroLandmark;
+    case CourseTerrainLayer::kHeroLandmark:
+        kind = CourseMapSceneVisualKind::kHeroLandmark;
         fill = Color(33, 133, 162, Alpha(opacity));
         outline = Color(82, 222, 245, 215);
         break;
-    case CourseTerrainLayer::VistaBackground:
-        kind = CourseMapSceneVisualKind::VistaBackground;
+    case CourseTerrainLayer::kVistaBackground:
+        kind = CourseMapSceneVisualKind::kVistaBackground;
         fill = Color(28, 74, 96, Alpha(opacity * 0.64f));
         outline = Color(57, 147, 176, 145);
         break;
@@ -233,8 +234,7 @@ SceneProxyTransform ResolveSceneProxy(
         if (const EditorSceneEntity* parent = scene.FindEntity(entity.parentGuid)) {
             const SceneProxyTransform parentTransform =
                 ResolveSceneProxy(scene, *parent, cache, visiting);
-            result.position = Add(parentTransform.position,
-                {result.position.x * parentTransform.scale.x,
+            result.position = Add(parentTransform.position, {result.position.x * parentTransform.scale.x,
                  result.position.y * parentTransform.scale.y,
                  result.position.z * parentTransform.scale.z});
             result.scale = {result.scale.x * parentTransform.scale.x,
@@ -340,12 +340,12 @@ bool VisualizationSettingsEqual(
 const CourseMapSceneVisualizationFrame&
 CourseMapSceneVisualizationPipeline::Build(
     const CourseMapSceneVisualizationInput& input) {
-    static CourseMapSceneVisualizationFrame invalidFrame{};
+    static CourseMapSceneVisualizationFrame sInvalidFrame{};
     if (input.projection == nullptr || !input.projection->State().valid ||
         input.rail == nullptr || !input.rail->IsValid() || input.course == nullptr) {
-        invalidFrame = {};
-        invalidFrame.message = "Course scene visualization requires a valid Course and projection.";
-        return invalidFrame;
+        sInvalidFrame = {};
+        sInvalidFrame.message = "Course scene visualization requires a valid Course and projection.";
+        return sInvalidFrame;
     }
 
     const std::size_t cacheIndex = static_cast<std::size_t>(
@@ -486,7 +486,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
         bool selected = false) {
         if (!settings_.showLabels || text.empty()) return;
         labelCandidates.push_back({anchor, preferred, color, std::move(text),
-            std::move(stableId), selected ? CourseMapLabelPriority::Selected : priority,
+            std::move(stableId), selected ? CourseMapLabelPriority::kSelected : priority,
             selected, true});
     };
 
@@ -498,7 +498,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                 input.course->terrainPlacements[placementIndex];
             if (!placement.editorVisible ||
                 frame.stats.terrainPlacements >= settings_.maxTerrainPrimitives) continue;
-            if (placement.layer == CourseTerrainLayer::VistaBackground &&
+            if (placement.layer == CourseTerrainLayer::kVistaBackground &&
                 !lod.showVistaTerrain) {
                 ++frame.stats.lodCulledPolygons;
                 continue;
@@ -522,17 +522,17 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
             const auto projectedCenter =
                 projection.ProjectWorldScreenOnly(center);
             const bool selected = SelectedByDomainIndex(input.selection,
-                EditorDomainId::CourseTerrainPlacement, placementIndex);
+                EditorDomainId::kCourseTerrainPlacement, placementIndex);
             const bool importantLandmark =
-                placement.layer == CourseTerrainLayer::HeroLandmark;
+                placement.layer == CourseTerrainLayer::kHeroLandmark;
             const bool needsReadableProxy =
-                placement.layer != CourseTerrainLayer::VistaBackground || selected;
+                placement.layer != CourseTerrainLayer::kVistaBackground || selected;
             if (projectedCenter.valid && frame.rect.Contains(projectedCenter.mapPosition) &&
                 needsReadableProxy) {
                 CourseMapScreenSpaceProxy proxy{};
-                proxy.kind = placement.layer == CourseTerrainLayer::HeroLandmark
-                    ? CourseMapSceneVisualKind::HeroLandmark
-                    : CourseMapSceneVisualKind::GameplayTerrain;
+                proxy.kind = placement.layer == CourseTerrainLayer::kHeroLandmark
+                    ? CourseMapSceneVisualKind::kHeroLandmark
+                    : CourseMapSceneVisualKind::kGameplayTerrain;
                 proxy.center = projectedCenter.mapPosition;
                 proxy.worldPosition = center;
                 proxy.radiusPixels = selected ? lod.selectedActorRadiusPixels
@@ -544,7 +544,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                 proxy.stableId = "course-terrain:" + placement.editorGuid;
                 proxy.displayName = placement.id.empty()
                     ? placement.meshId : placement.id;
-                proxy.domain = EditorDomainId::CourseTerrainPlacement;
+                proxy.domain = EditorDomainId::kCourseTerrainPlacement;
                 proxy.localIndex = placementIndex;
                 proxy.selected = selected;
                 proxy.locked = placement.editorLocked;
@@ -560,19 +560,19 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
             visual.points = std::move(polygon);
             TerrainColors(placement.layer, settings_.terrainOpacity,
                 visual.fillColor, visual.outlineColor, visual.kind);
-            visual.outlineThickness = placement.collisionMode == CourseTerrainCollisionMode::Solid
-                ? 2.2f : placement.collisionMode == CourseTerrainCollisionMode::Proxy
+            visual.outlineThickness = placement.collisionMode == CourseTerrainCollisionMode::kSolid
+                ? 2.2f : placement.collisionMode == CourseTerrainCollisionMode::kProxy
                     ? 1.8f : 1.15f;
             visual.stableId = "course-terrain:" + placement.editorGuid;
             visual.label = placement.id.empty() ? placement.meshId : placement.id;
             visual.locked = placement.editorLocked;
-            if (projectedCenter.valid && placement.layer != CourseTerrainLayer::VistaBackground &&
+            if (projectedCenter.valid && placement.layer != CourseTerrainLayer::kVistaBackground &&
                 (lod.showTerrainLabels || importantLandmark)) {
                 addLabel(projectedCenter.mapPosition,
                     Add(projectedCenter.mapPosition, {7.0f, 5.0f}),
                     visual.outlineColor, visual.label, visual.stableId,
-                    importantLandmark ? CourseMapLabelPriority::Landmark
-                        : CourseMapLabelPriority::Decoration);
+                    importantLandmark ? CourseMapLabelPriority::kLandmark
+                        : CourseMapLabelPriority::kDecoration);
             }
             if (input.coarseGeometry.terrain) {
                 frame.polygons.push_back(std::move(visual));
@@ -588,18 +588,18 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                 frame.stats.rockClusterEnvelopes >= settings_.maxTerrainPrimitives) {
                 continue;
             }
-            const float side = cluster.anchor == CourseRockClusterAnchor::LeftWall
+            const float side = cluster.anchor == CourseRockClusterAnchor::kLeftWall
                 ? -1.0f
-                : cluster.anchor == CourseRockClusterAnchor::RightWall
+                : cluster.anchor == CourseRockClusterAnchor::kRightWall
                     ? 1.0f
-                    : cluster.anchor == CourseRockClusterAnchor::VistaWall
+                    : cluster.anchor == CourseRockClusterAnchor::kVistaWall
                         ? 1.0f : 0.0f;
             const float lateral = side *
                 (cluster.clearLaneRadius + cluster.spread.x * 0.5f);
             float vertical = 0.0f;
-            if (cluster.anchor == CourseRockClusterAnchor::Floor) {
+            if (cluster.anchor == CourseRockClusterAnchor::kFloor) {
                 vertical -= cluster.spread.y * 0.25f;
-            } else if (cluster.anchor == CourseRockClusterAnchor::CeilingBreak) {
+            } else if (cluster.anchor == CourseRockClusterAnchor::kCeilingBreak) {
                 vertical += cluster.spread.y * 0.25f;
             }
             const ge3::Vector3 center = RailLocal(
@@ -615,7 +615,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                 ++frame.stats.lodCulledPolygons;
                 continue;
             }
-            frame.polygons.push_back({CourseMapSceneVisualKind::RockCluster,
+            frame.polygons.push_back({CourseMapSceneVisualKind::kRockCluster,
                 std::move(polygon),
                 Color(31, 101, 116, Alpha(settings_.structureOpacity * 0.48f)),
                 Color(62, 161, 177, 145), 1.15f,
@@ -632,16 +632,16 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
             const uint32_t count = (std::min)(cluster.count,
                 settings_.maxRockInstances - frame.stats.rockInstances);
             for (uint32_t index = 0; index < count; ++index) {
-                const float side = cluster.anchor == CourseRockClusterAnchor::LeftWall ? -1.0f :
-                    cluster.anchor == CourseRockClusterAnchor::RightWall ? 1.0f :
-                    cluster.anchor == CourseRockClusterAnchor::VistaWall
+                const float side = cluster.anchor == CourseRockClusterAnchor::kLeftWall ? -1.0f :
+                    cluster.anchor == CourseRockClusterAnchor::kRightWall ? 1.0f :
+                    cluster.anchor == CourseRockClusterAnchor::kVistaWall
                         ? (HashUnit(cluster.editorGuid, index, 0) < 0.5f ? -1.0f : 1.0f)
                         : 0.0f;
                 const float lateral = side * (cluster.clearLaneRadius + cluster.spread.x *
                     (0.25f + HashUnit(cluster.editorGuid, index, 1) * 0.5f));
                 float vertical = (HashUnit(cluster.editorGuid, index, 2) - 0.5f) * cluster.spread.y;
-                if (cluster.anchor == CourseRockClusterAnchor::Floor) vertical -= cluster.spread.y * 0.5f;
-                if (cluster.anchor == CourseRockClusterAnchor::CeilingBreak) vertical += cluster.spread.y * 0.5f;
+                if (cluster.anchor == CourseRockClusterAnchor::kFloor) vertical -= cluster.spread.y * 0.5f;
+                if (cluster.anchor == CourseRockClusterAnchor::kCeilingBreak) vertical += cluster.spread.y * 0.5f;
                 const float distance = cluster.distance +
                     (HashUnit(cluster.editorGuid, index, 3) - 0.5f) * cluster.spread.z;
                 const ge3::Vector3 center = RailLocal(rail, distance, lateral, vertical);
@@ -657,12 +657,11 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                     ++frame.stats.lodCulledPolygons;
                     continue;
                 }
-                frame.polygons.push_back({CourseMapSceneVisualKind::RockCluster,
+                frame.polygons.push_back({CourseMapSceneVisualKind::kRockCluster,
                     std::move(polygon),
                     Color(42, 117, 132, Alpha(settings_.structureOpacity * 0.78f)),
                     Color(76, 184, 199, 160), 1.0f,
-                    "course-rock:" + cluster.editorGuid + ":" + std::to_string(index),
-                    {}, cluster.editorLocked});
+                    "course-rock:" + cluster.editorGuid + ":" + std::to_string(index), {}, cluster.editorLocked});
                 ++frame.stats.rockInstances;
             }
             if (frame.stats.rockInstances >= settings_.maxRockInstances) break;
@@ -684,10 +683,10 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
             const auto center =
                 projection.ProjectWorldScreenOnly(transform.position);
             const bool selected = SelectedByDomainIndex(input.selection,
-                EditorDomainId::SceneEntity, entityIndex);
+                EditorDomainId::kSceneEntity, entityIndex);
             if (center.valid && frame.rect.Contains(center.mapPosition)) {
                 CourseMapScreenSpaceProxy proxy{};
-                proxy.kind = CourseMapSceneVisualKind::SceneStructure;
+                proxy.kind = CourseMapSceneVisualKind::kSceneStructure;
                 proxy.center = center.mapPosition;
                 proxy.worldPosition = transform.position;
                 proxy.radiusPixels = selected ? lod.selectedActorRadiusPixels
@@ -698,23 +697,20 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                     : Color(126, 224, 239, 240);
                 proxy.stableId = "scene-structure:" + entity.guid;
                 proxy.displayName = entity.name;
-                proxy.domain = EditorDomainId::SceneEntity;
+                proxy.domain = EditorDomainId::kSceneEntity;
                 proxy.localIndex = entityIndex;
                 proxy.selected = selected;
                 proxy.locked = entity.locked;
                 frame.screenSpaceProxies.push_back(std::move(proxy));
             }
-            std::vector<ge3::Vector2> polygon = ProjectBox(projection, transform.position,
-                {std::abs(transform.scale.x) * 0.5f, 0.0f, 0.0f},
-                {0.0f, std::abs(transform.scale.y) * 0.5f, 0.0f},
-                {0.0f, 0.0f, std::abs(transform.scale.z) * 0.5f});
+            std::vector<ge3::Vector2> polygon = ProjectBox(projection, transform.position, {std::abs(transform.scale.x) * 0.5f, 0.0f, 0.0f}, {0.0f, std::abs(transform.scale.y) * 0.5f, 0.0f}, {0.0f, 0.0f, std::abs(transform.scale.z) * 0.5f});
             if (polygon.size() < 3 || !Intersects(polygon, frame.rect)) continue;
             if (PolygonArea(polygon) < lod.minimumPolygonAreaPixels) {
                 ++frame.stats.lodCulledPolygons;
                 continue;
             }
             if (input.coarseGeometry.structures) {
-                frame.polygons.push_back({CourseMapSceneVisualKind::SceneStructure,
+                frame.polygons.push_back({CourseMapSceneVisualKind::kSceneStructure,
                     std::move(polygon),
                     Color(50, 151, 178, Alpha(settings_.structureOpacity)),
                     Color(96, 225, 245, 190), 1.2f,
@@ -724,7 +720,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                 addLabel(center.mapPosition, Add(center.mapPosition, {7.0f, 5.0f}),
                     Color(126, 224, 239, 205), entity.name,
                     "scene-structure:" + entity.guid,
-                    CourseMapLabelPriority::Structure);
+                    CourseMapLabelPriority::kStructure);
             }
             ++frame.stats.sceneStructures;
         }
@@ -778,7 +774,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
             const float radius = asset != nullptr ? asset->radius : 1.2f;
             const std::string displayName = asset != nullptr && !asset->displayName.empty()
                 ? asset->displayName : placement.actorAssetId;
-            const EditorObjectHandle handle{EditorDomainId::CourseEnemyPlacement,
+            const EditorObjectHandle handle{EditorDomainId::kCourseEnemyPlacement,
                 "course-enemy-placement:" + placement.editorGuid, index,
                 input.enemyGeneration, displayName};
             const bool selected = input.selection != nullptr && input.selection->Contains(handle);
@@ -786,7 +782,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
             if (!placement.enabled) color = Color(100, 110, 116, 170);
             addActor(resolved.worldPosition, resolved.railSample.tangent, radius,
                 handle.stableId, placement.actorAssetId, displayName, color,
-                CourseMapSceneVisualKind::AuthoredEnemy, selected,
+                CourseMapSceneVisualKind::kAuthoredEnemy, selected,
                 placement.enabled, placement.editorLocked);
             ++frame.stats.authoredEnemies;
         }
@@ -816,7 +812,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                     "encounter:" + event.editorGuid + ":" + std::to_string(unitIndex),
                     actorId, displayName,
                     Color(red, green, blue, Alpha(settings_.enemyOpacity * 0.78f)),
-                    CourseMapSceneVisualKind::EncounterEnemy,
+                    CourseMapSceneVisualKind::kEncounterEnemy,
                     false, true, event.editorLocked);
                 ++frame.stats.encounterEnemies;
             }
@@ -836,12 +832,12 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
         retained.reserve(frame.actors.size());
         const float cell = (std::max)(16.0f, lod.encounterClusterCellPixels);
         for (CourseMapSceneActorProxy& actor : frame.actors) {
-            if (actor.kind != CourseMapSceneVisualKind::EncounterEnemy || actor.selected) {
+            if (actor.kind != CourseMapSceneVisualKind::kEncounterEnemy || actor.selected) {
                 retained.push_back(std::move(actor));
                 continue;
             }
-            const int x = static_cast<int>(std::floor((actor.center.x - frame.rect.x) / cell));
-            const int y = static_cast<int>(std::floor((actor.center.y - frame.rect.y) / cell));
+            const std::int32_t x = static_cast<std::int32_t>(std::floor((actor.center.x - frame.rect.x) / cell));
+            const std::int32_t y = static_cast<std::int32_t>(std::floor((actor.center.y - frame.rect.y) / cell));
             const uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(x)) << 32u) |
                 static_cast<uint32_t>(y);
             auto found = clusterLookup.find(key);
@@ -874,10 +870,8 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                 6.0f + std::sqrt(static_cast<float>(cluster.actor.clusterCount)) * 1.8f,
                 7.0f, 18.0f);
             cluster.actor.displayName = std::to_string(cluster.actor.clusterCount) + " enemies";
-            cluster.actor.headingEnd = Add(cluster.actor.center,
-                {0.0f, -cluster.actor.radiusPixels * 1.5f});
-            cluster.actor.silhouette = ActorSilhouette(cluster.actor.center,
-                {0.0f, -1.0f}, cluster.actor.radiusPixels, "probe");
+            cluster.actor.headingEnd = Add(cluster.actor.center, {0.0f, -cluster.actor.radiusPixels * 1.5f});
+            cluster.actor.silhouette = ActorSilhouette(cluster.actor.center, {0.0f, -1.0f}, cluster.actor.radiusPixels, "probe");
             retained.push_back(std::move(cluster.actor));
             ++frame.stats.encounterClusters;
         }
@@ -888,7 +882,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
         const std::size_t before = frame.actors.size();
         frame.actors.erase(std::remove_if(frame.actors.begin(), frame.actors.end(),
             [](const CourseMapSceneActorProxy& actor) {
-                return actor.kind == CourseMapSceneVisualKind::EncounterEnemy && !actor.selected;
+                return actor.kind == CourseMapSceneVisualKind::kEncounterEnemy && !actor.selected;
             }), frame.actors.end());
         frame.stats.lodCulledActors += static_cast<uint32_t>(before - frame.actors.size());
     }
@@ -896,13 +890,13 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
     for (const CourseMapSceneActorProxy& actor : frame.actors) {
         const bool cluster = actor.clusterCount > 1u;
         const bool show = actor.selected || cluster ||
-            (actor.kind == CourseMapSceneVisualKind::AuthoredEnemy && lod.showAuthoredEnemyLabels) ||
-            (actor.kind == CourseMapSceneVisualKind::EncounterEnemy && lod.showEncounterEnemyLabels);
+            (actor.kind == CourseMapSceneVisualKind::kAuthoredEnemy && lod.showAuthoredEnemyLabels) ||
+            (actor.kind == CourseMapSceneVisualKind::kEncounterEnemy && lod.showEncounterEnemyLabels);
         if (!show) continue;
         addLabel(actor.center,
             Add(actor.center, {actor.radiusPixels + 5.0f, -actor.radiusPixels}),
             actor.outlineColor, actor.displayName, actor.stableId,
-            cluster ? CourseMapLabelPriority::Wave : CourseMapLabelPriority::Enemy,
+            cluster ? CourseMapLabelPriority::kWave : CourseMapLabelPriority::kEnemy,
             actor.selected);
     }
 
@@ -1002,13 +996,13 @@ bool CourseMapSceneVisualizationPipeline::SameKey(
 
 const char* ToString(CourseMapSceneVisualKind kind) noexcept {
     switch (kind) {
-    case CourseMapSceneVisualKind::GameplayTerrain: return "Gameplay Terrain";
-    case CourseMapSceneVisualKind::HeroLandmark: return "Hero Landmark";
-    case CourseMapSceneVisualKind::VistaBackground: return "Vista Background";
-    case CourseMapSceneVisualKind::RockCluster: return "Rock Cluster";
-    case CourseMapSceneVisualKind::SceneStructure: return "Scene Structure";
-    case CourseMapSceneVisualKind::AuthoredEnemy: return "Authored Enemy";
-    case CourseMapSceneVisualKind::EncounterEnemy: return "Encounter Preview Enemy";
+    case CourseMapSceneVisualKind::kGameplayTerrain: return "Gameplay Terrain";
+    case CourseMapSceneVisualKind::kHeroLandmark: return "Hero Landmark";
+    case CourseMapSceneVisualKind::kVistaBackground: return "Vista Background";
+    case CourseMapSceneVisualKind::kRockCluster: return "Rock Cluster";
+    case CourseMapSceneVisualKind::kSceneStructure: return "Scene Structure";
+    case CourseMapSceneVisualKind::kAuthoredEnemy: return "Authored Enemy";
+    case CourseMapSceneVisualKind::kEncounterEnemy: return "Encounter Preview Enemy";
     }
     return "Unknown";
 }

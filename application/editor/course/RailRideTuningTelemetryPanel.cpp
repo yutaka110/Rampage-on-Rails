@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailRideTuningTelemetryPanel.h"
 
 #include "../../externals/imgui/imgui.h"
@@ -64,23 +65,23 @@ void RailRideTuningTelemetryPanel::Draw(RailRideTuningTelemetry* telemetry) {
     const ImVec2 plotSize{-1.0f, 86.0f};
     ImGui::SeparatorText("Speed Envelope");
     ImGui::PlotLines("Actual (wu/s)", actualSpeed_.data(),
-        static_cast<int>(actualSpeed_.size()), 0, nullptr, 0.0f, FLT_MAX, plotSize);
+        static_cast<std::int32_t>(actualSpeed_.size()), 0, nullptr, 0.0f, FLT_MAX, plotSize);
     ImGui::PlotLines("Requested (wu/s)", requestedSpeed_.data(),
-        static_cast<int>(requestedSpeed_.size()), 0, nullptr, 0.0f, FLT_MAX, plotSize);
+        static_cast<std::int32_t>(requestedSpeed_.size()), 0, nullptr, 0.0f, FLT_MAX, plotSize);
     ImGui::PlotLines("Corner Safe (wu/s)", safeSpeed_.data(),
-        static_cast<int>(safeSpeed_.size()), 0, nullptr, 0.0f, FLT_MAX, plotSize);
+        static_cast<std::int32_t>(safeSpeed_.size()), 0, nullptr, 0.0f, FLT_MAX, plotSize);
     ImGui::SeparatorText("Longitudinal Feel");
     ImGui::PlotLines("Acceleration", acceleration_.data(),
-        static_cast<int>(acceleration_.size()), 0, nullptr, -FLT_MAX, FLT_MAX, plotSize);
+        static_cast<std::int32_t>(acceleration_.size()), 0, nullptr, -FLT_MAX, FLT_MAX, plotSize);
     ImGui::PlotLines("Jerk", jerk_.data(),
-        static_cast<int>(jerk_.size()), 0, nullptr, -FLT_MAX, FLT_MAX, plotSize);
+        static_cast<std::int32_t>(jerk_.size()), 0, nullptr, -FLT_MAX, FLT_MAX, plotSize);
     ImGui::SeparatorText("Ride / Camera Response");
     ImGui::PlotLines("Target Bank", targetBank_.data(),
-        static_cast<int>(targetBank_.size()), 0, nullptr, -60.0f, 60.0f, plotSize);
+        static_cast<std::int32_t>(targetBank_.size()), 0, nullptr, -60.0f, 60.0f, plotSize);
     ImGui::PlotLines("Visual Bank", visualBank_.data(),
-        static_cast<int>(visualBank_.size()), 0, nullptr, -60.0f, 60.0f, plotSize);
+        static_cast<std::int32_t>(visualBank_.size()), 0, nullptr, -60.0f, 60.0f, plotSize);
     ImGui::PlotLines("Camera Stability", cameraStability_.data(),
-        static_cast<int>(cameraStability_.size()), 0, nullptr, 0.0f, 1.0f, plotSize);
+        static_cast<std::int32_t>(cameraStability_.size()), 0, nullptr, 0.0f, 1.0f, plotSize);
 }
 
 void RailRideTuningTelemetryPanel::RebuildPlotCache(

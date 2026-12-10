@@ -24,7 +24,7 @@ const TerrainPaintLayerVisual& GetTerrainPaintLayerVisual(uint32_t layer) noexce
 
 struct EditorTerrainCommitSummary {
     TerrainEditDirtyRegion dirty{};
-    TerrainEditOperation operation = TerrainEditOperation::Sculpt;
+    TerrainEditOperation operation = TerrainEditOperation::kSculpt;
     std::size_t sampleCount = 0;
     uint32_t materialLayer = 0;
 };

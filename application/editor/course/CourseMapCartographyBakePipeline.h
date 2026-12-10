@@ -11,12 +11,12 @@
 namespace editor {
 
 enum class CourseMapCartographyBakeStatus : uint8_t {
-    Missing,
-    Loading,
-    Current,
-    Stale,
-    Incompatible,
-    Failed,
+    kMissing,
+    kLoading,
+    kCurrent,
+    kStale,
+    kIncompatible,
+    kFailed,
 };
 
 struct CourseMapCartographyBakeSettings final {
@@ -62,7 +62,7 @@ struct CourseMapCartographyBakeStats final {
 
 struct CourseMapCartographyBakeResult final {
     CourseMapCartographyBakeStatus status =
-        CourseMapCartographyBakeStatus::Missing;
+        CourseMapCartographyBakeStatus::kMissing;
     bool assetAvailable = false;
     bool bakedThisCall = false;
     bool loadedFromCache = false;

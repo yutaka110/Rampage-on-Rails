@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorMeshBakePipeline.h"
 
 #include "EditorProductionMeshEditableSourceMetadata.h"
@@ -285,7 +286,7 @@ bool EditorMeshBakePipeline::Prepare(
     const EditorAssetRecord* existing = rebuildGuid.has_value()
         ? registry_->FindByGuid(*rebuildGuid)
         : nullptr;
-    if (existing != nullptr && (existing->kind != EditorAssetKind::Mesh ||
+    if (existing != nullptr && (existing->kind != EditorAssetKind::kMesh ||
             std::filesystem::path(existing->sourcePath).extension() != ".mesh")) {
         SetError(errorMessage, "Existing baked Asset reference is not a Production Mesh.");
         return false;
@@ -298,12 +299,12 @@ bool EditorMeshBakePipeline::Prepare(
         record = *existing;
         paths.source = record.sourcePath;
     } else {
-        if (const EditorAssetRecord* conflict = registry_->Find(EditorAssetKind::Mesh, sanitized)) {
+        if (const EditorAssetRecord* conflict = registry_->Find(EditorAssetKind::kMesh, sanitized)) {
             SetError(errorMessage,
                 "Mesh Asset ID already exists with GUID " + conflict->guid + ". Choose another Asset Name.");
             return false;
         }
-        record.kind = EditorAssetKind::Mesh;
+        record.kind = EditorAssetKind::kMesh;
         record.id = sanitized;
         record.guid = GenerateEditorAssetGuid();
         record.displayName = sanitized;
@@ -339,7 +340,7 @@ bool EditorMeshBakePipeline::Prepare(
     std::vector<uint8_t> collisionBytes;
     if (!document.Serialize(sourceText, errorMessage) ||
         !cooked.Serialize(cookedBytes, errorMessage) ||
-        (settings.collisionMode != EditorMeshCollisionBuildMode::None &&
+        (settings.collisionMode != EditorMeshCollisionBuildMode::kNone &&
             !collision.Serialize(collisionBytes, errorMessage))) return false;
 
     std::ostringstream metadata;
@@ -378,7 +379,7 @@ bool EditorMeshBakePipeline::Prepare(
     prepared.change.after.record = record;
     prepared.change.after.sourceBytes = std::vector<uint8_t>(sourceText.begin(), sourceText.end());
     prepared.change.after.cookedBytes = std::move(cookedBytes);
-    if (settings.collisionMode != EditorMeshCollisionBuildMode::None) {
+    if (settings.collisionMode != EditorMeshCollisionBuildMode::kNone) {
         prepared.change.after.collisionBytes = std::move(collisionBytes);
     }
     const std::string metadataText = metadata.str();
@@ -443,7 +444,7 @@ EditorUndoResult EditorMeshBakeExecutionService::ApplyMeshBake(
     if (!document_.IsValid() || document_.Key() != change.documentKey ||
         scene_ == nullptr || registry_ == nullptr || projectRoot_.empty()) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Mesh Bake command targets an unavailable Scene or Asset Registry.");
     }
     EditorSceneEntity* entity = scene_->FindEntity(change.entityGuid);
@@ -452,10 +453,10 @@ EditorUndoResult EditorMeshBakeExecutionService::ApplyMeshBake(
         : nullptr;
     if (component == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             "Mesh Bake command target has no Mesh Renderer component.");
     }
-    const EditorMeshBakeSnapshot& target = mode == EditorTransactionApplyMode::Redo
+    const EditorMeshBakeSnapshot& target = mode == EditorTransactionApplyMode::kRedo
         ? change.after : change.before;
     const std::string metadataGuid = target.record.has_value()
         ? target.record->guid
@@ -466,12 +467,12 @@ EditorUndoResult EditorMeshBakeExecutionService::ApplyMeshBake(
         !StageFile(transaction, change.paths.cooked, target.cookedBytes, CookedValidator(), &error) ||
         !StageFile(transaction, change.paths.collision, target.collisionBytes, CollisionValidator(), &error) ||
         !StageFile(transaction, change.paths.metadata, target.metadataBytes, MetadataValidator(metadataGuid), &error)) {
-        return EditorUndoResult::Failure(EditorErrorCode::InvalidArgument,
+        return EditorUndoResult::Failure(EditorErrorCode::kInvalidArgument,
             error.empty() ? "Mesh Bake file transaction could not be staged." : error);
     }
     EditorFileTransactionReceipt receipt{};
     if (!transaction.ApplyPrepared(&receipt, &error)) {
-        return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed,
+        return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed,
             error.empty() ? "Mesh Bake file transaction prepare failed." : error);
     }
 
@@ -481,7 +482,7 @@ EditorUndoResult EditorMeshBakeExecutionService::ApplyMeshBake(
     if (!ApplyRegistrySnapshot(*registry_, change, target, &error)) {
         *registry_ = std::move(registryBackup);
         transaction.RollbackPrepared(&receipt, nullptr);
-        return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, error);
+        return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, error);
     }
     component->references = target.componentReferences;
     ApplyProperty(*component, kEditorBakedMeshGuidProperty, target.bakedGuid);
@@ -501,7 +502,7 @@ EditorUndoResult EditorMeshBakeExecutionService::ApplyMeshBake(
         scene_->revision = sceneRevision;
         *registry_ = std::move(registryBackup);
         transaction.RollbackPrepared(&receipt, nullptr);
-        return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed,
+        return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed,
             error.empty() ? "Mesh Bake file transaction commit failed." : error);
     }
 
@@ -518,7 +519,7 @@ EditorUndoResult EditorMeshBakeExecutionService::ApplyMeshBake(
     registry_->ScanDependencies();
     if (onChanged_) onChanged_(change.entityGuid, assetGuid);
     return EditorUndoResult::Success(
-        mode == EditorTransactionApplyMode::Redo
+        mode == EditorTransactionApplyMode::kRedo
             ? "Production Mesh Asset baked atomically."
             : "Production Mesh Bake reverted atomically.");
 }
@@ -533,7 +534,7 @@ EditorUndoResult EditorMeshBakeUndoCommand::Apply(
         context.Find(IEditorMeshBakeExecutionService::kServiceId));
     if (service == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Mesh Bake execution service is unavailable.");
     }
     return service->ApplyMeshBake(change_, mode);

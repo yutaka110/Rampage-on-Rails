@@ -98,7 +98,7 @@ bool EditorAtomicFileWriter::Prepare(
         return false;
     }
 
-    operation->kind = EditorFileOperationKind::Write;
+    operation->kind = EditorFileOperationKind::kWrite;
     operation->destinationPath = destination.absolutePath;
     operation->stagingPath = staging;
     operation->backupPath = backup;
@@ -109,7 +109,7 @@ bool EditorAtomicFileWriter::Prepare(
 bool EditorAtomicFileWriter::Apply(
     EditorFileOperationRecord* operation,
     std::string* errorMessage) const {
-    if (operation == nullptr || operation->kind != EditorFileOperationKind::Write) {
+    if (operation == nullptr || operation->kind != EditorFileOperationKind::kWrite) {
         if (errorMessage != nullptr) {
             *errorMessage = "Invalid atomic write operation.";
         }

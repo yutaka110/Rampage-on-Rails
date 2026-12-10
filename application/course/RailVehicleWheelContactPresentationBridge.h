@@ -10,10 +10,10 @@
 #include "utils/math/MathUtils.h"
 
 enum class RailVehicleWheelSlot : uint8_t {
-    RearLeft,
-    RearRight,
-    FrontLeft,
-    FrontRight,
+    kRearLeft,
+    kRearRight,
+    kFrontLeft,
+    kFrontRight,
 };
 
 struct RailVehicleWheelContactPresentationSettings final {
@@ -27,7 +27,7 @@ struct RailVehicleWheelContactPresentationSettings final {
 };
 
 struct RailVehicleWheelContactVisual final {
-    RailVehicleWheelSlot slot = RailVehicleWheelSlot::RearLeft;
+    RailVehicleWheelSlot slot = RailVehicleWheelSlot::kRearLeft;
     bool visible = false;
     bool supported = false;
     std::string meshId;

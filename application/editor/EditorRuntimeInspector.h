@@ -8,9 +8,9 @@
 namespace editor {
 
 enum class EditorRuntimeWatchSeverity {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 struct EditorRuntimeWatchRecord {
@@ -18,7 +18,7 @@ struct EditorRuntimeWatchRecord {
     std::string displayName;
     std::string state;
     std::string detail;
-    EditorRuntimeWatchSeverity severity = EditorRuntimeWatchSeverity::Info;
+    EditorRuntimeWatchSeverity severity = EditorRuntimeWatchSeverity::kInfo;
     uint64_t frameIndex = 0;
 };
 

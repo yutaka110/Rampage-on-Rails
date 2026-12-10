@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorGimmickDefinitionRegistry.h"
 
 #include "EditorScene.h"
@@ -92,7 +93,7 @@ EditorGimmickParameterDefinition RangedFloat(
         Scalar(
             std::move(id),
             std::move(displayName),
-            EditorGimmickParameterKind::Float,
+            EditorGimmickParameterKind::kFloat,
             std::move(defaultValue));
     parameter.hasNumericRange = true;
     parameter.minimumValue = minimumValue;
@@ -109,7 +110,7 @@ EditorGimmickParameterDefinition Reference(
     parameter.id = std::move(id);
     parameter.displayName = std::move(displayName);
     parameter.kind =
-        EditorGimmickParameterKind::EntityReference;
+        EditorGimmickParameterKind::kEntityReference;
     parameter.required = required;
     parameter.entityReferenceTargetComponentType =
         std::move(targetComponentType);
@@ -162,7 +163,7 @@ bool EditorGimmickDefinitionRegistry::Register(
                 "unique: " + definition.typeId);
         }
         if (parameter.kind ==
-                EditorGimmickParameterKind::Enumeration &&
+                EditorGimmickParameterKind::kEnumeration &&
             parameter.enumValues.empty()) {
             return fail(
                 "Gimmick Enumeration parameter requires values: " +
@@ -170,9 +171,9 @@ bool EditorGimmickDefinitionRegistry::Register(
         }
         if (parameter.hasNumericRange &&
             parameter.kind !=
-                EditorGimmickParameterKind::Integer &&
+                EditorGimmickParameterKind::kInteger &&
             parameter.kind !=
-                EditorGimmickParameterKind::Float) {
+                EditorGimmickParameterKind::kFloat) {
             return fail(
                 "Only numeric Gimmick parameters may declare a range: " +
                 definition.typeId + "." + parameter.id);
@@ -186,7 +187,7 @@ bool EditorGimmickDefinitionRegistry::Register(
                 definition.typeId + "." + parameter.id);
         }
         if (parameter.kind !=
-                EditorGimmickParameterKind::EntityReference &&
+                EditorGimmickParameterKind::kEntityReference &&
             (!parameter.entityReferenceTargetComponentType.empty() ||
              parameter.entityReferenceDefaultsToSelf)) {
             return fail(
@@ -195,7 +196,7 @@ bool EditorGimmickDefinitionRegistry::Register(
         }
         std::string valueError;
         if (parameter.kind !=
-                EditorGimmickParameterKind::EntityReference &&
+                EditorGimmickParameterKind::kEntityReference &&
             !ValidateValue(
                 parameter,
                 parameter.defaultValue,
@@ -288,17 +289,17 @@ bool EditorGimmickDefinitionRegistry::ValidateValue(
     };
     double numericValue = 0.0;
     switch (parameter.kind) {
-    case EditorGimmickParameterKind::String:
+    case EditorGimmickParameterKind::kString:
         if (value.size() > 4096) {
             return fail("String value exceeds 4096 characters.");
         }
         break;
-    case EditorGimmickParameterKind::Boolean:
+    case EditorGimmickParameterKind::kBoolean:
         if (!ParseBoolean(value)) {
             return fail("Boolean value is malformed.");
         }
         break;
-    case EditorGimmickParameterKind::Integer: {
+    case EditorGimmickParameterKind::kInteger: {
         int64_t integerValue = 0;
         if (!ParseInteger(value, integerValue)) {
             return fail("Integer value is malformed.");
@@ -306,17 +307,17 @@ bool EditorGimmickDefinitionRegistry::ValidateValue(
         numericValue = static_cast<double>(integerValue);
         break;
     }
-    case EditorGimmickParameterKind::Float:
+    case EditorGimmickParameterKind::kFloat:
         if (!ParseFloat(value, numericValue)) {
             return fail("Float value is malformed.");
         }
         break;
-    case EditorGimmickParameterKind::Vector3:
+    case EditorGimmickParameterKind::kVector3:
         if (!ParseVector3(value)) {
             return fail("Vector3 value is malformed.");
         }
         break;
-    case EditorGimmickParameterKind::Enumeration:
+    case EditorGimmickParameterKind::kEnumeration:
         if (std::find(
                 parameter.enumValues.begin(),
                 parameter.enumValues.end(),
@@ -325,7 +326,7 @@ bool EditorGimmickDefinitionRegistry::ValidateValue(
                 "Enumeration value is not registered.");
         }
         break;
-    case EditorGimmickParameterKind::EntityReference:
+    case EditorGimmickParameterKind::kEntityReference:
         return fail(
             "Entity Reference values are stored as typed Scene "
             "references.");
@@ -352,10 +353,10 @@ CreateBuiltInEditorGimmickDefinitionRegistry() {
     door.parameters = {
         Scalar(
             "startsOpen", "Starts Open",
-            EditorGimmickParameterKind::Boolean, "false"),
+            EditorGimmickParameterKind::kBoolean, "false"),
         Scalar(
             "locked", "Locked",
-            EditorGimmickParameterKind::Boolean, "false"),
+            EditorGimmickParameterKind::kBoolean, "false"),
         RangedFloat(
             "openDistance", "Open Distance",
             "3", 0.01, 1000.0),
@@ -381,7 +382,7 @@ CreateBuiltInEditorGimmickDefinitionRegistry() {
             "gameplay.gimmick", true),
         Scalar(
             "toggle", "Toggle",
-            EditorGimmickParameterKind::Boolean, "true"),
+            EditorGimmickParameterKind::kBoolean, "true"),
         Reference(
             "nextGimmick", "Next Gimmick",
             "gameplay.gimmick", false),
@@ -403,10 +404,10 @@ CreateBuiltInEditorGimmickDefinitionRegistry() {
             "speed", "Speed", "3", 0.01, 10000.0),
         Scalar(
             "loop", "Loop",
-            EditorGimmickParameterKind::Boolean, "true"),
+            EditorGimmickParameterKind::kBoolean, "true"),
         Scalar(
             "reverse", "Reverse",
-            EditorGimmickParameterKind::Boolean, "false"),
+            EditorGimmickParameterKind::kBoolean, "false"),
     };
     RegisterBuiltIn(registry, std::move(movingPlatform));
 
@@ -425,10 +426,10 @@ CreateBuiltInEditorGimmickDefinitionRegistry() {
             "0.5", 0.01, 60.0),
         Scalar(
             "affectsPlayer", "Affects Player",
-            EditorGimmickParameterKind::Boolean, "true"),
+            EditorGimmickParameterKind::kBoolean, "true"),
         Scalar(
             "affectsEnemies", "Affects Enemies",
-            EditorGimmickParameterKind::Boolean, "false"),
+            EditorGimmickParameterKind::kBoolean, "false"),
     };
     RegisterBuiltIn(registry, std::move(damageVolume));
 
@@ -454,22 +455,22 @@ CreateBuiltInEditorGimmickDefinitionRegistry() {
 
 const EditorGimmickDefinitionRegistry&
 BuiltInEditorGimmickDefinitionRegistry() {
-    static const EditorGimmickDefinitionRegistry registry =
+    static const EditorGimmickDefinitionRegistry sRegistry =
         CreateBuiltInEditorGimmickDefinitionRegistry();
-    return registry;
+    return sRegistry;
 }
 
 const char* ToString(
     EditorGimmickParameterKind kind) noexcept {
     switch (kind) {
-    case EditorGimmickParameterKind::String: return "String";
-    case EditorGimmickParameterKind::Boolean: return "Boolean";
-    case EditorGimmickParameterKind::Integer: return "Integer";
-    case EditorGimmickParameterKind::Float: return "Float";
-    case EditorGimmickParameterKind::Vector3: return "Vector3";
-    case EditorGimmickParameterKind::Enumeration:
+    case EditorGimmickParameterKind::kString: return "String";
+    case EditorGimmickParameterKind::kBoolean: return "Boolean";
+    case EditorGimmickParameterKind::kInteger: return "Integer";
+    case EditorGimmickParameterKind::kFloat: return "Float";
+    case EditorGimmickParameterKind::kVector3: return "Vector3";
+    case EditorGimmickParameterKind::kEnumeration:
         return "Enumeration";
-    case EditorGimmickParameterKind::EntityReference:
+    case EditorGimmickParameterKind::kEntityReference:
         return "Entity Reference";
     }
     return "Unknown";

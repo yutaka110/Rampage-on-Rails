@@ -7,24 +7,24 @@
 #include "utils/math/Vector.h"
 
 enum class PlayerHitKind : uint8_t {
-    EnemyProjectile,
-    ObstacleContact,
-    TerrainContact,
-    ScriptedHazard,
+    kEnemyProjectile,
+    kObstacleContact,
+    kTerrainContact,
+    kScriptedHazard,
 };
 
 enum class PlayerDamageRejectReason : uint8_t {
-    None,
-    InvalidRequest,
-    NotInitialized,
-    PlayerDefeated,
-    Invulnerable,
-    DuplicateProjectile,
+    kNone,
+    kInvalidRequest,
+    kNotInitialized,
+    kPlayerDefeated,
+    kInvulnerable,
+    kDuplicateProjectile,
 };
 
 struct PlayerHitRequest final {
     uint64_t requestId = 0;
-    PlayerHitKind kind = PlayerHitKind::EnemyProjectile;
+    PlayerHitKind kind = PlayerHitKind::kEnemyProjectile;
     uint32_t sourceActorId = 0;
     uint64_t sourceProjectileId = 0;
     uint64_t attackIntentSequence = 0;
@@ -44,7 +44,7 @@ struct PlayerHitRequest final {
 struct PlayerDamageResult final {
     uint64_t sequence = 0;
     PlayerHitRequest request{};
-    PlayerDamageRejectReason rejectReason = PlayerDamageRejectReason::None;
+    PlayerDamageRejectReason rejectReason = PlayerDamageRejectReason::kNone;
     float hitPointsBefore = 0.0f;
     float hitPointsAfter = 0.0f;
     float appliedDamage = 0.0f;

@@ -12,7 +12,7 @@ namespace {
 
 bool HasCourseDirty(const EditorDirtyStateService* dirtyState) {
     return dirtyState == nullptr ||
-        dirtyState->HasDirtyDomain(EditorDirtyDomain::CourseAuthoring);
+        dirtyState->HasDirtyDomain(EditorDirtyDomain::kCourseAuthoring);
 }
 
 bool HasValidationErrors(const EditorValidationReport* validationReport) {
@@ -49,7 +49,7 @@ EditorSaveApplyDecision EvaluateEditorSaveApplyPolicy(
     }
 
     switch (action) {
-    case EditorSaveApplyAction::SaveCourse:
+    case EditorSaveApplyAction::kSaveCourse:
         if (PlaySessionActive(input.playSession)) {
             return Blocked("Authoring is locked during Play/Sim.");
         }
@@ -61,7 +61,7 @@ EditorSaveApplyDecision EvaluateEditorSaveApplyPolicy(
         }
         return Allowed("Save ready.");
 
-    case EditorSaveApplyAction::ApplyCourse:
+    case EditorSaveApplyAction::kApplyCourse:
         if (PlaySessionActive(input.playSession)) {
             return Blocked("Authoring is locked during Play/Sim.");
         }
@@ -73,7 +73,7 @@ EditorSaveApplyDecision EvaluateEditorSaveApplyPolicy(
         }
         return Allowed("Apply ready.");
 
-    case EditorSaveApplyAction::ReloadCourse:
+    case EditorSaveApplyAction::kReloadCourse:
         if (PlaySessionActive(input.playSession)) {
             return Blocked("Authoring is locked during Play/Sim.");
         }
@@ -86,17 +86,17 @@ EditorSaveApplyDecision EvaluateEditorSaveApplyPolicy(
                 ? "Reload will discard dirty editor state."
                 : std::string());
 
-    case EditorSaveApplyAction::CloseCourse:
+    case EditorSaveApplyAction::kCloseCourse:
         if (PlaySessionActive(input.playSession)) {
             return Blocked("Authoring is locked during Play/Sim.");
         }
         return Allowed(
             "Close ready.",
-            input.dirtyState != nullptr && input.dirtyState->HasDirtyDomain(EditorDirtyDomain::CourseAuthoring)
+            input.dirtyState != nullptr && input.dirtyState->HasDirtyDomain(EditorDirtyDomain::kCourseAuthoring)
                 ? "Close will discard dirty course authoring changes."
                 : std::string());
 
-    case EditorSaveApplyAction::BeginPlaySession:
+    case EditorSaveApplyAction::kBeginPlaySession:
         if (input.playSession == nullptr) {
             return Blocked("Play session state is unavailable.");
         }
@@ -118,15 +118,15 @@ EditorSaveApplyDecision EvaluateEditorSaveApplyPolicy(
 
 std::string BuildEditorSaveApplyPolicySummary(const EditorSaveApplyPolicyInput& input) {
     const EditorSaveApplyDecision save =
-        EvaluateEditorSaveApplyPolicy(EditorSaveApplyAction::SaveCourse, input);
+        EvaluateEditorSaveApplyPolicy(EditorSaveApplyAction::kSaveCourse, input);
     const EditorSaveApplyDecision apply =
-        EvaluateEditorSaveApplyPolicy(EditorSaveApplyAction::ApplyCourse, input);
+        EvaluateEditorSaveApplyPolicy(EditorSaveApplyAction::kApplyCourse, input);
     const EditorSaveApplyDecision reload =
-        EvaluateEditorSaveApplyPolicy(EditorSaveApplyAction::ReloadCourse, input);
+        EvaluateEditorSaveApplyPolicy(EditorSaveApplyAction::kReloadCourse, input);
     const EditorSaveApplyDecision close =
-        EvaluateEditorSaveApplyPolicy(EditorSaveApplyAction::CloseCourse, input);
+        EvaluateEditorSaveApplyPolicy(EditorSaveApplyAction::kCloseCourse, input);
     const EditorSaveApplyDecision play =
-        EvaluateEditorSaveApplyPolicy(EditorSaveApplyAction::BeginPlaySession, input);
+        EvaluateEditorSaveApplyPolicy(EditorSaveApplyAction::kBeginPlaySession, input);
 
     std::ostringstream stream;
     stream << "Save " << (save.allowed ? "ready" : "blocked")

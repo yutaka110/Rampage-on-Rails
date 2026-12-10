@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorCommandInputRouter.h"
 
 #include "EditorContext.h"

@@ -37,14 +37,7 @@ bool SameProjection(
 
 std::array<ge3::Vector3, 8> BoxCorners(ge3::Vector3 minimum, ge3::Vector3 maximum) {
     return {{
-        {minimum.x, minimum.y, minimum.z},
-        {maximum.x, minimum.y, minimum.z},
-        {minimum.x, maximum.y, minimum.z},
-        {maximum.x, maximum.y, minimum.z},
-        {minimum.x, minimum.y, maximum.z},
-        {maximum.x, minimum.y, maximum.z},
-        {minimum.x, maximum.y, maximum.z},
-        {maximum.x, maximum.y, maximum.z},
+        {minimum.x, minimum.y, minimum.z}, {maximum.x, minimum.y, minimum.z}, {minimum.x, maximum.y, minimum.z}, {maximum.x, maximum.y, minimum.z}, {minimum.x, minimum.y, maximum.z}, {maximum.x, minimum.y, maximum.z}, {minimum.x, maximum.y, maximum.z}, {maximum.x, maximum.y, maximum.z},
     }};
 }
 
@@ -82,17 +75,17 @@ uint32_t TriangleBudget(
     CourseMapSemanticLODLevel level,
     const CourseTerrainMapRenderSettings& settings) {
     switch (level) {
-    case CourseMapSemanticLODLevel::Course: return settings.courseTriangleBudget;
-    case CourseMapSemanticLODLevel::Region: return settings.regionTriangleBudget;
-    case CourseMapSemanticLODLevel::Detail: return settings.detailTriangleBudget;
-    case CourseMapSemanticLODLevel::Inspect: return settings.inspectTriangleBudget;
+    case CourseMapSemanticLODLevel::kCourse: return settings.courseTriangleBudget;
+    case CourseMapSemanticLODLevel::kRegion: return settings.regionTriangleBudget;
+    case CourseMapSemanticLODLevel::kDetail: return settings.detailTriangleBudget;
+    case CourseMapSemanticLODLevel::kInspect: return settings.inspectTriangleBudget;
     }
     return settings.courseTriangleBudget;
 }
 
 uint32_t SourceLod(CourseMapSemanticLODLevel level) {
-    if (level == CourseMapSemanticLODLevel::Course) return 0u;
-    if (level == CourseMapSemanticLODLevel::Region) return 1u;
+    if (level == CourseMapSemanticLODLevel::kCourse) return 0u;
+    if (level == CourseMapSemanticLODLevel::kRegion) return 1u;
     return 2u;
 }
 

@@ -69,13 +69,13 @@ void RailVehicleEvasionFeedbackBridge::Update(
         evasion.state.eventSequence != lastEventSequence_;
     if (evasion.startedThisFrame ||
         (newSequence &&
-         evasion.state.phase == RailVehicleMountedEvasionPhase::Evading &&
+         evasion.state.phase == RailVehicleMountedEvasionPhase::kEvading &&
          evasion.state.phaseElapsedSeconds <= 0.05f)) {
         lastEventSequence_ = evasion.state.eventSequence;
         afterimageAccumulator_ = 0.0f;
         if (input.settings.audioEnabled) {
             PushAudio(
-                RailVehicleEvasionAudioCueKind::Start,
+                RailVehicleEvasionAudioCueKind::kStart,
                 input.settings.masterVolume,
                 1.02f + std::abs(evasion.state.directionY) * 0.08f,
                 directionPan);
@@ -84,8 +84,7 @@ void RailVehicleEvasionFeedbackBridge::Update(
             PushVfx(
                 input,
                 1.15f,
-                0.24f,
-                {0.22f, 0.92f, 1.0f, 0.82f});
+                0.24f, {0.22f, 0.92f, 1.0f, 0.82f});
         }
         if (input.settings.hapticsEnabled) {
             hapticDuration_ = input.settings.startHapticDurationSeconds;
@@ -98,7 +97,7 @@ void RailVehicleEvasionFeedbackBridge::Update(
     if (evasion.endedThisFrame) {
         if (input.settings.audioEnabled) {
             PushAudio(
-                RailVehicleEvasionAudioCueKind::Recover,
+                RailVehicleEvasionAudioCueKind::kRecover,
                 input.settings.masterVolume * 0.62f,
                 0.92f,
                 directionPan * 0.55f);
@@ -107,13 +106,12 @@ void RailVehicleEvasionFeedbackBridge::Update(
             PushVfx(
                 input,
                 0.82f,
-                0.18f,
-                {0.42f, 0.78f, 1.0f, 0.52f});
+                0.18f, {0.42f, 0.78f, 1.0f, 0.52f});
         }
     }
     if (evasion.becameReadyThisFrame && input.settings.audioEnabled) {
         PushAudio(
-            RailVehicleEvasionAudioCueKind::Ready,
+            RailVehicleEvasionAudioCueKind::kReady,
             input.settings.masterVolume * 0.38f,
             1.18f,
             0.0f);
@@ -127,8 +125,7 @@ void RailVehicleEvasionFeedbackBridge::Update(
             PushVfx(
                 input,
                 0.54f + evasion.normalizedStrength * 0.28f,
-                0.12f,
-                {0.18f, 0.70f, 1.0f,
+                0.12f, {0.18f, 0.70f, 1.0f,
                  0.20f + evasion.normalizedStrength * 0.26f});
         }
     } else if (!evasion.active) {

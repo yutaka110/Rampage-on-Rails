@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorDocumentManager.h"
 
 #include "../io/EditorFileTransaction.h"
@@ -165,7 +166,7 @@ bool EditorDocumentManager::Reload(const EditorDocumentId& id, std::string* erro
     if (!record->provider->Deserialize(id, content, errorMessage)) return false;
     record->schemaVersion = content.schemaVersion;
     record->dirty = migration.migrated;
-    record->conflict = EditorDocumentConflictState::None;
+    record->conflict = EditorDocumentConflictState::kNone;
     record->migration = std::move(migration);
     ++record->editRevision;
     AdvanceContentGeneration(*record);
@@ -279,7 +280,7 @@ bool EditorDocumentManager::Duplicate(
     record.open = true;
     record.dirty = true;
     record.recovered = false;
-    record.conflict = EditorDocumentConflictState::None;
+    record.conflict = EditorDocumentConflictState::kNone;
     record.contentGeneration = 1;
     ++record.editRevision;
     record.savedRevision = 0;
@@ -350,7 +351,7 @@ bool EditorDocumentManager::RestoreFromContent(
         record->open = true;
         record->dirty = true;
         record->recovered = true;
-        record->conflict = EditorDocumentConflictState::None;
+        record->conflict = EditorDocumentConflictState::kNone;
         record->migration = std::move(migration);
         ++record->editRevision;
         AdvanceContentGeneration(*record);
@@ -383,7 +384,7 @@ bool EditorDocumentManager::MarkSaved(
     record->schemaVersion = schemaVersion;
     record->dirty = false;
     record->recovered = false;
-    record->conflict = EditorDocumentConflictState::None;
+    record->conflict = EditorDocumentConflictState::kNone;
     record->savedRevision = record->editRevision;
     CaptureSourceState(*record);
     Touch();
@@ -434,7 +435,7 @@ EditorDocumentValidationReport EditorDocumentManager::Validate(
     if (record == nullptr || record->provider == nullptr) {
         EditorDocumentValidationReport report{};
         report.issues.push_back({
-            EditorDocumentIssueSeverity::Error, "document.missing", "Document is not registered."});
+            EditorDocumentIssueSeverity::kError, "document.missing", "Document is not registered."});
         return report;
     }
     EditorDocumentContent content{};
@@ -442,7 +443,7 @@ EditorDocumentValidationReport EditorDocumentManager::Validate(
     if (!record->provider->Serialize(id, &content, &error)) {
         EditorDocumentValidationReport report{};
         report.issues.push_back({
-            EditorDocumentIssueSeverity::Error,
+            EditorDocumentIssueSeverity::kError,
             "document.serialize",
             error.empty() ? "Document serialization failed." : error});
         return report;
@@ -577,10 +578,10 @@ void EditorDocumentManager::CaptureSourceState(EditorDocumentRecord& record) con
 
 const char* ToString(EditorDocumentConflictState state) {
     switch (state) {
-    case EditorDocumentConflictState::None: return "None";
-    case EditorDocumentConflictState::ExternalModified: return "ExternalModified";
-    case EditorDocumentConflictState::ExternalDeleted: return "ExternalDeleted";
-    case EditorDocumentConflictState::ExternalCreated: return "ExternalCreated";
+    case EditorDocumentConflictState::kNone: return "None";
+    case EditorDocumentConflictState::kExternalModified: return "ExternalModified";
+    case EditorDocumentConflictState::kExternalDeleted: return "ExternalDeleted";
+    case EditorDocumentConflictState::kExternalCreated: return "ExternalCreated";
     }
     return "Unknown";
 }

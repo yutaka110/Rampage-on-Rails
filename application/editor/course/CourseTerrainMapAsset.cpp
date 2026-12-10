@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseTerrainMapAsset.h"
 
 #include <algorithm>
@@ -49,13 +50,13 @@ std::vector<std::string_view> Split(std::string_view text, char separator) {
 }
 
 std::string Escape(std::string_view value) {
-    static constexpr char hex[] = "0123456789ABCDEF";
+    static constexpr char kHex[] = "0123456789ABCDEF";
     std::string result;
     for (const unsigned char c : value) {
         if (c == '%' || c == '|' || c == '\n' || c == '\r') {
             result.push_back('%');
-            result.push_back(hex[(c >> 4u) & 0x0fu]);
-            result.push_back(hex[c & 0x0fu]);
+            result.push_back(kHex[(c >> 4u) & 0x0fu]);
+            result.push_back(kHex[c & 0x0fu]);
         } else {
             result.push_back(static_cast<char>(c));
         }
@@ -63,7 +64,7 @@ std::string Escape(std::string_view value) {
     return result;
 }
 
-int Hex(char value) {
+std::int32_t Hex(char value) {
     if (value >= '0' && value <= '9') return value - '0';
     if (value >= 'a' && value <= 'f') return value - 'a' + 10;
     if (value >= 'A' && value <= 'F') return value - 'A' + 10;
@@ -78,8 +79,8 @@ bool Unescape(std::string_view value, std::string& result) {
             continue;
         }
         if (i + 2u >= value.size()) return false;
-        const int high = Hex(value[i + 1u]);
-        const int low = Hex(value[i + 2u]);
+        const std::int32_t high = Hex(value[i + 1u]);
+        const std::int32_t low = Hex(value[i + 2u]);
         if (high < 0 || low < 0) return false;
         result.push_back(static_cast<char>((high << 4) | low));
         i += 2u;

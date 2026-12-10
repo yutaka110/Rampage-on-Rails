@@ -110,8 +110,8 @@ void EditorCommandRegistry::RecordExecution(std::string_view id, const EditorCom
     if (notifications_ != nullptr) {
         notifications_->Push(
             result.succeeded
-                ? (result.warning ? EditorNotificationSeverity::Warning : EditorNotificationSeverity::Info)
-                : EditorNotificationSeverity::Error,
+                ? (result.warning ? EditorNotificationSeverity::kWarning : EditorNotificationSeverity::kInfo)
+                : EditorNotificationSeverity::kError,
             std::string(id),
             result.message.empty()
                 ? (result.succeeded ? std::string("Command succeeded.") : std::string("Command failed."))

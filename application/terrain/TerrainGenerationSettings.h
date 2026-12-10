@@ -7,11 +7,11 @@
 #include "TerrainEditLayer.h"
 
 enum class TerrainDisplayMode : uint32_t {
-    Lit = 0,
-    Unlit = 1,
-    Wireframe = 2,
-    Debug = 3,
-    DetailNormal = 4,
+    kLit = 0,
+    kUnlit = 1,
+    kWireframe = 2,
+    kDebug = 3,
+    kDetailNormal = 4,
 };
 
 struct TerrainGenerationSettings {
@@ -84,15 +84,15 @@ struct TerrainAuthoringState {
     bool courseObjectAuthoringInputLocked = false;
     bool courseObjectSnapEnabled = false;
     bool courseObjectFrameDepthTest = false;
-    int courseObjectSelectionType = 0;
-    int selectedCourseTerrainPlacement = -1;
-    int selectedCourseRockCluster = -1;
-    int courseObjectGizmoMode = 0;
-    int courseObjectActiveAxis = -1;
-    int courseObjectGizmoSpace = 1;
-    int courseObjectPivotMode = 0;
-    std::vector<int> selectedCourseTerrainPlacements{};
-    std::vector<int> selectedCourseRockClusters{};
+    std::int32_t courseObjectSelectionType = 0;
+    std::int32_t selectedCourseTerrainPlacement = -1;
+    std::int32_t selectedCourseRockCluster = -1;
+    std::int32_t courseObjectGizmoMode = 0;
+    std::int32_t courseObjectActiveAxis = -1;
+    std::int32_t courseObjectGizmoSpace = 1;
+    std::int32_t courseObjectPivotMode = 0;
+    std::vector<std::int32_t> selectedCourseTerrainPlacements{};
+    std::vector<std::int32_t> selectedCourseRockClusters{};
     float courseObjectFramePadding = 1.12f;
     float courseObjectMoveSensitivity = 0.08f;
     float courseObjectScaleSensitivity = 0.012f;
@@ -109,7 +109,7 @@ struct TerrainAuthoringState {
     bool requestSavePreset = false;
     bool requestLoadPreset = false;
     bool requestReloadPreset = false;
-    TerrainDisplayMode displayMode = TerrainDisplayMode::Lit;
+    TerrainDisplayMode displayMode = TerrainDisplayMode::kLit;
     ge3::Vector4 materialBaseColor = {1.02f, 0.96f, 0.90f, 1.0f};
     float materialBrightness = 1.0f;
     float materialNoiseStrength = 1.0f;
@@ -144,9 +144,9 @@ struct TerrainAuthoringState {
     float cascadeShadowSplit1 = 260.0f;
     float cascadeShadowSplit2 = 520.0f;
     float cascadeShadowSplit3 = 960.0f;
-    int shadowDebugCascade = 0;
-    int hiZDebugMip = 3;
-    int debrisOcclusionMip = 2;
+    std::int32_t shadowDebugCascade = 0;
+    std::int32_t hiZDebugMip = 3;
+    std::int32_t debrisOcclusionMip = 2;
     float debrisOcclusionStrength = 0.75f;
     float debrisOcclusionDepthBias = 0.012f;
     uint32_t debrisOcclusionUpdateInterval = 4;

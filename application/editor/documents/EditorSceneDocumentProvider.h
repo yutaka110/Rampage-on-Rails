@@ -9,7 +9,7 @@ namespace editor {
 
 class EditorSceneDocumentProvider final : public IEditorDocumentProvider {
 public:
-    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::Scene; }
+    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::kScene; }
     std::string_view DisplayName() const noexcept override { return "Scene"; }
     uint32_t CurrentSchemaVersion() const noexcept override { return kEditorSceneSchemaVersion; }
     bool SupportsPath(const std::filesystem::path& path) const override;

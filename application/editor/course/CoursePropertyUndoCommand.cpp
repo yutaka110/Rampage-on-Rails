@@ -16,20 +16,20 @@ EditorUndoResult CoursePropertyUndoCommand::Apply(
     EditorExecutionContext& context) const {
     if (changes_.empty()) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             "Course property command does not contain any changes.");
     }
 
     IEditorExecutionService* untyped = context.Find(ICourseEditorExecutionService::kServiceId);
     if (untyped == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Course editor execution service is not registered.");
     }
     auto* service = dynamic_cast<ICourseEditorExecutionService*>(untyped);
     if (service == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Registered course execution service has an incompatible type.");
     }
     return service->ApplyPropertyChanges(changes_, mode);

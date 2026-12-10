@@ -14,16 +14,16 @@
 class CourseSpawnRuntime;
 
 enum class RailCameraDirectorMode {
-    Chase,
-    Combat,
-    AimFocus,
-    HighSpeed,
-    Tunnel,
-    Boss,
-    Setpiece,
-    Cinematic,
-    EventAccent,
-    Recovery,
+    kChase,
+    kCombat,
+    kAimFocus,
+    kHighSpeed,
+    kTunnel,
+    kBoss,
+    kSetpiece,
+    kCinematic,
+    kEventAccent,
+    kRecovery,
 };
 
 struct RailCameraComfortSettings {
@@ -57,11 +57,11 @@ struct RailCameraAimFocusSettings {
 };
 
 enum class RailCameraLookAtPolicy {
-    RailLookAhead,
-    LockToken,
-    ThreatCenter,
-    BossThreat,
-    Obstacle,
+    kRailLookAhead,
+    kLockToken,
+    kThreatCenter,
+    kBossThreat,
+    kObstacle,
 };
 
 struct RailCameraLookAtSettings {
@@ -215,8 +215,8 @@ struct RailCameraDirectorFrameInput {
     bool lockPressed = false;
     bool lockReleased = false;
     bool lockAimFeelActive = false;
-    int lockTokenCount = 0;
-    int maxLockCount = 1;
+    std::int32_t lockTokenCount = 0;
+    std::int32_t maxLockCount = 1;
     ge3::Vector2 reticleVelocity{};
     const CourseSpawnRuntime* spawnRuntime = nullptr;
     const std::vector<RailLockToken>* lockTokens = nullptr;
@@ -308,15 +308,15 @@ struct RailCameraDirectorFrame {
     float authoredEncounterFocusWeight = 0.0f;
     bool authoredEncounterCompositionActive = false;
     ge3::Vector2 compositionCorrection{};
-    int lookAtCandidateCount = 0;
-    int compositionCandidateCount = 0;
-    int compositionOutOfAimableCount = 0;
-    int compositionOutOfReadabilityCount = 0;
-    int lineOfSightCandidateCount = 0;
-    int lineOfSightBlockedCount = 0;
-    int cameraCollisionObstacleCount = 0;
-    int encounterFramingEnemyCount = 0;
-    int encounterFramingBossCount = 0;
+    std::int32_t lookAtCandidateCount = 0;
+    std::int32_t compositionCandidateCount = 0;
+    std::int32_t compositionOutOfAimableCount = 0;
+    std::int32_t compositionOutOfReadabilityCount = 0;
+    std::int32_t lineOfSightCandidateCount = 0;
+    std::int32_t lineOfSightBlockedCount = 0;
+    std::int32_t cameraCollisionObstacleCount = 0;
+    std::int32_t encounterFramingEnemyCount = 0;
+    std::int32_t encounterFramingBossCount = 0;
     uint32_t lineOfSightOccluderActorId = 0;
     uint32_t cameraCollisionObstacleActorId = 0;
     bool lockCameraStabilized = false;
@@ -328,8 +328,8 @@ struct RailCameraDirectorFrame {
     bool stableForAiming = true;
     bool hardTransition = false;
     bool allowEnemyFire = true;
-    RailCameraDirectorMode modeKind = RailCameraDirectorMode::Chase;
-    RailCameraLookAtPolicy lookAtPolicy = RailCameraLookAtPolicy::RailLookAhead;
+    RailCameraDirectorMode modeKind = RailCameraDirectorMode::kChase;
+    RailCameraLookAtPolicy lookAtPolicy = RailCameraLookAtPolicy::kRailLookAhead;
     std::string mode = "Default";
     std::string comfortReason = "stable";
     std::string lookAtReason = "rail look-ahead";

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EnemyProjectileVisualDefinitionAsset.h"
 
 #include "CourseAssetParsing.h"
@@ -25,7 +26,7 @@ bool EnemyProjectileVisualDefinitionAsset::LoadFromFile(
 
     EnemyProjectileVisualDefinitionAsset loaded{};
     std::string line;
-    unsigned int lineNumber = 0;
+    std::uint32_t lineNumber = 0;
     while (std::getline(file, line)) {
         ++lineNumber;
         line = Trim(line);
@@ -122,31 +123,31 @@ EnemyProjectileVisualDefinitionAsset::CommercialDefault(
     result.id = "fallback_direct";
     result.projectileDefinitionId = "*";
     switch (trajectory) {
-    case EnemyProjectileTrajectory::Direct:
-        result.style = EnemyProjectileVisualStyle::Orb;
+    case EnemyProjectileTrajectory::kDirect:
+        result.style = EnemyProjectileVisualStyle::kOrb;
         break;
-    case EnemyProjectileTrajectory::Predictive:
+    case EnemyProjectileTrajectory::kPredictive:
         result.id = "fallback_predictive";
-        result.style = EnemyProjectileVisualStyle::Orb;
+        result.style = EnemyProjectileVisualStyle::kOrb;
         break;
-    case EnemyProjectileTrajectory::Homing:
+    case EnemyProjectileTrajectory::kHoming:
         result.id = "fallback_homing";
-        result.style = EnemyProjectileVisualStyle::Missile;
+        result.style = EnemyProjectileVisualStyle::kMissile;
         result.haloColor = {0.96f, 0.10f, 1.0f, 0.92f};
         result.trailColor = {0.72f, 0.04f, 1.0f, 0.72f};
         result.haloRadiusScale = 2.75f;
         result.trailLengthInRadii = 12.0f;
         break;
-    case EnemyProjectileTrajectory::Arc:
+    case EnemyProjectileTrajectory::kArc:
         result.id = "fallback_arc";
-        result.style = EnemyProjectileVisualStyle::Arc;
+        result.style = EnemyProjectileVisualStyle::kArc;
         result.haloColor = {1.0f, 0.18f, 0.42f, 0.92f};
         result.trailColor = {1.0f, 0.08f, 0.28f, 0.70f};
         result.coreRadiusScale = 1.9f;
         result.maximumWorldRadius = 5.5f;
         break;
     }
-    if(result.style==EnemyProjectileVisualStyle::Orb) {
+    if(result.style==EnemyProjectileVisualStyle::kOrb) {
         result.haloColor={1.0f,0.20f,0.025f,0.40f};
         result.trailColor={1.0f,0.32f,0.045f,0.55f};
         result.haloRadiusScale=1.35f;
@@ -161,20 +162,20 @@ EnemyProjectileVisualDefinitionAsset::CommercialDefault(
 bool TryParseEnemyProjectileVisualStyle(
     const std::string& text,
     EnemyProjectileVisualStyle& style) noexcept {
-    if (text == "bolt") style = EnemyProjectileVisualStyle::Bolt;
-    else if (text == "orb") style = EnemyProjectileVisualStyle::Orb;
-    else if (text == "missile") style = EnemyProjectileVisualStyle::Missile;
-    else if (text == "arc") style = EnemyProjectileVisualStyle::Arc;
+    if (text == "bolt") style = EnemyProjectileVisualStyle::kBolt;
+    else if (text == "orb") style = EnemyProjectileVisualStyle::kOrb;
+    else if (text == "missile") style = EnemyProjectileVisualStyle::kMissile;
+    else if (text == "arc") style = EnemyProjectileVisualStyle::kArc;
     else return false;
     return true;
 }
 
 const char* ToString(EnemyProjectileVisualStyle style) noexcept {
     switch (style) {
-    case EnemyProjectileVisualStyle::Bolt: return "Bolt";
-    case EnemyProjectileVisualStyle::Orb: return "Orb";
-    case EnemyProjectileVisualStyle::Missile: return "Missile";
-    case EnemyProjectileVisualStyle::Arc: return "Arc";
+    case EnemyProjectileVisualStyle::kBolt: return "Bolt";
+    case EnemyProjectileVisualStyle::kOrb: return "Orb";
+    case EnemyProjectileVisualStyle::kMissile: return "Missile";
+    case EnemyProjectileVisualStyle::kArc: return "Arc";
     }
     return "Unknown";
 }

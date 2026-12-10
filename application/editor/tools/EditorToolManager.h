@@ -12,12 +12,12 @@ namespace editor {
 class EditorTransactionStack;
 
 enum class EditorToolManagerState {
-    Idle,
-    Previewing,
+    kIdle,
+    kPreviewing,
 };
 
 struct EditorToolManagerSnapshot {
-    EditorToolManagerState state = EditorToolManagerState::Idle;
+    EditorToolManagerState state = EditorToolManagerState::kIdle;
     std::string modeId;
     std::string modeLabel;
     std::string toolId;
@@ -95,7 +95,7 @@ private:
     bool acceptRequested_ = false;
     bool cancelRequested_ = false;
     EditorInteractiveToolEndReason lastEndReason_ =
-        EditorInteractiveToolEndReason::CancelledByUser;
+        EditorInteractiveToolEndReason::kCancelledByUser;
     std::string lastMessage_ = "No interactive tool has run.";
 };
 

@@ -23,7 +23,7 @@ struct EditorPlaySessionLifecycleRequest {
 
 struct EditorPlaySessionLifecycleResult {
     bool succeeded = false;
-    EditorPlaySessionMode mode = EditorPlaySessionMode::Stopped;
+    EditorPlaySessionMode mode = EditorPlaySessionMode::kStopped;
     uint64_t sessionSerial = 0;
     bool snapshotCaptured = false;
     bool snapshotRestored = false;

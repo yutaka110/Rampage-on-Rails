@@ -10,7 +10,7 @@ namespace {
 
 EditorObjectHandle MakeAssetThumbnailDiagnosticHandle(const EditorAssetRecord& record) {
     EditorObjectHandle handle{};
-    handle.domain = EditorDomainId::Asset;
+    handle.domain = EditorDomainId::kAsset;
     handle.stableId = BuildEditorAssetDiagnosticStableId(record.kind, record.id);
     handle.displayName = std::string(ToString(record.kind)) + ":" + record.id;
     return handle;
@@ -32,12 +32,12 @@ void EditorAssetThumbnailDiagnosticsAdapter::Validate(EditorValidationReport& re
 
     for (const EditorAssetRecord& record : assetRegistry_->Records()) {
         const EditorAssetThumbnailEntry thumbnail = thumbnails_->Resolve(record);
-        if (thumbnail.status != EditorAssetThumbnailStatus::Failed) {
+        if (thumbnail.status != EditorAssetThumbnailStatus::kFailed) {
             continue;
         }
 
         EditorValidationIssue issue{};
-        issue.severity = EditorValidationSeverity::Warning;
+        issue.severity = EditorValidationSeverity::kWarning;
         issue.target = MakeAssetThumbnailDiagnosticHandle(record);
         issue.propertyPath = "thumbnail";
         issue.title = "Asset thumbnail failed";

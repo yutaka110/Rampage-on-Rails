@@ -48,7 +48,7 @@ void ValidateTerrainPlacement(
     std::size_t index,
     const EditorAssetRegistry* assetRegistry) {
     const EditorObjectHandle target = MakeCourseHandle(
-        EditorDomainId::CourseTerrainPlacement,
+        EditorDomainId::kCourseTerrainPlacement,
         "course-terrain",
         index,
         "Course Terrain");
@@ -56,7 +56,7 @@ void ValidateTerrainPlacement(
     if (placement.id.empty()) {
         AddIssue(
             report,
-            EditorValidationSeverity::Warning,
+            EditorValidationSeverity::kWarning,
             target,
             "CourseTerrainPlacement.id",
             "Missing terrain id",
@@ -65,17 +65,17 @@ void ValidateTerrainPlacement(
     if (placement.meshId.empty()) {
         AddIssue(
             report,
-            EditorValidationSeverity::Error,
+            EditorValidationSeverity::kError,
             target,
             "CourseTerrainPlacement.meshId",
             "Missing terrain mesh",
             "Course terrain placement cannot resolve a render mesh.");
     } else if (assetRegistry != nullptr) {
-        const EditorAssetRecord* meshAsset = assetRegistry->Find(EditorAssetKind::Mesh, placement.meshId);
+        const EditorAssetRecord* meshAsset = assetRegistry->Find(EditorAssetKind::kMesh, placement.meshId);
         if (meshAsset == nullptr) {
             AddIssue(
                 report,
-                EditorValidationSeverity::Warning,
+                EditorValidationSeverity::kWarning,
                 target,
                 "CourseTerrainPlacement.meshId",
                 "Unresolved terrain mesh",
@@ -83,7 +83,7 @@ void ValidateTerrainPlacement(
         } else if (meshAsset->missing) {
             AddIssue(
                 report,
-                EditorValidationSeverity::Error,
+                EditorValidationSeverity::kError,
                 target,
                 "CourseTerrainPlacement.meshId",
                 "Missing terrain mesh file",
@@ -94,7 +94,7 @@ void ValidateTerrainPlacement(
     if (placement.distance < 0.0f) {
         AddIssue(
             report,
-            EditorValidationSeverity::Warning,
+            EditorValidationSeverity::kWarning,
             target,
             "CourseTerrainPlacement.distance",
             "Negative terrain distance",
@@ -103,7 +103,7 @@ void ValidateTerrainPlacement(
     if (HasNonPositiveComponent(placement.scale)) {
         AddIssue(
             report,
-            EditorValidationSeverity::Error,
+            EditorValidationSeverity::kError,
             target,
             "CourseTerrainPlacement.scale",
             "Invalid terrain scale",
@@ -112,7 +112,7 @@ void ValidateTerrainPlacement(
     if (placement.cullBehindDistance < -1.0f) {
         AddIssue(
             report,
-            EditorValidationSeverity::Warning,
+            EditorValidationSeverity::kWarning,
             target,
             "CourseTerrainPlacement.cullBehindDistance",
             "Invalid cull behind distance",
@@ -121,7 +121,7 @@ void ValidateTerrainPlacement(
     if (placement.cullAheadDistance < -1.0f) {
         AddIssue(
             report,
-            EditorValidationSeverity::Warning,
+            EditorValidationSeverity::kWarning,
             target,
             "CourseTerrainPlacement.cullAheadDistance",
             "Invalid cull ahead distance",
@@ -135,7 +135,7 @@ void ValidateRockCluster(
     std::size_t index,
     const EditorAssetRegistry* assetRegistry) {
     const EditorObjectHandle target = MakeCourseHandle(
-        EditorDomainId::CourseRockCluster,
+        EditorDomainId::kCourseRockCluster,
         "course-rock",
         index,
         "Course Rock Cluster");
@@ -143,7 +143,7 @@ void ValidateRockCluster(
     if (cluster.id.empty()) {
         AddIssue(
             report,
-            EditorValidationSeverity::Warning,
+            EditorValidationSeverity::kWarning,
             target,
             "CourseRockCluster.id",
             "Missing rock cluster id",
@@ -152,17 +152,17 @@ void ValidateRockCluster(
     if (cluster.meshId.empty()) {
         AddIssue(
             report,
-            EditorValidationSeverity::Error,
+            EditorValidationSeverity::kError,
             target,
             "CourseRockCluster.meshId",
             "Missing rock cluster mesh",
             "Course rock cluster cannot resolve a render mesh.");
     } else if (assetRegistry != nullptr) {
-        const EditorAssetRecord* meshAsset = assetRegistry->Find(EditorAssetKind::Mesh, cluster.meshId);
+        const EditorAssetRecord* meshAsset = assetRegistry->Find(EditorAssetKind::kMesh, cluster.meshId);
         if (meshAsset == nullptr) {
             AddIssue(
                 report,
-                EditorValidationSeverity::Warning,
+                EditorValidationSeverity::kWarning,
                 target,
                 "CourseRockCluster.meshId",
                 "Unresolved rock cluster mesh",
@@ -170,7 +170,7 @@ void ValidateRockCluster(
         } else if (meshAsset->missing) {
             AddIssue(
                 report,
-                EditorValidationSeverity::Error,
+                EditorValidationSeverity::kError,
                 target,
                 "CourseRockCluster.meshId",
                 "Missing rock cluster mesh file",
@@ -181,7 +181,7 @@ void ValidateRockCluster(
     if (cluster.count == 0) {
         AddIssue(
             report,
-            EditorValidationSeverity::Warning,
+            EditorValidationSeverity::kWarning,
             target,
             "CourseRockCluster.count",
             "Empty rock cluster",
@@ -190,7 +190,7 @@ void ValidateRockCluster(
     if (cluster.minScale <= 0.0f || cluster.maxScale <= 0.0f) {
         AddIssue(
             report,
-            EditorValidationSeverity::Error,
+            EditorValidationSeverity::kError,
             target,
             "CourseRockCluster.minScale",
             "Invalid rock scale",
@@ -199,7 +199,7 @@ void ValidateRockCluster(
     if (cluster.minScale > cluster.maxScale) {
         AddIssue(
             report,
-            EditorValidationSeverity::Error,
+            EditorValidationSeverity::kError,
             target,
             "CourseRockCluster.maxScale",
             "Rock scale range is inverted",
@@ -208,7 +208,7 @@ void ValidateRockCluster(
     if (cluster.clearLaneRadius < 0.0f) {
         AddIssue(
             report,
-            EditorValidationSeverity::Error,
+            EditorValidationSeverity::kError,
             target,
             "CourseRockCluster.clearLaneRadius",
             "Invalid clear lane radius",
@@ -217,7 +217,7 @@ void ValidateRockCluster(
     if (cluster.cullBehindDistance < 0.0f) {
         AddIssue(
             report,
-            EditorValidationSeverity::Warning,
+            EditorValidationSeverity::kWarning,
             target,
             "CourseRockCluster.cullBehindDistance",
             "Invalid rock cull behind distance",
@@ -226,7 +226,7 @@ void ValidateRockCluster(
     if (cluster.cullAheadDistance < 0.0f) {
         AddIssue(
             report,
-            EditorValidationSeverity::Warning,
+            EditorValidationSeverity::kWarning,
             target,
             "CourseRockCluster.cullAheadDistance",
             "Invalid rock cull ahead distance",

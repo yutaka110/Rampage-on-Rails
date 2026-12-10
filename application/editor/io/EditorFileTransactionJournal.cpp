@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorFileTransactionJournal.h"
 
 #define WIN32_LEAN_AND_MEAN
@@ -13,15 +14,15 @@ namespace {
 
 bool ParseState(const std::string& value, EditorFileTransactionState* state) {
     if (value == "Prepared") {
-        *state = EditorFileTransactionState::Prepared;
+        *state = EditorFileTransactionState::kPrepared;
         return true;
     }
     if (value == "Committed") {
-        *state = EditorFileTransactionState::Committed;
+        *state = EditorFileTransactionState::kCommitted;
         return true;
     }
     if (value == "RolledBack") {
-        *state = EditorFileTransactionState::RolledBack;
+        *state = EditorFileTransactionState::kRolledBack;
         return true;
     }
     return false;
@@ -29,15 +30,15 @@ bool ParseState(const std::string& value, EditorFileTransactionState* state) {
 
 bool ParseKind(const std::string& value, EditorFileOperationKind* kind) {
     if (value == "Write") {
-        *kind = EditorFileOperationKind::Write;
+        *kind = EditorFileOperationKind::kWrite;
         return true;
     }
     if (value == "Move") {
-        *kind = EditorFileOperationKind::Move;
+        *kind = EditorFileOperationKind::kMove;
         return true;
     }
     if (value == "Delete") {
-        *kind = EditorFileOperationKind::Delete;
+        *kind = EditorFileOperationKind::kDelete;
         return true;
     }
     return false;
@@ -188,8 +189,8 @@ bool EditorFileTransactionJournal::Read(
     for (std::size_t i = 0; i < operationCount; ++i) {
         EditorFileOperationRecord operation{};
         std::string kindText;
-        int sourceExisted = 0;
-        int destinationExisted = 0;
+        std::int32_t sourceExisted = 0;
+        std::int32_t destinationExisted = 0;
         std::string source;
         std::string destination;
         std::string staging;
@@ -258,18 +259,18 @@ bool EditorFileTransactionJournal::Remove(
 
 const char* ToString(EditorFileTransactionState state) {
     switch (state) {
-    case EditorFileTransactionState::Prepared: return "Prepared";
-    case EditorFileTransactionState::Committed: return "Committed";
-    case EditorFileTransactionState::RolledBack: return "RolledBack";
+    case EditorFileTransactionState::kPrepared: return "Prepared";
+    case EditorFileTransactionState::kCommitted: return "Committed";
+    case EditorFileTransactionState::kRolledBack: return "RolledBack";
     }
     return "Prepared";
 }
 
 const char* ToString(EditorFileOperationKind kind) {
     switch (kind) {
-    case EditorFileOperationKind::Write: return "Write";
-    case EditorFileOperationKind::Move: return "Move";
-    case EditorFileOperationKind::Delete: return "Delete";
+    case EditorFileOperationKind::kWrite: return "Write";
+    case EditorFileOperationKind::kMove: return "Move";
+    case EditorFileOperationKind::kDelete: return "Delete";
     }
     return "Write";
 }

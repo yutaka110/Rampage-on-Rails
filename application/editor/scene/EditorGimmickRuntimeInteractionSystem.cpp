@@ -118,7 +118,7 @@ void EditorGimmickRuntimeInteractionSystem::Update(
     const EditorGimmickRuntimeActivationDecision preview =
         input.eventRouter->Preview(
             *instance,
-            EditorGimmickRuntimeEventKind::InteractionPressed);
+            EditorGimmickRuntimeEventKind::kInteractionPressed);
     if (!preview.ShouldRoute()) {
         snapshot_.blockedReason = preview.reason;
         return;
@@ -131,7 +131,7 @@ void EditorGimmickRuntimeInteractionSystem::Update(
         input.eventRouter->Broadcast(
             *input.world,
             instance->entityGuid,
-            EditorGimmickRuntimeEventKind::InteractionPressed,
+            EditorGimmickRuntimeEventKind::kInteractionPressed,
             input.sourceEntityGuid,
             "interaction.press",
             input.inputAllowed,

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorSplineRouteTool.h"
 
 #include "EditorPlacementQueryService.h"
@@ -25,16 +26,14 @@ namespace editor {
 namespace {
 
 enum class SplineEditOperation {
-    Move,
-    Add,
-    Delete,
+    kMove,
+    kAdd,
+    kDelete,
 };
 
 struct AffineTransform {
     double basis[3][3]{
-        {1.0, 0.0, 0.0},
-        {0.0, 1.0, 0.0},
-        {0.0, 0.0, 1.0},
+        {1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0},
     };
     double translation[3]{0.0, 0.0, 0.0};
 };
@@ -98,10 +97,8 @@ AffineTransform MakeLocalTransform(
     const double sz = std::sin(rotation.z);
     const double rotationMatrix[3][3]{
         {cz * cy, cz * sy * sx - sz * cx,
-            cz * sy * cx + sz * sx},
-        {sz * cy, sz * sy * sx + cz * cx,
-            sz * sy * cx - cz * sx},
-        {-sy, cy * sx, cy * cx},
+            cz * sy * cx + sz * sx}, {sz * cy, sz * sy * sx + cz * cx,
+            sz * sy * cx - cz * sx}, {-sy, cy * sx, cy * cx},
     };
     const double scales[3]{scale.x, scale.y, scale.z};
     AffineTransform result{};
@@ -132,9 +129,7 @@ bool LocalTransform(
     ge3::Vector3 rotation{};
     ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
     const std::array<std::pair<std::string_view, ge3::Vector3*>, 3> fields{{
-        {"translation", &translation},
-        {"rotation", &rotation},
-        {"scale", &scale},
+        {"translation", &translation}, {"rotation", &rotation}, {"scale", &scale},
     }};
     for (const auto& [name, target] : fields) {
         const EditorSceneProperty* property =
@@ -239,11 +234,9 @@ bool InverseTransformPoint(
     const double inverse[3][3]{
         {(e * i - f * h) / determinant,
          (c * h - b * i) / determinant,
-         (b * f - c * e) / determinant},
-        {(f * g - d * i) / determinant,
+         (b * f - c * e) / determinant}, {(f * g - d * i) / determinant,
          (a * i - c * g) / determinant,
-         (c * d - a * f) / determinant},
-        {(d * h - e * g) / determinant,
+         (c * d - a * f) / determinant}, {(d * h - e * g) / determinant,
          (b * g - a * h) / determinant,
          (a * e - b * d) / determinant},
     };
@@ -353,14 +346,14 @@ public:
         if (coordinates_ == nullptr) return;
         hovered_ = PickControlPoint(input.mouseX, input.mouseY);
 
-        if (operation_ == SplineEditOperation::Move) {
+        if (operation_ == SplineEditOperation::kMove) {
             TickMove(input);
         } else if (
-            operation_ == SplineEditOperation::Add &&
+            operation_ == SplineEditOperation::kAdd &&
             input.viewportPrimaryPressed) {
             AddPoint(input.mouseX, input.mouseY);
         } else if (
-            operation_ == SplineEditOperation::Delete &&
+            operation_ == SplineEditOperation::kDelete &&
             input.viewportPrimaryPressed) {
             DeletePoint(hovered_);
         }
@@ -379,7 +372,7 @@ public:
         }
         EditorWorldMutationRequest request{};
         request.kind =
-            EditorWorldMutationKind::SetComponentProperty;
+            EditorWorldMutationKind::kSetComponentProperty;
         request.targets = {target_};
         request.componentType =
             std::string(kEditorSplineRouteComponentType);
@@ -428,11 +421,11 @@ public:
         std::string& outError) override {
         if (name == "Operation") {
             if (value == "MOVE") {
-                operation_ = SplineEditOperation::Move;
+                operation_ = SplineEditOperation::kMove;
             } else if (value == "ADD") {
-                operation_ = SplineEditOperation::Add;
+                operation_ = SplineEditOperation::kAdd;
             } else if (value == "DELETE") {
-                operation_ = SplineEditOperation::Delete;
+                operation_ = SplineEditOperation::kDelete;
             } else {
                 outError = "Operation must be MOVE, ADD, or DELETE.";
                 return false;
@@ -440,9 +433,9 @@ public:
             return true;
         }
         if (name == "Edit Plane") {
-            if (value == "XZ") settings_.plane = EditorPlacementPlane::XZ;
-            else if (value == "XY") settings_.plane = EditorPlacementPlane::XY;
-            else if (value == "YZ") settings_.plane = EditorPlacementPlane::YZ;
+            if (value == "XZ") settings_.plane = EditorPlacementPlane::kXz;
+            else if (value == "XY") settings_.plane = EditorPlacementPlane::kXy;
+            else if (value == "YZ") settings_.plane = EditorPlacementPlane::kYz;
             else {
                 outError = "Edit Plane must be XZ, XY, or YZ.";
                 return false;
@@ -473,7 +466,7 @@ public:
         EditorViewportOverlayService& overlay) const override {
         if (coordinates_ == nullptr) return;
         auto sink =
-            overlay.Sink(EditorViewportOverlayLayerId::AuthoringHelpers);
+            overlay.Sink(EditorViewportOverlayLayerId::kAuthoringHelpers);
         constexpr uint32_t kLineColor = 0xff4ed8ffu;
         constexpr uint32_t kPointColor = 0xfff4cf58u;
         constexpr uint32_t kHoverColor = 0xffff8a55u;
@@ -502,13 +495,13 @@ public:
                 coordinates_->ProjectWorld(world);
             if (!projected.valid || !projected.inDepth) continue;
             const uint32_t color =
-                static_cast<int>(index) == selected_
+                static_cast<std::int32_t>(index) == selected_
                 ? kSelectedColor
-                : static_cast<int>(index) == hovered_
+                : static_cast<std::int32_t>(index) == hovered_
                     ? kHoverColor : kPointColor;
             sink.CircleFilled(
                 projected.render.x, projected.render.y,
-                static_cast<int>(index) == selected_ ? 7.0f : 5.0f,
+                static_cast<std::int32_t>(index) == selected_ ? 7.0f : 5.0f,
                 color);
             sink.Label(
                 projected.render.x + 8.0f,
@@ -520,11 +513,11 @@ public:
 
     std::string ViewportHint() const override {
         switch (operation_) {
-        case SplineEditOperation::Move:
+        case SplineEditOperation::kMove:
             return "Spline: drag a control point; release commits one Undoable Transaction";
-        case SplineEditOperation::Add:
+        case SplineEditOperation::kAdd:
             return "Spline: click the edit plane to append one stable control point";
-        case SplineEditOperation::Delete:
+        case SplineEditOperation::kDelete:
             return "Spline: click a control point to delete it within route minimums";
         }
         return {};
@@ -533,30 +526,25 @@ public:
     std::vector<EditorInteractiveToolProperty>
     Properties() const override {
         const char* operation =
-            operation_ == SplineEditOperation::Move ? "MOVE" :
-            operation_ == SplineEditOperation::Add ? "ADD" :
+            operation_ == SplineEditOperation::kMove ? "MOVE" :
+            operation_ == SplineEditOperation::kAdd ? "ADD" :
             "DELETE";
         std::vector<EditorInteractiveToolProperty> properties{
             {"Operation", operation,
              "Choose point interaction mode.",
-             EditorInteractiveToolPropertyEditKind::Choice,
-             0.0f, 0.0f, {"MOVE", "ADD", "DELETE"}},
-            {"Edit Plane", ToString(settings_.plane),
+             EditorInteractiveToolPropertyEditKind::kChoice,
+             0.0f, 0.0f, {"MOVE", "ADD", "DELETE"}}, {"Edit Plane", ToString(settings_.plane),
              "World-space drag and placement plane.",
-             EditorInteractiveToolPropertyEditKind::Choice,
-             0.0f, 0.0f, {"XZ", "XY", "YZ"}},
-            {"Grid Snap",
+             EditorInteractiveToolPropertyEditKind::kChoice,
+             0.0f, 0.0f, {"XZ", "XY", "YZ"}}, {"Grid Snap",
              settings_.gridSnapEnabled ? "true" : "false",
              "Snap authored world positions before conversion to local space.",
-             EditorInteractiveToolPropertyEditKind::Boolean},
-            {"Grid Size", FormatFloat(settings_.gridSize),
+             EditorInteractiveToolPropertyEditKind::kBoolean}, {"Grid Size", FormatFloat(settings_.gridSize),
              "World-space snap interval.",
-             EditorInteractiveToolPropertyEditKind::Float,
-             0.001f, 1000.0f},
-            {"Control Points",
+             EditorInteractiveToolPropertyEditKind::kFloat,
+             0.001f, 1000.0f}, {"Control Points",
              std::to_string(route_.controlPoints.size()),
-             "Stable-ID control point count."},
-            {"Hovered",
+             "Stable-ID control point count."}, {"Hovered",
              hovered_ >= 0
                 ? route_.controlPoints[
                     static_cast<std::size_t>(hovered_)].id
@@ -569,10 +557,10 @@ public:
     }
 
 private:
-    int PickControlPoint(float x, float y) const {
+    std::int32_t PickControlPoint(float x, float y) const {
         if (coordinates_ == nullptr) return -1;
         constexpr float kPickRadiusSquared = 14.0f * 14.0f;
-        int best = -1;
+        std::int32_t best = -1;
         float bestSquared = kPickRadiusSquared;
         for (std::size_t index = 0;
              index < route_.controlPoints.size(); ++index) {
@@ -586,7 +574,7 @@ private:
             const float squared = dx * dx + dy * dy;
             if (squared <= bestSquared) {
                 bestSquared = squared;
-                best = static_cast<int>(index);
+                best = static_cast<std::int32_t>(index);
             }
         }
         return best;
@@ -601,13 +589,13 @@ private:
                 route_.controlPoints[
                     static_cast<std::size_t>(selected_)].position);
             switch (settings_.plane) {
-            case EditorPlacementPlane::XZ:
+            case EditorPlacementPlane::kXz:
                 settings_.planeOffset = world.y;
                 break;
-            case EditorPlacementPlane::XY:
+            case EditorPlacementPlane::kXy:
                 settings_.planeOffset = world.z;
                 break;
-            case EditorPlacementPlane::YZ:
+            case EditorPlacementPlane::kYz:
                 settings_.planeOffset = world.x;
                 break;
             }
@@ -661,13 +649,13 @@ private:
         } while (ids.contains(id));
         route_.controlPoints.push_back({std::move(id), local});
         selected_ =
-            static_cast<int>(route_.controlPoints.size() - 1);
+            static_cast<std::int32_t>(route_.controlPoints.size() - 1);
         changed_ = true;
         acceptRequested_ = true;
         RebuildPreview();
     }
 
-    void DeletePoint(int index) {
+    void DeletePoint(std::int32_t index) {
         if (index < 0) return;
         const std::size_t minimum = route_.closedLoop ? 3u : 2u;
         if (route_.controlPoints.size() <= minimum) return;
@@ -705,9 +693,9 @@ private:
     const EditorViewportCoordinateService* coordinates_ = nullptr;
     std::vector<ge3::Vector3> polyline_;
     EditorPreparedWorldMutation prepared_{};
-    SplineEditOperation operation_ = SplineEditOperation::Move;
-    int hovered_ = -1;
-    int selected_ = -1;
+    SplineEditOperation operation_ = SplineEditOperation::kMove;
+    std::int32_t hovered_ = -1;
+    std::int32_t selected_ = -1;
     bool dragging_ = false;
     bool changed_ = false;
     bool acceptRequested_ = false;
@@ -739,7 +727,7 @@ void RegisterSplineRouteTools(
     descriptor.requiresAuthoring = true;
     descriptor.cancelOnSelectionChange = true;
     descriptor.transactionPolicy =
-        EditorInteractiveToolTransactionPolicy::SingleCommandOnAccept;
+        EditorInteractiveToolTransactionPolicy::kSingleCommandOnAccept;
     descriptor.build = [services = std::move(services)]() mutable {
         return std::make_unique<
             EditorSplineRouteControlPointTool>(services);

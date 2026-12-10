@@ -28,11 +28,11 @@ public:
         auto* service = dynamic_cast<CourseRailMutationService*>(untyped);
         if (service == nullptr) {
             return EditorUndoResult::Failure(
-                EditorErrorCode::MissingService,
+                EditorErrorCode::kMissingService,
                 "Course rail mutation service is not registered.");
         }
         return service->RestoreSnapshot(
-            mode == EditorTransactionApplyMode::Undo ? before_ : after_, mode);
+            mode == EditorTransactionApplyMode::kUndo ? before_ : after_, mode);
     }
 
     std::size_t EstimatedBytes() const noexcept override {
@@ -90,7 +90,7 @@ void MaterializePointTangents(
         path.TangentHandlePosition(pointIndex, true), point.position);
     point.outgoingTangent = Subtract(
         path.TangentHandlePosition(pointIndex, false), point.position);
-    point.tangentMode = RailPathTangentMode::Broken;
+    point.tangentMode = RailPathTangentMode::kBroken;
 }
 
 CourseRailAnchorBinding* FindBinding(CourseAsset& course, std::string_view ownerGuid) {
@@ -101,13 +101,13 @@ CourseRailAnchorBinding* FindBinding(CourseAsset& course, std::string_view owner
 
 std::string DefaultLabel(CourseRailMutationKind kind) {
     switch (kind) {
-    case CourseRailMutationKind::InsertPoint: return "Insert Rail Control Point";
-    case CourseRailMutationKind::MovePoint: return "Move Rail Control Point";
-    case CourseRailMutationKind::SetPoint: return "Edit Rail Control Point";
-    case CourseRailMutationKind::RemovePoint: return "Remove Rail Control Point";
-    case CourseRailMutationKind::ReplaceRail: return "Replace Course Rail";
-    case CourseRailMutationKind::SetAnchor: return "Set Rail Anchor";
-    case CourseRailMutationKind::RemoveAnchor: return "Remove Rail Anchor";
+    case CourseRailMutationKind::kInsertPoint: return "Insert Rail Control Point";
+    case CourseRailMutationKind::kMovePoint: return "Move Rail Control Point";
+    case CourseRailMutationKind::kSetPoint: return "Edit Rail Control Point";
+    case CourseRailMutationKind::kRemovePoint: return "Remove Rail Control Point";
+    case CourseRailMutationKind::kReplaceRail: return "Replace Course Rail";
+    case CourseRailMutationKind::kSetAnchor: return "Set Rail Anchor";
+    case CourseRailMutationKind::kRemoveAnchor: return "Remove Rail Anchor";
     }
     return "Course Rail Edit";
 }
@@ -184,14 +184,14 @@ CourseRailMutationResult CourseRailMutationService::Mutate(
     std::string affectedSegmentGuid = request.segmentGuid;
 
     switch (request.kind) {
-    case CourseRailMutationKind::MovePoint:
-    case CourseRailMutationKind::SetPoint: {
+    case CourseRailMutationKind::kMovePoint:
+    case CourseRailMutationKind::kSetPoint: {
         const std::optional<uint32_t> index = beforeModel.FindPointIndex(request.pointGuid);
         if (!index.has_value()) {
             result.message = "Rail control point was not found.";
             return result;
         }
-        if (request.kind == CourseRailMutationKind::MovePoint) {
+        if (request.kind == CourseRailMutationKind::kMovePoint) {
             working.railPoints[*index].position = request.point.position;
         } else {
             const std::string stableGuid = working.railPoints[*index].editorGuid;
@@ -200,7 +200,7 @@ CourseRailMutationResult CourseRailMutationService::Mutate(
         }
         break;
     }
-    case CourseRailMutationKind::InsertPoint: {
+    case CourseRailMutationKind::kInsertPoint: {
         const CourseRailSegment* segment = beforeModel.FindSegment(request.segmentGuid);
         if (segment == nullptr || request.normalizedT <= 0.0f || request.normalizedT >= 1.0f) {
             result.message = "Insert requires an existing segment and normalizedT strictly between 0 and 1.";
@@ -234,7 +234,7 @@ CourseRailMutationResult CourseRailMutationService::Mutate(
         endPoint.incomingTangent = Subtract(q2, p3);
         inserted.incomingTangent = Subtract(r0, inserted.position);
         inserted.outgoingTangent = Subtract(r1, inserted.position);
-        inserted.tangentMode = RailPathTangentMode::Broken;
+        inserted.tangentMode = RailPathTangentMode::kBroken;
         working.railPoints[segment->pointIndex] = std::move(startPoint);
         working.railPoints[insertionIndex] = std::move(endPoint);
         working.railPoints.insert(working.railPoints.begin() + insertionIndex, inserted);
@@ -270,7 +270,7 @@ CourseRailMutationResult CourseRailMutationService::Mutate(
         affectedSegmentGuid = leftGuid;
         break;
     }
-    case CourseRailMutationKind::RemovePoint: {
+    case CourseRailMutationKind::kRemovePoint: {
         const std::optional<uint32_t> index = beforeModel.FindPointIndex(request.pointGuid);
         if (!index.has_value()) {
             result.message = "Rail control point was not found.";
@@ -316,7 +316,7 @@ CourseRailMutationResult CourseRailMutationService::Mutate(
         working.railPoints.erase(working.railPoints.begin() + *index);
         break;
     }
-    case CourseRailMutationKind::ReplaceRail:
+    case CourseRailMutationKind::kReplaceRail:
         if (request.replacementPoints.size() < 2) {
             result.message = "Replacement rail requires at least two control points.";
             return result;
@@ -324,7 +324,7 @@ CourseRailMutationResult CourseRailMutationService::Mutate(
         working.railPoints = request.replacementPoints;
         CourseRailAuthoringModel::EnsureStableIdentity(working, courseIdentity_);
         break;
-    case CourseRailMutationKind::SetAnchor: {
+    case CourseRailMutationKind::kSetAnchor: {
         if (request.ownerGuid.empty()) {
             result.message = "Rail anchor owner GUID is required.";
             return result;
@@ -338,7 +338,7 @@ CourseRailMutationResult CourseRailMutationService::Mutate(
         affectedSegmentGuid = request.anchor.segmentGuid;
         break;
     }
-    case CourseRailMutationKind::RemoveAnchor: {
+    case CourseRailMutationKind::kRemoveAnchor: {
         const auto it = std::remove_if(working.railAnchors.begin(), working.railAnchors.end(),
             [&request](const CourseRailAnchorBinding& value) { return value.ownerGuid == request.ownerGuid; });
         if (it == working.railAnchors.end()) {
@@ -356,8 +356,8 @@ CourseRailMutationResult CourseRailMutationService::Mutate(
         result.message = afterGeometry.ValidationError();
         return result;
     }
-    if (request.kind == CourseRailMutationKind::ReplaceRail ||
-        request.kind == CourseRailMutationKind::RemovePoint) {
+    if (request.kind == CourseRailMutationKind::kReplaceRail ||
+        request.kind == CourseRailMutationKind::kRemovePoint) {
         ReprojectMissingAnchors(
             working, beforeModel, afterGeometry, request.reprojectOrphanedAnchors);
     }
@@ -422,10 +422,10 @@ EditorUndoResult CourseRailMutationService::RestoreSnapshot(
     EditorTransactionApplyMode mode) {
     std::string error;
     if (!ApplyCommittedSnapshot(snapshot, &error)) {
-        return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, std::move(error));
+        return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, std::move(error));
     }
     return EditorUndoResult::Success(
-        mode == EditorTransactionApplyMode::Undo
+        mode == EditorTransactionApplyMode::kUndo
             ? "Course rail mutation undone."
             : "Course rail mutation redone.");
 }

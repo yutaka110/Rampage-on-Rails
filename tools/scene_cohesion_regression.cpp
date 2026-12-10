@@ -3,7 +3,7 @@
 #include <cstdlib>
 using namespace RailMothership;
 static void Require(bool b,const char* why){if(!b){std::fprintf(stderr,"FAIL: %s\n",why);std::exit(1);}}
-static float Error(Vector3 a,Vector3 b){return std::hypot(a.x-b.x,a.y-b.y,a.z-b.z);}
+static float Error(ge3::Vector3 a,ge3::Vector3 b){return std::hypot(a.x-b.x,a.y-b.y,a.z-b.z);}
 static Frame Base(){Frame f;f.visible=true;f.right={1,0,0};f.up={0,1,0};f.forward={0,0,1};return f;}
 int main(){
  auto f=Base();const auto bay=f.Bay(0);ApplyOpeningCombatClearance(f,850,6);

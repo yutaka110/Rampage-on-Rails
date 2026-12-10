@@ -15,27 +15,27 @@ EnemyAttackDefenseResponse ResponsesForActor(
             return actor.desc.projectileDefinition.defenseResponses;
         }
     }
-    return EnemyAttackDefenseResponse::None;
+    return EnemyAttackDefenseResponse::kNone;
 }
 
 EnemyAttackDefensePromptAction SelectPose(
     EnemyAttackDefenseResponse responses,
     float threatDirectionX) noexcept {
-    if (HasDefenseResponse(responses, EnemyAttackDefenseResponse::Duck)) {
-        return EnemyAttackDefensePromptAction::Duck;
+    if (HasDefenseResponse(responses, EnemyAttackDefenseResponse::kDuck)) {
+        return EnemyAttackDefensePromptAction::kDuck;
     }
     const bool left = HasDefenseResponse(
-        responses, EnemyAttackDefenseResponse::LeanLeft);
+        responses, EnemyAttackDefenseResponse::kLeanLeft);
     const bool right = HasDefenseResponse(
-        responses, EnemyAttackDefenseResponse::LeanRight);
+        responses, EnemyAttackDefenseResponse::kLeanRight);
     if (left && right) {
         return threatDirectionX >= 0.0f
-            ? EnemyAttackDefensePromptAction::LeanLeft
-            : EnemyAttackDefensePromptAction::LeanRight;
+            ? EnemyAttackDefensePromptAction::kLeanLeft
+            : EnemyAttackDefensePromptAction::kLeanRight;
     }
-    if (left) return EnemyAttackDefensePromptAction::LeanLeft;
-    if (right) return EnemyAttackDefensePromptAction::LeanRight;
-    return EnemyAttackDefensePromptAction::None;
+    if (left) return EnemyAttackDefensePromptAction::kLeanLeft;
+    if (right) return EnemyAttackDefensePromptAction::kLeanRight;
+    return EnemyAttackDefensePromptAction::kNone;
 }
 
 EnemyAttackDefensePromptAction SelectAction(
@@ -43,40 +43,40 @@ EnemyAttackDefensePromptAction SelectAction(
     EnemyAttackTelegraphPhase phase,
     float threatDirectionX,
     bool projectileInFlight) noexcept {
-    if (projectileInFlight || phase == EnemyAttackTelegraphPhase::Fired) {
-        if (HasDefenseResponse(responses, EnemyAttackDefenseResponse::ShootDown)) {
-            return EnemyAttackDefensePromptAction::ShootDown;
+    if (projectileInFlight || phase == EnemyAttackTelegraphPhase::kFired) {
+        if (HasDefenseResponse(responses, EnemyAttackDefenseResponse::kShootDown)) {
+            return EnemyAttackDefensePromptAction::kShootDown;
         }
         return SelectPose(responses, threatDirectionX);
     }
-    if (phase == EnemyAttackTelegraphPhase::Warming ||
-        phase == EnemyAttackTelegraphPhase::Tracking) {
-        if (HasDefenseResponse(responses, EnemyAttackDefenseResponse::Interrupt)) {
-            return EnemyAttackDefensePromptAction::Interrupt;
+    if (phase == EnemyAttackTelegraphPhase::kWarming ||
+        phase == EnemyAttackTelegraphPhase::kTracking) {
+        if (HasDefenseResponse(responses, EnemyAttackDefenseResponse::kInterrupt)) {
+            return EnemyAttackDefensePromptAction::kInterrupt;
         }
-        if (HasDefenseResponse(responses, EnemyAttackDefenseResponse::ShootDown)) {
-            return EnemyAttackDefensePromptAction::ShootDown;
+        if (HasDefenseResponse(responses, EnemyAttackDefenseResponse::kShootDown)) {
+            return EnemyAttackDefensePromptAction::kShootDown;
         }
     }
     EnemyAttackDefensePromptAction pose = SelectPose(
         responses, threatDirectionX);
-    if (pose != EnemyAttackDefensePromptAction::None) return pose;
-    if (HasDefenseResponse(responses, EnemyAttackDefenseResponse::ShootDown)) {
-        return EnemyAttackDefensePromptAction::ShootDown;
+    if (pose != EnemyAttackDefensePromptAction::kNone) return pose;
+    if (HasDefenseResponse(responses, EnemyAttackDefenseResponse::kShootDown)) {
+        return EnemyAttackDefensePromptAction::kShootDown;
     }
-    return EnemyAttackDefensePromptAction::None;
+    return EnemyAttackDefensePromptAction::kNone;
 }
 
 ge3::Vector4 ColorFor(EnemyAttackDefensePromptAction action) noexcept {
     switch (action) {
-    case EnemyAttackDefensePromptAction::Interrupt:
+    case EnemyAttackDefensePromptAction::kInterrupt:
         return {1.0f, 0.72f, 0.16f, 1.0f};
-    case EnemyAttackDefensePromptAction::ShootDown:
+    case EnemyAttackDefensePromptAction::kShootDown:
         return {0.30f, 0.95f, 1.0f, 1.0f};
-    case EnemyAttackDefensePromptAction::LeanLeft:
-    case EnemyAttackDefensePromptAction::LeanRight:
+    case EnemyAttackDefensePromptAction::kLeanLeft:
+    case EnemyAttackDefensePromptAction::kLeanRight:
         return {1.0f, 0.20f, 0.76f, 1.0f};
-    case EnemyAttackDefensePromptAction::Duck:
+    case EnemyAttackDefensePromptAction::kDuck:
         return {0.46f, 0.68f, 1.0f, 1.0f};
     default:
         return {0.72f, 0.78f, 0.82f, 1.0f};
@@ -88,12 +88,12 @@ bool ActionSatisfied(
     const RailVehicleMountedDefenseFrame* defense) noexcept {
     if (defense == nullptr || !defense->state.active) return false;
     switch (action) {
-    case EnemyAttackDefensePromptAction::LeanLeft:
-        return defense->state.action == RailVehicleMountedDefenseAction::LeanLeft;
-    case EnemyAttackDefensePromptAction::LeanRight:
-        return defense->state.action == RailVehicleMountedDefenseAction::LeanRight;
-    case EnemyAttackDefensePromptAction::Duck:
-        return defense->state.action == RailVehicleMountedDefenseAction::Duck;
+    case EnemyAttackDefensePromptAction::kLeanLeft:
+        return defense->state.action == RailVehicleMountedDefenseAction::kLeanLeft;
+    case EnemyAttackDefensePromptAction::kLeanRight:
+        return defense->state.action == RailVehicleMountedDefenseAction::kLeanRight;
+    case EnemyAttackDefensePromptAction::kDuck:
+        return defense->state.action == RailVehicleMountedDefenseAction::kDuck;
     default:
         return false;
     }
@@ -102,34 +102,34 @@ bool ActionSatisfied(
 EnemyAttackDefenseDecisionPhase ResolveDecisionPhase(
     EnemyAttackTelegraphPhase phase,
     bool projectileInFlight) noexcept {
-    if (projectileInFlight || phase == EnemyAttackTelegraphPhase::Fired) {
-        return EnemyAttackDefenseDecisionPhase::ProjectileInFlight;
+    if (projectileInFlight || phase == EnemyAttackTelegraphPhase::kFired) {
+        return EnemyAttackDefenseDecisionPhase::kProjectileInFlight;
     }
-    if (phase == EnemyAttackTelegraphPhase::Imminent) {
-        return EnemyAttackDefenseDecisionPhase::FinalCommit;
+    if (phase == EnemyAttackTelegraphPhase::kImminent) {
+        return EnemyAttackDefenseDecisionPhase::kFinalCommit;
     }
-    return EnemyAttackDefenseDecisionPhase::EarlyWarning;
+    return EnemyAttackDefenseDecisionPhase::kEarlyWarning;
 }
 
 EnemyAttackDefenseDecisionAvailability AvailabilityFor(
     EnemyAttackDefenseDecisionStrategy strategy,
     EnemyAttackDefenseDecisionPhase phase) noexcept {
     switch (strategy) {
-    case EnemyAttackDefenseDecisionStrategy::PreventLaunch:
-        return phase == EnemyAttackDefenseDecisionPhase::ProjectileInFlight
-            ? EnemyAttackDefenseDecisionAvailability::Closed
-            : EnemyAttackDefenseDecisionAvailability::AvailableNow;
-    case EnemyAttackDefenseDecisionStrategy::DestroyProjectile:
-        return phase == EnemyAttackDefenseDecisionPhase::ProjectileInFlight
-            ? EnemyAttackDefenseDecisionAvailability::AvailableNow
-            : EnemyAttackDefenseDecisionAvailability::AfterLaunch;
-    case EnemyAttackDefenseDecisionStrategy::EvadeImpact:
-        if (phase == EnemyAttackDefenseDecisionPhase::EarlyWarning) {
-            return EnemyAttackDefenseDecisionAvailability::AtImpact;
+    case EnemyAttackDefenseDecisionStrategy::kPreventLaunch:
+        return phase == EnemyAttackDefenseDecisionPhase::kProjectileInFlight
+            ? EnemyAttackDefenseDecisionAvailability::kClosed
+            : EnemyAttackDefenseDecisionAvailability::kAvailableNow;
+    case EnemyAttackDefenseDecisionStrategy::kDestroyProjectile:
+        return phase == EnemyAttackDefenseDecisionPhase::kProjectileInFlight
+            ? EnemyAttackDefenseDecisionAvailability::kAvailableNow
+            : EnemyAttackDefenseDecisionAvailability::kAfterLaunch;
+    case EnemyAttackDefenseDecisionStrategy::kEvadeImpact:
+        if (phase == EnemyAttackDefenseDecisionPhase::kEarlyWarning) {
+            return EnemyAttackDefenseDecisionAvailability::kAtImpact;
         }
-        return EnemyAttackDefenseDecisionAvailability::AvailableNow;
+        return EnemyAttackDefenseDecisionAvailability::kAvailableNow;
     }
-    return EnemyAttackDefenseDecisionAvailability::Closed;
+    return EnemyAttackDefenseDecisionAvailability::kClosed;
 }
 
 void BuildDecisionOptions(
@@ -141,7 +141,7 @@ void BuildDecisionOptions(
 
     const auto add = [&](EnemyAttackDefensePromptAction action,
                          EnemyAttackDefenseDecisionStrategy strategy) {
-        if (action == EnemyAttackDefensePromptAction::None ||
+        if (action == EnemyAttackDefensePromptAction::kNone ||
             cue.decisionOptionCount >= cue.decisionOptions.size()) {
             return;
         }
@@ -153,23 +153,23 @@ void BuildDecisionOptions(
         option.recommended = action == cue.primaryAction;
         option.actionSatisfied = ActionSatisfied(action, defense);
         if (option.availability ==
-            EnemyAttackDefenseDecisionAvailability::AvailableNow) {
+            EnemyAttackDefenseDecisionAvailability::kAvailableNow) {
             ++cue.availableNowCount;
         }
     };
 
     if (HasDefenseResponse(
-            cue.availableResponses, EnemyAttackDefenseResponse::Interrupt)) {
-        add(EnemyAttackDefensePromptAction::Interrupt,
-            EnemyAttackDefenseDecisionStrategy::PreventLaunch);
+            cue.availableResponses, EnemyAttackDefenseResponse::kInterrupt)) {
+        add(EnemyAttackDefensePromptAction::kInterrupt,
+            EnemyAttackDefenseDecisionStrategy::kPreventLaunch);
     }
     if (HasDefenseResponse(
-            cue.availableResponses, EnemyAttackDefenseResponse::ShootDown)) {
-        add(EnemyAttackDefensePromptAction::ShootDown,
-            EnemyAttackDefenseDecisionStrategy::DestroyProjectile);
+            cue.availableResponses, EnemyAttackDefenseResponse::kShootDown)) {
+        add(EnemyAttackDefensePromptAction::kShootDown,
+            EnemyAttackDefenseDecisionStrategy::kDestroyProjectile);
     }
     add(SelectPose(cue.availableResponses, cue.directionFromCenter.x),
-        EnemyAttackDefenseDecisionStrategy::EvadeImpact);
+        EnemyAttackDefenseDecisionStrategy::kEvadeImpact);
 
     cue.hasMeaningfulChoice = cue.decisionOptionCount >= 2;
     cue.actionSatisfied = ActionSatisfied(cue.primaryAction, defense);
@@ -217,7 +217,7 @@ void EnemyAttackDefensePresentationBridge::Update(
         const EnemyAttackDefensePromptAction action = SelectAction(
             responses, source.phase, source.directionFromCenter.x,
             projectileInFlight);
-        if (action == EnemyAttackDefensePromptAction::None) continue;
+        if (action == EnemyAttackDefensePromptAction::kNone) continue;
 
         EnemyAttackDefensePresentationCue cue{};
         cue.actorId = source.actorId;
@@ -268,22 +268,22 @@ void EnemyAttackDefensePresentationBridge::Update(
         }
         if (!touched.contains(it->first) && projectileInFlight) {
             tracked.cue.projectileInFlight = true;
-            tracked.cue.phase = EnemyAttackTelegraphPhase::Fired;
+            tracked.cue.phase = EnemyAttackTelegraphPhase::kFired;
             tracked.cue.timeToFire = 0.0f;
             tracked.cue.urgency = 1.0f;
             tracked.cue.priority = (std::max)(tracked.cue.priority, 1.25f);
             tracked.cue.primaryAction = SelectAction(
                 tracked.cue.availableResponses,
-                EnemyAttackTelegraphPhase::Fired,
+                EnemyAttackTelegraphPhase::kFired,
                 tracked.cue.directionFromCenter.x,
                 true);
             tracked.cue.decisionPhase =
-                EnemyAttackDefenseDecisionPhase::ProjectileInFlight;
+                EnemyAttackDefenseDecisionPhase::kProjectileInFlight;
             tracked.cue.color = ColorFor(tracked.cue.primaryAction);
             BuildDecisionOptions(tracked.cue, input.mountedDefense);
             ++next.projectilePrompts;
         }
-        if (tracked.cue.primaryAction != EnemyAttackDefensePromptAction::None) {
+        if (tracked.cue.primaryAction != EnemyAttackDefensePromptAction::kNone) {
             ++next.candidates;
             next.cues.push_back(tracked.cue);
         }
@@ -309,20 +309,20 @@ void EnemyAttackDefensePresentationBridge::Update(
 
 const char* ToString(EnemyAttackDefensePromptAction action) noexcept {
     switch (action) {
-    case EnemyAttackDefensePromptAction::Interrupt: return "INTERRUPT";
-    case EnemyAttackDefensePromptAction::ShootDown: return "SHOOT";
-    case EnemyAttackDefensePromptAction::LeanLeft: return "LEAN LEFT";
-    case EnemyAttackDefensePromptAction::LeanRight: return "LEAN RIGHT";
-    case EnemyAttackDefensePromptAction::Duck: return "DUCK";
+    case EnemyAttackDefensePromptAction::kInterrupt: return "INTERRUPT";
+    case EnemyAttackDefensePromptAction::kShootDown: return "SHOOT";
+    case EnemyAttackDefensePromptAction::kLeanLeft: return "LEAN LEFT";
+    case EnemyAttackDefensePromptAction::kLeanRight: return "LEAN RIGHT";
+    case EnemyAttackDefensePromptAction::kDuck: return "DUCK";
     default: return "";
     }
 }
 
 const char* ToString(EnemyAttackDefenseDecisionPhase phase) noexcept {
     switch (phase) {
-    case EnemyAttackDefenseDecisionPhase::EarlyWarning: return "EARLY WINDOW";
-    case EnemyAttackDefenseDecisionPhase::FinalCommit: return "COMMIT WINDOW";
-    case EnemyAttackDefenseDecisionPhase::ProjectileInFlight:
+    case EnemyAttackDefenseDecisionPhase::kEarlyWarning: return "EARLY WINDOW";
+    case EnemyAttackDefenseDecisionPhase::kFinalCommit: return "COMMIT WINDOW";
+    case EnemyAttackDefenseDecisionPhase::kProjectileInFlight:
         return "SHOT IN FLIGHT";
     }
     return "";
@@ -330,11 +330,11 @@ const char* ToString(EnemyAttackDefenseDecisionPhase phase) noexcept {
 
 const char* ToString(EnemyAttackDefenseDecisionStrategy strategy) noexcept {
     switch (strategy) {
-    case EnemyAttackDefenseDecisionStrategy::PreventLaunch:
+    case EnemyAttackDefenseDecisionStrategy::kPreventLaunch:
         return "CANCEL ATTACK";
-    case EnemyAttackDefenseDecisionStrategy::DestroyProjectile:
+    case EnemyAttackDefenseDecisionStrategy::kDestroyProjectile:
         return "DESTROY SHOT";
-    case EnemyAttackDefenseDecisionStrategy::EvadeImpact:
+    case EnemyAttackDefenseDecisionStrategy::kEvadeImpact:
         return "AVOID IMPACT";
     }
     return "";
@@ -343,11 +343,11 @@ const char* ToString(EnemyAttackDefenseDecisionStrategy strategy) noexcept {
 const char* ToString(
     EnemyAttackDefenseDecisionAvailability availability) noexcept {
     switch (availability) {
-    case EnemyAttackDefenseDecisionAvailability::Closed: return "CLOSED";
-    case EnemyAttackDefenseDecisionAvailability::AvailableNow: return "NOW";
-    case EnemyAttackDefenseDecisionAvailability::AfterLaunch:
+    case EnemyAttackDefenseDecisionAvailability::kClosed: return "CLOSED";
+    case EnemyAttackDefenseDecisionAvailability::kAvailableNow: return "NOW";
+    case EnemyAttackDefenseDecisionAvailability::kAfterLaunch:
         return "AFTER LAUNCH";
-    case EnemyAttackDefenseDecisionAvailability::AtImpact: return "AT IMPACT";
+    case EnemyAttackDefenseDecisionAvailability::kAtImpact: return "AT IMPACT";
     }
     return "";
 }

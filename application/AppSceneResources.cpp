@@ -251,10 +251,10 @@ namespace {
     }
 
     enum class TerrainPbrTextureKind {
-        BaseColor,
-        Normal,
-        Orm,
-        Height,
+        kBaseColor,
+        kNormal,
+        kOrm,
+        kHeight,
     };
 
     DirectX::ScratchImage CreateSolidColorTextureSized(
@@ -288,13 +288,13 @@ namespace {
         const TerrainPbrMaterialDefinition& material,
         TerrainPbrTextureKind kind) {
         switch (kind) {
-        case TerrainPbrTextureKind::BaseColor:
+        case TerrainPbrTextureKind::kBaseColor:
             return material.baseColorPath;
-        case TerrainPbrTextureKind::Normal:
+        case TerrainPbrTextureKind::kNormal:
             return material.normalPath;
-        case TerrainPbrTextureKind::Orm:
+        case TerrainPbrTextureKind::kOrm:
             return material.ormPath;
-        case TerrainPbrTextureKind::Height:
+        case TerrainPbrTextureKind::kHeight:
             return material.heightPath;
         }
         return material.baseColorPath;
@@ -305,25 +305,23 @@ namespace {
         size_t layerIndex,
         TerrainPbrTextureKind kind) {
         switch (kind) {
-        case TerrainPbrTextureKind::BaseColor: {
+        case TerrainPbrTextureKind::kBaseColor: {
             constexpr std::array<std::array<uint8_t, 4>, TerrainMaterialLibrary::kLayerCount>
-                colors = {{
-                    {{184, 137, 88, 255}},
-                    {{92, 82, 76, 255}},
-                    {{198, 158, 98, 255}},
+                kColors = {{
+                    {{184, 137, 88, 255}}, {{92, 82, 76, 255}}, {{198, 158, 98, 255}},
                 }};
-            return colors[(std::min)(layerIndex, colors.size() - 1u)];
+            return kColors[(std::min)(layerIndex, kColors.size() - 1u)];
         }
-        case TerrainPbrTextureKind::Normal:
+        case TerrainPbrTextureKind::kNormal:
             return {{128, 128, 255, 255}};
-        case TerrainPbrTextureKind::Orm:
+        case TerrainPbrTextureKind::kOrm:
             return {{
                 255,
                 255,
                 0,
                 255,
             }};
-        case TerrainPbrTextureKind::Height:
+        case TerrainPbrTextureKind::kHeight:
             return {{128, 128, 128, 255}};
         }
         return {{255, 255, 255, 255}};
@@ -390,8 +388,8 @@ namespace {
         uint32_t targetSize,
         DirectX::ScratchImage& output,
         bool& loadedFromFile) {
-        if (kind == TerrainPbrTextureKind::Orm &&
-            material.ormInputMode == TerrainPbrOrmInputMode::Separate) {
+        if (kind == TerrainPbrTextureKind::kOrm &&
+            material.ormInputMode == TerrainPbrOrmInputMode::kSeparate) {
             DirectX::ScratchImage ambientOcclusion;
             DirectX::ScratchImage roughness;
             DirectX::ScratchImage metallic;
@@ -400,20 +398,17 @@ namespace {
             bool loadedMetallic = false;
             if (!LoadNormalizedTerrainPbrSource(
                     material.ambientOcclusionPath,
-                    targetSize,
-                    {{255, 255, 255, 255}},
+                    targetSize, {{255, 255, 255, 255}},
                     ambientOcclusion,
                     loadedAmbientOcclusion) ||
                 !LoadNormalizedTerrainPbrSource(
                     material.roughnessPath,
-                    targetSize,
-                    {{255, 255, 255, 255}},
+                    targetSize, {{255, 255, 255, 255}},
                     roughness,
                     loadedRoughness) ||
                 !LoadNormalizedTerrainPbrSource(
                     material.metallicPath,
-                    targetSize,
-                    {{0, 0, 0, 255}},
+                    targetSize, {{0, 0, 0, 255}},
                     metallic,
                     loadedMetallic)) {
                 return false;
@@ -566,9 +561,9 @@ namespace {
                 diagnostics += ", ";
             }
             diagnostics += materials[layerIndex].id;
-            if (kind == TerrainPbrTextureKind::Orm &&
+            if (kind == TerrainPbrTextureKind::kOrm &&
                 materials[layerIndex].ormInputMode ==
-                    TerrainPbrOrmInputMode::Separate) {
+                    TerrainPbrOrmInputMode::kSeparate) {
                 diagnostics += loadedFromFile[layerIndex]
                     ? "=separate"
                     : "=separate-defaults";
@@ -881,23 +876,18 @@ namespace {
     }
 
     std::vector<SkyboxVertex> BuildSkyboxVertices() {
-        constexpr float k = 1.0f;
-        const ge3::Vector4 p000{-k, -k, -k, 1.0f};
-        const ge3::Vector4 p001{-k, -k,  k, 1.0f};
-        const ge3::Vector4 p010{-k,  k, -k, 1.0f};
-        const ge3::Vector4 p011{-k,  k,  k, 1.0f};
-        const ge3::Vector4 p100{ k, -k, -k, 1.0f};
-        const ge3::Vector4 p101{ k, -k,  k, 1.0f};
-        const ge3::Vector4 p110{ k,  k, -k, 1.0f};
-        const ge3::Vector4 p111{ k,  k,  k, 1.0f};
+        constexpr float k_ = 1.0f;
+        const ge3::Vector4 p000{-k_, -k_, -k_, 1.0f};
+        const ge3::Vector4 p001{-k_, -k_,  k_, 1.0f};
+        const ge3::Vector4 p010{-k_,  k_, -k_, 1.0f};
+        const ge3::Vector4 p011{-k_,  k_,  k_, 1.0f};
+        const ge3::Vector4 p100{ k_, -k_, -k_, 1.0f};
+        const ge3::Vector4 p101{ k_, -k_,  k_, 1.0f};
+        const ge3::Vector4 p110{ k_,  k_, -k_, 1.0f};
+        const ge3::Vector4 p111{ k_,  k_,  k_, 1.0f};
 
         return {
-            {p100}, {p110}, {p111}, {p100}, {p111}, {p101},
-            {p000}, {p001}, {p011}, {p000}, {p011}, {p010},
-            {p010}, {p011}, {p111}, {p010}, {p111}, {p110},
-            {p000}, {p100}, {p101}, {p000}, {p101}, {p001},
-            {p001}, {p101}, {p111}, {p001}, {p111}, {p011},
-            {p000}, {p010}, {p110}, {p000}, {p110}, {p100},
+            {p100}, {p110}, {p111}, {p100}, {p111}, {p101}, {p000}, {p001}, {p011}, {p000}, {p011}, {p010}, {p010}, {p011}, {p111}, {p010}, {p111}, {p110}, {p000}, {p100}, {p101}, {p000}, {p101}, {p001}, {p001}, {p101}, {p111}, {p001}, {p111}, {p011}, {p000}, {p010}, {p110}, {p000}, {p110}, {p100},
         };
     }
 
@@ -1006,15 +996,15 @@ namespace {
             return kMaxRadius * std::sqrt((std::max)(0.0f, 1.0f - capT * capT));
         };
 
-        constexpr int kLengthSegments = 32;
-        constexpr int kWidthSegments = 10;
+        constexpr std::int32_t kLengthSegments = 32;
+        constexpr std::int32_t kWidthSegments = 10;
         constexpr float kMinX = -0.96f;
         constexpr float kMaxX = 0.62f;
 
         std::vector<SpearVertex> vertices;
         vertices.reserve(static_cast<size_t>(kLengthSegments) * kWidthSegments * 6);
 
-        auto makeGridVertex = [&](int xIndex, int yIndex) {
+        auto makeGridVertex = [&](std::int32_t xIndex, std::int32_t yIndex) {
             const float u = static_cast<float>(xIndex) / static_cast<float>(kLengthSegments);
             const float v = -1.0f + 2.0f * static_cast<float>(yIndex) / static_cast<float>(kWidthSegments);
             const float radius = radiusAt(u);
@@ -1023,8 +1013,8 @@ namespace {
             return makeVertex(x, y, u, std::abs(v));
         };
 
-        for (int x = 0; x < kLengthSegments; ++x) {
-            for (int y = 0; y < kWidthSegments; ++y) {
+        for (std::int32_t x = 0; x < kLengthSegments; ++x) {
+            for (std::int32_t y = 0; y < kWidthSegments; ++y) {
                 const SpearVertex a = makeGridVertex(x, y);
                 const SpearVertex b = makeGridVertex(x + 1, y);
                 const SpearVertex c = makeGridVertex(x, y + 1);
@@ -1047,32 +1037,17 @@ namespace {
         const ge3::Vector3& minimum,
         const ge3::Vector3& maximum) {
         const ge3::Vector3 corners[8] = {
-            {minimum.x, minimum.y, minimum.z},
-            {minimum.x, maximum.y, minimum.z},
-            {maximum.x, maximum.y, minimum.z},
-            {maximum.x, minimum.y, minimum.z},
-            {minimum.x, minimum.y, maximum.z},
-            {minimum.x, maximum.y, maximum.z},
-            {maximum.x, maximum.y, maximum.z},
-            {maximum.x, minimum.y, maximum.z},
+            {minimum.x, minimum.y, minimum.z}, {minimum.x, maximum.y, minimum.z}, {maximum.x, maximum.y, minimum.z}, {maximum.x, minimum.y, minimum.z}, {minimum.x, minimum.y, maximum.z}, {minimum.x, maximum.y, maximum.z}, {maximum.x, maximum.y, maximum.z}, {maximum.x, minimum.y, maximum.z},
         };
         struct Face {
             uint32_t corners[4];
             ge3::Vector3 normal;
         };
         const Face faces[6] = {
-            {{4, 5, 6, 7}, {0.0f, 0.0f, 1.0f}},
-            {{3, 2, 1, 0}, {0.0f, 0.0f, -1.0f}},
-            {{7, 6, 2, 3}, {1.0f, 0.0f, 0.0f}},
-            {{0, 1, 5, 4}, {-1.0f, 0.0f, 0.0f}},
-            {{5, 1, 2, 6}, {0.0f, 1.0f, 0.0f}},
-            {{0, 4, 7, 3}, {0.0f, -1.0f, 0.0f}},
+            {{4, 5, 6, 7}, {0.0f, 0.0f, 1.0f}}, {{3, 2, 1, 0}, {0.0f, 0.0f, -1.0f}}, {{7, 6, 2, 3}, {1.0f, 0.0f, 0.0f}}, {{0, 1, 5, 4}, {-1.0f, 0.0f, 0.0f}}, {{5, 1, 2, 6}, {0.0f, 1.0f, 0.0f}}, {{0, 4, 7, 3}, {0.0f, -1.0f, 0.0f}},
         };
         const ge3::Vector2 uvs[4] = {
-            {0.0f, 1.0f},
-            {0.0f, 0.0f},
-            {1.0f, 0.0f},
-            {1.0f, 1.0f},
+            {0.0f, 1.0f}, {0.0f, 0.0f}, {1.0f, 0.0f}, {1.0f, 1.0f},
         };
 
         for (const Face& face : faces) {
@@ -1100,9 +1075,7 @@ namespace {
         // disappear under the fixed submission lighting.
         constexpr const char* kWhiteAlbedo = "Resources/human/white.png";
         model.materials = {
-            {"blade", kWhiteAlbedo, {}, {0.55f, 0.78f, 1.00f, 1.0f}},
-            {"guard", kWhiteAlbedo, {}, {1.00f, 0.58f, 0.10f, 1.0f}},
-            {"grip", kWhiteAlbedo, {}, {0.16f, 0.045f, 0.025f, 1.0f}},
+            {"blade", kWhiteAlbedo, {}, {0.55f, 0.78f, 1.00f, 1.0f}}, {"guard", kWhiteAlbedo, {}, {1.00f, 0.58f, 0.10f, 1.0f}}, {"grip", kWhiteAlbedo, {}, {0.16f, 0.045f, 0.025f, 1.0f}},
         };
         model.material = model.materials.front();
 
@@ -1129,9 +1102,7 @@ namespace {
         });
         model.rootNode.name = "training_sword_root";
         model.rootNode.transform = {
-            {1.0f, 1.0f, 1.0f},
-            {0.0f, 0.0f, 0.0f, 1.0f},
-            {0.0f, 0.0f, 0.0f},
+            {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f},
         };
         model.rootNode.localMatrix = ge3::MakeIdentity4x4();
         ge3::EnsureModelDataMaterialLayout(model);
@@ -1152,9 +1123,9 @@ namespace {
         const float lo[3]={minimum.x,minimum.y,minimum.z};
         const float hi[3]={maximum.x,maximum.y,maximum.z};
         bevel=(std::min)(bevel,(std::min)({hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]})*0.24f);
-        auto point=[&](const int signs[3], int outerAxis) {
+        auto point=[&](const std::int32_t signs[3], std::int32_t outerAxis) {
             float p[3];
-            for(int i=0;i<3;++i) p[i]=signs[i]>0 ? hi[i]-(i==outerAxis?0.0f:bevel)
+            for(std::int32_t i=0;i<3;++i) p[i]=signs[i]>0 ? hi[i]-(i==outerAxis?0.0f:bevel)
                 : lo[i]+(i==outerAxis?0.0f:bevel);
             return ge3::Vector3{p[0],p[1],p[2]};
         };
@@ -1175,33 +1146,33 @@ namespace {
             for(uint32_t i=1;i+1<points.size();++i)
                 model.indices.insert(model.indices.end(),{base,base+i,base+i+1});
         };
-        for(int axis=0;axis<3;++axis) for(int sign : {-1,1}) {
-            const int b=(axis+1)%3,c=(axis+2)%3;
+        for(std::int32_t axis=0;axis<3;++axis) for(std::int32_t sign : {-1,1}) {
+            const std::int32_t b=(axis+1)%3,c=(axis+2)%3;
             std::vector<ge3::Vector3> points;
             for(const auto& pair : {std::pair{-1,-1},std::pair{-1,1},std::pair{1,1},std::pair{1,-1}}) {
-                int signs[3]; signs[axis]=sign; signs[b]=pair.first; signs[c]=pair.second;
+                std::int32_t signs[3]; signs[axis]=sign; signs[b]=pair.first; signs[c]=pair.second;
                 points.push_back(point(signs,axis));
             }
             float n[3]={}; n[axis]=static_cast<float>(sign);
             face(points,{n[0],n[1],n[2]},false);
         }
-        for(int a=0;a<3;++a) for(int b=a+1;b<3;++b) for(int sa : {-1,1}) for(int sb : {-1,1}) {
-            const int c=3-a-b;
-            int signs[3]; signs[a]=sa;signs[b]=sb;signs[c]=-1;
+        for(std::int32_t a=0;a<3;++a) for(std::int32_t b=a+1;b<3;++b) for(std::int32_t sa : {-1,1}) for(std::int32_t sb : {-1,1}) {
+            const std::int32_t c=3-a-b;
+            std::int32_t signs[3]; signs[a]=sa;signs[b]=sb;signs[c]=-1;
             std::vector<ge3::Vector3> points={point(signs,a),point(signs,b)};
             signs[c]=1; points.push_back(point(signs,b));points.push_back(point(signs,a));
             float n[3]={};n[a]=static_cast<float>(sa);n[b]=static_cast<float>(sb);
             face(points,ge3::Normalize(ge3::Vector3{n[0],n[1],n[2]}),true);
         }
-        for(int x : {-1,1}) for(int y : {-1,1}) for(int z : {-1,1}) {
-            const int signs[3]={x,y,z};
+        for(std::int32_t x : {-1,1}) for(std::int32_t y : {-1,1}) for(std::int32_t z : {-1,1}) {
+            const std::int32_t signs[3]={x,y,z};
             face({point(signs,0),point(signs,1),point(signs,2)},
                 ge3::Normalize(ge3::Vector3{static_cast<float>(x),static_cast<float>(y),static_cast<float>(z)}),true);
         }
     }
 
     enum class CartFracturePart {
-        RearFloor, FrontFloor, RightWall, RearWall, FrontWall, RearAxle, FrontAxle, LeftDrive, RightDrive,
+        kRearFloor, kFrontFloor, kRightWall, kRearWall, kFrontWall, kRearAxle, kFrontAxle, kLeftDrive, kRightDrive,
     };
 
     ge3::ModelData BuildRailVehicleModelData(bool damaged = false, bool panelOnly = false,
@@ -1209,9 +1180,7 @@ namespace {
         ge3::ModelData model;
         constexpr const char* kWhiteAlbedo = "Resources/human/white.png";
         model.materials = {
-            {"painted_body", kWhiteAlbedo, {}, {0.075f, 0.30f, 0.35f, 1.0f}},
-            {"iron_running_gear", kWhiteAlbedo, {}, {0.055f, 0.065f, 0.075f, 1.0f}},
-            {"safety_trim", kWhiteAlbedo, {}, {0.95f, 0.48f, 0.08f, 1.0f}},
+            {"painted_body", kWhiteAlbedo, {}, {0.075f, 0.30f, 0.35f, 1.0f}}, {"iron_running_gear", kWhiteAlbedo, {}, {0.055f, 0.065f, 0.075f, 1.0f}}, {"safety_trim", kWhiteAlbedo, {}, {0.95f, 0.48f, 0.08f, 1.0f}},
         };
         model.material = model.materials.front();
 
@@ -1228,17 +1197,17 @@ namespace {
         appendPart("cart_body", 0, [&]() {
             if (!panelOnly && !fracturePart) {
                 AppendCartBeveledBox(model, {-2.15f, -0.30f, -3.15f}, {2.15f, 0.38f, 3.15f}, 0.045f);
-            } else if (fracturePart == CartFracturePart::RearFloor) {
+            } else if (fracturePart == CartFracturePart::kRearFloor) {
                 AppendCartBeveledBox(model, {-2.15f, -0.30f, -3.15f}, {2.15f, 0.38f, 0}, 0.045f);
-            } else if (fracturePart == CartFracturePart::FrontFloor) {
+            } else if (fracturePart == CartFracturePart::kFrontFloor) {
                 AppendCartBeveledBox(model, {-2.15f, -0.30f, 0}, {2.15f, 0.38f, 3.15f}, 0.045f);
             }
             if (includesLeftPanel)
-                AppendCartBeveledBox(model, RailVehicleBreakaway::PanelMinimum, RailVehicleBreakaway::PanelMaximum, 0.05f);
-            if (includes(CartFracturePart::RightWall))
+                AppendCartBeveledBox(model, RailVehicleBreakaway::kPanelMinimum, RailVehicleBreakaway::kPanelMaximum, 0.05f);
+            if (includes(CartFracturePart::kRightWall))
                 AppendCartBeveledBox(model, {1.78f, 0.38f, -3.20f}, {2.25f, 1.82f, 3.20f}, 0.095f);
             for (float side : {-1.0f, 1.0f}) {
-                if (!includes(side < 0.0f ? CartFracturePart::RearWall : CartFracturePart::FrontWall)) continue;
+                if (!includes(side < 0.0f ? CartFracturePart::kRearWall : CartFracturePart::kFrontWall)) continue;
                 const float z = side * 2.975f;
                 AppendCartBeveledBox(model, {-1.78f, .38f, z - .225f}, {1.78f, 1.25f, z + .225f}, .085f);
                 const float face = side * 3.215f;
@@ -1248,13 +1217,13 @@ namespace {
         });
         if (!panelOnly) appendPart("running_gear", 1, [&]() {
             // Wheel meshes have their own rail-contact transforms.
-            if (includes(CartFracturePart::RearAxle))
+            if (includes(CartFracturePart::kRearAxle))
                 AppendCartBeveledBox(model, {-1.45f, -0.68f, -3.48f}, {1.45f, -0.20f, -3.08f}, 0.035f);
-            if (includes(CartFracturePart::FrontAxle))
+            if (includes(CartFracturePart::kFrontAxle))
                 AppendCartBeveledBox(model, {-1.45f, -0.68f, 3.08f}, {1.45f, -0.20f, 3.48f}, 0.035f);
             for (float side : {-1.0f, 1.0f}) {
-                const bool wall = includes(side < 0.0f ? CartFracturePart::RearWall : CartFracturePart::FrontWall);
-                const bool axle = includes(side < 0.0f ? CartFracturePart::RearAxle : CartFracturePart::FrontAxle);
+                const bool wall = includes(side < 0.0f ? CartFracturePart::kRearWall : CartFracturePart::kFrontWall);
+                const bool axle = includes(side < 0.0f ? CartFracturePart::kRearAxle : CartFracturePart::kFrontAxle);
                 const float z = side * 3.26f;
                 if (wall) AppendCartBeveledBox(model, {-1.22f, .48f, z - .08f}, {1.22f, .96f, z + .08f}, .045f);
                 for (float x : {-1.48f, 1.48f}) {
@@ -1262,12 +1231,11 @@ namespace {
                     if (wall) AppendBox(model, {x - .16f, .94f, z - .12f}, {x + .16f, 1.22f, z + .12f});
                 }
                 if (wall) for (float x : {-.73f, 0.f, .73f})
-                    AppendBox(model, {x - .19f, .53f, z + side * .08f - .03f},
-                        {x + .19f, .88f, z + side * .08f + .03f});
+                    AppendBox(model, {x - .19f, .53f, z + side * .08f - .03f}, {x + .19f, .88f, z + side * .08f + .03f});
             }
             // Keep the exhaust aperture hollow in both the shell and the fragments.
             for (float side : {-1.0f, 1.0f}) {
-                if (!includes(side < 0.0f ? CartFracturePart::LeftDrive : CartFracturePart::RightDrive)) continue;
+                if (!includes(side < 0.0f ? CartFracturePart::kLeftDrive : CartFracturePart::kRightDrive)) continue;
                 const auto root = RailBoostExhaust::Root(side);
                 const float x = root.x, y = root.y, z = root.z;
                 const float sill = side * 2.12f;
@@ -1283,10 +1251,10 @@ namespace {
         });
         appendPart("safety_trim", 2, [&]() {
             if (includesLeftPanel)
-                AppendCartBeveledBox(model, RailVehicleBreakaway::TrimMinimum, RailVehicleBreakaway::TrimMaximum, 0.035f);
-            if (includes(CartFracturePart::RightWall))
+                AppendCartBeveledBox(model, RailVehicleBreakaway::kTrimMinimum, RailVehicleBreakaway::kTrimMaximum, 0.035f);
+            if (includes(CartFracturePart::kRightWall))
                 AppendCartBeveledBox(model, {1.72f, 1.55f, -3.26f}, {2.31f, 1.88f, 3.26f}, 0.035f);
-            if (includes(CartFracturePart::RearWall)) {
+            if (includes(CartFracturePart::kRearWall)) {
                 AppendCartBeveledBox(model, {-1.72f, 1.18f, -3.26f}, {1.72f, 1.48f, -2.68f}, 0.035f);
                 for (float x : {-1.51f, 1.51f})
                     AppendBox(model, {x - .16f, .82f, -3.45f}, {x + .16f, 1.02f, -3.30f});
@@ -1294,9 +1262,7 @@ namespace {
         });
         model.rootNode.name = "rail_vehicle_mine_cart_root";
         model.rootNode.transform = {
-            {1.0f, 1.0f, 1.0f},
-            {0.0f, 0.0f, 0.0f, 1.0f},
-            {0.0f, 0.0f, 0.0f},
+            {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f},
         };
         model.rootNode.localMatrix = ge3::MakeIdentity4x4();
         ge3::EnsureModelDataMaterialLayout(model);
@@ -1313,11 +1279,9 @@ namespace {
 
     ge3::ModelData BuildRailVehicleOccupantModelData() {
         ge3::ModelData model;
-        constexpr auto albedo="Resources/human/white.png";
+        constexpr auto kAlbedo="Resources/human/white.png";
         model.materials={
-            {"painted_body",albedo,{}, {.20f,.24f,.26f,1}},
-            {"iron_running_gear",albedo,{}, {.06f,.08f,.09f,1}},
-            {"safety_trim",albedo,{}, {.84f,.37f,.057f,1}}};
+            {"painted_body",kAlbedo,{}, {.20f,.24f,.26f,1}}, {"iron_running_gear",kAlbedo,{}, {.06f,.08f,.09f,1}}, {"safety_trim",kAlbedo,{}, {.84f,.37f,.057f,1}}};
         model.material=model.materials.front();
         const auto add=[&](const char* name,uint32_t material,ge3::Vector3 lo,ge3::Vector3 hi,float bevel) {
             const auto start=static_cast<uint32_t>(model.indices.size());
@@ -1358,11 +1322,9 @@ namespace {
 
     ge3::ModelData BuildRavineTrackSpanModelData() {
         ge3::ModelData model;
-        constexpr const char* white = "Resources/human/white.png";
+        constexpr const char* kWhite = "Resources/human/white.png";
         model.materials = {
-            {"rail", white, {}, {.45f, .51f, .57f, 1.0f}},
-            {"sleeper", white, {}, {.25f, .19f, .15f, 1.0f}},
-            {"trestle", white, {}, {.19f, .22f, .25f, 1.0f}},
+            {"rail", kWhite, {}, {.45f, .51f, .57f, 1.0f}}, {"sleeper", kWhite, {}, {.25f, .19f, .15f, 1.0f}}, {"trestle", kWhite, {}, {.19f, .22f, .25f, 1.0f}},
         };
         model.material = model.materials.front();
         const auto addPart = [&](const char* name, uint32_t material, auto geometry) {
@@ -1377,7 +1339,7 @@ namespace {
             }
         });
         addPart("sleepers", 1, [&] {
-            for (int i = -5; i <= 5; ++i) {
+            for (std::int32_t i = -5; i <= 5; ++i) {
                 const float z = i * 1.55f;
                 AppendBox(model, {-1.88f, -.32f, z - .17f}, {1.88f, -.14f, z + .17f});
             }
@@ -1475,14 +1437,14 @@ namespace {
             return vertex;
         };
 
-        constexpr int kRibbonCount = 4;
-        constexpr int kSegments = 44;
+        constexpr std::int32_t kRibbonCount = 4;
+        constexpr std::int32_t kSegments = 44;
         std::vector<OrbitRibbonVertex> vertices;
         vertices.reserve(static_cast<size_t>(kRibbonCount) * kSegments * 6);
 
-        for (int ribbon = 0; ribbon < kRibbonCount; ++ribbon) {
+        for (std::int32_t ribbon = 0; ribbon < kRibbonCount; ++ribbon) {
             const float ribbonIndex = static_cast<float>(ribbon);
-            for (int segment = 0; segment < kSegments; ++segment) {
+            for (std::int32_t segment = 0; segment < kSegments; ++segment) {
                 const float t0 = static_cast<float>(segment) / static_cast<float>(kSegments);
                 const float t1 = static_cast<float>(segment + 1) / static_cast<float>(kSegments);
 
@@ -2020,9 +1982,9 @@ namespace {
             0,
             nullptr,
             reinterpret_cast<void**>(&instance.transformData));
-        instance.transformData->WVP = ge3::MakeIdentity4x4();
-        instance.transformData->World = ge3::MakeIdentity4x4();
-        instance.transformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
+        instance.transformData->wvp = ge3::MakeIdentity4x4();
+        instance.transformData->world = ge3::MakeIdentity4x4();
+        instance.transformData->worldInverseTranspose = ge3::MakeIdentity4x4();
         instance.loaded = instance.mesh.indexCount > 0 &&
             instance.skinCluster.paletteSrvGpu.ptr != 0 &&
             instance.transformData != nullptr;
@@ -2075,9 +2037,9 @@ namespace {
             instance.transform.scale,
             instance.transform.rotate,
             instance.transform.translate);
-        instance.transformData->World = baseWorld;
-        instance.transformData->WVP = ge3::Multiply(baseWorld, ge3::Multiply(viewMatrix, projMatrix));
-        instance.transformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(baseWorld));
+        instance.transformData->world = baseWorld;
+        instance.transformData->wvp = ge3::Multiply(baseWorld, ge3::Multiply(viewMatrix, projMatrix));
+        instance.transformData->worldInverseTranspose = ge3::Transpose(ge3::Inverse(baseWorld));
     }
 
 } // namespace
@@ -2097,7 +2059,7 @@ ge3::ModelData BuildRailVehicleBreakawayModelData(bool panelOnly) {
 }
 
 ge3::ModelData BuildRailVehicleFractureModelData(size_t part) {
-    if (part >= RailVehicleBreakaway::FractureParts.size()) return {};
+    if (part >= RailVehicleBreakaway::kFractureParts.size()) return {};
     return BuildRailVehicleModelData(true, false, static_cast<CartFracturePart>(part));
 }
 
@@ -2135,31 +2097,31 @@ bool AppSceneResources::Initialize(
     // =========================================================
     // Sprite geometry
     // =========================================================
-    indexResourceSprite = ge3::graphics::CreateBufferResource(device, sizeof(uint32_t) * 6);
-    vertexResourceSprite = ge3::graphics::CreateBufferResource(device, sizeof(ge3::VertexData) * 6);
+    renderBindings_.indexResourceSprite = ge3::graphics::CreateBufferResource(device, sizeof(uint32_t) * 6);
+    renderBindings_.vertexResourceSprite = ge3::graphics::CreateBufferResource(device, sizeof(ge3::VertexData) * 6);
 
-    transformationMatrixResourceSprite =
+    renderBindings_.transformationMatrixResourceSprite =
         ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
-    transformationMatrixResourceSprite->Map(
+    renderBindings_.transformationMatrixResourceSprite->Map(
         0,
         nullptr,
-        reinterpret_cast<void**>(&transformationMatrixDataSprite));
-    transformationMatrixDataSprite->WVP = ge3::MakeIdentity4x4();
-    transformationMatrixDataSprite->World = ge3::MakeIdentity4x4();
-    transformationMatrixDataSprite->WorldInverseTranspose = ge3::MakeIdentity4x4();
+        reinterpret_cast<void**>(&renderBindings_.transformationMatrixDataSprite));
+    renderBindings_.transformationMatrixDataSprite->wvp = ge3::MakeIdentity4x4();
+    renderBindings_.transformationMatrixDataSprite->world = ge3::MakeIdentity4x4();
+    renderBindings_.transformationMatrixDataSprite->worldInverseTranspose = ge3::MakeIdentity4x4();
 
-    indexBufferViewSprite.BufferLocation =
-        indexResourceSprite->GetGPUVirtualAddress();
-    indexBufferViewSprite.SizeInBytes = sizeof(uint32_t) * 6;
-    indexBufferViewSprite.Format = DXGI_FORMAT_R32_UINT;
+    renderBindings_.indexBufferViewSprite.BufferLocation =
+        renderBindings_.indexResourceSprite->GetGPUVirtualAddress();
+    renderBindings_.indexBufferViewSprite.SizeInBytes = sizeof(uint32_t) * 6;
+    renderBindings_.indexBufferViewSprite.Format = DXGI_FORMAT_R32_UINT;
 
-    vertexBufferViewSprite.BufferLocation =
-        vertexResourceSprite->GetGPUVirtualAddress();
-    vertexBufferViewSprite.SizeInBytes = sizeof(ge3::VertexData) * 6;
-    vertexBufferViewSprite.StrideInBytes = sizeof(ge3::VertexData);
+    renderBindings_.vertexBufferViewSprite.BufferLocation =
+        renderBindings_.vertexResourceSprite->GetGPUVirtualAddress();
+    renderBindings_.vertexBufferViewSprite.SizeInBytes = sizeof(ge3::VertexData) * 6;
+    renderBindings_.vertexBufferViewSprite.StrideInBytes = sizeof(ge3::VertexData);
 
     uint32_t* indexDataSprite = nullptr;
-    indexResourceSprite->Map(
+    renderBindings_.indexResourceSprite->Map(
         0,
         nullptr,
         reinterpret_cast<void**>(&indexDataSprite));
@@ -2171,7 +2133,7 @@ bool AppSceneResources::Initialize(
     indexDataSprite[5] = 5;
 
     ge3::VertexData* vertexDataSprite = nullptr;
-    vertexResourceSprite->Map(
+    renderBindings_.vertexResourceSprite->Map(
         0,
         nullptr,
         reinterpret_cast<void**>(&vertexDataSprite));
@@ -2197,117 +2159,117 @@ bool AppSceneResources::Initialize(
     // =========================================================
     // Materials
     // =========================================================
-    materialResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
-    materialResource->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
-    materialData->color = ge3::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
-    materialData->enableLighting = true;
-    materialData->shininess = 3.0f;
-    materialData->environmentCoefficient = 0.3f;
-    materialData->specularMode = 1;
-    materialData->uvTransform = ge3::MakeIdentity4x4();
+    renderBindings_.materialResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
+    renderBindings_.materialResource->Map(0, nullptr, reinterpret_cast<void**>(&renderBindings_.materialData));
+    renderBindings_.materialData->color = ge3::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+    renderBindings_.materialData->enableLighting = true;
+    renderBindings_.materialData->shininess = 3.0f;
+    renderBindings_.materialData->environmentCoefficient = 0.3f;
+    renderBindings_.materialData->specularMode = 1;
+    renderBindings_.materialData->uvTransform = ge3::MakeIdentity4x4();
 
-    terrainMaterialResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
-    terrainMaterialResource->Map(0, nullptr, reinterpret_cast<void**>(&terrainMaterialData));
-    terrainMaterialData->color = ge3::Vector4(1.02f, 0.96f, 0.90f, 1.0f);
-    terrainMaterialData->enableLighting = true;
-    terrainMaterialData->shininess = 2.0f;
-    terrainMaterialData->environmentCoefficient = 0.0f;
-    terrainMaterialData->specularMode = 1;
-    terrainMaterialData->uvTransform = ge3::MakeIdentity4x4();
+    renderBindings_.terrainMaterialResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
+    renderBindings_.terrainMaterialResource->Map(0, nullptr, reinterpret_cast<void**>(&renderBindings_.terrainMaterialData));
+    renderBindings_.terrainMaterialData->color = ge3::Vector4(1.02f, 0.96f, 0.90f, 1.0f);
+    renderBindings_.terrainMaterialData->enableLighting = true;
+    renderBindings_.terrainMaterialData->shininess = 2.0f;
+    renderBindings_.terrainMaterialData->environmentCoefficient = 0.0f;
+    renderBindings_.terrainMaterialData->specularMode = 1;
+    renderBindings_.terrainMaterialData->uvTransform = ge3::MakeIdentity4x4();
 
-    terrainPbrMaterialResource =
+    renderBindings_.terrainPbrMaterialResource =
         ge3::graphics::CreateBufferResource(device, sizeof(TerrainPbrLibraryGpuConstants));
-    terrainPbrMaterialResource->Map(
+    renderBindings_.terrainPbrMaterialResource->Map(
         0,
         nullptr,
-        reinterpret_cast<void**>(&terrainPbrMaterialData));
-    *terrainPbrMaterialData = {};
+        reinterpret_cast<void**>(&renderBindings_.terrainPbrMaterialData));
+    *renderBindings_.terrainPbrMaterialData = {};
 
-    materialResourceSprite = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
-    materialResourceSprite->Map(
+    renderBindings_.materialResourceSprite = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
+    renderBindings_.materialResourceSprite->Map(
         0,
         nullptr,
-        reinterpret_cast<void**>(&materialDataSprite));
-    materialDataSprite->color = ge3::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
-    materialDataSprite->enableLighting = false;
-    materialDataSprite->shininess = 1.0f;
-    materialDataSprite->environmentCoefficient = 0.0f;
-    materialDataSprite->specularMode = 1;
-    materialDataSprite->uvTransform = ge3::MakeIdentity4x4();
+        reinterpret_cast<void**>(&renderBindings_.materialDataSprite));
+    renderBindings_.materialDataSprite->color = ge3::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+    renderBindings_.materialDataSprite->enableLighting = false;
+    renderBindings_.materialDataSprite->shininess = 1.0f;
+    renderBindings_.materialDataSprite->environmentCoefficient = 0.0f;
+    renderBindings_.materialDataSprite->specularMode = 1;
+    renderBindings_.materialDataSprite->uvTransform = ge3::MakeIdentity4x4();
 
     // =========================================================
     // Lights
     // =========================================================
-    directionalLightData.color = { 1.0f, 1.0f, 1.0f, 1.0f };
+    renderBindings_.directionalLightData.color = { 1.0f, 1.0f, 1.0f, 1.0f };
     ge3::Vector3 dir = { 0.0f, -1.0f, 0.0f };
     dir = ge3::Normalize(dir);
-    directionalLightData.direction = dir;
-    directionalLightData.intensity = 1.5f;
+    renderBindings_.directionalLightData.direction = dir;
+    renderBindings_.directionalLightData.intensity = 1.5f;
 
-    directionalLightResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::DirectionalLight));
-    directionalLightResource->Map(
+    renderBindings_.directionalLightResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::DirectionalLight));
+    renderBindings_.directionalLightResource->Map(
         0,
         nullptr,
-        reinterpret_cast<void**>(&mappedLight));
-    *mappedLight = directionalLightData;
+        reinterpret_cast<void**>(&renderBindings_.mappedLight));
+    *renderBindings_.mappedLight = renderBindings_.directionalLightData;
 
-    pointLightData.color = { 1,1,1,1 };
-    pointLightData.position = { 0.0f, 2.0f, 0.0f };
-    pointLightData.intensity = 1.0f;
-    pointLightData.radius = 10.0f;
-    pointLightData.decay = 2.0f;
+    renderBindings_.pointLightData.color = { 1,1,1,1 };
+    renderBindings_.pointLightData.position = { 0.0f, 2.0f, 0.0f };
+    renderBindings_.pointLightData.intensity = 1.0f;
+    renderBindings_.pointLightData.radius = 10.0f;
+    renderBindings_.pointLightData.decay = 2.0f;
 
-    pointLightResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::PointLight));
-    pointLightResource->Map(
+    renderBindings_.pointLightResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::PointLight));
+    renderBindings_.pointLightResource->Map(
         0,
         nullptr,
-        reinterpret_cast<void**>(&mappedPointLight));
-    *mappedPointLight = pointLightData;
+        reinterpret_cast<void**>(&renderBindings_.mappedPointLight));
+    *renderBindings_.mappedPointLight = renderBindings_.pointLightData;
 
-    spotLight.color = { 1,1,1,1 };
-    spotLight.position = { 2.0f, 1.25f, 0.0f };
-    spotLight.direction = ge3::Normalize(ge3::Vector3{ -1.0f, -1.0f, 0.0f });
-    spotLight.distance = 7.0f;
-    spotLight.intensity = 5.0f;
-    spotLight.decay = 2.0f;
-    spotLight.cosAngle = std::cos(std::numbers::pi_v<float> / 3.0f);
+    renderBindings_.spotLight.color = { 1,1,1,1 };
+    renderBindings_.spotLight.position = { 2.0f, 1.25f, 0.0f };
+    renderBindings_.spotLight.direction = ge3::Normalize(ge3::Vector3{ -1.0f, -1.0f, 0.0f });
+    renderBindings_.spotLight.distance = 7.0f;
+    renderBindings_.spotLight.intensity = 5.0f;
+    renderBindings_.spotLight.decay = 2.0f;
+    renderBindings_.spotLight.cosAngle = std::cos(std::numbers::pi_v<float> / 3.0f);
 
-    spotLightResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::SpotLight));
-    spotLightResource->Map(
+    renderBindings_.spotLightResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::SpotLight));
+    renderBindings_.spotLightResource->Map(
         0,
         nullptr,
-        reinterpret_cast<void**>(&mappedSpotLight));
-    *mappedSpotLight = spotLight;
+        reinterpret_cast<void**>(&renderBindings_.mappedSpotLight));
+    *renderBindings_.mappedSpotLight = renderBindings_.spotLight;
 
     // =========================================================
     // Camera
     // =========================================================
-    cameraResource = ge3::graphics::CreateBufferResource(device, sizeof(CameraForGPU));
-    cameraResource->Map(0, nullptr, reinterpret_cast<void**>(&mappedCamera));
-    *mappedCamera = {};
-    mappedCamera->worldPosition = ge3::Vector3{ 0.0f, 0.0f, -5.0f };
-    mappedCamera->padding = 0.0f;
+    renderBindings_.cameraResource = ge3::graphics::CreateBufferResource(device, sizeof(CameraForGPU));
+    renderBindings_.cameraResource->Map(0, nullptr, reinterpret_cast<void**>(&renderBindings_.mappedCamera));
+    *renderBindings_.mappedCamera = {};
+    renderBindings_.mappedCamera->worldPosition = ge3::Vector3{ 0.0f, 0.0f, -5.0f };
+    renderBindings_.mappedCamera->padding = 0.0f;
 
     // =========================================================
     // Cascaded shadow maps
     // =========================================================
-    cascadeShadowResource = ge3::graphics::CreateBufferResource(device, sizeof(CascadeShadowData));
-    cascadeShadowResource->Map(0, nullptr, reinterpret_cast<void**>(&mappedCascadeShadow));
-    mappedCascadeShadow->cascadeSplits = ge3::Vector4(120.0f, 260.0f, 520.0f, 960.0f);
-    mappedCascadeShadow->parameters = ge3::Vector4(
+    renderBindings_.cascadeShadowResource = ge3::graphics::CreateBufferResource(device, sizeof(CascadeShadowData));
+    renderBindings_.cascadeShadowResource->Map(0, nullptr, reinterpret_cast<void**>(&renderBindings_.mappedCascadeShadow));
+    renderBindings_.mappedCascadeShadow->cascadeSplits = ge3::Vector4(120.0f, 260.0f, 520.0f, 960.0f);
+    renderBindings_.mappedCascadeShadow->parameters = ge3::Vector4(
         0.0018f,
         0.62f,
         1.0f,
         1.0f / static_cast<float>(kCascadeShadowMapSize));
 
     for (uint32_t cascade = 0; cascade < kCascadeShadowCount; ++cascade) {
-        cascadeShadowDrawResources[cascade] = ge3::graphics::CreateBufferResource(device, sizeof(CascadeShadowData));
-        cascadeShadowDrawResources[cascade]->Map(
+        renderBindings_.cascadeShadowDrawResources[cascade] = ge3::graphics::CreateBufferResource(device, sizeof(CascadeShadowData));
+        renderBindings_.cascadeShadowDrawResources[cascade]->Map(
             0,
             nullptr,
-            reinterpret_cast<void**>(&mappedCascadeShadowDraw[cascade]));
-        *mappedCascadeShadowDraw[cascade] = *mappedCascadeShadow;
-        mappedCascadeShadowDraw[cascade]->parameters.w = static_cast<float>(cascade);
+            reinterpret_cast<void**>(&renderBindings_.mappedCascadeShadowDraw[cascade]));
+        *renderBindings_.mappedCascadeShadowDraw[cascade] = *renderBindings_.mappedCascadeShadow;
+        renderBindings_.mappedCascadeShadowDraw[cascade]->parameters.w = static_cast<float>(cascade);
     }
 
     D3D12_DESCRIPTOR_HEAP_DESC shadowDsvHeapDesc{};
@@ -2316,24 +2278,24 @@ bool AppSceneResources::Initialize(
     shadowDsvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
     HRESULT shadowHeapHr = device->CreateDescriptorHeap(
         &shadowDsvHeapDesc,
-        IID_PPV_ARGS(&cascadeShadowDsvHeap));
+        IID_PPV_ARGS(&renderBindings_.cascadeShadowDsvHeap));
     assert(SUCCEEDED(shadowHeapHr));
 
     const uint32_t shadowDsvIncrement =
         device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
     D3D12_CPU_DESCRIPTOR_HANDLE shadowDsvStart =
-        cascadeShadowDsvHeap->GetCPUDescriptorHandleForHeapStart();
+        renderBindings_.cascadeShadowDsvHeap->GetCPUDescriptorHandleForHeapStart();
 
     for (uint32_t cascade = 0; cascade < kCascadeShadowCount; ++cascade) {
-        cascadeShadowMaps[cascade] = CreateDepthShadowTexture(
+        renderBindings_.cascadeShadowMaps[cascade] = CreateDepthShadowTexture(
             device.Get(),
             kCascadeShadowMapSize,
             kCascadeShadowMapSize,
             D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-        cascadeShadowStates[cascade] = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+        renderBindings_.cascadeShadowStates[cascade] = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
 
-        cascadeShadowDsvCpu[cascade] = shadowDsvStart;
-        cascadeShadowDsvCpu[cascade].ptr +=
+        renderBindings_.cascadeShadowDsvCpu[cascade] = shadowDsvStart;
+        renderBindings_.cascadeShadowDsvCpu[cascade].ptr +=
             static_cast<SIZE_T>(shadowDsvIncrement) * cascade;
 
         D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
@@ -2341,9 +2303,9 @@ bool AppSceneResources::Initialize(
         dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
         dsvDesc.Flags = D3D12_DSV_FLAG_NONE;
         device->CreateDepthStencilView(
-            cascadeShadowMaps[cascade].Get(),
+            renderBindings_.cascadeShadowMaps[cascade].Get(),
             &dsvDesc,
-            cascadeShadowDsvCpu[cascade]);
+            renderBindings_.cascadeShadowDsvCpu[cascade]);
 
         D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
         srvDesc.Format = DXGI_FORMAT_R32_FLOAT;
@@ -2358,20 +2320,20 @@ bool AppSceneResources::Initialize(
             srvDescriptorHeap,
             descriptorSizeSRV,
             kCascadeShadowSrvBaseIndex + cascade);
-        cascadeShadowSrvGpuHandles[cascade] = AppRenderResources::GetGPUDescriptorHandle(
+        renderBindings_.cascadeShadowSrvGpuHandles[cascade] = AppRenderResources::GetGPUDescriptorHandle(
             srvDescriptorHeap,
             descriptorSizeSRV,
             kCascadeShadowSrvBaseIndex + cascade);
         device->CreateShaderResourceView(
-            cascadeShadowMaps[cascade].Get(),
+            renderBindings_.cascadeShadowMaps[cascade].Get(),
             &srvDesc,
             srvCpu);
     }
-    cascadeShadowSrvGpu = AppRenderResources::GetGPUDescriptorHandle(
+    renderBindings_.cascadeShadowSrvGpu = AppRenderResources::GetGPUDescriptorHandle(
         srvDescriptorHeap,
         descriptorSizeSRV,
         kCascadeShadowSrvBaseIndex);
-    cascadeShadowSrvTableGpu = cascadeShadowSrvGpu;
+    renderBindings_.cascadeShadowSrvTableGpu = renderBindings_.cascadeShadowSrvGpu;
 
     // =========================================================
     // Texture 2譫・
@@ -2379,15 +2341,15 @@ bool AppSceneResources::Initialize(
     // =========================================================
     DirectX::ScratchImage mipImages = AppRenderResources::LoadTexture("Resources/common/neutralSurface.bmp");
     const DirectX::TexMetadata& metadata = mipImages.GetMetadata();
-    textureResource = AppRenderResources::CreateTextureResource(device, metadata);
+    renderBindings_.textureResource = AppRenderResources::CreateTextureResource(device, metadata);
     AppRenderResources::UploadTextureData(
         device,
         uploadCommandList,
-        textureResource,
+        renderBindings_.textureResource,
         mipImages,
         initialUploadResources_);
 
-    textureResource2 = textureResource;
+    renderBindings_.textureResource2 = renderBindings_.textureResource;
     const DirectX::TexMetadata& metadata2 = metadata;
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
@@ -2396,9 +2358,9 @@ bool AppSceneResources::Initialize(
     srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     srvDesc.Texture2D.MipLevels = UINT(metadata.mipLevels);
 
-    textureSrvHandleCPU = AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 1);
-    textureSrvHandleGPU = AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 1);
-    device->CreateShaderResourceView(textureResource.Get(), &srvDesc, textureSrvHandleCPU);
+    renderBindings_.textureSrvHandleCPU = AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 1);
+    renderBindings_.textureSrvHandleGPU = AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 1);
+    device->CreateShaderResourceView(renderBindings_.textureResource.Get(), &srvDesc, renderBindings_.textureSrvHandleCPU);
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc2{};
     srvDesc2.Format = metadata2.format;
@@ -2406,15 +2368,15 @@ bool AppSceneResources::Initialize(
     srvDesc2.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     srvDesc2.Texture2D.MipLevels = UINT(metadata2.mipLevels);
 
-    textureSrvHandleCPU2 = AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 2);
-    textureSrvHandleGPU2 = AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 2);
-    device->CreateShaderResourceView(textureResource2.Get(), &srvDesc2, textureSrvHandleCPU2);
+    renderBindings_.textureSrvHandleCPU2 = AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 2);
+    renderBindings_.textureSrvHandleGPU2 = AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 2);
+    device->CreateShaderResourceView(renderBindings_.textureResource2.Get(), &srvDesc2, renderBindings_.textureSrvHandleCPU2);
 
     std::string terrainMaterialLibraryError;
-    if (!terrainMaterialLibrary.LoadFromSet(
+    if (!terrainMaterialLibrary_.LoadFromSet(
             DefaultTerrainMaterialSetPath(),
             &terrainMaterialLibraryError)) {
-        terrainMaterialLibrary.BuildFallback();
+        terrainMaterialLibrary_.BuildFallback();
         OutputDebugStringA(
             ("[AppSceneResources] Terrain PBR definitions: " +
              terrainMaterialLibraryError +
@@ -2422,18 +2384,18 @@ bool AppSceneResources::Initialize(
                 .c_str());
     }
 
-    const auto& terrainPbrLayers = terrainMaterialLibrary.Layers();
+    const auto& terrainPbrLayers = terrainMaterialLibrary_.Layers();
     if (!LoadTerrainMaterialDefinition(DefaultTitleGroundMaterialPath(),
-            titleGroundMaterialDefinition, &terrainMaterialLibraryError)) {
-        titleGroundMaterialDefinition = terrainPbrLayers.back();
+            renderBindings_.titleGroundMaterialDefinition, &terrainMaterialLibraryError)) {
+        renderBindings_.titleGroundMaterialDefinition = terrainPbrLayers.back();
         OutputDebugStringA(("[TitleGround] " + terrainMaterialLibraryError + " -- using floor fallback.\n").c_str());
     }
-    *terrainPbrMaterialData = BuildTerrainPbrGpuConstants(terrainPbrLayers, titleGroundMaterialDefinition);
-    const auto terrainTextureLayers = BuildTerrainPbrTextureLayers(terrainPbrLayers, titleGroundMaterialDefinition);
+    *renderBindings_.terrainPbrMaterialData = BuildTerrainPbrGpuConstants(terrainPbrLayers, renderBindings_.titleGroundMaterialDefinition);
+    const auto terrainTextureLayers = BuildTerrainPbrTextureLayers(terrainPbrLayers, renderBindings_.titleGroundMaterialDefinition);
     terrainMaterialWatchSignature_ =
         ComputeTerrainMaterialWatchSignature(
             DefaultTerrainMaterialSetPath(),
-            terrainMaterialLibrary);
+            terrainMaterialLibrary_);
     terrainMaterialHotReloadStatus_ = "Loaded from disk";
 
     DirectX::ScratchImage terrainAlbedoImages;
@@ -2446,22 +2408,22 @@ bool AppSceneResources::Initialize(
     std::string terrainHeightDiagnostics;
     if (!BuildTerrainPbrTextureArray(
             terrainTextureLayers,
-            TerrainPbrTextureKind::BaseColor,
+            TerrainPbrTextureKind::kBaseColor,
             terrainAlbedoImages,
             terrainAlbedoDiagnostics) ||
         !BuildTerrainPbrTextureArray(
             terrainTextureLayers,
-            TerrainPbrTextureKind::Normal,
+            TerrainPbrTextureKind::kNormal,
             terrainPbrNormalImages,
             terrainNormalDiagnostics) ||
         !BuildTerrainPbrTextureArray(
             terrainTextureLayers,
-            TerrainPbrTextureKind::Orm,
+            TerrainPbrTextureKind::kOrm,
             terrainPbrOrmImages,
             terrainOrmDiagnostics) ||
         !BuildTerrainPbrTextureArray(
             terrainTextureLayers,
-            TerrainPbrTextureKind::Height,
+            TerrainPbrTextureKind::kHeight,
             terrainPbrHeightImages,
             terrainHeightDiagnostics)) {
         OutputDebugStringA("[AppSceneResources] Failed to build terrain PBR texture arrays.\n");
@@ -2508,27 +2470,27 @@ bool AppSceneResources::Initialize(
     if (!uploadTerrainArray(
             terrainAlbedoImages,
             8,
-            terrainAlbedoTextureResource,
-            terrainAlbedoTextureSrvHandleCPU,
-            terrainAlbedoTextureSrvHandleGPU) ||
+            renderBindings_.terrainAlbedoTextureResource,
+            renderBindings_.terrainAlbedoTextureSrvHandleCPU,
+            renderBindings_.terrainAlbedoTextureSrvHandleGPU) ||
         !uploadTerrainArray(
             terrainPbrNormalImages,
             kTerrainPbrSrvBaseIndex,
-            terrainPbrNormalTextureResource,
-            terrainPbrNormalTextureSrvHandleCPU,
-            terrainPbrNormalTextureSrvHandleGPU) ||
+            renderBindings_.terrainPbrNormalTextureResource,
+            renderBindings_.terrainPbrNormalTextureSrvHandleCPU,
+            renderBindings_.terrainPbrNormalTextureSrvHandleGPU) ||
         !uploadTerrainArray(
             terrainPbrOrmImages,
             kTerrainPbrSrvBaseIndex + 1u,
-            terrainPbrOrmTextureResource,
-            terrainPbrOrmTextureSrvHandleCPU,
-            terrainPbrOrmTextureSrvHandleGPU) ||
+            renderBindings_.terrainPbrOrmTextureResource,
+            renderBindings_.terrainPbrOrmTextureSrvHandleCPU,
+            renderBindings_.terrainPbrOrmTextureSrvHandleGPU) ||
         !uploadTerrainArray(
             terrainPbrHeightImages,
             kTerrainPbrSrvBaseIndex + 2u,
-            terrainPbrHeightTextureResource,
-            terrainPbrHeightTextureSrvHandleCPU,
-            terrainPbrHeightTextureSrvHandleGPU)) {
+            renderBindings_.terrainPbrHeightTextureResource,
+            renderBindings_.terrainPbrHeightTextureSrvHandleCPU,
+            renderBindings_.terrainPbrHeightTextureSrvHandleGPU)) {
         OutputDebugStringA("[AppSceneResources] Failed to upload terrain PBR texture arrays.\n");
         return false;
     }
@@ -2546,11 +2508,11 @@ bool AppSceneResources::Initialize(
 
     DirectX::ScratchImage terrainDetailCacheImages = CreateTerrainDetailCacheTexture();
     const DirectX::TexMetadata& terrainDetailCacheMetadata = terrainDetailCacheImages.GetMetadata();
-    terrainDetailCacheTextureResource = AppRenderResources::CreateTextureResource(device, terrainDetailCacheMetadata);
+    renderBindings_.terrainDetailCacheTextureResource = AppRenderResources::CreateTextureResource(device, terrainDetailCacheMetadata);
     AppRenderResources::UploadTextureData(
         device,
         uploadCommandList,
-        terrainDetailCacheTextureResource,
+        renderBindings_.terrainDetailCacheTextureResource,
         terrainDetailCacheImages,
         initialUploadResources_);
 
@@ -2561,14 +2523,14 @@ bool AppSceneResources::Initialize(
     terrainDetailCacheSrvDesc.Texture2DArray.MipLevels = UINT(terrainDetailCacheMetadata.mipLevels);
     terrainDetailCacheSrvDesc.Texture2DArray.ArraySize = UINT(terrainDetailCacheMetadata.arraySize);
 
-    terrainDetailCacheTextureSrvHandleCPU =
+    renderBindings_.terrainDetailCacheTextureSrvHandleCPU =
         AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 9);
-    terrainDetailCacheTextureSrvHandleGPU =
+    renderBindings_.terrainDetailCacheTextureSrvHandleGPU =
         AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 9);
     device->CreateShaderResourceView(
-        terrainDetailCacheTextureResource.Get(),
+        renderBindings_.terrainDetailCacheTextureResource.Get(),
         &terrainDetailCacheSrvDesc,
-        terrainDetailCacheTextureSrvHandleCPU);
+        renderBindings_.terrainDetailCacheTextureSrvHandleCPU);
 
     DirectX::ScratchImage terrainDetailNormalMapImages;
     std::string terrainDetailNormalMapSourcePath;
@@ -2586,11 +2548,11 @@ bool AppSceneResources::Initialize(
         OutputDebugStringA(message.c_str());
     }
     const DirectX::TexMetadata& terrainDetailNormalMapMetadata = terrainDetailNormalMapImages.GetMetadata();
-    terrainDetailNormalMapTextureResource = AppRenderResources::CreateTextureResource(device, terrainDetailNormalMapMetadata);
+    renderBindings_.terrainDetailNormalMapTextureResource = AppRenderResources::CreateTextureResource(device, terrainDetailNormalMapMetadata);
     AppRenderResources::UploadTextureData(
         device,
         uploadCommandList,
-        terrainDetailNormalMapTextureResource,
+        renderBindings_.terrainDetailNormalMapTextureResource,
         terrainDetailNormalMapImages,
         initialUploadResources_);
 
@@ -2601,24 +2563,24 @@ bool AppSceneResources::Initialize(
     terrainDetailNormalMapSrvDesc.Texture2DArray.MipLevels = UINT(terrainDetailNormalMapMetadata.mipLevels);
     terrainDetailNormalMapSrvDesc.Texture2DArray.ArraySize = UINT(terrainDetailNormalMapMetadata.arraySize);
 
-    terrainDetailNormalMapTextureSrvHandleCPU =
+    renderBindings_.terrainDetailNormalMapTextureSrvHandleCPU =
         AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 10);
-    terrainDetailNormalMapTextureSrvHandleGPU =
+    renderBindings_.terrainDetailNormalMapTextureSrvHandleGPU =
         AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 10);
     device->CreateShaderResourceView(
-        terrainDetailNormalMapTextureResource.Get(),
+        renderBindings_.terrainDetailNormalMapTextureResource.Get(),
         &terrainDetailNormalMapSrvDesc,
-        terrainDetailNormalMapTextureSrvHandleCPU);
+        renderBindings_.terrainDetailNormalMapTextureSrvHandleCPU);
 
     DirectX::ScratchImage flatNormalImages =
         CreateSolidColorTexture(128, 128, 255, 255);
     const DirectX::TexMetadata& flatNormalMetadata = flatNormalImages.GetMetadata();
-    flatNormalTextureResource =
+    renderBindings_.flatNormalTextureResource =
         AppRenderResources::CreateTextureResource(device, flatNormalMetadata);
     AppRenderResources::UploadTextureData(
         device,
         uploadCommandList,
-        flatNormalTextureResource,
+        renderBindings_.flatNormalTextureResource,
         flatNormalImages,
         initialUploadResources_);
     D3D12_SHADER_RESOURCE_VIEW_DESC flatNormalSrvDesc{};
@@ -2626,24 +2588,24 @@ bool AppSceneResources::Initialize(
     flatNormalSrvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     flatNormalSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     flatNormalSrvDesc.Texture2D.MipLevels = UINT(flatNormalMetadata.mipLevels);
-    flatNormalTextureSrvHandleCPU =
+    renderBindings_.flatNormalTextureSrvHandleCPU =
         AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 11);
-    flatNormalTextureSrvHandleGPU =
+    renderBindings_.flatNormalTextureSrvHandleGPU =
         AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 11);
     device->CreateShaderResourceView(
-        flatNormalTextureResource.Get(),
+        renderBindings_.flatNormalTextureResource.Get(),
         &flatNormalSrvDesc,
-        flatNormalTextureSrvHandleCPU);
+        renderBindings_.flatNormalTextureSrvHandleCPU);
 
     const std::string circle2TexturePath =
         std::filesystem::exists("Resources/circle2.png") ? "Resources/circle2.png" : "Resources/common/neutralSurface.bmp";
     DirectX::ScratchImage circle2Images = AppRenderResources::LoadTexture(circle2TexturePath);
     const DirectX::TexMetadata& circle2Metadata = circle2Images.GetMetadata();
-    circle2TextureResource = AppRenderResources::CreateTextureResource(device, circle2Metadata);
+    renderBindings_.circle2TextureResource = AppRenderResources::CreateTextureResource(device, circle2Metadata);
     AppRenderResources::UploadTextureData(
         device,
         uploadCommandList,
-        circle2TextureResource,
+        renderBindings_.circle2TextureResource,
         circle2Images,
         initialUploadResources_);
 
@@ -2653,19 +2615,19 @@ bool AppSceneResources::Initialize(
     circle2SrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     circle2SrvDesc.Texture2D.MipLevels = UINT(circle2Metadata.mipLevels);
 
-    circle2TextureSrvHandleCPU = AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 5);
-    circle2TextureSrvHandleGPU = AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 5);
-    device->CreateShaderResourceView(circle2TextureResource.Get(), &circle2SrvDesc, circle2TextureSrvHandleCPU);
+    renderBindings_.circle2TextureSrvHandleCPU = AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 5);
+    renderBindings_.circle2TextureSrvHandleGPU = AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 5);
+    device->CreateShaderResourceView(renderBindings_.circle2TextureResource.Get(), &circle2SrvDesc, renderBindings_.circle2TextureSrvHandleCPU);
 
     const std::string gradationLineTexturePath =
         std::filesystem::exists("Resources/gradationLine.png") ? "Resources/gradationLine.png" : circle2TexturePath;
     DirectX::ScratchImage gradationLineImages = AppRenderResources::LoadTexture(gradationLineTexturePath);
     const DirectX::TexMetadata& gradationLineMetadata = gradationLineImages.GetMetadata();
-    gradationLineTextureResource = AppRenderResources::CreateTextureResource(device, gradationLineMetadata);
+    renderBindings_.gradationLineTextureResource = AppRenderResources::CreateTextureResource(device, gradationLineMetadata);
     AppRenderResources::UploadTextureData(
         device,
         uploadCommandList,
-        gradationLineTextureResource,
+        renderBindings_.gradationLineTextureResource,
         gradationLineImages,
         initialUploadResources_);
 
@@ -2675,23 +2637,23 @@ bool AppSceneResources::Initialize(
     gradationLineSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     gradationLineSrvDesc.Texture2D.MipLevels = UINT(gradationLineMetadata.mipLevels);
 
-    gradationLineTextureSrvHandleCPU = AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 6);
-    gradationLineTextureSrvHandleGPU = AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 6);
+    renderBindings_.gradationLineTextureSrvHandleCPU = AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 6);
+    renderBindings_.gradationLineTextureSrvHandleGPU = AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 6);
     device->CreateShaderResourceView(
-        gradationLineTextureResource.Get(),
+        renderBindings_.gradationLineTextureResource.Get(),
         &gradationLineSrvDesc,
-        gradationLineTextureSrvHandleCPU);
+        renderBindings_.gradationLineTextureSrvHandleCPU);
 
     const std::string skyboxTexturePath = "Resources/environment/canyon_soft_256.dds";
     if (std::filesystem::exists(skyboxTexturePath)) {
         DirectX::ScratchImage skyboxImages = AppRenderResources::LoadTexture(skyboxTexturePath);
         const DirectX::TexMetadata& skyboxMetadata = skyboxImages.GetMetadata();
         if (skyboxMetadata.IsCubemap()) {
-            skyboxTextureResource = AppRenderResources::CreateTextureResource(device, skyboxMetadata);
+            renderBindings_.skyboxTextureResource = AppRenderResources::CreateTextureResource(device, skyboxMetadata);
             AppRenderResources::UploadTextureData(
                 device,
                 uploadCommandList,
-                skyboxTextureResource,
+                renderBindings_.skyboxTextureResource,
                 skyboxImages,
                 initialUploadResources_);
 
@@ -2703,9 +2665,9 @@ bool AppSceneResources::Initialize(
             skyboxSrvDesc.TextureCube.MipLevels = UINT(skyboxMetadata.mipLevels);
             skyboxSrvDesc.TextureCube.ResourceMinLODClamp = 0.0f;
 
-            skyboxTextureSrvHandleCPU = AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 3);
-            skyboxTextureSrvHandleGPU = AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 3);
-            device->CreateShaderResourceView(skyboxTextureResource.Get(), &skyboxSrvDesc, skyboxTextureSrvHandleCPU);
+            renderBindings_.skyboxTextureSrvHandleCPU = AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 3);
+            renderBindings_.skyboxTextureSrvHandleGPU = AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 3);
+            device->CreateShaderResourceView(renderBindings_.skyboxTextureResource.Get(), &skyboxSrvDesc, renderBindings_.skyboxTextureSrvHandleCPU);
         } else {
             OutputDebugStringA("[AppSceneResources] Skybox texture exists but is not a cubemap DDS.\n");
         }
@@ -2720,12 +2682,12 @@ bool AppSceneResources::Initialize(
     DirectX::ScratchImage animatedCubeImages =
         AppRenderResources::LoadTexture(animatedCubeTexturePath);
     const DirectX::TexMetadata& animatedCubeMetadata = animatedCubeImages.GetMetadata();
-    animatedCubeTextureResource =
+    renderBindings_.animatedCubeTextureResource =
         AppRenderResources::CreateTextureResource(device, animatedCubeMetadata);
     AppRenderResources::UploadTextureData(
         device,
         uploadCommandList,
-        animatedCubeTextureResource,
+        renderBindings_.animatedCubeTextureResource,
         animatedCubeImages,
         initialUploadResources_);
 
@@ -2735,16 +2697,16 @@ bool AppSceneResources::Initialize(
     animatedCubeSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     animatedCubeSrvDesc.Texture2D.MipLevels = UINT(animatedCubeMetadata.mipLevels);
 
-    animatedCubeTextureSrvHandleCPU =
+    renderBindings_.animatedCubeTextureSrvHandleCPU =
         AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 7);
-    animatedCubeTextureSrvHandleGPU =
+    renderBindings_.animatedCubeTextureSrvHandleGPU =
         AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 7);
     device->CreateShaderResourceView(
-        animatedCubeTextureResource.Get(),
+        renderBindings_.animatedCubeTextureResource.Get(),
         &animatedCubeSrvDesc,
-        animatedCubeTextureSrvHandleCPU);
+        renderBindings_.animatedCubeTextureSrvHandleCPU);
 
-    vfxTextureLibrary.clear();
+    vfxTextureLibrary_.clear();
     auto registerExistingVfxTexture = [this](
         std::string name,
         std::string path,
@@ -2756,7 +2718,7 @@ bool AppSceneResources::Initialize(
         if (resource == nullptr || gpu.ptr == 0) {
             return;
         }
-        vfxTextureLibrary.push_back({
+        vfxTextureLibrary_.push_back({
             std::move(name),
             std::move(path),
             resource,
@@ -2771,89 +2733,89 @@ bool AppSceneResources::Initialize(
     registerExistingVfxTexture(
         "default",
         "Resources/common/neutralSurface.bmp",
-        textureResource,
-        textureSrvHandleCPU,
-        textureSrvHandleGPU,
+        renderBindings_.textureResource,
+        renderBindings_.textureSrvHandleCPU,
+        renderBindings_.textureSrvHandleGPU,
         1,
         metadata);
     registerExistingVfxTexture(
         "monsterBall",
         "Resources/common/neutralSurface.bmp",
-        textureResource2,
-        textureSrvHandleCPU2,
-        textureSrvHandleGPU2,
+        renderBindings_.textureResource2,
+        renderBindings_.textureSrvHandleCPU2,
+        renderBindings_.textureSrvHandleGPU2,
         2,
         metadata2);
     registerExistingVfxTexture(
         "circle2",
         circle2TexturePath,
-        circle2TextureResource,
-        circle2TextureSrvHandleCPU,
-        circle2TextureSrvHandleGPU,
+        renderBindings_.circle2TextureResource,
+        renderBindings_.circle2TextureSrvHandleCPU,
+        renderBindings_.circle2TextureSrvHandleGPU,
         5,
         circle2Metadata);
     registerExistingVfxTexture(
         "gradationLine",
         gradationLineTexturePath,
-        gradationLineTextureResource,
-        gradationLineTextureSrvHandleCPU,
-        gradationLineTextureSrvHandleGPU,
+        renderBindings_.gradationLineTextureResource,
+        renderBindings_.gradationLineTextureSrvHandleCPU,
+        renderBindings_.gradationLineTextureSrvHandleGPU,
         6,
         gradationLineMetadata);
     registerExistingVfxTexture(
         "terrainPbrBaseColorArray",
         DefaultTerrainMaterialSetPath().string(),
-        terrainAlbedoTextureResource,
-        terrainAlbedoTextureSrvHandleCPU,
-        terrainAlbedoTextureSrvHandleGPU,
+        renderBindings_.terrainAlbedoTextureResource,
+        renderBindings_.terrainAlbedoTextureSrvHandleCPU,
+        renderBindings_.terrainAlbedoTextureSrvHandleGPU,
         8,
         terrainAlbedoMetadata);
     registerExistingVfxTexture(
         "terrainPbrNormalArray",
         DefaultTerrainMaterialSetPath().string(),
-        terrainPbrNormalTextureResource,
-        terrainPbrNormalTextureSrvHandleCPU,
-        terrainPbrNormalTextureSrvHandleGPU,
+        renderBindings_.terrainPbrNormalTextureResource,
+        renderBindings_.terrainPbrNormalTextureSrvHandleCPU,
+        renderBindings_.terrainPbrNormalTextureSrvHandleGPU,
         kTerrainPbrSrvBaseIndex,
         terrainPbrNormalMetadata);
     registerExistingVfxTexture(
         "terrainPbrOrmArray",
         DefaultTerrainMaterialSetPath().string(),
-        terrainPbrOrmTextureResource,
-        terrainPbrOrmTextureSrvHandleCPU,
-        terrainPbrOrmTextureSrvHandleGPU,
+        renderBindings_.terrainPbrOrmTextureResource,
+        renderBindings_.terrainPbrOrmTextureSrvHandleCPU,
+        renderBindings_.terrainPbrOrmTextureSrvHandleGPU,
         kTerrainPbrSrvBaseIndex + 1u,
         terrainPbrOrmMetadata);
     registerExistingVfxTexture(
         "terrainPbrHeightArray",
         DefaultTerrainMaterialSetPath().string(),
-        terrainPbrHeightTextureResource,
-        terrainPbrHeightTextureSrvHandleCPU,
-        terrainPbrHeightTextureSrvHandleGPU,
+        renderBindings_.terrainPbrHeightTextureResource,
+        renderBindings_.terrainPbrHeightTextureSrvHandleCPU,
+        renderBindings_.terrainPbrHeightTextureSrvHandleGPU,
         kTerrainPbrSrvBaseIndex + 2u,
         terrainPbrHeightMetadata);
     registerExistingVfxTexture(
         "terrainDetailCache",
         "generated://terrain-detail-cache",
-        terrainDetailCacheTextureResource,
-        terrainDetailCacheTextureSrvHandleCPU,
-        terrainDetailCacheTextureSrvHandleGPU,
+        renderBindings_.terrainDetailCacheTextureResource,
+        renderBindings_.terrainDetailCacheTextureSrvHandleCPU,
+        renderBindings_.terrainDetailCacheTextureSrvHandleGPU,
         9,
         terrainDetailCacheMetadata);
     registerExistingVfxTexture(
         "terrainDetailNormalMap",
         terrainDetailNormalMapSourcePath,
-        terrainDetailNormalMapTextureResource,
-        terrainDetailNormalMapTextureSrvHandleCPU,
-        terrainDetailNormalMapTextureSrvHandleGPU,
+        renderBindings_.terrainDetailNormalMapTextureResource,
+        renderBindings_.terrainDetailNormalMapTextureSrvHandleCPU,
+        renderBindings_.terrainDetailNormalMapTextureSrvHandleGPU,
         10,
         terrainDetailNormalMapMetadata);
     registerExistingVfxTexture(
         "flatNormal",
         "generated://flat-normal",
-        flatNormalTextureResource,
-        flatNormalTextureSrvHandleCPU,
-        flatNormalTextureSrvHandleGPU,
+        renderBindings_.flatNormalTextureResource,
+        renderBindings_.flatNormalTextureSrvHandleCPU,
+        renderBindings_.flatNormalTextureSrvHandleGPU,
         11,
         flatNormalMetadata);
 
@@ -2863,26 +2825,7 @@ bool AppSceneResources::Initialize(
     };
     constexpr uint32_t kVfxTextureDescriptorBaseIndex = 128;
     const VfxTextureLoadSpec vfxTextureLoadSpecs[] = {
-        {"streakNoise", "Resources/streakNoise.png"},
-        {"circle", "Resources/circle.png"},
-        {"beamRamp_lightning", "Resources/beamRamp_lightning.png"},
-        {"uvChecker", "Resources/uvChecker.png"},
-        {"fence", "Resources/fence/fence.png"},
-        {"iceShard", "Resources/iceShard.png"},
-        {"courseOrganicRock", "Resources/course_meshes/materials/organic_rock_albedo.bmp"},
-        {"elitePursuerPalette", "Resources/enemies/ElitePursuers/ElitePursuers.bmp"},
-        {"veilInterceptorPalette", "Resources/enemies/VeilInterceptor/VeilPalette.bmp"},
-        {"carrierHullSurface", "Resources/enemies/MothershipBlockout/CarrierHullSurface.bmp"},
-        {"courseBlockoutSteel", "Resources/course_meshes/CourseBlockoutBridge/CourseBlockoutBridge.bmp"},
-        {"courseRibRock", "Resources/course_meshes/materials/rib_rock_albedo.bmp"},
-        {"courseRootRock", "Resources/course_meshes/materials/root_rock_albedo.bmp"},
-        {"siegeTurret", "Resources/enemies/SiegeTurret/SiegeTurret.bmp"},
-        {"ridgeBatteryBase", "Resources/enemies/RidgeBatteryBase/RidgeBatteryBase.bmp"},
-        {"carrierGatling", "Resources/enemies/GatlingTurretHead/GatlingTurretHead.bmp"},
-        {"carrierHeavy", "Resources/enemies/CarrierHeavyTurretHead/CarrierHeavyTurretHead.bmp"},
-        {"courseVistaRock", "Resources/course_meshes/materials/vista_rock_albedo.bmp"},
-        {"titleSandstone", "Resources/course_meshes/TitleLandscape/title_sandstone.bmp"},
-        {"titleCaveRock", "Resources/terrain/Rocks016_1K-JPG/Rocks016.png"},
+        {"streakNoise", "Resources/streakNoise.png"}, {"circle", "Resources/circle.png"}, {"beamRamp_lightning", "Resources/beamRamp_lightning.png"}, {"uvChecker", "Resources/uvChecker.png"}, {"fence", "Resources/fence/fence.png"}, {"iceShard", "Resources/iceShard.png"}, {"courseOrganicRock", "Resources/course_meshes/materials/organic_rock_albedo.bmp"}, {"elitePursuerPalette", "Resources/enemies/ElitePursuers/ElitePursuers.bmp"}, {"veilInterceptorPalette", "Resources/enemies/VeilInterceptor/VeilPalette.bmp"}, {"carrierHullSurface", "Resources/enemies/MothershipBlockout/CarrierHullSurface.bmp"}, {"courseBlockoutSteel", "Resources/course_meshes/CourseBlockoutBridge/CourseBlockoutBridge.bmp"}, {"courseRibRock", "Resources/course_meshes/materials/rib_rock_albedo.bmp"}, {"courseRootRock", "Resources/course_meshes/materials/root_rock_albedo.bmp"}, {"siegeTurret", "Resources/enemies/SiegeTurret/SiegeTurret.bmp"}, {"ridgeBatteryBase", "Resources/enemies/RidgeBatteryBase/RidgeBatteryBase.bmp"}, {"carrierGatling", "Resources/enemies/GatlingTurretHead/GatlingTurretHead.bmp"}, {"carrierHeavy", "Resources/enemies/CarrierHeavyTurretHead/CarrierHeavyTurretHead.bmp"}, {"courseVistaRock", "Resources/course_meshes/materials/vista_rock_albedo.bmp"}, {"titleSandstone", "Resources/course_meshes/TitleLandscape/title_sandstone.bmp"}, {"titleCaveRock", "Resources/terrain/Rocks016_1K-JPG/Rocks016.png"},
     };
 
     for (uint32_t index = 0; index < _countof(vfxTextureLoadSpecs); ++index) {
@@ -2915,7 +2858,7 @@ bool AppSceneResources::Initialize(
             AppRenderResources::GetGPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, descriptorIndex);
         device->CreateShaderResourceView(vfxTextureResource.Get(), &vfxTextureSrvDesc, cpu);
 
-        vfxTextureLibrary.push_back({
+        vfxTextureLibrary_.push_back({
             spec.name,
             spec.path,
             vfxTextureResource,
@@ -2935,7 +2878,7 @@ bool AppSceneResources::Initialize(
         if (key.empty()) {
             return nullptr;
         }
-        for (const AppManagedTextureResource& texture : vfxTextureLibrary) {
+        for (const AppManagedTextureResource& texture : vfxTextureLibrary_) {
             if (NormalizeResourcePathKey(texture.path) == key) {
                 return &texture;
             }
@@ -2988,7 +2931,7 @@ bool AppSceneResources::Initialize(
                 descriptorSizeSRV,
                 descriptorIndex);
         device->CreateShaderResourceView(resource.Get(), &srvDescription, cpu);
-        vfxTextureLibrary.push_back({
+        vfxTextureLibrary_.push_back({
             "material_texture_" + std::to_string(descriptorIndex),
             path,
             resource,
@@ -3015,12 +2958,12 @@ bool AppSceneResources::Initialize(
                 0,
                 nullptr,
                 reinterpret_cast<void**>(&gpuMaterial.mappedConstants));
-            *gpuMaterial.mappedConstants = *materialData;
+            *gpuMaterial.mappedConstants = *renderBindings_.materialData;
             gpuMaterial.mappedConstants->color = {
-                materialData->color.x * sourceMaterial.baseColorFactor.x,
-                materialData->color.y * sourceMaterial.baseColorFactor.y,
-                materialData->color.z * sourceMaterial.baseColorFactor.z,
-                materialData->color.w * sourceMaterial.baseColorFactor.w,
+                renderBindings_.materialData->color.x * sourceMaterial.baseColorFactor.x,
+                renderBindings_.materialData->color.y * sourceMaterial.baseColorFactor.y,
+                renderBindings_.materialData->color.z * sourceMaterial.baseColorFactor.z,
+                renderBindings_.materialData->color.w * sourceMaterial.baseColorFactor.w,
             };
             gpuMaterial.albedoTextureGpu = resolveMaterialTexture(
                 sourceMaterial.textureFilePath,
@@ -3028,7 +2971,7 @@ bool AppSceneResources::Initialize(
                 gpuMaterial.albedoFallback);
             gpuMaterial.normalTextureGpu = resolveMaterialTexture(
                 sourceMaterial.normalTextureFilePath,
-                flatNormalTextureSrvHandleGPU,
+                renderBindings_.flatNormalTextureSrvHandleGPU,
                 gpuMaterial.normalFallback);
             result.push_back(std::move(gpuMaterial));
         }
@@ -3044,29 +2987,29 @@ bool AppSceneResources::Initialize(
         std::vector<SphereVertex> sphereVerts =
             BuildSphereVertices(sphereStacks, sphereSlices);
 
-        sphere.vertexCount = (UINT)sphereVerts.size();
-        sphere.vertexResource =
-            ge3::graphics::CreateBufferResource(device, sizeof(SphereVertex) * sphere.vertexCount);
+        renderBindings_.sphere.vertexCount = (UINT)sphereVerts.size();
+        renderBindings_.sphere.vertexResource =
+            ge3::graphics::CreateBufferResource(device, sizeof(SphereVertex) * renderBindings_.sphere.vertexCount);
 
         SphereVertex* mappedVB = nullptr;
-        sphere.vertexResource->Map(
+        renderBindings_.sphere.vertexResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&mappedVB));
-        memcpy(mappedVB, sphereVerts.data(), sizeof(SphereVertex) * sphere.vertexCount);
+        memcpy(mappedVB, sphereVerts.data(), sizeof(SphereVertex) * renderBindings_.sphere.vertexCount);
 
-        sphere.vbv.BufferLocation = sphere.vertexResource->GetGPUVirtualAddress();
-        sphere.vbv.SizeInBytes = (UINT)(sizeof(SphereVertex) * sphere.vertexCount);
-        sphere.vbv.StrideInBytes = sizeof(SphereVertex);
+        renderBindings_.sphere.vbv.BufferLocation = renderBindings_.sphere.vertexResource->GetGPUVirtualAddress();
+        renderBindings_.sphere.vbv.SizeInBytes = (UINT)(sizeof(SphereVertex) * renderBindings_.sphere.vertexCount);
+        renderBindings_.sphere.vbv.StrideInBytes = sizeof(SphereVertex);
 
-        sphere.cbvResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
-        sphere.cbvResource->Map(
+        renderBindings_.sphere.cbvResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
+        renderBindings_.sphere.cbvResource->Map(
             0,
             nullptr,
-            reinterpret_cast<void**>(&sphere.mappedCBV));
-        sphere.mappedCBV->WVP = ge3::MakeIdentity4x4();
-        sphere.mappedCBV->World = ge3::MakeIdentity4x4();
-        sphere.mappedCBV->WorldInverseTranspose = ge3::MakeIdentity4x4();
+            reinterpret_cast<void**>(&renderBindings_.sphere.mappedCBV));
+        renderBindings_.sphere.mappedCBV->wvp = ge3::MakeIdentity4x4();
+        renderBindings_.sphere.mappedCBV->world = ge3::MakeIdentity4x4();
+        renderBindings_.sphere.mappedCBV->worldInverseTranspose = ge3::MakeIdentity4x4();
     }
 
     // =========================================================
@@ -3074,29 +3017,29 @@ bool AppSceneResources::Initialize(
     // =========================================================
     {
         const std::vector<SkyboxVertex> skyboxVerts = BuildSkyboxVertices();
-        skybox.vertexCount = UINT(skyboxVerts.size());
-        skybox.vertexResource =
-            ge3::graphics::CreateBufferResource(device, sizeof(SkyboxVertex) * skybox.vertexCount);
+        renderBindings_.skybox.vertexCount = UINT(skyboxVerts.size());
+        renderBindings_.skybox.vertexResource =
+            ge3::graphics::CreateBufferResource(device, sizeof(SkyboxVertex) * renderBindings_.skybox.vertexCount);
 
         SkyboxVertex* mappedVB = nullptr;
-        skybox.vertexResource->Map(
+        renderBindings_.skybox.vertexResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&mappedVB));
-        memcpy(mappedVB, skyboxVerts.data(), sizeof(SkyboxVertex) * skybox.vertexCount);
+        memcpy(mappedVB, skyboxVerts.data(), sizeof(SkyboxVertex) * renderBindings_.skybox.vertexCount);
 
-        skybox.vbv.BufferLocation = skybox.vertexResource->GetGPUVirtualAddress();
-        skybox.vbv.SizeInBytes = UINT(sizeof(SkyboxVertex) * skybox.vertexCount);
-        skybox.vbv.StrideInBytes = sizeof(SkyboxVertex);
+        renderBindings_.skybox.vbv.BufferLocation = renderBindings_.skybox.vertexResource->GetGPUVirtualAddress();
+        renderBindings_.skybox.vbv.SizeInBytes = UINT(sizeof(SkyboxVertex) * renderBindings_.skybox.vertexCount);
+        renderBindings_.skybox.vbv.StrideInBytes = sizeof(SkyboxVertex);
 
-        skybox.cbvResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
-        skybox.cbvResource->Map(
+        renderBindings_.skybox.cbvResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
+        renderBindings_.skybox.cbvResource->Map(
             0,
             nullptr,
-            reinterpret_cast<void**>(&skybox.mappedCBV));
-        skybox.mappedCBV->WVP = ge3::MakeIdentity4x4();
-        skybox.mappedCBV->World = ge3::MakeIdentity4x4();
-        skybox.mappedCBV->WorldInverseTranspose = ge3::MakeIdentity4x4();
+            reinterpret_cast<void**>(&renderBindings_.skybox.mappedCBV));
+        renderBindings_.skybox.mappedCBV->wvp = ge3::MakeIdentity4x4();
+        renderBindings_.skybox.mappedCBV->world = ge3::MakeIdentity4x4();
+        renderBindings_.skybox.mappedCBV->worldInverseTranspose = ge3::MakeIdentity4x4();
     }
 
     // =========================================================
@@ -3104,20 +3047,20 @@ bool AppSceneResources::Initialize(
     // =========================================================
     {
         const std::vector<RingVertex> ringVerts = BuildRingVertices(128);
-        ring.vertexCount = UINT(ringVerts.size());
-        ring.vertexResource =
-            ge3::graphics::CreateBufferResource(device, sizeof(RingVertex) * ring.vertexCount);
+        renderBindings_.ring.vertexCount = UINT(ringVerts.size());
+        renderBindings_.ring.vertexResource =
+            ge3::graphics::CreateBufferResource(device, sizeof(RingVertex) * renderBindings_.ring.vertexCount);
 
         RingVertex* mappedVB = nullptr;
-        ring.vertexResource->Map(
+        renderBindings_.ring.vertexResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&mappedVB));
-        memcpy(mappedVB, ringVerts.data(), sizeof(RingVertex) * ring.vertexCount);
+        memcpy(mappedVB, ringVerts.data(), sizeof(RingVertex) * renderBindings_.ring.vertexCount);
 
-        ring.vbv.BufferLocation = ring.vertexResource->GetGPUVirtualAddress();
-        ring.vbv.SizeInBytes = UINT(sizeof(RingVertex) * ring.vertexCount);
-        ring.vbv.StrideInBytes = sizeof(RingVertex);
+        renderBindings_.ring.vbv.BufferLocation = renderBindings_.ring.vertexResource->GetGPUVirtualAddress();
+        renderBindings_.ring.vbv.SizeInBytes = UINT(sizeof(RingVertex) * renderBindings_.ring.vertexCount);
+        renderBindings_.ring.vbv.StrideInBytes = sizeof(RingVertex);
     }
 
     // =========================================================
@@ -3125,20 +3068,20 @@ bool AppSceneResources::Initialize(
     // =========================================================
     {
         const std::vector<CylinderVertex> cylinderVerts = BuildCylinderVertices(128);
-        cylinder.vertexCount = UINT(cylinderVerts.size());
-        cylinder.vertexResource =
-            ge3::graphics::CreateBufferResource(device, sizeof(CylinderVertex) * cylinder.vertexCount);
+        renderBindings_.cylinder.vertexCount = UINT(cylinderVerts.size());
+        renderBindings_.cylinder.vertexResource =
+            ge3::graphics::CreateBufferResource(device, sizeof(CylinderVertex) * renderBindings_.cylinder.vertexCount);
 
         CylinderVertex* mappedVB = nullptr;
-        cylinder.vertexResource->Map(
+        renderBindings_.cylinder.vertexResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&mappedVB));
-        memcpy(mappedVB, cylinderVerts.data(), sizeof(CylinderVertex) * cylinder.vertexCount);
+        memcpy(mappedVB, cylinderVerts.data(), sizeof(CylinderVertex) * renderBindings_.cylinder.vertexCount);
 
-        cylinder.vbv.BufferLocation = cylinder.vertexResource->GetGPUVirtualAddress();
-        cylinder.vbv.SizeInBytes = UINT(sizeof(CylinderVertex) * cylinder.vertexCount);
-        cylinder.vbv.StrideInBytes = sizeof(CylinderVertex);
+        renderBindings_.cylinder.vbv.BufferLocation = renderBindings_.cylinder.vertexResource->GetGPUVirtualAddress();
+        renderBindings_.cylinder.vbv.SizeInBytes = UINT(sizeof(CylinderVertex) * renderBindings_.cylinder.vertexCount);
+        renderBindings_.cylinder.vbv.StrideInBytes = sizeof(CylinderVertex);
     }
 
     // =========================================================
@@ -3146,20 +3089,20 @@ bool AppSceneResources::Initialize(
     // =========================================================
     {
         const std::vector<SpearVertex> spearVerts = BuildSpearVertices();
-        spear.vertexCount = UINT(spearVerts.size());
-        spear.vertexResource =
-            ge3::graphics::CreateBufferResource(device, sizeof(SpearVertex) * spear.vertexCount);
+        renderBindings_.spear.vertexCount = UINT(spearVerts.size());
+        renderBindings_.spear.vertexResource =
+            ge3::graphics::CreateBufferResource(device, sizeof(SpearVertex) * renderBindings_.spear.vertexCount);
 
         SpearVertex* mappedVB = nullptr;
-        spear.vertexResource->Map(
+        renderBindings_.spear.vertexResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&mappedVB));
-        memcpy(mappedVB, spearVerts.data(), sizeof(SpearVertex) * spear.vertexCount);
+        memcpy(mappedVB, spearVerts.data(), sizeof(SpearVertex) * renderBindings_.spear.vertexCount);
 
-        spear.vbv.BufferLocation = spear.vertexResource->GetGPUVirtualAddress();
-        spear.vbv.SizeInBytes = UINT(sizeof(SpearVertex) * spear.vertexCount);
-        spear.vbv.StrideInBytes = sizeof(SpearVertex);
+        renderBindings_.spear.vbv.BufferLocation = renderBindings_.spear.vertexResource->GetGPUVirtualAddress();
+        renderBindings_.spear.vbv.SizeInBytes = UINT(sizeof(SpearVertex) * renderBindings_.spear.vertexCount);
+        renderBindings_.spear.vbv.StrideInBytes = sizeof(SpearVertex);
     }
 
     // =========================================================
@@ -3167,56 +3110,56 @@ bool AppSceneResources::Initialize(
     // =========================================================
     {
         const std::vector<OrbitRibbonVertex> orbitRibbonVerts = BuildOrbitRibbonVertices();
-        orbitRibbon.vertexCount = UINT(orbitRibbonVerts.size());
-        orbitRibbon.vertexResource =
-            ge3::graphics::CreateBufferResource(device, sizeof(OrbitRibbonVertex) * orbitRibbon.vertexCount);
+        renderBindings_.orbitRibbon.vertexCount = UINT(orbitRibbonVerts.size());
+        renderBindings_.orbitRibbon.vertexResource =
+            ge3::graphics::CreateBufferResource(device, sizeof(OrbitRibbonVertex) * renderBindings_.orbitRibbon.vertexCount);
 
         OrbitRibbonVertex* mappedVB = nullptr;
-        orbitRibbon.vertexResource->Map(
+        renderBindings_.orbitRibbon.vertexResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&mappedVB));
-        memcpy(mappedVB, orbitRibbonVerts.data(), sizeof(OrbitRibbonVertex) * orbitRibbon.vertexCount);
+        memcpy(mappedVB, orbitRibbonVerts.data(), sizeof(OrbitRibbonVertex) * renderBindings_.orbitRibbon.vertexCount);
 
-        orbitRibbon.vbv.BufferLocation = orbitRibbon.vertexResource->GetGPUVirtualAddress();
-        orbitRibbon.vbv.SizeInBytes = UINT(sizeof(OrbitRibbonVertex) * orbitRibbon.vertexCount);
-        orbitRibbon.vbv.StrideInBytes = sizeof(OrbitRibbonVertex);
+        renderBindings_.orbitRibbon.vbv.BufferLocation = renderBindings_.orbitRibbon.vertexResource->GetGPUVirtualAddress();
+        renderBindings_.orbitRibbon.vbv.SizeInBytes = UINT(sizeof(OrbitRibbonVertex) * renderBindings_.orbitRibbon.vertexCount);
+        renderBindings_.orbitRibbon.vbv.StrideInBytes = sizeof(OrbitRibbonVertex);
     }
 
     // =========================================================
     // Assimp model mesh
     // =========================================================
-    modelData = LoadModelWithAssimp("Resources/ball", "ball.obj");
-    assert(!modelData.vertices.empty());
-    assert(!modelData.indices.empty());
-    modelMesh = CreateGpuMeshResource(
+    modelData_ = LoadModelWithAssimp("Resources/ball", "ball.obj");
+    assert(!modelData_.vertices.empty());
+    assert(!modelData_.indices.empty());
+    renderBindings_.modelMesh = CreateGpuMeshResource(
         device,
         uploadCommandList,
-        modelData,
+        modelData_,
         initialUploadResources_);
 
     // =========================================================
     // AnimatedCube model and animation
     // =========================================================
     if (std::filesystem::is_regular_file("Resources/AnimatedCube/AnimatedCube.gltf")) {
-        animatedCubeData = LoadModelWithAssimp("Resources/AnimatedCube", "AnimatedCube.gltf");
-        animatedCubeAnimation = LoadAnimationFile("Resources/AnimatedCube", "AnimatedCube.gltf");
+        animatedCubeData_ = LoadModelWithAssimp("Resources/AnimatedCube", "AnimatedCube.gltf");
+        animatedCubeAnimation_ = LoadAnimationFile("Resources/AnimatedCube", "AnimatedCube.gltf");
     }
-    if (!animatedCubeData.vertices.empty() && !animatedCubeData.indices.empty()) {
-        animatedCubeMesh = CreateGpuMeshResource(
+    if (!animatedCubeData_.vertices.empty() && !animatedCubeData_.indices.empty()) {
+        renderBindings_.animatedCubeMesh = CreateGpuMeshResource(
             device,
             uploadCommandList,
-            animatedCubeData,
+            animatedCubeData_,
             initialUploadResources_);
 
-        animatedCubeTransformResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
-        animatedCubeTransformResource->Map(
+        renderBindings_.animatedCubeTransformResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
+        renderBindings_.animatedCubeTransformResource->Map(
             0,
             nullptr,
-            reinterpret_cast<void**>(&animatedCubeTransformData));
-        animatedCubeTransformData->WVP = ge3::MakeIdentity4x4();
-        animatedCubeTransformData->World = ge3::MakeIdentity4x4();
-        animatedCubeTransformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
+            reinterpret_cast<void**>(&renderBindings_.animatedCubeTransformData));
+        renderBindings_.animatedCubeTransformData->wvp = ge3::MakeIdentity4x4();
+        renderBindings_.animatedCubeTransformData->world = ge3::MakeIdentity4x4();
+        renderBindings_.animatedCubeTransformData->worldInverseTranspose = ge3::MakeIdentity4x4();
 
     } else {
         OutputDebugStringA("[AppSceneResources] AnimatedCube model has no indexed mesh data.\n");
@@ -3225,36 +3168,36 @@ bool AppSceneResources::Initialize(
     // =========================================================
     // Managed VFX model library and object instances
     // =========================================================
-    vfxModelLibrary.clear();
-    if (modelMesh.indexCount > 0) {
-        vfxModelLibrary.push_back({
+    vfxModelLibrary_.clear();
+    if (renderBindings_.modelMesh.indexCount > 0) {
+        vfxModelLibrary_.push_back({
             "ball",
             "Resources/ball",
             "ball.obj",
-            modelData,
-            modelMesh,
-            textureSrvHandleGPU2,
+            modelData_,
+            renderBindings_.modelMesh,
+            renderBindings_.textureSrvHandleGPU2,
             true,
         });
     }
-    if (animatedCubeMesh.indexCount > 0) {
-        vfxModelLibrary.push_back({
+    if (renderBindings_.animatedCubeMesh.indexCount > 0) {
+        vfxModelLibrary_.push_back({
             "animated_cube",
             "Resources/AnimatedCube",
             "AnimatedCube.gltf",
-            animatedCubeData,
-            animatedCubeMesh,
-            animatedCubeTextureSrvHandleGPU,
-            animatedCubeTextureSrvHandleGPU.ptr != 0,
+            animatedCubeData_,
+            renderBindings_.animatedCubeMesh,
+            renderBindings_.animatedCubeTextureSrvHandleGPU,
+            renderBindings_.animatedCubeTextureSrvHandleGPU.ptr != 0,
         });
     }
     auto findManagedTextureGpu = [&](const char* textureName) {
-        for (const AppManagedTextureResource& texture : vfxTextureLibrary) {
+        for (const AppManagedTextureResource& texture : vfxTextureLibrary_) {
             if (texture.name == textureName && texture.gpu.ptr != 0) {
                 return texture.gpu;
             }
         }
-        return terrainAlbedoTextureSrvHandleGPU.ptr != 0 ? terrainAlbedoTextureSrvHandleGPU : textureSrvHandleGPU2;
+        return renderBindings_.terrainAlbedoTextureSrvHandleGPU.ptr != 0 ? renderBindings_.terrainAlbedoTextureSrvHandleGPU : renderBindings_.textureSrvHandleGPU2;
     };
     sceneryCollisionMeshes_.Clear();
     auto registerCourseMesh = [&](const char* name, const char* directory, const char* filename, const char* textureName) {
@@ -3286,7 +3229,7 @@ bool AppSceneResources::Initialize(
             return;
         }
 
-        vfxModelLibrary.push_back({
+        vfxModelLibrary_.push_back({
             name,
             directory,
             filename,
@@ -3295,10 +3238,10 @@ bool AppSceneResources::Initialize(
             findManagedTextureGpu(textureName),
             findManagedTextureGpu(textureName).ptr != 0,
         });
-        if (RailSceneryImpact::IsStone(name) || std::string_view(name) == RailCavernLightning::Mesh ||
+        if (RailSceneryImpact::IsStone(name) || std::string_view(name) == RailCavernLightning::kMesh ||
             std::string_view(name) == "combat_sniper_hull" ||
             std::string_view(name) == "combat_interceptor_hull") {
-            SceneryCollisionMesh(vfxModelLibrary.back().model);
+            SceneryCollisionMesh(vfxModelLibrary_.back().model);
         }
     };
     registerCourseMesh("organic_arch_large", "Resources/course_meshes/OrganicArchLarge", "OrganicArchLarge.obj", "courseOrganicRock");
@@ -3320,19 +3263,17 @@ bool AppSceneResources::Initialize(
     registerCourseMesh("rear_fang", "Resources/enemies/ElitePursuers", "Fang.obj", "elitePursuerPalette");
     registerCourseMesh("rear_fang_exposed", "Resources/enemies/ElitePursuers", "FangExposed.obj", "elitePursuerPalette");
     registerCourseMesh("rear_fang_damaged", "Resources/enemies/ElitePursuers", "FangDamaged.obj", "elitePursuerPalette");
-    for(const auto& part:RailFangModel::Parts)
-        registerCourseMesh(part.id,RailFangModel::Directory,part.file,"elitePursuerPalette");
-    registerCourseMesh("fang_body_exposed",RailFangModel::Directory,"FangBodyExposed.obj","elitePursuerPalette");
-    registerCourseMesh("fang_body_damaged",RailFangModel::Directory,"FangBodyDamaged.obj","elitePursuerPalette");
+    for(const auto& part:RailFangModel::kParts)
+        registerCourseMesh(part.id,RailFangModel::kDirectory,part.file,"elitePursuerPalette");
+    registerCourseMesh("fang_body_exposed",RailFangModel::kDirectory,"FangBodyExposed.obj","elitePursuerPalette");
+    registerCourseMesh("fang_body_damaged",RailFangModel::kDirectory,"FangBodyDamaged.obj","elitePursuerPalette");
     for(const auto& variant:std::array<std::pair<const char*,const char*>,6>{{
-        {"fang_fire_hull","FangFireHull.obj"},{"fang_fire_hull_exposed","FangFireHullExposed.obj"},
-        {"fang_fire_hull_damaged","FangFireHullDamaged.obj"},{"fang_fire_barrels","FangFireBarrels.obj"},
-        {"fang_fire_barrels_exposed","FangFireBarrelsExposed.obj"},{"fang_fire_barrels_damaged","FangFireBarrelsDamaged.obj"}}})
+        {"fang_fire_hull","FangFireHull.obj"},{"fang_fire_hull_exposed","FangFireHullExposed.obj"}, {"fang_fire_hull_damaged","FangFireHullDamaged.obj"},{"fang_fire_barrels","FangFireBarrels.obj"}, {"fang_fire_barrels_exposed","FangFireBarrelsExposed.obj"},{"fang_fire_barrels_damaged","FangFireBarrelsDamaged.obj"}}})
         registerCourseMesh(variant.first,"Resources/enemies/ElitePursuers",variant.second,"elitePursuerPalette");
-    registerCourseMesh("rear_veil", RailVeilModel::Directory, "VeilAssembled.obj", "veilInterceptorPalette");
-    for(const auto& part:RailVeilModel::Parts)
-        registerCourseMesh(part.id,RailVeilModel::Directory,part.file,"veilInterceptorPalette");
-    registerCourseMesh("veil_boost_panel",RailVeilModel::Directory,"VeilBoostPanel.obj","veilInterceptorPalette");
+    registerCourseMesh("rear_veil", RailVeilModel::kDirectory, "VeilAssembled.obj", "veilInterceptorPalette");
+    for(const auto& part:RailVeilModel::kParts)
+        registerCourseMesh(part.id,RailVeilModel::kDirectory,part.file,"veilInterceptorPalette");
+    registerCourseMesh("veil_boost_panel",RailVeilModel::kDirectory,"VeilBoostPanel.obj","veilInterceptorPalette");
     registerCourseMesh("rear_veil_exposed", "Resources/enemies/ElitePursuers", "VeilExposed.obj", "elitePursuerPalette");
     registerCourseMesh("rear_veil_damaged", "Resources/enemies/ElitePursuers", "VeilDamaged.obj", "elitePursuerPalette");
     registerCourseMesh("rail_speed_marker", "Resources/course_meshes/RailSpeedMarker", "RailSpeedMarker.obj", "courseBlockoutSteel");
@@ -3403,7 +3344,7 @@ bool AppSceneResources::Initialize(
         "Resources/enemies/CombatSniper",
         "CombatSniperHull.obj",
         "default");
-    registerCourseMesh(RailCavernLightning::Mesh, "Resources/enemies/CavernLightning", "CavernLightningHull.obj", "default");
+    registerCourseMesh(RailCavernLightning::kMesh, "Resources/enemies/CavernLightning", "CavernLightningHull.obj", "default");
     registerCourseMesh(
         "combat_interceptor_hull",
         "Resources/enemies/CombatInterceptor",
@@ -3454,7 +3395,7 @@ bool AppSceneResources::Initialize(
         "default");
     registerCourseMesh("rib_tunnel_inner", "Resources/course_meshes/RibTunnelInner", "RibTunnelInner.obj", "courseRibRock");
 
-    railVehicleModelIndex = UINT32_MAX;
+    railVehicleModelIndex_ = UINT32_MAX;
     ge3::ModelData railVehicleData = BuildRailVehicleModelDataForSubmission();
     GpuMeshResource railVehicleMesh = CreateGpuMeshResource(
         device,
@@ -3464,8 +3405,8 @@ bool AppSceneResources::Initialize(
     const D3D12_GPU_DESCRIPTOR_HANDLE railVehicleTexture =
         findManagedTextureGpu("default");
     if (railVehicleMesh.indexCount > 0 && railVehicleTexture.ptr != 0) {
-        railVehicleModelIndex = static_cast<uint32_t>(vfxModelLibrary.size());
-        vfxModelLibrary.push_back({
+        railVehicleModelIndex_ = static_cast<uint32_t>(vfxModelLibrary_.size());
+        vfxModelLibrary_.push_back({
             "rail_vehicle.mine_cart",
             "<procedural>",
             "rail_vehicle.mine_cart",
@@ -3488,14 +3429,14 @@ bool AppSceneResources::Initialize(
                 std::string(name) + "\n").c_str());
             return;
         }
-        vfxModelLibrary.push_back({
+        vfxModelLibrary_.push_back({
             name, "<procedural>", name, std::move(modelData), mesh, texture, true});
     };
     registerProceduralModel("rail_vehicle.occupant",BuildRailVehicleOccupantModelData());
-    registerProceduralModel(RailVehicleBreakaway::DamagedMesh,BuildRailVehicleBreakawayModelData(false));
-    registerProceduralModel(RailVehicleBreakaway::PanelMesh,BuildRailVehicleBreakawayModelData(true));
-    for(size_t i=0;i<RailVehicleBreakaway::FractureParts.size();++i)
-        registerProceduralModel(RailVehicleBreakaway::FractureParts[i].mesh,BuildRailVehicleFractureModelData(i));
+    registerProceduralModel(RailVehicleBreakaway::kDamagedMesh,BuildRailVehicleBreakawayModelData(false));
+    registerProceduralModel(RailVehicleBreakaway::kPanelMesh,BuildRailVehicleBreakawayModelData(true));
+    for(size_t i=0;i<RailVehicleBreakaway::kFractureParts.size();++i)
+        registerProceduralModel(RailVehicleBreakaway::kFractureParts[i].mesh,BuildRailVehicleFractureModelData(i));
     registerProceduralModel(
         "course_rail.track_unit", BuildCourseRailTrackUnitModelData());
     registerProceduralModel("crystal_ravine_track_span", BuildRavineTrackSpanModelData());
@@ -3504,7 +3445,7 @@ bool AppSceneResources::Initialize(
     registerProceduralModel(
         "course_rail.wheel_proxy", BuildCourseRailWheelProxyModelData());
 
-    trainingSwordModelIndex = UINT32_MAX;
+    trainingSwordModelIndex_ = UINT32_MAX;
     ge3::ModelData trainingSwordData = BuildTrainingSwordModelDataForSubmission();
     GpuMeshResource trainingSwordMesh = CreateGpuMeshResource(
         device,
@@ -3514,8 +3455,8 @@ bool AppSceneResources::Initialize(
     const D3D12_GPU_DESCRIPTOR_HANDLE trainingSwordTexture =
         findManagedTextureGpu("default");
     if (trainingSwordMesh.indexCount > 0 && trainingSwordTexture.ptr != 0) {
-        trainingSwordModelIndex = static_cast<uint32_t>(vfxModelLibrary.size());
-        vfxModelLibrary.push_back({
+        trainingSwordModelIndex_ = static_cast<uint32_t>(vfxModelLibrary_.size());
+        vfxModelLibrary_.push_back({
             "training_sword",
             "<procedural>",
             "training_sword",
@@ -3528,89 +3469,87 @@ bool AppSceneResources::Initialize(
         OutputDebugStringA("[AppSceneResources] Training sword resource creation failed.\n");
     }
 
-    for (AppManagedModelResource& managedModel : vfxModelLibrary) {
+    for (AppManagedModelResource& managedModel : vfxModelLibrary_) {
         managedModel.gpuMaterials = buildGpuMaterials(
             managedModel.model,
             managedModel.textureGpu.ptr != 0
                 ? managedModel.textureGpu
-                : textureSrvHandleGPU2);
+                : renderBindings_.textureSrvHandleGPU2);
         managedModel.loaded = managedModel.loaded &&
             ge3::ValidateModelDataMaterialLayout(managedModel.model) &&
             !managedModel.gpuMaterials.empty();
     }
 
-    vfxModelObjects.clear();
-    vfxModelObjects.resize(kRuntimeVfxModelObjectCount);
-    for (size_t index = 0; index < vfxModelObjects.size(); ++index) {
-        AppModelObjectInstance& object = vfxModelObjects[index];
+    vfxModelObjects_.clear();
+    vfxModelObjects_.resize(kRuntimeVfxModelObjectCount);
+    for (size_t index = 0; index < vfxModelObjects_.size(); ++index) {
+        AppModelObjectInstance& object = vfxModelObjects_[index];
         object.name = "vfx_model_object_" + std::to_string(index);
-        object.modelIndex = vfxModelLibrary.empty()
+        object.modelIndex = vfxModelLibrary_.empty()
             ? 0
-            : static_cast<uint32_t>(index % vfxModelLibrary.size());
+            : static_cast<uint32_t>(index % vfxModelLibrary_.size());
         object.visible = true;
         object.transformResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
         object.transformResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&object.transformData));
-        object.transformData->WVP = ge3::MakeIdentity4x4();
-        object.transformData->World = ge3::MakeIdentity4x4();
-        object.transformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
+        object.transformData->wvp = ge3::MakeIdentity4x4();
+        object.transformData->world = ge3::MakeIdentity4x4();
+        object.transformData->worldInverseTranspose = ge3::MakeIdentity4x4();
     }
 
-    weaponAttachmentObject = {};
-    weaponAttachmentObject.name = "weapon_attachment";
-    weaponAttachmentObject.modelIndex = trainingSwordModelIndex;
-    weaponAttachmentObject.visible = false;
-    weaponAttachmentObject.transformResource =
+    weaponAttachmentObject_ = {};
+    weaponAttachmentObject_.name = "weapon_attachment";
+    weaponAttachmentObject_.modelIndex = trainingSwordModelIndex_;
+    weaponAttachmentObject_.visible = false;
+    weaponAttachmentObject_.transformResource =
         ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
-    weaponAttachmentObject.transformResource->Map(
+    weaponAttachmentObject_.transformResource->Map(
         0,
         nullptr,
-        reinterpret_cast<void**>(&weaponAttachmentObject.transformData));
-    weaponAttachmentObject.transformData->WVP = ge3::MakeIdentity4x4();
-    weaponAttachmentObject.transformData->World = ge3::MakeIdentity4x4();
-    weaponAttachmentObject.transformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
+        reinterpret_cast<void**>(&weaponAttachmentObject_.transformData));
+    weaponAttachmentObject_.transformData->wvp = ge3::MakeIdentity4x4();
+    weaponAttachmentObject_.transformData->world = ge3::MakeIdentity4x4();
+    weaponAttachmentObject_.transformData->worldInverseTranspose = ge3::MakeIdentity4x4();
 
-    railVehicleObject = {};
-    railVehicleObject.name = "rail_vehicle_actor";
-    railVehicleObject.modelIndex = railVehicleModelIndex;
-    railVehicleObject.visible = false;
-    railVehicleObject.transformResource =
+    railVehicleObject_ = {};
+    railVehicleObject_.name = "rail_vehicle_actor";
+    railVehicleObject_.modelIndex = railVehicleModelIndex_;
+    railVehicleObject_.visible = false;
+    railVehicleObject_.transformResource =
         ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
-    railVehicleObject.transformResource->Map(
+    railVehicleObject_.transformResource->Map(
         0,
         nullptr,
-        reinterpret_cast<void**>(&railVehicleObject.transformData));
-    railVehicleObject.transformData->WVP = ge3::MakeIdentity4x4();
-    railVehicleObject.transformData->World = ge3::MakeIdentity4x4();
-    railVehicleObject.transformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
+        reinterpret_cast<void**>(&railVehicleObject_.transformData));
+    railVehicleObject_.transformData->wvp = ge3::MakeIdentity4x4();
+    railVehicleObject_.transformData->world = ge3::MakeIdentity4x4();
+    railVehicleObject_.transformData->worldInverseTranspose = ge3::MakeIdentity4x4();
 
-    railVehicleOccupantObject = {};
-    railVehicleOccupantObject.name = "rail_vehicle_occupant_actor";
-    railVehicleOccupantObject.modelIndex = UINT32_MAX;
-    railVehicleOccupantObject.visible = false;
-    railVehicleOccupantObject.transformResource =
+    railVehicleOccupantObject_ = {};
+    railVehicleOccupantObject_.name = "rail_vehicle_occupant_actor";
+    railVehicleOccupantObject_.modelIndex = UINT32_MAX;
+    railVehicleOccupantObject_.visible = false;
+    railVehicleOccupantObject_.transformResource =
         ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
-    railVehicleOccupantObject.transformResource->Map(
+    railVehicleOccupantObject_.transformResource->Map(
         0,
         nullptr,
-        reinterpret_cast<void**>(&railVehicleOccupantObject.transformData));
-    railVehicleOccupantObject.transformData->WVP = ge3::MakeIdentity4x4();
-    railVehicleOccupantObject.transformData->World = ge3::MakeIdentity4x4();
-    railVehicleOccupantObject.transformData->WorldInverseTranspose =
+        reinterpret_cast<void**>(&railVehicleOccupantObject_.transformData));
+    railVehicleOccupantObject_.transformData->wvp = ge3::MakeIdentity4x4();
+    railVehicleOccupantObject_.transformData->world = ge3::MakeIdentity4x4();
+    railVehicleOccupantObject_.transformData->worldInverseTranspose =
         ge3::MakeIdentity4x4();
 
     // =========================================================
     // Skinned model instances
     // =========================================================
     const ge3::Transform skinnedDefaultTransform{
-        { 0.45f, 0.45f, 0.45f },
-        { 0.0f, 0.0f, 0.0f },
-        { 0.0f, -0.4f, -6.3f },
+        { 0.45f, 0.45f, 0.45f }, { 0.0f, 0.0f, 0.0f }, { 0.0f, -0.4f, -6.3f },
     };
     LoadSkinnedModelInstance(
-        skinnedModels[0],
+        skinnedModels_[0],
         device,
         uploadCommandList,
         srvDescriptorHeap,
@@ -3622,7 +3561,7 @@ bool AppSceneResources::Initialize(
         "simpleSkin.gltf",
         skinnedDefaultTransform);
     LoadSkinnedModelInstance(
-        skinnedModels[1],
+        skinnedModels_[1],
         device,
         uploadCommandList,
         srvDescriptorHeap,
@@ -3634,7 +3573,7 @@ bool AppSceneResources::Initialize(
         "walk_gltf.gltf",
         skinnedDefaultTransform);
     LoadSkinnedModelInstance(
-        skinnedModels[2],
+        skinnedModels_[2],
         device,
         uploadCommandList,
         srvDescriptorHeap,
@@ -3645,20 +3584,20 @@ bool AppSceneResources::Initialize(
         "Resources/human",
         "sneakWalk.gltf",
         skinnedDefaultTransform);
-    for (SkinnedModelInstance& skinnedModel : skinnedModels) {
+    for (SkinnedModelInstance& skinnedModel : skinnedModels_) {
         if (!skinnedModel.loaded) {
             continue;
         }
         skinnedModel.gpuMaterials = buildGpuMaterials(
             skinnedModel.model,
-            textureSrvHandleGPU);
+            renderBindings_.textureSrvHandleGPU);
         skinnedModel.loaded = skinnedModel.loaded &&
             ge3::ValidateModelDataMaterialLayout(skinnedModel.model) &&
             !skinnedModel.gpuMaterials.empty();
     }
 
     size_t maxJointCount = 0;
-    for (const SkinnedModelInstance& instance : skinnedModels) {
+    for (const SkinnedModelInstance& instance : skinnedModels_) {
         if (instance.loaded) {
             maxJointCount = (std::max)(maxJointCount, instance.skeleton.joints.size());
         }
@@ -3667,44 +3606,44 @@ bool AppSceneResources::Initialize(
         const size_t hierarchyLineVertices = maxJointCount > 0 ? (maxJointCount - 1) * 2 : 0;
         const size_t fallbackAnimatedJointLineVertices = maxJointCount > 0 ? (maxJointCount - 1) * 2 : 0;
         const size_t jointMarkerVertices = maxJointCount * 6;
-        skeletonDebugVertexCapacity =
+        renderBindings_.skeletonDebugVertexCapacity =
             UINT(hierarchyLineVertices + fallbackAnimatedJointLineVertices + jointMarkerVertices);
-        skeletonDebugVertexResource = ge3::graphics::CreateBufferResource(
+        renderBindings_.skeletonDebugVertexResource = ge3::graphics::CreateBufferResource(
             device,
-            sizeof(SkeletonDebugLineVertex) * skeletonDebugVertexCapacity);
-        skeletonDebugVertexResource->Map(
+            sizeof(SkeletonDebugLineVertex) * renderBindings_.skeletonDebugVertexCapacity);
+        renderBindings_.skeletonDebugVertexResource->Map(
             0,
             nullptr,
-            reinterpret_cast<void**>(&mappedSkeletonDebugLines));
-        skeletonDebugVBV.BufferLocation = skeletonDebugVertexResource->GetGPUVirtualAddress();
-        skeletonDebugVBV.SizeInBytes =
-            UINT(sizeof(SkeletonDebugLineVertex) * skeletonDebugVertexCapacity);
-        skeletonDebugVBV.StrideInBytes = sizeof(SkeletonDebugLineVertex);
+            reinterpret_cast<void**>(&renderBindings_.mappedSkeletonDebugLines));
+        renderBindings_.skeletonDebugVBV.BufferLocation = renderBindings_.skeletonDebugVertexResource->GetGPUVirtualAddress();
+        renderBindings_.skeletonDebugVBV.SizeInBytes =
+            UINT(sizeof(SkeletonDebugLineVertex) * renderBindings_.skeletonDebugVertexCapacity);
+        renderBindings_.skeletonDebugVBV.StrideInBytes = sizeof(SkeletonDebugLineVertex);
 
-        skeletonDebugTransformResource =
+        renderBindings_.skeletonDebugTransformResource =
             ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
-        skeletonDebugTransformResource->Map(
+        renderBindings_.skeletonDebugTransformResource->Map(
             0,
             nullptr,
-            reinterpret_cast<void**>(&skeletonDebugTransformData));
-        skeletonDebugTransformData->WVP = ge3::MakeIdentity4x4();
-        skeletonDebugTransformData->World = ge3::MakeIdentity4x4();
-        skeletonDebugTransformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
+            reinterpret_cast<void**>(&renderBindings_.skeletonDebugTransformData));
+        renderBindings_.skeletonDebugTransformData->wvp = ge3::MakeIdentity4x4();
+        renderBindings_.skeletonDebugTransformData->world = ge3::MakeIdentity4x4();
+        renderBindings_.skeletonDebugTransformData->worldInverseTranspose = ge3::MakeIdentity4x4();
     }
 
-    if (!debugDraw.Initialize(device, 65536)) {
+    if (!renderBindings_.debugDraw.Initialize(device, 65536)) {
         OutputDebugStringA("[AppSceneResources] DebugDraw initialization failed.\n");
     }
-    if (!enemyThreatVisualDraw.Initialize(device, 32768)) {
+    if (!renderBindings_.enemyThreatVisualDraw.Initialize(device, 32768)) {
         OutputDebugStringA(
             "[AppSceneResources] Enemy threat production visual initialization failed.\n");
         return false;
     }
-    if (!courseMeshRenderQueue.Initialize(device, 256)) {
+    if (!courseMeshRenderQueue_.Initialize(device, 256)) {
         OutputDebugStringA("[AppSceneResources] CourseMeshRenderQueue initialization failed.\n");
         return false;
     }
-    if (!courseRailTrackRenderer.Initialize(device, 516)) {
+    if (!courseRailTrackRenderer_.Initialize(device, 516)) {
         OutputDebugStringA("[AppSceneResources] CourseRailTrackRenderer initialization failed.\n");
         return false;
     }
@@ -3724,7 +3663,7 @@ bool AppSceneResources::PollTerrainMaterialHotReload() {
     const uint64_t observedSignature =
         ComputeTerrainMaterialWatchSignature(
             DefaultTerrainMaterialSetPath(),
-            terrainMaterialLibrary);
+            terrainMaterialLibrary_);
     if (observedSignature == terrainMaterialWatchSignature_) {
         terrainMaterialPendingSignature_ = 0;
         terrainMaterialPendingSinceMs_ = 0;
@@ -3764,7 +3703,7 @@ bool AppSceneResources::ReloadTerrainMaterialAssets(
         terrainPbrDevice_ == nullptr ||
         terrainPbrSrvHeap_ == nullptr ||
         terrainPbrDescriptorSize_ == 0 ||
-        terrainPbrMaterialData == nullptr) {
+        renderBindings_.terrainPbrMaterialData == nullptr) {
         return fail("terrain PBR hot reload is not initialized");
     }
 
@@ -3790,22 +3729,22 @@ bool AppSceneResources::ReloadTerrainMaterialAssets(
     std::string heightDiagnostics;
     if (!BuildTerrainPbrTextureArray(
             layers,
-            TerrainPbrTextureKind::BaseColor,
+            TerrainPbrTextureKind::kBaseColor,
             baseColorImages,
             baseColorDiagnostics) ||
         !BuildTerrainPbrTextureArray(
             layers,
-            TerrainPbrTextureKind::Normal,
+            TerrainPbrTextureKind::kNormal,
             normalImages,
             normalDiagnostics) ||
         !BuildTerrainPbrTextureArray(
             layers,
-            TerrainPbrTextureKind::Orm,
+            TerrainPbrTextureKind::kOrm,
             ormImages,
             ormDiagnostics) ||
         !BuildTerrainPbrTextureArray(
             layers,
-            TerrainPbrTextureKind::Height,
+            TerrainPbrTextureKind::kHeight,
             heightImages,
             heightDiagnostics)) {
         return fail("failed to rebuild one or more terrain PBR texture arrays");
@@ -3890,47 +3829,47 @@ bool AppSceneResources::ReloadTerrainMaterialAssets(
         8,
         baseColorImages.GetMetadata(),
         newBaseColor.Get(),
-        terrainAlbedoTextureSrvHandleCPU,
-        terrainAlbedoTextureSrvHandleGPU);
+        renderBindings_.terrainAlbedoTextureSrvHandleCPU,
+        renderBindings_.terrainAlbedoTextureSrvHandleGPU);
     replaceArrayDescriptor(
         kTerrainPbrSrvBaseIndex,
         normalImages.GetMetadata(),
         newNormal.Get(),
-        terrainPbrNormalTextureSrvHandleCPU,
-        terrainPbrNormalTextureSrvHandleGPU);
+        renderBindings_.terrainPbrNormalTextureSrvHandleCPU,
+        renderBindings_.terrainPbrNormalTextureSrvHandleGPU);
     replaceArrayDescriptor(
         kTerrainPbrSrvBaseIndex + 1u,
         ormImages.GetMetadata(),
         newOrm.Get(),
-        terrainPbrOrmTextureSrvHandleCPU,
-        terrainPbrOrmTextureSrvHandleGPU);
+        renderBindings_.terrainPbrOrmTextureSrvHandleCPU,
+        renderBindings_.terrainPbrOrmTextureSrvHandleGPU);
     replaceArrayDescriptor(
         kTerrainPbrSrvBaseIndex + 2u,
         heightImages.GetMetadata(),
         newHeight.Get(),
-        terrainPbrHeightTextureSrvHandleCPU,
-        terrainPbrHeightTextureSrvHandleGPU);
+        renderBindings_.terrainPbrHeightTextureSrvHandleCPU,
+        renderBindings_.terrainPbrHeightTextureSrvHandleGPU);
 
-    terrainAlbedoTextureResource = std::move(newBaseColor);
-    terrainPbrNormalTextureResource = std::move(newNormal);
-    terrainPbrOrmTextureResource = std::move(newOrm);
-    terrainPbrHeightTextureResource = std::move(newHeight);
-    terrainMaterialLibrary = std::move(reloadedLibrary);
-    titleGroundMaterialDefinition = std::move(reloadedTitleGround);
-    *terrainPbrMaterialData =
-        BuildTerrainPbrGpuConstants(terrainMaterialLibrary.Layers(), titleGroundMaterialDefinition);
+    renderBindings_.terrainAlbedoTextureResource = std::move(newBaseColor);
+    renderBindings_.terrainPbrNormalTextureResource = std::move(newNormal);
+    renderBindings_.terrainPbrOrmTextureResource = std::move(newOrm);
+    renderBindings_.terrainPbrHeightTextureResource = std::move(newHeight);
+    terrainMaterialLibrary_ = std::move(reloadedLibrary);
+    renderBindings_.titleGroundMaterialDefinition = std::move(reloadedTitleGround);
+    *renderBindings_.terrainPbrMaterialData =
+        BuildTerrainPbrGpuConstants(terrainMaterialLibrary_.Layers(), renderBindings_.titleGroundMaterialDefinition);
 
     auto refreshManagedTexture = [&](
                                      const char* name,
                                      const ComPtr<ID3D12Resource>& resource,
                                      const DirectX::TexMetadata& metadata) {
         auto found = std::find_if(
-            vfxTextureLibrary.begin(),
-            vfxTextureLibrary.end(),
+            vfxTextureLibrary_.begin(),
+            vfxTextureLibrary_.end(),
             [&](const AppManagedTextureResource& entry) {
                 return entry.name == name;
             });
-        if (found == vfxTextureLibrary.end()) {
+        if (found == vfxTextureLibrary_.end()) {
             return;
         }
         found->resource = resource;
@@ -3939,25 +3878,25 @@ bool AppSceneResources::ReloadTerrainMaterialAssets(
     };
     refreshManagedTexture(
         "terrainPbrBaseColorArray",
-        terrainAlbedoTextureResource,
+        renderBindings_.terrainAlbedoTextureResource,
         baseColorImages.GetMetadata());
     refreshManagedTexture(
         "terrainPbrNormalArray",
-        terrainPbrNormalTextureResource,
+        renderBindings_.terrainPbrNormalTextureResource,
         normalImages.GetMetadata());
     refreshManagedTexture(
         "terrainPbrOrmArray",
-        terrainPbrOrmTextureResource,
+        renderBindings_.terrainPbrOrmTextureResource,
         ormImages.GetMetadata());
     refreshManagedTexture(
         "terrainPbrHeightArray",
-        terrainPbrHeightTextureResource,
+        renderBindings_.terrainPbrHeightTextureResource,
         heightImages.GetMetadata());
 
     terrainMaterialWatchSignature_ =
         ComputeTerrainMaterialWatchSignature(
             DefaultTerrainMaterialSetPath(),
-            terrainMaterialLibrary);
+            terrainMaterialLibrary_);
     terrainMaterialPendingSignature_ = 0;
     terrainMaterialPendingSinceMs_ = 0;
     ++terrainMaterialRevision_;
@@ -3984,14 +3923,14 @@ void AppSceneResources::PreviewTerrainMaterialDefinitions(
     const std::array<
         TerrainPbrMaterialDefinition,
         TerrainMaterialLibrary::kLayerCount>& definitions) {
-    if (terrainPbrMaterialData == nullptr) {
+    if (renderBindings_.terrainPbrMaterialData == nullptr) {
         return;
     }
-    *terrainPbrMaterialData = BuildTerrainPbrGpuConstants(definitions, titleGroundMaterialDefinition);
+    *renderBindings_.terrainPbrMaterialData = BuildTerrainPbrGpuConstants(definitions, renderBindings_.titleGroundMaterialDefinition);
 }
 
 void AppSceneResources::ResetTerrainMaterialPreview() {
-    PreviewTerrainMaterialDefinitions(terrainMaterialLibrary.Layers());
+    PreviewTerrainMaterialDefinitions(terrainMaterialLibrary_.Layers());
 }
 
 void AppSceneResources::ReleaseInitialUploadResources() {
@@ -3999,52 +3938,52 @@ void AppSceneResources::ReleaseInitialUploadResources() {
 }
 
 void AppSceneResources::UpdateCameraWorldPosition(const ge3::Vector3& worldPosition) {
-    if (mappedCamera == nullptr) {
+    if (renderBindings_.mappedCamera == nullptr) {
         return;
     }
 
-    mappedCamera->worldPosition = worldPosition;
-    mappedCamera->titleSubject.w = 0.0f;
-    mappedCamera->titleLightSweep = {};
-    mappedCamera->titleRailImpact = {};
-    mappedCamera->railBoostLights = {};
-    mappedCamera->veilBeamLights = {};
-    mappedCamera->veilBeamLightColor = {};
-    mappedCamera->railFrictionLights = {};
-    mappedCamera->bridgeBeamStart = {};
-    mappedCamera->bridgeBeamEnd = {};
-    mappedCamera->batteryFootContacts = {};
-    mappedCamera->combatMarkPosition = {};
-    mappedCamera->combatMarkNormalAge = {};
-    mappedCamera->combatMarkTintRadius = {};
-    mappedCamera->combatImpactLight = {};
-    mappedCamera->roadBatteryLights = {};
-    mappedCamera->combatImpactTint = {};
-    mappedCamera->wreckTrailStart = {};
-    mappedCamera->wreckTrailEnd = {};
+    renderBindings_.mappedCamera->worldPosition = worldPosition;
+    renderBindings_.mappedCamera->titleSubject.w = 0.0f;
+    renderBindings_.mappedCamera->titleLightSweep = {};
+    renderBindings_.mappedCamera->titleRailImpact = {};
+    renderBindings_.mappedCamera->railBoostLights = {};
+    renderBindings_.mappedCamera->veilBeamLights = {};
+    renderBindings_.mappedCamera->veilBeamLightColor = {};
+    renderBindings_.mappedCamera->railFrictionLights = {};
+    renderBindings_.mappedCamera->bridgeBeamStart = {};
+    renderBindings_.mappedCamera->bridgeBeamEnd = {};
+    renderBindings_.mappedCamera->batteryFootContacts = {};
+    renderBindings_.mappedCamera->combatMarkPosition = {};
+    renderBindings_.mappedCamera->combatMarkNormalAge = {};
+    renderBindings_.mappedCamera->combatMarkTintRadius = {};
+    renderBindings_.mappedCamera->combatImpactLight = {};
+    renderBindings_.mappedCamera->roadBatteryLights = {};
+    renderBindings_.mappedCamera->combatImpactTint = {};
+    renderBindings_.mappedCamera->wreckTrailStart = {};
+    renderBindings_.mappedCamera->wreckTrailEnd = {};
 }
 
 SkinnedModelInstance* AppSceneResources::GetActiveSkinnedModel() {
-    if (activeSkinnedModelIndex >= skinnedModels.size()) {
+    if (activeSkinnedModelIndex_ >= skinnedModels_.size()) {
         return nullptr;
     }
-    SkinnedModelInstance& instance = skinnedModels[activeSkinnedModelIndex];
+    SkinnedModelInstance& instance = skinnedModels_[activeSkinnedModelIndex_];
     return instance.loaded ? &instance : nullptr;
 }
 
 const SkinnedModelInstance* AppSceneResources::GetActiveSkinnedModel() const {
-    if (activeSkinnedModelIndex >= skinnedModels.size()) {
+    if (activeSkinnedModelIndex_ >= skinnedModels_.size()) {
         return nullptr;
     }
-    const SkinnedModelInstance& instance = skinnedModels[activeSkinnedModelIndex];
+    const SkinnedModelInstance& instance = skinnedModels_[activeSkinnedModelIndex_];
     return instance.loaded ? &instance : nullptr;
 }
 
 const AppManagedModelResource* AppSceneResources::FindManagedModel(uint32_t modelIndex) const {
-    if (modelIndex >= vfxModelLibrary.size()) {
+    if (modelIndex >= vfxModelLibrary_.size()) {
         return nullptr;
     }
-    const AppManagedModelResource& model = vfxModelLibrary[modelIndex];
+    const AppManagedModelResource& model = vfxModelLibrary_[modelIndex];
     return model.loaded ? &model : nullptr;
 }
 
@@ -4052,20 +3991,20 @@ void AppSceneResources::UpdateWeaponAttachment(
     const WeaponAttachmentTelemetry& telemetry,
     const ge3::Matrix4x4& viewMatrix,
     const ge3::Matrix4x4& projMatrix) {
-    weaponAttachmentObject.modelIndex = telemetry.modelIndex;
-    weaponAttachmentObject.visible =
-        telemetry.status == WeaponAttachmentStatus::Active &&
-        weaponAttachmentObject.transformData != nullptr &&
+    weaponAttachmentObject_.modelIndex = telemetry.modelIndex;
+    weaponAttachmentObject_.visible =
+        telemetry.status == WeaponAttachmentStatus::kActive &&
+        weaponAttachmentObject_.transformData != nullptr &&
         FindManagedModel(telemetry.modelIndex) != nullptr;
-    if (!weaponAttachmentObject.visible) {
+    if (!weaponAttachmentObject_.visible) {
         return;
     }
 
     ge3::Matrix4x4 worldMatrix = telemetry.worldMatrix;
-    weaponAttachmentObject.transformData->World = worldMatrix;
-    weaponAttachmentObject.transformData->WVP =
+    weaponAttachmentObject_.transformData->world = worldMatrix;
+    weaponAttachmentObject_.transformData->wvp =
         ge3::Multiply(worldMatrix, ge3::Multiply(viewMatrix, projMatrix));
-    weaponAttachmentObject.transformData->WorldInverseTranspose =
+    weaponAttachmentObject_.transformData->worldInverseTranspose =
         ge3::Transpose(ge3::Inverse(worldMatrix));
 }
 
@@ -4084,8 +4023,8 @@ void AppSceneResources::SyncCourseMeshRenderQueue(
     const RailVeilAttackFrame* veilAttack,const RailEliteFirePresentation* eliteFire,ge3::Vector2 cartAimOffsets,
     const TerrainChunkManager* terrain) {
     std::vector<CourseMeshModelBinding> bindings;
-    bindings.reserve(vfxModelLibrary.size());
-    for (const AppManagedModelResource& model : vfxModelLibrary) {
+    bindings.reserve(vfxModelLibrary_.size());
+    for (const AppManagedModelResource& model : vfxModelLibrary_) {
         CourseMeshModelBinding binding{};
         binding.name = model.name;
         binding.rootLocal = model.model.rootNode.localMatrix;
@@ -4096,7 +4035,7 @@ void AppSceneResources::SyncCourseMeshRenderQueue(
         bindings.push_back(binding);
     }
 
-    courseMeshRenderQueue.SyncFromCourseRuntime(
+    courseMeshRenderQueue_.SyncFromCourseRuntime(
         courseRuntime,
         course,
         currentDistance,
@@ -4107,13 +4046,13 @@ void AppSceneResources::SyncCourseMeshRenderQueue(
         enemyPresentation,
         enemyReadability,
         includeStartupRearScenery,veilAttack,eliteFire,terrain);
-    courseMeshRenderQueue.AppendTerrain(sequenceScenery,currentDistance,railPath,bindings,viewMatrix,projMatrix);
+    courseMeshRenderQueue_.AppendTerrain(sequenceScenery,currentDistance,railPath,bindings,viewMatrix,projMatrix);
     if(mothership) {
         const auto& carrier=*mothership;
         float shotAge=-1;
         ge3::Vector3 shotTarget{};
-        if(carrier.visible && currentDistance>=RailRouteHazards::ArchDistance-130.0f &&
-            currentDistance<RailRouteHazards::ArchDistance+110.0f) {
+        if(carrier.visible && currentDistance>=RailRouteHazards::kArchDistance-130.0f &&
+            currentDistance<RailRouteHazards::kArchDistance+110.0f) {
             for(const auto& obstacle:courseRuntime.Obstacles())if(RailRouteHazards::IsSlab(obstacle) &&
                 RailRouteHazards::CarrierStrikesSlab(obstacle)) {
                 const auto hit=RailRouteHazards::Strike(obstacle);
@@ -4122,22 +4061,21 @@ void AppSceneResources::SyncCourseMeshRenderQueue(
                 break;
             }
         }
-        courseMeshRenderQueue.AppendMothership(carrier,bindings,viewMatrix,projMatrix,railPath,
-            {cartAimOffsets.x,cartAimOffsets.y,currentDistance},shotAge,shotTarget);
+        courseMeshRenderQueue_.AppendMothership(carrier,bindings,viewMatrix,projMatrix,railPath, {cartAimOffsets.x,cartAimOffsets.y,currentDistance},shotAge,shotTarget);
     }
-    if (titlePursuer) courseMeshRenderQueue.AppendTwinShieldDrone(*titlePursuer,bindings,viewMatrix,projMatrix);
+    if (titlePursuer) courseMeshRenderQueue_.AppendTwinShieldDrone(*titlePursuer,bindings,viewMatrix,projMatrix);
 }
 
 void AppSceneResources::SyncRailVehicleRenderFrame(
     const RailVehicleRenderFrame& frame,
     const ge3::Matrix4x4& viewMatrix,
     const ge3::Matrix4x4& projMatrix) {
-    railVehicleObject.visible = false;
-    if (!frame.visible || railVehicleObject.transformData == nullptr) return;
+    railVehicleObject_.visible = false;
+    if (!frame.visible || railVehicleObject_.transformData == nullptr) return;
 
     auto resolveModelIndex = [&](const std::string& name) -> uint32_t {
-        for (uint32_t index = 0; index < vfxModelLibrary.size(); ++index) {
-            const AppManagedModelResource& model = vfxModelLibrary[index];
+        for (uint32_t index = 0; index < vfxModelLibrary_.size(); ++index) {
+            const AppManagedModelResource& model = vfxModelLibrary_[index];
             if (model.loaded && model.name == name) return index;
         }
         return UINT32_MAX;
@@ -4147,21 +4085,21 @@ void AppSceneResources::SyncRailVehicleRenderFrame(
         modelIndex = resolveModelIndex(frame.fallbackMeshId);
     }
     if (modelIndex == UINT32_MAX &&
-        FindManagedModel(railVehicleModelIndex) != nullptr) {
-        modelIndex = railVehicleModelIndex;
+        FindManagedModel(railVehicleModelIndex_) != nullptr) {
+        modelIndex = railVehicleModelIndex_;
     }
     const AppManagedModelResource* model = FindManagedModel(modelIndex);
     if (model == nullptr || model->mesh.indexCount == 0) return;
 
-    railVehicleObject.modelIndex = modelIndex;
-    railVehicleObject.visible = true;
+    railVehicleObject_.modelIndex = modelIndex;
+    railVehicleObject_.visible = true;
     ge3::Matrix4x4 world = ge3::Multiply(
         model->model.rootNode.localMatrix,
         frame.worldMatrix);
-    railVehicleObject.transformData->World = world;
-    railVehicleObject.transformData->WVP =
+    railVehicleObject_.transformData->world = world;
+    railVehicleObject_.transformData->wvp =
         ge3::Multiply(world, ge3::Multiply(viewMatrix, projMatrix));
-    railVehicleObject.transformData->WorldInverseTranspose =
+    railVehicleObject_.transformData->worldInverseTranspose =
         ge3::Transpose(ge3::Inverse(world));
 }
 
@@ -4173,19 +4111,19 @@ void AppSceneResources::SyncCourseRailTrackRenderer(
     const ge3::Matrix4x4& projMatrix,const RailVehicleRenderFrame* detachedPanel,
     std::span<const RailVehicleRenderFrame> fractures,const RailVehicleRideArc* gap) {
     std::vector<CourseMeshModelBinding> bindings;
-    bindings.reserve(vfxModelLibrary.size());
-    for (const AppManagedModelResource& model : vfxModelLibrary) {
+    bindings.reserve(vfxModelLibrary_.size());
+    for (const AppManagedModelResource& model : vfxModelLibrary_) {
         bindings.push_back({
             model.name,
             model.model.rootNode.localMatrix,
             model.loaded && model.mesh.indexCount > 0 && model.textureGpu.ptr != 0});
     }
-    courseRailTrackRenderer.Sync(
+    courseRailTrackRenderer_.Sync(
         baked, currentDistance, wheels, bindings, viewMatrix, projMatrix,detachedPanel,fractures,gap);
-    if(mappedCamera!=nullptr && mappedCamera->titleSubject.w>0.5f) {
-        for(const auto& item:courseRailTrackRenderer.Items()) {
+    if(renderBindings_.mappedCamera!=nullptr && renderBindings_.mappedCamera->titleSubject.w>0.5f) {
+        for(const auto& item:courseRailTrackRenderer_.Items()) {
             if(!item.visible || item.materialData==nullptr) continue;
-            if(item.kind==CourseMeshRenderKind::VehicleWheel) {
+            if(item.kind==CourseMeshRenderKind::kVehicleWheel) {
                 item.materialData->specularMode=13; // Title iron, with actual wheel normals.
                 item.materialData->shininess=0.46f;
                 item.materialData->environmentCoefficient=0.75f;
@@ -4200,14 +4138,14 @@ void AppSceneResources::SyncRailVehicleOccupantActorFrame(
     const RailVehicleOccupantActorFrame& frame,
     const ge3::Matrix4x4& viewMatrix,
     const ge3::Matrix4x4& projMatrix) {
-    railVehicleOccupantObject.visible = false;
-    if (!frame.visible || railVehicleOccupantObject.transformData == nullptr) {
+    railVehicleOccupantObject_.visible = false;
+    if (!frame.visible || railVehicleOccupantObject_.transformData == nullptr) {
         return;
     }
 
     const auto resolveModelIndex = [&](const std::string& name) -> uint32_t {
-        for (uint32_t index = 0; index < vfxModelLibrary.size(); ++index) {
-            const AppManagedModelResource& model = vfxModelLibrary[index];
+        for (uint32_t index = 0; index < vfxModelLibrary_.size(); ++index) {
+            const AppManagedModelResource& model = vfxModelLibrary_[index];
             if (model.loaded && model.name == name) return index;
         }
         return UINT32_MAX;
@@ -4219,15 +4157,15 @@ void AppSceneResources::SyncRailVehicleOccupantActorFrame(
     const AppManagedModelResource* model = FindManagedModel(modelIndex);
     if (model == nullptr || model->mesh.indexCount == 0) return;
 
-    railVehicleOccupantObject.modelIndex = modelIndex;
-    railVehicleOccupantObject.visible = true;
+    railVehicleOccupantObject_.modelIndex = modelIndex;
+    railVehicleOccupantObject_.visible = true;
     ge3::Matrix4x4 world = ge3::Multiply(
         model->model.rootNode.localMatrix,
         frame.worldMatrix);
-    railVehicleOccupantObject.transformData->World = world;
-    railVehicleOccupantObject.transformData->WVP =
+    railVehicleOccupantObject_.transformData->world = world;
+    railVehicleOccupantObject_.transformData->wvp =
         ge3::Multiply(world, ge3::Multiply(viewMatrix, projMatrix));
-    railVehicleOccupantObject.transformData->WorldInverseTranspose =
+    railVehicleOccupantObject_.transformData->worldInverseTranspose =
         ge3::Transpose(ge3::Inverse(world));
 }
 
@@ -4246,7 +4184,7 @@ void AppSceneResources::UpdateTransforms(
         *wvpData = ge3::Multiply(worldMatrix, ge3::Multiply(viewMatrix, projMatrix));
     }
 
-    if (transformationMatrixDataSprite != nullptr) {
+    if (renderBindings_.transformationMatrixDataSprite != nullptr) {
         ge3::Matrix4x4 worldMatrixSprite = ge3::MakeAffineMatrix(
             runtimeState.transformSprite.scale,
             runtimeState.transformSprite.rotate,
@@ -4258,15 +4196,15 @@ void AppSceneResources::UpdateTransforms(
             float(windowHeight),
             0.0f,
             100.0f);
-        transformationMatrixDataSprite->World = worldMatrixSprite;
-        transformationMatrixDataSprite->WVP = ge3::Multiply(
+        renderBindings_.transformationMatrixDataSprite->world = worldMatrixSprite;
+        renderBindings_.transformationMatrixDataSprite->wvp = ge3::Multiply(
             worldMatrixSprite,
             ge3::Multiply(ge3::MakeIdentity4x4(), projectionMatrixSprite));
-        transformationMatrixDataSprite->WorldInverseTranspose =
+        renderBindings_.transformationMatrixDataSprite->worldInverseTranspose =
             ge3::Transpose(ge3::Inverse(worldMatrixSprite));
     }
 
-    if (materialDataSprite != nullptr) {
+    if (renderBindings_.materialDataSprite != nullptr) {
         ge3::Matrix4x4 uvTransformMatrix = ge3::MakeScaleMatrix(runtimeState.uvTransformSprite.scale);
         uvTransformMatrix = ge3::Multiply(
             uvTransformMatrix,
@@ -4274,26 +4212,26 @@ void AppSceneResources::UpdateTransforms(
         uvTransformMatrix = ge3::Multiply(
             uvTransformMatrix,
             ge3::MakeTranslateMatrix(runtimeState.uvTransformSprite.translate));
-        materialDataSprite->uvTransform = uvTransformMatrix;
+        renderBindings_.materialDataSprite->uvTransform = uvTransformMatrix;
     }
 
-    if (sphere.mappedCBV != nullptr) {
+    if (renderBindings_.sphere.mappedCBV != nullptr) {
         ge3::Matrix4x4 worldMatrixSphere = ge3::MakeAffineMatrix(
             runtimeState.transform.scale,
             runtimeState.transform.rotate,
             runtimeState.transform.translate);
-        const ge3::Matrix4x4& rootLocal = modelData.rootNode.localMatrix;
+        const ge3::Matrix4x4& rootLocal = modelData_.rootNode.localMatrix;
         ge3::Matrix4x4 worldWithNode = ge3::Multiply(rootLocal, worldMatrixSphere);
         ge3::Matrix4x4 wvpWithNode = ge3::Multiply(worldWithNode, ge3::Multiply(viewMatrix, projMatrix));
-        sphere.mappedCBV->World = worldWithNode;
-        sphere.mappedCBV->WVP = wvpWithNode;
-        sphere.mappedCBV->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(worldWithNode));
+        renderBindings_.sphere.mappedCBV->world = worldWithNode;
+        renderBindings_.sphere.mappedCBV->wvp = wvpWithNode;
+        renderBindings_.sphere.mappedCBV->worldInverseTranspose = ge3::Transpose(ge3::Inverse(worldWithNode));
     }
 
-    if (animatedCubeTransformData != nullptr) {
-        ge3::Matrix4x4 animatedLocal = animatedCubeData.rootNode.localMatrix;
+    if (renderBindings_.animatedCubeTransformData != nullptr) {
+        ge3::Matrix4x4 animatedLocal = animatedCubeData_.rootNode.localMatrix;
         if (const NodeAnimation* nodeAnimation =
-                FindAnimatedCubeNodeAnimation(animatedCubeAnimation, animatedCubeData.rootNode)) {
+                FindAnimatedCubeNodeAnimation(animatedCubeAnimation_, animatedCubeData_.rootNode)) {
             animatedLocal = MakeNodeAnimationMatrix(*nodeAnimation, runtimeState.animatedCubeTime);
         }
 
@@ -4302,22 +4240,22 @@ void AppSceneResources::UpdateTransforms(
             runtimeState.animatedCubeTransform.rotate,
             runtimeState.animatedCubeTransform.translate);
         ge3::Matrix4x4 worldMatrix = ge3::Multiply(animatedLocal, baseWorld);
-        animatedCubeTransformData->World = worldMatrix;
-        animatedCubeTransformData->WVP = ge3::Multiply(worldMatrix, ge3::Multiply(viewMatrix, projMatrix));
-        animatedCubeTransformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(worldMatrix));
+        renderBindings_.animatedCubeTransformData->world = worldMatrix;
+        renderBindings_.animatedCubeTransformData->wvp = ge3::Multiply(worldMatrix, ge3::Multiply(viewMatrix, projMatrix));
+        renderBindings_.animatedCubeTransformData->worldInverseTranspose = ge3::Transpose(ge3::Inverse(worldMatrix));
 
     }
 
     for (size_t index = 0;
-         index < vfxModelObjects.size() && index < runtimeState.vfxModelObjects.size();
+         index < vfxModelObjects_.size() && index < runtimeState.vfxModelObjects.size();
          ++index) {
-        AppModelObjectInstance& object = vfxModelObjects[index];
+        AppModelObjectInstance& object = vfxModelObjects_[index];
         const RuntimeVfxModelObjectState& objectState = runtimeState.vfxModelObjects[index];
         uint32_t modelIndex = objectState.modelIndex;
-        if (!vfxModelLibrary.empty()) {
+        if (!vfxModelLibrary_.empty()) {
             modelIndex = (std::min)(
                 modelIndex,
-                static_cast<uint32_t>(vfxModelLibrary.size() - 1));
+                static_cast<uint32_t>(vfxModelLibrary_.size() - 1));
         }
 
         const AppManagedModelResource* managedModel = FindManagedModel(modelIndex);
@@ -4338,9 +4276,9 @@ void AppSceneResources::UpdateTransforms(
             object.transform.rotate,
             object.transform.translate);
         worldMatrix = ge3::Multiply(managedModel->model.rootNode.localMatrix, worldMatrix);
-        object.transformData->World = worldMatrix;
-        object.transformData->WVP = ge3::Multiply(worldMatrix, ge3::Multiply(viewMatrix, projMatrix));
-        object.transformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(worldMatrix));
+        object.transformData->world = worldMatrix;
+        object.transformData->wvp = ge3::Multiply(worldMatrix, ge3::Multiply(viewMatrix, projMatrix));
+        object.transformData->worldInverseTranspose = ge3::Transpose(ge3::Inverse(worldMatrix));
     }
 
     SkinnedModelInstance* activeSkinnedModel = GetActiveSkinnedModel();
@@ -4352,9 +4290,9 @@ void AppSceneResources::UpdateTransforms(
         }
 
         if (runtimeState.showSkeletonDebug &&
-            mappedSkeletonDebugLines != nullptr &&
-            skeletonDebugTransformData != nullptr) {
-            skeletonDebugVertexCount = 0;
+            renderBindings_.mappedSkeletonDebugLines != nullptr &&
+            renderBindings_.skeletonDebugTransformData != nullptr) {
+            renderBindings_.skeletonDebugVertexCount = 0;
             const ge3::Vector4 rootColor = { 1.0f, 0.9f, 0.1f, 1.0f };
             const ge3::Vector4 childColor = { 0.0f, 0.95f, 1.0f, 1.0f };
             const ge3::Vector4 markerXColor = { 1.0f, 0.15f, 0.15f, 1.0f };
@@ -4365,14 +4303,14 @@ void AppSceneResources::UpdateTransforms(
             std::vector<ge3::Vector3> animatedJointPositions;
             size_t animatedHierarchyLinkCount = 0;
             auto pushLine = [&](const ge3::Vector3& a, const ge3::Vector3& b, const ge3::Vector4& colorA, const ge3::Vector4& colorB) {
-                if (skeletonDebugVertexCount + 2 > skeletonDebugVertexCapacity) {
+                if (renderBindings_.skeletonDebugVertexCount + 2 > renderBindings_.skeletonDebugVertexCapacity) {
                     return;
                 }
-                mappedSkeletonDebugLines[skeletonDebugVertexCount++] = {
+                renderBindings_.mappedSkeletonDebugLines[renderBindings_.skeletonDebugVertexCount++] = {
                     { a.x, a.y, a.z, 1.0f },
                     colorA,
                 };
-                mappedSkeletonDebugLines[skeletonDebugVertexCount++] = {
+                renderBindings_.mappedSkeletonDebugLines[renderBindings_.skeletonDebugVertexCount++] = {
                     { b.x, b.y, b.z, 1.0f },
                     colorB,
                 };
@@ -4394,19 +4332,13 @@ void AppSceneResources::UpdateTransforms(
                     animatedJointPositions.push_back(jointPosition);
                 }
 
-                pushLine(
-                    { jointPosition.x - markerSize, jointPosition.y, jointPosition.z },
-                    { jointPosition.x + markerSize, jointPosition.y, jointPosition.z },
+                pushLine( { jointPosition.x - markerSize, jointPosition.y, jointPosition.z }, { jointPosition.x + markerSize, jointPosition.y, jointPosition.z },
                     markerXColor,
                     markerXColor);
-                pushLine(
-                    { jointPosition.x, jointPosition.y - markerSize, jointPosition.z },
-                    { jointPosition.x, jointPosition.y + markerSize, jointPosition.z },
+                pushLine( { jointPosition.x, jointPosition.y - markerSize, jointPosition.z }, { jointPosition.x, jointPosition.y + markerSize, jointPosition.z },
                     markerYColor,
                     markerYColor);
-                pushLine(
-                    { jointPosition.x, jointPosition.y, jointPosition.z - markerSize },
-                    { jointPosition.x, jointPosition.y, jointPosition.z + markerSize },
+                pushLine( { jointPosition.x, jointPosition.y, jointPosition.z - markerSize }, { jointPosition.x, jointPosition.y, jointPosition.z + markerSize },
                     markerZColor,
                     markerZColor);
 
@@ -4439,24 +4371,24 @@ void AppSceneResources::UpdateTransforms(
                 activeSkinnedModel->transform.scale,
                 activeSkinnedModel->transform.rotate,
                 activeSkinnedModel->transform.translate);
-            skeletonDebugTransformData->World = baseWorld;
-            skeletonDebugTransformData->WVP = ge3::Multiply(baseWorld, ge3::Multiply(viewMatrix, projMatrix));
-            skeletonDebugTransformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(baseWorld));
+            renderBindings_.skeletonDebugTransformData->world = baseWorld;
+            renderBindings_.skeletonDebugTransformData->wvp = ge3::Multiply(baseWorld, ge3::Multiply(viewMatrix, projMatrix));
+            renderBindings_.skeletonDebugTransformData->worldInverseTranspose = ge3::Transpose(ge3::Inverse(baseWorld));
         } else {
-            skeletonDebugVertexCount = 0;
+            renderBindings_.skeletonDebugVertexCount = 0;
         }
     } else {
-        skeletonDebugVertexCount = 0;
+        renderBindings_.skeletonDebugVertexCount = 0;
     }
 
-    if (skybox.mappedCBV != nullptr) {
+    if (renderBindings_.skybox.mappedCBV != nullptr) {
         ge3::Matrix4x4 skyboxView = viewMatrix;
         skyboxView.m[3][0] = 0.0f;
         skyboxView.m[3][1] = 0.0f;
         skyboxView.m[3][2] = 0.0f;
-        skybox.mappedCBV->World = ge3::MakeIdentity4x4();
-        skybox.mappedCBV->WVP = ge3::Multiply(skyboxView, projMatrix);
-        skybox.mappedCBV->WorldInverseTranspose = ge3::MakeIdentity4x4();
+        renderBindings_.skybox.mappedCBV->world = ge3::MakeIdentity4x4();
+        renderBindings_.skybox.mappedCBV->wvp = ge3::Multiply(skyboxView, projMatrix);
+        renderBindings_.skybox.mappedCBV->worldInverseTranspose = ge3::MakeIdentity4x4();
     }
 }
 
@@ -4466,26 +4398,26 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
         runtimeState.skinnedAnimationBlend;
     const bool validAnimationBlend =
         animationBlend.active &&
-        animationBlend.fromModelIndex < skinnedModels.size() &&
-        animationBlend.toModelIndex < skinnedModels.size() &&
+        animationBlend.fromModelIndex < skinnedModels_.size() &&
+        animationBlend.toModelIndex < skinnedModels_.size() &&
         animationBlend.fromModelIndex != animationBlend.toModelIndex &&
-        skinnedModels[animationBlend.fromModelIndex].loaded &&
-        skinnedModels[animationBlend.toModelIndex].loaded;
+        skinnedModels_[animationBlend.fromModelIndex].loaded &&
+        skinnedModels_[animationBlend.toModelIndex].loaded;
     if (animationBlend.active && !validAnimationBlend) {
         CancelSkinnedAnimationBlend(runtimeState);
     }
 
-    activeSkinnedModelIndex = validAnimationBlend
+    activeSkinnedModelIndex_ = validAnimationBlend
         ? animationBlend.fromModelIndex
         : (std::min)(
             runtimeState.selectedSkinnedModelIndex,
-            uint32_t(skinnedModels.size() - 1));
-    runtimeState.selectedSkinnedModelIndex = activeSkinnedModelIndex;
+            uint32_t(skinnedModels_.size() - 1));
+    runtimeState.selectedSkinnedModelIndex = activeSkinnedModelIndex_;
     runtimeState.selectedVfxModelObjectIndex = (std::min)(
         runtimeState.selectedVfxModelObjectIndex,
         uint32_t(runtimeState.vfxModelObjects.size() - 1));
-    if (!vfxModelLibrary.empty()) {
-        const uint32_t maxModelIndex = static_cast<uint32_t>(vfxModelLibrary.size() - 1);
+    if (!vfxModelLibrary_.empty()) {
+        const uint32_t maxModelIndex = static_cast<uint32_t>(vfxModelLibrary_.size() - 1);
         for (RuntimeVfxModelObjectState& objectState : runtimeState.vfxModelObjects) {
             objectState.modelIndex = (std::min)(objectState.modelIndex, maxModelIndex);
         }
@@ -4507,7 +4439,7 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
         activeSkinnedModel->transform = runtimeState.skinnedModelTransform;
         if (animationBlend.active) {
             SkinnedModelInstance& targetModel =
-                skinnedModels[animationBlend.toModelIndex];
+                skinnedModels_[animationBlend.toModelIndex];
             targetModel.visible = false;
             targetModel.transform = runtimeState.skinnedModelTransform;
 
@@ -4554,7 +4486,7 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
                 UpdateSkinCluster(targetModel.skinCluster, targetModel.skeleton);
                 targetModel.visible = runtimeState.showSkinnedModel;
                 activeSkinnedModel->visible = false;
-                activeSkinnedModelIndex = animationBlend.toModelIndex;
+                activeSkinnedModelIndex_ = animationBlend.toModelIndex;
                 CompleteSkinnedAnimationBlend(runtimeState);
             }
         } else {
@@ -4572,36 +4504,36 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
         animator.speed = runtimeState.animatedCubeSpeed;
         animator.playing = runtimeState.playAnimatedCube;
         animator.loop = runtimeState.loopAnimatedCube;
-        animator.Update(deltaTime, animatedCubeAnimation.duration);
+        animator.Update(deltaTime, animatedCubeAnimation_.duration);
         runtimeState.animatedCubeTime = animator.time;
     } else if (activeSkinnedModel != nullptr) {
         activeSkinnedModel->visible = false;
     }
 
-    directionalLightData = runtimeState.directionalLightData;
-    directionalLightData.direction = ge3::Normalize(directionalLightData.direction);
-    runtimeState.directionalLightData.direction = directionalLightData.direction;
-    if (mappedLight != nullptr) {
-        *mappedLight = directionalLightData;
+    renderBindings_.directionalLightData = runtimeState.directionalLightData;
+    renderBindings_.directionalLightData.direction = ge3::Normalize(renderBindings_.directionalLightData.direction);
+    runtimeState.directionalLightData.direction = renderBindings_.directionalLightData.direction;
+    if (renderBindings_.mappedLight != nullptr) {
+        *renderBindings_.mappedLight = renderBindings_.directionalLightData;
     }
 
-    pointLightData = runtimeState.pointLightData;
-    pointLightData.position.x = sinf(deltaTime) * 2.0f;
-    runtimeState.pointLightData.position = pointLightData.position;
-    if (mappedPointLight != nullptr) {
-        *mappedPointLight = pointLightData;
+    renderBindings_.pointLightData = runtimeState.pointLightData;
+    renderBindings_.pointLightData.position.x = sinf(deltaTime) * 2.0f;
+    runtimeState.pointLightData.position = renderBindings_.pointLightData.position;
+    if (renderBindings_.mappedPointLight != nullptr) {
+        *renderBindings_.mappedPointLight = renderBindings_.pointLightData;
     }
 
-    spotLight = runtimeState.spotLight;
-    spotLight.direction = ge3::Normalize(spotLight.direction);
-    runtimeState.spotLight.direction = spotLight.direction;
-    if (mappedSpotLight != nullptr) {
-        *mappedSpotLight = spotLight;
+    renderBindings_.spotLight = runtimeState.spotLight;
+    renderBindings_.spotLight.direction = ge3::Normalize(renderBindings_.spotLight.direction);
+    runtimeState.spotLight.direction = renderBindings_.spotLight.direction;
+    if (renderBindings_.mappedSpotLight != nullptr) {
+        *renderBindings_.mappedSpotLight = renderBindings_.spotLight;
     }
 
-    if (materialData != nullptr) {
+    if (renderBindings_.materialData != nullptr) {
         runtimeState.materialData.specularMode = std::clamp(runtimeState.materialData.specularMode, 0, 1);
-        *materialData = runtimeState.materialData;
+        *renderBindings_.materialData = runtimeState.materialData;
         auto syncGpuMaterial = [&](AppGpuMaterialResource& gpuMaterial) {
             if (gpuMaterial.mappedConstants == nullptr) {
                 return;
@@ -4614,13 +4546,13 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
                 runtimeState.materialData.color.w * gpuMaterial.source.baseColorFactor.w,
             };
         };
-        for (AppManagedModelResource& managedModel : vfxModelLibrary) {
+        for (AppManagedModelResource& managedModel : vfxModelLibrary_) {
             for (AppGpuMaterialResource& gpuMaterial : managedModel.gpuMaterials) {
-                if (mappedCamera != nullptr && mappedCamera->titleSubject.w > 0.5f &&
+                if (renderBindings_.mappedCamera != nullptr && renderBindings_.mappedCamera->titleSubject.w > 0.5f &&
                     managedModel.name.starts_with("rail_vehicle.mine_cart") && gpuMaterial.mappedConstants != nullptr) {
                     *gpuMaterial.mappedConstants = BuildRailVehicleTitleMaterial(
-                        gpuMaterial.source,runtimeState.materialData,titleVehicleReferenceLight,
-                        titleVehicleReferenceNormal,titleVehicleReferenceView,vehicleToneExposure);
+                        gpuMaterial.source,runtimeState.materialData,renderBindings_.titleVehicleReferenceLight,
+                        renderBindings_.titleVehicleReferenceNormal,renderBindings_.titleVehicleReferenceView,vehicleToneExposure);
                     continue;
                 }
                 syncGpuMaterial(gpuMaterial);
@@ -4628,8 +4560,8 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
                     gpuMaterial.mappedConstants != nullptr) {
                     const bool iron = gpuMaterial.source.name == "iron_running_gear";
                     const bool trim = gpuMaterial.source.name == "safety_trim";
-                    const auto profile = iron ? CourseSurfaceProfile::RunningGear :
-                        trim ? CourseSurfaceProfile::SafetyTrim : CourseSurfaceProfile::CartPaint;
+                    const auto profile = iron ? CourseSurfaceProfile::kRunningGear :
+                        trim ? CourseSurfaceProfile::kSafetyTrim : CourseSurfaceProfile::kCartPaint;
                     const auto& paint = gpuMaterial.source.baseColorFactor;
                     const ge3::Vector3 base = iron ? ge3::Vector3{.095f,.115f,.13f} :
                         trim ? ge3::Vector3{.84f,.37f,.057f} : ge3::Vector3{paint.x,paint.y,paint.z};
@@ -4639,14 +4571,14 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
                 }
             }
         }
-        for (SkinnedModelInstance& skinnedModel : skinnedModels) {
+        for (SkinnedModelInstance& skinnedModel : skinnedModels_) {
             for (AppGpuMaterialResource& gpuMaterial : skinnedModel.gpuMaterials) {
                 syncGpuMaterial(gpuMaterial);
             }
         }
     }
 
-    if (terrainMaterialData != nullptr) {
+    if (renderBindings_.terrainMaterialData != nullptr) {
         TerrainAuthoringState& terrain = runtimeState.terrain;
         terrain.materialBrightness = std::clamp(terrain.materialBrightness, 0.05f, 3.0f);
         terrain.materialNoiseStrength = std::clamp(terrain.materialNoiseStrength, 0.0f, 2.0f);
@@ -4667,38 +4599,38 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
         terrain.materialDetailHybridBlend = std::clamp(terrain.materialDetailHybridBlend, 0.0f, 1.0f);
         terrain.materialCavityAoStrength = std::clamp(terrain.materialCavityAoStrength, 0.0f, 1.5f);
         terrain.materialSkyFillStrength = std::clamp(terrain.materialSkyFillStrength, 0.0f, 1.2f);
-        terrainMaterialData->color = {
+        renderBindings_.terrainMaterialData->color = {
             terrain.materialBaseColor.x * terrain.materialBrightness,
             terrain.materialBaseColor.y * terrain.materialBrightness,
             terrain.materialBaseColor.z * terrain.materialBrightness,
             terrain.materialNoiseStrength,
         };
-        terrainMaterialData->padding[0] = terrain.materialDetailNormalStrength;
-        terrainMaterialData->padding[1] = terrain.materialCavityAoStrength;
-        terrainMaterialData->padding[2] = terrain.materialSkyFillStrength;
-        terrainMaterialData->enableLighting =
-            terrain.displayMode == TerrainDisplayMode::Unlit ? 0 : 1;
-        terrainMaterialData->shininess = terrain.materialSpecularStrength;
-        terrainMaterialData->environmentCoefficient = terrain.materialStrataStrength;
-        terrainMaterialData->specularMode = 1;
-        terrainMaterialData->padding2[0] = terrain.materialRimLightStrength;
-        terrainMaterialData->padding2[1] = terrain.materialMicroDetailStrength;
-        terrainMaterialData->padding2[2] = terrain.useDetailTextureCache ? 1.0f : 0.0f;
-        terrainMaterialData->padding2[3] = terrain.materialDetailCacheScale;
-        terrainMaterialData->padding2[4] = terrain.materialDetailTileWorldSize;
-        terrainMaterialData->padding2[5] = terrain.materialDetailNearScale;
-        terrainMaterialData->padding2[6] = terrain.materialDetailFarScale;
-        terrainMaterialData->padding2[7] = terrain.materialDetailDistanceBlend;
-        terrainMaterialData->padding2[8] = terrain.useDetailNormalMap ? 1.0f : 0.0f;
-        terrainMaterialData->padding2[9] = terrain.materialDetailNormalMapStrength;
-        terrainMaterialData->padding2[10] = terrain.materialDetailHybridBlend;
-        terrainMaterialData->padding2[11] = terrain.invertDetailNormalY ? 1.0f : 0.0f;
-        terrainMaterialData->padding2[12] =
-            terrain.displayMode == TerrainDisplayMode::DetailNormal ? 1.0f : 0.0f;
-        terrainMaterialData->padding2[13] = terrain.materialStrataBreakupStrength;
-        terrainMaterialData->padding2[14] = terrain.materialFloorSandShadowStrength;
-        terrainMaterialData->padding2[15] = terrain.materialBacklightRimBoost;
-        terrainMaterialData->uvTransform = ge3::MakeIdentity4x4();
-        courseMeshRenderQueue.SyncStartupRearMaterial(*terrainMaterialData);
+        renderBindings_.terrainMaterialData->padding[0] = terrain.materialDetailNormalStrength;
+        renderBindings_.terrainMaterialData->padding[1] = terrain.materialCavityAoStrength;
+        renderBindings_.terrainMaterialData->padding[2] = terrain.materialSkyFillStrength;
+        renderBindings_.terrainMaterialData->enableLighting =
+            terrain.displayMode == TerrainDisplayMode::kUnlit ? 0 : 1;
+        renderBindings_.terrainMaterialData->shininess = terrain.materialSpecularStrength;
+        renderBindings_.terrainMaterialData->environmentCoefficient = terrain.materialStrataStrength;
+        renderBindings_.terrainMaterialData->specularMode = 1;
+        renderBindings_.terrainMaterialData->padding2[0] = terrain.materialRimLightStrength;
+        renderBindings_.terrainMaterialData->padding2[1] = terrain.materialMicroDetailStrength;
+        renderBindings_.terrainMaterialData->padding2[2] = terrain.useDetailTextureCache ? 1.0f : 0.0f;
+        renderBindings_.terrainMaterialData->padding2[3] = terrain.materialDetailCacheScale;
+        renderBindings_.terrainMaterialData->padding2[4] = terrain.materialDetailTileWorldSize;
+        renderBindings_.terrainMaterialData->padding2[5] = terrain.materialDetailNearScale;
+        renderBindings_.terrainMaterialData->padding2[6] = terrain.materialDetailFarScale;
+        renderBindings_.terrainMaterialData->padding2[7] = terrain.materialDetailDistanceBlend;
+        renderBindings_.terrainMaterialData->padding2[8] = terrain.useDetailNormalMap ? 1.0f : 0.0f;
+        renderBindings_.terrainMaterialData->padding2[9] = terrain.materialDetailNormalMapStrength;
+        renderBindings_.terrainMaterialData->padding2[10] = terrain.materialDetailHybridBlend;
+        renderBindings_.terrainMaterialData->padding2[11] = terrain.invertDetailNormalY ? 1.0f : 0.0f;
+        renderBindings_.terrainMaterialData->padding2[12] =
+            terrain.displayMode == TerrainDisplayMode::kDetailNormal ? 1.0f : 0.0f;
+        renderBindings_.terrainMaterialData->padding2[13] = terrain.materialStrataBreakupStrength;
+        renderBindings_.terrainMaterialData->padding2[14] = terrain.materialFloorSandShadowStrength;
+        renderBindings_.terrainMaterialData->padding2[15] = terrain.materialBacklightRimBoost;
+        renderBindings_.terrainMaterialData->uvTransform = ge3::MakeIdentity4x4();
+        courseMeshRenderQueue_.SyncStartupRearMaterial(*renderBindings_.terrainMaterialData);
     }
 }

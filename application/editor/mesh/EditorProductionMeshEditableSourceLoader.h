@@ -11,19 +11,19 @@
 namespace editor {
 
 enum class EditorProductionMeshEditableSourceLoadStatus {
-    Success,
-    InvalidArgument,
-    AssetNotFound,
-    AmbiguousAssetGuid,
-    WrongAssetKind,
-    AssetUnavailable,
-    InvalidSourcePath,
-    UnsupportedSourceFormat,
-    SourceUnavailable,
-    SourceTooLarge,
-    SourceInvalid,
-    IdentityMismatch,
-    HashMismatch,
+    kSuccess,
+    kInvalidArgument,
+    kAssetNotFound,
+    kAmbiguousAssetGuid,
+    kWrongAssetKind,
+    kAssetUnavailable,
+    kInvalidSourcePath,
+    kUnsupportedSourceFormat,
+    kSourceUnavailable,
+    kSourceTooLarge,
+    kSourceInvalid,
+    kIdentityMismatch,
+    kHashMismatch,
 };
 
 struct EditorProductionMeshEditableSource {
@@ -42,12 +42,12 @@ struct EditorProductionMeshEditableSource {
 
 struct EditorProductionMeshEditableSourceLoadResult {
     EditorProductionMeshEditableSourceLoadStatus status =
-        EditorProductionMeshEditableSourceLoadStatus::InvalidArgument;
+        EditorProductionMeshEditableSourceLoadStatus::kInvalidArgument;
     EditorProductionMeshEditableSource source{};
     std::string message;
 
     bool Succeeded() const noexcept {
-        return status == EditorProductionMeshEditableSourceLoadStatus::Success;
+        return status == EditorProductionMeshEditableSourceLoadStatus::kSuccess;
     }
 };
 

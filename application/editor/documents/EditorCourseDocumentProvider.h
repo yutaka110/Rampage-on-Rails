@@ -12,7 +12,7 @@ class EditorCourseDocumentProvider final : public IEditorDocumentProvider {
 public:
     void Bind(CourseAsset* course) noexcept { course_ = course; }
 
-    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::Course; }
+    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::kCourse; }
     std::string_view DisplayName() const noexcept override { return "Course"; }
     uint32_t CurrentSchemaVersion() const noexcept override { return 13; }
     bool SupportsPath(const std::filesystem::path& path) const override;

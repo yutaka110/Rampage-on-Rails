@@ -62,19 +62,19 @@ struct EnemyTargetingRuntimeState final {
 // Shared by the turret model and projectile spawn. Imported barrels point -Z.
 ge3::Vector3 ResolveTurretAimDirection(const CourseEnemyActor& actor);
 ge3::Vector3 ResolveTurretMuzzleRailPosition(const CourseEnemyActor& actor, float barrelSide);
-int ResolvePredictiveTurretBarrel(const CourseEnemyActor& actor);
+std::int32_t ResolvePredictiveTurretBarrel(const CourseEnemyActor& actor);
 // Uses the actual barrel position at launch. x/y/z are lateral/up/rail distance.
 ge3::Vector3 ResolveEnemyProjectileTargetRailPosition(const CourseEnemyActor& actor, const ge3::Vector3& muzzle);
 enum class EnemyForwardInterceptStatus : uint8_t {
-    Reachable,
-    NoFutureIntersection,
-    BeyondLifetime,
-    InvalidInput,
+    kReachable,
+    kNoFutureIntersection,
+    kBeyondLifetime,
+    kInvalidInput,
 };
 struct EnemyForwardInterceptSolution final {
     float flightSeconds = 0.0f;
-    EnemyForwardInterceptStatus status = EnemyForwardInterceptStatus::InvalidInput;
-    bool Reachable() const noexcept { return status == EnemyForwardInterceptStatus::Reachable; }
+    EnemyForwardInterceptStatus status = EnemyForwardInterceptStatus::kInvalidInput;
+    bool Reachable() const noexcept { return status == EnemyForwardInterceptStatus::kReachable; }
 };
 EnemyForwardInterceptSolution SolveEnemyForwardIntercept(
     ge3::Vector3 relative, float forwardVelocity, float speed, float lifetime);
@@ -91,7 +91,7 @@ struct EnemyProjectileAimSolution final {
 EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
     const CourseEnemyActor& actor, const ge3::Vector3& muzzle, float launchDelaySeconds = 0.0f);
 bool CanEnemyProjectileVolleyReachTarget(const CourseEnemyActor& actor, float launchDelaySeconds = 0.0f);
-ge3::Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& actor, int projectileIndex,float launchDelaySeconds=0);
+ge3::Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& actor, std::int32_t projectileIndex,float launchDelaySeconds=0);
 ge3::Vector3 ResolveEnemyProjectileWorldPosition(const RailPath& rail, ge3::Vector3 position);
 ge3::Vector3 ResolveEnemyProjectileWorldPosition(const RailPathSample& sample, ge3::Vector3 position);
 

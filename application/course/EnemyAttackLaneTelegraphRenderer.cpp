@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EnemyAttackLaneTelegraphRenderer.h"
 
 #include "../EffectRuntime.h"
@@ -31,18 +32,18 @@ ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback) noexcept {
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
 }
 EnemyAttackLaneShape ResolveShape(const EnemyAttackTelegraphCue& cue) noexcept {
-    if (cue.projectileTrajectory == EnemyProjectileTrajectory::Homing) {
-        return EnemyAttackLaneShape::Homing;
+    if (cue.projectileTrajectory == EnemyProjectileTrajectory::kHoming) {
+        return EnemyAttackLaneShape::kHoming;
     }
-    if (cue.projectileTrajectory == EnemyProjectileTrajectory::Arc) {
-        return EnemyAttackLaneShape::Arc;
+    if (cue.projectileTrajectory == EnemyProjectileTrajectory::kArc) {
+        return EnemyAttackLaneShape::kArc;
     }
     if (cue.projectileCount >= 3 ||
-        cue.attackPattern == CourseEnemyFirePattern::Spread ||
-        cue.attackPattern == CourseEnemyFirePattern::BossArc) {
-        return EnemyAttackLaneShape::Fan;
+        cue.attackPattern == CourseEnemyFirePattern::kSpread ||
+        cue.attackPattern == CourseEnemyFirePattern::kBossArc) {
+        return EnemyAttackLaneShape::kFan;
     }
-    return EnemyAttackLaneShape::Line;
+    return EnemyAttackLaneShape::kLine;
 }
 void UpdateMarker(
     EffectRuntime& runtime,
@@ -116,8 +117,8 @@ void EnemyAttackLaneTelegraphRenderer::Update(
             ++frame_.droppedByBudget;
             continue;
         }
-        if (cue.phase == EnemyAttackTelegraphPhase::None ||
-            cue.phase == EnemyAttackTelegraphPhase::Fired ||
+        if (cue.phase == EnemyAttackTelegraphPhase::kNone ||
+            cue.phase == EnemyAttackTelegraphPhase::kFired ||
             !cue.onScreen || cue.occluded || !cue.hasLockedTarget) continue;
 
         const RailPathSample targetSample = input.railPath->Evaluate(
@@ -132,7 +133,7 @@ void EnemyAttackLaneTelegraphRenderer::Update(
             ResolveEnemyAttackTelegraphReadabilityStyle(cue.phase, cue.pulse);
         const float urgency = (std::clamp)(cue.urgency, 0.0f, 1.0f);
         const float urgencyScale = style.markerScale *
-            (cue.phase == EnemyAttackTelegraphPhase::Imminent
+            (cue.phase == EnemyAttackTelegraphPhase::kImminent
                 ? input.settings.imminentScale
                 : 1.0f);
         const float pulse = 1.0f + 0.08f * std::sin(
@@ -167,7 +168,7 @@ void EnemyAttackLaneTelegraphRenderer::Update(
         proxy.directionMarkerCount = 1;
         proxy.projectileCount = (std::max)(1, cue.projectileCount);
         proxy.openingCue = input.openingPresentation &&
-            proxy.shape == EnemyAttackLaneShape::Line;
+            proxy.shape == EnemyAttackLaneShape::kLine;
 
         for(size_t index=0;index<cue.projectileLaunches.size();++index) {
             const auto& launch=cue.projectileLaunches[index];
@@ -186,10 +187,10 @@ void EnemyAttackLaneTelegraphRenderer::Update(
             auto& path=proxy.projectilePaths.emplace_back();
             // Bounded sampling: at most 128 segments per barrel, three admitted
             // warnings in production. No terrain/LOS queries are introduced.
-            const int segments=(std::clamp)(static_cast<int>(std::ceil(speed*flight/0.5f)),8,128);
+            const std::int32_t segments=(std::clamp)(static_cast<std::int32_t>(std::ceil(speed*flight/0.5f)),8,128);
             path.reserve(segments+1);
             auto shot=launch;
-            for(int i=0;i<=segments;++i) {
+            for(std::int32_t i=0;i<=segments;++i) {
                 if(i>0) AdvanceEnemyProjectileTrajectory(shot,flight/segments);
                 const ge3::Vector3 p{shot.lateralOffset,shot.verticalOffset,shot.spawnDistance+shot.distanceOffset};
                 const auto sample=input.railPath->Evaluate(p.z);
@@ -211,8 +212,7 @@ void EnemyAttackLaneTelegraphRenderer::Update(
                 markers.targetInstanceId = input.effectRuntime->PlayEffectWithParams(
                     input.settings.markerEffectId,
                     proxy.targetWorld,
-                    proxy.color,
-                    {proxy.targetRadius, proxy.targetRadius, proxy.targetRadius});
+                    proxy.color, {proxy.targetRadius, proxy.targetRadius, proxy.targetRadius});
                 if (markers.targetInstanceId != 0) {
                     input.effectRuntime->SetEffectPreviewLoop(
                         markers.targetInstanceId, true);
@@ -316,8 +316,7 @@ void EnemyAttackLaneTelegraphRenderer::AppendWorldPrimitives(
         // Moving chevrons make the attack direction legible even without
         // colour perception and accelerate as the commit moment approaches.
         const ge3::Vector3 direction = NormalizeOr(
-            Subtract(lane.targetWorld, lane.startWorld),
-            {0.0f, 0.0f, 1.0f});
+            Subtract(lane.targetWorld, lane.startWorld), {0.0f, 0.0f, 1.0f});
         for (uint32_t index = 0; index < lane.directionMarkerCount; ++index) {
             const float base = static_cast<float>(index + 1u) /
                 static_cast<float>(lane.directionMarkerCount + 1u);
@@ -339,9 +338,9 @@ void EnemyAttackLaneTelegraphRenderer::AppendWorldPrimitives(
                 core);
         }
 
-        if (lane.shape == EnemyAttackLaneShape::Fan) {
-            const int count = (std::clamp)(lane.projectileCount, 3, 5);
-            for (int index = 0; index < count; ++index) {
+        if (lane.shape == EnemyAttackLaneShape::kFan) {
+            const std::int32_t count = (std::clamp)(lane.projectileCount, 3, 5);
+            for (std::int32_t index = 0; index < count; ++index) {
                 const float centered = static_cast<float>(index) -
                     static_cast<float>(count - 1) * 0.5f;
                 const ge3::Vector3 endpoint = Add(
@@ -349,7 +348,7 @@ void EnemyAttackLaneTelegraphRenderer::AppendWorldPrimitives(
                     Scale(lane.railRight, centered * lane.targetRadius * 2.4f));
                 productionDraw.AddLine(lane.startWorld, endpoint, faint, lane.color);
             }
-        } else if (lane.shape == EnemyAttackLaneShape::Homing) {
+        } else if (lane.shape == EnemyAttackLaneShape::kHoming) {
             productionDraw.AddCircle(
                 lane.targetWorld,
                 lane.railRight,
@@ -357,9 +356,9 @@ void EnemyAttackLaneTelegraphRenderer::AppendWorldPrimitives(
                 lane.targetRadius * 1.55f,
                 faint,
                 24);
-        } else if (lane.shape == EnemyAttackLaneShape::Arc) {
+        } else if (lane.shape == EnemyAttackLaneShape::kArc) {
             ge3::Vector3 previous = lane.startWorld;
-            for (int segment = 1; segment <= 10; ++segment) {
+            for (std::int32_t segment = 1; segment <= 10; ++segment) {
                 const float t = static_cast<float>(segment) / 10.0f;
                 ge3::Vector3 point = Lerp(lane.startWorld, lane.targetWorld, t);
                 point = Add(
@@ -402,7 +401,7 @@ void EnemyAttackLaneTelegraphRenderer::AppendProductionWorldPrimitives(
         const ge3::Vector3 wing = Scale(lane.railRight, lane.targetRadius * 0.35f);
         draw.AddLine(Add(base, wing), lane.targetWorld, lane.color);
         draw.AddLine(Subtract(base, wing), lane.targetWorld, lane.color);
-        if (lane.shape == EnemyAttackLaneShape::Fan) {
+        if (lane.shape == EnemyAttackLaneShape::kFan) {
             // Two boundaries communicate spread without drawing every bullet
             // ray on top of the enemy, actual shots or one another.
             const ge3::Vector3 spread = Scale(lane.railRight, lane.targetRadius * 2.4f);
@@ -461,10 +460,10 @@ void EnemyAttackLaneTelegraphRenderer::StopUntouched(
 
 const char* ToString(EnemyAttackLaneShape shape) noexcept {
     switch (shape) {
-    case EnemyAttackLaneShape::Line: return "Line";
-    case EnemyAttackLaneShape::Fan: return "Fan";
-    case EnemyAttackLaneShape::Homing: return "Homing";
-    case EnemyAttackLaneShape::Arc: return "Arc";
+    case EnemyAttackLaneShape::kLine: return "Line";
+    case EnemyAttackLaneShape::kFan: return "Fan";
+    case EnemyAttackLaneShape::kHoming: return "Homing";
+    case EnemyAttackLaneShape::kArc: return "Arc";
     }
     return "Unknown";
 }

@@ -7,12 +7,12 @@
 namespace editor {
 
 enum class EditorViewportPointerOwner {
-    None,
-    ViewportSurface,
-    ViewportCamera,
-    InteractiveTool,
-    EditorUi,
-    PopupOrModal,
+    kNone,
+    kViewportSurface,
+    kViewportCamera,
+    kInteractiveTool,
+    kEditorUi,
+    kPopupOrModal,
 };
 
 const char* ToString(EditorViewportPointerOwner owner);
@@ -72,8 +72,8 @@ struct EditorViewportInteractionState {
     bool viewportCameraCaptureDown = false;
     bool viewportCameraCaptureReleased = false;
     bool viewportCameraCaptureCancelled = false;
-    EditorViewportPointerOwner pointerOwner = EditorViewportPointerOwner::None;
-    EditorViewportPointerOwner captureOwner = EditorViewportPointerOwner::None;
+    EditorViewportPointerOwner pointerOwner = EditorViewportPointerOwner::kNone;
+    EditorViewportPointerOwner captureOwner = EditorViewportPointerOwner::kNone;
     uint32_t revision = 0;
 };
 
@@ -92,7 +92,7 @@ public:
     bool CanUseViewportCameraInput() const;
     bool CanUseSceneInput() const;
     bool HasPrimaryCapture() const {
-        return primaryCaptureOwner_ != EditorViewportPointerOwner::None;
+        return primaryCaptureOwner_ != EditorViewportPointerOwner::kNone;
     }
     bool HasViewportCameraCapture() const { return viewportCameraCaptureActive_; }
     bool HasAnyCapture() const {
@@ -109,7 +109,7 @@ private:
     static bool Contains(const EditorPanelRect& rect, float x, float y);
 
     EditorViewportInteractionState state_{};
-    EditorViewportPointerOwner primaryCaptureOwner_ = EditorViewportPointerOwner::None;
+    EditorViewportPointerOwner primaryCaptureOwner_ = EditorViewportPointerOwner::kNone;
     bool viewportCameraCaptureActive_ = false;
 };
 

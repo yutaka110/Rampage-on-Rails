@@ -11,19 +11,19 @@
 namespace editor {
 
 enum class EditorAssetGpuThumbnailStatus {
-    NotRequested,
-    Queued,
-    Rendering,
-    Ready,
-    Failed,
-    Stale,
-    Cancelled,
+    kNotRequested,
+    kQueued,
+    kRendering,
+    kReady,
+    kFailed,
+    kStale,
+    kCancelled,
 };
 
 struct EditorAssetGpuThumbnailRequest {
     std::string key;
-    EditorAssetKind kind = EditorAssetKind::Unknown;
-    EditorAssetPreviewKind previewKind = EditorAssetPreviewKind::Icon;
+    EditorAssetKind kind = EditorAssetKind::kUnknown;
+    EditorAssetPreviewKind previewKind = EditorAssetPreviewKind::kIcon;
     std::string assetId;
     std::string sourcePath;
     std::string label;
@@ -48,8 +48,8 @@ struct EditorAssetGpuThumbnailRequest {
 
 struct EditorAssetGpuThumbnailAllocationRequest {
     std::string key;
-    EditorAssetKind kind = EditorAssetKind::Unknown;
-    EditorAssetPreviewKind previewKind = EditorAssetPreviewKind::Icon;
+    EditorAssetKind kind = EditorAssetKind::kUnknown;
+    EditorAssetPreviewKind previewKind = EditorAssetPreviewKind::kIcon;
     std::string assetId;
     std::string sourcePath;
     uint32_t width = 96;
@@ -133,8 +133,8 @@ public:
 
 struct EditorAssetGpuThumbnailEntry {
     std::string key;
-    EditorAssetKind kind = EditorAssetKind::Unknown;
-    EditorAssetPreviewKind previewKind = EditorAssetPreviewKind::Icon;
+    EditorAssetKind kind = EditorAssetKind::kUnknown;
+    EditorAssetPreviewKind previewKind = EditorAssetPreviewKind::kIcon;
     std::string assetId;
     std::string sourcePath;
     std::string label;
@@ -161,7 +161,7 @@ struct EditorAssetGpuThumbnailEntry {
     bool shaderResourceView = false;
     bool hasPreviewGeometry = false;
     bool hasMaterialBinding = false;
-    EditorAssetGpuThumbnailStatus status = EditorAssetGpuThumbnailStatus::Queued;
+    EditorAssetGpuThumbnailStatus status = EditorAssetGpuThumbnailStatus::kQueued;
     std::string detail;
     bool fallbackIcon = false;
 };

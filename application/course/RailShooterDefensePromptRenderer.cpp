@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailShooterDefensePromptRenderer.h"
 
 #include <algorithm>
@@ -14,14 +15,14 @@ std::string Utf8(std::u8string_view text) {
 
 ge3::Vector4 OptionColor(EnemyAttackDefensePromptAction action, float alpha) {
     switch (action) {
-    case EnemyAttackDefensePromptAction::Interrupt:
+    case EnemyAttackDefensePromptAction::kInterrupt:
         return {1.0f, 0.72f, 0.16f, alpha};
-    case EnemyAttackDefensePromptAction::ShootDown:
+    case EnemyAttackDefensePromptAction::kShootDown:
         return {0.30f, 0.95f, 1.0f, alpha};
-    case EnemyAttackDefensePromptAction::LeanLeft:
-    case EnemyAttackDefensePromptAction::LeanRight:
+    case EnemyAttackDefensePromptAction::kLeanLeft:
+    case EnemyAttackDefensePromptAction::kLeanRight:
         return {1.0f, 0.20f, 0.76f, alpha};
-    case EnemyAttackDefensePromptAction::Duck:
+    case EnemyAttackDefensePromptAction::kDuck:
         return {0.46f, 0.68f, 1.0f, alpha};
     default:
         return {0.72f, 0.78f, 0.82f, alpha};
@@ -30,15 +31,15 @@ ge3::Vector4 OptionColor(EnemyAttackDefensePromptAction action, float alpha) {
 
 std::string ActionCallout(EnemyAttackDefensePromptAction action) {
     switch (action) {
-    case EnemyAttackDefensePromptAction::Interrupt:
+    case EnemyAttackDefensePromptAction::kInterrupt:
         return Utf8(u8"\u6575\u3092\u6483\u3066");
-    case EnemyAttackDefensePromptAction::ShootDown:
+    case EnemyAttackDefensePromptAction::kShootDown:
         return Utf8(u8"\u5f3e\u3092\u6483\u3066");
-    case EnemyAttackDefensePromptAction::LeanLeft:
+    case EnemyAttackDefensePromptAction::kLeanLeft:
         return Utf8(u8"\u5de6\u3078\u907f\u3051\u308d");
-    case EnemyAttackDefensePromptAction::LeanRight:
+    case EnemyAttackDefensePromptAction::kLeanRight:
         return Utf8(u8"\u53f3\u3078\u907f\u3051\u308d");
-    case EnemyAttackDefensePromptAction::Duck:
+    case EnemyAttackDefensePromptAction::kDuck:
         return Utf8(u8"\u4e0b\u3078\u907f\u3051\u308d");
     default:
         return {};
@@ -47,15 +48,15 @@ std::string ActionCallout(EnemyAttackDefensePromptAction action) {
 
 std::string ActionChip(EnemyAttackDefensePromptAction action) {
     switch (action) {
-    case EnemyAttackDefensePromptAction::Interrupt:
+    case EnemyAttackDefensePromptAction::kInterrupt:
         return Utf8(u8"\u963b\u6b62");
-    case EnemyAttackDefensePromptAction::ShootDown:
+    case EnemyAttackDefensePromptAction::kShootDown:
         return Utf8(u8"\u8fce\u6483");
-    case EnemyAttackDefensePromptAction::LeanLeft:
+    case EnemyAttackDefensePromptAction::kLeanLeft:
         return Utf8(u8"\u5de6\u56de\u907f");
-    case EnemyAttackDefensePromptAction::LeanRight:
+    case EnemyAttackDefensePromptAction::kLeanRight:
         return Utf8(u8"\u53f3\u56de\u907f");
-    case EnemyAttackDefensePromptAction::Duck:
+    case EnemyAttackDefensePromptAction::kDuck:
         return Utf8(u8"\u4e0b\u56de\u907f");
     default:
         return {};
@@ -65,13 +66,13 @@ std::string ActionChip(EnemyAttackDefensePromptAction action) {
 std::string AvailabilityChip(
     EnemyAttackDefenseDecisionAvailability availability) {
     switch (availability) {
-    case EnemyAttackDefenseDecisionAvailability::AvailableNow:
+    case EnemyAttackDefenseDecisionAvailability::kAvailableNow:
         return Utf8(u8"\u4eca");
-    case EnemyAttackDefenseDecisionAvailability::AfterLaunch:
+    case EnemyAttackDefenseDecisionAvailability::kAfterLaunch:
         return Utf8(u8"\u767a\u5c04\u5f8c");
-    case EnemyAttackDefenseDecisionAvailability::AtImpact:
+    case EnemyAttackDefenseDecisionAvailability::kAtImpact:
         return Utf8(u8"\u7740\u5f3e\u6642");
-    case EnemyAttackDefenseDecisionAvailability::Closed:
+    case EnemyAttackDefenseDecisionAvailability::kClosed:
         return Utf8(u8"\u7d42\u4e86");
     }
     return {};
@@ -79,11 +80,11 @@ std::string AvailabilityChip(
 
 std::string PhaseLabel(EnemyAttackDefenseDecisionPhase phase) {
     switch (phase) {
-    case EnemyAttackDefenseDecisionPhase::EarlyWarning:
+    case EnemyAttackDefenseDecisionPhase::kEarlyWarning:
         return Utf8(u8"\u653b\u6483\u4e88\u544a");
-    case EnemyAttackDefenseDecisionPhase::FinalCommit:
+    case EnemyAttackDefenseDecisionPhase::kFinalCommit:
         return Utf8(u8"\u7740\u5f3e\u76f4\u524d");
-    case EnemyAttackDefenseDecisionPhase::ProjectileInFlight:
+    case EnemyAttackDefenseDecisionPhase::kProjectileInFlight:
         return Utf8(u8"\u6575\u5f3e\u63a5\u8fd1");
     }
     return {};
@@ -93,7 +94,7 @@ bool IsUrgentThreat(
     const EnemyAttackDefensePresentationCue& cue,
     const RailShooterDefensePromptRendererSettings& settings) noexcept {
     return cue.projectileInFlight ||
-        cue.decisionPhase == EnemyAttackDefenseDecisionPhase::FinalCommit ||
+        cue.decisionPhase == EnemyAttackDefenseDecisionPhase::kFinalCommit ||
         (cue.timeToFire > 0.0f &&
          cue.timeToFire <= settings.urgentThreatSeconds) ||
         cue.urgency >= settings.urgentThreatThreshold;
@@ -149,15 +150,15 @@ void RailShooterDefensePromptRenderer::Update(
     };
     const auto plate = [&](float x,float y,float w,float h,ge3::Vector4 color) {
         RailShooterHudDrawCommand command{};
-        command.kind=RailShooterHudDrawCommandKind::Plate;
+        command.kind=RailShooterHudDrawCommandKind::kPlate;
         command.x=x; command.y=y; command.width=w; command.height=h; command.color=color;
         push(std::move(command));
     };
     const auto text = [&](std::string value, float x, float y,
                           float fontScale, ge3::Vector4 color) {
         RailShooterHudDrawCommand command{};
-        command.kind = RailShooterHudDrawCommandKind::Text;
-        command.textAlignment = RailShooterHudTextAlignment::Center;
+        command.kind = RailShooterHudDrawCommandKind::kText;
+        command.textAlignment = RailShooterHudTextAlignment::kCenter;
         command.x = x; command.y = y; command.fontScale = fontScale;
         command.color = color; command.text = std::move(value);
         push(std::move(command));
@@ -179,8 +180,7 @@ void RailShooterDefensePromptRenderer::Update(
             const float panelX = promptOnLeft
                 ? width - margin - panelWidth : margin;
             const float panelY = height * (input.compactOutcome ? 0.55f : 0.36f);
-            plate(panelX, panelY, panelWidth, panelHeight,
-                 {0.008f, 0.018f, 0.028f, alpha * 0.86f});
+            plate(panelX, panelY, panelWidth, panelHeight, {0.008f, 0.018f, 0.028f, alpha * 0.86f});
             rect(panelX, panelY, 5.0f * scale, panelHeight, color);
             text(input.outcome->headline, panelX + panelWidth * 0.5f,
                  panelY + 27.0f * scale, 0.76f * scale, color);
@@ -194,17 +194,17 @@ void RailShooterDefensePromptRenderer::Update(
             input.outcome->impactPulse, 0.0f, 1.0f);
         float basePanelWidth = 390.0f;
         switch (input.outcome->celebrationStyle) {
-        case EnemyAttackDefenseCelebrationStyle::InterruptBreak:
+        case EnemyAttackDefenseCelebrationStyle::kInterruptBreak:
             basePanelWidth = 480.0f;
             break;
-        case EnemyAttackDefenseCelebrationStyle::ShootDownBurst:
+        case EnemyAttackDefenseCelebrationStyle::kShootDownBurst:
             basePanelWidth = 430.0f;
             break;
-        case EnemyAttackDefenseCelebrationStyle::EvasionFlow:
+        case EnemyAttackDefenseCelebrationStyle::kEvasionFlow:
             basePanelWidth = 410.0f;
             break;
-        case EnemyAttackDefenseCelebrationStyle::FailureImpact:
-        case EnemyAttackDefenseCelebrationStyle::None:
+        case EnemyAttackDefenseCelebrationStyle::kFailureImpact:
+        case EnemyAttackDefenseCelebrationStyle::kNone:
             break;
         }
         const float punchScale = (std::clamp)(
@@ -224,8 +224,8 @@ void RailShooterDefensePromptRenderer::Update(
             rect(0.0f, 0.0f, width, height, flash);
         }
         switch (input.outcome->celebrationStyle) {
-        case EnemyAttackDefenseCelebrationStyle::InterruptBreak:
-            for (int index = 0; index < 4; ++index) {
+        case EnemyAttackDefenseCelebrationStyle::kInterruptBreak:
+            for (std::int32_t index = 0; index < 4; ++index) {
                 const float y = centerY +
                     (static_cast<float>(index) - 1.5f) * 13.0f * scale;
                 const float length = (48.0f + 19.0f * index) * scale * pulse;
@@ -235,8 +235,8 @@ void RailShooterDefensePromptRenderer::Update(
                      4.0f * scale, color);
             }
             break;
-        case EnemyAttackDefenseCelebrationStyle::ShootDownBurst:
-            for (int index = 0; index < 3; ++index) {
+        case EnemyAttackDefenseCelebrationStyle::kShootDownBurst:
+            for (std::int32_t index = 0; index < 3; ++index) {
                 const float reach = (panelWidth * 0.5f + 18.0f * scale +
                     index * 18.0f * scale) * pulse;
                 const float thickness = (5.0f - index) * scale;
@@ -253,10 +253,10 @@ void RailShooterDefensePromptRenderer::Update(
                      thickness, 24.0f * scale, secondary);
             }
             break;
-        case EnemyAttackDefenseCelebrationStyle::EvasionFlow: {
+        case EnemyAttackDefenseCelebrationStyle::kEvasionFlow: {
             const float direction = input.outcome->accentDirectionX == 0.0f
                 ? 1.0f : input.outcome->accentDirectionX;
-            for (int index = 0; index < 6; ++index) {
+            for (std::int32_t index = 0; index < 6; ++index) {
                 const float y = panelY +
                     (13.0f + static_cast<float>(index) * 13.0f) * scale;
                 const float length =
@@ -271,13 +271,12 @@ void RailShooterDefensePromptRenderer::Update(
             }
             break;
         }
-        case EnemyAttackDefenseCelebrationStyle::FailureImpact:
-        case EnemyAttackDefenseCelebrationStyle::None:
+        case EnemyAttackDefenseCelebrationStyle::kFailureImpact:
+        case EnemyAttackDefenseCelebrationStyle::kNone:
             break;
         }
 
-        plate(panelX, panelY, panelWidth, panelHeight,
-             {0.008f, 0.018f, 0.028f, alpha * 0.90f});
+        plate(panelX, panelY, panelWidth, panelHeight, {0.008f, 0.018f, 0.028f, alpha * 0.90f});
         rect(panelX, panelY, panelWidth, 6.0f * scale, color);
         text(input.outcome->headline, centerX,
              panelY + 47.0f * scale * punchScale,
@@ -314,8 +313,7 @@ void RailShooterDefensePromptRenderer::Update(
             ? ge3::Vector4{0.30f, 1.0f, 0.55f, alpha}
             : ge3::Vector4{primary->color.x, primary->color.y,
                       primary->color.z, alpha};
-        plate(panelX, panelY, panelWidth, panelHeight,
-             {0.008f, 0.018f, 0.028f, alpha * 0.88f});
+        plate(panelX, panelY, panelWidth, panelHeight, {0.008f, 0.018f, 0.028f, alpha * 0.88f});
         rect(panelX, panelY, 7.0f * scale, panelHeight, actionColor);
 
         std::string phase = PhaseLabel(primary->decisionPhase);
@@ -348,9 +346,9 @@ void RailShooterDefensePromptRenderer::Update(
                 const EnemyAttackDefenseDecisionOption& option =
                     primary->decisionOptions[index];
                 const bool available = option.availability ==
-                    EnemyAttackDefenseDecisionAvailability::AvailableNow;
+                    EnemyAttackDefenseDecisionAvailability::kAvailableNow;
                 const bool closed = option.availability ==
-                    EnemyAttackDefenseDecisionAvailability::Closed;
+                    EnemyAttackDefenseDecisionAvailability::kClosed;
                 const float optionAlpha = closed
                     ? alpha * 0.18f : (available ? alpha : alpha * 0.40f);
                 const float chipX = contentX +
@@ -358,8 +356,7 @@ void RailShooterDefensePromptRenderer::Update(
                 const ge3::Vector4 optionColor = option.actionSatisfied
                     ? ge3::Vector4{0.30f, 1.0f, 0.55f, optionAlpha}
                     : OptionColor(option.action, optionAlpha);
-                rect(chipX, chipY, chipWidth, chipHeight,
-                     {0.025f, 0.045f, 0.060f,
+                rect(chipX, chipY, chipWidth, chipHeight, {0.025f, 0.045f, 0.060f,
                       available ? alpha * 0.92f : alpha * 0.48f});
                 if (option.recommended) {
                     rect(chipX, chipY, chipWidth, 3.0f * scale, optionColor);

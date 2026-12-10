@@ -11,14 +11,14 @@ namespace editor {
 inline constexpr const char* kEditorAssetDragDropPayloadId = "EDITOR_ASSET";
 
 struct EditorAssetDragDropPayload {
-    EditorAssetKind kind = EditorAssetKind::Unknown;
+    EditorAssetKind kind = EditorAssetKind::kUnknown;
     std::array<char, 65> guid{};
     std::array<char, 256> id{};
     std::array<char, 128> displayName{};
 };
 
 struct EditorAssetHandle {
-    EditorAssetKind kind = EditorAssetKind::Unknown;
+    EditorAssetKind kind = EditorAssetKind::kUnknown;
     std::string id;
     std::string guid;
     std::string logicalPath;
@@ -33,7 +33,7 @@ struct EditorAssetHandle {
     bool hasMetadata = false;
     bool provisionalGuid = false;
 
-    bool Valid() const { return kind != EditorAssetKind::Unknown && !id.empty(); }
+    bool Valid() const { return kind != EditorAssetKind::kUnknown && !id.empty(); }
     bool SameAsset(const EditorAssetHandle& other) const {
         return kind == other.kind && id == other.id;
     }

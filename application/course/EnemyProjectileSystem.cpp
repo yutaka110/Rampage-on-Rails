@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EnemyProjectileSystem.h"
 
 #include "CourseSpawnRuntime.h"
@@ -133,29 +134,29 @@ class HomingProjectileFlight final : public EnemyProjectileFlight {
 };
 
 const EnemyProjectileFlight& ProjectileFlightFor(EnemyProjectileTrajectory trajectory) noexcept {
-    static const StraightProjectileFlight straight;
-    static const ArcProjectileFlight arc;
-    static const HomingProjectileFlight homing;
+    static const StraightProjectileFlight sStraight;
+    static const ArcProjectileFlight sArc;
+    static const HomingProjectileFlight sHoming;
     switch (trajectory) {
-    case EnemyProjectileTrajectory::Direct:
-    case EnemyProjectileTrajectory::Predictive: return straight;
-    case EnemyProjectileTrajectory::Homing: return homing;
-    case EnemyProjectileTrajectory::Arc: return arc;
+    case EnemyProjectileTrajectory::kDirect:
+    case EnemyProjectileTrajectory::kPredictive: return sStraight;
+    case EnemyProjectileTrajectory::kHoming: return sHoming;
+    case EnemyProjectileTrajectory::kArc: return sArc;
     }
-    return straight;
+    return sStraight;
 }
 } // namespace
 
-EnemyProjectileRuntimeState ResolveEnemyProjectileLaunch(const CourseEnemyActor& actor, int index) {
+EnemyProjectileRuntimeState ResolveEnemyProjectileLaunch(const CourseEnemyActor& actor, std::int32_t index) {
     return ResolveEnemyProjectileScheduledLaunch(actor,index,0.0f).projectile;
 }
 
 EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
-        const CourseEnemyActor& actor, int index, float launchDelaySeconds) {
+        const CourseEnemyActor& actor, std::int32_t index, float launchDelaySeconds) {
     const EnemyProjectileDefinitionAsset& definition =
         actor.desc.projectileDefinition;
     const float speedScale=RailHeavy::ProjectileSpeedScale(actor.desc.actorAssetId,definition.id,actor.fireSequence);
-    const int projectileCount = (std::max)(1, actor.desc.bulletCount);
+    const std::int32_t projectileCount = (std::max)(1, actor.desc.bulletCount);
     const float centerLane = static_cast<float>(projectileCount - 1) * 0.5f;
     const bool hasTarget = actor.targetingState.solutionLocked &&
         actor.targetingState.attackIntentSequence ==
@@ -205,11 +206,10 @@ EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
     projectile.shootDownRadiusScale = definition.shootDownRadiusScale;
     projectile.shootDownEnabled = HasDefenseResponse(
         definition.defenseResponses,
-        EnemyAttackDefenseResponse::ShootDown);
+        EnemyAttackDefenseResponse::kShootDown);
 
     if (hasTarget) {
-        const auto aim=ResolveEnemyProjectileAimSolution(actor,
-            {projectile.lateralOffset,projectile.verticalOffset,projectile.distanceOffset},launchDelaySeconds);
+        const auto aim=ResolveEnemyProjectileAimSolution(actor, {projectile.lateralOffset,projectile.verticalOffset,projectile.distanceOffset},launchDelaySeconds);
         if(!aim.reachable) {
             projectile.initialized=true;
             projectile.active=false;
@@ -232,14 +232,12 @@ EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
         projectile.previousLateralOffset = projectile.lateralOffset;
         projectile.previousVerticalOffset = projectile.verticalOffset;
         ge3::Vector3 target=aim.targetRail;
-        if (actor.desc.actorAssetId == RailGatling::CavernWeapon) {
+        if (actor.desc.actorAssetId == RailGatling::kCavernWeapon) {
             // Offsets at the predicted cart crossing, in rail units. Keep the opening shot centered.
-            constexpr std::array<ge3::Vector2, 12> offsets{{
-                {0.00f, .05f}, {-1.61f, .24f}, {1.76f, .50f}, {-.62f, -.25f},
-                {1.32f, -.33f}, {-2.02f, .47f}, {.49f, .72f}, {1.95f, .08f},
-                {-1.17f, -.28f}, {.08f, -.08f}, {-1.82f, .53f}, {1.16f, .29f},
+            constexpr std::array<ge3::Vector2, 12> kOffsets{{
+                {0.00f, .05f}, {-1.61f, .24f}, {1.76f, .50f}, {-.62f, -.25f}, {1.32f, -.33f}, {-2.02f, .47f}, {.49f, .72f}, {1.95f, .08f}, {-1.17f, -.28f}, {.08f, -.08f}, {-1.82f, .53f}, {1.16f, .29f},
             }};
-            const auto offset = offsets[static_cast<size_t>(index) % offsets.size()];
+            const auto offset = kOffsets[static_cast<size_t>(index) % kOffsets.size()];
             target.x += offset.x;
             target.y += offset.y;
         }
@@ -282,7 +280,7 @@ namespace {
 void IntegrateProjectile(EnemyProjectileRuntimeState& projectile, float deltaTime,
         std::optional<float> verticalGravity) noexcept {
     const float dt=(std::max)(0.0f,deltaTime);
-    const int aimSalvo=projectile.definitionId==kFangAimVolleyRound?FangAimSalvo(projectile.sourceRole):-1;
+    const std::int32_t aimSalvo=projectile.definitionId==kFangAimVolleyRound?FangAimSalvo(projectile.sourceRole):-1;
     if ((projectile.sourceRole==kFangCrossfireRole || aimSalvo>=0) &&
         projectile.forwardSpeed>0.0f) {
         // Crossfire joins its warned lane early. The turning volleys arc
@@ -385,20 +383,20 @@ uint32_t EnemyProjectileSystem::SpawnVolley(
     const CourseEnemyActor& actor,
     std::vector<EnemyProjectileRuntimeState>& projectiles) {
     if (actor.desc.hitPoints <= 0.0f || (actor.combatState.initialized &&
-        (actor.combatState.phase == EnemyCombatPhase::Dying ||
-         actor.combatState.phase == EnemyCombatPhase::Retired))) return 0;
+        (actor.combatState.phase == EnemyCombatPhase::kDying ||
+         actor.combatState.phase == EnemyCombatPhase::kRetired))) return 0;
     // Validate the entire volley before allocating an ID or emitting a barrel.
     if(!CanEnemyProjectileVolleyReachTarget(actor)) return 0;
-    const int projectileCount=(std::max)(1,actor.desc.bulletCount);
+    const std::int32_t projectileCount=(std::max)(1,actor.desc.bulletCount);
     const bool gatling=RailGatling::UsesScheduledBurst(actor.desc.actorAssetId);
     const bool fang=actor.desc.actorAssetId=="rear_fang";
-    const float gatlingInterval = actor.desc.actorAssetId == RailGatling::CavernWeapon ?
-        RailGatling::CavernShotInterval : RailGatling::ShotInterval;
+    const float gatlingInterval = actor.desc.actorAssetId == RailGatling::kCavernWeapon ?
+        RailGatling::kCavernShotInterval : RailGatling::kShotInterval;
     std::vector<EnemyProjectileRuntimeState> launches;
     launches.reserve(projectileCount);
     auto burstActor=fang?std::optional<CourseEnemyActor>(actor):std::nullopt;
     if(burstActor)burstActor->weaponMount.scheduledPredictionRequested=false;
-    for(int index=0;index<projectileCount;++index) {
+    for(std::int32_t index=0;index<projectileCount;++index) {
         const float delay=gatling ? index*gatlingInterval : fang ? index*kFangShotInterval : 0.0f;
         auto projectile=ResolveEnemyProjectileScheduledLaunch(fang && index>0?*burstActor:actor,index,delay).projectile;
         if(!projectile.active)return 0;
@@ -409,7 +407,7 @@ uint32_t EnemyProjectileSystem::SpawnVolley(
     for(auto& projectile:launches) {
         projectile.frameEndLaunch=RailGroundBattery::IsPredictive(actor.desc.actorAssetId) ||
             (actor.targetingState.compensatesForwardTravel && !RailMothership::IsCombatActor(actor.desc.actorAssetId) &&
-                (projectile.trajectory==EnemyProjectileTrajectory::Predictive || projectile.trajectory==EnemyProjectileTrajectory::Homing));
+                (projectile.trajectory==EnemyProjectileTrajectory::kPredictive || projectile.trajectory==EnemyProjectileTrajectory::kHoming));
         projectile.projectileId=nextProjectileId_++;
         if(nextProjectileId_==0) nextProjectileId_=1;
         projectiles.push_back(std::move(projectile));
@@ -433,8 +431,8 @@ void EnemyProjectileSystem::Update(
             if(dt<=0)continue;
             const auto owner=std::find_if(owners.begin(),owners.end(),[&](const auto& actor) {
                 return actor.actorId==projectile.ownerActorId && actor.desc.hitPoints>0 &&
-                    (!actor.combatState.initialized || (actor.combatState.phase!=EnemyCombatPhase::Dying &&
-                        actor.combatState.phase!=EnemyCombatPhase::Retired));
+                    (!actor.combatState.initialized || (actor.combatState.phase!=EnemyCombatPhase::kDying &&
+                        actor.combatState.phase!=EnemyCombatPhase::kRetired));
             });
             if(!input.scheduledLaunchesAllowed || (!owners.empty() && owner==owners.end())) {
                 projectile.launchDelayRemaining=0;projectile.active=false;projectile.hitConsumed=true;
@@ -475,7 +473,7 @@ void EnemyProjectileSystem::InitializeLegacy(
     projectile.projectileId = nextProjectileId_++;
     if (nextProjectileId_ == 0) nextProjectileId_ = 1;
     projectile.definitionId = "legacy_runtime";
-    projectile.trajectory = EnemyProjectileTrajectory::Direct;
+    projectile.trajectory = EnemyProjectileTrajectory::kDirect;
     projectile.previousDistanceOffset = projectile.distanceOffset;
     projectile.previousLateralOffset = projectile.lateralOffset;
     projectile.previousVerticalOffset = projectile.verticalOffset;

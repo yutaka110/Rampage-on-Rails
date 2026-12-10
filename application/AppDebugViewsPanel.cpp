@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppDebugViewsPanel.h"
 
 #include "AppRuntimeState.h"
@@ -35,7 +36,7 @@ void DrawRenderTargetPreviewPanel(
         return;
     }
 
-    const int selectedCascade = input.selectedCascadeShadow < 0
+    const std::int32_t selectedCascade = input.selectedCascadeShadow < 0
         ? 0
         : (input.selectedCascadeShadow > 3 ? 3 : input.selectedCascadeShadow);
     const D3D12_GPU_DESCRIPTOR_HANDLE selectedHandle =
@@ -49,7 +50,7 @@ void DrawRenderTargetPreviewPanel(
         ImGui::TextDisabled("Cascade %d unavailable", selectedCascade);
     }
 
-    for (int cascade = 0; cascade < 4; ++cascade) {
+    for (std::int32_t cascade = 0; cascade < 4; ++cascade) {
         if (cascade > 0) {
             ImGui::SameLine();
         }

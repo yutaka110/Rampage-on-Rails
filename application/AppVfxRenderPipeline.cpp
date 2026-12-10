@@ -85,10 +85,8 @@ void AppVfxRenderPipeline::RegisterPasses(
     ctx.gpuParticleSystem->DeclareGraphBuffers(*ctx.renderGraph);
     ctx.renderGraph->AddPass({
             "VFX.BeginAccumulation",
-            ge3::graphics::RenderPassLayer::Vfx,
-            {
-                {"SceneDepth", ge3::graphics::RenderResourceAccessType::ReadDepth},
-                {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::WriteRtv},
+            ge3::graphics::RenderPassLayer::kVfx, {
+                {"SceneDepth", ge3::graphics::RenderResourceAccessType::kReadDepth}, {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::kWriteRtv},
             },
             "SceneDepth",
             [ctx](ge3::graphics::RenderPassContext& passContext) {

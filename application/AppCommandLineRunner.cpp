@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppCommandLineRunner.h"
 
 #include <Windows.h>
@@ -29,7 +30,7 @@ bool HasArgument(std::wstring_view target) {
     }
 
     bool found = false;
-    for (int i = 1; i < argc; ++i) {
+    for (std::int32_t i = 1; i < argc; ++i) {
         if (target == argv[i]) {
             found = true;
             break;
@@ -40,7 +41,7 @@ bool HasArgument(std::wstring_view target) {
 }
 
 #if defined(GE3_BUILD_EDITOR) && GE3_BUILD_EDITOR
-int RunEditorAssetMetaMigration() {
+std::int32_t RunEditorAssetMetaMigration() {
     const std::filesystem::path resourcesRoot = "Resources";
     editor::EditorAssetRegistry registry;
     const editor::EditorAssetFolderIndexResult indexed =
@@ -74,7 +75,7 @@ int RunEditorAssetMetaMigration() {
     return ok ? 0 : 1;
 }
 
-int RunEditorAiValidationBatch() {
+std::int32_t RunEditorAiValidationBatch() {
     const std::filesystem::path recordingPath = "logs/editor_ai_simulation.record";
     std::ifstream input(recordingPath, std::ios::binary);
     if (!input.is_open()) return 2;
@@ -107,7 +108,7 @@ int RunEditorAiValidationBatch() {
 }
 #endif
 
-int RunEffectAuthoringSmoke() {
+std::int32_t RunEffectAuthoringSmoke() {
     constexpr const char* kAssetName = "authoring_registry_only_demo";
     constexpr const char* kTechniqueId = "AuthoringRegistryOnlySpark";
     constexpr const char* kRendererId = "AuthoringParticleRenderer";
@@ -138,13 +139,13 @@ int RunEffectAuthoringSmoke() {
     if (targetAsset != nullptr) {
         for (const EffectAssetDiagnostic& diagnostic : targetAsset->diagnostics) {
             switch (diagnostic.severity) {
-            case EffectAssetDiagnosticSeverity::Info:
+            case EffectAssetDiagnosticSeverity::kInfo:
                 ++infoCount;
                 break;
-            case EffectAssetDiagnosticSeverity::Warning:
+            case EffectAssetDiagnosticSeverity::kWarning:
                 ++warningCount;
                 break;
-            case EffectAssetDiagnosticSeverity::Error:
+            case EffectAssetDiagnosticSeverity::kError:
                 ++errorCount;
                 break;
             }
@@ -154,10 +155,7 @@ int RunEffectAuthoringSmoke() {
     EffectRuntime effectRuntime(&effectSystem);
     effectRuntime.AttachAuthoringRegistry(&authoringRegistry);
     const uint32_t playId = effectRuntime.PlayEffectWithParams(
-        kAssetName,
-        {0.0f, 0.0f, 0.0f},
-        {0.9f, 0.65f, 1.0f, 1.0f},
-        {1.0f, 1.0f, 1.0f});
+        kAssetName, {0.0f, 0.0f, 0.0f}, {0.9f, 0.65f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     const EffectRuntimeFrame frame = effectRuntime.BuildFrame();
     const ParticleRenderFallback fallback = frame.PrimaryParticleFallback();
     const ParticleRenderInput particleInput = frame.ParticleInput(fallback);

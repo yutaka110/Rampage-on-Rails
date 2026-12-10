@@ -36,7 +36,7 @@ struct EditorGimmickRuntimeInstance {
     std::string runtimeFactoryId;
     uint64_t sourceHash = 0;
     EditorGimmickActivationMode activationMode =
-        EditorGimmickActivationMode::Interaction;
+        EditorGimmickActivationMode::kInteraction;
     bool oneShot = false;
     float cooldown = 0.0f;
     std::vector<EditorGimmickParameterValue> parameters;
@@ -46,7 +46,7 @@ struct EditorGimmickRuntimeInstance {
     std::unique_ptr<IEditorGimmickRuntimeBehavior> behavior;
     uint64_t lastCommandSequence = 0;
     EditorGimmickRuntimeCommandKind lastCommandKind =
-        EditorGimmickRuntimeCommandKind::Activate;
+        EditorGimmickRuntimeCommandKind::kActivate;
     std::string lastCommandSourceEntityGuid;
 
     const EditorGimmickParameterValue* FindParameter(

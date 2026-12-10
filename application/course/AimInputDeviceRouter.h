@@ -23,7 +23,7 @@ struct AimInputDeviceRouterInput {
 
 struct AimInputDeviceRouterState {
     RailAimAssistInputDevice activeDevice =
-        RailAimAssistInputDevice::MouseKeyboard;
+        RailAimAssistInputDevice::kMouseKeyboard;
     float mouseMagnitudePixels = 0.0f;
     float gamepadMagnitude = 0.0f;
     float activeDeviceSeconds = 0.0f;
@@ -38,7 +38,7 @@ class AimInputDeviceRouter {
 public:
     void Reset(
         RailAimAssistInputDevice initialDevice =
-            RailAimAssistInputDevice::MouseKeyboard);
+            RailAimAssistInputDevice::kMouseKeyboard);
     void Update(const AimInputDeviceRouterInput& input);
 
     const AimInputDeviceRouterState& State() const { return state_; }

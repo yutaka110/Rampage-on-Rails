@@ -45,9 +45,9 @@ EnemyAttackDefenseValidationSystem::Update(
             actor.desc.projectileDefinition;
         const EnemyAttackDefenseResponse responses =
             projectile.defenseResponses;
-        if (responses == EnemyAttackDefenseResponse::None) {
+        if (responses == EnemyAttackDefenseResponse::kNone) {
             frame_.issues.push_back({
-                EnemyAttackDefenseValidationSeverity::Error,
+                EnemyAttackDefenseValidationSeverity::kError,
                 actor.actorId,
                 projectile.id,
                 "Damaging attack has no shoot-down, interrupt, Lean or Duck response."});
@@ -55,10 +55,10 @@ EnemyAttackDefenseValidationSystem::Update(
             continue;
         }
         if (HasDefenseResponse(responses,
-                EnemyAttackDefenseResponse::ShootDown) &&
+                EnemyAttackDefenseResponse::kShootDown) &&
             projectile.shootDownHitPoints <= 0.0f) {
             frame_.issues.push_back({
-                EnemyAttackDefenseValidationSeverity::Error,
+                EnemyAttackDefenseValidationSeverity::kError,
                 actor.actorId,
                 projectile.id,
                 "ShootDown response requires positive projectile hit points."});
@@ -66,15 +66,15 @@ EnemyAttackDefenseValidationSystem::Update(
             continue;
         }
         const bool poseResponse =
-            HasDefenseResponse(responses, EnemyAttackDefenseResponse::LeanLeft) ||
-            HasDefenseResponse(responses, EnemyAttackDefenseResponse::LeanRight) ||
-            HasDefenseResponse(responses, EnemyAttackDefenseResponse::Duck);
+            HasDefenseResponse(responses, EnemyAttackDefenseResponse::kLeanLeft) ||
+            HasDefenseResponse(responses, EnemyAttackDefenseResponse::kLeanRight) ||
+            HasDefenseResponse(responses, EnemyAttackDefenseResponse::kDuck);
         const bool proactiveResponse =
-            HasDefenseResponse(responses, EnemyAttackDefenseResponse::ShootDown) ||
-            HasDefenseResponse(responses, EnemyAttackDefenseResponse::Interrupt);
+            HasDefenseResponse(responses, EnemyAttackDefenseResponse::kShootDown) ||
+            HasDefenseResponse(responses, EnemyAttackDefenseResponse::kInterrupt);
         if (!poseResponse && !proactiveResponse) {
             frame_.issues.push_back({
-                EnemyAttackDefenseValidationSeverity::Error,
+                EnemyAttackDefenseValidationSeverity::kError,
                 actor.actorId,
                 projectile.id,
                 "Attack response mask contains no supported gameplay response."});
@@ -83,7 +83,7 @@ EnemyAttackDefenseValidationSystem::Update(
         }
         if (!poseResponse) {
             frame_.issues.push_back({
-                EnemyAttackDefenseValidationSeverity::Warning,
+                EnemyAttackDefenseValidationSeverity::kWarning,
                 actor.actorId,
                 projectile.id,
                 "Attack can only be answered proactively; preserve a generous telegraph window."});
@@ -98,8 +98,8 @@ EnemyAttackDefenseValidationSystem::Update(
 const char* ToString(
     EnemyAttackDefenseValidationSeverity severity) noexcept {
     switch (severity) {
-    case EnemyAttackDefenseValidationSeverity::Warning: return "Warning";
-    case EnemyAttackDefenseValidationSeverity::Error: return "Error";
+    case EnemyAttackDefenseValidationSeverity::kWarning: return "Warning";
+    case EnemyAttackDefenseValidationSeverity::kError: return "Error";
     }
     return "Unknown";
 }

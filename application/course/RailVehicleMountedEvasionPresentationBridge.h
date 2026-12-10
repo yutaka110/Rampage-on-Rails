@@ -7,10 +7,10 @@
 #include "RailVehiclePresentationBridge.h"
 
 enum class RailVehicleOccupantPosePhase : uint8_t {
-    MountedIdle,
-    Evading,
-    Recovering,
-    Cooldown,
+    kMountedIdle,
+    kEvading,
+    kRecovering,
+    kCooldown,
 };
 
 struct RailVehicleMountedEvasionPresentationSettings final {
@@ -41,7 +41,7 @@ struct RailVehicleMountedEvasionPresentationInput final {
 struct RailVehicleMountedEvasionPresentationFrame final {
     bool visible = false;
     RailVehicleOccupantPosePhase posePhase =
-        RailVehicleOccupantPosePhase::MountedIdle;
+        RailVehicleOccupantPosePhase::kMountedIdle;
     ge3::Vector3 position{};
     ge3::Vector3 weaponWorldPosition{};
     ge3::Vector3 damageVfxWorldPosition{};

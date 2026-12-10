@@ -1,4 +1,5 @@
-﻿#include "CourseMapCameraEditTool.h"
+﻿#include <cstdint>
+#include "CourseMapCameraEditTool.h"
 #if defined(_MSC_VER)
 #pragma execution_character_set("utf-8")
 #endif
@@ -28,12 +29,12 @@ float SegmentDistance2(ge3::Vector2 p,ge3::Vector2 a,ge3::Vector2 b) {
 CourseMapRailPick CourseMapCameraRangeTool::PickRail(const CourseMap3DFrame& frame,
     const RailPath& path, ge3::Vector2 mouse, float preferredDistance) {
     if (!frame.valid || !frame.viewport.Contains(mouse) || !frame.camera.Validate() ||
-        !std::isfinite(mouse.x) || !std::isfinite(mouse.y) || path.Length()<MinimumLength) return {};
-    const int steps=(std::clamp)(static_cast<int>(std::ceil(path.Length()/2.0f)),128,4096);
+        !std::isfinite(mouse.x) || !std::isfinite(mouse.y) || path.Length()<kMinimumLength) return {};
+    const std::int32_t steps=(std::clamp)(static_cast<std::int32_t>(std::ceil(path.Length()/2.0f)),128,4096);
     float bestScore=144.0f, bestStart=0, bestEnd=0, bestDepth=1e30f;
     bool found=false;
     auto a=ProjectCourseMap3DPoint(path.Evaluate(0).position,frame.camera,frame.viewport);
-    for (int i=1;i<=steps;++i) {
+    for (std::int32_t i=1;i<=steps;++i) {
         const float d0=path.Length()*(i-1)/steps, d1=path.Length()*i/steps;
         const auto b=ProjectCourseMap3DPoint(path.Evaluate(d1).position,frame.camera,frame.viewport);
         if (a.valid && b.valid) {
@@ -57,7 +58,7 @@ CourseMapRailPick CourseMapCameraRangeTool::PickRail(const CourseMap3DFrame& fra
         return point.valid ? Distance2(mouse,point.screen) : 1e30f;
     };
     const float segmentStart=bestStart, segmentEnd=bestEnd;
-    for (int i=0;i<14;++i) {
+    for (std::int32_t i=0;i<14;++i) {
         const float l=(bestStart*2+bestEnd)/3,r=(bestStart+bestEnd*2)/3;
         if (error(l)<error(r)) bestEnd=r; else bestStart=l;
     }
@@ -70,13 +71,13 @@ CourseMapRailPick CourseMapCameraRangeTool::PickRail(const CourseMap3DFrame& fra
 
 CourseMapRangeHandle CourseMapCameraRangeTool::PickHandle(const CourseMap3DFrame& frame,
     const RailPath& path, const CourseCinematicCameraShot& shot, ge3::Vector2 mouse) {
-    if (!frame.valid || !frame.viewport.Contains(mouse)) return CourseMapRangeHandle::None;
+    if (!frame.valid || !frame.viewport.Contains(mouse)) return CourseMapRangeHandle::kNone;
     auto a=ProjectCourseMap3DPoint(path.Evaluate(shot.startDistance).position,frame.camera,frame.viewport);
     auto b=ProjectCourseMap3DPoint(path.Evaluate(shot.endDistance).position,frame.camera,frame.viewport);
     a.screen.y-=12;b.screen.y+=12;
     const float da=a.valid?Distance2(mouse,a.screen):1e30f, db=b.valid?Distance2(mouse,b.screen):1e30f;
-    if ((std::min)(da,db)>196) return CourseMapRangeHandle::None;
-    return da<=db?CourseMapRangeHandle::Start:CourseMapRangeHandle::End;
+    if ((std::min)(da,db)>196) return CourseMapRangeHandle::kNone;
+    return da<=db?CourseMapRangeHandle::kStart:CourseMapRangeHandle::kEnd;
 }
 
 CourseMap3DCamera CourseMapCameraRangeTool::FocusRange(const RailPath& path,float start,float end,
@@ -85,7 +86,7 @@ CourseMap3DCamera CourseMapCameraRangeTool::FocusRange(const RailPath& path,floa
     const auto a=path.Evaluate(start).position,b=path.Evaluate(end).position;
     camera.target=Scale(Add(a,b),0.5f);
     float radius=12;
-    for (int i=0;i<=32;++i) {
+    for (std::int32_t i=0;i<=32;++i) {
         const auto v=Sub(path.Evaluate(start+(end-start)*i/32.0f).position,camera.target);
         radius=(std::max)(radius,std::sqrt(Dot(v,v)));
     }
@@ -95,21 +96,21 @@ CourseMap3DCamera CourseMapCameraRangeTool::FocusRange(const RailPath& path,floa
 }
 
 bool CourseMapCameraRangeTool::ClickCreate(CourseMapRailPick pick,float railLength) {
-    if (mode_!=CourseMapCameraEditMode::Create || !pick.hit || !std::isfinite(pick.distance) ||
-        !std::isfinite(railLength) || railLength<MinimumLength) return false;
+    if (mode_!=CourseMapCameraEditMode::kCreate || !pick.hit || !std::isfinite(pick.distance) ||
+        !std::isfinite(railLength) || railLength<kMinimumLength) return false;
     const float distance=(std::clamp)(pick.distance,0.0f,railLength);
     hover_=pick;
     if (!creating_) { anchor_=distance;creating_=true;return false; }
     start_=(std::min)(anchor_,distance);end_=(std::max)(anchor_,distance);
-    if (end_-start_<MinimumLength) return false;
+    if (end_-start_<kMinimumLength) return false;
     creating_=false;return true;
 }
 
 bool CourseMapCameraRangeTool::BeginDrag(const CourseMap3DFrame& frame,
     const CourseCinematicCameraShot& shot,CourseMapRangeHandle handle) {
-    if (mode_!=CourseMapCameraEditMode::Range || !frame.valid || handle==CourseMapRangeHandle::None ||
+    if (mode_!=CourseMapCameraEditMode::kRange || !frame.valid || handle==CourseMapRangeHandle::kNone ||
         !std::isfinite(shot.startDistance) || !std::isfinite(shot.endDistance) || shot.startDistance<0 ||
-        shot.endDistance-shot.startDistance<MinimumLength) return false;
+        shot.endDistance-shot.startDistance<kMinimumLength) return false;
     originalStart_=start_=shot.startDistance;originalEnd_=end_=shot.endDistance;
     shotId_=shot.id;handle_=handle;dragging_=true;
     dragFrame_={};dragFrame_.valid=true;dragFrame_.camera=frame.camera;
@@ -118,16 +119,16 @@ bool CourseMapCameraRangeTool::BeginDrag(const CourseMap3DFrame& frame,
 }
 
 bool CourseMapCameraRangeTool::Drag(const RailPath& path,ge3::Vector2 mouse) {
-    if (!dragging_ || path.Length()<MinimumLength) return false;
+    if (!dragging_ || path.Length()<kMinimumLength) return false;
     const auto& r=dragFrame_.viewport;
-    mouse.y+=handle_==CourseMapRangeHandle::Start?12.0f:-12.0f;
+    mouse.y+=handle_==CourseMapRangeHandle::kStart?12.0f:-12.0f;
     mouse.x=(std::clamp)(mouse.x,r.x,r.x+r.width-0.001f);
     mouse.y=(std::clamp)(mouse.y,r.y,r.y+r.height-0.001f);
-    const auto pick=PickRail(dragFrame_,path,mouse,handle_==CourseMapRangeHandle::Start?start_:end_);
+    const auto pick=PickRail(dragFrame_,path,mouse,handle_==CourseMapRangeHandle::kStart?start_:end_);
     if (!pick.hit) return false;
     hover_=pick;
-    if (handle_==CourseMapRangeHandle::Start) start_=(std::clamp)(std::abs(pick.distance-originalStart_)<0.02f?originalStart_:pick.distance,0.0f,end_-MinimumLength);
-    else end_=(std::clamp)(std::abs(pick.distance-originalEnd_)<0.02f?originalEnd_:pick.distance,start_+MinimumLength,path.Length());
+    if (handle_==CourseMapRangeHandle::kStart) start_=(std::clamp)(std::abs(pick.distance-originalStart_)<0.02f?originalStart_:pick.distance,0.0f,end_-kMinimumLength);
+    else end_=(std::clamp)(std::abs(pick.distance-originalEnd_)<0.02f?originalEnd_:pick.distance,start_+kMinimumLength,path.Length());
     return true;
 }
 
@@ -155,16 +156,16 @@ CourseMapCameraGeometry CourseMapCameraEditTool::BuildGeometry(
     const std::array<ge3::Vector3,4> corners{
         Add(center,Add(Scale(r,-w),Scale(u,h))),Add(center,Add(Scale(r,w),Scale(u,h))),
         Add(center,Add(Scale(r,w),Scale(u,-h))),Add(center,Add(Scale(r,-w),Scale(u,-h)))};
-    for (int i=0;i<4;++i) {g.frustum[i]={g.eye,corners[i]};g.frustum[i+4]={corners[i],corners[(i+1)%4]};}
+    for (std::int32_t i=0;i<4;++i) {g.frustum[i]={g.eye,corners[i]};g.frustum[i+4]={corners[i],corners[(i+1)%4]};}
     g.frustum[8]={g.eye,g.target};
     return g;
 }
 
 ge3::Vector3 CourseMapCameraEditTool::AxisDirection(CourseMapCameraAxis axis) {
     switch(axis) {
-    case CourseMapCameraAxis::X:return {1,0,0};
-    case CourseMapCameraAxis::Y:return {0,1,0};
-    case CourseMapCameraAxis::Z:return {0,0,1};
+    case CourseMapCameraAxis::kX:return {1,0,0};
+    case CourseMapCameraAxis::kY:return {0,1,0};
+    case CourseMapCameraAxis::kZ:return {0,0,1};
     default:return {};
     }
 }
@@ -194,14 +195,14 @@ CourseMapCameraPick CourseMapCameraEditTool::Pick(const CourseMap3DFrame& frame,
     // Endpoint buttons take precedence over axes, including at the axis origin.
     if (eye.valid && Distance2(mouse,eye.screen)<=121 &&
         (!target.valid || Distance2(mouse,eye.screen)<=Distance2(mouse,target.screen)))
-        return {true,CourseMapCameraHandle::Eye,CourseMapCameraAxis::ViewPlane};
+        return {true,CourseMapCameraHandle::kEye,CourseMapCameraAxis::kViewPlane};
     if (target.valid && Distance2(mouse,target.screen)<=121)
-        return {true,CourseMapCameraHandle::Target,CourseMapCameraAxis::ViewPlane};
-    const auto world=selected==CourseMapCameraHandle::Eye?g.eye:g.target;
+        return {true,CourseMapCameraHandle::kTarget,CourseMapCameraAxis::kViewPlane};
+    const auto world=selected==CourseMapCameraHandle::kEye?g.eye:g.target;
     const auto start=ProjectCourseMap3DPoint(world,frame.camera,frame.viewport);
     if (!start.valid) return {};
     float best=49;CourseMapCameraPick result;
-    for (auto axis:{CourseMapCameraAxis::X,CourseMapCameraAxis::Y,CourseMapCameraAxis::Z}) {
+    for (auto axis:{CourseMapCameraAxis::kX,CourseMapCameraAxis::kY,CourseMapCameraAxis::kZ}) {
         const auto end=ProjectCourseMap3DPoint(Add(world,Scale(AxisDirection(axis),AxisLength(frame,world))),
             frame.camera,frame.viewport);
         if (!end.valid) continue;
@@ -228,10 +229,10 @@ bool CourseMapCameraEditTool::Begin(CourseCameraCompositionController& compositi
     if (!composition.Ready() || !frame.valid || !pick.hit) return false;
     originalEye_=composition.Eye();originalTarget_=composition.Target();
     selected_=pick.handle;axis_=pick.axis;
-    origin_=selected_==CourseMapCameraHandle::Eye?originalEye_:originalTarget_;
+    origin_=selected_==CourseMapCameraHandle::kEye?originalEye_:originalTarget_;
     dragCamera_=frame.camera;dragViewport_=frame.viewport;
     normal_=frame.basis.forward;
-    if (axis_!=CourseMapCameraAxis::ViewPlane) {
+    if (axis_!=CourseMapCameraAxis::kViewPlane) {
         const auto direction=AxisDirection(axis_);
         normal_=Sub(normal_,Scale(direction,Dot(normal_,direction)));
         if (Dot(normal_,normal_)<0.0064f) {message_="マップを回転し、この軸が横から見える向きにしてください。";return false;}
@@ -246,12 +247,12 @@ bool CourseMapCameraEditTool::Drag(CourseCameraCompositionController& compositio
     ge3::Vector3 hit;
     if (!Intersect(mouse,hit)) return false;
     auto delta=Sub(hit,pressHit_);
-    if (axis_!=CourseMapCameraAxis::ViewPlane) {
+    if (axis_!=CourseMapCameraAxis::kViewPlane) {
         const auto direction=AxisDirection(axis_);delta=Scale(direction,Dot(delta,direction));
     }
     if (Dot(delta,delta)>1000000.0f) {message_="移動量が編集可能な範囲を超えています。";return false;}
-    const auto eye=selected_==CourseMapCameraHandle::Eye?Add(originalEye_,delta):originalEye_;
-    const auto target=selected_==CourseMapCameraHandle::Target?Add(originalTarget_,delta):originalTarget_;
+    const auto eye=selected_==CourseMapCameraHandle::kEye?Add(originalEye_,delta):originalEye_;
+    const auto target=selected_==CourseMapCameraHandle::kTarget?Add(originalTarget_,delta):originalTarget_;
     return composition.SetWorldPose(eye,target,&message_);
 }
 void CourseMapCameraEditTool::Cancel(CourseCameraCompositionController& composition) {

@@ -114,13 +114,13 @@ void CourseRailViewportEditTool::Tick(const CourseRailViewportEditInput& input) 
     }
     if (!input.primaryPressed) return;
 
-    if (state_.mode == CourseRailEditMode::Add) {
-        if (state_.hovered.kind == CourseRailPickKind::Segment) AddAtSegment(state_.hovered);
+    if (state_.mode == CourseRailEditMode::kAdd) {
+        if (state_.hovered.kind == CourseRailPickKind::kSegment) AddAtSegment(state_.hovered);
         else state_.message = "Add mode requires clicking a visible rail segment.";
         return;
     }
-    if (state_.mode == CourseRailEditMode::Delete) {
-        if (state_.hovered.kind == CourseRailPickKind::ControlPoint) {
+    if (state_.mode == CourseRailEditMode::kDelete) {
+        if (state_.hovered.kind == CourseRailPickKind::kControlPoint) {
             RemovePoint(state_.hovered.guid);
         } else {
             state_.message = "Delete mode requires clicking a control point.";
@@ -131,17 +131,17 @@ void CourseRailViewportEditTool::Tick(const CourseRailViewportEditInput& input) 
     if (state_.hovered.hit) RequestSelection(state_.hovered);
     if (input.toggleSelection) return;
     if (!state_.canMutate) return;
-    if (state_.mode == CourseRailEditMode::SelectMove &&
-        state_.hovered.kind == CourseRailPickKind::ControlPoint) {
+    if (state_.mode == CourseRailEditMode::kSelectMove &&
+        state_.hovered.kind == CourseRailPickKind::kControlPoint) {
         BeginDrag(state_.hovered, input);
-    } else if (state_.mode == CourseRailEditMode::Tangent &&
+    } else if (state_.mode == CourseRailEditMode::kTangent &&
         state_.hovered.IsTangentHandle()) {
         BeginDrag(state_.hovered, input);
     }
 }
 
 void CourseRailViewportEditTool::CancelDrag(std::string message) {
-    dragKind_ = DragKind::None;
+    dragKind_ = DragKind::kNone;
     state_.dragging = false;
     state_.previewValid = false;
     previewModel_.reset();
@@ -167,13 +167,13 @@ std::string CourseRailViewportEditTool::ViewportHint() const {
     if (!state_.canMutate) return "Course Rail: authoring is locked during Play/Sim";
     if (state_.dragging) return "Course Rail: drag preview - release commits one Undo transaction; Esc cancels";
     switch (state_.mode) {
-    case CourseRailEditMode::SelectMove:
+    case CourseRailEditMode::kSelectMove:
         return "Course Rail: click/drag a point to move; Delete removes; Ctrl+Z/Y undo/redo";
-    case CourseRailEditMode::Add:
+    case CourseRailEditMode::kAdd:
         return "Course Rail: click a segment to insert a shape-preserving control point";
-    case CourseRailEditMode::Tangent:
+    case CourseRailEditMode::kTangent:
         return "Course Rail: select a point, then drag its tangent handles";
-    case CourseRailEditMode::Delete:
+    case CourseRailEditMode::kDelete:
         return "Course Rail: click a control point to delete it";
     }
     return {};
@@ -182,7 +182,7 @@ std::string CourseRailViewportEditTool::ViewportHint() const {
 bool CourseRailViewportEditTool::CanMutate() const {
     return controller_ != nullptr && controller_->State().bound &&
         controller_->State().authoringAllowed &&
-        controller_->State().status == CourseRailEditorControllerStatus::Ready;
+        controller_->State().status == CourseRailEditorControllerStatus::kReady;
 }
 
 CourseRailPickResult CourseRailViewportEditTool::Pick(
@@ -192,7 +192,7 @@ CourseRailPickResult CourseRailViewportEditTool::Pick(
     if (model == nullptr) return {};
     CourseRailPickingSettings settings{};
     settings.tangentPointGuid = state_.selectedPointGuid;
-    settings.includeTangentHandles = state_.mode == CourseRailEditMode::Tangent;
+    settings.includeTangentHandles = state_.mode == CourseRailEditMode::kTangent;
     return picking_->PickDisplay(
         *model, *input.coordinates, input.displayX, input.displayY, settings);
 }
@@ -207,9 +207,9 @@ bool CourseRailViewportEditTool::BeginDrag(
     if (!pointIndex.has_value()) return false;
 
     dragPoint_ = course->railPoints[*pointIndex];
-    dragKind_ = pick.kind == CourseRailPickKind::ControlPoint ? DragKind::Point
-        : pick.kind == CourseRailPickKind::IncomingTangent ? DragKind::IncomingTangent
-        : DragKind::OutgoingTangent;
+    dragKind_ = pick.kind == CourseRailPickKind::kControlPoint ? DragKind::kPoint
+        : pick.kind == CourseRailPickKind::kIncomingTangent ? DragKind::kIncomingTangent
+        : DragKind::kOutgoingTangent;
     const EditorViewportWorldRay ray = input.coordinates->DisplayToWorldRay(
         input.displayX, input.displayY);
     if (!ray.valid) return false;
@@ -242,12 +242,12 @@ void CourseRailViewportEditTool::UpdateDrag(const CourseRailViewportEditInput& i
         });
     if (it == previewCourse_.railPoints.end()) return;
 
-    if (dragKind_ == DragKind::Point) {
+    if (dragKind_ == DragKind::kPoint) {
         it->position = target;
     } else {
         const ge3::Vector3 tangent = Subtract(target, it->position);
         if (DistanceSquared(target, it->position) < 0.0001f) return;
-        if (dragKind_ == DragKind::IncomingTangent) {
+        if (dragKind_ == DragKind::kIncomingTangent) {
             it->incomingTangent = tangent;
             if (settings_.mirrorTangents) it->outgoingTangent = Scale(tangent, -1.0f);
         } else {
@@ -255,7 +255,7 @@ void CourseRailViewportEditTool::UpdateDrag(const CourseRailViewportEditInput& i
             if (settings_.mirrorTangents) it->incomingTangent = Scale(tangent, -1.0f);
         }
         it->tangentMode = settings_.mirrorTangents
-            ? RailPathTangentMode::Mirrored : RailPathTangentMode::Broken;
+            ? RailPathTangentMode::kMirrored : RailPathTangentMode::kBroken;
     }
     RefreshPreview();
 }
@@ -271,7 +271,7 @@ void CourseRailViewportEditTool::CommitDrag() {
         CancelDrag("Rail drag preview is invalid and was not committed.");
         return;
     }
-    const bool changed = dragKind_ == DragKind::Point
+    const bool changed = dragKind_ == DragKind::kPoint
         ? DistanceSquared(it->position, dragPoint_.position) > 0.000001f
         : it->tangentMode != dragPoint_.tangentMode ||
             DistanceSquared(it->incomingTangent, dragPoint_.incomingTangent) > 0.000001f ||
@@ -282,12 +282,12 @@ void CourseRailViewportEditTool::CommitDrag() {
     }
 
     CourseRailMutationRequest request{};
-    request.kind = dragKind_ == DragKind::Point
-        ? CourseRailMutationKind::MovePoint : CourseRailMutationKind::SetPoint;
+    request.kind = dragKind_ == DragKind::kPoint
+        ? CourseRailMutationKind::kMovePoint : CourseRailMutationKind::kSetPoint;
     request.expectedRevision = dragExpectedRevision_;
     request.pointGuid = state_.selectedPointGuid;
     request.point = *it;
-    request.label = dragKind_ == DragKind::Point
+    request.label = dragKind_ == DragKind::kPoint
         ? "Move Rail Control Point" : "Edit Rail Tangent";
     CancelDrag();
     const CourseRailMutationResult result = controller_->Mutate(request);
@@ -296,14 +296,14 @@ void CourseRailViewportEditTool::CommitDrag() {
 }
 
 void CourseRailViewportEditTool::AddAtSegment(const CourseRailPickResult& pick) {
-    if (!CanMutate() || pick.kind != CourseRailPickKind::Segment) return;
+    if (!CanMutate() || pick.kind != CourseRailPickKind::kSegment) return;
     const CourseRailAuthoringModel* model = controller_->Model();
     if (model == nullptr || pick.segmentIndex >= model->Segments().size()) return;
     const CourseRailSegment& segment = model->Segments()[pick.segmentIndex];
     const RailPathSample sample = model->RuntimePath().EvaluateSegmentAt(
         segment.pointIndex, pick.normalizedT);
     CourseRailMutationRequest request{};
-    request.kind = CourseRailMutationKind::InsertPoint;
+    request.kind = CourseRailMutationKind::kInsertPoint;
     request.expectedRevision = controller_->State().mutationRevision;
     request.segmentGuid = segment.guid;
     request.normalizedT = (std::clamp)(pick.normalizedT, 0.001f, 0.999f);
@@ -320,7 +320,7 @@ void CourseRailViewportEditTool::AddAtSegment(const CourseRailPickResult& pick) 
         if (const std::optional<uint32_t> index = updated->FindPointIndex(result.affectedPointGuid)) {
             CourseRailPickResult selection{};
             selection.hit = true;
-            selection.kind = CourseRailPickKind::ControlPoint;
+            selection.kind = CourseRailPickKind::kControlPoint;
             selection.guid = result.affectedPointGuid;
             selection.pointIndex = *index;
             selection.worldPosition = updated->RuntimePath().ControlPoints()[*index].position;
@@ -332,7 +332,7 @@ void CourseRailViewportEditTool::AddAtSegment(const CourseRailPickResult& pick) 
 void CourseRailViewportEditTool::RemovePoint(std::string_view guid) {
     if (!CanMutate() || guid.empty()) return;
     CourseRailMutationRequest request{};
-    request.kind = CourseRailMutationKind::RemovePoint;
+    request.kind = CourseRailMutationKind::kRemovePoint;
     request.expectedRevision = controller_->State().mutationRevision;
     request.pointGuid = std::string(guid);
     request.label = "Remove Rail Control Point";
@@ -362,7 +362,7 @@ void CourseRailViewportEditTool::ApplyUndoRedo(bool redo) {
 
 void CourseRailViewportEditTool::RequestSelection(const CourseRailPickResult& pick) {
     selectionRequest_ = pick;
-    if (pick.kind == CourseRailPickKind::ControlPoint || pick.IsTangentHandle()) {
+    if (pick.kind == CourseRailPickKind::kControlPoint || pick.IsTangentHandle()) {
         state_.selectedPointGuid = pick.guid;
     }
 }
@@ -399,10 +399,10 @@ ge3::Vector3 CourseRailViewportEditTool::Snap(ge3::Vector3 value) const {
 
 const char* ToString(CourseRailEditMode mode) {
     switch (mode) {
-    case CourseRailEditMode::SelectMove: return "Select / Move";
-    case CourseRailEditMode::Add: return "Add";
-    case CourseRailEditMode::Tangent: return "Tangent";
-    case CourseRailEditMode::Delete: return "Delete";
+    case CourseRailEditMode::kSelectMove: return "Select / Move";
+    case CourseRailEditMode::kAdd: return "Add";
+    case CourseRailEditMode::kTangent: return "Tangent";
+    case CourseRailEditMode::kDelete: return "Delete";
     }
     return "Unknown";
 }

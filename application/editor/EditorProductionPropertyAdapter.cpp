@@ -78,7 +78,7 @@ std::string StableIdSuffix(const EditorObjectHandle& object, const char* prefix)
 const EffectAsset* FindEffectAsset(
     const EffectRuntime* runtime,
     const EditorObjectHandle& object) {
-    if (runtime == nullptr || object.domain != EditorDomainId::VfxEffectAsset) {
+    if (runtime == nullptr || object.domain != EditorDomainId::kVfxEffectAsset) {
         return nullptr;
     }
     const std::string name = StableIdSuffix(object, "vfx-asset");
@@ -106,12 +106,12 @@ std::string EffectTechniqueLabel(const EffectAsset& asset) {
     asset.Components().ForEachComponentCommon(
         [&](const EffectComponentCommon& common) {
             switch (common.type) {
-            case EffectComponentType::Particle: hasParticle = true; break;
-            case EffectComponentType::Trail: hasTrail = true; break;
-            case EffectComponentType::Beam: hasBeam = true; break;
-            case EffectComponentType::Distortion: hasDistortion = true; break;
-            case EffectComponentType::Ring: hasRing = true; break;
-            case EffectComponentType::Cylinder: hasCylinder = true; break;
+            case EffectComponentType::kParticle: hasParticle = true; break;
+            case EffectComponentType::kTrail: hasTrail = true; break;
+            case EffectComponentType::kBeam: hasBeam = true; break;
+            case EffectComponentType::kDistortion: hasDistortion = true; break;
+            case EffectComponentType::kRing: hasRing = true; break;
+            case EffectComponentType::kCylinder: hasCylinder = true; break;
             }
         });
     const uint32_t count =
@@ -131,7 +131,7 @@ std::string EffectTechniqueLabel(const EffectAsset& asset) {
 const PostProcessPass* FindPostProcessPass(
     const PostProcessStack* stack,
     const EditorObjectHandle& object) {
-    if (stack == nullptr || object.domain != EditorDomainId::PostProcessPass) {
+    if (stack == nullptr || object.domain != EditorDomainId::kPostProcessPass) {
         return nullptr;
     }
     const std::vector<PostProcessPass>& passes = stack->Passes();
@@ -200,7 +200,7 @@ const float& PostProcessRadius(const PostProcessPass& pass) {
 }
 
 CourseCameraKey* FindCameraKey(CourseAsset* course, const EditorObjectHandle& object) {
-    if (course == nullptr || object.domain != EditorDomainId::CourseCameraKey) {
+    if (course == nullptr || object.domain != EditorDomainId::kCourseCameraKey) {
         return nullptr;
     }
     const std::size_t index = static_cast<std::size_t>(object.localIndex);
@@ -212,7 +212,7 @@ const CourseCameraKey* FindCameraKey(const CourseAsset* course, const EditorObje
 }
 
 CourseEventMarker* FindCourseEvent(CourseAsset* course, const EditorObjectHandle& object) {
-    if (course == nullptr || object.domain != EditorDomainId::CourseEventMarker) {
+    if (course == nullptr || object.domain != EditorDomainId::kCourseEventMarker) {
         return nullptr;
     }
     const std::size_t index = static_cast<std::size_t>(object.localIndex);
@@ -224,9 +224,9 @@ const CourseEventMarker* FindCourseEvent(const CourseAsset* course, const Editor
 }
 
 bool ShouldBumpAuthoringRevision(EditorDomainId domain) {
-    return domain == EditorDomainId::CourseCameraKey ||
-        domain == EditorDomainId::CourseEventMarker ||
-        domain == EditorDomainId::TerrainGeneration;
+    return domain == EditorDomainId::kCourseCameraKey ||
+        domain == EditorDomainId::kCourseEventMarker ||
+        domain == EditorDomainId::kTerrainGeneration;
 }
 
 void MarkProductionEdited(
@@ -262,17 +262,17 @@ bool EditorProductionPropertyAdapter::CanAccess(
         return false;
     }
     switch (object.domain) {
-    case EditorDomainId::VfxEffectAsset:
+    case EditorDomainId::kVfxEffectAsset:
         return FindEffectAsset(effectRuntime_, object) != nullptr;
-    case EditorDomainId::PostProcessPass:
+    case EditorDomainId::kPostProcessPass:
         return FindPostProcessPass(postProcessStack_, object) != nullptr;
-    case EditorDomainId::CourseCameraKey:
+    case EditorDomainId::kCourseCameraKey:
         return FindCameraKey(course_, object) != nullptr;
-    case EditorDomainId::CourseEventMarker:
+    case EditorDomainId::kCourseEventMarker:
         return FindCourseEvent(course_, object) != nullptr;
-    case EditorDomainId::TerrainGeneration:
-    case EditorDomainId::CameraRig:
-    case EditorDomainId::GameplayTuning:
+    case EditorDomainId::kTerrainGeneration:
+    case EditorDomainId::kCameraRig:
+    case EditorDomainId::kGameplayTuning:
         return runtimeState_ != nullptr;
     default:
         return false;
@@ -329,7 +329,7 @@ bool EditorProductionPropertyAdapter::Get(
         return false;
     }
 
-    if (runtimeState_ != nullptr && object.domain == EditorDomainId::TerrainGeneration) {
+    if (runtimeState_ != nullptr && object.domain == EditorDomainId::kTerrainGeneration) {
         const TerrainGenerationSettings& settings = runtimeState_->terrain.settings;
         if (name == "TerrainGeneration.seed") { outValue.uintValue = settings.seed; return true; }
         if (name == "TerrainGeneration.chunkLength") { outValue.floatValue = settings.chunkLength; return true; }
@@ -338,13 +338,13 @@ bool EditorProductionPropertyAdapter::Get(
         if (name == "TerrainGeneration.wallHeight") { outValue.floatValue = settings.wallHeight; return true; }
     }
 
-    if (runtimeState_ != nullptr && object.domain == EditorDomainId::CameraRig) {
+    if (runtimeState_ != nullptr && object.domain == EditorDomainId::kCameraRig) {
         if (name == "CameraRig.mode") { outValue.stringValue = runtimeState_->camera.enableDebugInput ? "debug" : "gameplay"; return true; }
         if (name == "CameraRig.nearClip") { outValue.floatValue = runtimeState_->camera.nearZ; return true; }
         if (name == "CameraRig.farClip") { outValue.floatValue = runtimeState_->camera.farZ; return true; }
     }
 
-    if (runtimeState_ != nullptr && object.domain == EditorDomainId::GameplayTuning) {
+    if (runtimeState_ != nullptr && object.domain == EditorDomainId::kGameplayTuning) {
         if (name == "GameplayTuning.playerSpeed") { outValue.floatValue = runtimeState_->terrain.previewSpeed; return true; }
         if (name == "GameplayTuning.lockOnRange") { outValue.floatValue = runtimeState_->terrain.courseObjectMoveSensitivity * 10000.0f; return true; }
         if (name == "GameplayTuning.reticleAssist") { outValue.floatValue = runtimeState_->terrain.courseObjectRotateSensitivity * 100.0f; return true; }
@@ -366,7 +366,7 @@ bool EditorProductionPropertyAdapter::Set(
     const std::string& name = descriptor.name;
     bool changed = false;
 
-    if ((object.domain == EditorDomainId::VfxEffectAsset || object.domain == EditorDomainId::PostProcessPass) &&
+    if ((object.domain == EditorDomainId::kVfxEffectAsset || object.domain == EditorDomainId::kPostProcessPass) &&
         (!std::isfinite(value.floatValue) || !std::isfinite(value.vec3Value.x) ||
          !std::isfinite(value.vec3Value.y) || !std::isfinite(value.vec3Value.z))) {
         SetError(errorMessage, "Effect and post-process properties must be finite.");
@@ -462,7 +462,7 @@ bool EditorProductionPropertyAdapter::Set(
         return true;
     }
 
-    if (runtimeState_ != nullptr && object.domain == EditorDomainId::TerrainGeneration) {
+    if (runtimeState_ != nullptr && object.domain == EditorDomainId::kTerrainGeneration) {
         TerrainGenerationSettings& settings = runtimeState_->terrain.settings;
         if (name == "TerrainGeneration.seed") changed = AssignUInt(settings.seed, value.uintValue);
         else if (name == "TerrainGeneration.chunkLength") changed = AssignFloat(settings.chunkLength, (std::max)(16.0f, value.floatValue));
@@ -477,7 +477,7 @@ bool EditorProductionPropertyAdapter::Set(
         return true;
     }
 
-    if (runtimeState_ != nullptr && object.domain == EditorDomainId::CameraRig) {
+    if (runtimeState_ != nullptr && object.domain == EditorDomainId::kCameraRig) {
         if (name == "CameraRig.mode") {
             if (value.stringValue == "debug") changed = AssignBool(runtimeState_->camera.enableDebugInput, true);
             else if (value.stringValue == "gameplay" || value.stringValue == "authoring" || value.stringValue == "cinematic") changed = AssignBool(runtimeState_->camera.enableDebugInput, false);
@@ -497,7 +497,7 @@ bool EditorProductionPropertyAdapter::Set(
         return true;
     }
 
-    if (runtimeState_ != nullptr && object.domain == EditorDomainId::GameplayTuning) {
+    if (runtimeState_ != nullptr && object.domain == EditorDomainId::kGameplayTuning) {
         if (name == "GameplayTuning.playerSpeed") changed = AssignFloat(runtimeState_->terrain.previewSpeed, (std::max)(0.0f, value.floatValue));
         else if (name == "GameplayTuning.lockOnRange") changed = AssignFloat(runtimeState_->terrain.courseObjectMoveSensitivity, (std::max)(0.0f, value.floatValue) / 10000.0f);
         else if (name == "GameplayTuning.reticleAssist") changed = AssignFloat(runtimeState_->terrain.courseObjectRotateSensitivity, (std::clamp)(value.floatValue, 0.0f, 1.0f) / 100.0f);

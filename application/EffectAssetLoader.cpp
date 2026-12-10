@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EffectAssetLoader.h"
 #include "AppRuntimeUtils.h"
 #include "TechniqueRegistry.h"
@@ -90,16 +91,16 @@ std::string ToLower(std::string value) {
 EffectTrailFollowMode ToTrailFollowMode(const std::string& value, EffectTrailFollowMode fallback) {
     const std::string normalized = ToLower(value);
     if (normalized == "forward" || normalized == "instanceforward" || normalized == "localx") {
-        return EffectTrailFollowMode::InstanceForward;
+        return EffectTrailFollowMode::kInstanceForward;
     }
     if (normalized == "up" || normalized == "instanceup" || normalized == "localy") {
-        return EffectTrailFollowMode::InstanceUp;
+        return EffectTrailFollowMode::kInstanceUp;
     }
     if (normalized == "worldx") {
-        return EffectTrailFollowMode::WorldX;
+        return EffectTrailFollowMode::kWorldX;
     }
     if (normalized == "movement" || normalized == "movementhistory" || normalized == "velocity") {
-        return EffectTrailFollowMode::MovementHistory;
+        return EffectTrailFollowMode::kMovementHistory;
     }
     return static_cast<EffectTrailFollowMode>(ToUint(value, static_cast<uint32_t>(fallback)));
 }
@@ -470,68 +471,68 @@ bool ApplyLegacyComponentSettingsKey(
 
 ge3::graphics::BlendMode ParseBlend(const std::string& value) {
     if (value == "alpha") {
-        return ge3::graphics::BlendMode::Alpha;
+        return ge3::graphics::BlendMode::kAlpha;
     }
     if (value == "additive") {
-        return ge3::graphics::BlendMode::Additive;
+        return ge3::graphics::BlendMode::kAdditive;
     }
     if (value == "distortion") {
-        return ge3::graphics::BlendMode::Distortion;
+        return ge3::graphics::BlendMode::kDistortion;
     }
-    return ge3::graphics::BlendMode::Opaque;
+    return ge3::graphics::BlendMode::kOpaque;
 }
 
 EffectLayer ParseLayer(const std::string& value) {
     if (value == "opaque") {
-        return EffectLayer::OpaqueFx;
+        return EffectLayer::kOpaqueFx;
     }
     if (value == "distortion") {
-        return EffectLayer::DistortionFx;
+        return EffectLayer::kDistortionFx;
     }
     if (value == "trail") {
-        return EffectLayer::TrailFx;
+        return EffectLayer::kTrailFx;
     }
     if (value == "volumetric") {
-        return EffectLayer::VolumetricFx;
+        return EffectLayer::kVolumetricFx;
     }
-    return EffectLayer::AdditiveFx;
+    return EffectLayer::kAdditiveFx;
 }
 
 EffectComponentType ParseComponentType(const std::string& value) {
     if (value == "trail") {
-        return EffectComponentType::Trail;
+        return EffectComponentType::kTrail;
     }
     if (value == "beam") {
-        return EffectComponentType::Beam;
+        return EffectComponentType::kBeam;
     }
     if (value == "distortion") {
-        return EffectComponentType::Distortion;
+        return EffectComponentType::kDistortion;
     }
     if (value == "ring") {
-        return EffectComponentType::Ring;
+        return EffectComponentType::kRing;
     }
     if (value == "cylinder") {
-        return EffectComponentType::Cylinder;
+        return EffectComponentType::kCylinder;
     }
-    return EffectComponentType::Particle;
+    return EffectComponentType::kParticle;
 }
 
 const char* DiagnosticSeverityLabel(EffectAssetDiagnosticSeverity severity) {
     switch (severity) {
-    case EffectAssetDiagnosticSeverity::Info:
+    case EffectAssetDiagnosticSeverity::kInfo:
         return "info";
-    case EffectAssetDiagnosticSeverity::Warning:
+    case EffectAssetDiagnosticSeverity::kWarning:
         return "warning";
-    case EffectAssetDiagnosticSeverity::Error:
+    case EffectAssetDiagnosticSeverity::kError:
         return "error";
     }
     return "warning";
 }
 
 bool IsEffectAssetLoaderVerbose() {
-    static const bool verbose =
+    static const bool sVerbose =
         GetEnvironmentVariableA("GE3_EFFECT_LOADER_VERBOSE", nullptr, 0) > 0;
-    return verbose;
+    return sVerbose;
 }
 
 void AddDiagnostic(
@@ -543,7 +544,7 @@ void AddDiagnostic(
     const std::string logMessage =
         std::string(DiagnosticSeverityLabel(diagnostic.severity)) + ": " + diagnostic.message;
     const bool shouldLog =
-        diagnostic.severity != EffectAssetDiagnosticSeverity::Info ||
+        diagnostic.severity != EffectAssetDiagnosticSeverity::kInfo ||
         IsEffectAssetLoaderVerbose();
     diagnostics.push_back(std::move(diagnostic));
     if (shouldLog) {
@@ -555,7 +556,7 @@ void AddDiagnostic(
     std::vector<EffectAssetDiagnostic>& diagnostics,
     std::string warning) {
     EffectAssetDiagnostic diagnostic{};
-    diagnostic.severity = EffectAssetDiagnosticSeverity::Warning;
+    diagnostic.severity = EffectAssetDiagnosticSeverity::kWarning;
     diagnostic.code = "loaderWarning";
     diagnostic.source = "loader";
     diagnostic.message = std::move(warning);
@@ -571,7 +572,7 @@ void AddMetadataOverrideDiagnostic(
     const std::string& field,
     const std::string& value) {
     EffectAssetDiagnostic diagnostic{};
-    diagnostic.severity = EffectAssetDiagnosticSeverity::Info;
+    diagnostic.severity = EffectAssetDiagnosticSeverity::kInfo;
     diagnostic.code = "metadataOverride";
     diagnostic.scope = scope;
     diagnostic.field = field;
@@ -596,7 +597,7 @@ void AddTechniqueRegistryDiagnostic(
     const std::string& techniqueId,
     const std::string& message) {
     EffectAssetDiagnostic diagnostic{};
-    diagnostic.severity = EffectAssetDiagnosticSeverity::Warning;
+    diagnostic.severity = EffectAssetDiagnosticSeverity::kWarning;
     diagnostic.code = std::move(code);
     diagnostic.scope = "technique";
     diagnostic.field = std::move(field);
@@ -616,7 +617,7 @@ std::string LegacyRendererFallbackId(
             authoringRegistry.Renderers().FindByLegacyRendererType(rendererType)) {
         return renderer->id;
     }
-    return "compatMirror:" + std::to_string(static_cast<int>(rendererType));
+    return "compatMirror:" + std::to_string(static_cast<std::int32_t>(rendererType));
 }
 
 std::string LegacySimulationFallbackId(
@@ -626,7 +627,7 @@ std::string LegacySimulationFallbackId(
             authoringRegistry.Simulations().FindByLegacySimulationType(simulationType)) {
         return simulation->id;
     }
-    return "compatMirror:" + std::to_string(static_cast<int>(simulationType));
+    return "compatMirror:" + std::to_string(static_cast<std::int32_t>(simulationType));
 }
 
 void ValidateTechniqueRenderer(
@@ -737,7 +738,7 @@ const EffectTechniqueDescriptor* ResolveTechniqueDescriptor(
         "unknown technique=\"" + value + "\"; fallbackTechniqueId=ParticleAdditive");
     const EffectTechniqueDescriptor* fallback = registry.Find(std::string_view{"ParticleAdditive"});
     if (fallback == nullptr) {
-        fallback = registry.FindByLegacyTechnique(EffectTechnique::ParticleAdditive);
+        fallback = registry.FindByLegacyTechnique(EffectTechnique::kParticleAdditive);
     }
     if (fallback != nullptr) {
         ValidateTechniqueRenderer(
@@ -772,27 +773,27 @@ void ApplyTechniqueDescriptor(
 
     common.techniqueId = std::move(techniqueId);
     authoringRegistry.Techniques().ApplyDescriptor(common, descriptor);
-    if (displayNameSource != EffectTechniqueMetadataSource::Registry) {
+    if (displayNameSource != EffectTechniqueMetadataSource::kRegistry) {
         common.techniqueDisplayName = displayNameOverride;
         common.techniqueDisplayNameSource = displayNameSource;
     }
-    if (categorySource != EffectTechniqueMetadataSource::Registry) {
+    if (categorySource != EffectTechniqueMetadataSource::kRegistry) {
         common.techniqueCategory = categoryOverride;
         common.techniqueCategorySource = categorySource;
     }
-    if (descriptionSource != EffectTechniqueMetadataSource::Registry) {
+    if (descriptionSource != EffectTechniqueMetadataSource::kRegistry) {
         common.techniqueDescription = descriptionOverride;
         common.techniqueDescriptionSource = descriptionSource;
     }
-    if (common.techniqueDisplayNameSource == EffectTechniqueMetadataSource::Component ||
-        common.techniqueCategorySource == EffectTechniqueMetadataSource::Component ||
-        common.techniqueDescriptionSource == EffectTechniqueMetadataSource::Component) {
-        common.techniqueMetadataSource = EffectTechniqueMetadataSource::Component;
+    if (common.techniqueDisplayNameSource == EffectTechniqueMetadataSource::kComponent ||
+        common.techniqueCategorySource == EffectTechniqueMetadataSource::kComponent ||
+        common.techniqueDescriptionSource == EffectTechniqueMetadataSource::kComponent) {
+        common.techniqueMetadataSource = EffectTechniqueMetadataSource::kComponent;
     } else if (
-        common.techniqueDisplayNameSource == EffectTechniqueMetadataSource::Asset ||
-        common.techniqueCategorySource == EffectTechniqueMetadataSource::Asset ||
-        common.techniqueDescriptionSource == EffectTechniqueMetadataSource::Asset) {
-        common.techniqueMetadataSource = EffectTechniqueMetadataSource::Asset;
+        common.techniqueDisplayNameSource == EffectTechniqueMetadataSource::kAsset ||
+        common.techniqueCategorySource == EffectTechniqueMetadataSource::kAsset ||
+        common.techniqueDescriptionSource == EffectTechniqueMetadataSource::kAsset) {
+        common.techniqueMetadataSource = EffectTechniqueMetadataSource::kAsset;
     }
 }
 
@@ -824,17 +825,17 @@ void ApplyAssetTechniqueMetadata(
     }
     if (asset.techniqueDisplayNameOverridden) {
         common.techniqueDisplayName = asset.techniqueDisplayName;
-        common.techniqueDisplayNameSource = EffectTechniqueMetadataSource::Asset;
+        common.techniqueDisplayNameSource = EffectTechniqueMetadataSource::kAsset;
     }
     if (asset.techniqueCategoryOverridden) {
         common.techniqueCategory = asset.techniqueCategory;
-        common.techniqueCategorySource = EffectTechniqueMetadataSource::Asset;
+        common.techniqueCategorySource = EffectTechniqueMetadataSource::kAsset;
     }
     if (asset.techniqueDescriptionOverridden) {
         common.techniqueDescription = asset.techniqueDescription;
-        common.techniqueDescriptionSource = EffectTechniqueMetadataSource::Asset;
+        common.techniqueDescriptionSource = EffectTechniqueMetadataSource::kAsset;
     }
-    common.techniqueMetadataSource = EffectTechniqueMetadataSource::Asset;
+    common.techniqueMetadataSource = EffectTechniqueMetadataSource::kAsset;
 }
 
 EffectComponentCommon MakeComponentCommonFromAsset(
@@ -865,17 +866,17 @@ ComponentEditBuffer MakeComponentBufferFromAsset(
         id,
         authoringRegistry);
     switch (type) {
-    case EffectComponentType::Trail:
+    case EffectComponentType::kTrail:
         return EffectComponentAssetBuilder::MakeTrail(asset, common);
-    case EffectComponentType::Beam:
+    case EffectComponentType::kBeam:
         return EffectComponentAssetBuilder::MakeBeam(asset, common);
-    case EffectComponentType::Distortion:
+    case EffectComponentType::kDistortion:
         return EffectComponentAssetBuilder::MakeDistortion(asset, common);
-    case EffectComponentType::Ring:
+    case EffectComponentType::kRing:
         return EffectComponentAssetBuilder::MakeRing(asset, common);
-    case EffectComponentType::Cylinder:
+    case EffectComponentType::kCylinder:
         return EffectComponentAssetBuilder::MakeCylinder(asset, common);
-    case EffectComponentType::Particle:
+    case EffectComponentType::kParticle:
     default:
         return EffectComponentAssetBuilder::MakeParticle(asset, common);
     }
@@ -892,22 +893,22 @@ EffectComponentCommon& ComponentCommon(ComponentEditBuffer& component) {
 void ResetComponentPayloadForCommon(const EffectAsset& asset, ComponentEditBuffer& component) {
     EffectComponentCommon common = ComponentCommon(component);
     switch (common.type) {
-    case EffectComponentType::Trail:
+    case EffectComponentType::kTrail:
         component = EffectComponentAssetBuilder::MakeTrail(asset, common);
         break;
-    case EffectComponentType::Beam:
+    case EffectComponentType::kBeam:
         component = EffectComponentAssetBuilder::MakeBeam(asset, common);
         break;
-    case EffectComponentType::Distortion:
+    case EffectComponentType::kDistortion:
         component = EffectComponentAssetBuilder::MakeDistortion(asset, common);
         break;
-    case EffectComponentType::Ring:
+    case EffectComponentType::kRing:
         component = EffectComponentAssetBuilder::MakeRing(asset, common);
         break;
-    case EffectComponentType::Cylinder:
+    case EffectComponentType::kCylinder:
         component = EffectComponentAssetBuilder::MakeCylinder(asset, common);
         break;
-    case EffectComponentType::Particle:
+    case EffectComponentType::kParticle:
     default:
         component = EffectComponentAssetBuilder::MakeParticle(asset, common);
         break;
@@ -950,8 +951,8 @@ bool ApplyComponentKeyValue(
         }
     } else if (key == "techniqueDisplayName") {
         common.techniqueDisplayName = value;
-        common.techniqueMetadataSource = EffectTechniqueMetadataSource::Component;
-        common.techniqueDisplayNameSource = EffectTechniqueMetadataSource::Component;
+        common.techniqueMetadataSource = EffectTechniqueMetadataSource::kComponent;
+        common.techniqueDisplayNameSource = EffectTechniqueMetadataSource::kComponent;
         AddMetadataOverrideDiagnostic(
             diagnostics,
             path,
@@ -962,8 +963,8 @@ bool ApplyComponentKeyValue(
             value);
     } else if (key == "techniqueCategory") {
         common.techniqueCategory = value;
-        common.techniqueMetadataSource = EffectTechniqueMetadataSource::Component;
-        common.techniqueCategorySource = EffectTechniqueMetadataSource::Component;
+        common.techniqueMetadataSource = EffectTechniqueMetadataSource::kComponent;
+        common.techniqueCategorySource = EffectTechniqueMetadataSource::kComponent;
         AddMetadataOverrideDiagnostic(
             diagnostics,
             path,
@@ -974,8 +975,8 @@ bool ApplyComponentKeyValue(
             value);
     } else if (key == "techniqueDescription") {
         common.techniqueDescription = value;
-        common.techniqueMetadataSource = EffectTechniqueMetadataSource::Component;
-        common.techniqueDescriptionSource = EffectTechniqueMetadataSource::Component;
+        common.techniqueMetadataSource = EffectTechniqueMetadataSource::kComponent;
+        common.techniqueDescriptionSource = EffectTechniqueMetadataSource::kComponent;
         AddMetadataOverrideDiagnostic(
             diagnostics,
             path,
@@ -1069,8 +1070,8 @@ bool EffectAssetLoader::LoadFile(
 
     EffectAsset asset{};
     asset.name = path.stem().string();
-    asset.passState.blend = ge3::graphics::BlendMode::Additive;
-    asset.passState.depth = ge3::graphics::DepthMode::ReadOnly;
+    asset.passState.blend = ge3::graphics::BlendMode::kAdditive;
+    asset.passState.depth = ge3::graphics::DepthMode::kReadOnly;
     ComponentEditBuffer currentComponent{};
     bool hasCurrentComponent = false;
     uint32_t nextComponentId = 1;
@@ -1116,7 +1117,7 @@ bool EffectAssetLoader::LoadFile(
             const EffectTechniqueDescriptor* descriptor =
                 ResolveTechniqueDescriptor(path, lineNumber, value, diagnostics, authoringRegistry);
             const EffectComponentType componentType =
-                descriptor != nullptr ? descriptor->componentType : EffectComponentType::Particle;
+                descriptor != nullptr ? descriptor->componentType : EffectComponentType::kParticle;
             currentComponent = MakeComponentBufferFromAsset(
                 asset,
                 componentType,

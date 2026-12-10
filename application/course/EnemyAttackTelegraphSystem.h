@@ -15,17 +15,17 @@ struct TerrainGenerationSettings;
 class TerrainEditLayer;
 
 enum class EnemyAttackTelegraphPhase : uint8_t {
-    None,
-    Warming,
-    Tracking,
-    Imminent,
-    Fired,
+    kNone,
+    kWarming,
+    kTracking,
+    kImminent,
+    kFired,
 };
 
 enum class EnemyAttackTelegraphEventKind : uint8_t {
-    Acquired,
-    Imminent,
-    Fired,
+    kAcquired,
+    kImminent,
+    kFired,
 };
 
 struct EnemyAttackTelegraphSettings {
@@ -69,8 +69,8 @@ struct EnemyAttackTelegraphCue {
     uint64_t fireSequence = 0;
     uint64_t attackIntentSequence = 0;
     uint64_t attackTokenId = 0;
-    CourseEnemyFirePattern attackPattern = CourseEnemyFirePattern::Single;
-    EnemyAttackTelegraphPhase phase = EnemyAttackTelegraphPhase::None;
+    CourseEnemyFirePattern attackPattern = CourseEnemyFirePattern::kSingle;
+    EnemyAttackTelegraphPhase phase = EnemyAttackTelegraphPhase::kNone;
     ge3::Vector3 worldPosition{};
     ge3::Vector2 screenPosition{};
     ge3::Vector2 directionFromCenter{};
@@ -84,7 +84,7 @@ struct EnemyAttackTelegraphCue {
     float severity = 0.0f;
     float priority = 0.0f;
     float pulse = 0.0f;
-    int projectileCount = 1;
+    std::int32_t projectileCount = 1;
     bool onScreen = false;
     bool behindCamera = false;
     bool occluded = false;
@@ -92,13 +92,13 @@ struct EnemyAttackTelegraphCue {
     bool newlyPresented = false;
     bool hasLockedTarget = false;
     EnemyProjectileTrajectory projectileTrajectory =
-        EnemyProjectileTrajectory::Direct;
+        EnemyProjectileTrajectory::kDirect;
 };
 
 struct EnemyAttackTelegraphEvent {
     uint32_t actorId = 0;
     uint64_t fireSequence = 0;
-    EnemyAttackTelegraphEventKind kind = EnemyAttackTelegraphEventKind::Acquired;
+    EnemyAttackTelegraphEventKind kind = EnemyAttackTelegraphEventKind::kAcquired;
     float severity = 0.0f;
     bool offscreen = false;
     bool audioOnly = false;
@@ -160,9 +160,9 @@ private:
         uint64_t lastNotifiedFireSequence = 0;
         float firedFlashRemaining = 0.0f;
         EnemyAttackTelegraphPhase lastPresentedPhase =
-            EnemyAttackTelegraphPhase::None;
+            EnemyAttackTelegraphPhase::kNone;
         EnemyAttackTelegraphPhase lastOffscreenPhase =
-            EnemyAttackTelegraphPhase::None;
+            EnemyAttackTelegraphPhase::kNone;
         uint64_t lastOffscreenFireSequence = 0;
         bool wasPresented = false;
     };

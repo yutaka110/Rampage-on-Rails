@@ -81,7 +81,7 @@ bool ApplyEditorGimmickEventBindingMutation(
     };
 
     switch (mutation.kind) {
-    case EditorGimmickEventBindingMutationKind::Add:
+    case EditorGimmickEventBindingMutationKind::kAdd:
         if (authored.bindings.size() >=
             EditorGimmickEventBindingComponent::kMaximumBindings) {
             SetError(
@@ -104,7 +104,7 @@ bool ApplyEditorGimmickEventBindingMutation(
         authored.bindings.push_back(mutation.value);
         break;
 
-    case EditorGimmickEventBindingMutationKind::Remove: {
+    case EditorGimmickEventBindingMutationKind::kRemove: {
         const auto found = findBinding(mutation.bindingId);
         if (found == authored.bindings.end()) {
             SetError(
@@ -116,7 +116,7 @@ bool ApplyEditorGimmickEventBindingMutation(
         break;
     }
 
-    case EditorGimmickEventBindingMutationKind::Replace: {
+    case EditorGimmickEventBindingMutationKind::kReplace: {
         const auto found = findBinding(mutation.bindingId);
         if (found == authored.bindings.end()) {
             SetError(

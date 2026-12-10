@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorProductionMeshAsset.h"
 
 #include <algorithm>
@@ -180,15 +181,15 @@ EditorCookedMeshLod BuildLod(
     float ratio) {
     EditorCookedMeshLod lod{};
     lod.sourceRatio = ratio;
-    const std::size_t sourceCount = geometry.triangles.size();
+    const std::size_t sourceCount = geometry.Triangles().size();
     const std::size_t targetCount = (std::max)(
         std::size_t{1},
         (std::min)(sourceCount, static_cast<std::size_t>(std::llround(sourceCount * ratio))));
-    std::vector<uint32_t> vertexMap(geometry.vertices.size(), UINT32_MAX);
+    std::vector<uint32_t> vertexMap(geometry.Vertices().size(), UINT32_MAX);
     auto mapVertex = [&](uint32_t sourceIndex) {
         uint32_t& mapped = vertexMap[sourceIndex];
         if (mapped != UINT32_MAX) return mapped;
-        const EditorGeometryVertex& source = geometry.vertices[sourceIndex];
+        const EditorGeometryVertex& source = geometry.Vertices()[sourceIndex];
         mapped = static_cast<uint32_t>(lod.vertices.size());
         lod.vertices.push_back({source.position, source.normal, source.u, source.v});
         return mapped;
@@ -197,7 +198,7 @@ EditorCookedMeshLod BuildLod(
         const std::size_t sourceTriangle = targetCount == sourceCount
             ? outputTriangle
             : (outputTriangle * sourceCount) / targetCount;
-        const EditorGeometryTriangle& triangle = geometry.triangles[sourceTriangle];
+        const EditorGeometryTriangle& triangle = geometry.Triangles()[sourceTriangle];
         lod.indices.push_back(mapVertex(triangle.vertices[0]));
         lod.indices.push_back(mapVertex(triangle.vertices[1]));
         lod.indices.push_back(mapVertex(triangle.vertices[2]));
@@ -226,7 +227,7 @@ bool EditorMeshBuildSettings::Validate(std::string* errorMessage) const {
         }
         previous = ratio;
     }
-    if (static_cast<uint32_t>(collisionMode) > static_cast<uint32_t>(EditorMeshCollisionBuildMode::TriangleMesh)) {
+    if (static_cast<uint32_t>(collisionMode) > static_cast<uint32_t>(EditorMeshCollisionBuildMode::kTriangleMesh)) {
         SetError(errorMessage, "Mesh collision build mode is unsupported.");
         return false;
     }
@@ -363,14 +364,14 @@ bool EditorCookedCollisionArtifact::Validate(std::string* errorMessage) const {
         SetError(errorMessage, "Cooked collision header is invalid.");
         return false;
     }
-    if (mode == EditorMeshCollisionBuildMode::None) {
+    if (mode == EditorMeshCollisionBuildMode::kNone) {
         if (!vertices.empty() || !indices.empty()) {
             SetError(errorMessage, "None collision must not contain geometry.");
             return false;
         }
         return true;
     }
-    if (mode == EditorMeshCollisionBuildMode::Box) {
+    if (mode == EditorMeshCollisionBuildMode::kBox) {
         if (!Finite(center) || !Finite(extents) || extents.x <= 0.0f || extents.y <= 0.0f || extents.z <= 0.0f) {
             SetError(errorMessage, "Cooked box collision bounds are invalid.");
             return false;
@@ -564,9 +565,9 @@ bool BuildEditorCookedMeshArtifacts(
     EditorCookedMeshArtifact builtMesh{};
     builtMesh.sourceGeometryHash = geometry.ContentHash();
     builtMesh.buildSettingsHash = settings.ContentHash();
-    builtMesh.boundsMin = geometry.vertices.front().position;
-    builtMesh.boundsMax = geometry.vertices.front().position;
-    for (const EditorGeometryVertex& vertex : geometry.vertices) {
+    builtMesh.boundsMin = geometry.Vertices().front().position;
+    builtMesh.boundsMax = geometry.Vertices().front().position;
+    for (const EditorGeometryVertex& vertex : geometry.Vertices()) {
         builtMesh.boundsMin.x = (std::min)(builtMesh.boundsMin.x, vertex.position.x);
         builtMesh.boundsMin.y = (std::min)(builtMesh.boundsMin.y, vertex.position.y);
         builtMesh.boundsMin.z = (std::min)(builtMesh.boundsMin.z, vertex.position.z);
@@ -581,20 +582,19 @@ bool BuildEditorCookedMeshArtifacts(
     EditorCookedCollisionArtifact builtCollision{};
     builtCollision.mode = settings.collisionMode;
     builtCollision.sourceGeometryHash = geometry.ContentHash();
-    if (settings.collisionMode == EditorMeshCollisionBuildMode::Box) {
+    if (settings.collisionMode == EditorMeshCollisionBuildMode::kBox) {
         EditorGeneratedCollision box = authoredCollision != nullptr && authoredCollision->Valid() &&
                 authoredCollision->sourceHash == geometry.ContentHash()
             ? *authoredCollision
             : GenerateEditorGeometryBoxCollision(geometry);
         builtCollision.center = box.center;
         builtCollision.extents = box.extents;
-    } else if (settings.collisionMode == EditorMeshCollisionBuildMode::TriangleMesh) {
-        builtCollision.vertices.reserve(geometry.vertices.size());
-        for (const EditorGeometryVertex& vertex : geometry.vertices) builtCollision.vertices.push_back(vertex.position);
-        builtCollision.indices.reserve(geometry.triangles.size() * 3);
-        for (const EditorGeometryTriangle& triangle : geometry.triangles) {
-            builtCollision.indices.insert(builtCollision.indices.end(),
-                {triangle.vertices[0], triangle.vertices[1], triangle.vertices[2]});
+    } else if (settings.collisionMode == EditorMeshCollisionBuildMode::kTriangleMesh) {
+        builtCollision.vertices.reserve(geometry.Vertices().size());
+        for (const EditorGeometryVertex& vertex : geometry.Vertices()) builtCollision.vertices.push_back(vertex.position);
+        builtCollision.indices.reserve(geometry.Triangles().size() * 3);
+        for (const EditorGeometryTriangle& triangle : geometry.Triangles()) {
+            builtCollision.indices.insert(builtCollision.indices.end(), {triangle.vertices[0], triangle.vertices[1], triangle.vertices[2]});
         }
     }
     if (!builtMesh.Validate(errorMessage) || !builtCollision.Validate(errorMessage)) return false;
@@ -647,23 +647,23 @@ EditorMeshAssetChangeSet EditorMeshAssetChangeTracker::Poll(
     result.sequence = ++sequence_;
     std::unordered_map<std::string, Snapshot> current;
     for (const EditorAssetRecord& record : registry.Records()) {
-        if (record.kind != EditorAssetKind::Mesh || record.guid.empty() ||
+        if (record.kind != EditorAssetKind::kMesh || record.guid.empty() ||
             record.sourcePath.empty()) continue;
         Snapshot snapshot = makeSnapshot(record);
         if (record.missing) continue;
         const auto previous = snapshots_.find(record.guid);
         if (previous == snapshots_.end()) {
             result.changes.push_back({
-                EditorMeshAssetChangeKind::Added, record.guid, 0, record.sourceTimestamp});
+                EditorMeshAssetChangeKind::kAdded, record.guid, 0, record.sourceTimestamp});
         } else if (!(previous->second == snapshot)) {
-            result.changes.push_back({EditorMeshAssetChangeKind::Modified, record.guid,
+            result.changes.push_back({EditorMeshAssetChangeKind::kModified, record.guid,
                 previous->second.sourceTimestamp, record.sourceTimestamp});
         }
         current.insert_or_assign(record.guid, std::move(snapshot));
     }
     for (const auto& [assetGuid, previous] : snapshots_) {
         if (current.contains(assetGuid)) continue;
-        result.changes.push_back({EditorMeshAssetChangeKind::Removed, assetGuid,
+        result.changes.push_back({EditorMeshAssetChangeKind::kRemoved, assetGuid,
             previous.sourceTimestamp, 0});
     }
     std::sort(result.changes.begin(), result.changes.end(),
@@ -684,7 +684,7 @@ bool EditorProductionMeshRuntimeCache::BuildResource(
     const EditorAssetRecord& record,
     EditorProductionMeshRuntimeResource& output,
     std::string* errorMessage) const {
-    if (record.kind != EditorAssetKind::Mesh || !IsDurableEditorAssetGuid(record.guid) ||
+    if (record.kind != EditorAssetKind::kMesh || !IsDurableEditorAssetGuid(record.guid) ||
         record.missing || record.sourcePath.empty() ||
         std::filesystem::path(record.sourcePath).extension() != ".mesh") {
         SetError(errorMessage, "Runtime Mesh cache requires a durable Production Mesh record.");
@@ -709,8 +709,8 @@ bool EditorProductionMeshRuntimeCache::BuildResource(
         return false;
     }
     EditorCookedCollisionArtifact collision{};
-    if (source.settings.collisionMode == EditorMeshCollisionBuildMode::None) {
-        collision.mode = EditorMeshCollisionBuildMode::None;
+    if (source.settings.collisionMode == EditorMeshCollisionBuildMode::kNone) {
+        collision.mode = EditorMeshCollisionBuildMode::kNone;
         collision.sourceGeometryHash = source.sourceGeometryHash;
     } else {
         std::vector<uint8_t> collisionBytes;
@@ -747,19 +747,19 @@ EditorProductionMeshRuntimeCache::Publish(EditorProductionMeshRuntimeResource re
                 existing->second.sourceTimestamp != resource.sourceTimestamp;
             existing->second.sourcePath = std::move(resource.sourcePath);
             existing->second.sourceTimestamp = resource.sourceTimestamp;
-            if (!metadataChanged) return PublishResult::Unchanged;
+            if (!metadataChanged) return PublishResult::kUnchanged;
             ++revision_;
-            return PublishResult::Refreshed;
+            return PublishResult::kRefreshed;
         }
         resource.generation = nextGeneration_++;
         existing->second = std::move(resource);
         ++revision_;
-        return PublishResult::Updated;
+        return PublishResult::kUpdated;
     }
     resource.generation = nextGeneration_++;
     resources_.emplace(resource.assetGuid, std::move(resource));
     ++revision_;
-    return PublishResult::Loaded;
+    return PublishResult::kLoaded;
 }
 
 bool EditorProductionMeshRuntimeCache::Load(
@@ -784,8 +784,8 @@ EditorProductionMeshRuntimeCache::ReconcileAssets(
 
     for (const EditorMeshAssetChange& change : changes.changes) {
         const EditorAssetRecord* record = registry.FindByGuid(change.assetGuid);
-        const bool removed = change.kind == EditorMeshAssetChangeKind::Removed ||
-            record == nullptr || record->kind != EditorAssetKind::Mesh || record->missing;
+        const bool removed = change.kind == EditorMeshAssetChangeKind::kRemoved ||
+            record == nullptr || record->kind != EditorAssetKind::kMesh || record->missing;
         if (removed) {
             if (resources_.contains(change.assetGuid)) {
                 pendingRemovals.push_back(change.assetGuid);
@@ -819,10 +819,10 @@ EditorProductionMeshRuntimeCache::ReconcileAssets(
     }
     for (PendingPublish& pending : pendingPublishes) {
         switch (Publish(std::move(pending.resource))) {
-        case PublishResult::Loaded: ++result.loaded; break;
-        case PublishResult::Updated: ++result.updated; break;
-        case PublishResult::Refreshed: ++result.refreshed; break;
-        case PublishResult::Unchanged: break;
+        case PublishResult::kLoaded: ++result.loaded; break;
+        case PublishResult::kUpdated: ++result.updated; break;
+        case PublishResult::kRefreshed: ++result.refreshed; break;
+        case PublishResult::kUnchanged: break;
         }
     }
     result.cacheRevision = revision_;
@@ -879,9 +879,9 @@ EditorMeshPhysicsResourceView EditorProductionMeshRuntimeCache::ResolveForPhysic
 
 const char* ToString(EditorMeshCollisionBuildMode mode) noexcept {
     switch (mode) {
-    case EditorMeshCollisionBuildMode::None: return "None";
-    case EditorMeshCollisionBuildMode::Box: return "Box";
-    case EditorMeshCollisionBuildMode::TriangleMesh: return "TriangleMesh";
+    case EditorMeshCollisionBuildMode::kNone: return "None";
+    case EditorMeshCollisionBuildMode::kBox: return "Box";
+    case EditorMeshCollisionBuildMode::kTriangleMesh: return "TriangleMesh";
     }
     return "None";
 }
@@ -889,9 +889,9 @@ const char* ToString(EditorMeshCollisionBuildMode mode) noexcept {
 bool ParseEditorMeshCollisionBuildMode(
     std::string_view text,
     EditorMeshCollisionBuildMode& output) noexcept {
-    if (text == "None") output = EditorMeshCollisionBuildMode::None;
-    else if (text == "Box") output = EditorMeshCollisionBuildMode::Box;
-    else if (text == "TriangleMesh") output = EditorMeshCollisionBuildMode::TriangleMesh;
+    if (text == "None") output = EditorMeshCollisionBuildMode::kNone;
+    else if (text == "Box") output = EditorMeshCollisionBuildMode::kBox;
+    else if (text == "TriangleMesh") output = EditorMeshCollisionBuildMode::kTriangleMesh;
     else return false;
     return true;
 }

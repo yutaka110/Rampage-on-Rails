@@ -62,17 +62,17 @@ void EditorPanelRegistry::Touch() {
 
 const char* ToString(EditorPanelHostArea area) {
     switch (area) {
-    case EditorPanelHostArea::Viewport:
+    case EditorPanelHostArea::kViewport:
         return "Viewport";
-    case EditorPanelHostArea::LeftSidebar:
+    case EditorPanelHostArea::kLeftSidebar:
         return "Left Sidebar";
-    case EditorPanelHostArea::RightInspector:
+    case EditorPanelHostArea::kRightInspector:
         return "Right Inspector";
-    case EditorPanelHostArea::BottomDock:
+    case EditorPanelHostArea::kBottomDock:
         return "Bottom Dock";
-    case EditorPanelHostArea::ContentBrowser:
+    case EditorPanelHostArea::kContentBrowser:
         return "Content Browser";
-    case EditorPanelHostArea::Diagnostics:
+    case EditorPanelHostArea::kDiagnostics:
         return "Diagnostics";
     }
     return "Unknown";
@@ -80,13 +80,13 @@ const char* ToString(EditorPanelHostArea area) {
 
 const char* ToString(EditorBottomDockGroup group) {
     switch (group) {
-    case EditorBottomDockGroup::Output:
+    case EditorBottomDockGroup::kOutput:
         return "Output";
-    case EditorBottomDockGroup::Profiling:
+    case EditorBottomDockGroup::kProfiling:
         return "Profiling";
-    case EditorBottomDockGroup::Authoring:
+    case EditorBottomDockGroup::kAuthoring:
         return "Authoring";
-    case EditorBottomDockGroup::Developer:
+    case EditorBottomDockGroup::kDeveloper:
         return "Developer";
     }
     return "Output";
@@ -96,19 +96,19 @@ bool EditorBottomDockGroupFromString(
     std::string_view text,
     EditorBottomDockGroup& outGroup) {
     if (text == "Output") {
-        outGroup = EditorBottomDockGroup::Output;
+        outGroup = EditorBottomDockGroup::kOutput;
         return true;
     }
     if (text == "Profiling") {
-        outGroup = EditorBottomDockGroup::Profiling;
+        outGroup = EditorBottomDockGroup::kProfiling;
         return true;
     }
     if (text == "Authoring") {
-        outGroup = EditorBottomDockGroup::Authoring;
+        outGroup = EditorBottomDockGroup::kAuthoring;
         return true;
     }
     if (text == "Developer") {
-        outGroup = EditorBottomDockGroup::Developer;
+        outGroup = EditorBottomDockGroup::kDeveloper;
         return true;
     }
     return false;

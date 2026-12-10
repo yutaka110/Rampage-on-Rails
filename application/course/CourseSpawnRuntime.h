@@ -41,14 +41,14 @@ struct EnemyCombatPresentationSettings;
 class EnemyEncounterReadabilityDirector;
 
 enum class CourseEnemyFirePattern {
-    Single,
-    Twin,
-    Spread,
-    BossArc,
+    kSingle,
+    kTwin,
+    kSpread,
+    kBossArc,
 };
 
 struct CourseEnemyFirePatternDefaults {
-    int bulletCount;
+    std::int32_t bulletCount;
     float lateralSpreadSpeed;
     float verticalSpreadSpeed;
 };
@@ -58,7 +58,7 @@ const CourseEnemyFirePatternDefaults& ResolveCourseEnemyFirePatternDefaults(
 
 struct CourseEnemyRoleDefaults {
     std::string_view actorAssetId = "drone_basic";
-    CourseEnemyFirePattern firePattern = CourseEnemyFirePattern::Single;
+    CourseEnemyFirePattern firePattern = CourseEnemyFirePattern::kSingle;
     float hitPoints = 28.0f;
     float fireInterval = 0.82f;
     float bulletSpeed = 46.0f;
@@ -121,7 +121,7 @@ struct CourseEnemyFireSafetyStats {
 };
 
 struct CourseEnemyActorDesc {
-    EnemyEntrySource entrySource = EnemyEntrySource::Automatic;
+    EnemyEntrySource entrySource = EnemyEntrySource::kAutomatic;
     std::string waveId;
     // Stable schema-v7 placement identity. Empty for legacy/event-spawned actors.
     std::string sourcePlacementGuid;
@@ -141,14 +141,14 @@ struct CourseEnemyActorDesc {
     float fireInterval = 0.8f;
     float firstShotDelay = 0.35f;
     float bulletSpeed = 48.0f;
-    int bulletCount = 1;
+    std::int32_t bulletCount = 1;
     float bulletLateralSpreadSpeed = 0.0f;
     float bulletVerticalSpreadSpeed = 0.0f;
     float bulletRadius = 0.34f;
     float bulletLifetime = 4.0f;
     float bulletDamage = 8.0f;
     ge3::Vector4 bulletColor{1.0f, 0.18f, 0.08f, 1.0f};
-    CourseEnemyFirePattern firePattern = CourseEnemyFirePattern::Single;
+    CourseEnemyFirePattern firePattern = CourseEnemyFirePattern::kSingle;
     ge3::Vector4 color{1.0f, 0.25f, 0.18f, 1.0f};
     ge3::Vector3 localRotation{};
     ge3::Vector3 localScale{1.0f, 1.0f, 1.0f};

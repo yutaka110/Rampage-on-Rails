@@ -13,9 +13,9 @@ namespace editor {
 class EditorAssetThumbnailService;
 
 enum class EditorAssetExternalImportCollisionPolicy {
-    Skip,
-    Overwrite,
-    Rename,
+    kSkip,
+    kOverwrite,
+    kRename,
 };
 
 struct EditorAssetImportOptions {
@@ -44,7 +44,7 @@ struct EditorAssetExternalImportPolicy {
     std::filesystem::path resourcesRoot = "Resources";
     std::filesystem::path destinationFolder = "Imported";
     EditorAssetExternalImportCollisionPolicy collisionPolicy =
-        EditorAssetExternalImportCollisionPolicy::Rename;
+        EditorAssetExternalImportCollisionPolicy::kRename;
     bool copySidecarMetadata = true;
     bool createMetadata = true;
     bool scanDependencies = true;

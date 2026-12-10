@@ -33,17 +33,17 @@ EditorPlacementQueryResult EditorPlacementQueryService::QueryDisplay(
     float originAxis = 0.0f;
     float directionAxis = 0.0f;
     switch (settings.plane) {
-    case EditorPlacementPlane::XZ:
+    case EditorPlacementPlane::kXz:
         originAxis = ray.origin.y;
         directionAxis = ray.direction.y;
         result.normal = {0.0f, 1.0f, 0.0f};
         break;
-    case EditorPlacementPlane::XY:
+    case EditorPlacementPlane::kXy:
         originAxis = ray.origin.z;
         directionAxis = ray.direction.z;
         result.normal = {0.0f, 0.0f, 1.0f};
         break;
-    case EditorPlacementPlane::YZ:
+    case EditorPlacementPlane::kYz:
         originAxis = ray.origin.x;
         directionAxis = ray.direction.x;
         result.normal = {1.0f, 0.0f, 0.0f};
@@ -77,9 +77,9 @@ ge3::Vector3 EditorPlacementQueryService::SnapPosition(
     position.y = SnapValue(position.y, gridSize);
     position.z = SnapValue(position.z, gridSize);
     switch (plane) {
-    case EditorPlacementPlane::XZ: position.y = planeOffset; break;
-    case EditorPlacementPlane::XY: position.z = planeOffset; break;
-    case EditorPlacementPlane::YZ: position.x = planeOffset; break;
+    case EditorPlacementPlane::kXz: position.y = planeOffset; break;
+    case EditorPlacementPlane::kXy: position.z = planeOffset; break;
+    case EditorPlacementPlane::kYz: position.x = planeOffset; break;
     }
     return position;
 }
@@ -113,9 +113,9 @@ void EditorBrushStrokeSampler::Cancel() {
 
 const char* ToString(EditorPlacementPlane plane) {
     switch (plane) {
-    case EditorPlacementPlane::XZ: return "XZ";
-    case EditorPlacementPlane::XY: return "XY";
-    case EditorPlacementPlane::YZ: return "YZ";
+    case EditorPlacementPlane::kXz: return "XZ";
+    case EditorPlacementPlane::kXy: return "XY";
+    case EditorPlacementPlane::kYz: return "YZ";
     }
     return "Unknown";
 }

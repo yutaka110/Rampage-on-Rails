@@ -9,30 +9,30 @@ SimulationRegistry BuildDefaultSimulationRegistry() {
     registry.Register(
         EffectSimulationDescriptor{
             "CpuSpawnGpuSim",
-            EffectSimulationType::CpuSpawnGpuSim});
+            EffectSimulationType::kCpuSpawnGpuSim});
     registry.Register(
         EffectSimulationDescriptor{
             "AuthoringCpuSpawnGpuSim",
-            EffectSimulationType::CpuSpawnGpuSim});
+            EffectSimulationType::kCpuSpawnGpuSim});
     registry.Register(
         EffectSimulationDescriptor{
             "CpuTimeline",
-            EffectSimulationType::CpuTimeline});
+            EffectSimulationType::kCpuTimeline});
     registry.Register(
         EffectSimulationDescriptor{
             "GpuSimulation",
-            EffectSimulationType::GpuSimulation});
+            EffectSimulationType::kGpuSimulation});
     registry.Register(
         EffectSimulationDescriptor{
             "None",
-            EffectSimulationType::None});
+            EffectSimulationType::kNone});
     return registry;
 }
 } // namespace
 
 const SimulationRegistry& SimulationRegistry::Default() {
-    static const SimulationRegistry registry = BuildDefaultSimulationRegistry();
-    return registry;
+    static const SimulationRegistry sRegistry = BuildDefaultSimulationRegistry();
+    return sRegistry;
 }
 
 void SimulationRegistry::Register(EffectSimulationDescriptor descriptor) {

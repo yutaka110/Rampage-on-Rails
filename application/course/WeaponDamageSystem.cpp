@@ -23,7 +23,7 @@ float LengthSquared(const ge3::Vector3& value) {
 }
 
 bool ValidRequest(const WeaponHitRequest& request) {
-    if (request.shotId == 0 || request.hitKind == RailAimHitKind::None ||
+    if (request.shotId == 0 || request.hitKind == RailAimHitKind::kNone ||
         !Finite(request.rayOrigin) || !Finite(request.rayDirection) ||
         !Finite(request.hitPoint) || !Finite(request.hitNormal) ||
         !std::isfinite(request.hitDistance) || request.hitDistance < 0.0f ||
@@ -51,8 +51,8 @@ bool ValidRequest(const WeaponHitRequest& request) {
     if (LengthSquared(hitPointError) > allowedError * allowedError) {
         return false;
     }
-    if ((request.hitKind == RailAimHitKind::Enemy ||
-         request.hitKind == RailAimHitKind::Obstacle) &&
+    if ((request.hitKind == RailAimHitKind::kEnemy ||
+         request.hitKind == RailAimHitKind::kObstacle) &&
         request.targetActorId == 0) {
         return false;
     }
@@ -62,7 +62,7 @@ bool ValidRequest(const WeaponHitRequest& request) {
 void ApplyHitPoints(float& hitPoints, DamageResult& result) {
     result.hitPointsBefore = (std::max)(hitPoints, 0.0f);
     const float effectiveDamage = result.requestedDamage *
-        (result.armorReduced ? RailBatteryDamage::ArmoredMultiplier : 1.0f);
+        (result.armorReduced ? RailBatteryDamage::kArmoredMultiplier : 1.0f);
     result.appliedDamage = (std::min)(effectiveDamage, result.hitPointsBefore);
     hitPoints = (std::max)(0.0f, result.hitPointsBefore - result.appliedDamage);
     result.remainingHitPoints = hitPoints;
@@ -109,12 +109,12 @@ DamageResult CourseActorDamageReceiver::ApplyActors(std::span<CourseEnemyActor> 
     result.requestedDamage = request.baseDamage;
 
     if (!ValidRequest(request)) {
-        result.rejectReason = DamageRejectReason::InvalidRequest;
+        result.rejectReason = DamageRejectReason::kInvalidRequest;
         return result;
     }
     if (!RememberShot(request.shotId)) {
         ++duplicateRequestCount_;
-        result.rejectReason = DamageRejectReason::DuplicateShot;
+        result.rejectReason = DamageRejectReason::kDuplicateShot;
         result.duplicate = true;
         return result;
     }
@@ -122,7 +122,7 @@ DamageResult CourseActorDamageReceiver::ApplyActors(std::span<CourseEnemyActor> 
     ++processedRequestCount_;
     result.requestAccepted = true;
     switch (request.hitKind) {
-    case RailAimHitKind::Enemy:
+    case RailAimHitKind::kEnemy:
         for (CourseEnemyActor& enemy : actors) {
             if (enemy.actorId != request.targetActorId) {
                 continue;
@@ -132,20 +132,20 @@ DamageResult CourseActorDamageReceiver::ApplyActors(std::span<CourseEnemyActor> 
                 ? enemy.combatState.currentHitPoints
                 : enemy.desc.hitPoints;
             if (currentHitPoints <= 0.0f) {
-                result.rejectReason = DamageRejectReason::TargetAlreadyDestroyed;
+                result.rejectReason = DamageRejectReason::kTargetAlreadyDestroyed;
                 result.remainingHitPoints = 0.0f;
                 return result;
             }
             if (enemy.combatState.initialized &&
                 !enemy.combatState.canReceiveDamage) {
-                result.rejectReason = DamageRejectReason::TargetNotDamageable;
+                result.rejectReason = DamageRejectReason::kTargetNotDamageable;
                 result.hitPointsBefore = currentHitPoints;
                 result.remainingHitPoints = currentHitPoints;
                 return result;
             }
             if (enemy.entranceExitState.initialized &&
                 !enemy.entranceExitState.targetable) {
-                result.rejectReason = DamageRejectReason::TargetNotDamageable;
+                result.rejectReason = DamageRejectReason::kTargetNotDamageable;
                 result.hitPointsBefore = currentHitPoints;
                 result.remainingHitPoints = currentHitPoints;
                 return result;
@@ -155,7 +155,7 @@ DamageResult CourseActorDamageReceiver::ApplyActors(std::span<CourseEnemyActor> 
                 const size_t panel=request.sourceIndex-kRearPanelSourceBase;
                 if (!request.lockOnContact || request.baseDamage<=0 ||
                     !enemy.rearArmor.Break(panel,IsFangWingPanel(enemy.desc.actorAssetId,panel))) {
-                    result.rejectReason=DamageRejectReason::TargetNotDamageable;
+                    result.rejectReason=DamageRejectReason::kTargetNotDamageable;
                     return result;
                 }
                 result.rearPanelBroken=result.damageApplied=true;
@@ -167,8 +167,8 @@ DamageResult CourseActorDamageReceiver::ApplyActors(std::span<CourseEnemyActor> 
                 result.hitPointsBefore=currentHitPoints;
                 result.remainingHitPoints=currentHitPoints;
                 if (!enemy.veilSensorExposed || hitPoints<=0 ||
-                    (!request.lockOnContact && request.damageType!=WeaponDamageType::Energy)) {
-                    result.rejectReason=DamageRejectReason::TargetNotDamageable;
+                    (!request.lockOnContact && request.damageType!=WeaponDamageType::kEnergy)) {
+                    result.rejectReason=DamageRejectReason::kTargetNotDamageable;
                     return result;
                 }
                 result.appliedDamage=(std::min)(hitPoints,request.baseDamage);
@@ -178,7 +178,7 @@ DamageResult CourseActorDamageReceiver::ApplyActors(std::span<CourseEnemyActor> 
                 return result;
             }
             if(enemy.energyShield.lastShotId==request.shotId) {
-                result.rejectReason=DamageRejectReason::DuplicateShot;result.duplicate=true;
+                result.rejectReason=DamageRejectReason::kDuplicateShot;result.duplicate=true;
                 return result;
             }
             if(enemy.energyShield.Active(enemy.desc.energyShield) && enemy.weaponMount.ready) {
@@ -197,7 +197,7 @@ DamageResult CourseActorDamageReceiver::ApplyActors(std::span<CourseEnemyActor> 
             }
             const bool counter = request.counterTargetActorId==enemy.actorId &&
                 RailBatteryDamage::IsCounterWeapon(enemy.desc.actorAssetId,request.lockOnContact) &&
-                request.damageType==(request.lockOnContact?WeaponDamageType::Ice:WeaponDamageType::Energy);
+                request.damageType==(request.lockOnContact?WeaponDamageType::kIce:WeaponDamageType::kEnergy);
             result.armorReduced = RailBatteryDamage::IsBattery(enemy.desc.actorAssetId) && !counter;
             if (enemy.combatState.initialized) {
                 ApplyHitPoints(enemy.combatState.currentHitPoints, result);
@@ -209,13 +209,13 @@ DamageResult CourseActorDamageReceiver::ApplyActors(std::span<CourseEnemyActor> 
                 (RailGroundBattery::IsBattery(enemy.desc.actorAssetId) ||
                  (enemy.veilBeamCharging && request.lockOnContact) ||
                  (enemy.desc.actorAssetId == "rear_fang" &&
-                  request.damageType == WeaponDamageType::Energy && !request.lockOnContact));
+                  request.damageType == WeaponDamageType::kEnergy && !request.lockOnContact));
             return result;
         }
-        result.rejectReason = DamageRejectReason::TargetNotFound;
+        result.rejectReason = DamageRejectReason::kTargetNotFound;
         return result;
 
-    case RailAimHitKind::Obstacle:
+    case RailAimHitKind::kObstacle:
         for (CourseObstacleActor& obstacle : obstacles) {
             if (obstacle.actorId != request.targetActorId) {
                 continue;
@@ -228,11 +228,11 @@ DamageResult CourseActorDamageReceiver::ApplyActors(std::span<CourseEnemyActor> 
                     !RailRouteHazards::SlabCanBeReleased(obstacle))) ||
                 (obstacle.desc.payload=="bridge_escape_release" && !request.lockOnContact)) {
                 result.blocked = true;
-                result.rejectReason = DamageRejectReason::Indestructible;
+                result.rejectReason = DamageRejectReason::kIndestructible;
                 return result;
             }
             if (obstacle.desc.hitPoints <= 0.0f) {
-                result.rejectReason = DamageRejectReason::TargetAlreadyDestroyed;
+                result.rejectReason = DamageRejectReason::kTargetAlreadyDestroyed;
                 return result;
             }
             ApplyHitPoints(obstacle.desc.hitPoints, result);
@@ -243,53 +243,53 @@ DamageResult CourseActorDamageReceiver::ApplyActors(std::span<CourseEnemyActor> 
             }
             return result;
         }
-        result.rejectReason = DamageRejectReason::TargetNotFound;
+        result.rejectReason = DamageRejectReason::kTargetNotFound;
         return result;
 
-    case RailAimHitKind::TerrainPlacement:
+    case RailAimHitKind::kTerrainPlacement:
         if (course == nullptr || request.sourceIndex >= course->terrainPlacements.size()) {
-            result.rejectReason = DamageRejectReason::TargetNotFound;
+            result.rejectReason = DamageRejectReason::kTargetNotFound;
             return result;
         }
         if (!RailCrystalCavern::IsCrystalMesh(course->terrainPlacements[request.sourceIndex].meshId) &&
             !RailSceneryImpact::IsStone(course->terrainPlacements[request.sourceIndex].meshId) &&
             (course->terrainPlacements[request.sourceIndex].layer !=
-                CourseTerrainLayer::GameplayCollision ||
+                CourseTerrainLayer::kGameplayCollision ||
             course->terrainPlacements[request.sourceIndex].collisionMode ==
-                CourseTerrainCollisionMode::None)) {
-            result.rejectReason = DamageRejectReason::TargetNotFound;
+                CourseTerrainCollisionMode::kNone)) {
+            result.rejectReason = DamageRejectReason::kTargetNotFound;
             return result;
         }
         result.targetResolved = true;
         result.blocked = true;
-        result.rejectReason = DamageRejectReason::Indestructible;
+        result.rejectReason = DamageRejectReason::kIndestructible;
         return result;
 
-    case RailAimHitKind::ProceduralTerrain:
+    case RailAimHitKind::kProceduralTerrain:
         result.targetResolved = true;
         result.blocked = true;
-        result.rejectReason = DamageRejectReason::Indestructible;
+        result.rejectReason = DamageRejectReason::kIndestructible;
         return result;
 
-    case RailAimHitKind::None:
-        result.rejectReason = DamageRejectReason::UnsupportedHitKind;
+    case RailAimHitKind::kNone:
+        result.rejectReason = DamageRejectReason::kUnsupportedHitKind;
         return result;
     }
 
-    result.rejectReason = DamageRejectReason::UnsupportedHitKind;
+    result.rejectReason = DamageRejectReason::kUnsupportedHitKind;
     return result;
 }
 
 const char* ToDamageRejectReasonString(DamageRejectReason reason) {
     switch (reason) {
-    case DamageRejectReason::None: return "None";
-    case DamageRejectReason::InvalidRequest: return "Invalid Request";
-    case DamageRejectReason::DuplicateShot: return "Duplicate Shot";
-    case DamageRejectReason::UnsupportedHitKind: return "Unsupported Hit Kind";
-    case DamageRejectReason::TargetNotFound: return "Target Not Found";
-    case DamageRejectReason::TargetAlreadyDestroyed: return "Target Already Destroyed";
-    case DamageRejectReason::TargetNotDamageable: return "Target Not Damageable";
-    case DamageRejectReason::Indestructible: return "Indestructible";
+    case DamageRejectReason::kNone: return "None";
+    case DamageRejectReason::kInvalidRequest: return "Invalid Request";
+    case DamageRejectReason::kDuplicateShot: return "Duplicate Shot";
+    case DamageRejectReason::kUnsupportedHitKind: return "Unsupported Hit Kind";
+    case DamageRejectReason::kTargetNotFound: return "Target Not Found";
+    case DamageRejectReason::kTargetAlreadyDestroyed: return "Target Already Destroyed";
+    case DamageRejectReason::kTargetNotDamageable: return "Target Not Damageable";
+    case DamageRejectReason::kIndestructible: return "Indestructible";
     }
     return "Unknown";
 }

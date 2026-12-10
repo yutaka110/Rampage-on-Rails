@@ -8,12 +8,12 @@
 namespace editor {
 
 enum class EditorGimmickRuntimeState : uint32_t {
-    Dormant = 0,
-    Ready,
-    Active,
-    Cooldown,
-    Completed,
-    Disabled,
+    kDormant = 0,
+    kReady,
+    kActive,
+    kCooldown,
+    kCompleted,
+    kDisabled,
 };
 
 class EditorGimmickRuntimeLifecycle {
@@ -53,21 +53,21 @@ public:
     }
     uint64_t Revision() const noexcept { return revision_; }
     bool Enabled() const noexcept {
-        return state_ != EditorGimmickRuntimeState::Disabled;
+        return state_ != EditorGimmickRuntimeState::kDisabled;
     }
     bool CanActivate() const noexcept {
-        return state_ == EditorGimmickRuntimeState::Ready;
+        return state_ == EditorGimmickRuntimeState::kReady;
     }
 
 private:
     void Transition(EditorGimmickRuntimeState state) noexcept;
 
     EditorGimmickRuntimeState state_ =
-        EditorGimmickRuntimeState::Dormant;
+        EditorGimmickRuntimeState::kDormant;
     EditorGimmickRuntimeState enabledStateBeforeDisable_ =
-        EditorGimmickRuntimeState::Ready;
+        EditorGimmickRuntimeState::kReady;
     EditorGimmickActivationMode activationMode_ =
-        EditorGimmickActivationMode::Interaction;
+        EditorGimmickActivationMode::kInteraction;
     bool oneShot_ = false;
     float cooldownSeconds_ = 0.0f;
     float cooldownRemaining_ = 0.0f;

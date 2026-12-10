@@ -9,10 +9,10 @@
 namespace editor {
 
 enum class CourseOverviewMapProjectionMode : uint8_t {
-    Top,
-    Side,
-    RailUnwrapped,
-    Free,
+    kTop,
+    kSide,
+    kRailUnwrapped,
+    kFree,
 };
 
 struct CourseOverviewMapRect final {
@@ -29,7 +29,7 @@ struct CourseOverviewMapRect final {
 };
 
 struct CourseOverviewMapProjectionSettings final {
-    CourseOverviewMapProjectionMode mode = CourseOverviewMapProjectionMode::Top;
+    CourseOverviewMapProjectionMode mode = CourseOverviewMapProjectionMode::kTop;
     float zoom = 1.0f;
     ge3::Vector2 panPixels{};
     float paddingPixels = 28.0f;

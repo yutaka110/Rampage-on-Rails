@@ -6,10 +6,10 @@
 #include "RailVehicleMountedEvasionSystem.h"
 
 enum class RailVehicleMountedDefenseAction : uint8_t {
-    None,
-    LeanLeft,
-    LeanRight,
-    Duck,
+    kNone,
+    kLeanLeft,
+    kLeanRight,
+    kDuck,
 };
 
 // Commercial mounted-defense contract. The vehicle remains rail-authoritative;
@@ -27,7 +27,7 @@ struct RailVehicleMountedDefenseDefinition final {
 
 struct RailVehicleMountedDefenseRuntimeState final {
     RailVehicleMountedDefenseAction action =
-        RailVehicleMountedDefenseAction::None;
+        RailVehicleMountedDefenseAction::kNone;
     float actionStrength = 0.0f;
     float hitboxRadiusScale = 1.0f;
     uint64_t actionSequence = 0;

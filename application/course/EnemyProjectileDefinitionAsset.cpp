@@ -102,16 +102,16 @@ bool EnemyProjectileDefinitionAsset::Validate(
         predictionScale < 0.0f || maximumPredictionSeconds < 0.0f ||
         arcGravity < 0.0f || color.w < 0.0f ||
         trailEffectId.empty() || impactEffectId.empty() ||
-        defenseResponses == EnemyAttackDefenseResponse::None ||
+        defenseResponses == EnemyAttackDefenseResponse::kNone ||
         !std::isfinite(shootDownHitPoints) ||
         !std::isfinite(shootDownRadiusScale) ||
         shootDownHitPoints < 0.0f || shootDownRadiusScale <= 0.0f ||
         (HasDefenseResponse(
-            defenseResponses, EnemyAttackDefenseResponse::ShootDown) &&
+            defenseResponses, EnemyAttackDefenseResponse::kShootDown) &&
             shootDownHitPoints <= 0.0f) ||
-        (trajectory == EnemyProjectileTrajectory::Homing &&
+        (trajectory == EnemyProjectileTrajectory::kHoming &&
             homingTurnRateRadians <= 0.0f) ||
-        (trajectory == EnemyProjectileTrajectory::Arc && arcGravity <= 0.0f)) {
+        (trajectory == EnemyProjectileTrajectory::kArc && arcGravity <= 0.0f)) {
         SetError(errorMessage,
             "Enemy projectile definition contains invalid commercial runtime values.");
         return false;
@@ -129,20 +129,20 @@ EnemyProjectileDefinitionAsset EnemyProjectileDefinitionAsset::LegacyDirect() {
 bool TryParseEnemyProjectileTrajectory(
     const std::string& text,
     EnemyProjectileTrajectory& trajectory) noexcept {
-    if (text == "direct") trajectory = EnemyProjectileTrajectory::Direct;
-    else if (text == "predictive") trajectory = EnemyProjectileTrajectory::Predictive;
-    else if (text == "homing") trajectory = EnemyProjectileTrajectory::Homing;
-    else if (text == "arc") trajectory = EnemyProjectileTrajectory::Arc;
+    if (text == "direct") trajectory = EnemyProjectileTrajectory::kDirect;
+    else if (text == "predictive") trajectory = EnemyProjectileTrajectory::kPredictive;
+    else if (text == "homing") trajectory = EnemyProjectileTrajectory::kHoming;
+    else if (text == "arc") trajectory = EnemyProjectileTrajectory::kArc;
     else return false;
     return true;
 }
 
 const char* ToString(EnemyProjectileTrajectory trajectory) noexcept {
     switch (trajectory) {
-    case EnemyProjectileTrajectory::Direct: return "Direct";
-    case EnemyProjectileTrajectory::Predictive: return "Predictive";
-    case EnemyProjectileTrajectory::Homing: return "Homing";
-    case EnemyProjectileTrajectory::Arc: return "Arc";
+    case EnemyProjectileTrajectory::kDirect: return "Direct";
+    case EnemyProjectileTrajectory::kPredictive: return "Predictive";
+    case EnemyProjectileTrajectory::kHoming: return "Homing";
+    case EnemyProjectileTrajectory::kArc: return "Arc";
     }
     return "Unknown";
 }
@@ -150,7 +150,7 @@ const char* ToString(EnemyProjectileTrajectory trajectory) noexcept {
 bool TryParseEnemyAttackDefenseResponses(
     const std::string& text,
     EnemyAttackDefenseResponse& responses) noexcept {
-    responses = EnemyAttackDefenseResponse::None;
+    responses = EnemyAttackDefenseResponse::kNone;
     size_t start = 0;
     while (start <= text.size()) {
         const size_t separator = text.find(',', start);
@@ -159,27 +159,27 @@ bool TryParseEnemyAttackDefenseResponses(
             separator == std::string::npos
                 ? std::string::npos : separator - start));
         EnemyAttackDefenseResponse response =
-            EnemyAttackDefenseResponse::None;
+            EnemyAttackDefenseResponse::kNone;
         if (token == "shootdown") {
-            response = EnemyAttackDefenseResponse::ShootDown;
+            response = EnemyAttackDefenseResponse::kShootDown;
         } else if (token == "interrupt") {
-            response = EnemyAttackDefenseResponse::Interrupt;
+            response = EnemyAttackDefenseResponse::kInterrupt;
         } else if (token == "lean_left") {
-            response = EnemyAttackDefenseResponse::LeanLeft;
+            response = EnemyAttackDefenseResponse::kLeanLeft;
         } else if (token == "lean_right") {
-            response = EnemyAttackDefenseResponse::LeanRight;
+            response = EnemyAttackDefenseResponse::kLeanRight;
         } else if (token == "lean") {
-            response = EnemyAttackDefenseResponse::LeanLeft |
-                EnemyAttackDefenseResponse::LeanRight;
+            response = EnemyAttackDefenseResponse::kLeanLeft |
+                EnemyAttackDefenseResponse::kLeanRight;
         } else if (token == "duck") {
-            response = EnemyAttackDefenseResponse::Duck;
+            response = EnemyAttackDefenseResponse::kDuck;
         } else {
-            responses = EnemyAttackDefenseResponse::None;
+            responses = EnemyAttackDefenseResponse::kNone;
             return false;
         }
         responses = responses | response;
         if (separator == std::string::npos) break;
         start = separator + 1;
     }
-    return responses != EnemyAttackDefenseResponse::None;
+    return responses != EnemyAttackDefenseResponse::kNone;
 }

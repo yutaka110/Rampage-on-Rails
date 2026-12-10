@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "../../course/CourseAsset.h"
 #include "../EditorViewportCameraController.h"
 
@@ -119,7 +121,7 @@ public:
             DirectX::XMVectorSet(eye.x, eye.y, eye.z, 1),
             DirectX::XMVectorSet(target.x, target.y, target.z, 1),
             DirectX::XMVectorSet(sample_.up.x, sample_.up.y, sample_.up.z, 0)));
-        for (int r = 0; r < 4; ++r) for (int c = 0; c < 4; ++c) view_.m[r][c] = view.m[r][c];
+        for (std::int32_t r = 0; r < 4; ++r) for (std::int32_t c = 0; c < 4; ++c) view_.m[r][c] = view.m[r][c];
         viewProjection_ = ge3::Multiply(view_, camera_.ProjectionMatrix());
     }
 
@@ -150,7 +152,7 @@ public:
             return false;
         }
         auto captured = view;
-        captured.mode = CourseCameraViewMode::Custom;
+        captured.mode = CourseCameraViewMode::kCustom;
         const auto eye = camera_.WorldPosition();
         const ge3::Vector3 delta{eye.x - sample_.position.x, eye.y - sample_.position.y,
             eye.z - sample_.position.z};

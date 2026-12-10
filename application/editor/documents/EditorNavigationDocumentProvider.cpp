@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorNavigationDocumentProvider.h"
 
 #include <algorithm>
@@ -37,7 +38,7 @@ bool EditorNavigationDocumentProvider::ReadSource(const std::filesystem::path& p
     std::error_code filesystemError;
     if (!std::filesystem::exists(path, filesystemError)) {
         const EditorNavigationAuthoringAsset asset = MakeDefaultEditorNavigationAuthoringAsset(
-            MakeEditorDocumentGuid(EditorDocumentTypes::NavigationData, path), path.stem().string());
+            MakeEditorDocumentGuid(EditorDocumentTypes::kNavigationData, path), path.stem().string());
         std::string encoded;
         if (!EncodeEditorNavigationAuthoring(asset, encoded, errorMessage)) return false;
         SetText(content, encoded);
@@ -84,13 +85,13 @@ EditorDocumentValidationReport EditorNavigationDocumentProvider::Validate(
     EditorNavigationAuthoringAsset asset;
     std::string error;
     if (!DecodeEditorNavigationAuthoring(Text(content), asset, &error)) {
-        report.issues.push_back({EditorDocumentIssueSeverity::Error,
+        report.issues.push_back({EditorDocumentIssueSeverity::kError,
             "navigation.data.parse", std::move(error)});
         return report;
     }
     const EditorNavigationAuthoringCompileResult compiled = CompileEditorNavigationAuthoring(asset);
     for (const auto& issue : compiled.diagnostics)
-        report.issues.push_back({EditorDocumentIssueSeverity::Error, issue.code, issue.message});
+        report.issues.push_back({EditorDocumentIssueSeverity::kError, issue.code, issue.message});
     return report;
 }
 
@@ -127,7 +128,7 @@ const EditorNavigationAuthoringAsset* EditorNavigationDocumentProvider::Asset(
 
 bool EditorNavigationDocumentProvider::Publish(
     const EditorDocumentId& id, EditorNavigationAuthoringAsset asset) {
-    if (!id.IsValid() || id.type != EditorDocumentTypes::NavigationData ||
+    if (!id.IsValid() || id.type != EditorDocumentTypes::kNavigationData ||
         !CompileEditorNavigationAuthoring(asset).succeeded) return false;
     assets_[id.Key()] = std::move(asset);
     return true;

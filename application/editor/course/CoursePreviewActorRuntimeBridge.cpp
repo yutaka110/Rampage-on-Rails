@@ -89,13 +89,13 @@ bool CoursePreviewActorRuntimeBridge::Synchronize(
                 ApplyCompiledState(existing->actorId, compiled, state->phase);
             } else {
                 CourseEnemyActorDesc desc = existing->desc;
-                desc.suppressFire = !settings_.simulateEnemyFire || state->phase == CoursePreviewEnemyPhase::Prewarmed;
+                desc.suppressFire = !settings_.simulateEnemyFire || state->phase == CoursePreviewEnemyPhase::kPrewarmed;
                 desc.forwardSpeed = compiled.actor.forwardSpeed;
                 runtime_.SynchronizePreviewEnemy(existing->actorId, std::move(desc));
             }
-            if (state->phase == CoursePreviewEnemyPhase::Prewarmed) {
+            if (state->phase == CoursePreviewEnemyPhase::kPrewarmed) {
                 ++stats_.prewarmedActors;
-            } else if (state->phase == CoursePreviewEnemyPhase::Active) {
+            } else if (state->phase == CoursePreviewEnemyPhase::kActive) {
                 ++stats_.activeActors;
             }
         }
@@ -179,19 +179,19 @@ const CoursePreviewEnemyState* CoursePreviewActorRuntimeBridge::FindSimulationEn
 
 bool CoursePreviewActorRuntimeBridge::ShouldMaterialize(
     CoursePreviewEnemyPhase phase) const {
-    return phase == CoursePreviewEnemyPhase::Active ||
+    return phase == CoursePreviewEnemyPhase::kActive ||
         (settings_.showPrewarmedActors &&
-            phase == CoursePreviewEnemyPhase::Prewarmed);
+            phase == CoursePreviewEnemyPhase::kPrewarmed);
 }
 
 void CoursePreviewActorRuntimeBridge::ApplyCompiledState(
     uint32_t actorId, const CompiledCourseWaveActor& compiled, CoursePreviewEnemyPhase phase) {
     CourseEnemyActorDesc desc = compiled.actor;
     desc.previewOnly = true;
-    desc.suppressFire = !settings_.simulateEnemyFire || phase == CoursePreviewEnemyPhase::Prewarmed;
+    desc.suppressFire = !settings_.simulateEnemyFire || phase == CoursePreviewEnemyPhase::kPrewarmed;
     if (!settings_.simulateMovement || settings_.preserveActorsAtAuthoredTransform) desc.forwardSpeed = 0.0f;
     desc.lifetime = (std::max)(desc.lifetime, 3600.0f);
-    if (phase == CoursePreviewEnemyPhase::Prewarmed) desc.color.w *= (std::clamp)(settings_.prewarmOpacity, 0.05f, 1.0f);
+    if (phase == CoursePreviewEnemyPhase::kPrewarmed) desc.color.w *= (std::clamp)(settings_.prewarmOpacity, 0.05f, 1.0f);
     runtime_.SynchronizePreviewEnemy(actorId, std::move(desc));
 }
 

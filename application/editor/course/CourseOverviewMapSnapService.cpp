@@ -47,7 +47,7 @@ CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapControlPoint(
         result.worldPosition.x = SnapScalar(result.worldPosition.x, settings_.worldGridSize);
         result.worldPosition.y = SnapScalar(result.worldPosition.y, settings_.worldGridSize);
         result.worldPosition.z = SnapScalar(result.worldPosition.z, settings_.worldGridSize);
-        result.flags = result.flags | CourseOverviewMapSnapFlags::WorldGrid;
+        result.flags = result.flags | CourseOverviewMapSnapFlags::kWorldGrid;
     }
     auto projected = projection.ProjectWorld(result.worldPosition);
     if (projected.valid) result.mapPosition = projected.mapPosition;
@@ -72,7 +72,7 @@ CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapControlPoint(
             result.mapPosition = targetProjected.mapPosition;
             result.depth = targetProjected.depth;
             result.snappedPointGuid = target->editorGuid;
-            result.flags = result.flags | CourseOverviewMapSnapFlags::ControlPoint;
+            result.flags = result.flags | CourseOverviewMapSnapFlags::kControlPoint;
         }
     }
     const RailAnchorProjection anchor = rail.Project(result.worldPosition, 64);
@@ -92,18 +92,18 @@ CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapRailAnchor(
     if (!projection.State().valid || !rail.IsValid()) return result;
 
     RailAnchorProjection projected{};
-    if (projection.Settings().mode == CourseOverviewMapProjectionMode::RailUnwrapped) {
+    if (projection.Settings().mode == CourseOverviewMapProjectionMode::kRailUnwrapped) {
         if (!std::isfinite(preservedDepth)) preservedDepth = 0.0f;
         const ge3::Vector2 raw = projection.MapToRaw(mapPosition);
         float distance = (std::clamp)(raw.x, 0.0f, rail.Length());
         float lateral = raw.y;
         if (settings_.railDistanceEnabled) {
             distance = SnapScalar(distance, settings_.railDistanceStep);
-            result.flags = result.flags | CourseOverviewMapSnapFlags::RailDistance;
+            result.flags = result.flags | CourseOverviewMapSnapFlags::kRailDistance;
         }
         if (settings_.lateralOffsetEnabled) {
             lateral = SnapScalar(lateral, settings_.lateralOffsetStep);
-            result.flags = result.flags | CourseOverviewMapSnapFlags::LateralOffset;
+            result.flags = result.flags | CourseOverviewMapSnapFlags::kLateralOffset;
         }
         result.railAnchor = AnchorAtDistance(distance, rail);
         result.railAnchor.lateralOffset = lateral;
@@ -130,14 +130,14 @@ CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapRailAnchor(
         world.x = SnapScalar(world.x, settings_.worldGridSize);
         world.y = SnapScalar(world.y, settings_.worldGridSize);
         world.z = SnapScalar(world.z, settings_.worldGridSize);
-        result.flags = result.flags | CourseOverviewMapSnapFlags::WorldGrid;
+        result.flags = result.flags | CourseOverviewMapSnapFlags::kWorldGrid;
     }
     projected = rail.Project(world, 64);
     if (!projected.valid) return result;
     float distance = projected.resolution.railSample.distance;
     if (settings_.railDistanceEnabled) {
         distance = SnapScalar(distance, settings_.railDistanceStep);
-        result.flags = result.flags | CourseOverviewMapSnapFlags::RailDistance;
+        result.flags = result.flags | CourseOverviewMapSnapFlags::kRailDistance;
     }
     result.railAnchor = AnchorAtDistance(distance, rail);
     result.railAnchor.lateralOffset = projected.anchor.lateralOffset;
@@ -145,7 +145,7 @@ CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapRailAnchor(
     if (settings_.lateralOffsetEnabled) {
         result.railAnchor.lateralOffset = SnapScalar(
             result.railAnchor.lateralOffset, settings_.lateralOffsetStep);
-        result.flags = result.flags | CourseOverviewMapSnapFlags::LateralOffset;
+        result.flags = result.flags | CourseOverviewMapSnapFlags::kLateralOffset;
     }
     const RailAnchorResolution resolved = rail.Resolve(result.railAnchor);
     if (!resolved.valid) return {};

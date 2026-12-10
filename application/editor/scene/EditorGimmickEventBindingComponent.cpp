@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorGimmickEventBindingComponent.h"
 
 #include <algorithm>
@@ -50,8 +51,7 @@ void SetProperty(
             return property.name == name;
         });
     if (found == component.properties.end()) {
-        component.properties.push_back(
-            {std::move(name), std::move(value)});
+        component.properties.push_back( {std::move(name), std::move(value)});
     } else {
         found->value = std::move(value);
     }
@@ -107,17 +107,17 @@ bool ParseCommand(
     std::string_view text,
     EditorGimmickRuntimeCommandKind& output) noexcept {
     if (text == "ACTIVATE") {
-        output = EditorGimmickRuntimeCommandKind::Activate;
+        output = EditorGimmickRuntimeCommandKind::kActivate;
     } else if (text == "DEACTIVATE") {
-        output = EditorGimmickRuntimeCommandKind::Deactivate;
+        output = EditorGimmickRuntimeCommandKind::kDeactivate;
     } else if (text == "TOGGLE") {
-        output = EditorGimmickRuntimeCommandKind::Toggle;
+        output = EditorGimmickRuntimeCommandKind::kToggle;
     } else if (text == "RESET") {
-        output = EditorGimmickRuntimeCommandKind::Reset;
+        output = EditorGimmickRuntimeCommandKind::kReset;
     } else if (text == "ENABLE") {
-        output = EditorGimmickRuntimeCommandKind::Enable;
+        output = EditorGimmickRuntimeCommandKind::kEnable;
     } else if (text == "DISABLE") {
-        output = EditorGimmickRuntimeCommandKind::Disable;
+        output = EditorGimmickRuntimeCommandKind::kDisable;
     } else {
         return false;
     }
@@ -128,17 +128,17 @@ bool ParseEvent(
     std::string_view text,
     EditorGimmickRuntimeEventKind& output) noexcept {
     for (EditorGimmickRuntimeEventKind candidate : {
-             EditorGimmickRuntimeEventKind::Automatic,
-             EditorGimmickRuntimeEventKind::InteractionPressed,
-             EditorGimmickRuntimeEventKind::TriggerEntered,
-             EditorGimmickRuntimeEventKind::TriggerStayed,
-             EditorGimmickRuntimeEventKind::TriggerExited,
-             EditorGimmickRuntimeEventKind::ActivateRequested,
-             EditorGimmickRuntimeEventKind::DeactivateRequested,
-             EditorGimmickRuntimeEventKind::ToggleRequested,
-             EditorGimmickRuntimeEventKind::ResetRequested,
-             EditorGimmickRuntimeEventKind::EnableRequested,
-             EditorGimmickRuntimeEventKind::DisableRequested}) {
+             EditorGimmickRuntimeEventKind::kAutomatic,
+             EditorGimmickRuntimeEventKind::kInteractionPressed,
+             EditorGimmickRuntimeEventKind::kTriggerEntered,
+             EditorGimmickRuntimeEventKind::kTriggerStayed,
+             EditorGimmickRuntimeEventKind::kTriggerExited,
+             EditorGimmickRuntimeEventKind::kActivateRequested,
+             EditorGimmickRuntimeEventKind::kDeactivateRequested,
+             EditorGimmickRuntimeEventKind::kToggleRequested,
+             EditorGimmickRuntimeEventKind::kResetRequested,
+             EditorGimmickRuntimeEventKind::kEnableRequested,
+             EditorGimmickRuntimeEventKind::kDisableRequested}) {
         if (text == ToString(candidate)) {
             output = candidate;
             return true;
@@ -340,8 +340,7 @@ bool EditorGimmickEventBindingComponent::WriteToSceneComponent(
     for (const EditorGimmickEventBinding& binding : bindings) {
         destination.references.push_back({
             EditorGimmickEventBindingReferenceProperty(binding.id),
-            binding.targetEntityGuid,
-            {}});
+            binding.targetEntityGuid, {}});
     }
     if (errorMessage != nullptr) errorMessage->clear();
     return true;
@@ -358,20 +357,20 @@ EditorGimmickRuntimeEventKind
 EditorGimmickRuntimeRequestedEventForCommand(
     EditorGimmickRuntimeCommandKind command) noexcept {
     switch (command) {
-    case EditorGimmickRuntimeCommandKind::Activate:
-        return EditorGimmickRuntimeEventKind::ActivateRequested;
-    case EditorGimmickRuntimeCommandKind::Deactivate:
-        return EditorGimmickRuntimeEventKind::DeactivateRequested;
-    case EditorGimmickRuntimeCommandKind::Toggle:
-        return EditorGimmickRuntimeEventKind::ToggleRequested;
-    case EditorGimmickRuntimeCommandKind::Reset:
-        return EditorGimmickRuntimeEventKind::ResetRequested;
-    case EditorGimmickRuntimeCommandKind::Enable:
-        return EditorGimmickRuntimeEventKind::EnableRequested;
-    case EditorGimmickRuntimeCommandKind::Disable:
-        return EditorGimmickRuntimeEventKind::DisableRequested;
+    case EditorGimmickRuntimeCommandKind::kActivate:
+        return EditorGimmickRuntimeEventKind::kActivateRequested;
+    case EditorGimmickRuntimeCommandKind::kDeactivate:
+        return EditorGimmickRuntimeEventKind::kDeactivateRequested;
+    case EditorGimmickRuntimeCommandKind::kToggle:
+        return EditorGimmickRuntimeEventKind::kToggleRequested;
+    case EditorGimmickRuntimeCommandKind::kReset:
+        return EditorGimmickRuntimeEventKind::kResetRequested;
+    case EditorGimmickRuntimeCommandKind::kEnable:
+        return EditorGimmickRuntimeEventKind::kEnableRequested;
+    case EditorGimmickRuntimeCommandKind::kDisable:
+        return EditorGimmickRuntimeEventKind::kDisableRequested;
     }
-    return EditorGimmickRuntimeEventKind::ActivateRequested;
+    return EditorGimmickRuntimeEventKind::kActivateRequested;
 }
 
 std::string SerializeEditorGimmickEventBindings(

@@ -31,7 +31,7 @@ struct RailVehicleEvasionConstraintFrame final {
     bool limited = false;
     bool requestRejected = false;
     RailVehicleClearanceHitKind hitKind =
-        RailVehicleClearanceHitKind::None;
+        RailVehicleClearanceHitKind::kNone;
     uint32_t hitActorId = 0;
     std::string hitStableId;
     uint64_t sourceClearanceRevision = 0;

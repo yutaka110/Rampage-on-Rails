@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailShooterHudPresentationBridge.h"
 
 #include "GameSessionPresentationBridge.h"
@@ -26,7 +27,7 @@ float Smooth(float current, float target, float response, float deltaTime) {
 }
 
 std::string Whole(float value) {
-    return std::to_string(static_cast<int>((std::max)(0.0f, std::round(value))));
+    return std::to_string(static_cast<std::int32_t>((std::max)(0.0f, std::round(value))));
 }
 } // namespace
 
@@ -105,11 +106,11 @@ void RailShooterHudPresentationBridge::Update(
     const float health=(std::clamp)(runtime.playerHealthNormalized,0.0f,1.0f);
     const float integrity=(std::clamp)(runtime.vehicleIntegrityNormalized,0.0f,1.0f);
     const bool fresh=!frame_.visible;
-    constexpr float damageHoldSeconds=.22f;
+    constexpr float kDamageHoldSeconds=.22f;
     const auto updateTrail=[&](float actual,float previous,float trail,size_t index) {
         if(fresh || actual>previous+0.0001f) { damageTrailHold_[index]=0; return actual; }
         if(actual<previous-0.0001f) {
-            damageTrailHold_[index]=damageHoldSeconds;
+            damageTrailHold_[index]=kDamageHoldSeconds;
             return (std::max)(trail,previous);
         }
         const float decayDt=(std::max)(0.0f,feedbackDt-damageTrailHold_[index]);
@@ -120,7 +121,7 @@ void RailShooterHudPresentationBridge::Update(
     next.vehicleIntegrityTrail=updateTrail(integrity,frame_.vehicleIntegrityNormalized,frame_.vehicleIntegrityTrail,1);
     if(fresh || damageTrailHold_[1]<=0.0f)next.vehicleHitFrom=integrity;
     else if(integrity<frame_.vehicleIntegrityNormalized-.0001f)next.vehicleHitFrom=frame_.vehicleIntegrityNormalized;
-    const float hitFade=damageTrailHold_[1]/damageHoldSeconds;
+    const float hitFade=damageTrailHold_[1]/kDamageHoldSeconds;
     next.vehicleHitFlash=hitFade*hitFade;
     next.playerHealthNormalized=health;
     next.vehicleIntegrityNormalized=integrity;
@@ -144,8 +145,8 @@ void RailShooterHudPresentationBridge::Update(
         runtime.playerHealthNormalized <= definition.healthCriticalThreshold;
     next.vehicleIntegrityCritical = runtime.maximumVehicleIntegrity > 0.0f &&
         runtime.vehicleIntegrityNormalized <= definition.vehicleCriticalThreshold;
-    next.threatWarning = runtime.threatBand == ThreatResponseBand::Alert ||
-        runtime.threatBand == ThreatResponseBand::Critical;
+    next.threatWarning = runtime.threatBand == ThreatResponseBand::kAlert ||
+        runtime.threatBand == ThreatResponseBand::kCritical;
     constexpr float kTau = 6.28318530718f;
     next.warningPulse = 0.5f + 0.5f * std::sin(
         elapsedSeconds_ * definition.criticalPulseHz * kTau);
@@ -197,7 +198,7 @@ void RailShooterHudPresentationBridge::Update(
         next.weaponStatusText.clear();
     }
     if (next.threatWarning) {
-        next.threatText = runtime.threatBand == ThreatResponseBand::Critical
+        next.threatText = runtime.threatBand == ThreatResponseBand::kCritical
             ? Utf8(u8"\u5371\u967a")
             : Utf8(u8"\u8b66\u6212");
         if (runtime.nearbyThreats > 0) {
@@ -228,10 +229,10 @@ void RailShooterHudPresentationBridge::Update(
         const auto& damage = input.playerDamage->lastDamage;
         std::string cause;
         switch (damage.request.kind) {
-        case PlayerHitKind::EnemyProjectile: cause = Utf8(u8"敵弾"); break;
-        case PlayerHitKind::ObstacleContact: cause = Utf8(u8"障害物との衝突"); break;
-        case PlayerHitKind::TerrainContact: cause = Utf8(u8"地形との衝突"); break;
-        case PlayerHitKind::ScriptedHazard:
+        case PlayerHitKind::kEnemyProjectile: cause = Utf8(u8"敵弾"); break;
+        case PlayerHitKind::kObstacleContact: cause = Utf8(u8"障害物との衝突"); break;
+        case PlayerHitKind::kTerrainContact: cause = Utf8(u8"地形との衝突"); break;
+        case PlayerHitKind::kScriptedHazard:
             cause = damage.request.sourceId == kVeilBeamSource
                 ? Utf8(u8"ヴェイル後方ビーム") : Utf8(u8"危険地帯");
             break;

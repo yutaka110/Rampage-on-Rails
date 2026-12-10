@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorMenuBar.h"
 
 #include "EditorCommandRegistry.h"
@@ -29,17 +30,11 @@ bool StartsWith(std::string_view value, std::string_view prefix) {
 struct StandardMenuSection {
     const char* id;
     const char* label;
-    int order;
+    std::int32_t order;
 };
 
 constexpr std::array<StandardMenuSection, 7> kStandardMenuSections{{
-    {"menu.file", "File", 100},
-    {"menu.edit", "Edit", 200},
-    {"menu.window", "Window", 300},
-    {"menu.tools", "Tools", 400},
-    {"menu.build", "Build", 500},
-    {"menu.play", "Play", 600},
-    {"menu.help", "Help", 700},
+    {"menu.file", "File", 100}, {"menu.edit", "Edit", 200}, {"menu.window", "Window", 300}, {"menu.tools", "Tools", 400}, {"menu.build", "Build", 500}, {"menu.play", "Play", 600}, {"menu.help", "Help", 700},
 }};
 
 std::string_view StandardSectionFor(const EditorCommand& command) {
@@ -75,10 +70,10 @@ std::string_view StandardSectionFor(const EditorCommand& command) {
 
 std::string ContextualDocumentType(const EditorCommand& command) {
     if (StartsWith(command.id, "course.")) {
-        return std::string(EditorDocumentTypes::Course);
+        return std::string(EditorDocumentTypes::kCourse);
     }
     if (StartsWith(command.id, "scene.blender.")) {
-        return std::string(EditorDocumentTypes::Scene);
+        return std::string(EditorDocumentTypes::kScene);
     }
     return {};
 }
@@ -176,11 +171,10 @@ void RegisterDefaultEditorMenu(EditorToolRegistry& tools, const EditorCommandReg
                 section.label,
                 section.order,
                 true,
-                true,
-                {}});
+                true, {}});
     }
 
-    int commandOrder = 0;
+    std::int32_t commandOrder = 0;
     for (const EditorCommand& command : commands.Commands()) {
         EditorMenuItemDescriptor item{
             {},
@@ -191,8 +185,7 @@ void RegisterDefaultEditorMenu(EditorToolRegistry& tools, const EditorCommandReg
             commandOrder,
             false,
             true,
-            true,
-            {}};
+            true, {}};
         item.contextualDocumentType = ContextualDocumentType(command);
         tools.RegisterMenuItem(std::move(item));
         commandOrder += 10;

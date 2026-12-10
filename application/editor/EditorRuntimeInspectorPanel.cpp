@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorRuntimeInspectorPanel.h"
 
 #include "EditorRuntimeInspector.h"
@@ -9,7 +10,7 @@ namespace editor {
 void DrawEditorRuntimeInspectorPanel(const EditorRuntimeInspector& inspector) {
     ImGui::Text(
         "Runtime Watch  Records %u  Revision %u  Mode %s",
-        static_cast<unsigned int>(inspector.Count()),
+        static_cast<std::uint32_t>(inspector.Count()),
         inspector.Revision(),
         inspector.ReadOnly() ? "Read-only" : "Editable");
     ImGui::Separator();
@@ -44,7 +45,7 @@ void DrawEditorRuntimeInspectorPanel(const EditorRuntimeInspector& inspector) {
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(record.state.c_str());
         ImGui::TableNextColumn();
-        ImGui::Text("%u", static_cast<unsigned int>(record.frameIndex));
+        ImGui::Text("%u", static_cast<std::uint32_t>(record.frameIndex));
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(record.detail.c_str());
     }

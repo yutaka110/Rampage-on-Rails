@@ -8,11 +8,11 @@
 namespace editor {
 
 enum class EditorTerrainHitFailure {
-    None,
-    OutsideViewport,
-    InvalidWorldRay,
-    MissingRail,
-    NoSurfaceIntersection,
+    kNone,
+    kOutsideViewport,
+    kInvalidWorldRay,
+    kMissingRail,
+    kNoSurfaceIntersection,
 };
 
 const char* ToString(EditorTerrainHitFailure failure);
@@ -25,7 +25,7 @@ struct EditorTerrainSurfaceHit {
     float surfaceRadius = 1.0f;
     float rayDistance = 0.0f;
     bool valid = false;
-    EditorTerrainHitFailure failure = EditorTerrainHitFailure::NoSurfaceIntersection;
+    EditorTerrainHitFailure failure = EditorTerrainHitFailure::kNoSurfaceIntersection;
 };
 
 class IEditorTerrainSurfaceQuery {

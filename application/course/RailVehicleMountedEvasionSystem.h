@@ -6,10 +6,10 @@
 #include "RailVehicleMovementSystem.h"
 
 enum class RailVehicleMountedEvasionPhase : uint8_t {
-    Ready,
-    Evading,
-    Recovering,
-    Cooldown,
+    kReady,
+    kEvading,
+    kRecovering,
+    kCooldown,
 };
 
 struct RailVehicleMountedEvasionDefinition final {
@@ -28,7 +28,7 @@ struct RailVehicleMountedEvasionDefinition final {
 
 struct RailVehicleMountedEvasionRuntimeState final {
     RailVehicleMountedEvasionPhase phase =
-        RailVehicleMountedEvasionPhase::Ready;
+        RailVehicleMountedEvasionPhase::kReady;
     float phaseElapsedSeconds = 0.0f;
     float cooldownRemainingSeconds = 0.0f;
     float invulnerabilityRemainingSeconds = 0.0f;

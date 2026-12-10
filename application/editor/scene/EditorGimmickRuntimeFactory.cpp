@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorGimmickRuntimeFactory.h"
 
 #include <algorithm>
@@ -39,7 +40,7 @@ bool ResolveEntityReferences(
     for (const EditorGimmickParameterDefinition& parameter :
          definition.parameters) {
         if (parameter.kind !=
-            EditorGimmickParameterKind::EntityReference) {
+            EditorGimmickParameterKind::kEntityReference) {
             continue;
         }
         EditorGimmickEntityReferenceValue* runtimeReference =
@@ -472,7 +473,7 @@ bool EditorGimmickRuntimeWorld::Replace(
                 previousInstance->
                     lastCommandSourceEntityGuid;
         } else if (instance.activationMode ==
-            EditorGimmickActivationMode::Automatic) {
+            EditorGimmickActivationMode::kAutomatic) {
             automaticTargets.push_back(instance.entityGuid);
         }
     }
@@ -489,7 +490,7 @@ bool EditorGimmickRuntimeWorld::Replace(
     for (std::string& entityGuid : automaticTargets) {
         EnqueueCommand(
             std::move(entityGuid),
-            EditorGimmickRuntimeCommandKind::Activate);
+            EditorGimmickRuntimeCommandKind::kActivate);
     }
     if (errorMessage != nullptr) errorMessage->clear();
     return true;
@@ -563,12 +564,12 @@ void EditorGimmickRuntimeWorld::Update(float deltaTime) {
         target->lastCommandSourceEntityGuid =
             command.sourceEntityGuid;
         if (command.kind ==
-            EditorGimmickRuntimeCommandKind::Enable) {
+            EditorGimmickRuntimeCommandKind::kEnable) {
             target->lifecycle.SetEnabled(true);
             continue;
         }
         if (command.kind ==
-            EditorGimmickRuntimeCommandKind::Disable) {
+            EditorGimmickRuntimeCommandKind::kDisable) {
             target->lifecycle.SetEnabled(false);
             continue;
         }
@@ -677,7 +678,7 @@ EditorGimmickRuntimeFactory::Instantiate(
                 authored,
                 *target->definitions,
                 &componentError,
-                EditorGimmickValidationPolicy::Runtime)) {
+                EditorGimmickValidationPolicy::kRuntime)) {
             result.message =
                 "Runtime Gimmick validation failed on Entity \"" +
                 record.entity->name + "\": " + componentError;

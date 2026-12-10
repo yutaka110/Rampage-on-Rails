@@ -96,17 +96,17 @@ bool EditorGimmickRuntimeCommandQueue::SetMaximumCommands(
 const char* ToString(
     EditorGimmickRuntimeCommandKind kind) noexcept {
     switch (kind) {
-    case EditorGimmickRuntimeCommandKind::Activate:
+    case EditorGimmickRuntimeCommandKind::kActivate:
         return "ACTIVATE";
-    case EditorGimmickRuntimeCommandKind::Deactivate:
+    case EditorGimmickRuntimeCommandKind::kDeactivate:
         return "DEACTIVATE";
-    case EditorGimmickRuntimeCommandKind::Toggle:
+    case EditorGimmickRuntimeCommandKind::kToggle:
         return "TOGGLE";
-    case EditorGimmickRuntimeCommandKind::Reset:
+    case EditorGimmickRuntimeCommandKind::kReset:
         return "RESET";
-    case EditorGimmickRuntimeCommandKind::Enable:
+    case EditorGimmickRuntimeCommandKind::kEnable:
         return "ENABLE";
-    case EditorGimmickRuntimeCommandKind::Disable:
+    case EditorGimmickRuntimeCommandKind::kDisable:
         return "DISABLE";
     }
     return "UNKNOWN";

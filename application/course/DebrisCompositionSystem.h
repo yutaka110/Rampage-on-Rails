@@ -9,8 +9,8 @@
 struct CourseDebrisRenderInstance {
     std::string id;
     std::string meshId;
-    CourseTerrainLayer layer = CourseTerrainLayer::HeroLandmark;
-    CourseTerrainCollisionMode collisionMode = CourseTerrainCollisionMode::None;
+    CourseTerrainLayer layer = CourseTerrainLayer::kHeroLandmark;
+    CourseTerrainCollisionMode collisionMode = CourseTerrainCollisionMode::kNone;
     ge3::Vector3 position = {0.0f, 0.0f, 0.0f};
     ge3::Vector3 scale = {1.0f, 1.0f, 1.0f};
     ge3::Vector3 rotation = {0.0f, 0.0f, 0.0f};

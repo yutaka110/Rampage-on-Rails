@@ -25,7 +25,7 @@ public:
 private:
     CourseMapCameraEditTool cameraTool_{};
     CourseMapCameraRangeTool rangeTool_{};
-    CourseMapEditCategory editCategory_ = CourseMapEditCategory::Course;
+    CourseMapEditCategory editCategory_ = CourseMapEditCategory::kCourse;
     bool cameraEditing_ = false;
     bool wasCompositionReady_ = false;
     bool followPreview_ = true;

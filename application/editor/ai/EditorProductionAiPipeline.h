@@ -20,16 +20,16 @@ inline constexpr uint32_t kEditorBehaviorTreeMaximumNodes = 2048;
 inline constexpr uint32_t kEditorBehaviorTreeMaximumBlackboardKeys = 256;
 
 enum class EditorBlackboardValueType : uint8_t {
-    Bool,
-    Int,
-    Float,
-    Vector3,
-    Entity,
-    String,
+    kBool,
+    kInt,
+    kFloat,
+    kVector3,
+    kEntity,
+    kString,
 };
 
 struct EditorBlackboardValue {
-    EditorBlackboardValueType type = EditorBlackboardValueType::Bool;
+    EditorBlackboardValueType type = EditorBlackboardValueType::kBool;
     bool boolValue = false;
     int64_t intValue = 0;
     double floatValue = 0.0;
@@ -43,20 +43,20 @@ struct EditorBlackboardKeyDefinition {
 };
 
 enum class EditorBehaviorNodeType : uint8_t {
-    Root,
-    Selector,
-    Sequence,
-    Condition,
-    SetBlackboard,
-    Wait,
-    MoveTo,
-    Succeed,
-    Fail,
+    kRoot,
+    kSelector,
+    kSequence,
+    kCondition,
+    kSetBlackboard,
+    kWait,
+    kMoveTo,
+    kSucceed,
+    kFail,
 };
 
 struct EditorBehaviorTreeNode {
     std::string id;
-    EditorBehaviorNodeType type = EditorBehaviorNodeType::Succeed;
+    EditorBehaviorNodeType type = EditorBehaviorNodeType::kSucceed;
     std::string parentId;
     uint32_t order = 0;
     std::string blackboardKey;
@@ -107,11 +107,11 @@ bool DecodeEditorBehaviorTree(
     std::string* errorMessage = nullptr);
 
 enum class EditorBehaviorStatus : uint8_t {
-    Succeeded,
-    Failed,
-    Running,
-    BudgetExceeded,
-    InvalidProgram,
+    kSucceeded,
+    kFailed,
+    kRunning,
+    kBudgetExceeded,
+    kInvalidProgram,
 };
 
 struct EditorAiPerceivedStimulus {
@@ -125,7 +125,7 @@ struct EditorAiPerceivedStimulus {
 struct EditorAiAgentDebugSnapshot {
     std::string entityGuid;
     std::string behaviorAssetGuid;
-    EditorBehaviorStatus status = EditorBehaviorStatus::InvalidProgram;
+    EditorBehaviorStatus status = EditorBehaviorStatus::kInvalidProgram;
     uint64_t tickGeneration = 0;
     uint64_t perceptionGeneration = 0;
     std::vector<std::string> activeNodeTrace;
@@ -203,7 +203,7 @@ private:
         float accumulator = 0.0f;
         std::unordered_map<std::string, EditorBlackboardValue> blackboard;
         std::unordered_map<std::string, float> waitElapsed;
-        EditorBehaviorStatus status = EditorBehaviorStatus::InvalidProgram;
+        EditorBehaviorStatus status = EditorBehaviorStatus::kInvalidProgram;
         std::vector<std::string> trace;
         std::vector<EditorAiPerceivedStimulus> perceived;
         std::vector<ge3::Vector3> lastPath;

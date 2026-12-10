@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorProductionAiPipeline.h"
 
 #include <algorithm>
@@ -114,21 +115,21 @@ bool ParseValue(
     output.type = type;
     std::istringstream input{std::string(text)};
     switch (type) {
-    case EditorBlackboardValueType::Bool:
+    case EditorBlackboardValueType::kBool:
         if (text == "true" || text == "1") output.boolValue = true;
         else if (text == "false" || text == "0") output.boolValue = false;
         else return false;
         return true;
-    case EditorBlackboardValueType::Int:
+    case EditorBlackboardValueType::kInt:
         return static_cast<bool>(input >> output.intValue);
-    case EditorBlackboardValueType::Float:
+    case EditorBlackboardValueType::kFloat:
         return static_cast<bool>(input >> output.floatValue) && std::isfinite(output.floatValue);
-    case EditorBlackboardValueType::Vector3:
+    case EditorBlackboardValueType::kVector3:
         return static_cast<bool>(input >> output.vectorValue.x >> output.vectorValue.y >>
             output.vectorValue.z) && std::isfinite(output.vectorValue.x) &&
             std::isfinite(output.vectorValue.y) && std::isfinite(output.vectorValue.z);
-    case EditorBlackboardValueType::Entity:
-    case EditorBlackboardValueType::String:
+    case EditorBlackboardValueType::kEntity:
+    case EditorBlackboardValueType::kString:
         output.textValue = text;
         return true;
     }
@@ -139,34 +140,34 @@ std::string ValueText(const EditorBlackboardValue& value) {
     std::ostringstream output;
     output << std::setprecision(17);
     switch (value.type) {
-    case EditorBlackboardValueType::Bool: return value.boolValue ? "true" : "false";
-    case EditorBlackboardValueType::Int: output << value.intValue; break;
-    case EditorBlackboardValueType::Float: output << value.floatValue; break;
-    case EditorBlackboardValueType::Vector3:
+    case EditorBlackboardValueType::kBool: return value.boolValue ? "true" : "false";
+    case EditorBlackboardValueType::kInt: output << value.intValue; break;
+    case EditorBlackboardValueType::kFloat: output << value.floatValue; break;
+    case EditorBlackboardValueType::kVector3:
         output << value.vectorValue.x << ' ' << value.vectorValue.y << ' '
                << value.vectorValue.z;
         break;
-    case EditorBlackboardValueType::Entity:
-    case EditorBlackboardValueType::String: return value.textValue;
+    case EditorBlackboardValueType::kEntity:
+    case EditorBlackboardValueType::kString: return value.textValue;
     }
     return output.str();
 }
 
 bool ParseValueType(std::string_view text, EditorBlackboardValueType& output) {
-    for (EditorBlackboardValueType value : {EditorBlackboardValueType::Bool,
-             EditorBlackboardValueType::Int, EditorBlackboardValueType::Float,
-             EditorBlackboardValueType::Vector3, EditorBlackboardValueType::Entity,
-             EditorBlackboardValueType::String})
+    for (EditorBlackboardValueType value : {EditorBlackboardValueType::kBool,
+             EditorBlackboardValueType::kInt, EditorBlackboardValueType::kFloat,
+             EditorBlackboardValueType::kVector3, EditorBlackboardValueType::kEntity,
+             EditorBlackboardValueType::kString})
         if (text == ToString(value)) { output = value; return true; }
     return false;
 }
 
 bool ParseNodeType(std::string_view text, EditorBehaviorNodeType& output) {
-    for (EditorBehaviorNodeType value : {EditorBehaviorNodeType::Root,
-             EditorBehaviorNodeType::Selector, EditorBehaviorNodeType::Sequence,
-             EditorBehaviorNodeType::Condition, EditorBehaviorNodeType::SetBlackboard,
-             EditorBehaviorNodeType::Wait, EditorBehaviorNodeType::MoveTo,
-             EditorBehaviorNodeType::Succeed, EditorBehaviorNodeType::Fail})
+    for (EditorBehaviorNodeType value : {EditorBehaviorNodeType::kRoot,
+             EditorBehaviorNodeType::kSelector, EditorBehaviorNodeType::kSequence,
+             EditorBehaviorNodeType::kCondition, EditorBehaviorNodeType::kSetBlackboard,
+             EditorBehaviorNodeType::kWait, EditorBehaviorNodeType::kMoveTo,
+             EditorBehaviorNodeType::kSucceed, EditorBehaviorNodeType::kFail})
         if (text == ToString(value)) { output = value; return true; }
     return false;
 }
@@ -199,24 +200,24 @@ bool CompareValue(
     if (!ParseValue(current.type, expectedText, expected)) return false;
     bool equal = false;
     switch (current.type) {
-    case EditorBlackboardValueType::Bool: equal = current.boolValue == expected.boolValue; break;
-    case EditorBlackboardValueType::Int:
+    case EditorBlackboardValueType::kBool: equal = current.boolValue == expected.boolValue; break;
+    case EditorBlackboardValueType::kInt:
         if (operation == "greater") return current.intValue > expected.intValue;
         if (operation == "less") return current.intValue < expected.intValue;
         equal = current.intValue == expected.intValue;
         break;
-    case EditorBlackboardValueType::Float:
+    case EditorBlackboardValueType::kFloat:
         if (operation == "greater") return current.floatValue > expected.floatValue;
         if (operation == "less") return current.floatValue < expected.floatValue;
         equal = std::abs(current.floatValue - expected.floatValue) <= 1.0e-6;
         break;
-    case EditorBlackboardValueType::Vector3:
+    case EditorBlackboardValueType::kVector3:
         equal = Length({current.vectorValue.x - expected.vectorValue.x,
             current.vectorValue.y - expected.vectorValue.y,
             current.vectorValue.z - expected.vectorValue.z}) <= 1.0e-4f;
         break;
-    case EditorBlackboardValueType::Entity:
-    case EditorBlackboardValueType::String: equal = current.textValue == expected.textValue; break;
+    case EditorBlackboardValueType::kEntity:
+    case EditorBlackboardValueType::kString: equal = current.textValue == expected.textValue; break;
     }
     return operation == "not-equals" ? !equal : equal;
 }
@@ -229,21 +230,12 @@ EditorBehaviorTreeAsset MakeDefaultEditorBehaviorTree(
     asset.assetGuid = std::move(assetGuid);
     asset.name = std::move(name);
     asset.blackboard = {
-        {"TargetEntity", {EditorBlackboardValueType::Entity}},
-        {"TargetLocation", {EditorBlackboardValueType::Vector3}},
-        {"HasLineOfSight", {EditorBlackboardValueType::Bool}},
-        {"HeardStimulus", {EditorBlackboardValueType::Bool}},
+        {"TargetEntity", {EditorBlackboardValueType::kEntity}}, {"TargetLocation", {EditorBlackboardValueType::kVector3}}, {"HasLineOfSight", {EditorBlackboardValueType::kBool}}, {"HeardStimulus", {EditorBlackboardValueType::kBool}},
     };
     asset.nodes = {
-        {"root", EditorBehaviorNodeType::Root, {}, 0},
-        {"selector", EditorBehaviorNodeType::Selector, "root", 0},
-        {"chase", EditorBehaviorNodeType::Sequence, "selector", 0},
-        {"has-target", EditorBehaviorNodeType::Condition, "chase", 0,
-            "TargetEntity", "not-equals", ""},
-        {"move", EditorBehaviorNodeType::MoveTo, "chase", 1,
-            "TargetLocation"},
-        {"idle", EditorBehaviorNodeType::Wait, "selector", 1,
-            {}, {}, {}, 0.1f},
+        {"root", EditorBehaviorNodeType::kRoot, {}, 0}, {"selector", EditorBehaviorNodeType::kSelector, "root", 0}, {"chase", EditorBehaviorNodeType::kSequence, "selector", 0}, {"has-target", EditorBehaviorNodeType::kCondition, "chase", 0,
+            "TargetEntity", "not-equals", ""}, {"move", EditorBehaviorNodeType::kMoveTo, "chase", 1,
+            "TargetLocation"}, {"idle", EditorBehaviorNodeType::kWait, "selector", 1, {}, {}, {}, 0.1f},
     };
     return asset;
 }
@@ -275,7 +267,7 @@ EditorBehaviorTreeCompileResult CompileEditorBehaviorTree(
         const auto& node = asset.nodes[index];
         if (node.id.empty() || !nodeIndices.emplace(node.id, index).second)
             issue("node-id", node.id, "Behavior node ID is empty or duplicated.");
-        if (node.type == EditorBehaviorNodeType::Root) {
+        if (node.type == EditorBehaviorNodeType::kRoot) {
             ++roots;
             if (!node.parentId.empty()) issue("root-parent", node.id, "Root cannot have a parent.");
             result.program.rootNodeId = node.id;
@@ -286,20 +278,20 @@ EditorBehaviorTreeCompileResult CompileEditorBehaviorTree(
     result.program.blackboard = asset.blackboard;
     for (uint32_t index = 0; index < asset.nodes.size(); ++index) {
         const auto& node = asset.nodes[index];
-        if (node.type != EditorBehaviorNodeType::Root && !nodeIndices.contains(node.parentId))
+        if (node.type != EditorBehaviorNodeType::kRoot && !nodeIndices.contains(node.parentId))
             issue("parent", node.id, "Behavior node parent is missing.");
-        if ((node.type == EditorBehaviorNodeType::Condition ||
-             node.type == EditorBehaviorNodeType::SetBlackboard ||
-             node.type == EditorBehaviorNodeType::MoveTo) &&
+        if ((node.type == EditorBehaviorNodeType::kCondition ||
+             node.type == EditorBehaviorNodeType::kSetBlackboard ||
+             node.type == EditorBehaviorNodeType::kMoveTo) &&
             !keys.contains(node.blackboardKey))
             issue("blackboard-reference", node.id, "Behavior node Blackboard key is missing.");
-        if (node.type == EditorBehaviorNodeType::MoveTo) {
+        if (node.type == EditorBehaviorNodeType::kMoveTo) {
             const auto definition = keyDefinitions.find(node.blackboardKey);
             if (definition != keyDefinitions.end() &&
-                definition->second->defaultValue.type != EditorBlackboardValueType::Vector3)
+                definition->second->defaultValue.type != EditorBlackboardValueType::kVector3)
                 issue("move-to-type", node.id, "MoveTo requires a Vector3 Blackboard key.");
         }
-        if (node.type == EditorBehaviorNodeType::Condition) {
+        if (node.type == EditorBehaviorNodeType::kCondition) {
             const auto definition = keyDefinitions.find(node.blackboardKey);
             EditorBlackboardValue parsed{};
             if (node.operation != "equals" && node.operation != "not-equals" &&
@@ -310,19 +302,19 @@ EditorBehaviorTreeCompileResult CompileEditorBehaviorTree(
                 issue("condition-value", node.id, "Condition comparison value is invalid.");
             if (definition != keyDefinitions.end() &&
                 (node.operation == "greater" || node.operation == "less") &&
-                definition->second->defaultValue.type != EditorBlackboardValueType::Int &&
-                definition->second->defaultValue.type != EditorBlackboardValueType::Float)
+                definition->second->defaultValue.type != EditorBlackboardValueType::kInt &&
+                definition->second->defaultValue.type != EditorBlackboardValueType::kFloat)
                 issue("condition-ordering", node.id,
                     "Ordered comparison requires an Int or Float Blackboard key.");
         }
-        if (node.type == EditorBehaviorNodeType::SetBlackboard) {
+        if (node.type == EditorBehaviorNodeType::kSetBlackboard) {
             const auto definition = keyDefinitions.find(node.blackboardKey);
             EditorBlackboardValue parsed{};
             if (definition != keyDefinitions.end() &&
                 !ParseValue(definition->second->defaultValue.type, node.value, parsed))
                 issue("set-value", node.id, "SetBlackboard value is invalid.");
         }
-        if (node.type == EditorBehaviorNodeType::Wait &&
+        if (node.type == EditorBehaviorNodeType::kWait &&
             (!std::isfinite(node.durationSeconds) || node.durationSeconds < 0.0f))
             issue("wait-duration", node.id, "Wait duration must be finite and non-negative.");
         if (!node.parentId.empty()) result.program.children[node.parentId].push_back(index);
@@ -331,14 +323,14 @@ EditorBehaviorTreeCompileResult CompileEditorBehaviorTree(
         const auto children = result.program.children.find(node.id);
         const std::size_t childCount = children == result.program.children.end()
             ? 0u : children->second.size();
-        if (node.type == EditorBehaviorNodeType::Root && childCount != 1)
+        if (node.type == EditorBehaviorNodeType::kRoot && childCount != 1)
             issue("root-child", node.id, "Root requires exactly one child.");
-        if ((node.type == EditorBehaviorNodeType::Selector ||
-             node.type == EditorBehaviorNodeType::Sequence) && childCount == 0)
+        if ((node.type == EditorBehaviorNodeType::kSelector ||
+             node.type == EditorBehaviorNodeType::kSequence) && childCount == 0)
             issue("composite-child", node.id, "Composite node requires at least one child.");
-        if (node.type != EditorBehaviorNodeType::Root &&
-            node.type != EditorBehaviorNodeType::Selector &&
-            node.type != EditorBehaviorNodeType::Sequence && childCount != 0)
+        if (node.type != EditorBehaviorNodeType::kRoot &&
+            node.type != EditorBehaviorNodeType::kSelector &&
+            node.type != EditorBehaviorNodeType::kSequence && childCount != 0)
             issue("leaf-child", node.id, "Leaf node cannot have children.");
     }
     for (auto& [parent, children] : result.program.children) {
@@ -612,8 +604,7 @@ bool EditorProductionAiPipeline::Sync(
             continue;
         }
         const ge3::Matrix4x4 world = resolveWorld(resolveWorld, entity);
-        agentInputs.push_back({&entity, component,
-            {world.m[3][0], world.m[3][1], world.m[3][2]},
+        agentInputs.push_back({&entity, component, {world.m[3][0], world.m[3][1], world.m[3][2]},
             NormalizeOr({world.m[2][0], world.m[2][1], world.m[2][2]}),
             AssetReference(*component)});
     }
@@ -634,10 +625,10 @@ bool EditorProductionAiPipeline::Sync(
         const EditorAssetRecord* record = registry.FindByGuid(input.assetGuid);
         const ResidentProgram* resident = nullptr;
         std::string programError;
-        if (record == nullptr || record->kind != EditorAssetKind::BehaviorTree ||
+        if (record == nullptr || record->kind != EditorAssetKind::kBehaviorTree ||
             record->missing || !ResolveProgram(*record, resident, &programError) ||
             resident == nullptr) {
-            runtime.status = EditorBehaviorStatus::InvalidProgram;
+            runtime.status = EditorBehaviorStatus::kInvalidProgram;
             diagnostics_.push_back("AI Agent '" + input.entity->guid +
                 "' has no valid Behavior Tree: " +
                 (programError.empty() ? "unresolved durable Asset." : programError));
@@ -720,19 +711,19 @@ bool EditorProductionAiPipeline::Sync(
                 found->second = std::move(value);
         };
         EditorBlackboardValue targetEntity{};
-        targetEntity.type = EditorBlackboardValueType::Entity;
+        targetEntity.type = EditorBlackboardValueType::kEntity;
         targetEntity.textValue = best != nullptr ? best->entityGuid : std::string{};
         setBuiltin("TargetEntity", targetEntity);
         EditorBlackboardValue targetLocation{};
-        targetLocation.type = EditorBlackboardValueType::Vector3;
+        targetLocation.type = EditorBlackboardValueType::kVector3;
         targetLocation.vectorValue = best != nullptr ? best->position : input.position;
         setBuiltin("TargetLocation", targetLocation);
         EditorBlackboardValue hasSight{};
-        hasSight.type = EditorBlackboardValueType::Bool;
+        hasSight.type = EditorBlackboardValueType::kBool;
         hasSight.boolValue = best != nullptr && best->seen;
         setBuiltin("HasLineOfSight", hasSight);
         EditorBlackboardValue heard{};
-        heard.type = EditorBlackboardValueType::Bool;
+        heard.type = EditorBlackboardValueType::kBool;
         heard.boolValue = std::any_of(runtime.perceived.begin(), runtime.perceived.end(),
             [](const auto& value) { return value.heard; });
         setBuiltin("HeardStimulus", heard);
@@ -751,81 +742,81 @@ bool EditorProductionAiPipeline::Sync(
                 nodeIndices.emplace(program.nodes[index].id, index);
             const auto execute = [&](const auto& self, uint32_t nodeIndex) -> EditorBehaviorStatus {
                 if (++runtime.executedNodes > policy_.maximumNodeExecutionsPerTick)
-                    return EditorBehaviorStatus::BudgetExceeded;
+                    return EditorBehaviorStatus::kBudgetExceeded;
                 const EditorBehaviorTreeNode& node = program.nodes[nodeIndex];
                 runtime.trace.push_back(node.id);
                 const auto children = program.children.find(node.id);
                 const auto executeChildren = [&](bool selector) {
                     if (children == program.children.end() || children->second.empty())
-                        return EditorBehaviorStatus::Failed;
+                        return EditorBehaviorStatus::kFailed;
                     for (uint32_t child : children->second) {
                         const EditorBehaviorStatus status = self(self, child);
-                        if (status == EditorBehaviorStatus::BudgetExceeded ||
-                            status == EditorBehaviorStatus::InvalidProgram ||
-                            status == EditorBehaviorStatus::Running) return status;
-                        if (selector && status == EditorBehaviorStatus::Succeeded)
-                            return EditorBehaviorStatus::Succeeded;
-                        if (!selector && status == EditorBehaviorStatus::Failed)
-                            return EditorBehaviorStatus::Failed;
+                        if (status == EditorBehaviorStatus::kBudgetExceeded ||
+                            status == EditorBehaviorStatus::kInvalidProgram ||
+                            status == EditorBehaviorStatus::kRunning) return status;
+                        if (selector && status == EditorBehaviorStatus::kSucceeded)
+                            return EditorBehaviorStatus::kSucceeded;
+                        if (!selector && status == EditorBehaviorStatus::kFailed)
+                            return EditorBehaviorStatus::kFailed;
                     }
-                    return selector ? EditorBehaviorStatus::Failed
-                                    : EditorBehaviorStatus::Succeeded;
+                    return selector ? EditorBehaviorStatus::kFailed
+                                    : EditorBehaviorStatus::kSucceeded;
                 };
                 switch (node.type) {
-                case EditorBehaviorNodeType::Root:
-                case EditorBehaviorNodeType::Sequence: return executeChildren(false);
-                case EditorBehaviorNodeType::Selector: return executeChildren(true);
-                case EditorBehaviorNodeType::Condition: {
+                case EditorBehaviorNodeType::kRoot:
+                case EditorBehaviorNodeType::kSequence: return executeChildren(false);
+                case EditorBehaviorNodeType::kSelector: return executeChildren(true);
+                case EditorBehaviorNodeType::kCondition: {
                     const auto value = runtime.blackboard.find(node.blackboardKey);
                     return value != runtime.blackboard.end() &&
                         CompareValue(value->second, node.operation, node.value)
-                        ? EditorBehaviorStatus::Succeeded : EditorBehaviorStatus::Failed;
+                        ? EditorBehaviorStatus::kSucceeded : EditorBehaviorStatus::kFailed;
                 }
-                case EditorBehaviorNodeType::SetBlackboard: {
+                case EditorBehaviorNodeType::kSetBlackboard: {
                     const auto value = runtime.blackboard.find(node.blackboardKey);
                     EditorBlackboardValue parsed{};
                     if (value == runtime.blackboard.end() ||
                         !ParseValue(value->second.type, node.value, parsed))
-                        return EditorBehaviorStatus::Failed;
+                        return EditorBehaviorStatus::kFailed;
                     value->second = std::move(parsed);
-                    return EditorBehaviorStatus::Succeeded;
+                    return EditorBehaviorStatus::kSucceeded;
                 }
-                case EditorBehaviorNodeType::Wait: {
+                case EditorBehaviorNodeType::kWait: {
                     float& elapsed = runtime.waitElapsed[node.id];
                     elapsed += tickInterval;
                     if (elapsed + kEpsilon < (std::max)(0.0f, node.durationSeconds))
-                        return EditorBehaviorStatus::Running;
+                        return EditorBehaviorStatus::kRunning;
                     elapsed = 0.0f;
-                    return EditorBehaviorStatus::Succeeded;
+                    return EditorBehaviorStatus::kSucceeded;
                 }
-                case EditorBehaviorNodeType::MoveTo: {
+                case EditorBehaviorNodeType::kMoveTo: {
                     const auto value = runtime.blackboard.find(node.blackboardKey);
                     if (value == runtime.blackboard.end() ||
-                        value->second.type != EditorBlackboardValueType::Vector3)
-                        return EditorBehaviorStatus::Failed;
+                        value->second.type != EditorBlackboardValueType::kVector3)
+                        return EditorBehaviorStatus::kFailed;
                     ++stats_.navigationQueries;
                     const EditorNavigationPathResult path = navigation.FindPath(
                         navigationSnapshot, input.position, value->second.vectorValue);
                     runtime.lastPath = path.points;
                     if (!path.Succeeded()) {
                         ++stats_.navigationFailures;
-                        return EditorBehaviorStatus::Failed;
+                        return EditorBehaviorStatus::kFailed;
                     }
-                    return EditorBehaviorStatus::Succeeded;
+                    return EditorBehaviorStatus::kSucceeded;
                 }
-                case EditorBehaviorNodeType::Succeed: return EditorBehaviorStatus::Succeeded;
-                case EditorBehaviorNodeType::Fail: return EditorBehaviorStatus::Failed;
+                case EditorBehaviorNodeType::kSucceed: return EditorBehaviorStatus::kSucceeded;
+                case EditorBehaviorNodeType::kFail: return EditorBehaviorStatus::kFailed;
                 }
-                return EditorBehaviorStatus::InvalidProgram;
+                return EditorBehaviorStatus::kInvalidProgram;
             };
             const auto root = nodeIndices.find(program.rootNodeId);
             runtime.status = root == nodeIndices.end()
-                ? EditorBehaviorStatus::InvalidProgram : execute(execute, root->second);
-            if (runtime.status == EditorBehaviorStatus::Succeeded) ++stats_.successfulTicks;
-            else if (runtime.status == EditorBehaviorStatus::Running) ++stats_.runningTicks;
+                ? EditorBehaviorStatus::kInvalidProgram : execute(execute, root->second);
+            if (runtime.status == EditorBehaviorStatus::kSucceeded) ++stats_.successfulTicks;
+            else if (runtime.status == EditorBehaviorStatus::kRunning) ++stats_.runningTicks;
             else {
                 ++stats_.failedTicks;
-                if (runtime.status == EditorBehaviorStatus::BudgetExceeded) ++stats_.budgetFailures;
+                if (runtime.status == EditorBehaviorStatus::kBudgetExceeded) ++stats_.budgetFailures;
             }
         }
 
@@ -841,8 +832,7 @@ bool EditorProductionAiPipeline::Sync(
         debug.executedNodes = runtime.executedNodes;
         for (const auto& definition : program.blackboard) {
             const auto value = runtime.blackboard.find(definition.name);
-            if (value != runtime.blackboard.end()) debug.blackboard.push_back(
-                {definition.name, value->second});
+            if (value != runtime.blackboard.end()) debug.blackboard.push_back( {definition.name, value->second});
         }
         debugSnapshots_.push_back(std::move(debug));
     }
@@ -867,38 +857,38 @@ const EditorAiAgentDebugSnapshot* EditorProductionAiPipeline::DebugSnapshot(
 
 const char* ToString(EditorBlackboardValueType type) noexcept {
     switch (type) {
-    case EditorBlackboardValueType::Bool: return "Bool";
-    case EditorBlackboardValueType::Int: return "Int";
-    case EditorBlackboardValueType::Float: return "Float";
-    case EditorBlackboardValueType::Vector3: return "Vector3";
-    case EditorBlackboardValueType::Entity: return "Entity";
-    case EditorBlackboardValueType::String: return "String";
+    case EditorBlackboardValueType::kBool: return "Bool";
+    case EditorBlackboardValueType::kInt: return "Int";
+    case EditorBlackboardValueType::kFloat: return "Float";
+    case EditorBlackboardValueType::kVector3: return "Vector3";
+    case EditorBlackboardValueType::kEntity: return "Entity";
+    case EditorBlackboardValueType::kString: return "String";
     }
     return "Bool";
 }
 
 const char* ToString(EditorBehaviorNodeType type) noexcept {
     switch (type) {
-    case EditorBehaviorNodeType::Root: return "Root";
-    case EditorBehaviorNodeType::Selector: return "Selector";
-    case EditorBehaviorNodeType::Sequence: return "Sequence";
-    case EditorBehaviorNodeType::Condition: return "Condition";
-    case EditorBehaviorNodeType::SetBlackboard: return "SetBlackboard";
-    case EditorBehaviorNodeType::Wait: return "Wait";
-    case EditorBehaviorNodeType::MoveTo: return "MoveTo";
-    case EditorBehaviorNodeType::Succeed: return "Succeed";
-    case EditorBehaviorNodeType::Fail: return "Fail";
+    case EditorBehaviorNodeType::kRoot: return "Root";
+    case EditorBehaviorNodeType::kSelector: return "Selector";
+    case EditorBehaviorNodeType::kSequence: return "Sequence";
+    case EditorBehaviorNodeType::kCondition: return "Condition";
+    case EditorBehaviorNodeType::kSetBlackboard: return "SetBlackboard";
+    case EditorBehaviorNodeType::kWait: return "Wait";
+    case EditorBehaviorNodeType::kMoveTo: return "MoveTo";
+    case EditorBehaviorNodeType::kSucceed: return "Succeed";
+    case EditorBehaviorNodeType::kFail: return "Fail";
     }
     return "Fail";
 }
 
 const char* ToString(EditorBehaviorStatus status) noexcept {
     switch (status) {
-    case EditorBehaviorStatus::Succeeded: return "Succeeded";
-    case EditorBehaviorStatus::Failed: return "Failed";
-    case EditorBehaviorStatus::Running: return "Running";
-    case EditorBehaviorStatus::BudgetExceeded: return "BudgetExceeded";
-    case EditorBehaviorStatus::InvalidProgram: return "InvalidProgram";
+    case EditorBehaviorStatus::kSucceeded: return "Succeeded";
+    case EditorBehaviorStatus::kFailed: return "Failed";
+    case EditorBehaviorStatus::kRunning: return "Running";
+    case EditorBehaviorStatus::kBudgetExceeded: return "BudgetExceeded";
+    case EditorBehaviorStatus::kInvalidProgram: return "InvalidProgram";
     }
     return "InvalidProgram";
 }

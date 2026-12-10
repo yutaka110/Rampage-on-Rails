@@ -13,13 +13,13 @@ bool EditorPlayIsolationRegistry::Register(
     IEditorPlayIsolationProvider* provider,
     EditorError* error) {
     if (provider == nullptr || provider->Id().empty()) {
-        SetEditorError(error, EditorErrorCode::InvalidArgument, "Play isolation provider is invalid.");
+        SetEditorError(error, EditorErrorCode::kInvalidArgument, "Play isolation provider is invalid.");
         return false;
     }
     if (Find(provider->Id()) != nullptr) {
         SetEditorError(
             error,
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             "Duplicate Play isolation provider id: " + std::string(provider->Id()));
         return false;
     }
@@ -50,7 +50,7 @@ bool EditorPlayIsolationRegistry::CaptureAll(
         if (!provider->Available()) {
             SetEditorError(
                 error,
-                EditorErrorCode::NotAvailable,
+                EditorErrorCode::kNotAvailable,
                 "Required Play isolation provider target is unavailable: " + std::string(provider->Id()));
             return false;
         }
@@ -58,7 +58,7 @@ bool EditorPlayIsolationRegistry::CaptureAll(
         if (!provider->Capture(working, &providerError) || !working.Contains(provider->Id())) {
             SetEditorError(
                 error,
-                providerError.HasError() ? providerError.code : EditorErrorCode::ApplyFailed,
+                providerError.HasError() ? providerError.code : EditorErrorCode::kApplyFailed,
                 providerError.message.empty()
                     ? "Play isolation provider did not capture a snapshot: " + std::string(provider->Id())
                     : providerError.message);
@@ -105,7 +105,7 @@ bool EditorPlayIsolationRegistry::RestoreAll(
             }
             SetEditorError(
                 error,
-                providerError.HasError() ? providerError.code : EditorErrorCode::ApplyFailed,
+                providerError.HasError() ? providerError.code : EditorErrorCode::kApplyFailed,
                 std::move(failure));
             return false;
         }
@@ -128,7 +128,7 @@ bool EditorPlayIsolationRegistry::BuildRuntimeChangeSet(
         if (!provider->BuildRuntimeChangeSet(snapshot, working, &providerError)) {
             SetEditorError(
                 error,
-                providerError.HasError() ? providerError.code : EditorErrorCode::ApplyFailed,
+                providerError.HasError() ? providerError.code : EditorErrorCode::kApplyFailed,
                 providerError.message.empty()
                     ? "Failed to build Runtime ChangeSet for provider: " + std::string(provider->Id())
                     : providerError.message);
@@ -159,7 +159,7 @@ bool EditorPlayIsolationRegistry::AdoptSelected(
             !replacement.ReplaceFrom(provider->Id(), captured, &providerError)) {
             SetEditorError(
                 error,
-                providerError.HasError() ? providerError.code : EditorErrorCode::ApplyFailed,
+                providerError.HasError() ? providerError.code : EditorErrorCode::kApplyFailed,
                 providerError.message.empty()
                     ? "Failed to adopt Runtime ChangeSet for provider: " + std::string(provider->Id())
                     : providerError.message);
@@ -183,7 +183,7 @@ bool EditorPlayIsolationRegistry::FingerprintsMatch(
         if (entry == nullptr || entry->authoringFingerprint != provider->AuthoringFingerprint()) {
             SetEditorError(
                 error,
-                EditorErrorCode::ApplyFailed,
+                EditorErrorCode::kApplyFailed,
                 "Authoring fingerprint mismatch for Play isolation provider: " +
                     std::string(provider->Id()));
             return false;
@@ -206,14 +206,14 @@ bool EditorPlayIsolationRegistry::ValidateSnapshotCoverage(
     const EditorPlaySnapshot& snapshot,
     EditorError* error) const {
     if (snapshot.Empty()) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "Play isolation snapshot is empty.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "Play isolation snapshot is empty.");
         return false;
     }
     for (const IEditorPlayIsolationProvider* provider : providers_) {
         if (!snapshot.Contains(provider->Id())) {
             SetEditorError(
                 error,
-                EditorErrorCode::NotAvailable,
+                EditorErrorCode::kNotAvailable,
                 "Play isolation snapshot does not cover provider: " + std::string(provider->Id()));
             return false;
         }

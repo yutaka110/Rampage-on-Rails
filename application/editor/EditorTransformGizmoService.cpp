@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorTransformGizmoService.h"
 
 #include "EditorTransactionStack.h"
@@ -45,7 +46,7 @@ void EditorTransformGizmoService::Update(const EditorTransformGizmoInput& input)
 
     const bool requestReady =
         input.selectionBridge == nullptr ||
-        input.selectionBridge->State().lastRequestMode == EditorSelectionRequestMode::Replace;
+        input.selectionBridge->State().lastRequestMode == EditorSelectionRequestMode::kReplace;
     state_.canManipulate =
         input.authoringEnabled &&
         state_.targetAvailable &&
@@ -91,67 +92,67 @@ const char* EditorTransformGizmoService::ManipulationLabel() const {
 }
 
 bool EditorTransformGizmoService::SupportsTransformGizmo(const EditorObjectHandle& handle) {
-    return handle.domain == EditorDomainId::CourseTerrainPlacement ||
-        handle.domain == EditorDomainId::CourseRockCluster ||
-        handle.domain == EditorDomainId::SceneEntity;
+    return handle.domain == EditorDomainId::kCourseTerrainPlacement ||
+        handle.domain == EditorDomainId::kCourseRockCluster ||
+        handle.domain == EditorDomainId::kSceneEntity;
 }
 
 void EditorTransformGizmoService::Touch() {
     ++state_.revision;
 }
 
-EditorTransformGizmoMode EditorTransformGizmoModeFromIndex(int mode) {
+EditorTransformGizmoMode EditorTransformGizmoModeFromIndex(std::int32_t mode) {
     switch (mode) {
     case 1:
-        return EditorTransformGizmoMode::Scale;
+        return EditorTransformGizmoMode::kScale;
     case 2:
-        return EditorTransformGizmoMode::Rotate;
+        return EditorTransformGizmoMode::kRotate;
     case 0:
     default:
-        return EditorTransformGizmoMode::Translate;
+        return EditorTransformGizmoMode::kTranslate;
     }
 }
 
-EditorTransformGizmoAxis EditorTransformGizmoAxisFromIndex(int axis) {
+EditorTransformGizmoAxis EditorTransformGizmoAxisFromIndex(std::int32_t axis) {
     switch (axis) {
     case 0:
-        return EditorTransformGizmoAxis::X;
+        return EditorTransformGizmoAxis::kX;
     case 1:
-        return EditorTransformGizmoAxis::Y;
+        return EditorTransformGizmoAxis::kY;
     case 2:
-        return EditorTransformGizmoAxis::Z;
+        return EditorTransformGizmoAxis::kZ;
     case 3:
-        return EditorTransformGizmoAxis::XY;
+        return EditorTransformGizmoAxis::kXy;
     case 4:
-        return EditorTransformGizmoAxis::YZ;
+        return EditorTransformGizmoAxis::kYz;
     case 5:
-        return EditorTransformGizmoAxis::ZX;
+        return EditorTransformGizmoAxis::kZx;
     case 6:
-        return EditorTransformGizmoAxis::Uniform;
+        return EditorTransformGizmoAxis::kUniform;
     default:
-        return EditorTransformGizmoAxis::None;
+        return EditorTransformGizmoAxis::kNone;
     }
 }
 
-EditorTransformGizmoSpace EditorTransformGizmoSpaceFromIndex(int space) {
-    return space == 0 ? EditorTransformGizmoSpace::World : EditorTransformGizmoSpace::Local;
+EditorTransformGizmoSpace EditorTransformGizmoSpaceFromIndex(std::int32_t space) {
+    return space == 0 ? EditorTransformGizmoSpace::kWorld : EditorTransformGizmoSpace::kLocal;
 }
 
-EditorTransformGizmoPivotMode EditorTransformGizmoPivotModeFromIndex(int mode) {
+EditorTransformGizmoPivotMode EditorTransformGizmoPivotModeFromIndex(std::int32_t mode) {
     switch (mode) {
-    case 1: return EditorTransformGizmoPivotMode::Median;
-    case 2: return EditorTransformGizmoPivotMode::Individual;
-    default: return EditorTransformGizmoPivotMode::Active;
+    case 1: return EditorTransformGizmoPivotMode::kMedian;
+    case 2: return EditorTransformGizmoPivotMode::kIndividual;
+    default: return EditorTransformGizmoPivotMode::kActive;
     }
 }
 
-int ToCourseGizmoMode(EditorTransformGizmoMode mode) {
+std::int32_t ToCourseGizmoMode(EditorTransformGizmoMode mode) {
     switch (mode) {
-    case EditorTransformGizmoMode::Translate:
+    case EditorTransformGizmoMode::kTranslate:
         return 0;
-    case EditorTransformGizmoMode::Scale:
+    case EditorTransformGizmoMode::kScale:
         return 1;
-    case EditorTransformGizmoMode::Rotate:
+    case EditorTransformGizmoMode::kRotate:
         return 2;
     }
     return 0;
@@ -159,11 +160,11 @@ int ToCourseGizmoMode(EditorTransformGizmoMode mode) {
 
 const char* ToString(EditorTransformGizmoMode mode) {
     switch (mode) {
-    case EditorTransformGizmoMode::Translate:
+    case EditorTransformGizmoMode::kTranslate:
         return "Translate";
-    case EditorTransformGizmoMode::Scale:
+    case EditorTransformGizmoMode::kScale:
         return "Scale";
-    case EditorTransformGizmoMode::Rotate:
+    case EditorTransformGizmoMode::kRotate:
         return "Rotate";
     }
     return "Unknown";
@@ -171,35 +172,35 @@ const char* ToString(EditorTransformGizmoMode mode) {
 
 const char* ToString(EditorTransformGizmoAxis axis) {
     switch (axis) {
-    case EditorTransformGizmoAxis::None:
+    case EditorTransformGizmoAxis::kNone:
         return "AxisNone";
-    case EditorTransformGizmoAxis::X:
+    case EditorTransformGizmoAxis::kX:
         return "AxisX";
-    case EditorTransformGizmoAxis::Y:
+    case EditorTransformGizmoAxis::kY:
         return "AxisY";
-    case EditorTransformGizmoAxis::Z:
+    case EditorTransformGizmoAxis::kZ:
         return "AxisZ";
-    case EditorTransformGizmoAxis::XY:
+    case EditorTransformGizmoAxis::kXy:
         return "PlaneXY";
-    case EditorTransformGizmoAxis::YZ:
+    case EditorTransformGizmoAxis::kYz:
         return "PlaneYZ";
-    case EditorTransformGizmoAxis::ZX:
+    case EditorTransformGizmoAxis::kZx:
         return "PlaneZX";
-    case EditorTransformGizmoAxis::Uniform:
+    case EditorTransformGizmoAxis::kUniform:
         return "Uniform";
     }
     return "AxisUnknown";
 }
 
 const char* ToString(EditorTransformGizmoSpace space) {
-    return space == EditorTransformGizmoSpace::World ? "World" : "Local";
+    return space == EditorTransformGizmoSpace::kWorld ? "World" : "Local";
 }
 
 const char* ToString(EditorTransformGizmoPivotMode mode) {
     switch (mode) {
-    case EditorTransformGizmoPivotMode::Active: return "Active";
-    case EditorTransformGizmoPivotMode::Median: return "Median";
-    case EditorTransformGizmoPivotMode::Individual: return "Individual";
+    case EditorTransformGizmoPivotMode::kActive: return "Active";
+    case EditorTransformGizmoPivotMode::kMedian: return "Median";
+    case EditorTransformGizmoPivotMode::kIndividual: return "Individual";
     }
     return "Unknown";
 }

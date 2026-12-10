@@ -12,13 +12,13 @@ struct EnemyProjectilePresentationFrame;
 struct EnemyAttackDefensePresentationFrame;
 
 enum class CombatTruthBlocker : uint32_t {
-    None = 0,
-    HostileActor = 1u << 0,
-    AttackTelegraph = 1u << 1,
-    HostileProjectile = 1u << 2,
-    DefenseWindow = 1u << 3,
-    ActiveWave = 1u << 4,
-    RecentDamage = 1u << 5,
+    kNone = 0,
+    kHostileActor = 1u << 0,
+    kAttackTelegraph = 1u << 1,
+    kHostileProjectile = 1u << 2,
+    kDefenseWindow = 1u << 3,
+    kActiveWave = 1u << 4,
+    kRecentDamage = 1u << 5,
 };
 
 constexpr CombatTruthBlocker operator|(
@@ -51,7 +51,7 @@ struct CombatTruthGateInput final {
 };
 
 struct CombatTruthGateFrame final {
-    CombatTruthBlocker blockers = CombatTruthBlocker::None;
+    CombatTruthBlocker blockers = CombatTruthBlocker::kNone;
     uint32_t activeHostiles = 0;
     uint32_t activeTelegraphs = 0;
     uint32_t activeHostileProjectiles = 0;

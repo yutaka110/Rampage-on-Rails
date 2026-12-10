@@ -23,24 +23,24 @@ struct RailLockContact;
 namespace ge3::debug { class DebugDrawSystem; }
 
 enum class EnemyCombatAnimationState : uint8_t {
-    Spawn,
-    Engage,
-    Telegraph,
-    Attack,
-    Recover,
-    HitReact,
-    Death,
-    Hidden,
+    kSpawn,
+    kEngage,
+    kTelegraph,
+    kAttack,
+    kRecover,
+    kHitReact,
+    kDeath,
+    kHidden,
 };
 
 enum class EnemyCombatPresentationAudioCueKind : uint8_t {
-    Spawn,
-    Engage,
-    Attack,
-    HitReact,
-    Death,
-    CoreBreak,
-    Crash,
+    kSpawn,
+    kEngage,
+    kAttack,
+    kHitReact,
+    kDeath,
+    kCoreBreak,
+    kCrash,
 };
 
 struct EnemyCombatPresentationSettings final {
@@ -63,7 +63,7 @@ struct EnemyCombatPresentationSettings final {
 // Actor-local presentation output. This never feeds collision, aim or damage.
 struct EnemyCombatActorPresentation final {
     uint32_t actorId = 0;
-    EnemyCombatAnimationState animation = EnemyCombatAnimationState::Hidden;
+    EnemyCombatAnimationState animation = EnemyCombatAnimationState::kHidden;
     float animationNormalizedTime = 0.0f;
     float forwardOffset = 0.0f;
     float lateralOffset = 0.0f;
@@ -101,7 +101,7 @@ EnemyCombatActorPresentation ResolveEnemyCombatActorPresentation(
 
 struct EnemyCombatPresentationAudioCue final {
     EnemyCombatPresentationAudioCueKind kind =
-        EnemyCombatPresentationAudioCueKind::Spawn;
+        EnemyCombatPresentationAudioCueKind::kSpawn;
     uint32_t actorId = 0;
     ge3::Vector3 worldPosition{};
     float volume = 0.0f;

@@ -16,31 +16,31 @@
 namespace editor {
 
 enum class EditorContentBrowserViewMode {
-    List,
-    Grid,
+    kList,
+    kGrid,
 };
 
 enum class EditorAssetSourceControlStatus {
-    Unknown,
-    Untracked,
-    Added,
-    Tracked,
-    Modified,
-    Conflicted,
-    Locked,
+    kUnknown,
+    kUntracked,
+    kAdded,
+    kTracked,
+    kModified,
+    kConflicted,
+    kLocked,
 };
 
 enum class EditorAssetCookStatus {
-    Unknown,
-    NotCooked,
-    UpToDate,
-    OutOfDate,
-    Failed,
+    kUnknown,
+    kNotCooked,
+    kUpToDate,
+    kOutOfDate,
+    kFailed,
 };
 
 struct EditorAssetWorkspaceStatus {
-    EditorAssetSourceControlStatus sourceControl = EditorAssetSourceControlStatus::Unknown;
-    EditorAssetCookStatus cook = EditorAssetCookStatus::Unknown;
+    EditorAssetSourceControlStatus sourceControl = EditorAssetSourceControlStatus::kUnknown;
+    EditorAssetCookStatus cook = EditorAssetCookStatus::kUnknown;
     bool dirty = false;
     std::string detail;
 };
@@ -72,7 +72,7 @@ struct EditorContentBrowserCollection {
     std::unordered_set<std::string> assetGuids;
 };
 
-enum class EditorAssetContextAction { Duplicate, Reimport, Delete };
+enum class EditorAssetContextAction { kDuplicate, kReimport, kDelete };
 
 struct EditorAssetContextRequest {
     EditorAssetContextAction action;
@@ -146,8 +146,8 @@ private:
     std::string selectedFolder_ = "Resources";
     std::string searchText_;
     std::string tagFilter_;
-    EditorAssetKind kindFilter_ = EditorAssetKind::Unknown;
-    EditorContentBrowserViewMode viewMode_ = EditorContentBrowserViewMode::Grid;
+    EditorAssetKind kindFilter_ = EditorAssetKind::kUnknown;
+    EditorContentBrowserViewMode viewMode_ = EditorContentBrowserViewMode::kGrid;
     std::string selectedAssetGuid_;
     std::string activeCollection_;
     bool favoritesOnly_ = false;

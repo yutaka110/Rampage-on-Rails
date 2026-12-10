@@ -13,17 +13,17 @@ namespace editor {
 class EditorExecutionContext;
 
 enum class EditorTransactionApplyMode {
-    Undo,
-    Redo,
+    kUndo,
+    kRedo,
 };
 
 struct EditorUndoResult final {
     bool succeeded = false;
-    EditorErrorCode code = EditorErrorCode::ApplyFailed;
+    EditorErrorCode code = EditorErrorCode::kApplyFailed;
     std::string message;
 
     static EditorUndoResult Success(std::string message = {}) {
-        return EditorUndoResult{true, EditorErrorCode::None, std::move(message)};
+        return EditorUndoResult{true, EditorErrorCode::kNone, std::move(message)};
     }
 
     static EditorUndoResult Failure(

@@ -9,15 +9,15 @@
 #include "utils/math/MathUtils.h"
 
 enum class CourseRailTrackMeshPart : uint8_t {
-    LeftRail,
-    RightRail,
-    Sleeper,
-    LeftSupport,
-    RightSupport,
+    kLeftRail,
+    kRightRail,
+    kSleeper,
+    kLeftSupport,
+    kRightSupport,
 };
 
 struct CourseRailTrackBakedInstance final {
-    CourseRailTrackMeshPart part = CourseRailTrackMeshPart::LeftRail;
+    CourseRailTrackMeshPart part = CourseRailTrackMeshPart::kLeftRail;
     std::string meshId;
     ge3::Matrix4x4 worldMatrix = ge3::MakeIdentity4x4();
     ge3::Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};

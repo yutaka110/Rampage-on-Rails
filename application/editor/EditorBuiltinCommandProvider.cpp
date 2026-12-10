@@ -114,12 +114,12 @@ void EditorBuiltinCommandProvider::RegisterCommands(EditorContext& context) cons
                 const bool closing =
                     contentDrawer->IsVisible() &&
                     contentDrawer->State() !=
-                        EditorContentDrawerState::Closing;
+                        EditorContentDrawerState::kClosing;
                 if (!closing && contentDrawerLayout != nullptr) {
                     contentDrawerLayout->SetPanelVisible(
                         "editor.assets", true);
                     contentDrawerLayout->SetActivePanelFromUser(
-                        EditorPanelHostArea::ContentBrowser,
+                        EditorPanelHostArea::kContentBrowser,
                         "editor.assets");
                 }
                 const bool changed = contentDrawer->Toggle();
@@ -210,12 +210,12 @@ void EditorBuiltinCommandProvider::RegisterCommands(EditorContext& context) cons
             "",
             [saveApplyPolicyInput]() {
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::BeginPlaySession,
+                    EditorSaveApplyAction::kBeginPlaySession,
                     saveApplyPolicyInput).allowed;
             },
             [saveApplyPolicyInput]() {
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::BeginPlaySession,
+                    EditorSaveApplyAction::kBeginPlaySession,
                     saveApplyPolicyInput).reason;
             },
             [playSession, input, saveApplyPolicyInput]() {
@@ -224,13 +224,13 @@ void EditorBuiltinCommandProvider::RegisterCommands(EditorContext& context) cons
                 }
                 const EditorSaveApplyDecision decision =
                     EvaluateEditorSaveApplyPolicy(
-                        EditorSaveApplyAction::BeginPlaySession,
+                        EditorSaveApplyAction::kBeginPlaySession,
                         saveApplyPolicyInput);
                 if (!decision.allowed) {
                     return EditorCommandResult{false, decision.reason};
                 }
                 if (input.beginPlaySession) {
-                    EditorCommandResult result = input.beginPlaySession(EditorPlaySessionMode::Playing);
+                    EditorCommandResult result = input.beginPlaySession(EditorPlaySessionMode::kPlaying);
                     if (result.succeeded && !decision.warning.empty()) {
                         result.message += " " + decision.warning;
                         result.warning = true;
@@ -249,12 +249,12 @@ void EditorBuiltinCommandProvider::RegisterCommands(EditorContext& context) cons
             "",
             [saveApplyPolicyInput]() {
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::BeginPlaySession,
+                    EditorSaveApplyAction::kBeginPlaySession,
                     saveApplyPolicyInput).allowed;
             },
             [saveApplyPolicyInput]() {
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::BeginPlaySession,
+                    EditorSaveApplyAction::kBeginPlaySession,
                     saveApplyPolicyInput).reason;
             },
             [playSession, input, saveApplyPolicyInput]() {
@@ -263,13 +263,13 @@ void EditorBuiltinCommandProvider::RegisterCommands(EditorContext& context) cons
                 }
                 const EditorSaveApplyDecision decision =
                     EvaluateEditorSaveApplyPolicy(
-                        EditorSaveApplyAction::BeginPlaySession,
+                        EditorSaveApplyAction::kBeginPlaySession,
                         saveApplyPolicyInput);
                 if (!decision.allowed) {
                     return EditorCommandResult{false, decision.reason};
                 }
                 if (input.beginPlaySession) {
-                    EditorCommandResult result = input.beginPlaySession(EditorPlaySessionMode::Simulating);
+                    EditorCommandResult result = input.beginPlaySession(EditorPlaySessionMode::kSimulating);
                     if (result.succeeded && !decision.warning.empty()) {
                         result.message += " " + decision.warning;
                         result.warning = true;
@@ -592,11 +592,11 @@ void EditorBuiltinCommandProvider::RegisterCommands(EditorContext& context) cons
                     }});
         };
     registerTransformMode(
-        "editor.transform.translate", "Translate", "W", EditorTransformGizmoMode::Translate);
+        "editor.transform.translate", "Translate", "W", EditorTransformGizmoMode::kTranslate);
     registerTransformMode(
-        "editor.transform.rotate", "Rotate", "E", EditorTransformGizmoMode::Rotate);
+        "editor.transform.rotate", "Rotate", "E", EditorTransformGizmoMode::kRotate);
     registerTransformMode(
-        "editor.transform.scale", "Scale", "R", EditorTransformGizmoMode::Scale);
+        "editor.transform.scale", "Scale", "R", EditorTransformGizmoMode::kScale);
 
     RegisterEditorToolCommand(
         context,
@@ -664,13 +664,13 @@ void EditorBuiltinCommandProvider::RegisterCommands(EditorContext& context) cons
                     }});
         };
     registerWindowArea(
-        "window.bottomDock.output", "Bottom Dock: Output", EditorBottomDockGroup::Output, false);
+        "window.bottomDock.output", "Bottom Dock: Output", EditorBottomDockGroup::kOutput, false);
     registerWindowArea(
-        "window.bottomDock.profiling", "Bottom Dock: Profiling", EditorBottomDockGroup::Profiling, false);
+        "window.bottomDock.profiling", "Bottom Dock: Profiling", EditorBottomDockGroup::kProfiling, false);
     registerWindowArea(
-        "window.bottomDock.authoring", "Bottom Dock: Authoring", EditorBottomDockGroup::Authoring, false);
+        "window.bottomDock.authoring", "Bottom Dock: Authoring", EditorBottomDockGroup::kAuthoring, false);
     registerWindowArea(
-        "window.bottomDock.developer", "Bottom Dock: Developer", EditorBottomDockGroup::Developer, true);
+        "window.bottomDock.developer", "Bottom Dock: Developer", EditorBottomDockGroup::kDeveloper, true);
     RegisterEditorToolCommand(
         context,
         EditorCommand{
@@ -692,7 +692,7 @@ void EditorBuiltinCommandProvider::RegisterCommands(EditorContext& context) cons
                 }
                 layoutPersistence->SetPanelVisible("editor.details", true);
                 layoutPersistence->SetActivePanelFromUser(
-                    EditorPanelHostArea::RightInspector, "editor.details");
+                    EditorPanelHostArea::kRightInspector, "editor.details");
                 return EditorCommandResult{true, "Focused Details."};
             }});
     RegisterEditorToolCommand(

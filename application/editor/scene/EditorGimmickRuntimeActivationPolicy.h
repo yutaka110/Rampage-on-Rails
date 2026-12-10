@@ -8,35 +8,35 @@
 namespace editor {
 
 enum class EditorGimmickRuntimeEventKind : uint32_t {
-    Automatic = 0,
-    InteractionPressed,
-    TriggerEntered,
-    TriggerStayed,
-    TriggerExited,
-    ActivateRequested,
-    DeactivateRequested,
-    ToggleRequested,
-    ResetRequested,
-    EnableRequested,
-    DisableRequested,
+    kAutomatic = 0,
+    kInteractionPressed,
+    kTriggerEntered,
+    kTriggerStayed,
+    kTriggerExited,
+    kActivateRequested,
+    kDeactivateRequested,
+    kToggleRequested,
+    kResetRequested,
+    kEnableRequested,
+    kDisableRequested,
 };
 
 enum class EditorGimmickRuntimeActivationDecisionKind : uint32_t {
-    Route = 0,
-    Ignore,
-    Reject,
+    kRoute = 0,
+    kIgnore,
+    kReject,
 };
 
 struct EditorGimmickRuntimeActivationDecision {
     EditorGimmickRuntimeActivationDecisionKind kind =
-        EditorGimmickRuntimeActivationDecisionKind::Reject;
+        EditorGimmickRuntimeActivationDecisionKind::kReject;
     EditorGimmickRuntimeCommandKind command =
-        EditorGimmickRuntimeCommandKind::Activate;
+        EditorGimmickRuntimeCommandKind::kActivate;
     std::string reason;
 
     bool ShouldRoute() const noexcept {
         return kind ==
-            EditorGimmickRuntimeActivationDecisionKind::Route;
+            EditorGimmickRuntimeActivationDecisionKind::kRoute;
     }
 };
 

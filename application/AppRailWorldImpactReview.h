@@ -18,11 +18,11 @@ struct RailWorldImpactReviewAim {
 };
 
 // レビュー時間を進め始めるレール上の距離を返す。
-float RailWorldImpactReviewStartDistance(unsigned reviewMode);
+float RailWorldImpactReviewStartDistance(std::uint32_t reviewMode);
 
 // モードごとの衝突確認地点を投影し、照準と通常弾の入力を決める。
 RailWorldImpactReviewAim EvaluateRailWorldImpactReviewAim(
-    unsigned reviewMode,
+    std::uint32_t reviewMode,
     float reviewAge,
     const RailPath& railPath,
     const std::vector<CourseMeshRenderItem>& meshItems,

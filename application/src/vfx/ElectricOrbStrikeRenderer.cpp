@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "vfx/ElectricOrbStrikeRenderer.h"
 
 #include <algorithm>
@@ -116,13 +117,7 @@ constexpr StrikeVisualLayers kLateMainLayers{0.04f, 1.30f, 1.44f, 1.12f, 1.24f, 
 constexpr StrikeVisualLayers kHeroLayers{0.00f, 1.16f, 1.12f, 1.14f, 1.18f, 1.10f, 1.12f, 0.32f};
 
 constexpr std::array<StrikeEvent, 7> kStrikes{{
-    {0.14f, 0.52f, {0.52f, -0.66f, -1.34f}, 5.0f, true, kEarlySecondaryLayers},
-    {0.46f, 0.76f, {-0.78f, -0.68f, -1.30f}, 2.0f, false, kEarlyMainLayers},
-    {0.92f, 0.86f, {0.86f, -0.68f, -1.28f}, 11.0f, false, kEarlyRightLayers},
-    {1.58f, 0.92f, {-1.54f, -0.66f, -1.36f}, 23.0f, false, kMainLayers},
-    {2.18f, 1.20f, {-1.62f, -0.67f, -1.34f}, 31.0f, true, kSoftLeftLayers},
-    {2.58f, 1.42f, {0.58f, -0.68f, -1.23f}, 43.0f, false, kLateMainLayers},
-    {3.08f, 1.04f, {0.86f, -0.68f, -1.22f}, 53.0f, false, kHeroLayers},
+    {0.14f, 0.52f, {0.52f, -0.66f, -1.34f}, 5.0f, true, kEarlySecondaryLayers}, {0.46f, 0.76f, {-0.78f, -0.68f, -1.30f}, 2.0f, false, kEarlyMainLayers}, {0.92f, 0.86f, {0.86f, -0.68f, -1.28f}, 11.0f, false, kEarlyRightLayers}, {1.58f, 0.92f, {-1.54f, -0.66f, -1.36f}, 23.0f, false, kMainLayers}, {2.18f, 1.20f, {-1.62f, -0.67f, -1.34f}, 31.0f, true, kSoftLeftLayers}, {2.58f, 1.42f, {0.58f, -0.68f, -1.23f}, 43.0f, false, kLateMainLayers}, {3.08f, 1.04f, {0.86f, -0.68f, -1.22f}, 53.0f, false, kHeroLayers},
 }};
 } // namespace
 
@@ -177,8 +172,7 @@ void ElectricOrbStrikeRenderer::Initialize(
         L"ps_6_0");
 
     D3D12_INPUT_ELEMENT_DESC inputElements[] = {
-        {"POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+        {"POSITION", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
     };
 
     D3D12_BLEND_DESC blendDesc{};
@@ -235,10 +229,7 @@ void ElectricOrbStrikeRenderer::Initialize(
         IID_PPV_ARGS(&smokePipelineState_)));
 
     const Vertex vertices[] = {
-        {{-0.5f, -0.5f}, {0.0f, 1.0f}},
-        {{ 0.5f, -0.5f}, {1.0f, 1.0f}},
-        {{ 0.5f,  0.5f}, {1.0f, 0.0f}},
-        {{-0.5f,  0.5f}, {0.0f, 0.0f}},
+        {{-0.5f, -0.5f}, {0.0f, 1.0f}}, {{ 0.5f, -0.5f}, {1.0f, 1.0f}}, {{ 0.5f,  0.5f}, {1.0f, 0.0f}}, {{-0.5f,  0.5f}, {0.0f, 0.0f}},
     };
     const uint16_t indices[] = {0, 1, 2, 0, 2, 3};
     indexCount_ = static_cast<uint32_t>(_countof(indices));
@@ -303,10 +294,8 @@ void ElectricOrbStrikeRenderer::RegisterPasses(
     }
     ctx.renderGraph->AddPass({
         "VFX.ElectricOrbStrike",
-        ge3::graphics::RenderPassLayer::Vfx,
-        {
-            {"SceneDepth", ge3::graphics::RenderResourceAccessType::ReadDepth},
-            {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::WriteRtv},
+        ge3::graphics::RenderPassLayer::kVfx, {
+            {"SceneDepth", ge3::graphics::RenderResourceAccessType::kReadDepth}, {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::kWriteRtv},
         },
         "SceneDepth",
         [this, ctx](ge3::graphics::RenderPassContext& passContext) {
@@ -353,9 +342,9 @@ void ElectricOrbStrikeRenderer::Draw(
     float orbCharge = 0.58f + 0.16f * std::sin(time * 10.0f);
     const bool showcaseElectric =
         state.showcaseMode &&
-        state.showcaseEffect == AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike;
+        state.showcaseEffect == AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike;
     const AppVfxRuntimeState::ShowcaseTuning& tuning =
-        state.showcaseTuning[static_cast<size_t>(AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike)];
+        state.showcaseTuning[static_cast<size_t>(AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike)];
     const float showcaseIntensity = showcaseElectric ? (0.45f + tuning.param1 * 0.55f) : 1.0f;
     const float showcaseSmoke = showcaseElectric ? (0.50f + tuning.param3 * 0.50f) : 1.0f;
     const float showcaseSpark = showcaseElectric ? (0.38f + tuning.param4 * 0.62f) : 1.0f;
@@ -410,12 +399,8 @@ void ElectricOrbStrikeRenderer::Draw(
                 DrawQuad(
                     commandList,
                     context,
-                    Add(Scale(Add(membraneStart, membraneEnd), 0.5f), {0.0f, 0.0f, -0.020f}),
-                    {length * 1.08f, width * 29.0f, 1.0f},
-                    std::atan2(dy, dx),
-                    {0.98f, 0.030f, 0.48f, 0.58f},
-                    {1.0f, boltIntensity * strike.layers.plasmaStrength * showcaseIntensity * (0.52f + guidedLayer * 0.18f), time, strike.seed + 88.0f},
-                    {width * (17.0f + guidedLayer * 4.0f), 0.34f, -2.0f, 0.46f + guidedLayer * 0.08f});
+                    Add(Scale(Add(membraneStart, membraneEnd), 0.5f), {0.0f, 0.0f, -0.020f}), {length * 1.08f, width * 29.0f, 1.0f},
+                    std::atan2(dy, dx), {0.98f, 0.030f, 0.48f, 0.58f}, {1.0f, boltIntensity * strike.layers.plasmaStrength * showcaseIntensity * (0.52f + guidedLayer * 0.18f), time, strike.seed + 88.0f}, {width * (17.0f + guidedLayer * 4.0f), 0.34f, -2.0f, 0.46f + guidedLayer * 0.08f});
 
                 const ge3::Vector3 frontEnd = Lerp(boltStart, strike.target, 0.34f);
                 const float frontDx = frontEnd.x - boltStart.x;
@@ -424,12 +409,8 @@ void ElectricOrbStrikeRenderer::Draw(
                 DrawQuad(
                     commandList,
                     context,
-                    Add(Scale(Add(boltStart, frontEnd), 0.5f), {0.0f, 0.0f, -0.024f}),
-                    {frontLength * 1.12f, width * 35.0f, 1.0f},
-                    std::atan2(frontDy, frontDx),
-                    {0.92f, 0.018f, 0.38f, 0.50f},
-                    {1.0f, plasmaSustain * strike.layers.plasmaStrength * showcaseIntensity * (0.78f + guidedLayer * 0.30f), time, strike.seed + 118.0f},
-                    {width * (19.0f + guidedLayer * 6.0f), 0.30f, -2.0f, 0.38f + guidedLayer * 0.08f});
+                    Add(Scale(Add(boltStart, frontEnd), 0.5f), {0.0f, 0.0f, -0.024f}), {frontLength * 1.12f, width * 35.0f, 1.0f},
+                    std::atan2(frontDy, frontDx), {0.92f, 0.018f, 0.38f, 0.50f}, {1.0f, plasmaSustain * strike.layers.plasmaStrength * showcaseIntensity * (0.78f + guidedLayer * 0.30f), time, strike.seed + 118.0f}, {width * (19.0f + guidedLayer * 6.0f), 0.30f, -2.0f, 0.38f + guidedLayer * 0.08f});
             }
         }
         if (intensity > 0.001f || residue > 0.001f) {
@@ -450,12 +431,8 @@ void ElectricOrbStrikeRenderer::Draw(
                     DrawQuad(
                         commandList,
                         context,
-                        Add(strike.target, {0.0f, -0.006f, -0.026f}),
-                        {0.74f + earlyFloor * 0.46f, 0.30f + earlyFloor * 0.18f, 1.0f},
-                        0.02f * strike.seed,
-                        {1.0f, 0.050f, 0.42f, 0.42f},
-                        {2.0f, 1.62f * earlyFloor * strike.layers.floorHeatStrength * showcaseIntensity, local, strike.seed + 55.0f},
-                        {0.56f, earlyFloor, 0.22f, earlyFloor * 0.44f});
+                        Add(strike.target, {0.0f, -0.006f, -0.026f}), {0.74f + earlyFloor * 0.46f, 0.30f + earlyFloor * 0.18f, 1.0f},
+                        0.02f * strike.seed, {1.0f, 0.050f, 0.42f, 0.42f}, {2.0f, 1.62f * earlyFloor * strike.layers.floorHeatStrength * showcaseIntensity, local, strike.seed + 55.0f}, {0.56f, earlyFloor, 0.22f, earlyFloor * 0.44f});
                 }
             }
             const float sideBloom = Pulse(local - 0.12f, 0.16f, strike.duration * 0.80f);
@@ -486,8 +463,7 @@ void ElectricOrbStrikeRenderer::Draw(
     if (leftSmoke > 0.001f) {
         DrawResidualSmoke(
             commandList,
-            context,
-            {-1.58f, -0.68f, -1.34f},
+            context, {-1.58f, -0.68f, -1.34f},
             leftSmokeLocal,
             leftSmoke * 0.64f * showcaseSmoke,
             86.0f);
@@ -514,8 +490,7 @@ void ElectricOrbStrikeRenderer::Draw(
                 0.027f,
                 lateBolt * 4.80f,
                 time,
-                67.0f,
-                {1.0f, 0.62f, 0.94f, 0.60f});
+                67.0f, {1.0f, 0.62f, 0.94f, 0.60f});
         }
         DrawImpact(
             commandList,
@@ -556,11 +531,10 @@ void ElectricOrbStrikeRenderer::Draw(
                 0.026f,
                 heroBolt * 5.10f,
                 time,
-                181.0f,
-                {1.0f, 0.62f, 0.96f, 0.62f});
+                181.0f, {1.0f, 0.62f, 0.96f, 0.62f});
 
             const ge3::Vector3 boltRoot = Lerp(heroStart, heroTarget, 0.20f);
-            for (int i = 0; i < 2; ++i) {
+            for (std::int32_t i = 0; i < 2; ++i) {
                 const float index = static_cast<float>(i);
                 const float h = Hash01(181.0f + index * 23.0f + std::floor(time * 52.0f));
                 const float t = 0.66f + index * 0.16f + (h - 0.5f) * 0.055f;
@@ -577,24 +551,16 @@ void ElectricOrbStrikeRenderer::Draw(
                 DrawQuad(
                     commandList,
                     context,
-                    mid,
-                    {length, 0.026f + h * 0.014f, 1.0f},
-                    angle,
-                    {1.0f, 0.68f, 0.96f, 0.54f},
-                    {1.0f, heroBolt * (1.36f + h * 0.54f), time, 191.0f + index * 31.0f},
-                    {0.032f, heroBolt, 2.0f, heroBolt * 0.54f});
+                    mid, {length, 0.026f + h * 0.014f, 1.0f},
+                    angle, {1.0f, 0.68f, 0.96f, 0.54f}, {1.0f, heroBolt * (1.36f + h * 0.54f), time, 191.0f + index * 31.0f}, {0.032f, heroBolt, 2.0f, heroBolt * 0.54f});
             }
         }
 
         DrawQuad(
             commandList,
             context,
-            Add(heroTarget, {0.0f, 0.005f, -0.024f}),
-            {0.88f + heroPeak * 0.18f, 0.42f + heroPeak * 0.12f, 1.0f},
-            -0.02f,
-            {0.96f, 0.040f, 0.44f, 0.46f},
-            {2.0f, 2.45f * heroPeak, heroLocal, 183.0f},
-            {0.58f, heroPeak, 0.16f, heroPeak * 0.44f});
+            Add(heroTarget, {0.0f, 0.005f, -0.024f}), {0.88f + heroPeak * 0.18f, 0.42f + heroPeak * 0.12f, 1.0f},
+            -0.02f, {0.96f, 0.040f, 0.44f, 0.46f}, {2.0f, 2.45f * heroPeak, heroLocal, 183.0f}, {0.58f, heroPeak, 0.16f, heroPeak * 0.44f});
         DrawImpact(
             commandList,
             context,
@@ -605,12 +571,8 @@ void ElectricOrbStrikeRenderer::Draw(
         DrawQuad(
             commandList,
             context,
-            Add(heroTarget, {0.0f, 0.045f, -0.031f}),
-            {0.210f + heroPeak * 0.060f, 0.105f + heroPeak * 0.030f, 1.0f},
-            0.0f,
-            {1.0f, 0.97f, 1.0f, 0.96f},
-            {5.0f, 23.5f * heroPeak + 5.2f * heroBolt, time, 187.0f},
-            {0.028f, heroPeak, 0.0f, heroPeak});
+            Add(heroTarget, {0.0f, 0.045f, -0.031f}), {0.210f + heroPeak * 0.060f, 0.105f + heroPeak * 0.030f, 1.0f},
+            0.0f, {1.0f, 0.97f, 1.0f, 0.96f}, {5.0f, 23.5f * heroPeak + 5.2f * heroBolt, time, 187.0f}, {0.028f, heroPeak, 0.0f, heroPeak});
         DrawResidualSmoke(
             commandList,
             context,
@@ -643,11 +605,10 @@ void ElectricOrbStrikeRenderer::Draw(
                 0.026f,
                 encoreBolt * 5.35f,
                 time,
-                241.0f,
-                {1.0f, 0.62f, 0.96f, 0.64f});
+                241.0f, {1.0f, 0.62f, 0.96f, 0.64f});
 
             const ge3::Vector3 boltRoot = Lerp(encoreStart, encoreTarget, 0.20f);
-            for (int i = 0; i < 2; ++i) {
+            for (std::int32_t i = 0; i < 2; ++i) {
                 const float index = static_cast<float>(i);
                 const float h = Hash01(241.0f + index * 29.0f + std::floor(time * 57.0f));
                 const float t = 0.66f + index * 0.15f + (h - 0.5f) * 0.050f;
@@ -664,24 +625,16 @@ void ElectricOrbStrikeRenderer::Draw(
                 DrawQuad(
                     commandList,
                     context,
-                    mid,
-                    {length, 0.028f + h * 0.014f, 1.0f},
-                    angle,
-                    {1.0f, 0.68f, 0.96f, 0.56f},
-                    {1.0f, encoreBolt * (1.46f + h * 0.58f), time, 251.0f + index * 31.0f},
-                    {0.034f, encoreBolt, 2.0f, encoreBolt * 0.56f});
+                    mid, {length, 0.028f + h * 0.014f, 1.0f},
+                    angle, {1.0f, 0.68f, 0.96f, 0.56f}, {1.0f, encoreBolt * (1.46f + h * 0.58f), time, 251.0f + index * 31.0f}, {0.034f, encoreBolt, 2.0f, encoreBolt * 0.56f});
             }
         }
 
         DrawQuad(
             commandList,
             context,
-            Add(encoreTarget, {0.0f, 0.004f, -0.024f}),
-            {0.94f + encorePeak * 0.20f, 0.44f + encorePeak * 0.13f, 1.0f},
-            -0.018f,
-            {0.98f, 0.038f, 0.46f, 0.48f},
-            {2.0f, 2.62f * encorePeak, encoreLocal, 243.0f},
-            {0.60f, encorePeak, 0.18f, encorePeak * 0.46f});
+            Add(encoreTarget, {0.0f, 0.004f, -0.024f}), {0.94f + encorePeak * 0.20f, 0.44f + encorePeak * 0.13f, 1.0f},
+            -0.018f, {0.98f, 0.038f, 0.46f, 0.48f}, {2.0f, 2.62f * encorePeak, encoreLocal, 243.0f}, {0.60f, encorePeak, 0.18f, encorePeak * 0.46f});
         DrawImpact(
             commandList,
             context,
@@ -692,12 +645,8 @@ void ElectricOrbStrikeRenderer::Draw(
         DrawQuad(
             commandList,
             context,
-            Add(encoreTarget, {0.0f, 0.046f, -0.031f}),
-            {0.226f + encorePeak * 0.066f, 0.112f + encorePeak * 0.034f, 1.0f},
-            0.0f,
-            {1.0f, 0.98f, 1.0f, 0.98f},
-            {5.0f, 26.0f * encorePeak + 5.9f * encoreBolt, time, 247.0f},
-            {0.030f, encorePeak, 0.0f, encorePeak});
+            Add(encoreTarget, {0.0f, 0.046f, -0.031f}), {0.226f + encorePeak * 0.066f, 0.112f + encorePeak * 0.034f, 1.0f},
+            0.0f, {1.0f, 0.98f, 1.0f, 0.98f}, {5.0f, 26.0f * encorePeak + 5.9f * encoreBolt, time, 247.0f}, {0.030f, encorePeak, 0.0f, encorePeak});
         DrawResidualSmoke(
             commandList,
             context,
@@ -732,14 +681,10 @@ void ElectricOrbStrikeRenderer::Draw(
         DrawQuad(
             commandList,
             context,
-            Add(closingRight, {0.0f, 0.044f, -0.024f}),
-            {0.112f + closingCore * 0.030f, 0.056f + closingCore * 0.016f, 1.0f},
-            0.0f,
-            {1.0f, 0.92f, 1.0f, 0.88f},
-            {5.0f, 12.8f * closingCore, time, 211.0f},
-            {0.024f, closingCore, 0.0f, closingCore});
+            Add(closingRight, {0.0f, 0.044f, -0.024f}), {0.112f + closingCore * 0.030f, 0.056f + closingCore * 0.016f, 1.0f},
+            0.0f, {1.0f, 0.92f, 1.0f, 0.88f}, {5.0f, 12.8f * closingCore, time, 211.0f}, {0.024f, closingCore, 0.0f, closingCore});
 
-        for (int i = 0; i < 7; ++i) {
+        for (std::int32_t i = 0; i < 7; ++i) {
             const float h = Hash01(211.0f + static_cast<float>(i) * 13.7f);
             const float pulse = Pulse(closingLocal - h * 0.070f, 0.012f, 0.15f);
             if (pulse <= 0.001f) {
@@ -750,12 +695,8 @@ void ElectricOrbStrikeRenderer::Draw(
             DrawQuad(
                 commandList,
                 context,
-                Add(closingRight, {(h - 0.5f) * 0.10f, 0.12f + length * 0.46f, -0.012f}),
-                {length, 0.008f + h * 0.006f, 1.0f},
-                angle,
-                {1.0f, 0.60f, 0.28f, 0.86f},
-                {4.0f, 5.9f * pulse, time, 231.0f + i * 19.0f},
-                {0.032f, pulse, h, pulse * 0.90f});
+                Add(closingRight, {(h - 0.5f) * 0.10f, 0.12f + length * 0.46f, -0.012f}), {length, 0.008f + h * 0.006f, 1.0f},
+                angle, {1.0f, 0.60f, 0.28f, 0.86f}, {4.0f, 5.9f * pulse, time, 231.0f + i * 19.0f}, {0.032f, pulse, h, pulse * 0.90f});
         }
     }
 
@@ -785,8 +726,7 @@ void ElectricOrbStrikeRenderer::Draw(
                 0.028f,
                 finalBolt * 5.40f,
                 time,
-                93.0f,
-                {1.0f, 0.60f, 0.92f, 0.62f});
+                93.0f, {1.0f, 0.60f, 0.92f, 0.62f});
         }
         DrawImpact(
             commandList,
@@ -824,21 +764,13 @@ void ElectricOrbStrikeRenderer::Draw(
     DrawQuad(
         commandList,
         context,
-        orb,
-        {0.50f + orbCharge * 0.045f, 0.50f + orbCharge * 0.045f, 1.0f},
-        time * 0.4f,
-        {0.66f, 0.025f, 0.19f, 0.88f},
-        {0.0f, 2.8f + orbCharge * 2.2f, time, 19.0f},
-        {0.42f, 0.52f, 0.35f, 0.82f});
+        orb, {0.50f + orbCharge * 0.045f, 0.50f + orbCharge * 0.045f, 1.0f},
+        time * 0.4f, {0.66f, 0.025f, 0.19f, 0.88f}, {0.0f, 2.8f + orbCharge * 2.2f, time, 19.0f}, {0.42f, 0.52f, 0.35f, 0.82f});
     DrawQuad(
         commandList,
         context,
-        orb,
-        {0.92f, 0.92f, 1.0f},
-        -time * 0.18f,
-        {0.84f, 0.02f, 0.30f, 0.20f},
-        {0.0f, 0.58f, time, 71.0f},
-        {0.78f, 0.66f, 0.52f, 0.18f});
+        orb, {0.92f, 0.92f, 1.0f},
+        -time * 0.18f, {0.84f, 0.02f, 0.30f, 0.20f}, {0.0f, 0.58f, time, 71.0f}, {0.78f, 0.66f, 0.52f, 0.18f});
 }
 
 void ElectricOrbStrikeRenderer::DrawQuad(
@@ -884,7 +816,7 @@ void ElectricOrbStrikeRenderer::DrawBolt(
     float coreStrength,
     float sparkStrength,
     float endpointStrength) const {
-    constexpr int kSparkShardCount = 4;
+    constexpr std::int32_t kSparkShardCount = 4;
     const float frame = std::floor(time * 47.0f);
     const float dxFull = end.x - start.x;
     const float dyFull = end.y - start.y;
@@ -902,8 +834,8 @@ void ElectricOrbStrikeRenderer::DrawBolt(
         return p;
     };
 
-    constexpr int kPlasmaBandCount = 5;
-    for (int i = 0; i < kPlasmaBandCount; ++i) {
+    constexpr std::int32_t kPlasmaBandCount = 5;
+    for (std::int32_t i = 0; i < kPlasmaBandCount; ++i) {
         const float layer = static_cast<float>(i);
         const float centerT = (layer + 0.50f + (Hash01(seed + layer * 17.0f + frame) - 0.5f) * 0.22f) /
             static_cast<float>(kPlasmaBandCount);
@@ -924,16 +856,12 @@ void ElectricOrbStrikeRenderer::DrawBolt(
         DrawQuad(
             commandList,
             context,
-            Add(center, {0.0f, 0.0f, -0.018f - layer * 0.002f}),
-            {length * (0.88f + layer * 0.045f), width * (13.5f + layer * 3.0f), 1.0f},
-            angle,
-            {0.92f, 0.030f, 0.42f, 0.62f},
-            {1.0f, intensity * layerAlpha * plasmaStrength, time, seed + layer * 71.0f},
-            {width * 10.8f, 0.34f, -2.0f, 0.58f});
+            Add(center, {0.0f, 0.0f, -0.018f - layer * 0.002f}), {length * (0.88f + layer * 0.045f), width * (13.5f + layer * 3.0f), 1.0f},
+            angle, {0.92f, 0.030f, 0.42f, 0.62f}, {1.0f, intensity * layerAlpha * plasmaStrength, time, seed + layer * 71.0f}, {width * 10.8f, 0.34f, -2.0f, 0.58f});
     }
 
-    constexpr int kHotSlitCount = 2;
-    for (int i = 0; i < kHotSlitCount; ++i) {
+    constexpr std::int32_t kHotSlitCount = 2;
+    for (std::int32_t i = 0; i < kHotSlitCount; ++i) {
         const float index = static_cast<float>(i);
         const float t = 0.30f + index * 0.36f + (Hash01(seed + index * 19.0f + frame) - 0.5f) * 0.075f;
         const float segmentSpan = 0.014f + Hash01(seed + index * 23.0f) * 0.010f;
@@ -949,15 +877,11 @@ void ElectricOrbStrikeRenderer::DrawBolt(
         DrawQuad(
             commandList,
             context,
-            Add(mid, {0.0f, 0.0f, -0.004f}),
-            {length * (0.46f + Hash01(seed + index * 11.0f + frame) * 0.22f), width * (2.10f + Hash01(seed + index * 5.0f + frame) * 0.85f), 1.0f},
-            angle,
-            {1.0f, 0.66f, 0.96f, 0.46f},
-            {1.0f, intensity * 0.32f * flicker * endHeat * coreStrength, time, seed + index * 43.0f},
-            {width * 1.65f, 0.72f, 2.0f, 0.40f});
+            Add(mid, {0.0f, 0.0f, -0.004f}), {length * (0.46f + Hash01(seed + index * 11.0f + frame) * 0.22f), width * (2.10f + Hash01(seed + index * 5.0f + frame) * 0.85f), 1.0f},
+            angle, {1.0f, 0.66f, 0.96f, 0.46f}, {1.0f, intensity * 0.32f * flicker * endHeat * coreStrength, time, seed + index * 43.0f}, {width * 1.65f, 0.72f, 2.0f, 0.40f});
     }
 
-    for (int i = 0; i < kSparkShardCount; ++i) {
+    for (std::int32_t i = 0; i < kSparkShardCount; ++i) {
         const float chunkIndex = static_cast<float>(i);
         const float baseT = (chunkIndex + 0.42f + Hash01(seed + chunkIndex * 4.9f + frame) * 0.34f) /
             static_cast<float>(kSparkShardCount);
@@ -983,30 +907,18 @@ void ElectricOrbStrikeRenderer::DrawBolt(
         DrawQuad(
             commandList,
             context,
-            center,
-            {chunkLength * 1.34f, chunkWidth * 7.6f, 1.0f},
-            angle,
-            {1.0f, 0.050f, 0.42f, 0.34f},
-            {1.0f, intensity * 0.08f * chunkPulse * sparkStrength, time, seed + chunkIndex * 37.0f},
-            {width * 10.0f, 0.34f, baseT, 0.42f});
+            center, {chunkLength * 1.34f, chunkWidth * 7.6f, 1.0f},
+            angle, {1.0f, 0.050f, 0.42f, 0.34f}, {1.0f, intensity * 0.08f * chunkPulse * sparkStrength, time, seed + chunkIndex * 37.0f}, {width * 10.0f, 0.34f, baseT, 0.42f});
         DrawQuad(
             commandList,
             context,
-            center,
-            {chunkLength * 0.82f, chunkWidth * 3.8f, 1.0f},
-            angle,
-            {1.0f, 0.12f, 0.62f, 0.34f},
-            {1.0f, intensity * 0.09f * chunkPulse * hot * sparkStrength, time, seed + chunkIndex * 29.0f},
-            {width * 4.8f, 0.50f, baseT, 0.50f});
+            center, {chunkLength * 0.82f, chunkWidth * 3.8f, 1.0f},
+            angle, {1.0f, 0.12f, 0.62f, 0.34f}, {1.0f, intensity * 0.09f * chunkPulse * hot * sparkStrength, time, seed + chunkIndex * 29.0f}, {width * 4.8f, 0.50f, baseT, 0.50f});
         DrawQuad(
             commandList,
             context,
-            center,
-            {chunkLength * (0.22f + Hash01(seed + chunkIndex * 2.0f + frame) * 0.18f), chunkWidth * 1.70f, 1.0f},
-            angle,
-            {1.0f, 0.62f, 0.94f, 0.32f},
-            {1.0f, intensity * 0.075f * chunkPulse * hot * coreStrength, time, seed + chunkIndex * 13.0f},
-            {width * 2.4f, 0.72f, baseT, 0.50f});
+            center, {chunkLength * (0.22f + Hash01(seed + chunkIndex * 2.0f + frame) * 0.18f), chunkWidth * 1.70f, 1.0f},
+            angle, {1.0f, 0.62f, 0.94f, 0.32f}, {1.0f, intensity * 0.075f * chunkPulse * hot * coreStrength, time, seed + chunkIndex * 13.0f}, {width * 2.4f, 0.72f, baseT, 0.50f});
 
         const float branchPick = Hash01(seed * 17.0f + chunkIndex * 11.83f + frame);
         if (branchPick > 0.97f) {
@@ -1021,56 +933,36 @@ void ElectricOrbStrikeRenderer::DrawBolt(
             DrawQuad(
                 commandList,
                 context,
-                branchMid,
-                {branchLength, width * (5.2f + Hash01(seed + chunkIndex * 7.0f) * 3.8f), 1.0f},
-                branchAngle,
-                {1.0f, 0.24f, 0.84f, 0.54f},
-                {1.0f, intensity * 0.34f * branchPulse * sparkStrength, time, seed + chunkIndex * 61.0f},
-                {width * 4.6f, 0.50f, baseT, 0.58f});
+                branchMid, {branchLength, width * (5.2f + Hash01(seed + chunkIndex * 7.0f) * 3.8f), 1.0f},
+                branchAngle, {1.0f, 0.24f, 0.84f, 0.54f}, {1.0f, intensity * 0.34f * branchPulse * sparkStrength, time, seed + chunkIndex * 61.0f}, {width * 4.6f, 0.50f, baseT, 0.58f});
             DrawQuad(
                 commandList,
                 context,
-                branchMid,
-                {branchLength * 0.34f, width * (2.20f + Hash01(seed + chunkIndex * 5.0f) * 1.60f), 1.0f},
-                branchAngle,
-                {1.0f, 0.56f, 0.92f, 0.38f},
-                {1.0f, intensity * 0.24f * branchPulse * coreStrength, time, seed + chunkIndex * 67.0f},
-                {width * 2.5f, 0.66f, baseT, 0.46f});
+                branchMid, {branchLength * 0.34f, width * (2.20f + Hash01(seed + chunkIndex * 5.0f) * 1.60f), 1.0f},
+                branchAngle, {1.0f, 0.56f, 0.92f, 0.38f}, {1.0f, intensity * 0.24f * branchPulse * coreStrength, time, seed + chunkIndex * 67.0f}, {width * 2.5f, 0.66f, baseT, 0.46f});
         }
     }
 
     DrawQuad(
         commandList,
         context,
-        Add(end, {0.0f, 0.035f, -0.010f}),
-        {0.58f, 0.34f, 1.0f},
-        0.0f,
-        {0.96f, 0.10f, 0.54f, 0.72f},
-        {5.0f, intensity * 3.20f * endpointStrength, time, seed + 211.0f},
-        {0.10f, 0.94f, 0.0f, 0.78f});
+        Add(end, {0.0f, 0.035f, -0.010f}), {0.58f, 0.34f, 1.0f},
+        0.0f, {0.96f, 0.10f, 0.54f, 0.72f}, {5.0f, intensity * 3.20f * endpointStrength, time, seed + 211.0f}, {0.10f, 0.94f, 0.0f, 0.78f});
     DrawQuad(
         commandList,
         context,
-        Add(end, {0.0f, 0.045f, -0.018f}),
-        {0.148f, 0.148f, 1.0f},
-        0.0f,
-        {1.0f, 0.98f, 1.0f, 0.96f},
-        {5.0f, intensity * 5.80f * coreStrength, time, seed + 223.0f},
-        {0.048f, 1.0f, 0.0f, 0.96f});
+        Add(end, {0.0f, 0.045f, -0.018f}), {0.148f, 0.148f, 1.0f},
+        0.0f, {1.0f, 0.98f, 1.0f, 0.96f}, {5.0f, intensity * 5.80f * coreStrength, time, seed + 223.0f}, {0.048f, 1.0f, 0.0f, 0.96f});
 
-    for (int i = 0; i < 5; ++i) {
+    for (std::int32_t i = 0; i < 5; ++i) {
         const float h = Hash01(seed + 301.0f + i * 19.0f + std::floor(time * 43.0f));
         const float angle = -0.08f * kPi + h * 1.16f * kPi;
         const float length = 0.13f + Hash01(seed + i * 29.0f) * 0.24f;
         DrawQuad(
             commandList,
             context,
-            Add(end, {std::cos(angle) * length * 0.32f, 0.08f + std::sin(angle) * length * 0.34f, -0.015f}),
-            {length * 0.82f, width * (3.4f + h * 2.6f), 1.0f},
-            angle,
-            {1.0f, 0.54f, 0.30f, 0.58f},
-            {4.0f, intensity * (0.66f + h * 0.46f) * sparkStrength, time, seed + 331.0f + i * 17.0f},
-            {width * 3.0f, 0.72f, h, 0.52f});
+            Add(end, {std::cos(angle) * length * 0.32f, 0.08f + std::sin(angle) * length * 0.34f, -0.015f}), {length * 0.82f, width * (3.4f + h * 2.6f), 1.0f},
+            angle, {1.0f, 0.54f, 0.30f, 0.58f}, {4.0f, intensity * (0.66f + h * 0.46f) * sparkStrength, time, seed + 331.0f + i * 17.0f}, {width * 3.0f, 0.72f, h, 0.52f});
     }
 }
 
@@ -1107,76 +999,44 @@ void ElectricOrbStrikeRenderer::DrawImpact(
     DrawQuad(
         commandList,
         context,
-        Add(position, {0.0f, -0.02f, 0.0f}),
-        {0.92f + floorGlow * 0.72f, 0.46f + floorGlow * 0.36f, 1.0f},
-        0.02f * seed,
-        {0.72f, 0.012f, 0.36f, 0.42f},
-        {2.0f, 1.72f * floorGlow * floorHeatStrength, localTime, seed},
-        {0.64f, floorGlow, 0.20f, floorGlow * 0.46f * floorHeatStrength});
+        Add(position, {0.0f, -0.02f, 0.0f}), {0.92f + floorGlow * 0.72f, 0.46f + floorGlow * 0.36f, 1.0f},
+        0.02f * seed, {0.72f, 0.012f, 0.36f, 0.42f}, {2.0f, 1.72f * floorGlow * floorHeatStrength, localTime, seed}, {0.64f, floorGlow, 0.20f, floorGlow * 0.46f * floorHeatStrength});
     DrawQuad(
         commandList,
         context,
-        Add(position, {0.02f, 0.025f, -0.01f}),
-        {0.70f + floorGlow * 0.46f, 0.42f + floorGlow * 0.30f, 1.0f},
-        -0.03f * seed,
-        {0.86f, 0.020f, 0.42f, 0.36f},
-        {2.0f, 1.46f * floorGlow * floorHeatStrength, localTime, seed + 4.0f},
-        {0.52f, floorGlow, 0.34f, floorGlow * 0.38f * floorHeatStrength});
+        Add(position, {0.02f, 0.025f, -0.01f}), {0.70f + floorGlow * 0.46f, 0.42f + floorGlow * 0.30f, 1.0f},
+        -0.03f * seed, {0.86f, 0.020f, 0.42f, 0.36f}, {2.0f, 1.46f * floorGlow * floorHeatStrength, localTime, seed + 4.0f}, {0.52f, floorGlow, 0.34f, floorGlow * 0.38f * floorHeatStrength});
     DrawQuad(
         commandList,
         context,
-        Add(position, {0.0f, 0.095f, -0.030f}),
-        {0.78f + smokeBody * 0.48f, 0.66f + smokeBody * 0.48f, 1.0f},
-        -0.015f * seed,
-        {0.42f, 0.010f, 0.25f, 0.60f},
-        {3.0f, 1.84f * smokeBody * smokeStrength, localTime, seed + 6.5f},
-        {0.54f, smokeBody, 0.74f, smokeBody * 0.62f * smokeStrength});
+        Add(position, {0.0f, 0.095f, -0.030f}), {0.78f + smokeBody * 0.48f, 0.66f + smokeBody * 0.48f, 1.0f},
+        -0.015f * seed, {0.42f, 0.010f, 0.25f, 0.60f}, {3.0f, 1.84f * smokeBody * smokeStrength, localTime, seed + 6.5f}, {0.54f, smokeBody, 0.74f, smokeBody * 0.62f * smokeStrength});
     DrawQuad(
         commandList,
         context,
-        Add(position, {0.0f, 0.04f, 0.0f}),
-        {0.22f + flash * 0.09f, 0.17f + flash * 0.08f, 1.0f},
-        seed,
-        {1.0f, 0.72f, 0.96f, 0.78f},
-        {2.0f, 9.4f * flash * hotCoreStrength, localTime, seed + 9.0f},
-        {0.10f, flash, 0.86f, flash * 0.82f * hotCoreStrength});
+        Add(position, {0.0f, 0.04f, 0.0f}), {0.22f + flash * 0.09f, 0.17f + flash * 0.08f, 1.0f},
+        seed, {1.0f, 0.72f, 0.96f, 0.78f}, {2.0f, 9.4f * flash * hotCoreStrength, localTime, seed + 9.0f}, {0.10f, flash, 0.86f, flash * 0.82f * hotCoreStrength});
     DrawQuad(
         commandList,
         context,
-        Add(position, {0.0f, 0.012f, -0.026f}),
-        {0.58f + coreFloorHeat * 0.46f, 0.22f + coreFloorHeat * 0.16f, 1.0f},
-        -0.012f * seed,
-        {1.0f, 0.46f, 0.78f, 0.72f},
-        {2.0f, 7.2f * coreFloorHeat * floorHeatStrength, localTime, seed + 9.7f},
-        {0.28f, coreFloorHeat, 0.72f, coreFloorHeat * 0.78f * floorHeatStrength});
+        Add(position, {0.0f, 0.012f, -0.026f}), {0.58f + coreFloorHeat * 0.46f, 0.22f + coreFloorHeat * 0.16f, 1.0f},
+        -0.012f * seed, {1.0f, 0.46f, 0.78f, 0.72f}, {2.0f, 7.2f * coreFloorHeat * floorHeatStrength, localTime, seed + 9.7f}, {0.28f, coreFloorHeat, 0.72f, coreFloorHeat * 0.78f * floorHeatStrength});
     DrawQuad(
         commandList,
         context,
-        Add(position, {0.0f, 0.044f, -0.022f}),
-        {0.162f + hotCore * 0.054f, 0.078f + hotCore * 0.026f, 1.0f},
-        0.0f,
-        {1.0f, 0.96f, 1.0f, 0.94f},
-        {5.0f, 15.4f * hotCore * hotCoreStrength, localTime, seed + 10.5f},
-        {0.028f, hotCore, 0.0f, hotCore * 0.92f * hotCoreStrength});
+        Add(position, {0.0f, 0.044f, -0.022f}), {0.162f + hotCore * 0.054f, 0.078f + hotCore * 0.026f, 1.0f},
+        0.0f, {1.0f, 0.96f, 1.0f, 0.94f}, {5.0f, 15.4f * hotCore * hotCoreStrength, localTime, seed + 10.5f}, {0.028f, hotCore, 0.0f, hotCore * 0.92f * hotCoreStrength});
     DrawQuad(
         commandList,
         context,
-        Add(position, {0.0f, 0.052f, -0.026f}),
-        {0.52f + coreWrap * 0.30f, 0.34f + coreWrap * 0.24f, 1.0f},
-        0.018f * seed,
-        {0.28f, 0.010f, 0.23f, 0.68f},
-        {3.0f, 1.72f * coreWrap * smokeStrength, localTime, seed + 12.5f},
-        {0.70f, coreWrap, 0.54f, coreWrap * 0.62f * smokeStrength});
+        Add(position, {0.0f, 0.052f, -0.026f}), {0.52f + coreWrap * 0.30f, 0.34f + coreWrap * 0.24f, 1.0f},
+        0.018f * seed, {0.28f, 0.010f, 0.23f, 0.68f}, {3.0f, 1.72f * coreWrap * smokeStrength, localTime, seed + 12.5f}, {0.70f, coreWrap, 0.54f, coreWrap * 0.62f * smokeStrength});
     DrawQuad(
         commandList,
         context,
-        Add(position, {0.0f, 0.045f, -0.018f}),
-        {0.88f + coreSmoke * 0.34f, 0.72f + coreSmoke * 0.52f, 1.0f},
-        -0.02f * seed,
-        {0.36f, 0.012f, 0.27f, 0.72f},
-        {3.0f, 2.40f * coreSmoke * smokeStrength, localTime, seed + 14.0f},
-        {0.68f, coreSmoke, 0.62f, coreSmoke * 0.78f * smokeStrength});
-    for (int i = 0; i < 8; ++i) {
+        Add(position, {0.0f, 0.045f, -0.018f}), {0.88f + coreSmoke * 0.34f, 0.72f + coreSmoke * 0.52f, 1.0f},
+        -0.02f * seed, {0.36f, 0.012f, 0.27f, 0.72f}, {3.0f, 2.40f * coreSmoke * smokeStrength, localTime, seed + 14.0f}, {0.68f, coreSmoke, 0.62f, coreSmoke * 0.78f * smokeStrength});
+    for (std::int32_t i = 0; i < 8; ++i) {
         const float h = Hash01(seed + static_cast<float>(i) * 8.37f);
         const float side = (i == 0) ? 0.0f : (h < 0.5f ? -1.0f : 1.0f);
         const ge3::Vector3 puffOffset{
@@ -1187,24 +1047,16 @@ void ElectricOrbStrikeRenderer::DrawImpact(
         DrawQuad(
             commandList,
             context,
-            Add(position, puffOffset),
-            {(0.68f + smokeBody * 0.56f) * puffScale, 0.54f + smokeBody * 0.54f, 1.0f},
-            (h - 0.5f) * 0.18f,
-            {0.26f, 0.020f, 0.23f, 0.56f},
-            {3.0f, 1.18f * smokeBody * smokeStrength, localTime, seed + 21.0f + i * 13.0f},
-            {0.82f, smokeBody, 0.38f + h * 0.22f, smokeBody * 0.52f * smokeStrength});
+            Add(position, puffOffset), {(0.68f + smokeBody * 0.56f) * puffScale, 0.54f + smokeBody * 0.54f, 1.0f},
+            (h - 0.5f) * 0.18f, {0.26f, 0.020f, 0.23f, 0.56f}, {3.0f, 1.18f * smokeBody * smokeStrength, localTime, seed + 21.0f + i * 13.0f}, {0.82f, smokeBody, 0.38f + h * 0.22f, smokeBody * 0.52f * smokeStrength});
     }
     DrawQuad(
         commandList,
         context,
-        Add(position, {-0.06f, 0.07f, -0.03f}),
-        {0.92f + dust * 0.56f, 0.42f + dust * 0.38f, 1.0f},
-        -0.03f * seed,
-        {0.16f, 0.024f, 0.16f, 0.38f},
-        {3.0f, 0.82f * dust * smokeStrength, localTime, seed + 37.0f},
-        {0.76f, dust, 0.18f, dust * 0.44f * smokeStrength});
+        Add(position, {-0.06f, 0.07f, -0.03f}), {0.92f + dust * 0.56f, 0.42f + dust * 0.38f, 1.0f},
+        -0.03f * seed, {0.16f, 0.024f, 0.16f, 0.38f}, {3.0f, 0.82f * dust * smokeStrength, localTime, seed + 37.0f}, {0.76f, dust, 0.18f, dust * 0.44f * smokeStrength});
 
-    for (int i = 0; i < 14; ++i) {
+    for (std::int32_t i = 0; i < 14; ++i) {
         const float h = Hash01(seed + static_cast<float>(i) * 7.29f);
         const float verticalPulse = Pulse(localTime - h * 0.060f, 0.014f, 0.18f);
         if (verticalPulse <= 0.001f) {
@@ -1220,17 +1072,13 @@ void ElectricOrbStrikeRenderer::DrawImpact(
         DrawQuad(
             commandList,
             context,
-            Add(position, offset),
-            {height, 0.006f + h * 0.006f, 1.0f},
-            kPi * (0.45f + (h - 0.5f) * 0.24f),
-            {1.0f, 0.58f, 0.26f, 0.78f},
-            {4.0f, 4.15f * verticalPulse * (0.52f + intensity) * sparkStrength, localTime, seed + i * 31.0f},
-            {0.030f, verticalPulse, h, verticalPulse * 0.70f * sparkStrength});
+            Add(position, offset), {height, 0.006f + h * 0.006f, 1.0f},
+            kPi * (0.45f + (h - 0.5f) * 0.24f), {1.0f, 0.58f, 0.26f, 0.78f}, {4.0f, 4.15f * verticalPulse * (0.52f + intensity) * sparkStrength, localTime, seed + i * 31.0f}, {0.030f, verticalPulse, h, verticalPulse * 0.70f * sparkStrength});
     }
 
-    for (int i = 0; i < 10; ++i) {
+    for (std::int32_t i = 0; i < 10; ++i) {
         const float h = Hash01(seed + static_cast<float>(i) * 4.1f);
-        const int family = i % 4;
+        const std::int32_t family = i % 4;
         const float familyAngle =
             family == 0 ? 0.50f * kPi + (h - 0.5f) * 0.18f * kPi :
             family == 1 ? 0.28f * kPi :
@@ -1249,15 +1097,11 @@ void ElectricOrbStrikeRenderer::DrawImpact(
         DrawQuad(
             commandList,
             context,
-            Add(position, offset),
-            {length, 0.010f + h * 0.010f, 1.0f},
-            angle,
-            {1.0f, 0.34f, 0.17f, 0.58f},
-            {4.0f, 2.95f * sparkPulse * (0.34f + intensity) * sparkStrength, localTime, seed + i * 17.0f},
-            {0.046f, sparkPulse, h, sparkPulse * 0.62f * sparkStrength});
+            Add(position, offset), {length, 0.010f + h * 0.010f, 1.0f},
+            angle, {1.0f, 0.34f, 0.17f, 0.58f}, {4.0f, 2.95f * sparkPulse * (0.34f + intensity) * sparkStrength, localTime, seed + i * 17.0f}, {0.046f, sparkPulse, h, sparkPulse * 0.62f * sparkStrength});
     }
 
-    for (int i = 0; i < 128; ++i) {
+    for (std::int32_t i = 0; i < 128; ++i) {
         const float h = Hash01(seed + static_cast<float>(i) * 6.73f);
         const float angle = -0.05f * kPi + h * 1.10f * kPi;
         const float delay = Hash01(seed * 2.0f + static_cast<float>(i) * 1.91f) * 0.62f;
@@ -1274,12 +1118,8 @@ void ElectricOrbStrikeRenderer::DrawImpact(
         DrawQuad(
             commandList,
             context,
-            Add(position, offset),
-            {size, size, 1.0f},
-            0.0f,
-            {0.74f, 0.10f + h * 0.14f, 0.32f, 0.54f},
-            {5.0f, 1.50f * particleLife * (0.32f + intensity) * sparkStrength, localTime, seed + i * 23.0f},
-            {0.05f, particleLife, h, particleLife * 0.50f * sparkStrength});
+            Add(position, offset), {size, size, 1.0f},
+            0.0f, {0.74f, 0.10f + h * 0.14f, 0.32f, 0.54f}, {5.0f, 1.50f * particleLife * (0.32f + intensity) * sparkStrength, localTime, seed + i * 23.0f}, {0.05f, particleLife, h, particleLife * 0.50f * sparkStrength});
     }
 }
 
@@ -1297,11 +1137,11 @@ void ElectricOrbStrikeRenderer::DrawSmokeVolume(
     commandList->SetPipelineState(smokePipelineState_.Get());
 
     const float drift = SmoothStep(localTime / 2.6f);
-    constexpr int kVolumeCount = 13;
-    for (int i = 0; i < kVolumeCount; ++i) {
+    constexpr std::int32_t kVolumeCount = 13;
+    for (std::int32_t i = 0; i < kVolumeCount; ++i) {
         const float h = Hash01(seed + static_cast<float>(i) * 9.17f);
         const float layer = static_cast<float>(i) / static_cast<float>(kVolumeCount - 1);
-        const int cluster = i % 3;
+        const std::int32_t cluster = i % 3;
         const float clusterCenter = cluster == 0 ? 0.0f : (cluster == 1 ? -0.34f : 0.34f);
         const float clusterDensity = cluster == 0 ? 0.88f : (cluster == 1 ? 0.76f : 0.82f);
         const float clusterWidth = cluster == 0 ? 0.20f : 0.15f;
@@ -1314,43 +1154,27 @@ void ElectricOrbStrikeRenderer::DrawSmokeVolume(
         DrawQuad(
             commandList,
             context,
-            Add(position, offset),
-            {((cluster == 0 ? 0.96f : 0.72f) + density * (cluster == 0 ? 0.62f : 0.42f)) * scaleNoise, 0.76f + density * 0.48f, 1.0f},
-            (h - 0.5f) * 0.26f,
-            {0.105f, 0.160f, 0.235f, 0.54f},
-            {6.0f, 0.74f * density * clusterDensity, localTime, seed + 53.0f + i * 17.0f},
-            {0.92f, density, layer, alpha * 0.46f});
+            Add(position, offset), {((cluster == 0 ? 0.96f : 0.72f) + density * (cluster == 0 ? 0.62f : 0.42f)) * scaleNoise, 0.76f + density * 0.48f, 1.0f},
+            (h - 0.5f) * 0.26f, {0.105f, 0.160f, 0.235f, 0.54f}, {6.0f, 0.74f * density * clusterDensity, localTime, seed + 53.0f + i * 17.0f}, {0.92f, density, layer, alpha * 0.46f});
     }
 
     DrawQuad(
         commandList,
         context,
-        Add(position, {-0.02f, 0.100f, -0.064f}),
-        {0.94f + density * 0.54f, 0.92f + density * 0.44f, 1.0f},
-        -0.035f,
-        {0.090f, 0.145f, 0.225f, 0.42f},
-        {6.0f, 0.46f * density, localTime, seed + 141.0f},
-        {1.0f, density, 0.84f, density * 0.22f});
+        Add(position, {-0.02f, 0.100f, -0.064f}), {0.94f + density * 0.54f, 0.92f + density * 0.44f, 1.0f},
+        -0.035f, {0.090f, 0.145f, 0.225f, 0.42f}, {6.0f, 0.46f * density, localTime, seed + 141.0f}, {1.0f, density, 0.84f, density * 0.22f});
 
     DrawQuad(
         commandList,
         context,
-        Add(position, {-0.38f, 0.086f, -0.070f}),
-        {0.64f + density * 0.36f, 0.74f + density * 0.36f, 1.0f},
-        0.08f,
-        {0.080f, 0.135f, 0.210f, 0.36f},
-        {6.0f, 0.34f * density, localTime, seed + 171.0f},
-        {1.0f, density, 0.34f, density * 0.18f});
+        Add(position, {-0.38f, 0.086f, -0.070f}), {0.64f + density * 0.36f, 0.74f + density * 0.36f, 1.0f},
+        0.08f, {0.080f, 0.135f, 0.210f, 0.36f}, {6.0f, 0.34f * density, localTime, seed + 171.0f}, {1.0f, density, 0.34f, density * 0.18f});
 
     DrawQuad(
         commandList,
         context,
-        Add(position, {0.34f, 0.090f, -0.072f}),
-        {0.70f + density * 0.40f, 0.76f + density * 0.36f, 1.0f},
-        -0.10f,
-        {0.085f, 0.140f, 0.220f, 0.38f},
-        {6.0f, 0.36f * density, localTime, seed + 197.0f},
-        {1.0f, density, 0.58f, density * 0.20f});
+        Add(position, {0.34f, 0.090f, -0.072f}), {0.70f + density * 0.40f, 0.76f + density * 0.36f, 1.0f},
+        -0.10f, {0.085f, 0.140f, 0.220f, 0.38f}, {6.0f, 0.36f * density, localTime, seed + 197.0f}, {1.0f, density, 0.58f, density * 0.20f});
 
     commandList->SetPipelineState(pipelineState_.Get());
 }
@@ -1380,43 +1204,27 @@ void ElectricOrbStrikeRenderer::DrawResidualSmoke(
     DrawQuad(
         commandList,
         context,
-        Add(position, {-0.03f, 0.050f, -0.028f}),
-        {1.08f + smoke * 0.20f, 0.58f + smoke * 0.36f, 1.0f},
-        -0.05f,
-        {0.18f, 0.024f, 0.18f, 0.30f},
-        {3.0f, 0.62f * smoke, localTime, seed},
-        {0.86f, smoke, 0.18f, smoke * 0.32f});
+        Add(position, {-0.03f, 0.050f, -0.028f}), {1.08f + smoke * 0.20f, 0.58f + smoke * 0.36f, 1.0f},
+        -0.05f, {0.18f, 0.024f, 0.18f, 0.30f}, {3.0f, 0.62f * smoke, localTime, seed}, {0.86f, smoke, 0.18f, smoke * 0.32f});
 
     DrawQuad(
         commandList,
         context,
-        Add(position, {-0.22f, 0.090f, -0.035f}),
-        {0.66f + smoke * 0.18f, 0.46f + smoke * 0.34f, 1.0f},
-        0.10f,
-        {0.22f, 0.026f, 0.20f, 0.34f},
-        {3.0f, 0.58f * smoke, localTime, seed + 12.0f},
-        {0.80f, smoke, 0.46f, smoke * 0.36f});
+        Add(position, {-0.22f, 0.090f, -0.035f}), {0.66f + smoke * 0.18f, 0.46f + smoke * 0.34f, 1.0f},
+        0.10f, {0.22f, 0.026f, 0.20f, 0.34f}, {3.0f, 0.58f * smoke, localTime, seed + 12.0f}, {0.80f, smoke, 0.46f, smoke * 0.36f});
 
     DrawQuad(
         commandList,
         context,
-        Add(position, {0.18f, 0.078f, -0.032f}),
-        {0.56f + smoke * 0.14f, 0.42f + smoke * 0.30f, 1.0f},
-        -0.12f,
-        {0.20f, 0.024f, 0.18f, 0.30f},
-        {3.0f, 0.48f * smoke, localTime, seed + 27.0f},
-        {0.78f, smoke, 0.68f, smoke * 0.32f});
+        Add(position, {0.18f, 0.078f, -0.032f}), {0.56f + smoke * 0.14f, 0.42f + smoke * 0.30f, 1.0f},
+        -0.12f, {0.20f, 0.024f, 0.18f, 0.30f}, {3.0f, 0.48f * smoke, localTime, seed + 27.0f}, {0.78f, smoke, 0.68f, smoke * 0.32f});
 
     const float floor = Pulse(localTime - 0.12f, 0.48f, 2.08f) * intensity;
     if (floor > 0.001f) {
         DrawQuad(
             commandList,
             context,
-            Add(position, {-0.02f, -0.010f, -0.020f}),
-            {0.82f + floor * 0.18f, 0.40f + floor * 0.22f, 1.0f},
-            0.02f,
-            {0.24f, 0.008f, 0.16f, 0.20f},
-            {2.0f, 0.32f * floor, localTime, seed + 41.0f},
-            {0.54f, floor, 0.12f, floor * 0.20f});
+            Add(position, {-0.02f, -0.010f, -0.020f}), {0.82f + floor * 0.18f, 0.40f + floor * 0.22f, 1.0f},
+            0.02f, {0.24f, 0.008f, 0.16f, 0.20f}, {2.0f, 0.32f * floor, localTime, seed + 41.0f}, {0.54f, floor, 0.12f, floor * 0.20f});
     }
 }

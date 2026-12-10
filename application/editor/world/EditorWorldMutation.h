@@ -13,25 +13,25 @@
 namespace editor {
 
 enum class EditorWorldMutationKind {
-    Create,
-    Rename,
-    Reparent,
-    Duplicate,
-    Delete,
-    SetVisibility,
-    SetLocked,
-    SetRuntimeEnabled,
-    AddComponent,
-    RemoveComponent,
-    SetComponentEnabled,
-    SetComponentProperty,
-    SetComponentAssetReference,
-    SetComponentEntityReference,
-    SetupPatrol,
-    SetGimmickDefinition,
-    SetGimmickParameter,
-    MutateGimmickEventBinding,
-    MutateGimmickEventSequence,
+    kCreate,
+    kRename,
+    kReparent,
+    kDuplicate,
+    kDelete,
+    kSetVisibility,
+    kSetLocked,
+    kSetRuntimeEnabled,
+    kAddComponent,
+    kRemoveComponent,
+    kSetComponentEnabled,
+    kSetComponentProperty,
+    kSetComponentAssetReference,
+    kSetComponentEntityReference,
+    kSetupPatrol,
+    kSetGimmickDefinition,
+    kSetGimmickParameter,
+    kMutateGimmickEventBinding,
+    kMutateGimmickEventSequence,
 };
 
 class IEditorWorldMutationPayload {
@@ -64,7 +64,7 @@ struct EditorWorldMutationRequest {
         std::vector<InitialProperty> initialProperties;
     };
 
-    EditorWorldMutationKind kind = EditorWorldMutationKind::Rename;
+    EditorWorldMutationKind kind = EditorWorldMutationKind::kRename;
     std::vector<EditorObjectHandle> targets;
     EditorObjectHandle newParent;
     std::string name;
@@ -82,7 +82,7 @@ struct EditorWorldMutationRequest {
 };
 
 struct EditorWorldProviderMutationRequest {
-    EditorWorldMutationKind kind = EditorWorldMutationKind::Rename;
+    EditorWorldMutationKind kind = EditorWorldMutationKind::kRename;
     std::vector<EditorWorldObjectId> targets;
     EditorWorldObjectId newParent;
     std::string name;

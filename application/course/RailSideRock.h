@@ -6,12 +6,12 @@
 #include <sstream>
 
 namespace RailSideRock {
-inline constexpr const char* Id="side_breakable_rock";
-inline constexpr const char* Mesh="side_rock";
-inline constexpr float Health=36.0f, DebrisSeconds=1.65f;
-inline constexpr std::array<const char*,8> Pieces{{"side_rock_0","side_rock_1","side_rock_2","side_rock_3",
+inline constexpr const char* kId="side_breakable_rock";
+inline constexpr const char* kMesh="side_rock";
+inline constexpr float kHealth=36.0f, kDebrisSeconds=1.65f;
+inline constexpr std::array<const char*,8> kPieces{{"side_rock_0","side_rock_1","side_rock_2","side_rock_3",
     "side_rock_4","side_rock_5","side_rock_6","side_rock_7"}};
-inline bool Is(const CourseObstacleActor& rock) {return rock.desc.id==Id;}
+inline bool Is(const CourseObstacleActor& rock) {return rock.desc.id==kId;}
 inline float Smooth(float x,float a,float b) {const float t=(std::clamp)((x-a)/(b-a),0.0f,1.0f);return t*t*(3-2*t);}
 struct Contact {ge3::Vector3 point{},normal{};bool valid=false;};
 inline Contact Impact(const CourseObstacleActor& rock) {
@@ -26,11 +26,11 @@ inline void Hit(CourseObstacleActor& rock,ge3::Vector3 point,ge3::Vector3 normal
     rock.desc.payload=std::to_string(point.x)+" "+std::to_string(point.y)+" "+std::to_string(point.z)+" "+
         std::to_string(normal.x)+" "+std::to_string(normal.y)+" "+std::to_string(normal.z);
     rock.age=0;
-    if(rock.desc.hitPoints<=0)rock.desc.lifetime=DebrisSeconds;
+    if(rock.desc.hitPoints<=0)rock.desc.lifetime=kDebrisSeconds;
 }
 struct Fragment {ge3::Vector3 rail{},rotation{};float alpha=1;};
 inline Fragment Evaluate(const CourseObstacleActor& rock,size_t index) {
-    const auto p=RailSideRockGeometry::Pivots[index];const auto size=rock.desc.halfExtents;
+    const auto p=RailSideRockGeometry::kPivots[index];const auto size=rock.desc.halfExtents;
     const float t=(std::max)(0.0f,rock.age-.018f);
     const float side=std::copysign(1.0f,rock.desc.lateralOffset);
     const float variation=float(index)*2.39996f;
@@ -40,7 +40,7 @@ inline Fragment Evaluate(const CourseObstacleActor& rock,size_t index) {
         rock.desc.verticalOffset+p.y*size.y+(2.1f+.31f*float(index))*t-4.9f*t*t,
         rock.desc.spawnDistance+rock.desc.distanceOffset+p.z*size.z+std::sin(variation)*1.7f*t};
     f.rotation={t*(.51f+.16f*std::sin(variation)),t*(.34f+.17f*std::cos(variation)),side*t*(.33f+.055f*float(index))};
-    f.alpha=1-Smooth(rock.age,.95f,DebrisSeconds);
+    f.alpha=1-Smooth(rock.age,.95f,kDebrisSeconds);
     return f;
 }
 }

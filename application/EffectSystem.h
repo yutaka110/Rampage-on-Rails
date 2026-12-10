@@ -13,66 +13,66 @@
 #include "utils/math/MathUtils.h"
 
 enum class EffectLayer {
-    OpaqueFx,
-    AdditiveFx,
-    DistortionFx,
-    TrailFx,
-    VolumetricFx,
+    kOpaqueFx,
+    kAdditiveFx,
+    kDistortionFx,
+    kTrailFx,
+    kVolumetricFx,
 };
 
 enum class EffectComponentType {
-    Particle,
-    Trail,
-    Beam,
-    Distortion,
-    Ring,
-    Cylinder,
+    kParticle,
+    kTrail,
+    kBeam,
+    kDistortion,
+    kRing,
+    kCylinder,
 };
 
 enum class EffectTechnique {
-    ParticleAdditive,
-    TrailRibbon,
-    BeamLightning,
-    DistortionSprite,
-    RingMesh,
-    CylinderMesh,
+    kParticleAdditive,
+    kTrailRibbon,
+    kBeamLightning,
+    kDistortionSprite,
+    kRingMesh,
+    kCylinderMesh,
 };
 
 enum class EffectRendererType {
-    ParticleRenderer,
-    TrailRenderer,
-    BeamRenderer,
-    DistortionRenderer,
-    RingRenderer,
-    CylinderRenderer,
+    kParticleRenderer,
+    kTrailRenderer,
+    kBeamRenderer,
+    kDistortionRenderer,
+    kRingRenderer,
+    kCylinderRenderer,
 };
 
 enum class EffectSimulationType {
-    CpuSpawnGpuSim,
-    CpuTimeline,
-    GpuSimulation,
-    None,
+    kCpuSpawnGpuSim,
+    kCpuTimeline,
+    kGpuSimulation,
+    kNone,
 };
 
 enum class EffectTechniqueMetadataSource {
-    Registry,
-    Asset,
-    Component,
+    kRegistry,
+    kAsset,
+    kComponent,
 };
 
 struct EffectComponentCommon {
     uint32_t id = 0;
-    EffectComponentType type = EffectComponentType::Particle;
+    EffectComponentType type = EffectComponentType::kParticle;
     // Primary authoring/runtime technique key. Keep technique only as the
     // compatibility mirror while older paths are migrated to TechniqueRegistry.
     std::string techniqueId = "ParticleAdditive";
     std::string techniqueDisplayName;
     std::string techniqueCategory;
     std::string techniqueDescription;
-    EffectTechniqueMetadataSource techniqueMetadataSource = EffectTechniqueMetadataSource::Registry;
-    EffectTechniqueMetadataSource techniqueDisplayNameSource = EffectTechniqueMetadataSource::Registry;
-    EffectTechniqueMetadataSource techniqueCategorySource = EffectTechniqueMetadataSource::Registry;
-    EffectTechniqueMetadataSource techniqueDescriptionSource = EffectTechniqueMetadataSource::Registry;
+    EffectTechniqueMetadataSource techniqueMetadataSource = EffectTechniqueMetadataSource::kRegistry;
+    EffectTechniqueMetadataSource techniqueDisplayNameSource = EffectTechniqueMetadataSource::kRegistry;
+    EffectTechniqueMetadataSource techniqueCategorySource = EffectTechniqueMetadataSource::kRegistry;
+    EffectTechniqueMetadataSource techniqueDescriptionSource = EffectTechniqueMetadataSource::kRegistry;
     // Primary authoring/runtime routing key. Keep rendererType only as the
     // compatibility mirror while older paths are migrated to RendererRegistry.
     std::string rendererId = "ParticleRenderer";
@@ -80,16 +80,16 @@ struct EffectComponentCommon {
     // compatibility mirror while older paths are migrated to SimulationRegistry.
     std::string simulationId = "CpuSpawnGpuSim";
     // Compatibility mirror resolved from techniqueId for older enum-based paths.
-    EffectTechnique technique = EffectTechnique::ParticleAdditive;
+    EffectTechnique technique = EffectTechnique::kParticleAdditive;
     // Compatibility mirror resolved from rendererId for older enum-based paths.
-    EffectRendererType rendererType = EffectRendererType::ParticleRenderer;
+    EffectRendererType rendererType = EffectRendererType::kParticleRenderer;
     // Compatibility mirror resolved from simulationId for older enum-based paths.
-    EffectSimulationType simulationType = EffectSimulationType::CpuSpawnGpuSim;
+    EffectSimulationType simulationType = EffectSimulationType::kCpuSpawnGpuSim;
     std::string name;
     std::string shader;
     std::string texture;
     ge3::graphics::PassState passState{};
-    EffectLayer layer = EffectLayer::AdditiveFx;
+    EffectLayer layer = EffectLayer::kAdditiveFx;
     float startTime = 0.0f;
     float duration = 1.0f;
     ge3::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -103,17 +103,17 @@ struct EffectTechniqueDescriptor {
     std::string category;
     std::string description;
     // Compatibility mirror resolved from id for older enum-based paths.
-    EffectTechnique technique = EffectTechnique::ParticleAdditive;
-    EffectComponentType componentType = EffectComponentType::Particle;
+    EffectTechnique technique = EffectTechnique::kParticleAdditive;
+    EffectComponentType componentType = EffectComponentType::kParticle;
     std::string rendererId = "ParticleRenderer";
     // Compatibility mirror resolved from rendererId for older enum-based paths.
-    EffectRendererType rendererType = EffectRendererType::ParticleRenderer;
+    EffectRendererType rendererType = EffectRendererType::kParticleRenderer;
     std::string simulationId = "CpuSpawnGpuSim";
     // Compatibility mirror resolved from simulationId for older enum-based paths.
-    EffectSimulationType simulationType = EffectSimulationType::CpuSpawnGpuSim;
-    EffectLayer layer = EffectLayer::AdditiveFx;
+    EffectSimulationType simulationType = EffectSimulationType::kCpuSpawnGpuSim;
+    EffectLayer layer = EffectLayer::kAdditiveFx;
     bool overrideBlend = false;
-    ge3::graphics::BlendMode blend = ge3::graphics::BlendMode::Additive;
+    ge3::graphics::BlendMode blend = ge3::graphics::BlendMode::kAdditive;
     uint32_t renderQueueOffset = 0;
 };
 
@@ -121,15 +121,15 @@ struct EffectRendererDescriptor {
     std::string id;
     // Compatibility mirror for older enum-based APIs; runtime routing should
     // resolve by id/componentType through RendererRegistry descriptors.
-    EffectRendererType rendererType = EffectRendererType::ParticleRenderer;
-    EffectComponentType componentType = EffectComponentType::Particle;
+    EffectRendererType rendererType = EffectRendererType::kParticleRenderer;
+    EffectComponentType componentType = EffectComponentType::kParticle;
 };
 
 struct EffectSimulationDescriptor {
     std::string id;
     // Compatibility mirror for older enum-based APIs; runtime routing should
     // resolve by id through SimulationRegistry descriptors.
-    EffectSimulationType simulationType = EffectSimulationType::CpuSpawnGpuSim;
+    EffectSimulationType simulationType = EffectSimulationType::kCpuSpawnGpuSim;
 };
 
 class RendererRegistry {
@@ -214,10 +214,10 @@ struct EffectParticleSettings {
 };
 
 enum class EffectTrailFollowMode : uint32_t {
-    InstanceForward = 0,
-    InstanceUp = 1,
-    WorldX = 2,
-    MovementHistory = 3,
+    kInstanceForward = 0,
+    kInstanceUp = 1,
+    kWorldX = 2,
+    kMovementHistory = 3,
 };
 
 struct EffectTrailSettings {
@@ -232,7 +232,7 @@ struct EffectTrailSettings {
     float alphaTail = 0.0f;
     float miterLimit = 2.0f;
     ge3::Vector4 colorTail = {0.65f, 0.65f, 0.65f, 1.0f};
-    EffectTrailFollowMode followMode = EffectTrailFollowMode::InstanceForward;
+    EffectTrailFollowMode followMode = EffectTrailFollowMode::kInstanceForward;
     uint32_t segmentBudget = 8;
 };
 
@@ -323,7 +323,7 @@ struct CylinderComponentAsset {
 inline EffectComponentAsset ToEffectComponentAsset(const ParticleComponentAsset& component) {
     EffectComponentAsset asset{};
     asset.common = component.common;
-    asset.common.type = EffectComponentType::Particle;
+    asset.common.type = EffectComponentType::kParticle;
     asset.payload.data = component.settings;
     return asset;
 }
@@ -331,7 +331,7 @@ inline EffectComponentAsset ToEffectComponentAsset(const ParticleComponentAsset&
 inline EffectComponentAsset ToEffectComponentAsset(const TrailComponentAsset& component) {
     EffectComponentAsset asset{};
     asset.common = component.common;
-    asset.common.type = EffectComponentType::Trail;
+    asset.common.type = EffectComponentType::kTrail;
     asset.payload.data = component.settings;
     return asset;
 }
@@ -339,7 +339,7 @@ inline EffectComponentAsset ToEffectComponentAsset(const TrailComponentAsset& co
 inline EffectComponentAsset ToEffectComponentAsset(const BeamComponentAsset& component) {
     EffectComponentAsset asset{};
     asset.common = component.common;
-    asset.common.type = EffectComponentType::Beam;
+    asset.common.type = EffectComponentType::kBeam;
     asset.payload.data = component.settings;
     return asset;
 }
@@ -347,7 +347,7 @@ inline EffectComponentAsset ToEffectComponentAsset(const BeamComponentAsset& com
 inline EffectComponentAsset ToEffectComponentAsset(const DistortionComponentAsset& component) {
     EffectComponentAsset asset{};
     asset.common = component.common;
-    asset.common.type = EffectComponentType::Distortion;
+    asset.common.type = EffectComponentType::kDistortion;
     asset.payload.data = component.settings;
     return asset;
 }
@@ -355,7 +355,7 @@ inline EffectComponentAsset ToEffectComponentAsset(const DistortionComponentAsse
 inline EffectComponentAsset ToEffectComponentAsset(const RingComponentAsset& component) {
     EffectComponentAsset asset{};
     asset.common = component.common;
-    asset.common.type = EffectComponentType::Ring;
+    asset.common.type = EffectComponentType::kRing;
     asset.payload.data = component.settings;
     return asset;
 }
@@ -363,7 +363,7 @@ inline EffectComponentAsset ToEffectComponentAsset(const RingComponentAsset& com
 inline EffectComponentAsset ToEffectComponentAsset(const CylinderComponentAsset& component) {
     EffectComponentAsset asset{};
     asset.common = component.common;
-    asset.common.type = EffectComponentType::Cylinder;
+    asset.common.type = EffectComponentType::kCylinder;
     asset.payload.data = component.settings;
     return asset;
 }
@@ -404,7 +404,7 @@ public:
     }
 
     EffectComponentAsset& Add(ParticleComponentAsset component) {
-        component.common.type = EffectComponentType::Particle;
+        component.common.type = EffectComponentType::kParticle;
         EffectComponentAsset packed = ToEffectComponentAsset(component);
         particleComponents_.push_back(std::move(component));
         packedComponents_.push_back(std::move(packed));
@@ -412,7 +412,7 @@ public:
     }
 
     EffectComponentAsset& Add(TrailComponentAsset component) {
-        component.common.type = EffectComponentType::Trail;
+        component.common.type = EffectComponentType::kTrail;
         EffectComponentAsset packed = ToEffectComponentAsset(component);
         trailComponents_.push_back(std::move(component));
         packedComponents_.push_back(std::move(packed));
@@ -420,7 +420,7 @@ public:
     }
 
     EffectComponentAsset& Add(BeamComponentAsset component) {
-        component.common.type = EffectComponentType::Beam;
+        component.common.type = EffectComponentType::kBeam;
         EffectComponentAsset packed = ToEffectComponentAsset(component);
         beamComponents_.push_back(std::move(component));
         packedComponents_.push_back(std::move(packed));
@@ -428,7 +428,7 @@ public:
     }
 
     EffectComponentAsset& Add(DistortionComponentAsset component) {
-        component.common.type = EffectComponentType::Distortion;
+        component.common.type = EffectComponentType::kDistortion;
         EffectComponentAsset packed = ToEffectComponentAsset(component);
         distortionComponents_.push_back(std::move(component));
         packedComponents_.push_back(std::move(packed));
@@ -436,7 +436,7 @@ public:
     }
 
     EffectComponentAsset& Add(RingComponentAsset component) {
-        component.common.type = EffectComponentType::Ring;
+        component.common.type = EffectComponentType::kRing;
         EffectComponentAsset packed = ToEffectComponentAsset(component);
         ringComponents_.push_back(std::move(component));
         packedComponents_.push_back(std::move(packed));
@@ -444,7 +444,7 @@ public:
     }
 
     EffectComponentAsset& Add(CylinderComponentAsset component) {
-        component.common.type = EffectComponentType::Cylinder;
+        component.common.type = EffectComponentType::kCylinder;
         EffectComponentAsset packed = ToEffectComponentAsset(component);
         cylinderComponents_.push_back(std::move(component));
         packedComponents_.push_back(std::move(packed));
@@ -452,7 +452,7 @@ public:
     }
 
     bool ReplaceParticleComponentAndSyncPacked(ParticleComponentAsset component) {
-        component.common.type = EffectComponentType::Particle;
+        component.common.type = EffectComponentType::kParticle;
         EffectComponentAsset* packedComponent = Find(component.common.id);
         if (packedComponent == nullptr) {
             return false;
@@ -468,7 +468,7 @@ public:
     }
 
     bool ReplaceTrailComponentAndSyncPacked(TrailComponentAsset component) {
-        component.common.type = EffectComponentType::Trail;
+        component.common.type = EffectComponentType::kTrail;
         EffectComponentAsset* packedComponent = Find(component.common.id);
         if (packedComponent == nullptr) {
             return false;
@@ -484,7 +484,7 @@ public:
     }
 
     bool ReplaceBeamComponentAndSyncPacked(BeamComponentAsset component) {
-        component.common.type = EffectComponentType::Beam;
+        component.common.type = EffectComponentType::kBeam;
         EffectComponentAsset* packedComponent = Find(component.common.id);
         if (packedComponent == nullptr) {
             return false;
@@ -500,7 +500,7 @@ public:
     }
 
     bool ReplaceDistortionComponentAndSyncPacked(DistortionComponentAsset component) {
-        component.common.type = EffectComponentType::Distortion;
+        component.common.type = EffectComponentType::kDistortion;
         EffectComponentAsset* packedComponent = Find(component.common.id);
         if (packedComponent == nullptr) {
             return false;
@@ -516,7 +516,7 @@ public:
     }
 
     bool ReplaceRingComponentAndSyncPacked(RingComponentAsset component) {
-        component.common.type = EffectComponentType::Ring;
+        component.common.type = EffectComponentType::kRing;
         EffectComponentAsset* packedComponent = Find(component.common.id);
         if (packedComponent == nullptr) {
             return false;
@@ -532,7 +532,7 @@ public:
     }
 
     bool ReplaceCylinderComponentAndSyncPacked(CylinderComponentAsset component) {
-        component.common.type = EffectComponentType::Cylinder;
+        component.common.type = EffectComponentType::kCylinder;
         EffectComponentAsset* packedComponent = Find(component.common.id);
         if (packedComponent == nullptr) {
             return false;
@@ -557,7 +557,7 @@ private:
         if (index >= packedComponents_.size()) {
             return false;
         }
-        component.common.type = EffectComponentType::Particle;
+        component.common.type = EffectComponentType::kParticle;
         packedComponents_[index] = ToEffectComponentAsset(component);
         return true;
     }
@@ -568,7 +568,7 @@ private:
         if (index >= packedComponents_.size()) {
             return false;
         }
-        component.common.type = EffectComponentType::Trail;
+        component.common.type = EffectComponentType::kTrail;
         packedComponents_[index] = ToEffectComponentAsset(component);
         return true;
     }
@@ -579,7 +579,7 @@ private:
         if (index >= packedComponents_.size()) {
             return false;
         }
-        component.common.type = EffectComponentType::Beam;
+        component.common.type = EffectComponentType::kBeam;
         packedComponents_[index] = ToEffectComponentAsset(component);
         return true;
     }
@@ -590,7 +590,7 @@ private:
         if (index >= packedComponents_.size()) {
             return false;
         }
-        component.common.type = EffectComponentType::Distortion;
+        component.common.type = EffectComponentType::kDistortion;
         packedComponents_[index] = ToEffectComponentAsset(component);
         return true;
     }
@@ -601,7 +601,7 @@ private:
         if (index >= packedComponents_.size()) {
             return false;
         }
-        component.common.type = EffectComponentType::Ring;
+        component.common.type = EffectComponentType::kRing;
         packedComponents_[index] = ToEffectComponentAsset(component);
         return true;
     }
@@ -612,7 +612,7 @@ private:
         if (index >= packedComponents_.size()) {
             return false;
         }
-        component.common.type = EffectComponentType::Cylinder;
+        component.common.type = EffectComponentType::kCylinder;
         packedComponents_[index] = ToEffectComponentAsset(component);
         return true;
     }
@@ -708,32 +708,32 @@ private:
 
     void MirrorTypedComponent(const EffectComponentAsset& component) {
         switch (component.common.type) {
-        case EffectComponentType::Particle:
+        case EffectComponentType::kParticle:
             if (const auto* settings = std::get_if<EffectParticleSettings>(&component.payload.data)) {
                 particleComponents_.push_back({component.common, *settings});
             }
             break;
-        case EffectComponentType::Trail:
+        case EffectComponentType::kTrail:
             if (const auto* settings = std::get_if<EffectTrailSettings>(&component.payload.data)) {
                 trailComponents_.push_back({component.common, *settings});
             }
             break;
-        case EffectComponentType::Beam:
+        case EffectComponentType::kBeam:
             if (const auto* settings = std::get_if<EffectBeamSettings>(&component.payload.data)) {
                 beamComponents_.push_back({component.common, *settings});
             }
             break;
-        case EffectComponentType::Distortion:
+        case EffectComponentType::kDistortion:
             if (const auto* settings = std::get_if<EffectDistortionSettings>(&component.payload.data)) {
                 distortionComponents_.push_back({component.common, *settings});
             }
             break;
-        case EffectComponentType::Ring:
+        case EffectComponentType::kRing:
             if (const auto* settings = std::get_if<EffectRingSettings>(&component.payload.data)) {
                 ringComponents_.push_back({component.common, *settings});
             }
             break;
-        case EffectComponentType::Cylinder:
+        case EffectComponentType::kCylinder:
             if (const auto* settings = std::get_if<EffectCylinderSettings>(&component.payload.data)) {
                 cylinderComponents_.push_back({component.common, *settings});
             }
@@ -762,7 +762,7 @@ struct EffectAsset {
     bool techniqueCategoryOverridden = false;
     bool techniqueDescriptionOverridden = false;
     ge3::graphics::PassState passState{};
-    EffectLayer layer = EffectLayer::AdditiveFx;
+    EffectLayer layer = EffectLayer::kAdditiveFx;
     float lifetime = 1.0f;
     EffectParticleSettings defaultParticle{};
     EffectTrailSettings defaultTrail{};
@@ -873,12 +873,12 @@ struct EffectRuntimeQueueAuthoringStatus {
     bool hasPrimary = false;
     std::string rendererId;
     bool rendererResolved = false;
-    EffectRendererType rendererType = EffectRendererType::ParticleRenderer;
+    EffectRendererType rendererType = EffectRendererType::kParticleRenderer;
     std::string rendererDescriptorId;
     std::string techniqueId;
     std::string simulationId;
     bool simulationResolved = false;
-    EffectSimulationType simulationType = EffectSimulationType::CpuSpawnGpuSim;
+    EffectSimulationType simulationType = EffectSimulationType::kCpuSpawnGpuSim;
     std::string simulationDescriptorId;
     uint32_t renderQueue = 0;
 };

@@ -1,4 +1,6 @@
 #pragma once
+
+#include <cstdint>
 #include "RailAimState.h"
 #include "utils/math/MathUtils.h"
 #include <algorithm>
@@ -39,7 +41,7 @@ struct Bounds {
         const float a[]{lo.x,lo.y,lo.z},b[]{hi.x,hi.y,hi.z};
         float entryDistance = 0.0f;
         float exitDistance = limit;
-        for(int i=0;i<3;++i) {
+        for(std::int32_t i=0;i<3;++i) {
             if(std::abs(d[i])<1.e-9f) {if(o[i]<a[i] || o[i]>b[i])return false;continue;}
             float x=(a[i]-o[i])/d[i],y=(b[i]-o[i])/d[i];if(x>y)std::swap(x,y);
             entryDistance = (std::max)(entryDistance, x);
@@ -63,7 +65,7 @@ class Mesh final {
         }
         nodes_[index].bounds=bounds;
         if(end-begin<=8) {nodes_[index].begin=begin;nodes_[index].count=end-begin;return index;}
-        const auto extent=Sub(centers.hi,centers.lo);const int axis=extent.x>extent.y?(extent.x>extent.z?0:2):(extent.y>extent.z?1:2);
+        const auto extent=Sub(centers.hi,centers.lo);const std::int32_t axis=extent.x>extent.y?(extent.x>extent.z?0:2):(extent.y>extent.z?1:2);
         const auto center=[&](uint32_t i) {const auto& t=triangles_[i];return axis==0?t.a.x+t.b.x+t.c.x:axis==1?t.a.y+t.b.y+t.c.y:t.a.z+t.b.z+t.c.z;};
         const auto middle=begin+(end-begin)/2;
         std::nth_element(order_.begin()+begin,order_.begin()+middle,order_.begin()+end,[&](auto a,auto b){return center(a)<center(b);});

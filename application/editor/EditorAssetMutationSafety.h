@@ -8,34 +8,34 @@
 namespace editor {
 
 enum class EditorAssetMutationKind {
-    Duplicate,
-    Rename,
-    Move,
-    Delete,
-    RepairReferences,
+    kDuplicate,
+    kRename,
+    kMove,
+    kDelete,
+    kRepairReferences,
 };
 
 enum class EditorAssetMutationRisk {
-    Allowed,
-    Warning,
-    Blocked,
+    kAllowed,
+    kWarning,
+    kBlocked,
 };
 
 struct EditorAssetMutationSafetyIssue {
-    EditorAssetMutationRisk risk = EditorAssetMutationRisk::Allowed;
+    EditorAssetMutationRisk risk = EditorAssetMutationRisk::kAllowed;
     std::string message;
 };
 
 struct EditorAssetMutationSafetyReport {
-    EditorAssetMutationKind kind = EditorAssetMutationKind::Rename;
-    EditorAssetMutationRisk risk = EditorAssetMutationRisk::Allowed;
+    EditorAssetMutationKind kind = EditorAssetMutationKind::kRename;
+    EditorAssetMutationRisk risk = EditorAssetMutationRisk::kAllowed;
     EditorAssetRecord target;
     std::size_t dependentCount = 0;
     std::vector<std::string> dependents;
     std::vector<EditorAssetMutationSafetyIssue> issues;
 
-    bool Blocked() const { return risk == EditorAssetMutationRisk::Blocked; }
-    bool HasWarnings() const { return risk == EditorAssetMutationRisk::Warning; }
+    bool Blocked() const { return risk == EditorAssetMutationRisk::kBlocked; }
+    bool HasWarnings() const { return risk == EditorAssetMutationRisk::kWarning; }
 };
 
 const char* ToString(EditorAssetMutationKind kind);

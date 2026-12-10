@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorFontSettingsPanel.h"
 
 #include "EditorFontService.h"
@@ -46,59 +47,59 @@ bool FontCombo(const char* label, std::string& selected,
 
 void DrawEditorFontSettingsPanel(
     EditorFontService& fonts, EditorNotificationCenter* notifications) {
-    static bool initialized = false;
-    static EditorFontSettings edit;
-    static std::vector<EditorFontFileInfo> available;
-    if (!initialized) {
-        edit = fonts.PendingSettings();
-        available = fonts.DiscoverFonts();
-        initialized = true;
+    static bool sInitialized = false;
+    static EditorFontSettings sEdit;
+    static std::vector<EditorFontFileInfo> sAvailable;
+    if (!sInitialized) {
+        sEdit = fonts.PendingSettings();
+        sAvailable = fonts.DiscoverFonts();
+        sInitialized = true;
     }
     ImGui::TextWrapped("Font files are loaded only from %s.",
         fonts.FontRoot().generic_string().c_str());
     ImGui::SameLine();
-    if (ImGui::SmallButton("Refresh Fonts")) available = fonts.DiscoverFonts();
+    if (ImGui::SmallButton("Refresh Fonts")) sAvailable = fonts.DiscoverFonts();
     ImGui::TextDisabled("Changes rebuild the DX12 font atlas on the next Editor start.");
     if (fonts.RestartRequired()) {
         ImGui::SameLine();
         ImGui::TextColored(ImVec4(1.0f, 0.72f, 0.25f, 1.0f), "Restart required");
     }
     ImGui::Separator();
-    FontCombo("Regular Font", edit.regularFont, available);
+    FontCombo("Regular Font", sEdit.regularFont, sAvailable);
     ImGui::SetNextItemWidth(180.0f);
-    ImGui::SliderFloat("Regular Size", &edit.regularSize, 8.0f, 48.0f, "%.1f px");
-    FontCombo("Monospace Font", edit.monospaceFont, available);
+    ImGui::SliderFloat("Regular Size", &sEdit.regularSize, 8.0f, 48.0f, "%.1f px");
+    FontCombo("Monospace Font", sEdit.monospaceFont, sAvailable);
     ImGui::SetNextItemWidth(180.0f);
-    ImGui::SliderFloat("Monospace Size", &edit.monospaceSize, 8.0f, 48.0f, "%.1f px");
+    ImGui::SliderFloat("Monospace Size", &sEdit.monospaceSize, 8.0f, 48.0f, "%.1f px");
     ImGui::SetNextItemWidth(180.0f);
-    ImGui::SliderFloat("UI Scale", &edit.uiScale, 0.75f, 2.5f, "%.2fx");
-    ImGui::Checkbox("Include Japanese glyph range", &edit.includeJapaneseGlyphs);
+    ImGui::SliderFloat("UI Scale", &sEdit.uiScale, 0.75f, 2.5f, "%.2fx");
+    ImGui::Checkbox("Include Japanese glyph range", &sEdit.includeJapaneseGlyphs);
     ImGui::Separator();
     if (ImGui::Button("Save Font Settings")) {
         std::string error;
-        if (fonts.Save(edit, &error)) {
-            Notify(notifications, EditorNotificationSeverity::Info, fonts.StatusMessage());
+        if (fonts.Save(sEdit, &error)) {
+            Notify(notifications, EditorNotificationSeverity::kInfo, fonts.StatusMessage());
         } else {
-            Notify(notifications, EditorNotificationSeverity::Error,
+            Notify(notifications, EditorNotificationSeverity::kError,
                 error.empty() ? "Font settings could not be saved." : error);
         }
     }
     ImGui::SameLine();
     if (ImGui::Button("Reset Defaults")) {
-        edit = EditorFontService::Defaults();
+        sEdit = EditorFontService::Defaults();
         std::string error;
         if (!fonts.ResetToDefaults(&error)) {
-            Notify(notifications, EditorNotificationSeverity::Error, error);
+            Notify(notifications, EditorNotificationSeverity::kError, error);
         } else {
-            Notify(notifications, EditorNotificationSeverity::Info, fonts.StatusMessage());
+            Notify(notifications, EditorNotificationSeverity::kInfo, fonts.StatusMessage());
         }
     }
     ImGui::SameLine();
-    if (ImGui::Button("Revert Unsaved")) edit = fonts.PendingSettings();
+    if (ImGui::Button("Revert Unsaved")) sEdit = fonts.PendingSettings();
 
     ImGui::SeparatorText("Current Atlas");
     ImGui::TextWrapped("%s", fonts.StatusMessage().c_str());
-    ImGui::Text("Discovered fonts: %u", static_cast<unsigned>(available.size()));
+    ImGui::Text("Discovered fonts: %u", static_cast<std::uint32_t>(sAvailable.size()));
     if (fonts.RegularFont() != nullptr) {
         ImGui::PushFont(fonts.RegularFont());
         ImGui::TextUnformatted("Regular preview: Editor / 0123456789 / 日本語");

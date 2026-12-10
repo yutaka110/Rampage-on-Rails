@@ -9,20 +9,20 @@ namespace {
 struct RuntimeComponentRoute {
     const EffectRendererDescriptor* renderer = nullptr;
     const EffectSimulationDescriptor* simulation = nullptr;
-    EffectComponentType componentType = EffectComponentType::Particle;
+    EffectComponentType componentType = EffectComponentType::kParticle;
     bool rendererResolved = false;
     bool simulationResolved = false;
 };
 
 const std::unordered_map<std::string, EffectAsset>& EmptyAssets() {
-    static const std::unordered_map<std::string, EffectAsset> assets;
-    return assets;
+    static const std::unordered_map<std::string, EffectAsset> sAssets;
+    return sAssets;
 }
 
 
 const std::vector<EffectInstance>& EmptyInstances() {
-    static const std::vector<EffectInstance> instances;
-    return instances;
+    static const std::vector<EffectInstance> sInstances;
+    return sInstances;
 }
 
 
@@ -388,7 +388,7 @@ void EffectRuntime::ForEachParticleAssetComponent(
                     FindParticleComponent(instance.asset->Components().ParticleStorageView(), componentInstance.componentId)) {
                 const RuntimeComponentRoute route =
                     ResolveRuntimeComponentRoute(*particle.common, AuthoringRegistry());
-                if (!ComponentRoutesToRenderer(route, EffectComponentType::Particle)) {
+                if (!ComponentRoutesToRenderer(route, EffectComponentType::kParticle)) {
                     return;
                 }
                 ActiveComponentCore core{};
@@ -416,7 +416,7 @@ void EffectRuntime::ForEachTrailAssetComponent(
                     FindTrailComponent(instance.asset->Components().TrailStorageView(), componentInstance.componentId)) {
                 const RuntimeComponentRoute route =
                     ResolveRuntimeComponentRoute(*trail.common, AuthoringRegistry());
-                if (!ComponentRoutesToRenderer(route, EffectComponentType::Trail)) {
+                if (!ComponentRoutesToRenderer(route, EffectComponentType::kTrail)) {
                     return;
                 }
                 ActiveComponentCore core{};
@@ -444,7 +444,7 @@ void EffectRuntime::ForEachBeamAssetComponent(
                     FindBeamComponent(instance.asset->Components().BeamStorageView(), componentInstance.componentId)) {
                 const RuntimeComponentRoute route =
                     ResolveRuntimeComponentRoute(*beam.common, AuthoringRegistry());
-                if (!ComponentRoutesToRenderer(route, EffectComponentType::Beam)) {
+                if (!ComponentRoutesToRenderer(route, EffectComponentType::kBeam)) {
                     return;
                 }
                 ActiveComponentCore core{};
@@ -472,7 +472,7 @@ void EffectRuntime::ForEachDistortionAssetComponent(
                     FindDistortionComponent(instance.asset->Components().DistortionStorageView(), componentInstance.componentId)) {
                 const RuntimeComponentRoute route =
                     ResolveRuntimeComponentRoute(*distortion.common, AuthoringRegistry());
-                if (!ComponentRoutesToRenderer(route, EffectComponentType::Distortion)) {
+                if (!ComponentRoutesToRenderer(route, EffectComponentType::kDistortion)) {
                     return;
                 }
                 ActiveComponentCore core{};
@@ -500,7 +500,7 @@ void EffectRuntime::ForEachRingAssetComponent(
                     FindRingComponent(instance.asset->Components().RingStorageView(), componentInstance.componentId)) {
                 const RuntimeComponentRoute route =
                     ResolveRuntimeComponentRoute(*ring.common, AuthoringRegistry());
-                if (!ComponentRoutesToRenderer(route, EffectComponentType::Ring)) {
+                if (!ComponentRoutesToRenderer(route, EffectComponentType::kRing)) {
                     return;
                 }
                 ActiveComponentCore core{};
@@ -528,7 +528,7 @@ void EffectRuntime::ForEachCylinderAssetComponent(
                     FindCylinderComponent(instance.asset->Components().CylinderStorageView(), componentInstance.componentId)) {
                 const RuntimeComponentRoute route =
                     ResolveRuntimeComponentRoute(*cylinder.common, AuthoringRegistry());
-                if (!ComponentRoutesToRenderer(route, EffectComponentType::Cylinder)) {
+                if (!ComponentRoutesToRenderer(route, EffectComponentType::kCylinder)) {
                     return;
                 }
                 ActiveComponentCore core{};
@@ -656,8 +656,8 @@ CylinderRenderQueue EffectRuntime::BuildCylinderQueue() const {
 const EffectAuthoringRegistry& EffectRuntime::AuthoringRegistry() const {
     // Compatibility fallback for standalone EffectRuntime usage. VfxEngine
     // attaches its owned registry in the normal application path.
-    static const EffectAuthoringRegistry defaultRegistry = EffectAuthoringRegistry::Default();
-    return authoringRegistry_ != nullptr ? *authoringRegistry_ : defaultRegistry;
+    static const EffectAuthoringRegistry sDefaultRegistry = EffectAuthoringRegistry::Default();
+    return authoringRegistry_ != nullptr ? *authoringRegistry_ : sDefaultRegistry;
 }
 
 void EffectRuntime::SetPaused(bool paused) {

@@ -104,27 +104,27 @@ void ResolveColors(CourseMapVisualLayer layer,
     const CourseMapHologramSettings& settings,
     uint32_t& fill, uint32_t& outline, uint32_t& glow) {
     switch (layer) {
-    case CourseMapVisualLayer::GameplayTerrain:
+    case CourseMapVisualLayer::kGameplayTerrain:
         fill = Color(19, 125, 139, Alpha(settings.terrainOpacity));
         outline = Color(78, 222, 229, 190);
         glow = Color(30, 200, 220, 48);
         break;
-    case CourseMapVisualLayer::HeroLandmark:
+    case CourseMapVisualLayer::kHeroLandmark:
         fill = Color(30, 174, 192, Alpha(settings.terrainOpacity + 0.12f));
         outline = Color(132, 246, 250, 235);
         glow = Color(61, 229, 242, 72);
         break;
-    case CourseMapVisualLayer::VistaBackground:
+    case CourseMapVisualLayer::kVistaBackground:
         fill = Color(18, 69, 91, Alpha(settings.terrainOpacity * 0.52f));
         outline = Color(51, 139, 166, 115);
         glow = Color(27, 126, 162, 26);
         break;
-    case CourseMapVisualLayer::RockMass:
+    case CourseMapVisualLayer::kRockMass:
         fill = Color(30, 100, 112, Alpha(settings.structureOpacity * 0.82f));
         outline = Color(80, 177, 188, 160);
         glow = Color(38, 166, 182, 38);
         break;
-    case CourseMapVisualLayer::SceneStructure:
+    case CourseMapVisualLayer::kSceneStructure:
         fill = Color(35, 137, 169, Alpha(settings.structureOpacity));
         outline = Color(101, 224, 244, 205);
         glow = Color(47, 199, 232, 58);
@@ -133,8 +133,8 @@ void ResolveColors(CourseMapVisualLayer layer,
 }
 
 bool LayerVisible(CourseMapVisualLayer layer, const CourseMapSemanticLODPolicy& lod) {
-    if (layer == CourseMapVisualLayer::VistaBackground) return lod.showVistaTerrain;
-    if (layer == CourseMapVisualLayer::RockMass) return lod.showRockInstances;
+    if (layer == CourseMapVisualLayer::kVistaBackground) return lod.showVistaTerrain;
+    if (layer == CourseMapVisualLayer::kRockMass) return lod.showRockInstances;
     return true;
 }
 
@@ -144,17 +144,17 @@ const CourseMapHologramFrame& CourseMapHologramRenderer::Build(
     const CourseMapVisualAsset* asset,
     CourseMapVisualBakeStatus sourceStatus,
     const CourseOverviewMapProjection& projection) {
-    static CourseMapHologramFrame fallbackFrame{};
-    if (!settings_.enabled || sourceStatus != CourseMapVisualBakeStatus::Current ||
+    static CourseMapHologramFrame sFallbackFrame{};
+    if (!settings_.enabled || sourceStatus != CourseMapVisualBakeStatus::kCurrent ||
         asset == nullptr || !projection.State().valid) {
-        fallbackFrame = {};
-        fallbackFrame.rect = projection.State().rect;
-        fallbackFrame.sourceStatus = sourceStatus;
-        fallbackFrame.fallbackRequested = true;
-        fallbackFrame.message = !settings_.enabled
+        sFallbackFrame = {};
+        sFallbackFrame.rect = projection.State().rect;
+        sFallbackFrame.sourceStatus = sourceStatus;
+        sFallbackFrame.fallbackRequested = true;
+        sFallbackFrame.message = !settings_.enabled
             ? "Baked hologram rendering is disabled; using live visualization."
             : "Course Map visual is not current; using live visualization.";
-        return fallbackFrame;
+        return sFallbackFrame;
     }
     const std::size_t cacheIndex = static_cast<std::size_t>(projection.Settings().mode);
     CacheEntry& cache = caches_[(std::min)(cacheIndex, caches_.size() - 1u)];
@@ -187,7 +187,7 @@ CourseMapHologramFrame CourseMapHologramRenderer::BuildFrame(
     frame.valid = true;
     frame.fallbackRequested = false;
     frame.rect = projection.State().rect;
-    frame.sourceStatus = CourseMapVisualBakeStatus::Current;
+    frame.sourceStatus = CourseMapVisualBakeStatus::kCurrent;
     const CourseMapSemanticLODPolicy lod = semanticLod_.Evaluate(projection);
     frame.semanticLod = lod.level;
     frame.stats.sourcePrimitives = static_cast<uint32_t>(asset.primitives.size());
@@ -217,9 +217,9 @@ CourseMapHologramFrame CourseMapHologramRenderer::BuildFrame(
         polygon.locked = primitive.locked;
         ResolveColors(primitive.layer, settings_, polygon.fillColor,
             polygon.outlineColor, polygon.glowColor);
-        polygon.outlineThickness = primitive.layer == CourseMapVisualLayer::HeroLandmark
+        polygon.outlineThickness = primitive.layer == CourseMapVisualLayer::kHeroLandmark
             ? 1.8f : 1.1f;
-        polygon.glowThickness = primitive.layer == CourseMapVisualLayer::HeroLandmark
+        polygon.glowThickness = primitive.layer == CourseMapVisualLayer::kHeroLandmark
             ? 5.5f : 3.8f;
         if (!settings_.glow) polygon.glowColor = 0u;
         frame.polygons.push_back(std::move(polygon));
@@ -228,7 +228,7 @@ CourseMapHologramFrame CourseMapHologramRenderer::BuildFrame(
     if (settings_.showContours) {
         for (const CourseMapVisualContour& contour : asset.contours) {
             if (frame.contours.size() >= settings_.maximumContours) break;
-            if (lod.level == CourseMapSemanticLODLevel::Course && !contour.major) continue;
+            if (lod.level == CourseMapSemanticLODLevel::kCourse && !contour.major) continue;
             std::vector<ge3::Vector2> points;
             points.reserve(contour.worldPoints.size());
             for (const ge3::Vector3& point : contour.worldPoints) {

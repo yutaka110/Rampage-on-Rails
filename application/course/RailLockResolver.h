@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <cstddef>
 #include <optional>
 #include <vector>
@@ -26,7 +28,7 @@ public:
     const std::vector<RailLockToken>& Tokens() const { return tokens_; }
     const std::vector<RailLockCandidate>& Candidates() const { return candidates_; }
     const std::vector<RailLockToken>& AcceptedTokensThisFrame() const { return acceptedTokensThisFrame_; }
-    int AcceptedThisFrame() const { return acceptedThisFrame_; }
+    std::int32_t AcceptedThisFrame() const { return acceptedThisFrame_; }
 
     // この更新で取得したロックの画面座標（px）。新規取得がなければ空を返す。
     std::optional<ge3::Vector2> AcquiredScreenPositionThisFrame() const {
@@ -38,11 +40,11 @@ public:
 
 private:
     bool HasToken(const RailLockAnchor& anchor) const;
-    int StackCount(const RailLockAnchor& anchor) const;
+    std::int32_t StackCount(const RailLockAnchor& anchor) const;
     void TryAcceptCandidate(const RailLockCandidate& candidate, float elapsedTime);
 
     std::vector<RailLockToken> tokens_;
     std::vector<RailLockCandidate> candidates_;
     std::vector<RailLockToken> acceptedTokensThisFrame_;
-    int acceptedThisFrame_ = 0;
+    std::int32_t acceptedThisFrame_ = 0;
 };

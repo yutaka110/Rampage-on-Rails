@@ -10,18 +10,15 @@ namespace ge3 {
 //================================
 // 行列・変換系の構造体
 //================================
-struct Matrix3x3
-{
+struct Matrix3x3 {
     float m[3][3];
 };
 
-struct Matrix4x4
-{
+struct Matrix4x4 {
     float m[4][4];
 };
 
-struct EulerTransform
-{
+struct EulerTransform {
     Vector3 scale;
     Vector3 rotate;
     Vector3 translate;
@@ -29,39 +26,34 @@ struct EulerTransform
 
 using Transform = EulerTransform;
 
-struct Quaternion
-{
+struct Quaternion {
     float x;
     float y;
     float z;
     float w;
 };
 
-struct QuaternionTransform
-{
+struct QuaternionTransform {
     Vector3 scale;
     Quaternion rotate;
     Vector3 translate;
 };
 
-struct Sphere
-{
+struct Sphere {
     Vector3 center;
     float   radius;
 };
 
-struct TransformationMatrix
-{
-    Matrix4x4 WVP;
-    Matrix4x4 World;
-    Matrix4x4 WorldInverseTranspose;
+struct TransformationMatrix {
+    Matrix4x4 wvp;
+    Matrix4x4 world;
+    Matrix4x4 worldInverseTranspose;
 };
 
 //================================
 // マテリアル / ライト（★ここに移動）
 //================================
-struct Material
-{
+struct Material {
     Vector4  color;
     int32_t  enableLighting;
     float    padding[3];
@@ -72,8 +64,7 @@ struct Material
     float padding2[16];
 };
 
-struct DirectionalLight
-{
+struct DirectionalLight {
     Vector4 color;      ///< ライトの色
     Vector3 direction;  ///< ライトの向き（単位ベクトル）
     float   intensity;  ///< 輝度（明るさ）
@@ -88,8 +79,7 @@ struct PointLight {
     float padding[2];  // 8 -> 合計48（16の倍数）
 };
 
-struct SpotLight
-{
+struct SpotLight {
     Vector4 color;
     Vector3 position;
     float intensity;

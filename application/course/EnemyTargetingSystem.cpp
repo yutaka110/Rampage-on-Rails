@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailRearPursuitRules.h"
 #include "RailTurretGeometry.h"
 #include "EnemyTargetingSystem.h"
@@ -18,9 +19,9 @@ namespace {
 bool CompensatesAutomaticTravel(const CourseEnemyActor& actor) {
     const auto trajectory=actor.desc.projectileDefinition.trajectory;
     return (actor.HoldsCombatPositionUntilResolved() || RailGroundBattery::IsPredictive(actor.desc.actorAssetId) ||
-        actor.desc.actorAssetId==RailGatling::CavernWeapon || actor.desc.actorAssetId==RailCavernLightning::Actor) &&
-        (trajectory==EnemyProjectileTrajectory::Direct || trajectory==EnemyProjectileTrajectory::Predictive ||
-            trajectory==EnemyProjectileTrajectory::Homing);
+        actor.desc.actorAssetId==RailGatling::kCavernWeapon || actor.desc.actorAssetId==RailCavernLightning::kActor) &&
+        (trajectory==EnemyProjectileTrajectory::kDirect || trajectory==EnemyProjectileTrajectory::kPredictive ||
+            trajectory==EnemyProjectileTrajectory::kHoming);
 }
 
 ge3::Vector3 Unit(ge3::Vector3 v) {
@@ -45,7 +46,7 @@ ge3::Vector3 ProjectMuzzleToRail(const RailPath& rail, ge3::Vector3 world, float
             (world.z-sample.position.z)*sample.tangent.z;
     };
     float distance=(std::clamp)(hint,0.0f,rail.Length());
-    for(int i=0;i<12;++i) {
+    for(std::int32_t i=0;i<12;++i) {
         const float f=residual(distance);
         if(std::abs(f)<0.00001f) break;
         const float lo=(std::max)(0.0f,distance-0.05f);
@@ -65,11 +66,11 @@ void PrepareWeaponMount(CourseEnemyActor& actor,const EnemyTargetingFrameInput& 
     const auto previous=mount.dronePose;
     const bool hadPrevious=mount.ready;
     mount={};
-    const bool cavernLightning = actor.desc.meshId == RailCavernLightning::Mesh;
+    const bool cavernLightning = actor.desc.meshId == RailCavernLightning::kMesh;
     const bool airframe=cavernLightning || actor.desc.meshId=="combat_sniper_hull" || actor.desc.meshId=="combat_interceptor_hull";
     if(actor.startupFlightControlled || (actor.desc.meshId!="twin_shield_hull" && !airframe) || !input.railPath ||
         !input.hasCameraPosition || input.railPath->Length()<=0 ||
-        actor.combatState.phase==EnemyCombatPhase::Dying || actor.combatState.phase==EnemyCombatPhase::Retired) return;
+        actor.combatState.phase==EnemyCombatPhase::kDying || actor.combatState.phase==EnemyCombatPhase::kRetired) return;
     const auto animation=ResolveEnemyCombatActorPresentation(actor,input.presentationSettings?
         *input.presentationSettings:EnemyCombatPresentationSettings{});
     const float distance=actor.desc.spawnDistance+actor.desc.distanceOffset;
@@ -78,8 +79,7 @@ void PrepareWeaponMount(CourseEnemyActor& actor,const EnemyTargetingFrameInput& 
     pose.visible=true;
     pose.charge=animation.weaponCharge;
     pose.flash=animation.flashStrength;
-    pose.position=ResolveEnemyProjectileWorldPosition(*input.railPath,
-        {actor.desc.lateralOffset,actor.desc.verticalOffset,distance});
+    pose.position=ResolveEnemyProjectileWorldPosition(*input.railPath, {actor.desc.lateralOffset,actor.desc.verticalOffset,distance});
     pose.position.x+=sample.tangent.x*animation.forwardOffset+sample.right.x*animation.lateralOffset+sample.up.x*animation.verticalOffset;
     pose.position.y+=sample.tangent.y*animation.forwardOffset+sample.right.y*animation.lateralOffset+sample.up.y*animation.verticalOffset;
     pose.position.z+=sample.tangent.z*animation.forwardOffset+sample.right.z*animation.lateralOffset+sample.up.z*animation.verticalOffset;
@@ -111,15 +111,15 @@ void PrepareWeaponMount(CourseEnemyActor& actor,const EnemyTargetingFrameInput& 
         (actor.combatState.initialized?actor.combatState.presentationScale:1.0f)*animation.scaleMultiplier*readableScale);
     pose.scale={size*(std::max)(0.01f,actor.desc.localScale.x),size*(std::max)(0.01f,actor.desc.localScale.y),
         size*(std::max)(0.01f,actor.desc.localScale.z)};
-    if (cavernLightning || actor.desc.actorAssetId == RailGatling::CavernWeapon) {
-        const auto muzzle = cavernLightning ? RailCavernLightning::Muzzle : RailGatling::CavernMuzzle;
+    if (cavernLightning || actor.desc.actorAssetId == RailGatling::kCavernWeapon) {
+        const auto muzzle = cavernLightning ? RailCavernLightning::kMuzzle : RailGatling::kCavernMuzzle;
         mount.muzzleRail[0] = ProjectMuzzleToRail(*input.railPath, TransformAnchor(muzzle, pose), distance);
         mount.muzzleRail[1] = mount.muzzleRail[0];
         mount.ready = true;
         return;
     }
     // Authored gun lips in TwinShieldHull.obj after Assimp's LH conversion.
-    for(int barrel=0;barrel<2;++barrel) {
+    for(std::int32_t barrel=0;barrel<2;++barrel) {
         const float side=barrel==0?-1.0f:1.0f;
         const ge3::Vector3 local=airframe ? (actor.desc.meshId=="combat_sniper_hull"?
             ge3::Vector3{0,-.02f,-1.235f}:ge3::Vector3{side*.19f,-.24f,-1.115f}) :
@@ -189,11 +189,10 @@ uint32_t PrepareScheduledWeaponMount(CourseEnemyActor& actor,
     auto futureInput=input;
     futureInput.deltaTime=0;
     const float playerTravel=travel->DistanceAt(delay)-startDistance;
-    futureInput.cameraPosition=ResolveEnemyProjectileWorldPosition(*input.railPath,
-        {cameraRail.x,cameraRail.y,cameraRail.z+playerTravel});
+    futureInput.cameraPosition=ResolveEnemyProjectileWorldPosition(*input.railPath, {cameraRail.x,cameraRail.y,cameraRail.z+playerTravel});
     PrepareWeaponMount(future,futureInput);
     if(future.weaponMount.ready) {
-        for(int barrel=0;barrel<2;++barrel) mount.scheduledMuzzleRail[barrel]=future.weaponMount.muzzleRail[barrel];
+        for(std::int32_t barrel=0;barrel<2;++barrel) mount.scheduledMuzzleRail[barrel]=future.weaponMount.muzzleRail[barrel];
         mount.scheduledPredictionReady=true;
     }
     return count;
@@ -253,12 +252,12 @@ EnemyForwardInterceptSolution SolveEnemyPredictedForwardIntercept(
         if (!std::isfinite(root)) continue;
         const float flight = static_cast<float>(start + root);
         if (start + root >= lifetime || flight >= lifetime)
-            return {0.0f, EnemyForwardInterceptStatus::BeyondLifetime};
-        return {flight, EnemyForwardInterceptStatus::Reachable};
+            return {0.0f, EnemyForwardInterceptStatus::kBeyondLifetime};
+        return {flight, EnemyForwardInterceptStatus::kReachable};
     }
     // No extrapolation at the forecast boundary: a long-lived authored shot
     // cannot claim reachability using an invented future speed.
-    return {0.0f, EnemyForwardInterceptStatus::NoFutureIntersection};
+    return {0.0f, EnemyForwardInterceptStatus::kNoFutureIntersection};
 }
 
 EnemyForwardInterceptSolution SolveEnemyForwardIntercept(
@@ -271,7 +270,7 @@ EnemyForwardInterceptSolution SolveEnemyForwardIntercept(
     const double b = 2.0*relative.z*v;
     const double c = static_cast<double>(relative.x)*relative.x+
         static_cast<double>(relative.y)*relative.y+static_cast<double>(relative.z)*relative.z;
-    if (c < 0.00000001) return {0.0f, EnemyForwardInterceptStatus::Reachable};
+    if (c < 0.00000001) return {0.0f, EnemyForwardInterceptStatus::kReachable};
     double time = std::numeric_limits<double>::infinity();
     const auto accept = [&](double root) {
         if (std::isfinite(root) && root >= 0.0) time = (std::min)(time, root);
@@ -289,13 +288,13 @@ EnemyForwardInterceptSolution SolveEnemyForwardIntercept(
             if (q != 0.0) accept(c/q);
         }
     }
-    if (!std::isfinite(time)) return {0.0f, EnemyForwardInterceptStatus::NoFutureIntersection};
+    if (!std::isfinite(time)) return {0.0f, EnemyForwardInterceptStatus::kNoFutureIntersection};
     // Runtime expires a projectile at age >= lifetime. A root at that exact
     // boundary is not a usable hit, and must not be clamped to a fake solution.
     const float seconds = static_cast<float>(time);
     if (time >= lifetime || seconds >= lifetime)
-        return {0.0f, EnemyForwardInterceptStatus::BeyondLifetime};
-    return {seconds, EnemyForwardInterceptStatus::Reachable};
+        return {0.0f, EnemyForwardInterceptStatus::kBeyondLifetime};
+    return {seconds, EnemyForwardInterceptStatus::kReachable};
 }
 
 ge3::Vector3 ResolveEnemyProjectileWorldPosition(const RailPath& rail,ge3::Vector3 p) {
@@ -308,7 +307,7 @@ ge3::Vector3 ResolveEnemyProjectileWorldPosition(const RailPathSample& sample,ge
         sample.position.z+sample.right.z*p.x+sample.up.z*p.y};
 }
 
-ge3::Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& actor,int index,float launchDelaySeconds) {
+ge3::Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& actor,std::int32_t index,float launchDelaySeconds) {
     if(actor.desc.meshId=="gatling_turret") {
         const auto forward=ResolveTurretAimDirection(actor);
         const auto right=Unit({-forward.z,0,forward.x});
@@ -322,10 +321,10 @@ ge3::Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& ac
             actor.desc.verticalOffset+r*(-forward.y*p.z+right.y*p.x+up.y*p.y),
             actor.desc.spawnDistance+actor.desc.distanceOffset+r*(-forward.z*p.z+right.z*p.x+up.z*p.y)};
     }
-    if(actor.weaponMount.ready && (actor.desc.meshId=="twin_shield_hull" || actor.desc.meshId==RailCavernLightning::Mesh ||
+    if(actor.weaponMount.ready && (actor.desc.meshId=="twin_shield_hull" || actor.desc.meshId==RailCavernLightning::kMesh ||
         actor.desc.meshId=="combat_sniper_hull" || actor.desc.meshId=="combat_interceptor_hull")) {
-        const int barrel=actor.desc.meshId=="combat_interceptor_hull" && actor.desc.bulletCount==1
-            ? int(actor.fireSequence&1u) : (index&1);
+        const std::int32_t barrel=actor.desc.meshId=="combat_interceptor_hull" && actor.desc.bulletCount==1
+            ? std::int32_t(actor.fireSequence&1u) : (index&1);
         return actor.weaponMount.muzzleRail[barrel];
     }
     if(actor.desc.meshId=="carrier_heavy_turret")return ResolveTurretMuzzleRailPosition(actor,0);
@@ -375,17 +374,17 @@ EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
             const float x=p.x-muzzle.x,y=p.y-muzzle.y,z=p.z-muzzle.z;
             return x*x+y*y+z*z;
         };
-        const int barrel=squared(mount.muzzleRail[0])<=squared(mount.muzzleRail[1])?0:1;
+        const std::int32_t barrel=squared(mount.muzzleRail[0])<=squared(mount.muzzleRail[1])?0:1;
         result.muzzleRail=mount.scheduledMuzzleRail[barrel];
     }
     // The shelf battery opens by cutting across the rail in front of the cart.
     // Later volleys use the ordinary predictive intercept.
-    const float crossingLead=actor.desc.waveId==RailGroundBattery::ShelfBatteryWave && actor.fireSequence==0 ? 4.0f : 0.0f;
+    const float crossingLead=actor.desc.waveId==RailGroundBattery::kShelfBatteryWave && actor.fireSequence==0 ? 4.0f : 0.0f;
     const ge3::Vector3 relative{result.targetRail.x-result.muzzleRail.x,result.targetRail.y-result.muzzleRail.y,
         playerAtLaunch+crossingLead-result.muzzleRail.z};
-    const bool heavyShell=definition.trajectory==EnemyProjectileTrajectory::Predictive &&
+    const bool heavyShell=definition.trajectory==EnemyProjectileTrajectory::kPredictive &&
         RailHeavy::IsWeapon(actor.desc.actorAssetId) && RailHeavy::IsProjectile(definition.id);
-    const float heavyCeiling=RailHeavy::InterceptSpeedCeiling*speedScale;
+    const float heavyCeiling=RailHeavy::kInterceptSpeedCeiling*speedScale;
     if(heavyShell && actor.fireSequence>0 && initialSpeed<heavyCeiling) {
         // At high cart speeds the launch can be close to a tangent intercept.
         // Blend in headroom before that point so muzzle tracking remains stable.
@@ -407,7 +406,7 @@ EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
             flight=compromiseFlight.Reachable()?compromiseFlight:ceilingFlight;
         }
     }
-    if(definition.trajectory==EnemyProjectileTrajectory::Homing && definition.acceleration>0.0f) {
+    if(definition.trajectory==EnemyProjectileTrajectory::kHoming && definition.acceleration>0.0f) {
         // Integrate the same acceleration/cap as the live projectile. The first
         // crossing is used even when the rail carries the cart past the muzzle.
         const double speed=initialSpeed;
@@ -430,23 +429,23 @@ EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
         // A constant-speed solution bounds the accelerated crossing. Otherwise
         // search the authored lifetime without extrapolating past the forecast.
         const double end=flight.Reachable()?flight.flightSeconds:horizon;
-        const int steps=(std::max)(1,static_cast<int>(std::ceil(end*120.0)));
-        for(int i=1;i<=steps;++i) {
+        const std::int32_t steps=(std::max)(1,static_cast<std::int32_t>(std::ceil(end*120.0)));
+        for(std::int32_t i=1;i<=steps;++i) {
             double hi=end*i/steps;
             if(residual(hi)<=0.000001) {
-                for(int iteration=0;iteration<24;++iteration) {
+                for(std::int32_t iteration=0;iteration<24;++iteration) {
                     const double middle=(lo+hi)*0.5;
                     if(residual(middle)>0.0)lo=middle;else hi=middle;
                 }
                 const float seconds=static_cast<float>((lo+hi)*0.5);
-                flight={seconds,seconds<definition.lifetime ? EnemyForwardInterceptStatus::Reachable :
-                    EnemyForwardInterceptStatus::BeyondLifetime};
+                flight={seconds,seconds<definition.lifetime ? EnemyForwardInterceptStatus::kReachable :
+                    EnemyForwardInterceptStatus::kBeyondLifetime};
                 found=true;
                 break;
             }
             lo=hi;
         }
-        if(!found)flight={0.0f,EnemyForwardInterceptStatus::NoFutureIntersection};
+        if(!found)flight={0.0f,EnemyForwardInterceptStatus::kNoFutureIntersection};
     }
     result.reachable=flight.Reachable();
     result.flightSeconds=flight.flightSeconds;
@@ -464,7 +463,7 @@ ge3::Vector3 ResolveEnemyProjectileTargetRailPosition(const CourseEnemyActor& ac
 bool CanEnemyProjectileVolleyReachTarget(const CourseEnemyActor& actor,float launchDelaySeconds) {
     if (!actor.targetingState.compensatesForwardTravel) return true;
     if (!actor.targetingState.solutionLocked) return false;
-    for (int i=0;i<(std::max)(1,actor.desc.bulletCount);++i)
+    for (std::int32_t i=0;i<(std::max)(1,actor.desc.bulletCount);++i)
         if (!ResolveEnemyProjectileAimSolution(actor,ResolveEnemyProjectileMuzzleRailPosition(actor,i),
                 launchDelaySeconds).reachable) return false;
     return true;
@@ -490,7 +489,7 @@ ge3::Vector3 ResolveTurretMuzzleRailPosition(const CourseEnemyActor& actor, floa
         actor.desc.spawnDistance+actor.desc.distanceOffset+r*(forward.z*front+right.z*barrelSide*geometry.muzzleSide+up.z*geometry.muzzleHeight)};
 }
 
-int ResolvePredictiveTurretBarrel(const CourseEnemyActor& actor) {
+std::int32_t ResolvePredictiveTurretBarrel(const CourseEnemyActor& actor) {
     const auto left=ResolveTurretMuzzleRailPosition(actor,-1.0f);
     const auto right=ResolveTurretMuzzleRailPosition(actor,1.0f);
     return std::abs(left.x)>std::abs(right.x)?0:1;
@@ -561,11 +560,11 @@ void EnemyTargetingSystem::UpdateActors(std::span<CourseEnemyActor> actors,
             actor.veilDescentAimCaptured=true;
         }
         const bool turret = RailTurret::IsMesh(actor.desc.meshId);
-        const int carrierPart=RailMothership::PartIndex(actor.desc.actorAssetId);
+        const std::int32_t carrierPart=RailMothership::PartIndex(actor.desc.actorAssetId);
         if(carrierPart>=0 && dt>0 && actor.age<=dt+.0001f) {
             actor.targetingState.turretAimDirection=Unit({
                 input.playerLateralOffset-actor.desc.lateralOffset,
-                input.playerVerticalOffset-actor.desc.verticalOffset-RailMothership::PartMuzzleHeight*actor.desc.radius,
+                input.playerVerticalOffset-actor.desc.verticalOffset-RailMothership::kPartMuzzleHeight*actor.desc.radius,
                 input.playerDistance-actor.desc.spawnDistance-actor.desc.distanceOffset});
         }
         const ge3::Vector3 previousAim = actor.targetingState.turretAimDirection;
@@ -641,10 +640,10 @@ void EnemyTargetingSystem::UpdateActors(std::span<CourseEnemyActor> actors,
             }
         }
         if (actor.desc.projectileDefinition.trajectory ==
-            EnemyProjectileTrajectory::Predictive) {
+            EnemyProjectileTrajectory::kPredictive) {
             ++frame_.predictiveSolutions;
         } else if (actor.desc.projectileDefinition.trajectory ==
-                   EnemyProjectileTrajectory::Homing) {
+                   EnemyProjectileTrajectory::kHoming) {
             ++frame_.homingSolutions;
         }
     }
@@ -680,8 +679,8 @@ void EnemyTargetingSystem::LockSolution(
         0.0f,
         (std::max)(0.0f, definition.maximumPredictionSeconds));
     const bool predictive =
-        definition.trajectory == EnemyProjectileTrajectory::Predictive ||
-        definition.trajectory == EnemyProjectileTrajectory::Homing;
+        definition.trajectory == EnemyProjectileTrajectory::kPredictive ||
+        definition.trajectory == EnemyProjectileTrajectory::kHoming;
     const float predictionSeconds = predictive
         ? state.predictedFlightSeconds * definition.predictionScale
         : 0.0f;
@@ -691,7 +690,7 @@ void EnemyTargetingSystem::LockSolution(
         playerLateralVelocity * predictionSeconds;
     state.targetVerticalOffset = input.playerVerticalOffset +
         playerVerticalVelocity * predictionSeconds;
-    if(actor.desc.waveId==RailGroundBattery::ShelfBatteryWave && actor.fireSequence==0)
+    if(actor.desc.waveId==RailGroundBattery::kShelfBatteryWave && actor.fireSequence==0)
         state.targetLateralOffset=-1.75f;
     // A damaged sensor keeps the position it acquired when the descent began.
     // The forward intercept still accounts for the cart's automatic travel.

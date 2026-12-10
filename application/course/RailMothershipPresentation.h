@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -9,18 +11,18 @@
 // Blockout dimensions are in the same world units as the cart and terrain.
 // Rendering, launch sockets and the reveal camera share this one contract.
 namespace RailMothership {
-inline constexpr std::array<std::string_view,2> PartActorIds={"short_mothership_rapid","short_mothership_heavy"};
-inline constexpr std::array<float,2> PartLateral={-20.0f,20.0f};
-inline constexpr std::array<float,2> PartRadius={3.4f,3.8f};
-inline constexpr float PartHeight=18.0f;
-inline constexpr float PartMuzzleHeight=.32f;
-inline constexpr ge3::Vector3 ReactorMount{0,-11.0f,-70.0f};
-inline constexpr ge3::Vector3 WeaponMount(int part) { return {PartLateral[part],ReactorMount.y,ReactorMount.z}; }
+inline constexpr std::array<std::string_view,2> kPartActorIds={"short_mothership_rapid","short_mothership_heavy"};
+inline constexpr std::array<float,2> kPartLateral={-20.0f,20.0f};
+inline constexpr std::array<float,2> kPartRadius={3.4f,3.8f};
+inline constexpr float kPartHeight=18.0f;
+inline constexpr float kPartMuzzleHeight=.32f;
+inline constexpr ge3::Vector3 kReactorMount{0,-11.0f,-70.0f};
+inline constexpr ge3::Vector3 WeaponMount(std::int32_t part) { return {kPartLateral[part],kReactorMount.y,kReactorMount.z}; }
 // Measured from the cart; leave room for the rear camera inside the 92m gun ray.
-inline constexpr float PartForwardDistance=50.0f;
-inline constexpr float BattleStart=3350.0f;
-inline int PartIndex(std::string_view actor) {
-    for(int i=0;i<2;++i) if(actor==PartActorIds[i]) return i;
+inline constexpr float kPartForwardDistance=50.0f;
+inline constexpr float kBattleStart=3350.0f;
+inline std::int32_t PartIndex(std::string_view actor) {
+    for(std::int32_t i=0;i<2;++i) if(actor==kPartActorIds[i]) return i;
     return -1;
 }
 inline bool IsCombatActor(std::string_view actor) {
@@ -44,33 +46,33 @@ inline ge3::Vector3 Scale(ge3::Vector3 a, float s) { return {a.x*s,a.y*s,a.z*s};
 inline ge3::Vector3 Mix(ge3::Vector3 a, ge3::Vector3 b, float t) {
     return Add(Scale(a,1.0f-t),Scale(b,t));
 }
-inline constexpr float Height = 76.0f;
-inline constexpr float BayHeight = -9.5f;
-inline constexpr float BayLateral = 43.0f;
-inline constexpr float FlightDuration = 3.1f;
-inline constexpr float LaunchStagger = 0.22f;
-inline constexpr float FlybyDuration = 3.2f;
-inline constexpr float DeploymentBegin = 5.2f;
-inline constexpr float IntroductionDuration = 8.0f;
-inline constexpr float FlybyRearOffset = -130.0f;
-inline constexpr float EscortForwardOffset = 155.0f;
-inline constexpr std::string_view BridgeEscortWave="short-exit-guard";
-inline constexpr std::string_view BridgeLookoutWave="short-bridge-lookout";
-inline constexpr float BridgeLookoutPeelDistance=1890.0f;
-inline constexpr float BridgeEscortPeelDistance=2010.0f;
-inline constexpr float BridgeEscortLaunchStagger=.39f;
-inline constexpr std::string_view BridgeEscortPlacementPrefix="short-exit-guard-member-";
-inline int BridgeEscortSlot(std::string_view placement) {
-    if (!placement.starts_with(BridgeEscortPlacementPrefix) ||
-        placement.size() != BridgeEscortPlacementPrefix.size()+1 ||
+inline constexpr float kHeight = 76.0f;
+inline constexpr float kBayHeight = -9.5f;
+inline constexpr float kBayLateral = 43.0f;
+inline constexpr float kFlightDuration = 3.1f;
+inline constexpr float kLaunchStagger = 0.22f;
+inline constexpr float kFlybyDuration = 3.2f;
+inline constexpr float kDeploymentBegin = 5.2f;
+inline constexpr float kIntroductionDuration = 8.0f;
+inline constexpr float kFlybyRearOffset = -130.0f;
+inline constexpr float kEscortForwardOffset = 155.0f;
+inline constexpr std::string_view kBridgeEscortWave="short-exit-guard";
+inline constexpr std::string_view kBridgeLookoutWave="short-bridge-lookout";
+inline constexpr float kBridgeLookoutPeelDistance=1890.0f;
+inline constexpr float kBridgeEscortPeelDistance=2010.0f;
+inline constexpr float kBridgeEscortLaunchStagger=.39f;
+inline constexpr std::string_view kBridgeEscortPlacementPrefix="short-exit-guard-member-";
+inline std::int32_t BridgeEscortSlot(std::string_view placement) {
+    if (!placement.starts_with(kBridgeEscortPlacementPrefix) ||
+        placement.size() != kBridgeEscortPlacementPrefix.size()+1 ||
         placement.back() < '0' || placement.back() > '7') return -1;
     return placement.back()-'0';
 }
-inline int BridgeEscortLeadSlot(std::string_view placement) {
-    const int slot=BridgeEscortSlot(placement);
+inline std::int32_t BridgeEscortLeadSlot(std::string_view placement) {
+    const std::int32_t slot=BridgeEscortSlot(placement);
     return slot<3 ? slot : -1;
 }
-inline int BridgeEscortReinforcementGroup(int slot) {
+inline std::int32_t BridgeEscortReinforcementGroup(std::int32_t slot) {
     return slot<3 ? -1 : slot<6 ? 0 : 1;
 }
 inline float BridgeEscortArrivalDistance(std::string_view placement) {
@@ -85,12 +87,12 @@ struct Frame {
     bool partsBattle = false, battleRepelled = false;
     std::array<float,2> partHealth{};
     std::array<float,2> partCharge{};
-    unsigned remainingParts = 0;
+    std::uint32_t remainingParts = 0;
     float railDistance = 0.0f;
     float cameraWeight = 0.0f;
     float heroWeight = 0.0f;
     float launchGlow = 0.0f;
-    float railVertical = Height;
+    float railVertical = kHeight;
     float deploymentDelay = 0.0f;
     ge3::Vector3 center{}, right{}, up{}, forward{}, cameraSubject{};
     ge3::Vector3 World(ge3::Vector3 local) const {
@@ -98,7 +100,7 @@ struct Frame {
             Add(Scale(up,local.y),Scale(forward,local.z))));
     }
     ge3::Vector3 Bay(uint32_t slot) const {
-        return World({(slot&1u) ? BayLateral : -BayLateral,BayHeight,0.0f});
+        return World({(slot&1u) ? kBayLateral : -kBayLateral,kBayHeight,0.0f});
     }
 };
 
@@ -147,7 +149,7 @@ inline void ApplyOpeningCombatClearance(Frame& frame,float distance,float elapse
     frame.railDistance+=82.0f*clear;
 }
 
-inline ge3::Vector3 WeaponLocalDirection(const Frame& carrier,int part,ge3::Vector3 target) {
+inline ge3::Vector3 WeaponLocalDirection(const Frame& carrier,std::int32_t part,ge3::Vector3 target) {
     const auto mount=carrier.World(WeaponMount(part));
     const ge3::Vector3 delta{target.x-mount.x,target.y-mount.y,target.z-mount.z};
     const auto dot=[&](ge3::Vector3 axis){return delta.x*axis.x+delta.y*axis.y+delta.z*axis.z;};
@@ -159,14 +161,14 @@ inline ge3::Vector3 WeaponLookRotation(ge3::Vector3 localDirection) {
         std::atan2(-localDirection.x,-localDirection.z),0};
 }
 
-inline ge3::Vector3 WeaponCartRotation(const Frame& carrier,const RailPath& rail,int part,ge3::Vector3 cartRail) {
+inline ge3::Vector3 WeaponCartRotation(const Frame& carrier,const RailPath& rail,std::int32_t part,ge3::Vector3 cartRail) {
     const auto cart=rail.Evaluate(cartRail.z);
     const auto world=Add(cart.position,Add(Scale(cart.right,cartRail.x),Scale(cart.up,cartRail.y)));
     auto local=WeaponLocalDirection(carrier,part,world);
-    local.y-=PartMuzzleHeight*PartRadius[part];
+    local.y-=kPartMuzzleHeight*kPartRadius[part];
     // Match the live turret's rail-relative aim before the battle takes over.
-    const ge3::Vector3 liveDirection{cartRail.x-PartLateral[part],
-        cartRail.y-PartHeight-PartMuzzleHeight*PartRadius[part],-PartForwardDistance};
+    const ge3::Vector3 liveDirection{cartRail.x-kPartLateral[part],
+        cartRail.y-kPartHeight-kPartMuzzleHeight*kPartRadius[part],-kPartForwardDistance};
     const auto rotation=WeaponLookRotation(Mix(local,liveDirection,Smooth(cartRail.z,3290,3340)));
     return {(std::clamp)(rotation.x,-.52f,.20f),(std::clamp)(rotation.y,-.55f,.55f),0};
 }
@@ -186,44 +188,44 @@ public:
             begun_ = true;
             // A late checkpoint resumes the escort/boss, never the exit flyby
             // or its camera lock and temporary invulnerability.
-            if(distance>outdoorEnd+240.0f) elapsed_=IntroductionDuration;
+            if(distance>outdoorEnd+240.0f) elapsed_=kIntroductionDuration;
         }
         if (begun_) elapsed_ += dt;
         frame_ = {};
         frame_.visible = begun_;
-        frame_.introductionActive=begun_ && elapsed_<IntroductionDuration;
-        const float t=(std::clamp)(elapsed_/FlybyDuration,0.0f,1.0f);
+        frame_.introductionActive=begun_ && elapsed_<kIntroductionDuration;
+        const float t=(std::clamp)(elapsed_/kFlybyDuration,0.0f,1.0f);
         // Fast rear approach, horizontal overtake, then zero relative velocity
         // at the existing forward escort position (C1 at the handoff).
         const float progress=t*(1.25f+t*(0.5f-0.75f*t));
-        const float forward=FlybyRearOffset+(EscortForwardOffset-FlybyRearOffset)*progress;
+        const float forward=kFlybyRearOffset+(kEscortForwardOffset-kFlybyRearOffset)*progress;
         frame_.railDistance = distance+forward;
         const auto sample = rail.EvaluateExtended(frame_.railDistance);
         frame_.right=sample.right; frame_.up=sample.up; frame_.forward=sample.tangent;
-        const float flightAltitude=rail.EvaluateExtended(outdoorEnd).position.y+Height+RidgeVistaLift(distance);
+        const float flightAltitude=rail.EvaluateExtended(outdoorEnd).position.y+kHeight+RidgeVistaLift(distance);
         // Constant WORLD altitude: no downward slide or terrain-following bob
         // may turn this pass into a ship falling from the sky.
         frame_.railVertical=(flightAltitude-sample.position.y)/(std::max)(sample.up.y,0.1f);
         frame_.center=Add(sample.position,Scale(sample.up,frame_.railVertical));
         if(preserveCourseView)ApplyOpeningCombatClearance(frame_,distance,elapsed_);
         if(firingArchDistance>0)ApplyArchFlight(frame_,rail,distance,firingArchDistance);
-        frame_.deploymentDelay=(std::max)(0.0f,DeploymentBegin-elapsed_);
-        frame_.launchGlow=0.35f+0.65f*Smooth(elapsed_,FlybyDuration-0.5f,FlybyDuration+0.3f);
+        frame_.deploymentDelay=(std::max)(0.0f,kDeploymentBegin-elapsed_);
+        frame_.launchGlow=0.35f+0.65f*Smooth(elapsed_,kFlybyDuration-0.5f,kFlybyDuration+0.3f);
         // Take attention immediately at the exit, hold the ship's reveal,
         // then return while its first drones descend toward the combat lane.
         const float desired=begun_ ? Smooth(elapsed_,0.0f,0.65f)*
-            (1.0f-Smooth(elapsed_,DeploymentBegin,IntroductionDuration-0.5f))*0.96f : 0.0f;
+            (1.0f-Smooth(elapsed_,kDeploymentBegin,kIntroductionDuration-0.5f))*0.96f : 0.0f;
         weight_ += (desired-weight_)*(1.0f-std::exp(-dt*4.5f));
         frame_.cameraWeight=weight_;
         frame_.heroWeight=begun_ ? Smooth(elapsed_,0.8f,2.3f)*
-            (1.0f-Smooth(elapsed_,DeploymentBegin,IntroductionDuration-0.5f)) : 0.0f;
+            (1.0f-Smooth(elapsed_,kDeploymentBegin,kIntroductionDuration-0.5f)) : 0.0f;
         const auto ahead=rail.EvaluateExtended(distance+65.0f);
         const auto player=rail.EvaluateExtended(distance);
         // Do not swivel behind the cart or look straight up as the ship passes.
-        const auto subject=Add(frame_.World({0,BayHeight*(1.0f-frame_.heroWeight),0}),
+        const auto subject=Add(frame_.World({0,kBayHeight*(1.0f-frame_.heroWeight),0}),
             Scale(player.tangent,(std::max)(0.0f,80.0f-forward)));
         frame_.cameraSubject=Mix(subject,Add(ahead.position,Scale(ahead.up,12.0f)),
-            Smooth(elapsed_,DeploymentBegin,IntroductionDuration-0.5f));
+            Smooth(elapsed_,kDeploymentBegin,kIntroductionDuration-0.5f));
         // The six-beat course owns the vista. Keep deployment timing and the
         // escort flight, without steering away from the rail and its landmarks.
         if(preserveCourseView) {
@@ -258,7 +260,7 @@ struct Flight {
 };
 inline Flight Evaluate(const Deployment& launch,float playerDistance,bool bridgeEscort=false,bool bridgeLead=false) {
     const float age=(std::max)(0.0f,launch.elapsed-launch.delay);
-    const float duration=bridgeEscort?(bridgeLead?.84f:1.38f):FlightDuration;
+    const float duration=bridgeEscort?(bridgeLead?.84f:1.38f):kFlightDuration;
     const float t=(std::clamp)(age/duration,0.0f,1.0f);
     // Accelerate away from the bay, then brake into the authored combat slot.
     const float p=t*t*t*(10.0f+t*(-15.0f+6.0f*t));

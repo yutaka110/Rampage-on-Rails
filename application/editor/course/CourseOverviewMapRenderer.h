@@ -12,18 +12,18 @@
 namespace editor {
 
 enum class CourseOverviewMapItemKind : uint8_t {
-    None,
-    RailSegment,
-    RailControlPoint,
-    EnemyPlacement,
-    Wave,
-    WavePrewarm,
-    WaveTransition,
-    Playhead,
+    kNone,
+    kRailSegment,
+    kRailControlPoint,
+    kEnemyPlacement,
+    kWave,
+    kWavePrewarm,
+    kWaveTransition,
+    kPlayhead,
 };
 
 struct CourseOverviewMapLine final {
-    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
+    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::kNone;
     ge3::Vector2 start{};
     ge3::Vector2 end{};
     ge3::Vector3 worldStart{};
@@ -37,7 +37,7 @@ struct CourseOverviewMapLine final {
 };
 
 struct CourseOverviewMapMarker final {
-    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
+    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::kNone;
     ge3::Vector2 position{};
     ge3::Vector3 worldPosition{};
     uint32_t color = 0xffffffffu;
@@ -55,7 +55,7 @@ struct CourseOverviewMapLabel final {
     ge3::Vector2 position{};
     uint32_t color = 0xffffffffu;
     std::string text;
-    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
+    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::kNone;
     EditorObjectHandle handle{};
     bool selected = false;
 };

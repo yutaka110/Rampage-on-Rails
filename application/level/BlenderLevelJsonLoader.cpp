@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "BlenderLevelJsonLoader.h"
 
 #include <algorithm>
@@ -15,16 +16,16 @@ namespace ge3::level {
 namespace {
 
 enum class JsonType : uint8_t {
-    Null,
-    Boolean,
-    Number,
-    String,
-    Array,
-    Object,
+    kNull,
+    kBoolean,
+    kNumber,
+    kString,
+    kArray,
+    kObject,
 };
 
 struct JsonValue {
-    JsonType type = JsonType::Null;
+    JsonType type = JsonType::kNull;
     bool boolean = false;
     double number = 0.0;
     std::string string;
@@ -176,7 +177,7 @@ private:
     }
 
     bool Fail(BlenderLevelLoadError& error, std::string message) const {
-        error.code = BlenderLevelLoadErrorCode::JsonSyntax;
+        error.code = BlenderLevelLoadErrorCode::kJsonSyntax;
         error.line = line_;
         error.column = column_;
         error.message = std::move(message);
@@ -195,7 +196,7 @@ private:
     bool CountNode(BlenderLevelLoadError& error) {
         ++nodeCount_;
         if (nodeCount_ > limits_.maximumJsonNodes) {
-            error.code = BlenderLevelLoadErrorCode::ResourceLimit;
+            error.code = BlenderLevelLoadErrorCode::kResourceLimit;
             error.line = line_;
             error.column = column_;
             error.message = "JSON node count exceeds the configured limit.";
@@ -216,7 +217,7 @@ private:
                 ? (std::numeric_limits<std::size_t>::max)()
                 : limits_.maximumHierarchyDepth + kJsonEnvelopeDepth;
         if (depth > jsonDepthLimit) {
-            error.code = BlenderLevelLoadErrorCode::ResourceLimit;
+            error.code = BlenderLevelLoadErrorCode::kResourceLimit;
             error.line = line_;
             error.column = column_;
             error.message = "JSON nesting depth exceeds the configured limit.";
@@ -227,20 +228,20 @@ private:
         switch (Peek()) {
         case 'n':
             if (!ConsumeLiteral("null", error)) return false;
-            output.type = JsonType::Null;
+            output.type = JsonType::kNull;
             return true;
         case 't':
             if (!ConsumeLiteral("true", error)) return false;
-            output.type = JsonType::Boolean;
+            output.type = JsonType::kBoolean;
             output.boolean = true;
             return true;
         case 'f':
             if (!ConsumeLiteral("false", error)) return false;
-            output.type = JsonType::Boolean;
+            output.type = JsonType::kBoolean;
             output.boolean = false;
             return true;
         case '"':
-            output.type = JsonType::String;
+            output.type = JsonType::kString;
             return ParseString(output.string, error);
         case '[':
             return ParseArray(output, depth, error);
@@ -248,7 +249,7 @@ private:
             return ParseObject(output, depth, error);
         default:
             if (Peek() == '-' || (Peek() >= '0' && Peek() <= '9')) {
-                output.type = JsonType::Number;
+                output.type = JsonType::kNumber;
                 return ParseNumber(output.number, error);
             }
             return Fail(error, "Unexpected character while reading a JSON value.");
@@ -289,7 +290,7 @@ private:
                 }
             }
             if (output.size() > limits_.maximumStringBytes) {
-                error.code = BlenderLevelLoadErrorCode::ResourceLimit;
+                error.code = BlenderLevelLoadErrorCode::kResourceLimit;
                 error.line = line_;
                 error.column = column_;
                 error.message = "JSON string exceeds the configured byte limit.";
@@ -377,7 +378,7 @@ private:
         JsonValue& output,
         std::size_t depth,
         BlenderLevelLoadError& error) {
-        output.type = JsonType::Array;
+        output.type = JsonType::kArray;
         Advance();
         SkipWhitespace();
         if (Peek() == ']') {
@@ -403,7 +404,7 @@ private:
         JsonValue& output,
         std::size_t depth,
         BlenderLevelLoadError& error) {
-        output.type = JsonType::Object;
+        output.type = JsonType::kObject;
         Advance();
         SkipWhitespace();
         if (Peek() == '}') {
@@ -442,7 +443,7 @@ private:
 };
 
 const JsonValue* Member(const JsonValue& object, std::string_view name) {
-    if (object.type != JsonType::Object) return nullptr;
+    if (object.type != JsonType::kObject) return nullptr;
     const auto found = object.object.find(std::string(name));
     return found == object.object.end() ? nullptr : &found->second;
 }
@@ -479,7 +480,7 @@ private:
         BlenderLevelLoadErrorCode code,
         std::string path,
         std::string message) {
-        if (error_.code == BlenderLevelLoadErrorCode::None) {
+        if (error_.code == BlenderLevelLoadErrorCode::kNone) {
             error_.code = code;
             error_.source = source_;
             error_.jsonPath = std::move(path);
@@ -495,13 +496,13 @@ private:
         std::string_view typeName) {
         if (value == nullptr) {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
+                BlenderLevelLoadErrorCode::kSchemaViolation,
                 std::string(path),
                 "Required value is missing.");
         }
         if (value->type != expected) {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
+                BlenderLevelLoadErrorCode::kSchemaViolation,
                 std::string(path),
                 "Expected " + std::string(typeName) + ".");
         }
@@ -512,9 +513,9 @@ private:
         const JsonValue& object,
         std::string_view path,
         std::initializer_list<std::string_view> allowed) {
-        if (object.type != JsonType::Object) {
+        if (object.type != JsonType::kObject) {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
+                BlenderLevelLoadErrorCode::kSchemaViolation,
                 std::string(path),
                 "Expected an object.");
         }
@@ -522,7 +523,7 @@ private:
             static_cast<void>(ignored);
             if (!IsKnownMember(name, allowed)) {
                 return Fail(
-                    BlenderLevelLoadErrorCode::SchemaViolation,
+                    BlenderLevelLoadErrorCode::kSchemaViolation,
                     std::string(path) + "." + name,
                     "Unknown property is not allowed by Blender Level JSON v1.");
             }
@@ -539,10 +540,10 @@ private:
         std::size_t maximum) {
         const std::string valuePath = std::string(path) + "." + std::string(member);
         const JsonValue* value = Member(object, member);
-        if (!RequireType(value, JsonType::String, valuePath, "a string")) return false;
+        if (!RequireType(value, JsonType::kString, valuePath, "a string")) return false;
         if (value->string.size() < minimum || value->string.size() > maximum) {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
+                BlenderLevelLoadErrorCode::kSchemaViolation,
                 valuePath,
                 "String length is outside the allowed range.");
         }
@@ -557,7 +558,7 @@ private:
         double& output) {
         const std::string valuePath = std::string(path) + "." + std::string(member);
         const JsonValue* value = Member(object, member);
-        if (!RequireType(value, JsonType::Number, valuePath, "a number")) return false;
+        if (!RequireType(value, JsonType::kNumber, valuePath, "a number")) return false;
         output = value->number;
         return true;
     }
@@ -572,13 +573,13 @@ private:
         const std::string valuePath = std::string(path) + "." + std::string(member);
         if (!IsLowerHexGuid(output)) {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
+                BlenderLevelLoadErrorCode::kSchemaViolation,
                 valuePath,
                 "GUID must contain exactly 32 lowercase hexadecimal characters.");
         }
         if (requireUniqueObjectGuid && !objectGuids_.insert(output).second) {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
+                BlenderLevelLoadErrorCode::kSchemaViolation,
                 valuePath,
                 "Object GUID is duplicated.");
         }
@@ -592,19 +593,19 @@ private:
         BlenderLevelVector3& output) {
         const std::string valuePath = std::string(path) + "." + std::string(member);
         const JsonValue* value = Member(object, member);
-        if (!RequireType(value, JsonType::Array, valuePath, "an array")) return false;
+        if (!RequireType(value, JsonType::kArray, valuePath, "an array")) return false;
         if (value->array.size() != 3) {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
+                BlenderLevelLoadErrorCode::kSchemaViolation,
                 valuePath,
                 "Vector must contain exactly three numbers.");
         }
         double components[3]{};
         for (std::size_t index = 0; index < 3; ++index) {
-            if (value->array[index].type != JsonType::Number ||
+            if (value->array[index].type != JsonType::kNumber ||
                 !std::isfinite(value->array[index].number)) {
                 return Fail(
-                    BlenderLevelLoadErrorCode::SchemaViolation,
+                    BlenderLevelLoadErrorCode::kSchemaViolation,
                     valuePath + "[" + std::to_string(index) + "]",
                     "Vector component must be a finite number.");
             }
@@ -615,32 +616,31 @@ private:
     }
 
     bool DecodeRoot(const JsonValue& root, BlenderLevelData& output) {
-        constexpr std::string_view path = "$";
+        constexpr std::string_view kPath = "$";
         if (!CheckKnownMembers(
                 root,
-                path,
-                {"schema_version", "scene_guid", "name", "coordinate_system", "objects"})) {
+                kPath, {"schema_version", "scene_guid", "name", "coordinate_system", "objects"})) {
             return false;
         }
 
         const JsonValue* schema = Member(root, "schema_version");
-        if (!RequireType(schema, JsonType::Number, "$.schema_version", "a number")) return false;
+        if (!RequireType(schema, JsonType::kNumber, "$.schema_version", "a number")) return false;
         if (schema->number != static_cast<double>(kBlenderLevelSchemaVersion)) {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
+                BlenderLevelLoadErrorCode::kSchemaViolation,
                 "$.schema_version",
                 "Only Blender Level JSON schema_version 1 is supported.");
         }
         output.schemaVersion = kBlenderLevelSchemaVersion;
-        if (!ReadGuid(root, "scene_guid", path, output.sceneGuid, false) ||
-            !ReadString(root, "name", path, output.name, 1, 255)) {
+        if (!ReadGuid(root, "scene_guid", kPath, output.sceneGuid, false) ||
+            !ReadString(root, "name", kPath, output.name, 1, 255)) {
             return false;
         }
 
         const JsonValue* coordinates = Member(root, "coordinate_system");
         if (!RequireType(
                 coordinates,
-                JsonType::Object,
+                JsonType::kObject,
                 "$.coordinate_system",
                 "an object") ||
             !DecodeCoordinateSystem(*coordinates, output.coordinateSystem)) {
@@ -648,7 +648,7 @@ private:
         }
 
         const JsonValue* objects = Member(root, "objects");
-        if (!RequireType(objects, JsonType::Array, "$.objects", "an array")) return false;
+        if (!RequireType(objects, JsonType::kArray, "$.objects", "an array")) return false;
         output.objects.reserve(objects->array.size());
         for (std::size_t index = 0; index < objects->array.size(); ++index) {
             BlenderLevelObject object{};
@@ -662,19 +662,18 @@ private:
     bool DecodeCoordinateSystem(
         const JsonValue& value,
         BlenderLevelCoordinateSystem& output) {
-        constexpr std::string_view path = "$.coordinate_system";
+        constexpr std::string_view kPath = "$.coordinate_system";
         if (!CheckKnownMembers(
                 value,
-                path,
-                {"handedness", "up_axis", "forward_axis", "unit_scale_meters",
+                kPath, {"handedness", "up_axis", "forward_axis", "unit_scale_meters",
                  "transform_space", "rotation_unit", "rotation_order"}) ||
-            !ReadString(value, "handedness", path, output.handedness, 1, 32) ||
-            !ReadString(value, "up_axis", path, output.upAxis, 1, 8) ||
-            !ReadString(value, "forward_axis", path, output.forwardAxis, 1, 8) ||
-            !ReadNumber(value, "unit_scale_meters", path, output.unitScaleMeters) ||
-            !ReadString(value, "transform_space", path, output.transformSpace, 1, 32) ||
-            !ReadString(value, "rotation_unit", path, output.rotationUnit, 1, 32) ||
-            !ReadString(value, "rotation_order", path, output.rotationOrder, 1, 8)) {
+            !ReadString(value, "handedness", kPath, output.handedness, 1, 32) ||
+            !ReadString(value, "up_axis", kPath, output.upAxis, 1, 8) ||
+            !ReadString(value, "forward_axis", kPath, output.forwardAxis, 1, 8) ||
+            !ReadNumber(value, "unit_scale_meters", kPath, output.unitScaleMeters) ||
+            !ReadString(value, "transform_space", kPath, output.transformSpace, 1, 32) ||
+            !ReadString(value, "rotation_unit", kPath, output.rotationUnit, 1, 32) ||
+            !ReadString(value, "rotation_order", kPath, output.rotationOrder, 1, 8)) {
             return false;
         }
         if (output.handedness != "RIGHT_HANDED" ||
@@ -686,8 +685,8 @@ private:
             !std::isfinite(output.unitScaleMeters) ||
             output.unitScaleMeters <= 0.0) {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
-                std::string(path),
+                BlenderLevelLoadErrorCode::kSchemaViolation,
+                std::string(kPath),
                 "Coordinate metadata does not match the Blender Level JSON v1 contract.");
         }
         return true;
@@ -700,21 +699,20 @@ private:
         BlenderLevelObject& output) {
         if (depth > limits_.maximumHierarchyDepth) {
             return Fail(
-                BlenderLevelLoadErrorCode::ResourceLimit,
+                BlenderLevelLoadErrorCode::kResourceLimit,
                 path,
                 "Object hierarchy depth exceeds the configured limit.");
         }
         ++objectCount_;
         if (objectCount_ > limits_.maximumObjects) {
             return Fail(
-                BlenderLevelLoadErrorCode::ResourceLimit,
+                BlenderLevelLoadErrorCode::kResourceLimit,
                 path,
                 "Object count exceeds the configured limit.");
         }
         if (!CheckKnownMembers(
                 value,
-                path,
-                {"guid", "type", "name", "spawn_kind", "enemy_type", "transform",
+                path, {"guid", "type", "name", "spawn_kind", "enemy_type", "transform",
                  "file_name", "collider", "children"})) {
             return false;
         }
@@ -726,49 +724,49 @@ private:
 
         std::string spawnKind;
         if (!ReadString(value, "spawn_kind", path, spawnKind, 1, 16)) return false;
-        if (spawnKind == "NONE") output.spawnKind = BlenderSpawnKind::None;
-        else if (spawnKind == "PLAYER") output.spawnKind = BlenderSpawnKind::Player;
-        else if (spawnKind == "ENEMY") output.spawnKind = BlenderSpawnKind::Enemy;
+        if (spawnKind == "NONE") output.spawnKind = BlenderSpawnKind::kNone;
+        else if (spawnKind == "PLAYER") output.spawnKind = BlenderSpawnKind::kPlayer;
+        else if (spawnKind == "ENEMY") output.spawnKind = BlenderSpawnKind::kEnemy;
         else {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
+                BlenderLevelLoadErrorCode::kSchemaViolation,
                 path + ".spawn_kind",
                 "spawn_kind must be NONE, PLAYER, or ENEMY.");
         }
 
         if (const JsonValue* enemy = Member(value, "enemy_type")) {
-            if (enemy->type != JsonType::String) {
+            if (enemy->type != JsonType::kString) {
                 return Fail(
-                    BlenderLevelLoadErrorCode::SchemaViolation,
+                    BlenderLevelLoadErrorCode::kSchemaViolation,
                     path + ".enemy_type",
                     "enemy_type must be a string.");
             }
-            if (enemy->string == "DRONE") output.enemyType = BlenderEnemyType::Drone;
-            else if (enemy->string == "TURRET") output.enemyType = BlenderEnemyType::Turret;
-            else if (enemy->string == "BOSS") output.enemyType = BlenderEnemyType::Boss;
+            if (enemy->string == "DRONE") output.enemyType = BlenderEnemyType::kDrone;
+            else if (enemy->string == "TURRET") output.enemyType = BlenderEnemyType::kTurret;
+            else if (enemy->string == "BOSS") output.enemyType = BlenderEnemyType::kBoss;
             else {
                 return Fail(
-                    BlenderLevelLoadErrorCode::SchemaViolation,
+                    BlenderLevelLoadErrorCode::kSchemaViolation,
                     path + ".enemy_type",
                     "enemy_type must be DRONE, TURRET, or BOSS.");
             }
-        } else if (output.spawnKind == BlenderSpawnKind::Enemy) {
+        } else if (output.spawnKind == BlenderSpawnKind::kEnemy) {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
+                BlenderLevelLoadErrorCode::kSchemaViolation,
                 path + ".enemy_type",
                 "Enemy spawn object requires enemy_type.");
         }
 
         const JsonValue* transform = Member(value, "transform");
-        if (!RequireType(transform, JsonType::Object, path + ".transform", "an object") ||
+        if (!RequireType(transform, JsonType::kObject, path + ".transform", "an object") ||
             !DecodeTransform(*transform, path + ".transform", output.transform)) {
             return false;
         }
 
         if (const JsonValue* fileName = Member(value, "file_name")) {
-            if (fileName->type != JsonType::String || fileName->string.size() > 4096) {
+            if (fileName->type != JsonType::kString || fileName->string.size() > 4096) {
                 return Fail(
-                    BlenderLevelLoadErrorCode::SchemaViolation,
+                    BlenderLevelLoadErrorCode::kSchemaViolation,
                     path + ".file_name",
                     "file_name must be a string no longer than 4096 bytes.");
             }
@@ -777,7 +775,7 @@ private:
 
         if (const JsonValue* collider = Member(value, "collider")) {
             BlenderLevelCollider decoded{};
-            if (!RequireType(collider, JsonType::Object, path + ".collider", "an object") ||
+            if (!RequireType(collider, JsonType::kObject, path + ".collider", "an object") ||
                 !DecodeCollider(*collider, path + ".collider", decoded)) {
                 return false;
             }
@@ -785,9 +783,9 @@ private:
         }
 
         if (const JsonValue* children = Member(value, "children")) {
-            if (children->type != JsonType::Array) {
+            if (children->type != JsonType::kArray) {
                 return Fail(
-                    BlenderLevelLoadErrorCode::SchemaViolation,
+                    BlenderLevelLoadErrorCode::kSchemaViolation,
                     path + ".children",
                     "children must be an array.");
             }
@@ -830,7 +828,7 @@ private:
         }
         if (output.type != "BOX") {
             return Fail(
-                BlenderLevelLoadErrorCode::SchemaViolation,
+                BlenderLevelLoadErrorCode::kSchemaViolation,
                 path + ".type",
                 "Only BOX collider is supported by Blender Level JSON v1.");
         }
@@ -890,11 +888,11 @@ std::size_t BlenderLevelData::ObjectCount() const noexcept {
 }
 
 std::size_t BlenderLevelData::PlayerSpawnCount() const noexcept {
-    return CountSpawns(objects, BlenderSpawnKind::Player);
+    return CountSpawns(objects, BlenderSpawnKind::kPlayer);
 }
 
 std::size_t BlenderLevelData::EnemySpawnCount() const noexcept {
-    return CountSpawns(objects, BlenderSpawnKind::Enemy);
+    return CountSpawns(objects, BlenderSpawnKind::kEnemy);
 }
 
 const BlenderLevelObject* BlenderLevelData::FindObject(std::string_view guid) const noexcept {
@@ -909,7 +907,7 @@ BlenderLevelLoadResult BlenderLevelJsonLoader::LoadFile(
     std::ifstream stream(path, std::ios::binary | std::ios::ate);
     if (!stream.is_open()) {
         return MakeReadFailure(
-            BlenderLevelLoadErrorCode::FileOpenFailed,
+            BlenderLevelLoadErrorCode::kFileOpenFailed,
             path,
             "Could not open Blender Level JSON file.");
     }
@@ -917,7 +915,7 @@ BlenderLevelLoadResult BlenderLevelJsonLoader::LoadFile(
     const std::streamoff end = stream.tellg();
     if (end < 0) {
         return MakeReadFailure(
-            BlenderLevelLoadErrorCode::FileReadFailed,
+            BlenderLevelLoadErrorCode::kFileReadFailed,
             path,
             "Could not determine Blender Level JSON file size.");
     }
@@ -925,7 +923,7 @@ BlenderLevelLoadResult BlenderLevelJsonLoader::LoadFile(
     if (fileBytes > static_cast<uint64_t>(limits_.maximumFileBytes) ||
         fileBytes > static_cast<uint64_t>((std::numeric_limits<std::size_t>::max)())) {
         return MakeReadFailure(
-            BlenderLevelLoadErrorCode::FileTooLarge,
+            BlenderLevelLoadErrorCode::kFileTooLarge,
             path,
             "Blender Level JSON file exceeds the configured byte limit.");
     }
@@ -935,7 +933,7 @@ BlenderLevelLoadResult BlenderLevelJsonLoader::LoadFile(
     if (!bytes.empty() &&
         !stream.read(bytes.data(), static_cast<std::streamsize>(bytes.size()))) {
         return MakeReadFailure(
-            BlenderLevelLoadErrorCode::FileReadFailed,
+            BlenderLevelLoadErrorCode::kFileReadFailed,
             path,
             "Could not read the complete Blender Level JSON file.");
     }
@@ -947,7 +945,7 @@ BlenderLevelLoadResult BlenderLevelJsonLoader::LoadJsonString(
     std::filesystem::path source) const {
     if (json.size() > limits_.maximumFileBytes) {
         return MakeReadFailure(
-            BlenderLevelLoadErrorCode::FileTooLarge,
+            BlenderLevelLoadErrorCode::kFileTooLarge,
             source,
             "Blender Level JSON input exceeds the configured byte limit.");
     }
@@ -963,9 +961,8 @@ BlenderLevelLoadResult BlenderLevelJsonLoader::LoadJsonString(
         const auto [line, column] = LineAndColumnAt(json, invalidUtf8);
         BlenderLevelLoadResult result{};
         result.error = BlenderLevelLoadError{
-            BlenderLevelLoadErrorCode::InvalidUtf8,
-            std::move(source),
-            {},
+            BlenderLevelLoadErrorCode::kInvalidUtf8,
+            std::move(source), {},
             line,
             column,
             "Blender Level JSON contains invalid UTF-8."};
@@ -988,33 +985,33 @@ BlenderLevelLoadResult BlenderLevelJsonLoader::LoadJsonString(
 
 const char* ToString(BlenderSpawnKind value) noexcept {
     switch (value) {
-    case BlenderSpawnKind::None: return "NONE";
-    case BlenderSpawnKind::Player: return "PLAYER";
-    case BlenderSpawnKind::Enemy: return "ENEMY";
+    case BlenderSpawnKind::kNone: return "NONE";
+    case BlenderSpawnKind::kPlayer: return "PLAYER";
+    case BlenderSpawnKind::kEnemy: return "ENEMY";
     }
     return "NONE";
 }
 
 const char* ToString(BlenderEnemyType value) noexcept {
     switch (value) {
-    case BlenderEnemyType::None: return "NONE";
-    case BlenderEnemyType::Drone: return "DRONE";
-    case BlenderEnemyType::Turret: return "TURRET";
-    case BlenderEnemyType::Boss: return "BOSS";
+    case BlenderEnemyType::kNone: return "NONE";
+    case BlenderEnemyType::kDrone: return "DRONE";
+    case BlenderEnemyType::kTurret: return "TURRET";
+    case BlenderEnemyType::kBoss: return "BOSS";
     }
     return "NONE";
 }
 
 const char* ToString(BlenderLevelLoadErrorCode value) noexcept {
     switch (value) {
-    case BlenderLevelLoadErrorCode::None: return "None";
-    case BlenderLevelLoadErrorCode::FileOpenFailed: return "FileOpenFailed";
-    case BlenderLevelLoadErrorCode::FileReadFailed: return "FileReadFailed";
-    case BlenderLevelLoadErrorCode::FileTooLarge: return "FileTooLarge";
-    case BlenderLevelLoadErrorCode::InvalidUtf8: return "InvalidUtf8";
-    case BlenderLevelLoadErrorCode::JsonSyntax: return "JsonSyntax";
-    case BlenderLevelLoadErrorCode::SchemaViolation: return "SchemaViolation";
-    case BlenderLevelLoadErrorCode::ResourceLimit: return "ResourceLimit";
+    case BlenderLevelLoadErrorCode::kNone: return "None";
+    case BlenderLevelLoadErrorCode::kFileOpenFailed: return "FileOpenFailed";
+    case BlenderLevelLoadErrorCode::kFileReadFailed: return "FileReadFailed";
+    case BlenderLevelLoadErrorCode::kFileTooLarge: return "FileTooLarge";
+    case BlenderLevelLoadErrorCode::kInvalidUtf8: return "InvalidUtf8";
+    case BlenderLevelLoadErrorCode::kJsonSyntax: return "JsonSyntax";
+    case BlenderLevelLoadErrorCode::kSchemaViolation: return "SchemaViolation";
+    case BlenderLevelLoadErrorCode::kResourceLimit: return "ResourceLimit";
     }
     return "None";
 }

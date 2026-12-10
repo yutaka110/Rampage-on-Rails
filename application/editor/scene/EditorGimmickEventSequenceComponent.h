@@ -15,9 +15,9 @@ inline constexpr std::string_view
         "gameplay.gimmick-event-sequence";
 
 enum class EditorGimmickEventSequencePlaybackPolicy : uint32_t {
-    Restart = 0,
-    IgnoreWhilePlaying,
-    AllowParallel,
+    kRestart = 0,
+    kIgnoreWhilePlaying,
+    kAllowParallel,
 };
 
 struct EditorGimmickEventSequenceStep {
@@ -25,7 +25,7 @@ struct EditorGimmickEventSequenceStep {
     double timeSeconds = 0.0;
     std::string targetEntityGuid;
     EditorGimmickRuntimeCommandKind command =
-        EditorGimmickRuntimeCommandKind::Activate;
+        EditorGimmickRuntimeCommandKind::kActivate;
     std::string payload;
     int32_t priority = 0;
     bool enabled = true;
@@ -41,9 +41,9 @@ struct EditorGimmickEventSequenceComponent {
     static constexpr double kMaximumDurationSeconds = 604800.0;
 
     EditorGimmickRuntimeEventKind sourceEvent =
-        EditorGimmickRuntimeEventKind::InteractionPressed;
+        EditorGimmickRuntimeEventKind::kInteractionPressed;
     EditorGimmickEventSequencePlaybackPolicy playbackPolicy =
-        EditorGimmickEventSequencePlaybackPolicy::Restart;
+        EditorGimmickEventSequencePlaybackPolicy::kRestart;
     std::vector<EditorGimmickEventSequenceStep> steps;
 
     bool Validate(std::string* errorMessage = nullptr) const;

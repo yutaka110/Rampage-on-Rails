@@ -91,7 +91,7 @@ bool CourseOverviewMapMultiViewCoordinator::Bind(
     InvalidateFrameCache();
     InvalidatePlayheadOverlays();
     state_.valid = false;
-    state_.hoveredView = CourseOverviewMapViewId::None;
+    state_.hoveredView = CourseOverviewMapViewId::kNone;
     state_.hovered = {};
     state_.crosshair = {};
     cycleOffset_ = 0;
@@ -102,8 +102,8 @@ bool CourseOverviewMapMultiViewCoordinator::Bind(
         return false;
     }
     state_.bound = true;
-    topSettings_.mode = CourseOverviewMapProjectionMode::Top;
-    sideSettings_.mode = CourseOverviewMapProjectionMode::Side;
+    topSettings_.mode = CourseOverviewMapProjectionMode::kTop;
+    sideSettings_.mode = CourseOverviewMapProjectionMode::kSide;
     return true;
 }
 
@@ -121,7 +121,7 @@ void CourseOverviewMapMultiViewCoordinator::Unbind() {
     InvalidatePlayheadOverlays();
     sceneFitPoints_ = nullptr;
     sceneBoundsRevision_ = 0;
-    interactivePanView_ = CourseOverviewMapViewId::None;
+    interactivePanView_ = CourseOverviewMapViewId::kNone;
     presentationOffset_ = {};
 }
 
@@ -241,9 +241,9 @@ bool CourseOverviewMapMultiViewCoordinator::Rebuild(
 
 CourseOverviewMapViewId CourseOverviewMapMultiViewCoordinator::ViewAt(
     ge3::Vector2 mapPosition) const {
-    if (topFrame_.rect.Contains(mapPosition)) return CourseOverviewMapViewId::Top;
-    if (sideFrame_.rect.Contains(mapPosition)) return CourseOverviewMapViewId::Side;
-    return CourseOverviewMapViewId::None;
+    if (topFrame_.rect.Contains(mapPosition)) return CourseOverviewMapViewId::kTop;
+    if (sideFrame_.rect.Contains(mapPosition)) return CourseOverviewMapViewId::kSide;
+    return CourseOverviewMapViewId::kNone;
 }
 
 CourseOverviewMapPickResult CourseOverviewMapMultiViewCoordinator::HoverAt(
@@ -252,9 +252,9 @@ CourseOverviewMapPickResult CourseOverviewMapMultiViewCoordinator::HoverAt(
     const ge3::Vector2 offset = PresentationOffset(state_.hoveredView);
     const ge3::Vector2 retainedPosition{
         mapPosition.x - offset.x, mapPosition.y - offset.y};
-    state_.hovered = state_.hoveredView == CourseOverviewMapViewId::Top
+    state_.hovered = state_.hoveredView == CourseOverviewMapViewId::kTop
         ? picking_.Pick(topFrame_, retainedPosition)
-        : state_.hoveredView == CourseOverviewMapViewId::Side
+        : state_.hoveredView == CourseOverviewMapViewId::kSide
             ? picking_.Pick(sideFrame_, retainedPosition) : CourseOverviewMapPickResult{};
     if (state_.hovered.hit) SetFocusDistance(state_.hovered.railDistance);
     else UpdateCrosshair(mapPosition);
@@ -268,12 +268,11 @@ CourseOverviewMapPickResult CourseOverviewMapMultiViewCoordinator::SelectAt(
     bool cycle) {
     if (binding_.selection == nullptr) return {};
     const CourseOverviewMapViewId view = ViewAt(mapPosition);
-    const CourseOverviewMapFrame* frame = view == CourseOverviewMapViewId::Top
-        ? &topFrame_ : view == CourseOverviewMapViewId::Side ? &sideFrame_ : nullptr;
+    const CourseOverviewMapFrame* frame = view == CourseOverviewMapViewId::kTop
+        ? &topFrame_ : view == CourseOverviewMapViewId::kSide ? &sideFrame_ : nullptr;
     if (frame == nullptr) return {};
     const ge3::Vector2 offset = PresentationOffset(view);
-    const auto candidates = picking_.PickAll(*frame,
-        {mapPosition.x - offset.x, mapPosition.y - offset.y});
+    const auto candidates = picking_.PickAll(*frame, {mapPosition.x - offset.x, mapPosition.y - offset.y});
     if (candidates.empty()) {
         if (!additive && !toggle) binding_.selection->Clear();
         cycleOffset_ = 0;
@@ -291,13 +290,12 @@ CourseOverviewMapPickResult CourseOverviewMapMultiViewCoordinator::SelectAt(
 
 bool CourseOverviewMapMultiViewCoordinator::UpdateCrosshair(ge3::Vector2 mapPosition) {
     const CourseOverviewMapViewId view = ViewAt(mapPosition);
-    const CourseOverviewMapProjection* projection = view == CourseOverviewMapViewId::Top
-        ? &topProjection_ : view == CourseOverviewMapViewId::Side ? &sideProjection_ : nullptr;
+    const CourseOverviewMapProjection* projection = view == CourseOverviewMapViewId::kTop
+        ? &topProjection_ : view == CourseOverviewMapViewId::kSide ? &sideProjection_ : nullptr;
     const CourseRailAuthoringModel* rail = RailModel();
     if (projection == nullptr || rail == nullptr) return false;
     const ge3::Vector2 offset = PresentationOffset(view);
-    const ge3::Vector3 world = projection->Unproject(
-        {mapPosition.x - offset.x, mapPosition.y - offset.y}, 0.0f);
+    const ge3::Vector3 world = projection->Unproject( {mapPosition.x - offset.x, mapPosition.y - offset.y}, 0.0f);
     const RailAnchorProjection projected = rail->Project(world, 64);
     if (!projected.valid) return false;
     SetFocusDistance(projected.resolution.railSample.distance);
@@ -307,7 +305,7 @@ bool CourseOverviewMapMultiViewCoordinator::UpdateCrosshair(ge3::Vector2 mapPosi
 
 void CourseOverviewMapMultiViewCoordinator::BeginInteractivePan(
     CourseOverviewMapViewId view) noexcept {
-    if (view == CourseOverviewMapViewId::None || interactivePanView_ == view) return;
+    if (view == CourseOverviewMapViewId::kNone || interactivePanView_ == view) return;
     if (InteractivePanActive()) EndInteractivePan();
     interactivePanView_ = view;
     presentationOffset_ = {};
@@ -325,8 +323,8 @@ void CourseOverviewMapMultiViewCoordinator::SetFocusDistance(float railDistance)
 void CourseOverviewMapMultiViewCoordinator::Pan(
     CourseOverviewMapViewId view,
     ge3::Vector2 deltaPixels) {
-    CourseOverviewMapProjectionSettings* settings = view == CourseOverviewMapViewId::Top
-        ? &topSettings_ : view == CourseOverviewMapViewId::Side ? &sideSettings_ : nullptr;
+    CourseOverviewMapProjectionSettings* settings = view == CourseOverviewMapViewId::kTop
+        ? &topSettings_ : view == CourseOverviewMapViewId::kSide ? &sideSettings_ : nullptr;
     if (settings == nullptr) return;
     if (deltaPixels.x == 0.0f && deltaPixels.y == 0.0f) return;
     settings->panPixels.x += deltaPixels.x;
@@ -342,7 +340,7 @@ void CourseOverviewMapMultiViewCoordinator::Pan(
 
 bool CourseOverviewMapMultiViewCoordinator::EndInteractivePan() noexcept {
     if (!InteractivePanActive()) return false;
-    interactivePanView_ = CourseOverviewMapViewId::None;
+    interactivePanView_ = CourseOverviewMapViewId::kNone;
     const bool changed = presentationOffset_.x != 0.0f ||
         presentationOffset_.y != 0.0f;
     presentationOffset_ = {};
@@ -358,10 +356,10 @@ void CourseOverviewMapMultiViewCoordinator::ZoomAt(
     CourseOverviewMapViewId view,
     ge3::Vector2 mapPosition,
     float factor) {
-    CourseOverviewMapProjectionSettings* settings = view == CourseOverviewMapViewId::Top
-        ? &topSettings_ : view == CourseOverviewMapViewId::Side ? &sideSettings_ : nullptr;
-    CourseOverviewMapProjection* projection = view == CourseOverviewMapViewId::Top
-        ? &topProjection_ : view == CourseOverviewMapViewId::Side ? &sideProjection_ : nullptr;
+    CourseOverviewMapProjectionSettings* settings = view == CourseOverviewMapViewId::kTop
+        ? &topSettings_ : view == CourseOverviewMapViewId::kSide ? &sideSettings_ : nullptr;
+    CourseOverviewMapProjection* projection = view == CourseOverviewMapViewId::kTop
+        ? &topProjection_ : view == CourseOverviewMapViewId::kSide ? &sideProjection_ : nullptr;
     if (settings == nullptr || projection == nullptr || !projection->State().valid || factor <= 0.0f) return;
     const ge3::Vector2 raw = projection->MapToRaw(mapPosition);
     settings->zoom = (std::clamp)(settings->zoom * factor, 0.05f, 64.0f);
@@ -392,11 +390,11 @@ bool CourseOverviewMapMultiViewCoordinator::FrameMapPoints(
     float minimumZoom,
     float paddingPixels) {
     CourseOverviewMapProjectionSettings* settings =
-        view == CourseOverviewMapViewId::Top ? &topSettings_ :
-        view == CourseOverviewMapViewId::Side ? &sideSettings_ : nullptr;
+        view == CourseOverviewMapViewId::kTop ? &topSettings_ :
+        view == CourseOverviewMapViewId::kSide ? &sideSettings_ : nullptr;
     CourseOverviewMapProjection* projection =
-        view == CourseOverviewMapViewId::Top ? &topProjection_ :
-        view == CourseOverviewMapViewId::Side ? &sideProjection_ : nullptr;
+        view == CourseOverviewMapViewId::kTop ? &topProjection_ :
+        view == CourseOverviewMapViewId::kSide ? &sideProjection_ : nullptr;
     if (settings == nullptr || projection == nullptr ||
         !projection->State().valid || mapPoints.empty()) {
         return false;
@@ -580,9 +578,9 @@ void CourseOverviewMapMultiViewCoordinator::InvalidatePlayheadOverlays() noexcep
 
 const char* ToString(CourseOverviewMapViewId view) {
     switch (view) {
-    case CourseOverviewMapViewId::None: return "None";
-    case CourseOverviewMapViewId::Top: return "Top";
-    case CourseOverviewMapViewId::Side: return "Side";
+    case CourseOverviewMapViewId::kNone: return "None";
+    case CourseOverviewMapViewId::kTop: return "Top";
+    case CourseOverviewMapViewId::kSide: return "Side";
     }
     return "Unknown";
 }

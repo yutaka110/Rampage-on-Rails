@@ -8,14 +8,14 @@
 namespace editor {
 
 enum class EditorNotificationSeverity {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 struct EditorNotification {
     uint64_t id = 0;
-    EditorNotificationSeverity severity = EditorNotificationSeverity::Info;
+    EditorNotificationSeverity severity = EditorNotificationSeverity::kInfo;
     std::string source;
     std::string message;
     uint32_t revision = 0;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "utils/math/MathUtils.h"
 #include <algorithm>
 #include <cmath>
@@ -35,12 +37,12 @@ inline ge3::Vector4 Vertex(const ge3::Vector3& center, const ge3::Vector3& right
 template<class Emit>
 void EmitSurface(const ge3::Vector3& center,const ge3::Vector3& right,const ge3::Vector3& up,
     const ge3::Vector3& towardCamera,float drawRadius,float bodyRadius,
-    const ge3::Matrix4x4& viewProjection,int segments,Emit&& emit) {
-    const auto vertex=[&](int x,int y) {
+    const ge3::Matrix4x4& viewProjection,std::int32_t segments,Emit&& emit) {
+    const auto vertex=[&](std::int32_t x,std::int32_t y) {
         const ge3::Vector2 uv{float(x)/float(segments),float(y)/float(segments)};
         emit(Vertex(center,right,up,towardCamera,drawRadius,bodyRadius,uv,viewProjection),uv);
     };
-    for(int y=0;y<segments;++y) for(int x=0;x<segments;++x) {
+    for(std::int32_t y=0;y<segments;++y) for(std::int32_t x=0;x<segments;++x) {
         vertex(x,y);vertex(x+1,y);vertex(x,y+1);
         vertex(x,y+1);vertex(x+1,y);vertex(x+1,y+1);
     }

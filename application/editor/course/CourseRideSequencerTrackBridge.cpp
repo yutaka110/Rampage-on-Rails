@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseRideSequencerTrackBridge.h"
 
 #include "../world/EditorWorldObjectRecord.h"
@@ -58,7 +59,7 @@ std::string CourseRideSequencerTrackBridge::EncodeProfile(
     stream << "ride-profile-v2 " << std::quoted(profile.editorGuid) << ' '
         << std::quoted(profile.displayName) << ' '
         << profile.startDistance << ' ' << profile.endDistance << ' '
-        << static_cast<int>(profile.speedMode) << ' '
+        << static_cast<std::int32_t>(profile.speedMode) << ' '
         << profile.speedMultiplier << ' ' << profile.targetSpeedOverride << ' '
         << profile.accelerationScale << ' ' << profile.brakingScale << ' '
         << profile.maximumJerk << ' ' << profile.cornerEntryLookAheadDistance << ' '
@@ -78,10 +79,10 @@ bool CourseRideSequencerTrackBridge::DecodeProfile(
     std::string& errorMessage) {
     std::istringstream stream{std::string(payload)};
     std::string version;
-    int speedMode = 0;
-    int enabled = 0;
-    int visible = 0;
-    int locked = 0;
+    std::int32_t speedMode = 0;
+    std::int32_t enabled = 0;
+    std::int32_t visible = 0;
+    std::int32_t locked = 0;
     if (!(stream >> version) ||
         (version != "ride-profile-v1" && version != "ride-profile-v2") ||
         !(stream >> std::quoted(profile.editorGuid) >>
@@ -118,7 +119,7 @@ std::vector<EditorSequencerTrack> CourseRideSequencerTrackBridge::BuildTracks() 
     EditorSequencerTrack track{
         std::string(kTrackId),
         "Ride Profiles",
-        EditorSequencerTrackKind::GameplayTrigger,
+        EditorSequencerTrackKind::kGameplayTrigger,
         0xff6fcae8u};
     if (course_ != nullptr) {
         for (const CourseRideProfileDefinition& profile : course_->rideProfiles) {
@@ -193,9 +194,9 @@ bool CourseRideSequencerTrackBridge::ApplyMutations(
 
     for (const EditorSequencerKeyMutation& mutation : mutations) {
         const EditorSequencerKeyState& desired =
-            mode == EditorTransactionApplyMode::Undo ? mutation.before : mutation.after;
+            mode == EditorTransactionApplyMode::kUndo ? mutation.before : mutation.after;
         const EditorSequencerKeyState& fallback =
-            mode == EditorTransactionApplyMode::Undo ? mutation.after : mutation.before;
+            mode == EditorTransactionApplyMode::kUndo ? mutation.after : mutation.before;
         const EditorSequencerKeyHandle& handle = desired.handle.Valid()
             ? desired.handle : fallback.handle;
         if (handle.providerId != ProviderId() || handle.trackId != kTrackId ||

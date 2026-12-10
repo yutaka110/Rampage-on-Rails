@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EnemyAttackCoordinator.h"
 
 #include "CourseSpawnRuntime.h"
@@ -11,14 +12,14 @@
 namespace {
 bool OccupiesToken(const EnemyAttackRuntimeState& state) noexcept {
     return state.tokenReserved &&
-        (state.phase == EnemyAttackRuntimePhase::Reserved ||
-         state.phase == EnemyAttackRuntimePhase::Telegraphing ||
-         state.phase == EnemyAttackRuntimePhase::Ready ||
-         state.phase == EnemyAttackRuntimePhase::Executing ||
-         state.phase == EnemyAttackRuntimePhase::Recovery);
+        (state.phase == EnemyAttackRuntimePhase::kReserved ||
+         state.phase == EnemyAttackRuntimePhase::kTelegraphing ||
+         state.phase == EnemyAttackRuntimePhase::kReady ||
+         state.phase == EnemyAttackRuntimePhase::kExecuting ||
+         state.phase == EnemyAttackRuntimePhase::kRecovery);
 }
 
-int SectorFor(const CourseEnemyActor& actor) noexcept {
+std::int32_t SectorFor(const CourseEnemyActor& actor) noexcept {
     constexpr float kSectorBoundary = 1.25f;
     if (actor.desc.lateralOffset < -kSectorBoundary) return -1;
     if (actor.desc.lateralOffset > kSectorBoundary) return 1;
@@ -27,13 +28,13 @@ int SectorFor(const CourseEnemyActor& actor) noexcept {
 
 float ArchetypePriority(EnemyBehaviorArchetype archetype) noexcept {
     switch (archetype) {
-    case EnemyBehaviorArchetype::Boss: return 0.48f;
-    case EnemyBehaviorArchetype::Sniper: return 0.28f;
-    case EnemyBehaviorArchetype::Interceptor: return 0.22f;
-    case EnemyBehaviorArchetype::Flanker: return 0.18f;
-    case EnemyBehaviorArchetype::Turret: return 0.14f;
-    case EnemyBehaviorArchetype::Assault: return 0.10f;
-    case EnemyBehaviorArchetype::Support: return 0.04f;
+    case EnemyBehaviorArchetype::kBoss: return 0.48f;
+    case EnemyBehaviorArchetype::kSniper: return 0.28f;
+    case EnemyBehaviorArchetype::kInterceptor: return 0.22f;
+    case EnemyBehaviorArchetype::kFlanker: return 0.18f;
+    case EnemyBehaviorArchetype::kTurret: return 0.14f;
+    case EnemyBehaviorArchetype::kAssault: return 0.10f;
+    case EnemyBehaviorArchetype::kSupport: return 0.04f;
     }
     return 0.0f;
 }
@@ -46,7 +47,7 @@ float FirstHoverAttackPriority(const CourseEnemyActor& actor) noexcept {
 
 float ThreatCost(float severity, EnemyBehaviorArchetype archetype) noexcept {
     const float base = 0.55f + (std::clamp)(severity, 0.0f, 1.0f) * 0.65f;
-    return archetype == EnemyBehaviorArchetype::Boss
+    return archetype == EnemyBehaviorArchetype::kBoss
         ? (std::max)(1.45f, base)
         : base;
 }
@@ -114,13 +115,13 @@ void EnemyAttackCoordinator::RebuildFromRuntimeActors(std::span<CourseEnemyActor
         }
         if (state.tokenReserved && state.tokenId != 0) {
             nextTokenId_ = (std::max)(nextTokenId_, state.tokenId + 1);
-        } else if (state.phase == EnemyAttackRuntimePhase::Reserved ||
-                   state.phase == EnemyAttackRuntimePhase::Telegraphing ||
-                   state.phase == EnemyAttackRuntimePhase::Ready ||
-                   state.phase == EnemyAttackRuntimePhase::Executing) {
+        } else if (state.phase == EnemyAttackRuntimePhase::kReserved ||
+                   state.phase == EnemyAttackRuntimePhase::kTelegraphing ||
+                   state.phase == EnemyAttackRuntimePhase::kReady ||
+                   state.phase == EnemyAttackRuntimePhase::kExecuting) {
             state.phase = actor.behaviorState.attackIntentActive
-                ? EnemyAttackRuntimePhase::Queued
-                : EnemyAttackRuntimePhase::Idle;
+                ? EnemyAttackRuntimePhase::kQueued
+                : EnemyAttackRuntimePhase::kIdle;
             state.tokenId = 0;
             state.tokenReserved = false;
             state.telegraphPresented = false;
@@ -161,7 +162,7 @@ void EnemyAttackCoordinator::UpdateActors(std::span<CourseEnemyActor> actors,
         state.committedThisFrame = false;
         if (!actor.behaviorDefinition.commercialBehavior) continue;
 
-        if (state.phase == EnemyAttackRuntimePhase::Recovery) {
+        if (state.phase == EnemyAttackRuntimePhase::kRecovery) {
             state.recoveryRemaining = (std::max)(0.0f, state.recoveryRemaining - dt);
             if (state.recoveryRemaining <= 0.0f) ReleaseToken(actor);
         }
@@ -171,23 +172,23 @@ void EnemyAttackCoordinator::UpdateActors(std::span<CourseEnemyActor> actors,
             ? intentIt->second
             : nullptr;
         if (!ActorAvailable(actor)) {
-            CancelActor(actor, EnemyAttackCancelReason::ActorUnavailable);
+            CancelActor(actor, EnemyAttackCancelReason::kActorUnavailable);
             continue;
         }
         if (intent == nullptr) {
-            if (state.phase != EnemyAttackRuntimePhase::Idle &&
-                state.phase != EnemyAttackRuntimePhase::Recovery &&
-                state.phase != EnemyAttackRuntimePhase::Cancelled) {
-                CancelActor(actor, EnemyAttackCancelReason::IntentSuperseded);
+            if (state.phase != EnemyAttackRuntimePhase::kIdle &&
+                state.phase != EnemyAttackRuntimePhase::kRecovery &&
+                state.phase != EnemyAttackRuntimePhase::kCancelled) {
+                CancelActor(actor, EnemyAttackCancelReason::kIntentSuperseded);
             }
             continue;
         }
         if (state.intentSequence != intent->sequence) {
             if (state.tokenReserved) ReleaseToken(actor);
             QueueIntent(actor, *intent);
-        } else if (state.phase == EnemyAttackRuntimePhase::Cancelled) {
+        } else if (state.phase == EnemyAttackRuntimePhase::kCancelled) {
             QueueIntent(actor, *intent);
-        } else if (state.phase == EnemyAttackRuntimePhase::Queued) {
+        } else if (state.phase == EnemyAttackRuntimePhase::kQueued) {
             state.queuedSeconds += dt;
             state.priority = intent->severity +
                 ArchetypePriority(intent->archetype) +
@@ -195,19 +196,19 @@ void EnemyAttackCoordinator::UpdateActors(std::span<CourseEnemyActor> actors,
                 state.queuedSeconds * settings_.waitingPriorityPerSecond;
             state.revision = ++revision_;
         } else if (OccupiesToken(state) &&
-                   state.phase != EnemyAttackRuntimePhase::Recovery) {
+                   state.phase != EnemyAttackRuntimePhase::kRecovery) {
             state.reservedSeconds += dt;
             if (state.reservedSeconds > settings_.maximumReservationSeconds) {
-                CancelActor(actor, EnemyAttackCancelReason::ReservationExpired);
+                CancelActor(actor, EnemyAttackCancelReason::kReservationExpired);
                 QueueIntent(actor, *intent);
                 continue;
             }
             if (state.telegraphPresented) {
                 state.phase = actor.behaviorState.attackTimeRemaining <= 0.0f
-                    ? EnemyAttackRuntimePhase::Ready
-                    : EnemyAttackRuntimePhase::Telegraphing;
+                    ? EnemyAttackRuntimePhase::kReady
+                    : EnemyAttackRuntimePhase::kTelegraphing;
             } else {
-                state.phase = EnemyAttackRuntimePhase::Reserved;
+                state.phase = EnemyAttackRuntimePhase::kReserved;
             }
             state.revision = ++revision_;
         }
@@ -225,7 +226,7 @@ void EnemyAttackCoordinator::UpdateActors(std::span<CourseEnemyActor> actors,
             occupiedThreat += state.threatCost;
             ++waveCounts[actor.desc.waveId];
             ++sectorCounts[SectorFor(actor) + 1];
-        } else if (state.phase == EnemyAttackRuntimePhase::Queued) {
+        } else if (state.phase == EnemyAttackRuntimePhase::kQueued) {
             candidates.push_back(&actor);
         }
     }
@@ -246,7 +247,7 @@ void EnemyAttackCoordinator::UpdateActors(std::span<CourseEnemyActor> actors,
             if(actor->targetingState.waitingForReachableLaunch && actor->targetingState.solutionLocked &&
                 actor->targetingState.attackIntentSequence==state.intentSequence &&
                 !actor->targetingState.forwardInterceptReachable) continue;
-            const int sectorIndex = SectorFor(*actor) + 1;
+            const std::int32_t sectorIndex = SectorFor(*actor) + 1;
             const bool countBlocked =
                 occupiedCount >= settings_.maximumConcurrentAttackers;
             const bool waveBlocked = settings_.maximumAttackersPerWave > 0 &&
@@ -276,9 +277,9 @@ void EnemyAttackCoordinator::UpdateActors(std::span<CourseEnemyActor> actors,
 
     for (const CourseEnemyActor& actor : runtime.Enemies()) {
         const EnemyAttackRuntimeState& state = actor.attackState;
-        if (state.phase == EnemyAttackRuntimePhase::Queued) ++frame_.queuedAttacks;
+        if (state.phase == EnemyAttackRuntimePhase::kQueued) ++frame_.queuedAttacks;
         if (OccupiesToken(state)) ++frame_.reservedAttacks;
-        if (state.phase == EnemyAttackRuntimePhase::Ready) ++frame_.readyAttacks;
+        if (state.phase == EnemyAttackRuntimePhase::kReady) ++frame_.readyAttacks;
         if (OccupiesToken(state)) frame_.occupiedThreatBudget += state.threatCost;
     }
     frame_.revision = revision_;
@@ -304,8 +305,8 @@ bool EnemyAttackCoordinator::MarkTelegraphPresentedActors(std::span<CourseEnemyA
         }
         state.telegraphPresented = true;
         state.phase = actor.behaviorState.attackTimeRemaining <= 0.0f
-            ? EnemyAttackRuntimePhase::Ready
-            : EnemyAttackRuntimePhase::Telegraphing;
+            ? EnemyAttackRuntimePhase::kReady
+            : EnemyAttackRuntimePhase::kTelegraphing;
         state.revision = ++revision_;
         return true;
     }
@@ -315,7 +316,7 @@ bool EnemyAttackCoordinator::MarkTelegraphPresentedActors(std::span<CourseEnemyA
 bool EnemyAttackCoordinator::CanExecute(
     const CourseEnemyActor& actor) const noexcept {
     const EnemyAttackRuntimeState& state = actor.attackState;
-    return state.phase == EnemyAttackRuntimePhase::Ready &&
+    return state.phase == EnemyAttackRuntimePhase::kReady &&
         state.tokenReserved && state.tokenId != 0 && state.telegraphPresented &&
         actor.behaviorState.attackIntentActive &&
         actor.behaviorState.attackIntentSequence == state.intentSequence &&
@@ -331,9 +332,9 @@ bool EnemyAttackCoordinator::CanExecute(
 void EnemyAttackCoordinator::DeferUnreachableAttack(CourseEnemyActor& actor) {
     auto& state=actor.attackState;
     if(!actor.behaviorState.attackIntentActive ||
-        state.phase==EnemyAttackRuntimePhase::Recovery || state.phase==EnemyAttackRuntimePhase::Executing) return;
+        state.phase==EnemyAttackRuntimePhase::kRecovery || state.phase==EnemyAttackRuntimePhase::kExecuting) return;
     if(state.tokenReserved) ++frame_.releasedThisFrame;
-    state.phase=EnemyAttackRuntimePhase::Queued;
+    state.phase=EnemyAttackRuntimePhase::kQueued;
     state.tokenId=0;
     state.tokenReserved=false;
     state.telegraphPresented=false;
@@ -347,9 +348,9 @@ void EnemyAttackCoordinator::DeferUnreachableAttack(CourseEnemyActor& actor) {
 
 void EnemyAttackCoordinator::RestartTelegraphForAimChange(CourseEnemyActor& actor) {
     auto& state = actor.attackState;
-    if (!state.tokenReserved || state.phase == EnemyAttackRuntimePhase::Executing ||
-        state.phase == EnemyAttackRuntimePhase::Recovery) return;
-    state.phase = EnemyAttackRuntimePhase::Reserved;
+    if (!state.tokenReserved || state.phase == EnemyAttackRuntimePhase::kExecuting ||
+        state.phase == EnemyAttackRuntimePhase::kRecovery) return;
+    state.phase = EnemyAttackRuntimePhase::kReserved;
     state.telegraphPresented = false;
     state.reservedSeconds = 0.0f;
     actor.behaviorState.telegraphPresented = false;
@@ -360,7 +361,7 @@ void EnemyAttackCoordinator::RestartTelegraphForAimChange(CourseEnemyActor& acto
 
 bool EnemyAttackCoordinator::NotifyExecutionStarted(CourseEnemyActor& actor) {
     if (!CanExecute(actor)) return false;
-    actor.attackState.phase = EnemyAttackRuntimePhase::Executing;
+    actor.attackState.phase = EnemyAttackRuntimePhase::kExecuting;
     actor.attackState.revision = ++revision_;
     return true;
 }
@@ -369,14 +370,14 @@ bool EnemyAttackCoordinator::NotifyExecutionCommitted(
     CourseEnemyActor& actor,
     uint32_t emittedProjectiles) {
     EnemyAttackRuntimeState& state = actor.attackState;
-    if (state.phase != EnemyAttackRuntimePhase::Executing ||
+    if (state.phase != EnemyAttackRuntimePhase::kExecuting ||
         emittedProjectiles == 0) {
         return false;
     }
     state.emittedProjectiles += emittedProjectiles;
     ++state.emittedVolleys;
     state.committedThisFrame = true;
-    state.phase = EnemyAttackRuntimePhase::Recovery;
+    state.phase = EnemyAttackRuntimePhase::kRecovery;
     state.recoveryRemaining = (std::max)(
         0.0f, settings_.tokenRecoverySeconds);
     state.revision = ++revision_;
@@ -387,17 +388,17 @@ bool EnemyAttackCoordinator::CancelActor(
     CourseEnemyActor& actor,
     EnemyAttackCancelReason reason) {
     EnemyAttackRuntimeState& state = actor.attackState;
-    if (state.phase == EnemyAttackRuntimePhase::Idle && !state.tokenReserved) {
+    if (state.phase == EnemyAttackRuntimePhase::kIdle && !state.tokenReserved) {
         return false;
     }
     if (state.tokenReserved) ++frame_.releasedThisFrame;
-    state.phase = EnemyAttackRuntimePhase::Cancelled;
+    state.phase = EnemyAttackRuntimePhase::kCancelled;
     state.cancelReason = reason;
     state.tokenId = 0;
     state.tokenReserved = false;
     state.telegraphPresented = false;
     actor.behaviorState.telegraphPresented = false;
-    if (reason == EnemyAttackCancelReason::ReservationExpired &&
+    if (reason == EnemyAttackCancelReason::kReservationExpired &&
         actor.behaviorDefinition.choreographedAttackPass &&
         actor.behaviorState.attackIntentActive) {
         // Re-admission starts a new complete tell, never an overdue .1s cue.
@@ -414,8 +415,8 @@ void EnemyAttackCoordinator::QueueIntent(
     CourseEnemyActor& actor,
     const EnemyAttackIntent& intent) {
     EnemyAttackRuntimeState& state = actor.attackState;
-    state.phase = EnemyAttackRuntimePhase::Queued;
-    state.cancelReason = EnemyAttackCancelReason::None;
+    state.phase = EnemyAttackRuntimePhase::kQueued;
+    state.cancelReason = EnemyAttackCancelReason::kNone;
     state.bulletPatternId = actor.desc.bulletPatternId;
     state.intentSequence = intent.sequence;
     state.tokenId = 0;
@@ -434,8 +435,8 @@ void EnemyAttackCoordinator::QueueIntent(
 
 void EnemyAttackCoordinator::GrantToken(CourseEnemyActor& actor) {
     EnemyAttackRuntimeState& state = actor.attackState;
-    state.phase = EnemyAttackRuntimePhase::Reserved;
-    state.cancelReason = EnemyAttackCancelReason::None;
+    state.phase = EnemyAttackRuntimePhase::kReserved;
+    state.cancelReason = EnemyAttackCancelReason::kNone;
     state.tokenId = nextTokenId_++;
     if (nextTokenId_ == 0) nextTokenId_ = 1;
     state.tokenReserved = true;
@@ -452,8 +453,8 @@ void EnemyAttackCoordinator::GrantToken(CourseEnemyActor& actor) {
 void EnemyAttackCoordinator::ReleaseToken(CourseEnemyActor& actor) {
     EnemyAttackRuntimeState& state = actor.attackState;
     if (state.tokenReserved) ++frame_.releasedThisFrame;
-    state.phase = EnemyAttackRuntimePhase::Idle;
-    state.cancelReason = EnemyAttackCancelReason::None;
+    state.phase = EnemyAttackRuntimePhase::kIdle;
+    state.cancelReason = EnemyAttackCancelReason::kNone;
     state.tokenId = 0;
     state.tokenReserved = false;
     state.telegraphPresented = false;
@@ -463,26 +464,26 @@ void EnemyAttackCoordinator::ReleaseToken(CourseEnemyActor& actor) {
 
 const char* ToString(EnemyAttackRuntimePhase phase) noexcept {
     switch (phase) {
-    case EnemyAttackRuntimePhase::Idle: return "Idle";
-    case EnemyAttackRuntimePhase::Queued: return "Queued";
-    case EnemyAttackRuntimePhase::Reserved: return "Reserved";
-    case EnemyAttackRuntimePhase::Telegraphing: return "Telegraphing";
-    case EnemyAttackRuntimePhase::Ready: return "Ready";
-    case EnemyAttackRuntimePhase::Executing: return "Executing";
-    case EnemyAttackRuntimePhase::Recovery: return "Recovery";
-    case EnemyAttackRuntimePhase::Cancelled: return "Cancelled";
+    case EnemyAttackRuntimePhase::kIdle: return "Idle";
+    case EnemyAttackRuntimePhase::kQueued: return "Queued";
+    case EnemyAttackRuntimePhase::kReserved: return "Reserved";
+    case EnemyAttackRuntimePhase::kTelegraphing: return "Telegraphing";
+    case EnemyAttackRuntimePhase::kReady: return "Ready";
+    case EnemyAttackRuntimePhase::kExecuting: return "Executing";
+    case EnemyAttackRuntimePhase::kRecovery: return "Recovery";
+    case EnemyAttackRuntimePhase::kCancelled: return "Cancelled";
     }
     return "Unknown";
 }
 
 const char* ToString(EnemyAttackCancelReason reason) noexcept {
     switch (reason) {
-    case EnemyAttackCancelReason::None: return "None";
-    case EnemyAttackCancelReason::IntentSuperseded: return "IntentSuperseded";
-    case EnemyAttackCancelReason::ActorUnavailable: return "ActorUnavailable";
-    case EnemyAttackCancelReason::ReservationExpired: return "ReservationExpired";
-    case EnemyAttackCancelReason::RuntimeReset: return "RuntimeReset";
-    case EnemyAttackCancelReason::PlayerInterrupted: return "PlayerInterrupted";
+    case EnemyAttackCancelReason::kNone: return "None";
+    case EnemyAttackCancelReason::kIntentSuperseded: return "IntentSuperseded";
+    case EnemyAttackCancelReason::kActorUnavailable: return "ActorUnavailable";
+    case EnemyAttackCancelReason::kReservationExpired: return "ReservationExpired";
+    case EnemyAttackCancelReason::kRuntimeReset: return "RuntimeReset";
+    case EnemyAttackCancelReason::kPlayerInterrupted: return "PlayerInterrupted";
     }
     return "Unknown";
 }

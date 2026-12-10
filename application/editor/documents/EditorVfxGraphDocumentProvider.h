@@ -9,7 +9,7 @@ namespace editor {
 
 class EditorVfxGraphDocumentProvider final : public IEditorDocumentProvider {
 public:
-    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::VfxGraph; }
+    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::kVfxGraph; }
     std::string_view DisplayName() const noexcept override { return "Advanced VFX Graph"; }
     uint32_t CurrentSchemaVersion() const noexcept override { return kEditorVfxGraphSchemaVersion; }
     bool SupportsPath(const std::filesystem::path& path) const override;

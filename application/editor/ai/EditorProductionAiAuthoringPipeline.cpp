@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorProductionAiAuthoringPipeline.h"
 
 #include "../EditorTransactionStack.h"
@@ -46,19 +47,19 @@ uint64_t HashText(uint64_t hash, std::string_view value) {
 }
 
 bool ParseBlackboardType(std::string_view text, EditorBlackboardValueType& type) {
-    for (EditorBlackboardValueType candidate : {EditorBlackboardValueType::Bool,
-             EditorBlackboardValueType::Int, EditorBlackboardValueType::Float,
-             EditorBlackboardValueType::Vector3, EditorBlackboardValueType::Entity,
-             EditorBlackboardValueType::String}) {
+    for (EditorBlackboardValueType candidate : {EditorBlackboardValueType::kBool,
+             EditorBlackboardValueType::kInt, EditorBlackboardValueType::kFloat,
+             EditorBlackboardValueType::kVector3, EditorBlackboardValueType::kEntity,
+             EditorBlackboardValueType::kString}) {
         if (text == ToString(candidate)) { type = candidate; return true; }
     }
     return false;
 }
 
 bool ParseBehaviorStatus(std::string_view text, EditorBehaviorStatus& status) {
-    for (EditorBehaviorStatus candidate : {EditorBehaviorStatus::Succeeded,
-             EditorBehaviorStatus::Failed, EditorBehaviorStatus::Running,
-             EditorBehaviorStatus::BudgetExceeded, EditorBehaviorStatus::InvalidProgram}) {
+    for (EditorBehaviorStatus candidate : {EditorBehaviorStatus::kSucceeded,
+             EditorBehaviorStatus::kFailed, EditorBehaviorStatus::kRunning,
+             EditorBehaviorStatus::kBudgetExceeded, EditorBehaviorStatus::kInvalidProgram}) {
         if (text == ToString(candidate)) { status = candidate; return true; }
     }
     return false;
@@ -72,12 +73,12 @@ public:
     EditorUndoResult Apply(EditorTransactionApplyMode mode, EditorExecutionContext& context) const override {
         auto* service = dynamic_cast<EditorProductionAiAuthoringPipeline*>(context.Find(
             EditorProductionAiAuthoringPipeline::kServiceId));
-        if (service == nullptr) return EditorUndoResult::Failure(EditorErrorCode::MissingService,
+        if (service == nullptr) return EditorUndoResult::Failure(EditorErrorCode::kMissingService,
             "AI authoring execution service is unavailable.");
         std::string error;
         if (!service->PublishBehaviorFromCommand(document_,
-                mode == EditorTransactionApplyMode::Undo ? before_ : after_, error))
-            return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, std::move(error));
+                mode == EditorTransactionApplyMode::kUndo ? before_ : after_, error))
+            return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, std::move(error));
         return EditorUndoResult::Success();
     }
     std::size_t EstimatedBytes() const noexcept override {
@@ -99,12 +100,12 @@ public:
     EditorUndoResult Apply(EditorTransactionApplyMode mode, EditorExecutionContext& context) const override {
         auto* service = dynamic_cast<EditorProductionAiAuthoringPipeline*>(context.Find(
             EditorProductionAiAuthoringPipeline::kServiceId));
-        if (service == nullptr) return EditorUndoResult::Failure(EditorErrorCode::MissingService,
+        if (service == nullptr) return EditorUndoResult::Failure(EditorErrorCode::kMissingService,
             "AI authoring execution service is unavailable.");
         std::string error;
         if (!service->PublishEqsFromCommand(document_,
-                mode == EditorTransactionApplyMode::Undo ? before_ : after_, error))
-            return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, std::move(error));
+                mode == EditorTransactionApplyMode::kUndo ? before_ : after_, error))
+            return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, std::move(error));
         return EditorUndoResult::Success();
     }
     std::size_t EstimatedBytes() const noexcept override {
@@ -187,14 +188,14 @@ void EditorProductionAiAuthoringPipeline::SetActiveDocument(EditorDocumentId doc
 }
 
 EditorBehaviorTreeAsset* EditorProductionAiAuthoringPipeline::ActiveBehaviorTree() {
-    return behaviorProvider_ != nullptr && activeDocument_.type == EditorDocumentTypes::BehaviorTree
+    return behaviorProvider_ != nullptr && activeDocument_.type == EditorDocumentTypes::kBehaviorTree
         ? behaviorProvider_->Asset(activeDocument_) : nullptr;
 }
 const EditorBehaviorTreeAsset* EditorProductionAiAuthoringPipeline::ActiveBehaviorTree() const {
     return const_cast<EditorProductionAiAuthoringPipeline*>(this)->ActiveBehaviorTree();
 }
 EditorEqsAsset* EditorProductionAiAuthoringPipeline::ActiveEqs() {
-    return eqsProvider_ != nullptr && activeDocument_.type == EditorDocumentTypes::EnvironmentQuery
+    return eqsProvider_ != nullptr && activeDocument_.type == EditorDocumentTypes::kEnvironmentQuery
         ? eqsProvider_->Asset(activeDocument_) : nullptr;
 }
 const EditorEqsAsset* EditorProductionAiAuthoringPipeline::ActiveEqs() const {
@@ -341,7 +342,7 @@ bool EditorProductionAiAuthoringPipeline::CommitBehavior(std::string_view label,
         errorMessage = "Behavior Tree mutation services are unavailable.";
         return false;
     }
-    EditorObjectHandle target{EditorDomainId::AiAuthoringNode, activeDocument_.assetGuid, 0, 0, after.name};
+    EditorObjectHandle target{EditorDomainId::kAiAuthoringNode, activeDocument_.assetGuid, 0, 0, after.name};
     EditorError error;
     if (!transactions_->PushCommand(std::string(label), std::move(target),
             std::make_shared<BehaviorAuthoringUndoCommand>(activeDocument_, before, after), &error)) {
@@ -369,7 +370,7 @@ bool EditorProductionAiAuthoringPipeline::CommitEqs(std::string_view label,
         errorMessage = "Environment Query mutation services are unavailable.";
         return false;
     }
-    EditorObjectHandle target{EditorDomainId::AiAuthoringNode, activeDocument_.assetGuid, 0, 0, after.name};
+    EditorObjectHandle target{EditorDomainId::kAiAuthoringNode, activeDocument_.assetGuid, 0, 0, after.name};
     EditorError error;
     if (!transactions_->PushCommand(std::string(label), std::move(target),
             std::make_shared<EqsAuthoringUndoCommand>(activeDocument_, before, after), &error)) {
@@ -527,7 +528,7 @@ bool EditorProductionAiAuthoringPipeline::SeekReplay(uint32_t frameIndex) {
     replayFrame_ = frameIndex;
     return true;
 }
-bool EditorProductionAiAuthoringPipeline::StepReplay(int direction) {
+bool EditorProductionAiAuthoringPipeline::StepReplay(std::int32_t direction) {
     if (!replaying_ || frames_.empty() || direction == 0) return false;
     const int64_t next = static_cast<int64_t>(replayFrame_) + (direction > 0 ? 1 : -1);
     if (next < 0 || next >= static_cast<int64_t>(frames_.size())) return false;
@@ -669,7 +670,7 @@ void EditorProductionAiAuthoringPipeline::Build(
 bool EditorProductionAiAuthoringPipeline::Capture(
     EditorPlaySnapshot& snapshot, EditorError* error) const {
     if (!initialized_) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "AI Debugger is unavailable for Play isolation.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "AI Debugger is unavailable for Play isolation.");
         return false;
     }
     return snapshot.Store(std::string(kPlayIsolationId),
@@ -691,7 +692,7 @@ bool EditorProductionAiAuthoringPipeline::BuildRuntimeChangeSet(
     const EditorPlaySnapshot& snapshot, EditorRuntimeChangeSet& changes, EditorError* error) const {
     const EditorPlaySnapshotEntry* entry = snapshot.Find(kPlayIsolationId);
     if (entry == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "AI Debugger Play snapshot is unavailable.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "AI Debugger Play snapshot is unavailable.");
         return false;
     }
     changes.Add({std::string(kPlayIsolationId), "ai.debugger-state", "AI Debugger runtime state",
@@ -844,7 +845,7 @@ bool DecodeEditorAiSimulationRecording(std::string_view input,
             for (std::size_t index = 0; index < blackboardCount; ++index) {
                 EditorBlackboardKeyDefinition key;
                 std::string typeText;
-                int boolValue = 0;
+                std::int32_t boolValue = 0;
                 if (!(stream >> token) || token != "BLACKBOARD" ||
                     !(stream >> std::quoted(key.name) >> typeText >> boolValue >> key.defaultValue.intValue >>
                       key.defaultValue.floatValue >> key.defaultValue.vectorValue.x >>
@@ -856,7 +857,7 @@ bool DecodeEditorAiSimulationRecording(std::string_view input,
             }
             for (std::size_t index = 0; index < perceivedCount; ++index) {
                 EditorAiPerceivedStimulus perceived;
-                int seen = 0, heard = 0;
+                std::int32_t seen = 0, heard = 0;
                 if (!(stream >> token) || token != "PERCEIVED" ||
                     !(stream >> std::quoted(perceived.entityGuid) >> perceived.position.x >> perceived.position.y >>
                       perceived.position.z >> perceived.strength >> seen >> heard) ||
@@ -873,7 +874,7 @@ bool DecodeEditorAiSimulationRecording(std::string_view input,
         }
         for (std::size_t index = 0; index < crowdCount; ++index) {
             EditorCrowdAgentSnapshot crowd;
-            int constrained = 0;
+            std::int32_t constrained = 0;
             if (!(stream >> token) || token != "CROWD" ||
                 !(stream >> std::quoted(crowd.entityGuid) >> crowd.position.x >> crowd.position.y >>
                   crowd.position.z >> crowd.preferredVelocity.x >> crowd.preferredVelocity.y >>

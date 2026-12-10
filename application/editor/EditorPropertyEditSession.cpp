@@ -137,7 +137,7 @@ EditorPropertyEditSessionResult EditorPropertyEditSession::Begin(
     entries_ = std::move(entries);
     label_ = request.label;
     transactionTarget_ =
-        request.transactionTarget.domain != EditorDomainId::Unknown
+        request.transactionTarget.domain != EditorDomainId::kUnknown
             ? request.transactionTarget
             : entries_.front().target;
     active_ = true;

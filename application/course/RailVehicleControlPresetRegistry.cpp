@@ -20,8 +20,8 @@ void HashBytes(uint64_t& hash, const char* data, size_t size) {
 
 void HashString(uint64_t& hash, const std::string& value) {
     HashBytes(hash, value.data(), value.size());
-    constexpr char separator = '\0';
-    HashBytes(hash, &separator, 1);
+    constexpr char kSeparator = '\0';
+    HashBytes(hash, &kSeparator, 1);
 }
 
 std::string ReadAllBytes(
@@ -176,7 +176,7 @@ RailVehicleControlPresetRegistry::ReloadChangedPresets() {
     report.loadedPresetCount = stats_.loadedPresetCount;
     report.fallbackPresetCount = stats_.fallbackPresetCount;
     if (directory_.empty()) {
-        report.status = RailVehicleControlReloadStatus::Failed;
+        report.status = RailVehicleControlReloadStatus::kFailed;
         report.message = "Rail vehicle control preset directory has not been loaded";
         ++stats_.failedReloads;
         stats_.status = report.message;
@@ -186,7 +186,7 @@ RailVehicleControlPresetRegistry::ReloadChangedPresets() {
     uint64_t fingerprint = 0;
     std::string stagingError;
     if (!StageDirectory(directory_, staged, fingerprint, stagingError)) {
-        report.status = RailVehicleControlReloadStatus::Failed;
+        report.status = RailVehicleControlReloadStatus::kFailed;
         report.message = "Reload failed; last-known-good vehicle controls retained: " +
             stagingError;
         ++stats_.failedReloads;
@@ -207,7 +207,7 @@ RailVehicleControlPresetRegistry::ReloadChangedPresets() {
     stats_.usingFallback = stats_.fallbackPresetCount > 0;
     stats_.status = "Hot reloaded " + std::to_string(loadedPresets_.size()) +
         " rail vehicle control presets";
-    report.status = RailVehicleControlReloadStatus::Reloaded;
+    report.status = RailVehicleControlReloadStatus::kReloaded;
     report.currentRevision = stats_.revision;
     report.loadedPresetCount = stats_.loadedPresetCount;
     report.fallbackPresetCount = stats_.fallbackPresetCount;
@@ -236,9 +236,9 @@ std::filesystem::path RailVehicleControlPresetRegistry::DefaultDirectory() {
 const char* ToRailVehicleControlReloadStatusString(
     RailVehicleControlReloadStatus status) noexcept {
     switch (status) {
-    case RailVehicleControlReloadStatus::NoChange: return "No Change";
-    case RailVehicleControlReloadStatus::Reloaded: return "Reloaded";
-    case RailVehicleControlReloadStatus::Failed: return "Failed";
+    case RailVehicleControlReloadStatus::kNoChange: return "No Change";
+    case RailVehicleControlReloadStatus::kReloaded: return "Reloaded";
+    case RailVehicleControlReloadStatus::kFailed: return "Failed";
     }
     return "Unknown";
 }

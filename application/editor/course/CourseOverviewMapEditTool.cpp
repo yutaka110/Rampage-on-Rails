@@ -83,19 +83,19 @@ void CourseOverviewMapEditTool::Tick(const CourseOverviewMapEditInput& input) {
     }
     if (!input.primaryPressed) return;
     switch (state_.mode) {
-    case CourseOverviewMapEditMode::SelectMove:
+    case CourseOverviewMapEditMode::kSelectMove:
         if (input.hovered.hit) BeginDrag(input.hovered);
         break;
-    case CourseOverviewMapEditMode::AddRailPoint:
+    case CourseOverviewMapEditMode::kAddRailPoint:
         AddRailPoint(input.mapPosition);
         break;
-    case CourseOverviewMapEditMode::AddEnemy:
+    case CourseOverviewMapEditMode::kAddEnemy:
         AddEnemy(input.mapPosition);
         break;
-    case CourseOverviewMapEditMode::AddWave:
+    case CourseOverviewMapEditMode::kAddWave:
         AddWave(input.mapPosition);
         break;
-    case CourseOverviewMapEditMode::Delete:
+    case CourseOverviewMapEditMode::kDelete:
         if (input.hovered.hit) Delete(input.hovered);
         else state_.message = "Delete mode requires a rail point, enemy or wave marker.";
         break;
@@ -106,27 +106,27 @@ void CourseOverviewMapEditTool::Cancel(std::string message) {
     if (overview_ != nullptr) overview_->ClearPreviewCourse();
     state_.dragging = false;
     state_.previewValid = false;
-    state_.dragKind = CourseOverviewMapItemKind::None;
+    state_.dragKind = CourseOverviewMapItemKind::kNone;
     state_.dragGuid.clear();
     previewCourse_ = {};
     if (!message.empty()) state_.message = std::move(message);
 }
 
 bool CourseOverviewMapEditTool::CanMutate(CourseOverviewMapItemKind kind) const {
-    if (kind == CourseOverviewMapItemKind::RailControlPoint && !editableRail_) return false;
-    if ((kind == CourseOverviewMapItemKind::EnemyPlacement || kind == CourseOverviewMapItemKind::Wave) && !editableEncounters_) return false;
-    if (kind == CourseOverviewMapItemKind::EnemyPlacement) {
+    if (kind == CourseOverviewMapItemKind::kRailControlPoint && !editableRail_) return false;
+    if ((kind == CourseOverviewMapItemKind::kEnemyPlacement || kind == CourseOverviewMapItemKind::kWave) && !editableEncounters_) return false;
+    if (kind == CourseOverviewMapItemKind::kEnemyPlacement) {
         return enemies_ != nullptr && enemies_->State().bound &&
             enemies_->State().authoringAllowed &&
-            enemies_->State().status == CourseEnemyEditorControllerStatus::Ready;
+            enemies_->State().status == CourseEnemyEditorControllerStatus::kReady;
     }
-    if (kind == CourseOverviewMapItemKind::Wave) {
+    if (kind == CourseOverviewMapItemKind::kWave) {
         return waves_ != nullptr && waves_->State().bound &&
             waves_->State().authoringAllowed &&
-            waves_->State().status == CourseWaveEditorControllerStatus::Ready;
+            waves_->State().status == CourseWaveEditorControllerStatus::kReady;
     }
     return rail_ != nullptr && rail_->State().bound && rail_->State().authoringAllowed &&
-        rail_->State().status == CourseRailEditorControllerStatus::Ready;
+        rail_->State().status == CourseRailEditorControllerStatus::kReady;
 }
 
 bool CourseOverviewMapEditTool::BeginDrag(const CourseOverviewMapPickResult& pick) {
@@ -138,19 +138,19 @@ bool CourseOverviewMapEditTool::BeginDrag(const CourseOverviewMapPickResult& pic
     state_.dragKind = pick.kind;
     state_.dragGuid = pick.guid;
     dragDepth_ = overview_->Projection().ProjectWorld(pick.worldPosition).depth;
-    if (pick.kind == CourseOverviewMapItemKind::RailControlPoint) {
+    if (pick.kind == CourseOverviewMapItemKind::kRailControlPoint) {
         const auto found = std::find_if(previewCourse_.railPoints.begin(), previewCourse_.railPoints.end(),
             [&pick](const RailPathControlPoint& point) { return point.editorGuid == pick.guid; });
         if (found == previewCourse_.railPoints.end()) return false;
         originalPoint_ = *found;
         expectedRevision_ = rail_->State().mutationRevision;
-    } else if (pick.kind == CourseOverviewMapItemKind::EnemyPlacement) {
+    } else if (pick.kind == CourseOverviewMapItemKind::kEnemyPlacement) {
         const auto found = std::find_if(previewCourse_.enemyPlacements.begin(), previewCourse_.enemyPlacements.end(),
             [&pick](const CourseEnemyPlacement& enemy) { return enemy.editorGuid == pick.guid; });
         if (found == previewCourse_.enemyPlacements.end() || found->editorLocked) return false;
         originalEnemy_ = *found;
         expectedRevision_ = enemies_->State().mutationRevision;
-    } else if (pick.kind == CourseOverviewMapItemKind::Wave) {
+    } else if (pick.kind == CourseOverviewMapItemKind::kWave) {
         const auto found = std::find_if(previewCourse_.waveDefinitions.begin(), previewCourse_.waveDefinitions.end(),
             [&pick](const CourseWaveDefinition& wave) { return wave.editorGuid == pick.guid; });
         if (found == previewCourse_.waveDefinitions.end() || found->editorLocked) return false;
@@ -168,19 +168,19 @@ bool CourseOverviewMapEditTool::BeginDrag(const CourseOverviewMapPickResult& pic
 void CourseOverviewMapEditTool::UpdateDrag(ge3::Vector2 mapPosition) {
     CourseRailAuthoringModel previewRail(previewCourse_);
     if (!previewRail.IsValid()) return;
-    if (state_.dragKind == CourseOverviewMapItemKind::RailControlPoint) {
+    if (state_.dragKind == CourseOverviewMapItemKind::kRailControlPoint) {
         const auto snapped = snapping_->SnapControlPoint(
             mapPosition, dragDepth_, overview_->Projection(), previewRail, state_.dragGuid);
         const auto found = std::find_if(previewCourse_.railPoints.begin(), previewCourse_.railPoints.end(),
             [this](const RailPathControlPoint& point) { return point.editorGuid == state_.dragGuid; });
         if (snapped.valid && found != previewCourse_.railPoints.end()) found->position = snapped.worldPosition;
-    } else if (state_.dragKind == CourseOverviewMapItemKind::EnemyPlacement) {
+    } else if (state_.dragKind == CourseOverviewMapItemKind::kEnemyPlacement) {
         const auto snapped = snapping_->SnapRailAnchor(
             mapPosition, dragDepth_, overview_->Projection(), previewRail);
         const auto found = std::find_if(previewCourse_.enemyPlacements.begin(), previewCourse_.enemyPlacements.end(),
             [this](const CourseEnemyPlacement& enemy) { return enemy.editorGuid == state_.dragGuid; });
         if (snapped.valid && found != previewCourse_.enemyPlacements.end()) found->railAnchor = snapped.railAnchor;
-    } else if (state_.dragKind == CourseOverviewMapItemKind::Wave) {
+    } else if (state_.dragKind == CourseOverviewMapItemKind::kWave) {
         const auto snapped = snapping_->SnapRailDistance(
             mapPosition, overview_->Projection(), previewRail);
         const auto found = std::find_if(previewCourse_.waveDefinitions.begin(), previewCourse_.waveDefinitions.end(),
@@ -199,7 +199,7 @@ void CourseOverviewMapEditTool::CommitDrag() {
     }
     const CourseOverviewMapItemKind kind = state_.dragKind;
     const std::string guid = state_.dragGuid;
-    if (kind == CourseOverviewMapItemKind::RailControlPoint) {
+    if (kind == CourseOverviewMapItemKind::kRailControlPoint) {
         const auto found = std::find_if(previewCourse_.railPoints.begin(), previewCourse_.railPoints.end(),
             [&guid](const RailPathControlPoint& point) { return point.editorGuid == guid; });
         if (found == previewCourse_.railPoints.end() || !Different(found->position, originalPoint_.position)) {
@@ -207,7 +207,7 @@ void CourseOverviewMapEditTool::CommitDrag() {
             return;
         }
         CourseRailMutationRequest request{};
-        request.kind = CourseRailMutationKind::MovePoint;
+        request.kind = CourseRailMutationKind::kMovePoint;
         request.expectedRevision = expectedRevision_;
         request.pointGuid = guid;
         request.point = *found;
@@ -220,13 +220,13 @@ void CourseOverviewMapEditTool::CommitDrag() {
         if (result.succeeded) ++state_.editRevision;
         return;
     }
-    if (kind == CourseOverviewMapItemKind::EnemyPlacement) {
+    if (kind == CourseOverviewMapItemKind::kEnemyPlacement) {
         const auto found = std::find_if(previewCourse_.enemyPlacements.begin(), previewCourse_.enemyPlacements.end(),
             [&guid](const CourseEnemyPlacement& enemy) { return enemy.editorGuid == guid; });
         if (found == previewCourse_.enemyPlacements.end()) { Cancel(); return; }
         const CourseEnemyPlacement changed = *found;
         CourseEnemyMutationRequest request{};
-        request.kind = CourseEnemyMutationKind::SetAnchors;
+        request.kind = CourseEnemyMutationKind::kSetAnchors;
         request.expectedRevision = expectedRevision_;
         request.placements.push_back(changed);
         request.label = "Move Enemy From Overview Map";
@@ -236,13 +236,13 @@ void CourseOverviewMapEditTool::CommitDrag() {
         if (result.succeeded && result.changed) ++state_.editRevision;
         return;
     }
-    if (kind == CourseOverviewMapItemKind::Wave) {
+    if (kind == CourseOverviewMapItemKind::kWave) {
         const auto found = std::find_if(previewCourse_.waveDefinitions.begin(), previewCourse_.waveDefinitions.end(),
             [&guid](const CourseWaveDefinition& wave) { return wave.editorGuid == guid; });
         if (found == previewCourse_.waveDefinitions.end()) { Cancel(); return; }
         const CourseWaveDefinition changed = *found;
         CourseWaveMutationRequest request{};
-        request.kind = CourseWaveMutationKind::SetWaves;
+        request.kind = CourseWaveMutationKind::kSetWaves;
         request.expectedRevision = expectedRevision_;
         request.waves.push_back(changed);
         request.label = "Move Wave From Overview Map";
@@ -254,14 +254,14 @@ void CourseOverviewMapEditTool::CommitDrag() {
 }
 
 void CourseOverviewMapEditTool::AddRailPoint(ge3::Vector2 mapPosition) {
-    if (!CanMutate(CourseOverviewMapItemKind::RailControlPoint) || rail_->Model() == nullptr) return;
+    if (!CanMutate(CourseOverviewMapItemKind::kRailControlPoint) || rail_->Model() == nullptr) return;
     const auto snapped = snapping_->SnapRailAnchor(
         mapPosition, (std::numeric_limits<float>::quiet_NaN)(),
         overview_->Projection(), *rail_->Model());
     if (!snapped.valid) { state_.message = "Could not project rail point insertion."; return; }
     const RailAnchorResolution resolved = rail_->Model()->Resolve(snapped.railAnchor);
     CourseRailMutationRequest request{};
-    request.kind = CourseRailMutationKind::InsertPoint;
+    request.kind = CourseRailMutationKind::kInsertPoint;
     request.expectedRevision = rail_->State().mutationRevision;
     request.segmentGuid = snapped.railAnchor.segmentGuid;
     request.normalizedT = (std::clamp)(snapped.railAnchor.normalizedT, 0.001f, 0.999f);
@@ -273,13 +273,13 @@ void CourseOverviewMapEditTool::AddRailPoint(ge3::Vector2 mapPosition) {
     state_.message = result.message;
     if (result.succeeded) {
         ++state_.editRevision;
-        SelectCreated(EditorDomainId::CourseRailControlPoint,
+        SelectCreated(EditorDomainId::kCourseRailControlPoint,
             result.affectedPointGuid, "Rail Control Point");
     }
 }
 
 void CourseOverviewMapEditTool::AddEnemy(ge3::Vector2 mapPosition) {
-    if (!CanMutate(CourseOverviewMapItemKind::EnemyPlacement) || enemies_->Model() == nullptr) return;
+    if (!CanMutate(CourseOverviewMapItemKind::kEnemyPlacement) || enemies_->Model() == nullptr) return;
     const auto snapped = snapping_->SnapRailAnchor(
         mapPosition, (std::numeric_limits<float>::quiet_NaN)(),
         overview_->Projection(), enemies_->Model()->RailModel());
@@ -288,7 +288,7 @@ void CourseOverviewMapEditTool::AddEnemy(ge3::Vector2 mapPosition) {
     placement.actorAssetId = settings_.defaultActorAssetId;
     placement.railAnchor = snapped.railAnchor;
     CourseEnemyMutationRequest request{};
-    request.kind = CourseEnemyMutationKind::AddPlacements;
+    request.kind = CourseEnemyMutationKind::kAddPlacements;
     request.expectedRevision = enemies_->State().mutationRevision;
     request.placements.push_back(std::move(placement));
     request.label = "Add Enemy From Overview Map";
@@ -296,13 +296,13 @@ void CourseOverviewMapEditTool::AddEnemy(ge3::Vector2 mapPosition) {
     state_.message = result.message;
     if (result.succeeded && !result.affectedPlacementGuids.empty()) {
         ++state_.editRevision;
-        SelectCreated(EditorDomainId::CourseEnemyPlacement,
+        SelectCreated(EditorDomainId::kCourseEnemyPlacement,
             result.affectedPlacementGuids.front(), settings_.defaultActorAssetId);
     }
 }
 
 void CourseOverviewMapEditTool::AddWave(ge3::Vector2 mapPosition) {
-    if (!CanMutate(CourseOverviewMapItemKind::Wave) || rail_->Model() == nullptr) return;
+    if (!CanMutate(CourseOverviewMapItemKind::kWave) || rail_->Model() == nullptr) return;
     const auto snapped = snapping_->SnapRailDistance(
         mapPosition, overview_->Projection(), *rail_->Model());
     if (!snapped.valid) { state_.message = "Could not project Wave trigger."; return; }
@@ -311,7 +311,7 @@ void CourseOverviewMapEditTool::AddWave(ge3::Vector2 mapPosition) {
     wave.triggerRailDistance = snapped.railDistance;
     wave.prewarmDistance = settings_.defaultWavePrewarmDistance;
     CourseWaveMutationRequest request{};
-    request.kind = CourseWaveMutationKind::AddWaves;
+    request.kind = CourseWaveMutationKind::kAddWaves;
     request.expectedRevision = waves_->State().mutationRevision;
     request.waves.push_back(std::move(wave));
     request.label = "Add Wave From Overview Map";
@@ -319,37 +319,37 @@ void CourseOverviewMapEditTool::AddWave(ge3::Vector2 mapPosition) {
     state_.message = result.message;
     if (result.succeeded && !result.affectedWaveGuids.empty()) {
         ++state_.editRevision;
-        SelectCreated(EditorDomainId::CourseWaveDefinition,
+        SelectCreated(EditorDomainId::kCourseWaveDefinition,
             result.affectedWaveGuids.front(), settings_.defaultWaveName);
     }
 }
 
 void CourseOverviewMapEditTool::Delete(const CourseOverviewMapPickResult& pick) {
     if (!CanMutate(pick.kind)) return;
-    if (pick.kind == CourseOverviewMapItemKind::RailControlPoint) {
+    if (pick.kind == CourseOverviewMapItemKind::kRailControlPoint) {
         CourseRailMutationRequest request{};
-        request.kind = CourseRailMutationKind::RemovePoint;
+        request.kind = CourseRailMutationKind::kRemovePoint;
         request.expectedRevision = rail_->State().mutationRevision;
         request.pointGuid = pick.guid;
         request.label = "Delete Rail Point From Overview Map";
         const auto result = rail_->Mutate(request);
         state_.message = result.message;
         if (result.succeeded) ++state_.editRevision;
-    } else if (pick.kind == CourseOverviewMapItemKind::EnemyPlacement) {
+    } else if (pick.kind == CourseOverviewMapItemKind::kEnemyPlacement) {
         CourseEnemyMutationRequest request{};
-        request.kind = CourseEnemyMutationKind::RemovePlacements;
+        request.kind = CourseEnemyMutationKind::kRemovePlacements;
         request.expectedRevision = enemies_->State().mutationRevision;
         request.placementGuids.push_back(pick.guid);
         request.label = "Delete Enemy From Overview Map";
         const auto result = enemies_->Mutate(request);
         state_.message = result.message;
         if (result.succeeded) ++state_.editRevision;
-    } else if (pick.kind == CourseOverviewMapItemKind::Wave) {
+    } else if (pick.kind == CourseOverviewMapItemKind::kWave) {
         CourseWaveMutationRequest request{};
-        request.kind = CourseWaveMutationKind::RemoveWaves;
+        request.kind = CourseWaveMutationKind::kRemoveWaves;
         request.expectedRevision = waves_->State().mutationRevision;
         request.waveGuids.push_back(pick.guid);
-        request.referencePolicy = CourseWaveReferencePolicy::ClearReferences;
+        request.referencePolicy = CourseWaveReferencePolicy::kClearReferences;
         request.label = "Delete Wave From Overview Map";
         const auto result = waves_->Mutate(request);
         state_.message = result.message;
@@ -375,19 +375,19 @@ void CourseOverviewMapEditTool::SelectCreated(
     std::string guid,
     std::string displayName) {
     if (selection_ == nullptr || guid.empty()) return;
-    const char* prefix = domain == EditorDomainId::CourseRailControlPoint
+    const char* prefix = domain == EditorDomainId::kCourseRailControlPoint
         ? "course-rail-point:"
-        : domain == EditorDomainId::CourseEnemyPlacement
+        : domain == EditorDomainId::kCourseEnemyPlacement
             ? "course-enemy-placement:" : "course-wave:";
     uint64_t index = 0;
     uint32_t generation = 0;
-    if (domain == EditorDomainId::CourseRailControlPoint && rail_->Model() != nullptr) {
+    if (domain == EditorDomainId::kCourseRailControlPoint && rail_->Model() != nullptr) {
         index = rail_->Model()->FindPointIndex(guid).value_or(0);
         generation = rail_->State().bindingGeneration;
-    } else if (domain == EditorDomainId::CourseEnemyPlacement && enemies_->Model() != nullptr) {
+    } else if (domain == EditorDomainId::kCourseEnemyPlacement && enemies_->Model() != nullptr) {
         index = enemies_->Model()->FindIndex(guid).value_or(0);
         generation = enemies_->State().bindingGeneration;
-    } else if (domain == EditorDomainId::CourseWaveDefinition && waves_->Model() != nullptr) {
+    } else if (domain == EditorDomainId::kCourseWaveDefinition && waves_->Model() != nullptr) {
         index = waves_->Model()->FindIndex(guid).value_or(0);
         generation = waves_->State().bindingGeneration;
     }
@@ -396,11 +396,11 @@ void CourseOverviewMapEditTool::SelectCreated(
 
 const char* ToString(CourseOverviewMapEditMode mode) {
     switch (mode) {
-    case CourseOverviewMapEditMode::SelectMove: return "Select / Move";
-    case CourseOverviewMapEditMode::AddRailPoint: return "Add Rail Point";
-    case CourseOverviewMapEditMode::AddEnemy: return "Add Enemy";
-    case CourseOverviewMapEditMode::AddWave: return "Add Wave";
-    case CourseOverviewMapEditMode::Delete: return "Delete";
+    case CourseOverviewMapEditMode::kSelectMove: return "Select / Move";
+    case CourseOverviewMapEditMode::kAddRailPoint: return "Add Rail Point";
+    case CourseOverviewMapEditMode::kAddEnemy: return "Add Enemy";
+    case CourseOverviewMapEditMode::kAddWave: return "Add Wave";
+    case CourseOverviewMapEditMode::kDelete: return "Delete";
     }
     return "Unknown";
 }

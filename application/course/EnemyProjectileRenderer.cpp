@@ -25,13 +25,13 @@ float Length(ge3::Vector3 value) noexcept {
 
 ge3::Vector4 TrajectoryColor(EnemyProjectileTrajectory trajectory, ge3::Vector4 base) noexcept {
     switch (trajectory) {
-    case EnemyProjectileTrajectory::Direct:
+    case EnemyProjectileTrajectory::kDirect:
         return {1.0f, (std::max)(base.y, 0.18f), 0.08f, base.w};
-    case EnemyProjectileTrajectory::Predictive:
+    case EnemyProjectileTrajectory::kPredictive:
         return {1.0f, 0.72f, 0.12f, base.w};
-    case EnemyProjectileTrajectory::Homing:
+    case EnemyProjectileTrajectory::kHoming:
         return {1.0f, 0.18f, 0.72f, base.w};
-    case EnemyProjectileTrajectory::Arc:
+    case EnemyProjectileTrajectory::kArc:
         return {0.72f, 0.30f, 1.0f, base.w};
     }
     return base;
@@ -137,7 +137,7 @@ void EnemyProjectileRenderer::AppendWorldPrimitives(
             radius,
             proxy.coreColor,
             16);
-        if (proxy.trajectory == EnemyProjectileTrajectory::Homing) {
+        if (proxy.trajectory == EnemyProjectileTrajectory::kHoming) {
             debugDraw.AddCircle(
                 proxy.worldPosition,
                 proxy.cameraRight,
@@ -145,7 +145,7 @@ void EnemyProjectileRenderer::AppendWorldPrimitives(
                 radius * 1.55f,
                 proxy.trailColor,
                 16);
-        } else if (proxy.trajectory == EnemyProjectileTrajectory::Predictive) {
+        } else if (proxy.trajectory == EnemyProjectileTrajectory::kPredictive) {
             const ge3::Vector3 right = Scale(proxy.cameraRight, radius * 1.35f);
             const ge3::Vector3 up = Scale(proxy.cameraUp, radius * 1.35f);
             debugDraw.AddLine(

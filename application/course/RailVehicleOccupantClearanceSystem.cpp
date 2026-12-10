@@ -174,7 +174,7 @@ RailVehicleOccupantClearanceSystem::Update(
         const std::string& stableId) {
         if (fraction > bestFraction) return;
         const bool replaces = fraction < bestFraction ||
-            frame_.hitKind == RailVehicleClearanceHitKind::None;
+            frame_.hitKind == RailVehicleClearanceHitKind::kNone;
         if (!replaces) return;
         bestFraction = fraction;
         frame_.startedPenetrating = startedInside;
@@ -207,7 +207,7 @@ RailVehicleOccupantClearanceSystem::Update(
                     expansion, fraction, startedInside)) {
                 considerHit(
                     fraction, startedInside,
-                    RailVehicleClearanceHitKind::DynamicObstacle,
+                    RailVehicleClearanceHitKind::kDynamicObstacle,
                     obstacle.actorId, obstacle.desc.id);
             }
         }
@@ -216,8 +216,8 @@ RailVehicleOccupantClearanceSystem::Update(
     if (definition_.includeTerrainPlacements && input.course != nullptr) {
         for (const CourseTerrainPlacement& placement :
              input.course->terrainPlacements) {
-            if (placement.layer != CourseTerrainLayer::GameplayCollision ||
-                placement.collisionMode == CourseTerrainCollisionMode::None) {
+            if (placement.layer != CourseTerrainLayer::kGameplayCollision ||
+                placement.collisionMode == CourseTerrainCollisionMode::kNone) {
                 continue;
             }
             const RailLocalPoint center{
@@ -241,7 +241,7 @@ RailVehicleOccupantClearanceSystem::Update(
                     expansion, fraction, startedInside)) {
                 considerHit(
                     fraction, startedInside,
-                    RailVehicleClearanceHitKind::TerrainPlacement,
+                    RailVehicleClearanceHitKind::kTerrainPlacement,
                     0u,
                     placement.editorGuid.empty()
                         ? placement.id : placement.editorGuid);
@@ -278,7 +278,7 @@ RailVehicleOccupantClearanceSystem::Update(
         if (unsafe(0.0f)) {
             considerHit(
                 0.0f, true,
-                RailVehicleClearanceHitKind::ProceduralTerrain,
+                RailVehicleClearanceHitKind::kProceduralTerrain,
                 0u, "procedural_terrain");
         } else {
             float previousFraction = 0.0f;
@@ -300,7 +300,7 @@ RailVehicleOccupantClearanceSystem::Update(
                     }
                     considerHit(
                         high, false,
-                        RailVehicleClearanceHitKind::ProceduralTerrain,
+                        RailVehicleClearanceHitKind::kProceduralTerrain,
                         0u, "procedural_terrain");
                     break;
                 }
@@ -312,12 +312,12 @@ RailVehicleOccupantClearanceSystem::Update(
     if (frame_.budgetExceeded) {
         bestFraction = 0.0f;
         frame_.startedPenetrating = false;
-        frame_.hitKind = RailVehicleClearanceHitKind::QueryBudgetExceeded;
+        frame_.hitKind = RailVehicleClearanceHitKind::kQueryBudgetExceeded;
         frame_.hitActorId = 0;
         frame_.hitStableId = "clearance_query_budget";
     }
 
-    if (frame_.hitKind != RailVehicleClearanceHitKind::None) {
+    if (frame_.hitKind != RailVehicleClearanceHitKind::kNone) {
         frame_.safeFraction = (std::clamp)(
             bestFraction - definition_.contactFractionEpsilon,
             0.0f, 1.0f);
@@ -338,11 +338,11 @@ RailVehicleOccupantClearanceSystem::Update(
 
 const char* ToString(RailVehicleClearanceHitKind kind) noexcept {
     switch (kind) {
-    case RailVehicleClearanceHitKind::None: return "None";
-    case RailVehicleClearanceHitKind::DynamicObstacle: return "DynamicObstacle";
-    case RailVehicleClearanceHitKind::TerrainPlacement: return "TerrainPlacement";
-    case RailVehicleClearanceHitKind::ProceduralTerrain: return "ProceduralTerrain";
-    case RailVehicleClearanceHitKind::QueryBudgetExceeded: return "QueryBudgetExceeded";
+    case RailVehicleClearanceHitKind::kNone: return "None";
+    case RailVehicleClearanceHitKind::kDynamicObstacle: return "DynamicObstacle";
+    case RailVehicleClearanceHitKind::kTerrainPlacement: return "TerrainPlacement";
+    case RailVehicleClearanceHitKind::kProceduralTerrain: return "ProceduralTerrain";
+    case RailVehicleClearanceHitKind::kQueryBudgetExceeded: return "QueryBudgetExceeded";
     }
     return "Unknown";
 }

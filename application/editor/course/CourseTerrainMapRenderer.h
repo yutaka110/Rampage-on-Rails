@@ -41,8 +41,8 @@ struct CourseTerrainMapFrame final {
     bool valid = false;
     CourseOverviewMapRect rect{};
     CourseOverviewMapProjectionMode projectionMode =
-        CourseOverviewMapProjectionMode::Top;
-    CourseMapSemanticLODLevel semanticLod = CourseMapSemanticLODLevel::Course;
+        CourseOverviewMapProjectionMode::kTop;
+    CourseMapSemanticLODLevel semanticLod = CourseMapSemanticLODLevel::kCourse;
     uint32_t sourceLod = 0;
     std::vector<CourseTerrainMapTriangle> triangles;
     std::vector<CourseTerrainMapPolyline> contours;

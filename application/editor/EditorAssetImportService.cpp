@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAssetImportService.h"
 
 #include "EditorAssetThumbnailService.h"
@@ -160,7 +161,7 @@ std::filesystem::path MakeUniqueDestinationPath(
     const std::filesystem::path parent = destinationPath.parent_path();
     const std::string stem = destinationPath.stem().string();
     const std::string extension = destinationPath.extension().string();
-    for (int index = 1; index < 10000; ++index) {
+    for (std::int32_t index = 1; index < 10000; ++index) {
         std::filesystem::path candidate =
             parent / (stem + "_" + std::to_string(index) + extension);
         if (!std::filesystem::exists(candidate)) {
@@ -204,7 +205,7 @@ bool ResolveExternalImportDestination(
     }
 
     EditorAssetImportOptions classificationOptions{};
-    if (EditorAssetKindForImportPath(sourceAbsolute, classificationOptions) == EditorAssetKind::Unknown) {
+    if (EditorAssetKindForImportPath(sourceAbsolute, classificationOptions) == EditorAssetKind::kUnknown) {
         if (errorMessage != nullptr) {
             *errorMessage = "Unsupported asset type for external import.";
         }
@@ -242,13 +243,13 @@ bool ResolveExternalImportDestination(
 
     if (std::filesystem::exists(destination, error)) {
         error.clear();
-        if (policy.collisionPolicy == EditorAssetExternalImportCollisionPolicy::Skip) {
+        if (policy.collisionPolicy == EditorAssetExternalImportCollisionPolicy::kSkip) {
             if (errorMessage != nullptr) {
                 *errorMessage = "External import skipped because destination already exists.";
             }
             return false;
         }
-        if (policy.collisionPolicy == EditorAssetExternalImportCollisionPolicy::Rename) {
+        if (policy.collisionPolicy == EditorAssetExternalImportCollisionPolicy::kRename) {
             destination = MakeUniqueDestinationPath(destination);
             if (destination.empty()) {
                 if (errorMessage != nullptr) {
@@ -422,7 +423,7 @@ EditorAssetRecord BuildRecordForSource(
     record.logicalPath = record.sourcePath;
     record.metadataPath = record.sourcePath + ".meta";
     record.sourceTimestamp = SourceTimestamp(physicalSource);
-    record.referenceable = record.kind != EditorAssetKind::Unknown;
+    record.referenceable = record.kind != EditorAssetKind::kUnknown;
 
     if (options.sourceKnownPresent) {
         record.missing = false;
@@ -511,7 +512,7 @@ EditorAssetImportResult EditorAssetImportService::ImportResolved(
     std::string error;
     EditorAssetRecord record =
         BuildRecordForSource(physicalSource, relativeSource, options.resourcesRoot, options);
-    if (record.kind == EditorAssetKind::Unknown || record.id.empty()) {
+    if (record.kind == EditorAssetKind::kUnknown || record.id.empty()) {
         return Fail("Unsupported asset type for import.");
     }
 
@@ -583,7 +584,7 @@ EditorAssetImportResult EditorAssetImportService::ImportExternalInternal(
             &error)) {
         EditorAssetImportResult result = Fail(error);
         result.skippedCount = 1;
-        result.warning = policy.collisionPolicy == EditorAssetExternalImportCollisionPolicy::Skip;
+        result.warning = policy.collisionPolicy == EditorAssetExternalImportCollisionPolicy::kSkip;
         return result;
     }
 
@@ -600,7 +601,7 @@ EditorAssetImportResult EditorAssetImportService::ImportExternalInternal(
     const bool destinationMetaExisted = std::filesystem::exists(destinationMeta, fsError);
     fsError.clear();
     const std::filesystem::copy_options copyOptions =
-        policy.collisionPolicy == EditorAssetExternalImportCollisionPolicy::Overwrite
+        policy.collisionPolicy == EditorAssetExternalImportCollisionPolicy::kOverwrite
             ? std::filesystem::copy_options::overwrite_existing
             : std::filesystem::copy_options::none;
     std::filesystem::copy_file(externalSource, destination, copyOptions, fsError);
@@ -729,7 +730,7 @@ EditorAssetImportResult EditorAssetImportService::BatchMigrateMetadata(
     EditorAssetImportResult result{};
 
     for (EditorAssetRecord record : records) {
-        if (record.runtimeOnly || record.missing || record.kind == EditorAssetKind::Unknown) {
+        if (record.runtimeOnly || record.missing || record.kind == EditorAssetKind::kUnknown) {
             ++result.skippedCount;
             continue;
         }
@@ -787,10 +788,10 @@ EditorAssetKind EditorAssetKindForImportPath(
     const std::string ext = ToLower(path.extension().string());
     if (options.includeMeshes &&
         (ext == ".mesh" || ext == ".obj" || ext == ".gltf" || ext == ".glb" || ext == ".fbx")) {
-        return EditorAssetKind::Mesh;
+        return EditorAssetKind::kMesh;
     }
     if (options.includeEffects && ext == ".effect") {
-        return EditorAssetKind::Effect;
+        return EditorAssetKind::kEffect;
     }
     if (options.includeCourseAssets &&
         (ext == ".course" ||
@@ -801,47 +802,47 @@ EditorAssetKind EditorAssetKindForImportPath(
             ext == ".obstacle" ||
             ext == ".terrainpreset" ||
             ext == ".postpreset")) {
-        return EditorAssetKind::Course;
+        return EditorAssetKind::kCourse;
     }
     if (options.includePrefabs && ext == ".prefab") {
-        return EditorAssetKind::Prefab;
+        return EditorAssetKind::kPrefab;
     }
     if (options.includeMaterialGraphs && (ext == ".material" || ext == ".materialgraph")) {
-        return EditorAssetKind::MaterialGraph;
+        return EditorAssetKind::kMaterialGraph;
     }
     if (options.includeMaterialGraphs && (ext == ".materialinstance" || ext == ".matinst")) {
-        return EditorAssetKind::MaterialInstance;
+        return EditorAssetKind::kMaterialInstance;
     }
     if (options.includeVfxGraphs && (ext == ".vfxgraph" || ext == ".vfxsystem")) {
-        return EditorAssetKind::VfxGraph;
+        return EditorAssetKind::kVfxGraph;
     }
     if (options.includeAnimationStateMachines && (ext == ".animsm" || ext == ".animstate")) {
-        return EditorAssetKind::AnimationStateMachine;
+        return EditorAssetKind::kAnimationStateMachine;
     }
     if (options.includeGameplayVisualScripts && (ext == ".gameplay" || ext == ".visualscript")) {
-        return EditorAssetKind::GameplayVisualScript;
+        return EditorAssetKind::kGameplayVisualScript;
     }
     if (options.includeBehaviorTrees &&
         (ext == ".behavior" || ext == ".behaviortree" || ext == ".btree")) {
-        return EditorAssetKind::BehaviorTree;
+        return EditorAssetKind::kBehaviorTree;
     }
     if (options.includeEnvironmentQueries &&
         (ext == ".eqs" || ext == ".envquery")) {
-        return EditorAssetKind::EnvironmentQuery;
+        return EditorAssetKind::kEnvironmentQuery;
     }
     if (options.includeNavigationData &&
         (ext == ".navdata" || ext == ".navigation")) {
-        return EditorAssetKind::NavigationData;
+        return EditorAssetKind::kNavigationData;
     }
     if (options.includeTextures &&
         (ext == ".png" || ext == ".bmp" || ext == ".dds" || ext == ".jpg" || ext == ".jpeg" || ext == ".tga")) {
-        return EditorAssetKind::Texture;
+        return EditorAssetKind::kTexture;
     }
     if (options.includeAudio &&
         (ext == ".wav" || ext == ".mp3" || ext == ".ogg")) {
-        return EditorAssetKind::Audio;
+        return EditorAssetKind::kAudio;
     }
-    return EditorAssetKind::Unknown;
+    return EditorAssetKind::kUnknown;
 }
 
 std::string BuildEditorAssetIdForImportPath(
@@ -850,7 +851,7 @@ std::string BuildEditorAssetIdForImportPath(
     std::filesystem::path idPath = relativePath;
     idPath.replace_extension();
 
-    if (kind == EditorAssetKind::Mesh) {
+    if (kind == EditorAssetKind::kMesh) {
         return idPath.filename().generic_string();
     }
 
@@ -859,11 +860,11 @@ std::string BuildEditorAssetIdForImportPath(
 
 const char* ToString(EditorAssetExternalImportCollisionPolicy policy) {
     switch (policy) {
-    case EditorAssetExternalImportCollisionPolicy::Skip:
+    case EditorAssetExternalImportCollisionPolicy::kSkip:
         return "Skip";
-    case EditorAssetExternalImportCollisionPolicy::Overwrite:
+    case EditorAssetExternalImportCollisionPolicy::kOverwrite:
         return "Overwrite";
-    case EditorAssetExternalImportCollisionPolicy::Rename:
+    case EditorAssetExternalImportCollisionPolicy::kRename:
         return "Rename";
     }
     return "Rename";

@@ -6,13 +6,13 @@ namespace editor {
 
 void EditorValidationReport::AddIssue(EditorValidationIssue issue) {
     switch (issue.severity) {
-    case EditorValidationSeverity::Info:
+    case EditorValidationSeverity::kInfo:
         ++infoCount;
         break;
-    case EditorValidationSeverity::Warning:
+    case EditorValidationSeverity::kWarning:
         ++warningCount;
         break;
-    case EditorValidationSeverity::Error:
+    case EditorValidationSeverity::kError:
         ++errorCount;
         break;
     }
@@ -21,11 +21,11 @@ void EditorValidationReport::AddIssue(EditorValidationIssue issue) {
 
 const char* ToString(EditorValidationSeverity severity) {
     switch (severity) {
-    case EditorValidationSeverity::Info:
+    case EditorValidationSeverity::kInfo:
         return "Info";
-    case EditorValidationSeverity::Warning:
+    case EditorValidationSeverity::kWarning:
         return "Warning";
-    case EditorValidationSeverity::Error:
+    case EditorValidationSeverity::kError:
         return "Error";
     }
     return "Unknown";

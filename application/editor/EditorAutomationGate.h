@@ -1,9 +1,11 @@
 #pragma once
 
+#include <cstdint>
+
 #include "EditorSmokeRun.h"
 
 namespace editor {
 
-int RunEditorCommercialAutomationGates(EditorSmokeExternalStep effectAuthoringSmoke);
+std::int32_t RunEditorCommercialAutomationGates(EditorSmokeExternalStep effectAuthoringSmoke);
 
 } // namespace editor

@@ -46,9 +46,9 @@ bool DebugDrawSystem::Initialize(
     vertexBufferView_.SizeInBytes = UINT(sizeof(DebugLineVertex) * maxLineVertices_);
     vertexBufferView_.StrideInBytes = sizeof(DebugLineVertex);
 
-    mappedTransform_->WVP = ge3::MakeIdentity4x4();
-    mappedTransform_->World = ge3::MakeIdentity4x4();
-    mappedTransform_->WorldInverseTranspose = ge3::MakeIdentity4x4();
+    mappedTransform_->wvp = ge3::MakeIdentity4x4();
+    mappedTransform_->world = ge3::MakeIdentity4x4();
+    mappedTransform_->worldInverseTranspose = ge3::MakeIdentity4x4();
     return true;
 }
 
@@ -78,14 +78,7 @@ void DebugDrawSystem::AddPoint(const ge3::Vector3& center, float size, const ge3
 
 void DebugDrawSystem::AddBox(const ge3::Vector3& min, const ge3::Vector3& max, const ge3::Vector4& color) {
     const ge3::Vector3 p[8] = {
-        {min.x, min.y, min.z},
-        {max.x, min.y, min.z},
-        {max.x, max.y, min.z},
-        {min.x, max.y, min.z},
-        {min.x, min.y, max.z},
-        {max.x, min.y, max.z},
-        {max.x, max.y, max.z},
-        {min.x, max.y, max.z},
+        {min.x, min.y, min.z}, {max.x, min.y, min.z}, {max.x, max.y, min.z}, {min.x, max.y, min.z}, {min.x, min.y, max.z}, {max.x, min.y, max.z}, {max.x, max.y, max.z}, {min.x, max.y, max.z},
     };
     const uint32_t edges[24] = {
         0, 1, 1, 2, 2, 3, 3, 0,
@@ -137,9 +130,9 @@ void DebugDrawSystem::Upload(const ge3::Matrix4x4& viewProjection) {
     if (mappedTransform_ == nullptr) {
         return;
     }
-    mappedTransform_->World = ge3::MakeIdentity4x4();
-    mappedTransform_->WVP = viewProjection;
-    mappedTransform_->WorldInverseTranspose = ge3::MakeIdentity4x4();
+    mappedTransform_->world = ge3::MakeIdentity4x4();
+    mappedTransform_->wvp = viewProjection;
+    mappedTransform_->worldInverseTranspose = ge3::MakeIdentity4x4();
 }
 
 D3D12_GPU_VIRTUAL_ADDRESS DebugDrawSystem::TransformBufferAddress() const {

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorPropertyEditService.h"
 
 #include <algorithm>
@@ -28,7 +29,7 @@ EditorPropertyEditResult Fail(
     std::string message) {
     if (request.notifyOnFailure && request.notifications != nullptr) {
         request.notifications->Push(
-            EditorNotificationSeverity::Error,
+            EditorNotificationSeverity::kError,
             request.source != nullptr ? request.source : "editor.propertyEdit",
             message);
     }
@@ -54,7 +55,7 @@ EditorPropertyBatchEditResult FailBatch(
     std::string message) {
     if (request.notifyOnFailure && request.notifications != nullptr) {
         request.notifications->Push(
-            EditorNotificationSeverity::Error,
+            EditorNotificationSeverity::kError,
             request.source != nullptr ? request.source : "editor.propertyEdit",
             message);
     }
@@ -79,7 +80,7 @@ EditorPropertyApplyDeltaResult FailDelta(
     std::string message) {
     if (request.notifyOnFailure && request.notifications != nullptr) {
         request.notifications->Push(
-            EditorNotificationSeverity::Error,
+            EditorNotificationSeverity::kError,
             request.source != nullptr ? request.source : "editor.propertyEdit",
             message);
     }
@@ -169,8 +170,8 @@ void MarkPropertyDirty(
 
     request.dirtyState->MarkDirty(
         IsEditorPropertyEditCourseAuthoringDomain(request.target.domain)
-            ? EditorDirtyDomain::CourseAuthoring
-            : EditorDirtyDomain::Property,
+            ? EditorDirtyDomain::kCourseAuthoring
+            : EditorDirtyDomain::kProperty,
         dirtyId,
         BuildEditorPropertyEditDirtyLabel(request.target),
         reason.str(),
@@ -178,7 +179,7 @@ void MarkPropertyDirty(
 
     if (!wasDirty && request.notifications != nullptr) {
         request.notifications->Push(
-            EditorNotificationSeverity::Info,
+            EditorNotificationSeverity::kInfo,
             request.source != nullptr ? request.source : "editor.propertyEdit",
             BuildEditorPropertyEditDirtyLabel(request.target) + " is now dirty from property editing.");
     }
@@ -192,7 +193,7 @@ void MarkBatchDirty(
     }
 
     const EditorObjectHandle& target =
-        request.transactionTarget.domain != EditorDomainId::Unknown
+        request.transactionTarget.domain != EditorDomainId::kUnknown
             ? request.transactionTarget
             : changes.front().target;
     const std::string dirtyId = BuildEditorPropertyEditDirtyId(target);
@@ -212,8 +213,8 @@ void MarkBatchDirty(
 
     request.dirtyState->MarkDirty(
         IsEditorPropertyEditCourseAuthoringDomain(target.domain)
-            ? EditorDirtyDomain::CourseAuthoring
-            : EditorDirtyDomain::Property,
+            ? EditorDirtyDomain::kCourseAuthoring
+            : EditorDirtyDomain::kProperty,
         dirtyId,
         BuildEditorPropertyEditDirtyLabel(target),
         reason.str(),
@@ -221,7 +222,7 @@ void MarkBatchDirty(
 
     if (!wasDirty && request.notifications != nullptr) {
         request.notifications->Push(
-            EditorNotificationSeverity::Info,
+            EditorNotificationSeverity::kInfo,
             request.source != nullptr ? request.source : "editor.propertyEdit",
             BuildEditorPropertyEditDirtyLabel(target) + " is now dirty from batch property editing.");
     }
@@ -238,15 +239,15 @@ void MarkDeltaDirty(
 
     std::ostringstream reason;
     reason << "Property "
-           << (request.mode == EditorTransactionApplyMode::Undo ? "undo" : "redo")
+           << (request.mode == EditorTransactionApplyMode::kUndo ? "undo" : "redo")
            << " " << descriptor.displayName
            << " (" << descriptor.name << "): "
            << appliedSummary;
 
     request.dirtyState->MarkDirty(
         IsEditorPropertyEditCourseAuthoringDomain(target.domain)
-            ? EditorDirtyDomain::CourseAuthoring
-            : EditorDirtyDomain::Property,
+            ? EditorDirtyDomain::kCourseAuthoring
+            : EditorDirtyDomain::kProperty,
         BuildEditorPropertyEditDirtyId(target),
         BuildEditorPropertyEditDirtyLabel(target),
         reason.str(),
@@ -263,15 +264,15 @@ EditorPropertyValidationResult ValidateEditorPropertyValue(
     }
 
     switch (descriptor.kind) {
-    case EditorPropertyKind::Bool:
-    case EditorPropertyKind::String:
-    case EditorPropertyKind::ObjectRef:
-    case EditorPropertyKind::AssetRef:
-    case EditorPropertyKind::Array:
-    case EditorPropertyKind::Map:
-    case EditorPropertyKind::Struct:
+    case EditorPropertyKind::kBool:
+    case EditorPropertyKind::kString:
+    case EditorPropertyKind::kObjectRef:
+    case EditorPropertyKind::kAssetRef:
+    case EditorPropertyKind::kArray:
+    case EditorPropertyKind::kMap:
+    case EditorPropertyKind::kStruct:
         break;
-    case EditorPropertyKind::Enum:
+    case EditorPropertyKind::kEnum:
         if (!descriptor.enumOptions.empty() &&
             !ContainsEnumOption(descriptor, value.stringValue)) {
             return MakeValidationResult(
@@ -281,16 +282,16 @@ EditorPropertyValidationResult ValidateEditorPropertyValue(
                     "Enum value is not one of the registered options."));
         }
         break;
-    case EditorPropertyKind::Int:
+    case EditorPropertyKind::kInt:
         if (HasEnforcedRange(descriptor) &&
-            (value.intValue < static_cast<int>(std::floor(descriptor.minValue)) ||
-                value.intValue > static_cast<int>(std::ceil(descriptor.maxValue)))) {
+            (value.intValue < static_cast<std::int32_t>(std::floor(descriptor.minValue)) ||
+                value.intValue > static_cast<std::int32_t>(std::ceil(descriptor.maxValue)))) {
             return MakeValidationResult(
                 false,
                 WithValidationHint(descriptor, "Int value is outside the allowed range."));
         }
         break;
-    case EditorPropertyKind::UInt:
+    case EditorPropertyKind::kUInt:
         if (HasEnforcedRange(descriptor) &&
             (static_cast<float>(value.uintValue) < descriptor.minValue ||
                 static_cast<float>(value.uintValue) > descriptor.maxValue)) {
@@ -299,7 +300,7 @@ EditorPropertyValidationResult ValidateEditorPropertyValue(
                 WithValidationHint(descriptor, "UInt value is outside the allowed range."));
         }
         break;
-    case EditorPropertyKind::Float:
+    case EditorPropertyKind::kFloat:
         if (HasEnforcedRange(descriptor) &&
             !FloatInRange(value.floatValue, descriptor.minValue, descriptor.maxValue)) {
             return MakeValidationResult(
@@ -307,10 +308,10 @@ EditorPropertyValidationResult ValidateEditorPropertyValue(
                 WithValidationHint(descriptor, "Float value is outside the allowed range."));
         }
         break;
-    case EditorPropertyKind::Vec2:
-    case EditorPropertyKind::Vec3:
-    case EditorPropertyKind::Vec4:
-    case EditorPropertyKind::Color:
+    case EditorPropertyKind::kVec2:
+    case EditorPropertyKind::kVec3:
+    case EditorPropertyKind::kVec4:
+    case EditorPropertyKind::kColor:
         if (HasEnforcedRange(descriptor) &&
             (!FloatInRange(value.vec3Value.x, descriptor.minValue, descriptor.maxValue) ||
                 !FloatInRange(value.vec3Value.y, descriptor.minValue, descriptor.maxValue) ||
@@ -326,10 +327,10 @@ EditorPropertyValidationResult ValidateEditorPropertyValue(
 }
 
 bool IsEditorPropertyEditCourseAuthoringDomain(EditorDomainId domain) {
-    return domain == EditorDomainId::CourseTerrainPlacement ||
-        domain == EditorDomainId::CourseRockCluster ||
-        domain == EditorDomainId::CourseCameraKey ||
-        domain == EditorDomainId::CourseEventMarker;
+    return domain == EditorDomainId::kCourseTerrainPlacement ||
+        domain == EditorDomainId::kCourseRockCluster ||
+        domain == EditorDomainId::kCourseCameraKey ||
+        domain == EditorDomainId::kCourseEventMarker;
 }
 
 std::string BuildEditorPropertyEditDirtyId(const EditorObjectHandle& target) {
@@ -560,15 +561,15 @@ EditorPropertyApplyDeltaResult EditorPropertyEditService::ApplyDelta(
     if (request.transaction == nullptr) {
         return FailDelta(request, "Property transaction is unavailable.");
     }
-    if (request.transaction->payload.kind != EditorTransactionPayloadKind::PropertyDelta &&
-        request.transaction->payload.kind != EditorTransactionPayloadKind::MultiPropertyDelta) {
+    if (request.transaction->payload.kind != EditorTransactionPayloadKind::kPropertyDelta &&
+        request.transaction->payload.kind != EditorTransactionPayloadKind::kMultiPropertyDelta) {
         return FailDelta(request, "Transaction is not a property delta.");
     }
 
     const EditorTransactionRecord& transaction = *request.transaction;
 
     std::vector<EditorPropertyChange> changes;
-    if (transaction.payload.kind == EditorTransactionPayloadKind::PropertyDelta) {
+    if (transaction.payload.kind == EditorTransactionPayloadKind::kPropertyDelta) {
         EditorPropertyChange change{};
         change.target = transaction.target;
         change.propertyPath = transaction.payload.propertyPath;
@@ -582,7 +583,7 @@ EditorPropertyApplyDeltaResult EditorPropertyEditService::ApplyDelta(
     if (changes.empty()) {
         return FailDelta(request, "Property delta does not contain any changes.");
     }
-    if (request.mode == EditorTransactionApplyMode::Undo) {
+    if (request.mode == EditorTransactionApplyMode::kUndo) {
         std::reverse(changes.begin(), changes.end());
     }
 
@@ -608,7 +609,7 @@ EditorPropertyApplyDeltaResult EditorPropertyEditService::ApplyDelta(
         }
 
         const std::string& summary =
-            request.mode == EditorTransactionApplyMode::Undo
+            request.mode == EditorTransactionApplyMode::kUndo
                 ? change.beforeValue
                 : change.afterValue;
         EditorPropertyValue value{};
@@ -693,7 +694,7 @@ EditorPropertyApplyDeltaResult EditorPropertyEditService::ApplyDelta(
     return MakeDeltaResult(
         true,
         changed,
-        request.mode == EditorTransactionApplyMode::Undo
+        request.mode == EditorTransactionApplyMode::kUndo
             ? std::string("Property delta undo applied.")
             : std::string("Property delta redo applied."),
         appliedSummary);

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorContentBrowserState.h"
 
 #include "io/EditorFileTransaction.h"
@@ -12,7 +13,7 @@
 namespace editor {
 namespace {
 
-constexpr int kContentBrowserStateVersion = 1;
+constexpr std::int32_t kContentBrowserStateVersion = 1;
 constexpr std::chrono::milliseconds kContentBrowserSaveDebounce(750);
 
 std::string NormalizePath(std::filesystem::path path) {
@@ -39,9 +40,9 @@ bool IsAssetInFolder(const EditorAssetRecord& record, std::string_view folder) {
     return source.rfind(prefix, 0) == 0;
 }
 
-bool ParseKind(int value, EditorAssetKind& kind) {
-    if (value < static_cast<int>(EditorAssetKind::Unknown) ||
-        value > static_cast<int>(EditorAssetKind::NavigationData)) return false;
+bool ParseKind(std::int32_t value, EditorAssetKind& kind) {
+    if (value < static_cast<std::int32_t>(EditorAssetKind::kUnknown) ||
+        value > static_cast<std::int32_t>(EditorAssetKind::kNavigationData)) return false;
     kind = static_cast<EditorAssetKind>(value);
     return true;
 }
@@ -85,7 +86,7 @@ EditorAssetWorkspaceStatus EditorAssetWorkspaceStatusRegistry::QueryStatus(
     if (found != statuses_.end()) return found->second;
     EditorAssetWorkspaceStatus status{};
     if (record.missing) {
-        status.cook = EditorAssetCookStatus::Failed;
+        status.cook = EditorAssetCookStatus::kFailed;
         status.detail = "Asset source is missing; source-control provider has not published a state.";
     } else {
         status.detail = "No source-control/cook provider state has been published for this Asset.";
@@ -120,7 +121,7 @@ bool EditorContentBrowserState::Load() {
     }
 
     std::string header;
-    int version = 0;
+    std::int32_t version = 0;
     if (!(input >> header >> version) || header != "CONTENT_BROWSER_STATE" ||
         version != kContentBrowserStateVersion) {
         lastLoadValid_ = false;
@@ -140,11 +141,11 @@ bool EditorContentBrowserState::Load() {
         else if (key == "search") input >> std::quoted(searchText_);
         else if (key == "tag") input >> std::quoted(tagFilter_);
         else if (key == "kind") {
-            int value = 0;
+            std::int32_t value = 0;
             input >> value;
             if (!ParseKind(value, kindFilter_)) input.setstate(std::ios::failbit);
         } else if (key == "view") {
-            int value = 0;
+            std::int32_t value = 0;
             input >> value;
             if (value < 0 || value > 1) input.setstate(std::ios::failbit);
             else viewMode_ = static_cast<EditorContentBrowserViewMode>(value);
@@ -194,8 +195,8 @@ bool EditorContentBrowserState::Save() {
     output << "folder " << std::quoted(selectedFolder_) << '\n';
     output << "search " << std::quoted(searchText_) << '\n';
     output << "tag " << std::quoted(tagFilter_) << '\n';
-    output << "kind " << static_cast<int>(kindFilter_) << '\n';
-    output << "view " << static_cast<int>(viewMode_) << '\n';
+    output << "kind " << static_cast<std::int32_t>(kindFilter_) << '\n';
+    output << "view " << static_cast<std::int32_t>(viewMode_) << '\n';
     output << "selected " << std::quoted(selectedAssetGuid_) << '\n';
     output << "activeCollection " << std::quoted(activeCollection_) << '\n';
     output << "favoritesOnly " << (favoritesOnly_ ? 1 : 0) << '\n';
@@ -374,7 +375,7 @@ std::vector<const EditorAssetRecord*> EditorContentBrowserState::FilterAssets(
     const auto collectionIt = collections_.find(activeCollection_);
     if (collectionIt != collections_.end()) collection = &collectionIt->second;
     for (const EditorAssetRecord& record : registry.Records()) {
-        if (kindFilter_ != EditorAssetKind::Unknown && record.kind != kindFilter_) continue;
+        if (kindFilter_ != EditorAssetKind::kUnknown && record.kind != kindFilter_) continue;
         if (!IsAssetInFolder(record, selectedFolder_)) continue;
         if (favoritesOnly_ && !IsFavorite(record.guid)) continue;
         if (collection != nullptr && collection->assetGuids.find(record.guid) == collection->assetGuids.end()) continue;
@@ -407,8 +408,8 @@ void EditorContentBrowserState::Reset() {
     selectedFolder_ = "Resources";
     searchText_.clear();
     tagFilter_.clear();
-    kindFilter_ = EditorAssetKind::Unknown;
-    viewMode_ = EditorContentBrowserViewMode::Grid;
+    kindFilter_ = EditorAssetKind::kUnknown;
+    viewMode_ = EditorContentBrowserViewMode::kGrid;
     selectedAssetGuid_.clear();
     activeCollection_.clear();
     favoritesOnly_ = false;
@@ -419,29 +420,29 @@ void EditorContentBrowserState::Reset() {
 }
 
 const char* ToString(EditorContentBrowserViewMode mode) {
-    return mode == EditorContentBrowserViewMode::Grid ? "Grid" : "List";
+    return mode == EditorContentBrowserViewMode::kGrid ? "Grid" : "List";
 }
 
 const char* ToString(EditorAssetSourceControlStatus status) {
     switch (status) {
-    case EditorAssetSourceControlStatus::Unknown: return "Unknown";
-    case EditorAssetSourceControlStatus::Untracked: return "Untracked";
-    case EditorAssetSourceControlStatus::Added: return "Added";
-    case EditorAssetSourceControlStatus::Tracked: return "Tracked";
-    case EditorAssetSourceControlStatus::Modified: return "Modified";
-    case EditorAssetSourceControlStatus::Conflicted: return "Conflicted";
-    case EditorAssetSourceControlStatus::Locked: return "Locked";
+    case EditorAssetSourceControlStatus::kUnknown: return "Unknown";
+    case EditorAssetSourceControlStatus::kUntracked: return "Untracked";
+    case EditorAssetSourceControlStatus::kAdded: return "Added";
+    case EditorAssetSourceControlStatus::kTracked: return "Tracked";
+    case EditorAssetSourceControlStatus::kModified: return "Modified";
+    case EditorAssetSourceControlStatus::kConflicted: return "Conflicted";
+    case EditorAssetSourceControlStatus::kLocked: return "Locked";
     }
     return "Unknown";
 }
 
 const char* ToString(EditorAssetCookStatus status) {
     switch (status) {
-    case EditorAssetCookStatus::Unknown: return "Unknown";
-    case EditorAssetCookStatus::NotCooked: return "Not Cooked";
-    case EditorAssetCookStatus::UpToDate: return "Up To Date";
-    case EditorAssetCookStatus::OutOfDate: return "Out Of Date";
-    case EditorAssetCookStatus::Failed: return "Failed";
+    case EditorAssetCookStatus::kUnknown: return "Unknown";
+    case EditorAssetCookStatus::kNotCooked: return "Not Cooked";
+    case EditorAssetCookStatus::kUpToDate: return "Up To Date";
+    case EditorAssetCookStatus::kOutOfDate: return "Out Of Date";
+    case EditorAssetCookStatus::kFailed: return "Failed";
     }
     return "Unknown";
 }

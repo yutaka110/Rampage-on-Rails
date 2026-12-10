@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorProductionNavigationPipeline.h"
 
 #include <algorithm>
@@ -345,8 +346,7 @@ bool EditorProductionNavigationPipeline::QueueBuild(TileBuildInput input) {
                     }
                 }
                 if (!blocked) {
-                    result.tile.nodes.push_back(
-                        {x, z, position, selected->areaCost, selected->areaId});
+                    result.tile.nodes.push_back( {x, z, position, selected->areaCost, selected->areaId});
                     const float half = input.voxelSize * 0.5f;
                     EditorNavigationPolygon polygon;
                     polygon.stableReference = HashAppend(
@@ -354,10 +354,7 @@ bool EditorProductionNavigationPipeline::QueueBuild(TileBuildInput input) {
                     polygon.areaId = selected->areaId;
                     polygon.areaCost = selected->areaCost;
                     polygon.vertices = {
-                        {position.x - half, position.y, position.z - half},
-                        {position.x + half, position.y, position.z - half},
-                        {position.x + half, position.y, position.z + half},
-                        {position.x - half, position.y, position.z + half}};
+                        {position.x - half, position.y, position.z - half}, {position.x + half, position.y, position.z - half}, {position.x + half, position.y, position.z + half}, {position.x - half, position.y, position.z + half}};
                     result.tile.polygons.push_back(std::move(polygon));
                 }
             }
@@ -503,7 +500,7 @@ bool EditorProductionNavigationPipeline::Sync(
             value.sourceGeometryHash = collision != nullptr
                 ? collision->sourceGeometryHash : 0;
             value.boundsTop = collision == nullptr ||
-                collision->mode != EditorMeshCollisionBuildMode::TriangleMesh;
+                collision->mode != EditorMeshCollisionBuildMode::kTriangleMesh;
             if (!value.boundsTop && collision != nullptr) {
                 const float minimumUp = std::cos(
                     policy_.maximumSlopeDegrees * 3.14159265358979323846f / 180.0f);
@@ -581,8 +578,7 @@ bool EditorProductionNavigationPipeline::Sync(
             dynamicObstacles.emplace(entity.guid, std::move(value));
         } else {
             staticObstacles.push_back({
-                {center.x - halfExtents.x, center.y - halfExtents.y, center.z - halfExtents.z},
-                {center.x + halfExtents.x, center.y + halfExtents.y, center.z + halfExtents.z}});
+                {center.x - halfExtents.x, center.y - halfExtents.y, center.z - halfExtents.z}, {center.x + halfExtents.x, center.y + halfExtents.y, center.z + halfExtents.z}});
         }
     }
 
@@ -783,14 +779,14 @@ EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfil
     const EditorNavigationProjectionResult projectedStart =
         ProjectPoint(snapshot, start, projectionExtent);
     if (!projectedStart.succeeded) {
-        result.status = EditorNavigationPathStatus::StartOutsideNavigation;
+        result.status = EditorNavigationPathStatus::kStartOutsideNavigation;
         ++stats_.failedPaths;
         return result;
     }
     const EditorNavigationProjectionResult projectedGoal =
         ProjectPoint(snapshot, goal, projectionExtent);
     if (!projectedGoal.succeeded) {
-        result.status = EditorNavigationPathStatus::GoalOutsideNavigation;
+        result.status = EditorNavigationPathStatus::kGoalOutsideNavigation;
         ++stats_.failedPaths;
         return result;
     }
@@ -810,7 +806,7 @@ EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfil
     const uint64_t startKey = GridKey(startX, startZ);
     const uint64_t goalKey = GridKey(goalX, goalZ);
     if (!nodes.contains(startKey) || !nodes.contains(goalKey)) {
-        result.status = EditorNavigationPathStatus::Unreachable;
+        result.status = EditorNavigationPathStatus::kUnreachable;
         ++stats_.failedPaths;
         return result;
     }
@@ -864,9 +860,8 @@ EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfil
     costs.emplace(startKey, 0.0f);
     open.push({Distance(projectedStart.position, projectedGoal.position),
         0.0f, startKey, startX, startZ});
-    static constexpr int32_t offsets[8][2] = {
-        {-1, 0}, {1, 0}, {0, -1}, {0, 1},
-        {-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
+    static constexpr int32_t kOffsets[8][2] = {
+        {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {-1, 1}, {1, -1}, {1, 1}};
     bool reached = false;
     while (!open.empty()) {
         const OpenNode current = open.top();
@@ -874,7 +869,7 @@ EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfil
         const auto currentCost = costs.find(current.key);
         if (currentCost == costs.end() || current.cost > currentCost->second + kEpsilon) continue;
         if (++result.visitedNodes > policy_.maximumQueryNodes) {
-            result.status = EditorNavigationPathStatus::QueryBudgetExceeded;
+            result.status = EditorNavigationPathStatus::kQueryBudgetExceeded;
             ++stats_.queryBudgetFailures;
             ++stats_.failedPaths;
             stats_.lastVisitedNodes = result.visitedNodes;
@@ -885,7 +880,7 @@ EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfil
             break;
         }
         const EditorNavigationNode& currentNode = *nodes.at(current.key);
-        for (const auto& offset : offsets) {
+        for (const auto& offset : kOffsets) {
             const int32_t nextX = current.x + offset[0];
             const int32_t nextZ = current.z + offset[1];
             const uint64_t nextKey = GridKey(nextX, nextZ);
@@ -929,7 +924,7 @@ EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfil
     }
     stats_.lastVisitedNodes = result.visitedNodes;
     if (!reached) {
-        result.status = EditorNavigationPathStatus::Unreachable;
+        result.status = EditorNavigationPathStatus::kUnreachable;
         ++stats_.failedPaths;
         return result;
     }
@@ -942,7 +937,7 @@ EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfil
             reversedLinks.push_back(link->second);
         const auto parent = parents.find(key);
         if (parent == parents.end()) {
-            result.status = EditorNavigationPathStatus::Unreachable;
+            result.status = EditorNavigationPathStatus::kUnreachable;
             ++stats_.failedPaths;
             return result;
         }
@@ -953,7 +948,7 @@ EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfil
     stats_.offMeshLinkTraversals +=
         static_cast<uint32_t>(result.traversedOffMeshLinks.size());
     result.totalCost = costs.at(goalKey);
-    result.status = EditorNavigationPathStatus::Succeeded;
+    result.status = EditorNavigationPathStatus::kSucceeded;
     ++stats_.successfulPaths;
     return result;
 }
@@ -993,12 +988,12 @@ EditorNavigationRaycastResult EditorProductionNavigationPipeline::RaycastNavigat
 
 const char* ToString(EditorNavigationPathStatus status) noexcept {
     switch (status) {
-    case EditorNavigationPathStatus::Succeeded: return "Succeeded";
-    case EditorNavigationPathStatus::InvalidSnapshot: return "InvalidSnapshot";
-    case EditorNavigationPathStatus::StartOutsideNavigation: return "StartOutsideNavigation";
-    case EditorNavigationPathStatus::GoalOutsideNavigation: return "GoalOutsideNavigation";
-    case EditorNavigationPathStatus::Unreachable: return "Unreachable";
-    case EditorNavigationPathStatus::QueryBudgetExceeded: return "QueryBudgetExceeded";
+    case EditorNavigationPathStatus::kSucceeded: return "Succeeded";
+    case EditorNavigationPathStatus::kInvalidSnapshot: return "InvalidSnapshot";
+    case EditorNavigationPathStatus::kStartOutsideNavigation: return "StartOutsideNavigation";
+    case EditorNavigationPathStatus::kGoalOutsideNavigation: return "GoalOutsideNavigation";
+    case EditorNavigationPathStatus::kUnreachable: return "Unreachable";
+    case EditorNavigationPathStatus::kQueryBudgetExceeded: return "QueryBudgetExceeded";
     }
     return "InvalidSnapshot";
 }

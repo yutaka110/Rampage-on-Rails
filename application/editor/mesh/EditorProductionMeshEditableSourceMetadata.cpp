@@ -87,7 +87,7 @@ ReadEditorProductionMeshEditableSourceMetadata(
     EditorProductionMeshEditableSourceMetadataReadResult result{};
     if (component.typeId != kEditorMeshRendererComponentType) {
         result.state =
-            EditorProductionMeshEditableSourceMetadataState::Invalid;
+            EditorProductionMeshEditableSourceMetadataState::kInvalid;
         result.message =
             "Editable source metadata belongs to a Mesh Renderer Component.";
         return result;
@@ -108,7 +108,7 @@ ReadEditorProductionMeshEditableSourceMetadata(
     }
     if (guidCount != 1 || hashCount != 1) {
         result.state =
-            EditorProductionMeshEditableSourceMetadataState::Invalid;
+            EditorProductionMeshEditableSourceMetadataState::kInvalid;
         result.message =
             "Editable source GUID and Geometry hash must exist exactly once "
             "as a pair.";
@@ -120,17 +120,17 @@ ReadEditorProductionMeshEditableSourceMetadata(
             hashProperty->value,
             result.identity.sourceGeometryHash)) {
         result.state =
-            EditorProductionMeshEditableSourceMetadataState::Invalid;
+            EditorProductionMeshEditableSourceMetadataState::kInvalid;
         result.message =
             "Editable source Geometry hash is not a non-zero 64-bit value.";
         return result;
     }
     if (!result.identity.Validate(&result.message)) {
         result.state =
-            EditorProductionMeshEditableSourceMetadataState::Invalid;
+            EditorProductionMeshEditableSourceMetadataState::kInvalid;
         return result;
     }
-    result.state = EditorProductionMeshEditableSourceMetadataState::Valid;
+    result.state = EditorProductionMeshEditableSourceMetadataState::kValid;
     return result;
 }
 

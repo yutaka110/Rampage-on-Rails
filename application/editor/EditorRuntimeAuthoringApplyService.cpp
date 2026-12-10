@@ -196,8 +196,8 @@ uint64_t TerrainSignature(const TerrainAuthoringState& terrain) {
     hash = HashValue(hash, terrain.selectedCourseRockCluster);
     hash = HashValue(hash, terrain.courseObjectGizmoSpace);
     hash = HashValue(hash, terrain.courseObjectPivotMode);
-    for (const int index : terrain.selectedCourseTerrainPlacements) hash = HashValue(hash, index);
-    for (const int index : terrain.selectedCourseRockClusters) hash = HashValue(hash, index);
+    for (const std::int32_t index : terrain.selectedCourseTerrainPlacements) hash = HashValue(hash, index);
+    for (const std::int32_t index : terrain.selectedCourseRockClusters) hash = HashValue(hash, index);
     hash = HashValue(hash, terrain.settings.seed);
     hash = HashValue(hash, terrain.settings.chunkLength);
     hash = HashValue(hash, terrain.settings.visibleAheadChunks);
@@ -222,7 +222,7 @@ std::string BuildSummary(const CourseAsset& course, const TerrainAuthoringState&
 
 EditorObjectHandle RuntimeApplyTarget(uint64_t sessionSerial) {
     EditorObjectHandle target{};
-    target.domain = EditorDomainId::Unknown;
+    target.domain = EditorDomainId::kUnknown;
     target.stableId = "runtime-authoring-apply:" + std::to_string(sessionSerial);
     target.displayName = "Runtime Authoring Apply";
     target.generation = static_cast<uint32_t>(sessionSerial);
@@ -234,7 +234,7 @@ EditorRuntimeAuthoringApplyResult Fail(
     std::string message) {
     if (request.notifications != nullptr) {
         request.notifications->Push(
-            EditorNotificationSeverity::Error,
+            EditorNotificationSeverity::kError,
             request.source,
             message);
     }
@@ -248,7 +248,7 @@ void NotifySuccess(
     const std::string& message) {
     if (request.notifications != nullptr) {
         request.notifications->Push(
-            EditorNotificationSeverity::Info,
+            EditorNotificationSeverity::kInfo,
             request.source,
             message);
     }
@@ -298,7 +298,7 @@ void MarkRuntimeApplyDirty(const EditorRuntimeAuthoringApplyRequest& request) {
         return;
     }
     request.dirtyState->MarkDirty(
-        EditorDirtyDomain::CourseAuthoring,
+        EditorDirtyDomain::kCourseAuthoring,
         "runtime-authoring-apply",
         "Runtime Apply",
         "Runtime changes explicitly applied to authoring.",

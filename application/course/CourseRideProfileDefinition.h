@@ -4,15 +4,15 @@
 #include <string_view>
 
 enum class CourseRideSpeedMode {
-    Inherit,
-    Cruise,
-    Combat,
-    HighSpeed,
-    Tunnel,
-    Boss,
-    Setpiece,
-    Cinematic,
-    Recovery,
+    kInherit,
+    kCruise,
+    kCombat,
+    kHighSpeed,
+    kTunnel,
+    kBoss,
+    kSetpiece,
+    kCinematic,
+    kRecovery,
 };
 
 // Persistent authoring source of truth for the intended feel of one rail
@@ -22,7 +22,7 @@ struct CourseRideProfileDefinition final {
     std::string displayName = "Ride Profile";
     float startDistance = 0.0f;
     float endDistance = 0.0f;
-    CourseRideSpeedMode speedMode = CourseRideSpeedMode::Inherit;
+    CourseRideSpeedMode speedMode = CourseRideSpeedMode::kInherit;
     float speedMultiplier = 1.0f;
     // A negative value means "use the upstream speed request".
     float targetSpeedOverride = -1.0f;

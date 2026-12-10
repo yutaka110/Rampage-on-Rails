@@ -1,22 +1,22 @@
 // Included inside the core runner's namespace after the shared gameplay fixtures.
 void TestKillBoostCountAndActivation(RegressionRunner& runner) {
-    const auto defeat=[](unsigned id) {
-        EnemyCombatEvent e;e.kind=EnemyCombatEventKind::Defeated;e.actorId=id;e.shotId=1000+id;
-        e.actorAssetId="short_scout";e.waveId="short_fire";e.appliedDamage=24;e.feedbackKind=HitFeedbackKind::Destroyed;
+    const auto defeat=[](std::uint32_t id) {
+        EnemyCombatEvent e;e.kind=EnemyCombatEventKind::kDefeated;e.actorId=id;e.shotId=1000+id;
+        e.actorAssetId="short_scout";e.waveId="short_fire";e.appliedDamage=24;e.feedbackKind=HitFeedbackKind::kDestroyed;
         return e;
     };
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         const float dt=1.0f/fps;RailKillBoost boost;
-        for(unsigned id=1;id<=5;++id)runner.Expect(boost.ObserveDefeat(defeat(id)),"five unique player kills accumulate charge");
+        for(std::uint32_t id=1;id<=5;++id)runner.Expect(boost.ObserveDefeat(defeat(id)),"five unique player kills accumulate charge");
         boost.Update(dt);runner.Expect(boost.Charge()==5 && !boost.Active(),"five kills cannot start the reward");
         runner.Expect(!boost.ObserveDefeat(defeat(1)) && boost.Charge()==5,"the same defeated enemy never counts twice");
-        for(int invalid=0;invalid<5;++invalid) {
+        for(std::int32_t invalid=0;invalid<5;++invalid) {
             auto e=defeat(99);
-            if(invalid==0)e.kind=EnemyCombatEventKind::Retired;
+            if(invalid==0)e.kind=EnemyCombatEventKind::kRetired;
             if(invalid==1)e.shotId=0;
             if(invalid==2)e.appliedDamage=0;
             if(invalid==3)e.actorAssetId="short_mothership_heavy";
-            if(invalid==4)e.feedbackKind=HitFeedbackKind::NormalHit;
+            if(invalid==4)e.feedbackKind=HitFeedbackKind::kNormalHit;
             runner.Expect(!boost.ObserveDefeat(e) && boost.Charge()==5,"cleanup, boss parts and nonlethal contacts do not charge the reward");
         }
         runner.Expect(boost.ObserveDefeat(defeat(6)),"sixth real defeat fills the reward");
@@ -25,10 +25,10 @@ void TestKillBoostCountAndActivation(RegressionRunner& runner) {
         const float age=boost.Age();boost.Update(1,false);runner.Expect(boost.Age()==age,"pause preserves reward timing");
         runner.Expect(!retry.ObserveDefeat(defeat(6)),"checkpoint copies preserve kill deduplication");
         retry.Update(dt);runner.Expect(retry.Serial()==1 && retry.Charge()==0,"retry restores a pending reward exactly once");
-        for(unsigned id=7;id<=30;++id)boost.ObserveDefeat(defeat(id));
-        runner.Expect(boost.Charge()==0 && boost.Age()+boost.Remaining()<=RailKillBoost::MaximumSeconds+.001f,
+        for(std::uint32_t id=7;id<=30;++id)boost.ObserveDefeat(defeat(id));
+        runner.Expect(boost.Charge()==0 && boost.Age()+boost.Remaining()<=RailKillBoost::kMaximumSeconds+.001f,
             "kills respect an absolute expiry measured from ignition without banking a second reward");
-        for(int frame=0;frame<int(std::ceil((RailKillBoost::MaximumSeconds+.1f)*fps));++frame)boost.Update(dt);
+        for(std::int32_t frame=0;frame<std::int32_t(std::ceil((RailKillBoost::kMaximumSeconds+.1f)*fps));++frame)boost.Update(dt);
         runner.Expect(boost.Serial()==1 && !boost.Active() && boost.Charge()==0,"an extended boost ends once without spinning or igniting again");
         boost.Reset();runner.Expect(boost.TotalKills()==0 && boost.Charge()==0 && !boost.Active(),"a fresh run clears reward and counted IDs");
     }
@@ -44,7 +44,7 @@ __declspec(noinline) void TestKillBoostFeedback(RegressionRunner& runner) {
         runner.Expect(bytes.size()>16000 && bytes.size()<60000 && std::string(bytes.begin(),bytes.begin()+(std::min)(bytes.size(),size_t(4)))=="RIFF",
             "short original boost onset/release sounds are present as native PCM waves");
     }
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         RailSpeedDirector director;const float dt=1.0f/fps;
         CourseAsset course;
         course.railPoints = {{{0, 0, 0}, 40, 32}, {{0, 0, 100}, 40, 32}};
@@ -54,16 +54,16 @@ __declspec(noinline) void TestKillBoostFeedback(RegressionRunner& runner) {
         speedInput.railPath = &rail;
         speedInput.deltaTime = dt;
         const auto fill=[&] {
-            for(unsigned id=1;id<=6;++id) {
-                EnemyCombatEvent e;e.kind=EnemyCombatEventKind::Defeated;e.actorId=id;e.shotId=id;
-                e.actorAssetId="short_scout";e.appliedDamage=1;e.feedbackKind=HitFeedbackKind::Destroyed;
+            for(std::uint32_t id=1;id<=6;++id) {
+                EnemyCombatEvent e;e.kind=EnemyCombatEventKind::kDefeated;e.actorId=id;e.shotId=id;
+                e.actorAssetId="short_scout";e.appliedDamage=1;e.feedbackKind=HitFeedbackKind::kDestroyed;
                 director.RegisterKillBoostDefeat(e);
             }
         };
         fill();RailBoostPresentation exhaust;RailVehicleAudioBridge audio;
         RailVehicleActorFrame actor;actor.active=true;RailVehiclePresentationFrame presentation;presentation.speedNormalized=.7f;
-        unsigned ignitions=0,releases=0;bool holdVisible=false,windVisible=false;
-        for(int frame=0;frame<6*fps;++frame) {
+        std::uint32_t ignitions=0,releases=0;bool holdVisible=false,windVisible=false;
+        for(std::int32_t frame=0;frame<6*fps;++frame) {
             const float previousAge=director.KillBoost().Age();director.Evaluate(speedInput);
             const float speed=32*director.BoostMultiplier();
             const float strength=director.BoostPresentationStrength(speed,32);
@@ -108,9 +108,9 @@ struct KillBoostTravelFixture final {
         RailSpeedDirectorSettings settings;settings.enabled=false;speed.Configure(settings);
     }
     void Charge() {
-        for(unsigned id=1;id<=6;++id) {
-            EnemyCombatEvent e;e.kind=EnemyCombatEventKind::Defeated;e.actorId=id;e.shotId=id;e.actorAssetId="short_scout";
-            e.appliedDamage=24;e.feedbackKind=HitFeedbackKind::Destroyed;speed.RegisterKillBoostDefeat(e);
+        for(std::uint32_t id=1;id<=6;++id) {
+            EnemyCombatEvent e;e.kind=EnemyCombatEventKind::kDefeated;e.actorId=id;e.shotId=id;e.actorAssetId="short_scout";
+            e.appliedDamage=24;e.feedbackKind=HitFeedbackKind::kDestroyed;speed.RegisterKillBoostDefeat(e);
         }
     }
     void Step(float dt) {
@@ -135,55 +135,55 @@ struct KillBoostTravelFixture final {
 
 void TestKillBoostBrakeTransitions(RegressionRunner& runner) {
     KillBoostTravelFixture live;
-    constexpr float dt=1.0f/60.0f;
+    constexpr float kDt=1.0f/60.0f;
     const auto& boost=live.speed.KillBoost();
     live.speed.SetManualBrakeInput(true,true);
     live.Charge();
-    live.Step(dt);
-    runner.Expect(!live.speed.ActivatePendingKillBoost() && !boost.Active() && boost.Charge()==RailKillBoost::RequiredKills,
+    live.Step(kDt);
+    runner.Expect(!live.speed.ActivatePendingKillBoost() && !boost.Active() && boost.Charge()==RailKillBoost::kRequiredKills,
         "charging the reward under a held brake saves the ignition for release");
     live.speed.SetManualBrakeInput(false,true);
-    live.Step(dt);
+    live.Step(kDt);
     runner.Expect(boost.StartedThisFrame() && boost.Spinning() && !boost.ResumedThisFrame(),
         "the original ignition starts once on release of a full pending gauge");
 
     const float beforeTurn=boost.Age();
     live.speed.SetManualBrakeInput(true,true);
-    for(int frame=0;frame<60;++frame)live.Step(dt);
+    for(std::int32_t frame=0;frame<60;++frame)live.Step(kDt);
     runner.Expect(boost.Age()==beforeTurn && boost.PausedByBrake() && !boost.Spinning(),
         "holding Q during launch saves the gauge while the cart completes its spin");
     live.speed.SetManualBrakeInput(false,true);
-    for(int frame=0;frame<180 && boost.HoldRemaining()>.001f;++frame)live.Step(dt);
-    for(int frame=0;frame<12;++frame)live.Step(dt);
+    for(std::int32_t frame=0;frame<180 && boost.HoldRemaining()>.001f;++frame)live.Step(kDt);
+    for(std::int32_t frame=0;frame<12;++frame)live.Step(kDt);
     const float beforeBrake=boost.Remaining();
-    for(int tap=0;tap<3;++tap) {
+    for(std::int32_t tap=0;tap<3;++tap) {
         live.speed.SetManualBrakeInput(true,true);
         live.Step(.20f);
         live.speed.SetManualBrakeInput(false,true);
-        live.Step(dt);
+        live.Step(kDt);
         runner.Expect(boost.ResumedThisFrame() && boost.Serial()==1 && !boost.Spinning() &&
-            boost.SpeedMultiplier()<=RailKillBoost::MaximumMultiplier,
+            boost.SpeedMultiplier()<=RailKillBoost::kMaximumMultiplier,
             "quick brake cycles cannot restart the launch or raise its speed ceiling");
     }
-    runner.Expect(std::abs(boost.Remaining()-(beforeBrake-3*dt))<.0001f,
+    runner.Expect(std::abs(boost.Remaining()-(beforeBrake-3*kDt))<.0001f,
         "quick brake cycles in the release phase spend only the three unbraked ticks");
-    for(int frame=0;frame<60;++frame)live.Step(dt);
+    for(std::int32_t frame=0;frame<60;++frame)live.Step(kDt);
     runner.Expect(!boost.Active() && boost.Serial()==1,"the saved release still expires after its remaining time");
 }
 
 __declspec(noinline) void TestFastNormalTravel(RegressionRunner& runner) {
     CourseAsset course;RailVehicleControlDefinitionAsset preset;std::string error;
-    runner.Expect(course.LoadFromFile(RailShortCoursePath,&error) &&
+    runner.Expect(course.LoadFromFile(kRailShortCoursePath,&error) &&
         preset.LoadFromFile("Resources/rail_vehicle/mine_cart_standard.railvehicle",&error),"normal travel loads production course and tuning");
     RailPath rail;course.ApplyToRailPath(rail);
     std::ofstream report("logs/fast_normal_full_travel.csv");report<<"fps,E,seconds,distance,speed,normal,requested,corner_limited,forecast_error\n";
-    for(int fps:{30,60,120})for(bool held:{false,true}) {
+    for(std::int32_t fps:{30,60,120})for(bool held:{false,true}) {
         const float dt=1.0f/fps;CourseRuntime travel;travel.Bind(&course);travel.SetTraversalEndDistance(3800);travel.Reset(160);
         RailVehicleMovementSystem vehicle;vehicle.Initialize(preset.vehicle);vehicle.Reset(160,29.45f,&rail);
         auto state=vehicle.State();state.movementEnabled=true;vehicle.RestoreState(state,&rail);
         RailSpeedDirector speed;speed.Configure(preset.speedPolicy);speed.SetManualBoostInput(held,true);
-        RailRideDirector ride;RailRideMotionEnvelope envelope;float elapsed=0,nextSample=160;unsigned samples=0;
-        for(int step=0;step<fps*180 && travel.Distance()<3799.98f;++step) {
+        RailRideDirector ride;RailRideMotionEnvelope envelope;float elapsed=0,nextSample=160;std::uint32_t samples=0;
+        for(std::int32_t step=0;step<fps*180 && travel.Distance()<3799.98f;++step) {
             const bool sampling=travel.Distance()>=nextSample;
             std::shared_ptr<const RailTravelPrediction> forecast;
             if(sampling) {
@@ -221,8 +221,8 @@ __declspec(noinline) void TestFastNormalTravel(RegressionRunner& runner) {
         ei.normalSpeedScale=preset.speedPolicy.normalSpeedScale;const auto normal=envelope.Evaluate(ei);
         runner.Expect(std::abs(normal.normalRequestedSpeed-sample.second)<.002f,
             "ordinary travel matches each section's tuned speed at distance "+std::to_string(sample.first));
-        ei.manualBoostMultiplier=RailManualBoost::HeldMaximumMultiplier;const auto manual=envelope.Evaluate(ei);
-        ei.manualBoostMultiplier=RailKillBoost::MaximumMultiplier;const auto reward=envelope.Evaluate(ei);
+        ei.manualBoostMultiplier=RailManualBoost::kHeldMaximumMultiplier;const auto manual=envelope.Evaluate(ei);
+        ei.manualBoostMultiplier=RailKillBoost::kMaximumMultiplier;const auto reward=envelope.Evaluate(ei);
         runner.Expect(std::abs(manual.requestedSpeed/sample.second-1.2f)<.001f && std::abs(reward.requestedSpeed/sample.second-1.4f)<.001f &&
             reward.requestedSpeed>manual.requestedSpeed && manual.requestedSpeed>normal.requestedSpeed,
             "ordinary, E and defeat reward retain distinct increasing tiers in every main section");
@@ -231,39 +231,39 @@ __declspec(noinline) void TestFastNormalTravel(RegressionRunner& runner) {
 
 __declspec(noinline) void TestManualSpeedFeel(RegressionRunner& runner) {
     RailManualBoost waiting;
-    constexpr float feedbackStep=1.0f/60.0f;
+    constexpr float kFeedbackStep=1.0f/60.0f;
     waiting.SetInput(true,true);
-    for(int frame=0;frame<60;++frame) {
-        waiting.Update(feedbackStep);
-        waiting.UpdateFeedback(feedbackStep,false);
+    for(std::int32_t frame=0;frame<60;++frame) {
+        waiting.Update(kFeedbackStep);
+        waiting.UpdateFeedback(kFeedbackStep,false);
     }
     runner.Expect(!waiting.StartedThisFrame() && waiting.IgnitionPulse()==0 && waiting.SurgePulse()==0,
         "a speed limit can delay the held input without spending or playing the ignition");
-    waiting.UpdateFeedback(feedbackStep,true);
+    waiting.UpdateFeedback(kFeedbackStep,true);
     runner.Expect(waiting.StartedThisFrame() && waiting.IgnitionPulse()==1,
         "the first eligible frame gets the whole ignition even when the hold began a second earlier");
-    waiting.UpdateFeedback(feedbackStep,false);
-    waiting.UpdateFeedback(feedbackStep,true);
+    waiting.UpdateFeedback(kFeedbackStep,false);
+    waiting.UpdateFeedback(kFeedbackStep,true);
     runner.Expect(!waiting.StartedThisFrame() && waiting.IgnitionPulse()<1 && waiting.SurgePulse()>0,
         "a second opening on the same hold cannot replay the point ignition");
     waiting.SetInput(false,true);
-    waiting.Update(feedbackStep);
+    waiting.Update(kFeedbackStep);
     waiting.SetInput(true,true);
-    waiting.Update(feedbackStep);
-    waiting.UpdateFeedback(feedbackStep,true);
+    waiting.Update(kFeedbackStep);
+    waiting.UpdateFeedback(kFeedbackStep,true);
     runner.Expect(waiting.StartedThisFrame(),"releasing the control rearms the next ignition");
 
     std::ofstream metrics("logs/manual_speed_feel.csv");
     metrics<<"fps,multiplier,base,speed,target,seconds_to_90_percent,flow,peak_lag,forecast_error\n";
-    for(int fps:{30,60,120})for(float multiplier:{1.15f,1.20f})for(float base:{18.9f,32.0f,64.0f}) {
+    for(std::int32_t fps:{30,60,120})for(float multiplier:{1.15f,1.20f})for(float base:{18.9f,32.0f,64.0f}) {
         const float dt=1.0f/fps;KillBoostTravelFixture live(base);
         live.speed.SetManualBoostMaximum(multiplier);live.speed.SetManualBoostInput(true,true);
         const auto forecast=live.Forecast(dt,3);
         RailVehicleCameraInertiaBridge camera;RailBoostPresentation flow;
         const float target=RailManualBoost::RequestedSpeed(base,multiplier);
         float peakLag=0,error=0,reachTime=0;size_t groundPeak=0;
-        unsigned ignitions=0;
-        for(int frame=0;frame<fps*3;++frame) {
+        std::uint32_t ignitions=0;
+        for(std::int32_t frame=0;frame<fps*3;++frame) {
             const float speedBefore=live.vehicle.State().speed;
             live.Step(dt);const auto& state=live.vehicle.State();
             const float safeBoostTarget=(std::min)(live.envelope.Frame().requestedSpeed,state.safeSpeed);
@@ -274,7 +274,7 @@ __declspec(noinline) void TestManualSpeedFeel(RegressionRunner& runner) {
             const float strength=live.speed.TravelPresentationStrength(state.speed,base);
             RailVehicleCameraInertiaInput ci;ci.definition=&live.vehicle.Definition();ci.state=&state;ci.deltaTime=dt;
             ci.manualBoostStrength=strength;ci.manualBoostSurge=boost.SurgePulse();
-            ci.manualBoostIgnition=boost.IgnitionPulse()*RailManualBoost::IgnitionStrength;
+            ci.manualBoostIgnition=boost.IgnitionPulse()*RailManualBoost::kIgnitionStrength;
             const auto view=camera.Update(ci);peakLag=(std::min)(peakLag,view.gameplayPositionOffset.z);
             RailBoostPresentationInput vi;vi.gameplayActive=true;vi.deltaTime=dt;vi.speed=state.speed;
             vi.distance=live.travel.Distance();vi.ground={0,0,vi.distance};vi.strength=strength;vi.nearFlow=strength;
@@ -297,21 +297,21 @@ __declspec(noinline) void TestManualSpeedFeel(RegressionRunner& runner) {
 }
 
 __declspec(noinline) void TestKillBoostExtension(RegressionRunner& runner) {
-    const auto defeat=[](unsigned id) {
-        EnemyCombatEvent e;e.kind=EnemyCombatEventKind::Defeated;e.actorId=id;e.shotId=id;
-        e.actorAssetId="short_scout";e.appliedDamage=24;e.feedbackKind=HitFeedbackKind::Destroyed;return e;
+    const auto defeat=[](std::uint32_t id) {
+        EnemyCombatEvent e;e.kind=EnemyCombatEventKind::kDefeated;e.actorId=id;e.shotId=id;
+        e.actorAssetId="short_scout";e.appliedDamage=24;e.feedbackKind=HitFeedbackKind::kDestroyed;return e;
     };
-    for(int fps:{30,60,120})for(bool manual:{false,true}) {
+    for(std::int32_t fps:{30,60,120})for(bool manual:{false,true}) {
         const float dt=1.0f/fps;KillBoostTravelFixture live(18.9f);
         live.speed.SetManualBoostInput(manual,true);live.Charge();live.speed.ActivatePendingKillBoost();
-        for(int i=0;i<2*fps;++i)live.Step(dt);
+        for(std::int32_t i=0;i<2*fps;++i)live.Step(dt);
         const auto& reward=live.speed.KillBoost();const auto age=reward.Age();const auto remaining=reward.Remaining();
-        runner.Expect(live.speed.RegisterKillBoostDefeat(defeat(7)) && std::abs(reward.Remaining()-remaining-RailKillBoost::KillExtensionSeconds)<.0001f &&
+        runner.Expect(live.speed.RegisterKillBoostDefeat(defeat(7)) && std::abs(reward.Remaining()-remaining-RailKillBoost::kKillExtensionSeconds)<.0001f &&
             reward.Age()==age && reward.Serial()==1 && reward.Charge()==0 && reward.SpinDegrees()==0,
             "a real kill adds a short extension without rewinding age, spinning or banking another reward");
         runner.Expect(!live.speed.RegisterKillBoostDefeat(defeat(7)),"a repeated defeat cannot extend duration twice");
-        for(unsigned id=8;id<30;++id)live.speed.RegisterKillBoostDefeat(defeat(id));
-        runner.Expect(std::abs(reward.Age()+reward.Remaining()-RailKillBoost::MaximumSeconds)<.0001f && reward.Charge()==0,
+        for(std::uint32_t id=8;id<30;++id)live.speed.RegisterKillBoostDefeat(defeat(id));
+        runner.Expect(std::abs(reward.Age()+reward.Remaining()-RailKillBoost::kMaximumSeconds)<.0001f && reward.Charge()==0,
             "a multi-kill clamps the total run of the reward without excess charge");
         const auto checkpoint=live.speed;const auto forecast=live.Forecast(dt,8);
         runner.Expect(checkpoint.KillBoost().Remaining()==reward.Remaining() && checkpoint.KillBoost().Extensions()==reward.Extensions(),
@@ -327,7 +327,7 @@ __declspec(noinline) void TestKillBoostExtension(RegressionRunner& runner) {
         blocked.Evaluate(blockedInput);
         runner.Expect(paused.Age()==age && blocked.KillBoost().Age()==age,
             "pause and disabled control cannot drain an extended boost");
-        for(int i=1;i<=8*fps;++i) {
+        for(std::int32_t i=1;i<=8*fps;++i) {
             live.Step(dt);
             runner.Expect(std::abs(live.travel.Distance()-forecast->DistanceAt(i*dt))<.06f,
                 "extended hold and release agree with production enemy travel prediction");
@@ -336,38 +336,38 @@ __declspec(noinline) void TestKillBoostExtension(RegressionRunner& runner) {
             "extended boost eventually releases with no automatic second ignition");
         live.speed.ResetKillBoost();live.Charge();live.speed.ActivatePendingKillBoost();
         while(reward.HoldRemaining()>.001f)live.Step(dt);
-        for(int i=0;i<fps/3;++i)live.Step(dt);
+        for(std::int32_t i=0;i<fps/3;++i)live.Step(dt);
         const float before=reward.Blend();const auto serial=reward.Serial();
         live.speed.RegisterKillBoostDefeat(defeat(40));
         runner.Expect(before>0 && before<.8f && std::abs(reward.Blend()-before)<.0001f && reward.Serial()==serial && !reward.Spinning(),
             "a last-moment kill rescues release without a speed, pose or ignition discontinuity");
-        for(int i=0;i<fps/4;++i)live.Step(dt);
-        runner.Expect(reward.Blend()>before && reward.Age()+reward.Remaining()<=RailKillBoost::MaximumSeconds+.0001f,
+        for(std::int32_t i=0;i<fps/4;++i)live.Step(dt);
+        runner.Expect(reward.Blend()>before && reward.Age()+reward.Remaining()<=RailKillBoost::kMaximumSeconds+.0001f,
             "release rescue briefly restores thrust inside the absolute duration cap");
     }
     CourseAsset course;std::string error;
-    runner.Expect(course.LoadFromFile(RailShortCoursePath,&error),"speed-feel audit loads the shipped complete course");
+    runner.Expect(course.LoadFromFile(kRailShortCoursePath,&error),"speed-feel audit loads the shipped complete course");
     const float batteryLimit=RailSpeedDirector::RewardMaximum(&course,2060.0f);
     const float openLimit=RailSpeedDirector::RewardMaximum(&course,800.0f);
-    runner.Expect(batteryLimit==1.125f && openLimit==RailKillBoost::MaximumMultiplier &&
+    runner.Expect(batteryLimit==1.125f && openLimit==RailKillBoost::kMaximumMultiplier &&
         RailSpeedDirector::RewardMaximum(&course,2220.0f)==batteryLimit &&
         RailSpeedDirector::RewardMaximum(&course,2280.0f)>batteryLimit,
         "battery approach and pass share the lower reward cap before easing back to open travel");
     KillBoostTravelFixture battery;
     battery.Charge();battery.speed.ActivatePendingKillBoost();
-    for(int i=0;i<60;++i)battery.Step(1.0f/60.0f);
+    for(std::int32_t i=0;i<60;++i)battery.Step(1.0f/60.0f);
     runner.Expect(std::abs(battery.speed.BoostMultiplier(batteryLimit)-batteryLimit)<.0001f,
         "a fully lit reward reaches the lower battery speed cap");
     battery.speed.SetManualBoostInput(true,true);
-    for(int i=0;i<60;++i)battery.Step(1.0f/60.0f);
+    for(std::int32_t i=0;i<60;++i)battery.Step(1.0f/60.0f);
     const auto& manual=battery.speed.ManualBoost();
     runner.Expect(manual.SpeedMultiplier()>batteryLimit &&
         battery.speed.BoostMultiplier(batteryLimit)==manual.SpeedMultiplier(),
         "an active capped reward preserves the full manual boost speed without stacking");
-    unsigned markers=0;
+    std::uint32_t markers=0;
     for(const auto& p:course.terrainPlacements)if(p.meshId=="rail_speed_marker") {
         ++markers;
-        runner.Expect(std::abs(p.lateralOffset)>=6.6f && p.collisionMode==CourseTerrainCollisionMode::None,
+        runner.Expect(std::abs(p.lateralOffset)>=6.6f && p.collisionMode==CourseTerrainCollisionMode::kNone,
             "trackside markers keep the vehicle and firing corridor clear without introducing collisions");
     }
     runner.Expect(markers>=70 && markers<=128,"near-field markers are bounded and authored across bridge and open valleys");
@@ -377,20 +377,20 @@ __declspec(noinline) void TestKillBoostExtension(RegressionRunner& runner) {
 
 __declspec(noinline) void TestBoostLaunchComposition(RegressionRunner& runner) {
     CourseAsset course;std::string error;
-    runner.Expect(course.LoadFromFile(RailShortCoursePath,&error),"boost composition loads the production rail and camera keys");
+    runner.Expect(course.LoadFromFile(kRailShortCoursePath,&error),"boost composition loads the production rail and camera keys");
     RailPath rail;course.ApplyToRailPath(rail);
     std::ofstream report("logs/boost_launch_composition.csv");report<<"fps,aspect,focus,section,age,top,bottom,width,safe\n";
-    for(int fps:{30,60,120})for(float aspect:{4.0f/3,16.0f/9,21.0f/9})for(bool focus:{false,true})
+    for(std::int32_t fps:{30,60,120})for(float aspect:{4.0f/3,16.0f/9,21.0f/9})for(bool focus:{false,true})
     for(float start:{280.0f,650.0f,850.0f,1200.0f,1780.0f,2330.0f,2650.0f,3000.0f}) {
         RailKillBoost boost;
-        for(unsigned id=1;id<=6;++id) {
-            EnemyCombatEvent e;e.kind=EnemyCombatEventKind::Defeated;e.actorId=id;e.shotId=id;
-            e.actorAssetId="short_scout";e.appliedDamage=24;e.feedbackKind=HitFeedbackKind::Destroyed;boost.ObserveDefeat(e);
+        for(std::uint32_t id=1;id<=6;++id) {
+            EnemyCombatEvent e;e.kind=EnemyCombatEventKind::kDefeated;e.actorId=id;e.shotId=id;
+            e.actorAssetId="short_scout";e.appliedDamage=24;e.feedbackKind=HitFeedbackKind::kDestroyed;boost.ObserveDefeat(e);
         }
         boost.ActivatePending();RailCameraDirector director;RailVehicleCameraInertiaBridge inertia;
         RailVehicleDefinition definition;RailVehicleRuntimeState state;state.initialized=true;state.vehicleId="launch-framing";
         const float dt=1.0f/fps;
-        for(int frame=0;frame<fps*2;++frame) {
+        for(std::int32_t frame=0;frame<fps*2;++frame) {
             const float age=frame*dt;const float distance=start+35.78f*age;const auto sample=rail.Evaluate(distance);
             state.distance=distance;state.speed=35.78f;state.forward=sample.tangent;state.up=sample.up;state.right=sample.right;
             state.position=sample.position;
@@ -402,7 +402,7 @@ __declspec(noinline) void TestBoostLaunchComposition(RegressionRunner& runner) {
             ci.cameraInertiaGameplayTargetOffset=motion.gameplayTargetOffset;ci.cameraInertiaFovOffsetRadians=motion.fovOffsetRadians;
             ci.lockAimFeelActive=focus;ci.railSpeed=state.speed;
             auto world=ge3::MakeIdentity4x4();
-            for(int axis=0;axis<3;++axis) {
+            for(std::int32_t axis=0;axis<3;++axis) {
                 const ge3::Vector3 v=axis==0?sample.right:axis==1?sample.up:sample.tangent;
                 world.m[axis][0]=v.x;world.m[axis][1]=v.y;world.m[axis][2]=v.z;
             }
@@ -425,11 +425,11 @@ __declspec(noinline) void TestBoostLaunchImpulse(RegressionRunner& runner) {
     ge3::core::ShaderCompiler compiler;runner.Expect(compiler.Initialize(),"boost jet compiler initializes");
     const auto shader=compiler.CompileFromFile(L"Resources/TitleTracer.PS.hlsl",L"main",L"ps_6_0",{L"-O3",L"-WX"});
     runner.Expect(shader && shader->GetBufferSize()>0,"directional jet flow compiles under strict Release shader checks");
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         KillBoostTravelFixture live(29.45f);live.Charge();const auto& boost=live.speed.KillBoost();live.speed.ActivatePendingKillBoost();
         RailVehicleCameraInertiaBridge camera;RailBoostPresentation exhaust;
         float thrustTime=0,pitchTime=0,cameraTime=0,maxThrust=0,minPitch=0,minLag=0,launchLength=0,steadyLength=0;
-        for(int i=0;i<fps;++i) {
+        for(std::int32_t i=0;i<fps;++i) {
             live.Step(1.0f/fps);const float age=boost.Age();const auto& state=live.vehicle.State();
             RailVehicleCameraInertiaInput ci;ci.definition=&live.vehicle.Definition();ci.state=&state;ci.deltaTime=1.0f/fps;
             ci.rewardBoostSurge=boost.SurgePulse();const auto view=camera.Update(ci);
@@ -448,7 +448,7 @@ __declspec(noinline) void TestBoostLaunchImpulse(RegressionRunner& runner) {
             "thrust, chassis recoil and camera catch-up form one short launch beat at each frame rate");
         runner.Expect(boost.BodyCompression()==0 && boost.BodyPitchDegrees()==0 && boost.OccupantPitchDegrees()==0 && boost.ThrustPulse()==0,
             "steady high speed has no repeated pitch, preload, rider lag or launch jet");
-        runner.Expect(std::abs(live.vehicle.State().speed-RailManualBoost::RequestedSpeed(29.45f,RailKillBoost::MaximumMultiplier))<.03f && boost.Serial()==1 && !boost.Spinning(),
+        runner.Expect(std::abs(live.vehicle.State().speed-RailManualBoost::RequestedSpeed(29.45f,RailKillBoost::kMaximumMultiplier))<.03f && boost.Serial()==1 && !boost.Spinning(),
             "visual impulse leaves configured reward movement, stunt lifetime and defeat accounting authoritative");
     }
 }
@@ -456,9 +456,9 @@ __declspec(noinline) void TestBoostLaunchImpulse(RegressionRunner& runner) {
 __declspec(noinline) void TestKillBoostFloatingTurn(RegressionRunner& runner) {
     const auto at=[](float age) {
         RailKillBoost boost;
-        for(unsigned id=1;id<=6;++id) {
-            EnemyCombatEvent e;e.kind=EnemyCombatEventKind::Defeated;e.actorId=id;e.shotId=id;
-            e.actorAssetId="short_scout";e.appliedDamage=1;e.feedbackKind=HitFeedbackKind::Destroyed;boost.ObserveDefeat(e);
+        for(std::uint32_t id=1;id<=6;++id) {
+            EnemyCombatEvent e;e.kind=EnemyCombatEventKind::kDefeated;e.actorId=id;e.shotId=id;
+            e.actorAssetId="short_scout";e.appliedDamage=1;e.feedbackKind=HitFeedbackKind::kDestroyed;boost.ObserveDefeat(e);
         }
         boost.ActivatePending();
         while(boost.Age()+.000001f<age)boost.Update((std::min)(.01f,age-boost.Age()));
@@ -476,12 +476,12 @@ __declspec(noinline) void TestKillBoostFloatingTurn(RegressionRunner& runner) {
             "ignition, angular ramps, floating hold and landing meet without a pose or speed jump");
     }
     std::ofstream metrics("logs/kill_boost_floating_turn.csv");metrics<<"fps,age,turn,angular_speed,lift,speed_blend\n";
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         auto reward=at(0);RailBoostPresentation exhaust;
         float previous=0,peakAngular=0,highest=0,lowest=0;bool steady=false,landing=false;
         const ge3::Vector3 pivot{3,4,5};const auto stable=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{},pivot);
         const auto wheel=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{},ge3::Vector3{5,3,8});
-        for(int frame=1;frame<=fps;++frame) {
+        for(std::int32_t frame=1;frame<=fps;++frame) {
             reward.Update(1.0f/fps);
             const float turn=reward.SpinDegrees(),lift=reward.Lift();
             if(reward.Spinning()) {
@@ -502,7 +502,7 @@ __declspec(noinline) void TestKillBoostFloatingTurn(RegressionRunner& runner) {
                 std::abs(spunWheel.m[3][2]-localWheel.z)<.0001f,"wheels float, turn and settle as one rigid body without sliding away from the cart");
             RailBoostPresentationInput input;input.deltaTime=1.0f/fps;input.gameplayActive=true;
             input.speed=32;input.strength=1;input.bodyWorld=body;exhaust.Update(input);
-            const auto root=rail_boost_detail::Point({-RailBoostExhaust::RootX,RailBoostExhaust::RootY,RailBoostExhaust::RootZ-.025f},body);
+            const auto root=rail_boost_detail::Point({-RailBoostExhaust::kRootX,RailBoostExhaust::kRootY,RailBoostExhaust::kRootZ-.025f},body);
             runner.Expect(exhaust.Frame().ribbonCount>=2 &&
                 std::abs(exhaust.Frame().ribbons[0].head.x-root.x)+std::abs(exhaust.Frame().ribbons[0].head.y-root.y)+
                 std::abs(exhaust.Frame().ribbons[0].head.z-root.z)<.0001f,"exhaust roots stay on the same floating and rotating chassis throughout the full stunt");
@@ -516,15 +516,15 @@ __declspec(noinline) void TestKillBoostFloatingTurn(RegressionRunner& runner) {
 
 __declspec(noinline) void TestKillBoostRapidTravelAndSurge(RegressionRunner& runner) {
     std::ofstream metrics("logs/kill_boost_rapid_travel.csv");metrics<<"fps,base,manual,time,speed,target,spin,forecast_error\n";
-    for(int fps:{30,60,120})for(float base:{18.9f,32.0f,64.0f})for(bool manual:{false,true}) {
+    for(std::int32_t fps:{30,60,120})for(float base:{18.9f,32.0f,64.0f})for(bool manual:{false,true}) {
         const float dt=1.0f/fps;KillBoostTravelFixture live(base);
         live.speed.SetManualBoostInput(manual,true);
-        for(int i=0;i<fps;++i)live.Step(dt);
+        for(std::int32_t i=0;i<fps;++i)live.Step(dt);
         const float before=live.vehicle.State().speed;
         live.Charge();live.speed.ActivatePendingKillBoost();
-        const float target=RailManualBoost::RequestedSpeed(base,RailKillBoost::MaximumMultiplier);
+        const float target=RailManualBoost::RequestedSpeed(base,RailKillBoost::kMaximumMultiplier);
         const auto forecast=live.Forecast(dt,7);
-        for(int frame=1;frame<=fps*7;++frame) {
+        for(std::int32_t frame=1;frame<=fps*7;++frame) {
             live.Step(dt);const auto& boost=live.speed.KillBoost();const float time=frame*dt;
             const float error=std::abs(live.travel.Distance()-forecast->DistanceAt(time));
             runner.Expect(error<.06f,"rapid acceleration and release match the production enemy travel forecast");
@@ -534,16 +534,16 @@ __declspec(noinline) void TestKillBoostRapidTravelAndSurge(RegressionRunner& run
                 runner.Expect(boost.Spinning() && boost.SpinDegrees()>30 && boost.SpinDegrees()<180,
                     "real acceleration is already strong while the independent float-and-turn sequence is still in progress");
             }
-            if(time>RailKillBoost::SpinSeconds+.05f)runner.Expect(!boost.Spinning(),"the fast launch does not shorten or repeat the float-and-turn sequence");
+            if(time>RailKillBoost::kSpinSeconds+.05f)runner.Expect(!boost.Spinning(),"the fast launch does not shorten or repeat the float-and-turn sequence");
             if(time<.8f && frame%(fps/30)==0)metrics<<fps<<','<<base<<','<<manual<<','<<time<<','<<live.vehicle.State().speed<<','<<target<<','<<boost.SpinDegrees()<<','<<error<<'\n';
         }
-        runner.Expect(std::abs(live.vehicle.State().speed-RailManualBoost::RequestedSpeed(base,manual?RailManualBoost::HeldMaximumMultiplier:1.0f))<.03f,
+        runner.Expect(std::abs(live.vehicle.State().speed-RailManualBoost::RequestedSpeed(base,manual?RailManualBoost::kHeldMaximumMultiplier:1.0f))<.03f,
             "the independent fast attack still releases back to the current ordinary or held-assist request");
     }
-    for(int fps:{30,60,120})for(bool focus:{false,true}) {
+    for(std::int32_t fps:{30,60,120})for(bool focus:{false,true}) {
         KillBoostTravelFixture live;live.Charge();live.speed.ActivatePendingKillBoost();
         RailVehicleCameraInertiaBridge base,burst;float peak=0,peakFov=0,lastLag=0;
-        for(int frame=1;frame<=fps;++frame) {
+        for(std::int32_t frame=1;frame<=fps;++frame) {
             live.Step(1.0f/fps);const auto state=live.vehicle.State();
             RailVehicleCameraInertiaInput ci;ci.definition=&live.vehicle.Definition();ci.state=&state;
             ci.deltaTime=1.0f/fps;ci.aimFocusActive=focus;
@@ -573,10 +573,10 @@ __declspec(noinline) void TestKillBoostNearFieldFlow(RegressionRunner& runner) {
     runner.Expect(compiler.Initialize(),"near-ground grit initializes the native shader compiler");
     const auto shader=compiler.CompileFromFile(L"Resources/TitleDust.PS.hlsl",L"main",L"ps_6_0",{L"-O3",L"-WX"});
     runner.Expect(shader && shader->GetBufferSize()>0,"new grounded grit compiles with existing smoke/dust/impact materials in Release");
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         RailBoostPresentation effect;RailBoostPresentationInput in;
         in.deltaTime=1.0f/fps;in.gameplayActive=true;in.speed=35.78f;in.strength=in.nearFlow=1;
-        for(int frame=0;frame<fps;++frame) {
+        for(std::int32_t frame=0;frame<fps;++frame) {
             in.distance+=in.speed*in.deltaTime;in.ground={0,0,in.distance};effect.Update(in);
         }
         const auto before=effect.Frame();
@@ -601,27 +601,27 @@ __declspec(noinline) void TestKillBoostNearFieldFlow(RegressionRunner& runner) {
         const auto count=effect.Frame().groundMarkCount;in.deltaTime=0;effect.Update(in);
         runner.Expect(effect.Frame().groundMarkCount==count,"pause freezes close ground geometry");
         in.deltaTime=1.0f/fps;in.strength=in.nearFlow=0;
-        for(int frame=0;frame<fps*2;++frame)effect.Update(in);
+        for(std::int32_t frame=0;frame<fps*2;++frame)effect.Update(in);
         runner.Expect(effect.Frame().groundMarkCount==0 && !effect.Visible(),"expired boost removes close flow without a permanent dusty overlay");
         effect.Reset();runner.Expect(effect.Frame().groundMarkCount==0,"retry/title clears every close-flow slot");
     }
 }
 
 __declspec(noinline) void TestKillBoostImmediateOnset(RegressionRunner& runner) {
-    const auto defeat=[](unsigned id) {
-        EnemyCombatEvent e;e.kind=EnemyCombatEventKind::Defeated;e.actorId=id;e.shotId=id;
-        e.actorAssetId="short_scout";e.waveId="short_fire";e.appliedDamage=24;e.feedbackKind=HitFeedbackKind::Destroyed;
+    const auto defeat=[](std::uint32_t id) {
+        EnemyCombatEvent e;e.kind=EnemyCombatEventKind::kDefeated;e.actorId=id;e.shotId=id;
+        e.actorAssetId="short_scout";e.waveId="short_fire";e.appliedDamage=24;e.feedbackKind=HitFeedbackKind::kDestroyed;
         return e;
     };
     RailKillBoostControlInput control{true,true,true,false,false};
-    for(int blocked=0;blocked<5;++blocked) {
+    for(std::int32_t blocked=0;blocked<5;++blocked) {
         auto locked=control;
         if(blocked==0)locked.gameplayActive=false;
         if(blocked==1)locked.playerInputEnabled=false;
         if(blocked==2)locked.vehicleMounted=false;
         if(blocked==3)locked.startupBlocked=true;
         if(blocked==4)locked.previewOwnsRail=true;
-        RailKillBoost pending;for(unsigned i=1;i<=6;++i)pending.ObserveDefeat(defeat(i));
+        RailKillBoost pending;for(std::uint32_t i=1;i<=6;++i)pending.ObserveDefeat(defeat(i));
         runner.Expect(!pending.ActivatePending(true,locked.AllowsActivation()) && pending.Charge()==6 && !pending.Active(),
             "pause, lost player control, unmounted mode, startup and editor preview retain the full charge");
         runner.Expect(pending.ActivatePending(true,control.AllowsActivation()) && pending.Age()==0 && pending.Charge()==0,
@@ -631,14 +631,14 @@ __declspec(noinline) void TestKillBoostImmediateOnset(RegressionRunner& runner) 
         "reaching this frame's rising speed request still authorizes ignition instead of suppressing it after movement");
     runner.Expect(!RailBoostHasAcceleration(32,32,32,0) && !RailBoostHasAcceleration(32,31,30,0) &&
         !RailBoostHasAcceleration(32,33,48,.2f),"a stopped speed ramp, braking curve or impact slowdown cannot promise acceleration");
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         const float dt=1.0f/fps;KillBoostTravelFixture live;live.Step(dt);
         RailMothership::Reveal flyby;
         const auto intro=flyby.Update(dt,live.travel.Distance(),live.travel.Distance(),live.rail,true,true);
         runner.Expect(intro.introductionActive && intro.cameraWeight==0 && control.AllowsActivation(),
             "the actual passive carrier entrance keeps its staging while player-controlled reward activation remains allowed");
         const auto& reward=live.speed.KillBoost();
-        for(unsigned id=1;id<=6;++id) {
+        for(std::uint32_t id=1;id<=6;++id) {
             runner.Expect(live.speed.RegisterKillBoostDefeat(defeat(id)),"the causal onset accepts each unique real defeat payload");
             const bool started=live.speed.ActivatePendingKillBoost(true,control.AllowsActivation());
             runner.Expect(started==(id==6),"exactly the sixth credit starts the reward in its own event-processing frame");
@@ -655,10 +655,10 @@ __declspec(noinline) void TestKillBoostImmediateOnset(RegressionRunner& runner) 
             "both real exhaust roots and the localized white ignition light are submitted in the defeat frame");
         const auto forecast=live.Forecast(dt,1);
         const float before=live.vehicle.State().speed,startDistance=live.travel.Distance();
-        bool turned=false;unsigned sounds=1;
-        for(int frame=1;frame<=fps;++frame) {
+        bool turned=false;std::uint32_t sounds=1;
+        for(std::int32_t frame=1;frame<=fps;++frame) {
             const float previousAge=reward.Age();live.Step(dt);
-            if(reward.Age()<RailKillBoost::IgnitionLeadSeconds)
+            if(reward.Age()<RailKillBoost::kIgnitionLeadSeconds)
                 runner.Expect(reward.SpinDegrees()==0 && reward.IgnitionPulse()>0,"a visible point ignition leads the turn by sixty milliseconds without a dead frame");
             turned|=reward.SpinDegrees()>30;
             const auto f=BuildRailKillBoostFeedback(reward,live.speed.BoostPresentationStrength(live.vehicle.State().speed,32),previousAge,true,dt);
@@ -666,24 +666,24 @@ __declspec(noinline) void TestKillBoostImmediateOnset(RegressionRunner& runner) 
             runner.Expect(std::abs(live.travel.Distance()-forecast->DistanceAt(frame*dt))<.02f,
                 "the enemy travel forecast includes the same end-of-frame reward activation as real movement");
         }
-        runner.Expect(live.vehicle.State().speed>=before+.95f*(RailManualBoost::RequestedSpeed(32,RailKillBoost::MaximumMultiplier)-before) && live.travel.Distance()>startDistance+40 && turned && sounds==1,
+        runner.Expect(live.vehicle.State().speed>=before+.95f*(RailManualBoost::RequestedSpeed(32,RailKillBoost::kMaximumMultiplier)-before) && live.travel.Distance()>startDistance+40 && turned && sounds==1,
             "ignition flows into the complete turn and real speed ramp, with a single sound at each tested frame rate");
-        for(unsigned id=7;id<=12;++id) {live.speed.RegisterKillBoostDefeat(defeat(id));live.speed.ActivatePendingKillBoost(true,true);}
+        for(std::uint32_t id=7;id<=12;++id) {live.speed.RegisterKillBoostDefeat(defeat(id));live.speed.ActivatePendingKillBoost(true,true);}
         runner.Expect(reward.Serial()==1 && reward.Charge()==0 &&
-            std::abs(reward.Age()+reward.Remaining()-RailKillBoost::MaximumSeconds)<.0001f,
+            std::abs(reward.Age()+reward.Remaining()-RailKillBoost::kMaximumSeconds)<.0001f,
             "rapid batch defeats reach the absolute expiry without restarting the point ignition");
     }
 }
 
 __declspec(noinline) void TestKillBoostTravelPrediction(RegressionRunner& runner) {
     std::ofstream metrics("logs/kill_boost_travel.csv");metrics<<"fps,time,speed,boost,forecast_error\n";
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         const float dt=1.0f/fps;KillBoostTravelFixture live;live.Charge();
         const auto forecast=live.Forecast(dt,8);
         runner.Expect(forecast && !live.speed.KillBoost().Active() && live.speed.KillBoost().Charge()==6,
             "future reward simulation does not consume the real pending six kills");
         float onset=0,hold=0,final=0;
-        for(int frame=1;frame<=8*fps;++frame) {
+        for(std::int32_t frame=1;frame<=8*fps;++frame) {
             live.Step(dt);const float time=frame*dt;
             const float error=std::abs(live.travel.Distance()-forecast->DistanceAt(time));
             runner.Expect(error<.06f,"shared forecast matches the actual reward onset, sustained speed and release: "+std::to_string(error));
@@ -692,25 +692,25 @@ __declspec(noinline) void TestKillBoostTravelPrediction(RegressionRunner& runner
             if(frame==8*fps)final=live.vehicle.State().speed;
             if(frame%(fps/10)==0)metrics<<fps<<','<<time<<','<<live.vehicle.State().speed<<','<<live.speed.BoostMultiplier()<<','<<error<<'\n';
         }
-        runner.Expect(onset>32*(1+.9f*(RailKillBoost::MaximumMultiplier-1)) && std::abs(hold-32*RailKillBoost::MaximumMultiplier)<.03f && std::abs(final-32)<.03f,
+        runner.Expect(onset>32*(1+.9f*(RailKillBoost::kMaximumMultiplier-1)) && std::abs(hold-32*RailKillBoost::kMaximumMultiplier)<.03f && std::abs(final-32)<.03f,
             "the real cart kicks forward within half a second, sustains its configured reward, then settles to cruise: onset="+std::to_string(onset));
         live.speed.SetManualBoostInput(true,true);
-        for(int frame=0;frame<fps;++frame)live.Step(dt);
-        runner.Expect(std::abs(live.speed.BoostMultiplier()-RailManualBoost::HeldMaximumMultiplier)<.001f,"held assist returns to its configured speed after the reward ends");
+        for(std::int32_t frame=0;frame<fps;++frame)live.Step(dt);
+        runner.Expect(std::abs(live.speed.BoostMultiplier()-RailManualBoost::kHeldMaximumMultiplier)<.001f,"held assist returns to its configured speed after the reward ends");
         live.speed.ResetKillBoost();live.Charge();
-        for(int frame=0;frame<fps;++frame)live.Step(dt);
-        runner.Expect(std::abs(live.speed.BoostMultiplier()-RailKillBoost::MaximumMultiplier)<.001f,"manual and reward boosts select the stronger multiplier instead of multiplying");
+        for(std::int32_t frame=0;frame<fps;++frame)live.Step(dt);
+        runner.Expect(std::abs(live.speed.BoostMultiplier()-RailKillBoost::kMaximumMultiplier)<.001f,"manual and reward boosts select the stronger multiplier instead of multiplying");
     }
     // Exact future travel must survive a shot launched across the timed release.
-    CourseAsset production;std::string error;runner.Expect(production.LoadFromFile(RailShortCoursePath,&error),"reward prediction loads actual enemies");
+    CourseAsset production;std::string error;runner.Expect(production.LoadFromFile(kRailShortCoursePath,&error),"reward prediction loads actual enemies");
     const auto cooked=CourseWaveRuntimeCompiler{}.Compile(production,{});
     for(const std::string pattern:{"assault_magenta_single","sniper_predictive_single","combat_expansion_homing_single"}) {
         const auto actorRecord=std::find_if(cooked.program.actors.begin(),cooked.program.actors.end(),[&](const auto& a){return a.actor.bulletPatternId==pattern;});
         runner.Expect(actorRecord!=cooked.program.actors.end(),"actual reward encounter pattern exists");
         if(actorRecord==cooked.program.actors.end())continue;
-        for(int fps:{30,60,120})for(float launchAge:{.15f,RailKillBoost::SpinSeconds+RailKillBoost::HoldSeconds-.20f,RailKillBoost::SpinSeconds+RailKillBoost::HoldSeconds+.25f}) {
+        for(std::int32_t fps:{30,60,120})for(float launchAge:{.15f,RailKillBoost::kSpinSeconds+RailKillBoost::kHoldSeconds-.20f,RailKillBoost::kSpinSeconds+RailKillBoost::kHoldSeconds+.25f}) {
             const float dt=1.0f/fps;KillBoostTravelFixture live;live.Charge();
-            for(int frame=0;frame<int(std::round(launchAge*fps));++frame)live.Step(dt);
+            for(std::int32_t frame=0;frame<std::int32_t(std::round(launchAge*fps));++frame)live.Step(dt);
             const auto forecast=live.Forecast(dt,7);
             CourseEnemyActor actor;actor.actorId=7;actor.desc=actorRecord->actor;actor.behaviorDefinition=actor.desc.behaviorDefinition;
             actor.desc.spawnDistance=live.travel.Distance()+65;actor.desc.distanceOffset=0;actor.desc.lateralOffset=18;actor.desc.verticalOffset=13;
@@ -728,10 +728,10 @@ __declspec(noinline) void TestKillBoostTravelPrediction(RegressionRunner& runner
             if(bullets[0].frameEndLaunch)projectiles.Update(bullets,pi);
             PlayerHitboxSystem hitbox;PlayerHitboxFrameInput player;player.distance=live.travel.Distance();player.verticalOffset=4;hitbox.Update(player);
             bool hit=false;
-            for(int frame=0;frame<6*fps && !hit;++frame) {
+            for(std::int32_t frame=0;frame<6*fps && !hit;++frame) {
                 live.Step(dt);pi.playerDistance=live.travel.Distance();projectiles.Update(bullets,pi);
                 player.distance=live.travel.Distance();hitbox.Update(player);
-                hit=hitbox.EvaluateProjectile(bullets[0]).kind==PlayerProjectileContactKind::Hit;
+                hit=hitbox.EvaluateProjectile(bullets[0]).kind==PlayerProjectileContactKind::kHit;
             }
             runner.Expect(hit,"normal/sniper/homing fire still reaches a passive cart during ignition or release: "+pattern+" age="+std::to_string(launchAge));
         }
@@ -739,20 +739,20 @@ __declspec(noinline) void TestKillBoostTravelPrediction(RegressionRunner& runner
 }
 
 void TestKillBoostRealDefeats(RegressionRunner& runner) {
-    CourseAsset course;std::string error;runner.Expect(course.LoadFromFile(RailShortCoursePath,&error),"kill credit loads real course");
+    CourseAsset course;std::string error;runner.Expect(course.LoadFromFile(kRailShortCoursePath,&error),"kill credit loads real course");
     const auto cooked=CourseWaveRuntimeCompiler{}.Compile(course,{});runner.Expect(cooked.succeeded,"kill credit compiles authored actors");
     CourseSpawnRuntime runtime;CourseCollisionSystem collision;RailKillBoost boost,immediate;
-    for(unsigned i=0;i<6;++i) {
+    for(std::uint32_t i=0;i<6;++i) {
         auto desc=cooked.program.actors[i].actor;desc.spawnDistance=100;desc.establishedEntrance=true;runtime.SpawnEnemyActor(desc);
     }
     auto saved=runtime.CaptureCheckpoint();
-    for(auto& actor:saved.enemies) {actor.combatState.phase=EnemyCombatPhase::Engaging;actor.combatState.canReceiveDamage=true;actor.combatState.canBeTargeted=true;}
+    for(auto& actor:saved.enemies) {actor.combatState.phase=EnemyCombatPhase::kEngaging;actor.combatState.canReceiveDamage=true;actor.combatState.canBeTargeted=true;}
     runner.Expect(runtime.RestoreCheckpoint(saved,true,&error),"damageable real enemies restore");
     runtime.ConsumeEnemyCombatEvents();
-    unsigned count=0;
+    std::uint32_t count=0;
     for(const auto& actor:runtime.Enemies()) {
-        WeaponHitRequest shot;shot.shotId=100+count;shot.targetActorId=actor.actorId;shot.hitKind=RailAimHitKind::Enemy;
-        shot.damageType=WeaponDamageType::Energy;shot.lockOnContact=count%2==1;shot.baseDamage=10000;
+        WeaponHitRequest shot;shot.shotId=100+count;shot.targetActorId=actor.actorId;shot.hitKind=RailAimHitKind::kEnemy;
+        shot.damageType=WeaponDamageType::kEnergy;shot.lockOnContact=count%2==1;shot.baseDamage=10000;
         shot.rayDirection={0,0,1};shot.hitNormal={0,0,-1};
         const auto result=collision.ApplyWeaponHit(runtime,&course,shot);
         runner.Expect(result.damageApplied && result.destroyed,"real primary/lock contact defeats one actor");
@@ -772,15 +772,15 @@ void TestKillBoostRealDefeats(RegressionRunner& runner) {
 
 __declspec(noinline) void TestKillBoostSpinAndMuzzle(RegressionRunner& runner) {
     std::string error;
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         KillBoostTravelFixture live;live.Charge();
         RailVehicleCombatMountBridge mounts;CourseCollisionSystem collision;
         runner.Expect(collision.LoadWeaponDefinitions("Resources/weapons",&error),"spin uses the production normal gun");
-        const auto* weapon=collision.WeaponDefinitions().Find(RailWeaponIds::PulseCannon);
+        const auto* weapon=collision.WeaponDefinitions().Find(RailWeaponIds::kPulseCannon);
         runner.Expect(weapon!=nullptr,"spin resolves the authored normal-gun muzzle offset");
         // LastShot traces carry the real muzzle, independent of a display turn.
         CourseSpawnRuntime empty;float previousTurn=0;bool sidePose=false,shot=false;
-        for(int frame=0;frame<=fps;++frame) {
+        for(std::int32_t frame=0;frame<=fps;++frame) {
             live.Step(1.0f/fps);const auto& reward=live.speed.KillBoost();
             const auto& vehicle=live.vehicle.State();
             RailVehicleCombatMountInput mi;mi.vehicleDefinition=&live.vehicle.Definition();mi.vehicleState=&vehicle;mounts.Update(mi);
@@ -795,7 +795,7 @@ __declspec(noinline) void TestKillBoostSpinAndMuzzle(RegressionRunner& runner) {
                 previousTurn=reward.SpinDegrees();sidePose|=std::abs(visual.m[0][2])>.8f;
             }
             runner.Expect(std::abs(visual.m[3][0]-vehicle.position.x)<.001f &&
-                std::abs(visual.m[3][2]-vehicle.position.z)<.001f && std::abs(visual.m[3][1]-vehicle.position.y)<=RailKillBoost::MaximumLift+.001f,
+                std::abs(visual.m[3][2]-vehicle.position.z)<.001f && std::abs(visual.m[3][1]-vehicle.position.y)<=RailKillBoost::kMaximumLift+.001f,
                 "body spin adds only a small vertical lift, never lateral travel or a camera rotation");
             RailAimState aim;aim.valid=true;aim.worldRayOrigin=mount.playerWorldPosition;
             aim.worldRayDirection={0,0,1};aim.worldAimPoint={0,4,vehicle.distance+90};

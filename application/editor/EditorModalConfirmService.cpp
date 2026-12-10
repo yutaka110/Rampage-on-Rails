@@ -7,21 +7,21 @@ namespace editor {
 namespace {
 EditorNotificationSeverity ToNotificationSeverity(EditorModalConfirmSeverity severity) {
     switch (severity) {
-    case EditorModalConfirmSeverity::Info:
-        return EditorNotificationSeverity::Info;
-    case EditorModalConfirmSeverity::Warning:
-        return EditorNotificationSeverity::Warning;
-    case EditorModalConfirmSeverity::Error:
-        return EditorNotificationSeverity::Error;
+    case EditorModalConfirmSeverity::kInfo:
+        return EditorNotificationSeverity::kInfo;
+    case EditorModalConfirmSeverity::kWarning:
+        return EditorNotificationSeverity::kWarning;
+    case EditorModalConfirmSeverity::kError:
+        return EditorNotificationSeverity::kError;
     }
-    return EditorNotificationSeverity::Warning;
+    return EditorNotificationSeverity::kWarning;
 }
 } // namespace
 
 bool EditorModalConfirmService::Request(EditorModalConfirmRequest request) {
     if (hasPending_) {
         PushNotification(
-            EditorNotificationSeverity::Warning,
+            EditorNotificationSeverity::kWarning,
             request.source.empty() ? "EditorModalConfirmService" : request.source,
             "Another destructive operation confirmation is already pending.");
         return false;
@@ -68,7 +68,7 @@ void EditorModalConfirmService::Confirm() {
         request.onConfirm();
     }
     PushNotification(
-        EditorNotificationSeverity::Info,
+        EditorNotificationSeverity::kInfo,
         request.source,
         "Confirmed: " + request.title);
 }
@@ -87,7 +87,7 @@ void EditorModalConfirmService::Cancel() {
         request.onCancel();
     }
     PushNotification(
-        EditorNotificationSeverity::Info,
+        EditorNotificationSeverity::kInfo,
         request.source,
         "Cancelled: " + request.title);
 }
@@ -117,11 +117,11 @@ void EditorModalConfirmService::PushNotification(
 
 const char* ToString(EditorModalConfirmSeverity severity) {
     switch (severity) {
-    case EditorModalConfirmSeverity::Info:
+    case EditorModalConfirmSeverity::kInfo:
         return "Info";
-    case EditorModalConfirmSeverity::Warning:
+    case EditorModalConfirmSeverity::kWarning:
         return "Warning";
-    case EditorModalConfirmSeverity::Error:
+    case EditorModalConfirmSeverity::kError:
         return "Error";
     }
     return "Unknown";

@@ -19,8 +19,8 @@ struct EnergyShieldTestFixture {
     }
     WeaponHitRequest Request(uint64_t id,bool lock=false,bool rear=false)const {
         WeaponHitRequest r;r.shotId=id;r.targetActorId=runtime.Enemies().front().actorId;
-        r.hitKind=RailAimHitKind::Enemy;r.lockOnContact=lock;
-        r.damageType=lock?WeaponDamageType::Ice:WeaponDamageType::Energy;r.baseDamage=lock?34.0f:12.0f;
+        r.hitKind=RailAimHitKind::kEnemy;r.lockOnContact=lock;
+        r.damageType=lock?WeaponDamageType::kIce:WeaponDamageType::kEnergy;r.baseDamage=lock?34.0f:12.0f;
         r.rayOrigin={0,4,rear?110.0f:10.0f};r.rayDirection={0,0,rear?-1.0f:1.0f};
         r.hitPoint={0,4,100};r.hitNormal={0,0,rear?1.0f:-1.0f};r.hitDistance=rear?10.0f:90.0f;return r;
     }
@@ -48,7 +48,7 @@ void TestEnergyShieldAuthority(RegressionRunner& runner) {
     }
     const auto body=f.collision.ApplyWeaponHit(f.runtime,&f.course,f.Request(13,true));
     runner.Expect(body.damageApplied && body.destroyed && !body.shieldHit,"an arriving lock reaches the newly exposed hull");
-    unsigned deaths=0;for(const auto& event:f.runtime.ConsumeEnemyCombatEvents()) {deaths+=event.kind==EnemyCombatEventKind::Defeated;reward.ObserveDefeat(event);}
+    std::uint32_t deaths=0;for(const auto& event:f.runtime.ConsumeEnemyCombatEvents()) {deaths+=event.kind==EnemyCombatEventKind::kDefeated;reward.ObserveDefeat(event);}
     runner.Expect(deaths==1 && reward.TotalKills()==1,"only the actual hull defeat produces one death and one boost credit");
     EnergyShieldTestFixture rear(runner);const auto flank=rear.collision.ApplyWeaponHit(rear.runtime,&rear.course,rear.Request(1,false,true));
     runner.Expect(flank.damageApplied && !flank.shieldHit && rear.runtime.Enemies().front().energyShield.hitPoints==48,
@@ -68,7 +68,7 @@ void TestRailDamageNumbers(RegressionRunner& runner) {
     const auto& feedback = f.collision.WeaponFeedback();
     f.collision.ApplyWeaponHit(f.runtime, &f.course, f.Request(1, true));
     numbers.Update(0.0f, feedback, {}, 0.0f);
-    runner.Expect(shown(Target::EnemyShield) == 0.0f, "a shield lock guard with no depletion has no number");
+    runner.Expect(shown(Target::kEnemyShield) == 0.0f, "a shield lock guard with no depletion has no number");
 
     for (uint64_t id = 2; id <= 5; ++id) {
         auto request = f.Request(id);
@@ -76,10 +76,10 @@ void TestRailDamageNumbers(RegressionRunner& runner) {
         f.collision.ApplyWeaponHit(f.runtime, &f.course, request);
         numbers.Update(0.085f, feedback, {}, 0.0f);
     }
-    runner.Expect(shown(Target::EnemyShield) == 48.0f, "shield damage stacks up to the shield's remaining durability");
+    runner.Expect(shown(Target::kEnemyShield) == 48.0f, "shield damage stacks up to the shield's remaining durability");
     f.collision.ApplyWeaponHit(f.runtime, &f.course, f.Request(6, true));
     numbers.Update(0.085f, feedback, {}, 0.0f);
-    runner.Expect(shown(Target::EnemyShield) == 0.0f && shown(Target::EnemyHull) == 76.0f,
+    runner.Expect(shown(Target::kEnemyShield) == 0.0f && shown(Target::kEnemyHull) == 76.0f,
         "the remaining hull damage adds to the shield total and switches the display to hull");
 
     PlayerDamageSystem player;
@@ -97,17 +97,17 @@ void TestRailDamageNumbers(RegressionRunner& runner) {
     shield.Record(contact, 130.0f);
     const std::array hits{accepted, rejected};
     numbers.Update(0.0f, feedback, hits, before - shield.HitPoints());
-    runner.Expect(shown(Target::PlayerHull) == 7.5f && shown(Target::PlayerShield) == 100.0f &&
-        shown(Target::EnemyHull) == 76.0f && RailDamageNumbers::Format(7.5f) == "7.5",
+    runner.Expect(shown(Target::kPlayerHull) == 7.5f && shown(Target::kPlayerShield) == 100.0f &&
+        shown(Target::kEnemyHull) == 76.0f && RailDamageNumbers::Format(7.5f) == "7.5",
         "player and enemy numbers stay separate and show only accepted durability loss without replaying old contacts");
 
-    numbers.Update(RailDamageNumbers::Lifetime, feedback, {}, 0.0f);
+    numbers.Update(RailDamageNumbers::kLifetime, feedback, {}, 0.0f);
     runner.Expect(std::none_of(numbers.Items().begin(), numbers.Items().end(),
         [](const auto& number) { return number.amount > 0.0f; }),
         "numbers expire even while the underlying feedback history still contains hits");
     numbers.Update(0.0f,feedback,hits,before-shield.HitPoints(),2.5f);
-    runner.Expect(shown(Target::PlayerHull)==19.0f && shown(Target::PlayerShield)==100.0f &&
-        shown(Target::EnemyHull)==0.0f,
+    runner.Expect(shown(Target::kPlayerHull)==19.0f && shown(Target::kPlayerShield)==100.0f &&
+        shown(Target::kEnemyHull)==0.0f,
         "Mounted hull numbers match the cart gauge's rounded HP loss while shield points stay independent");
 
     EnergyShieldTestFixture continuous(runner);
@@ -121,30 +121,30 @@ void TestRailDamageNumbers(RegressionRunner& runner) {
     };
     hitHull(1, 0.0f);
     for (uint64_t id = 2; id <= 6; ++id) hitHull(id, 0.20f);
-    runner.Expect(shown(Target::EnemyHull) == 12.0f, "continuous hits keep stacking beyond the old total time limit");
+    runner.Expect(shown(Target::kEnemyHull) == 12.0f, "continuous hits keep stacking beyond the old total time limit");
 
     numbers.Update(0.25f, continuousFeedback, {}, 0.0f);
     hitHull(7, 0.24f);
-    runner.Expect(shown(Target::EnemyHull) == 14.0f, "a gap shorter than half a second preserves the total");
+    runner.Expect(shown(Target::kEnemyHull) == 14.0f, "a gap shorter than half a second preserves the total");
 
     continuous.collision.ApplyWeaponHit(continuous.runtime, &continuous.course, continuous.Request(8));
     numbers.Update(0.10f, continuousFeedback, {}, 0.0f);
-    runner.Expect(shown(Target::EnemyHull) == 0.0f && shown(Target::EnemyShield) == 26.0f,
+    runner.Expect(shown(Target::kEnemyHull) == 0.0f && shown(Target::kEnemyShield) == 26.0f,
         "a shield hit after hull damage keeps the total and switches the display to shield");
 
     numbers.Update(0.25f, continuousFeedback, {}, 0.0f);
     hitHull(9, 0.25f);
-    runner.Expect(shown(Target::EnemyShield) == 0.0f && shown(Target::EnemyHull) == 2.0f,
+    runner.Expect(shown(Target::kEnemyShield) == 0.0f && shown(Target::kEnemyHull) == 2.0f,
         "a hit after exactly half a second starts a new total when switching from shield to hull");
 }
 
 void TestEnergyShieldVolley(RegressionRunner& runner) {
-    for(int fps:{30,60,120})for(bool moving:{false,true}) {
+    for(std::int32_t fps:{30,60,120})for(bool moving:{false,true}) {
         EnergyShieldTestFixture f(runner);RailLockVolley volley;RailLockToken token;
         token.target.actorId=f.runtime.Enemies().front().actorId;
-        WeaponShot shot;shot.shotId=100;shot.damageType=WeaponDamageType::Ice;shot.damage=34;shot.range=120;
+        WeaponShot shot;shot.shotId=100;shot.damageType=WeaponDamageType::kIce;shot.damage=34;shot.range=120;
         runner.Expect(volley.Enqueue(std::span(&token,1),std::span(&shot,1),{0,4,10},f.rail,f.runtime,{})==1,"shield remains a valid lock target and launches an actual travelling shot");
-        bool absorbed=false;for(int i=0;i<fps;++i) {
+        bool absorbed=false;for(std::int32_t i=0;i<fps;++i) {
             if(moving) {
                 auto checkpoint=f.runtime.CaptureCheckpoint();const float age=float(i)/fps;
                 checkpoint.enemies.front().weaponMount.dronePose.position={2*std::sin(age*8),4+2*std::sin(age*12),100+5*std::sin(age*7)};
@@ -166,7 +166,7 @@ void TestEnergyShieldVolley(RegressionRunner& runner) {
         }
         for(uint64_t id=1;id<=4;++id)f.collision.ApplyWeaponHit(f.runtime,&f.course,f.Request(id));
         shot.shotId=101;volley.Enqueue(std::span(&token,1),std::span(&shot,1),{0,4,10},f.rail,f.runtime,{});
-        bool killed=false;for(int i=0;i<fps;++i) {
+        bool killed=false;for(std::int32_t i=0;i<fps;++i) {
             volley.Update(1.0f/fps,{0,4,10},f.rail,f.runtime,f.collision,&f.course);
             for(const auto& hit:volley.Hits())killed|=hit.destroyed;
         }
@@ -181,11 +181,11 @@ void TestEnergyShieldPoseAndRetry(RegressionRunner& runner) {
         RailWorldRaycastInput query;query.aim=&aim;query.railPath=&f.rail;query.spawnRuntime=&f.runtime;
         query.includeProceduralTerrain=false;
         const auto hit=RailWorldRaycast::Query(query);
-        runner.Expect(hit.hit && hit.kind==RailAimHitKind::Enemy && hit.actorId==f.runtime.Enemies().front().actorId && hit.position.z<99,
+        runner.Expect(hit.hit && hit.kind==RailAimHitKind::kEnemy && hit.actorId==f.runtime.Enemies().front().actorId && hit.position.z<99,
             "primary aim hits the visible membrane outside the smaller hull sphere");
         CourseObstacleActorDesc obstacle;obstacle.spawnDistance=50;obstacle.verticalOffset=4;obstacle.halfExtents={3,3,3};
         f.runtime.SpawnObstacle(obstacle);const auto blocked=RailWorldRaycast::Query(query);
-        runner.Expect(blocked.hit && blocked.kind==RailAimHitKind::Obstacle,"the shield cannot steal a primary ray through foreground cover");
+        runner.Expect(blocked.hit && blocked.kind==RailAimHitKind::kObstacle,"the shield cannot steal a primary ray through foreground cover");
     }
     for(float bank:{-.7f,0.0f,.7f})for(float scale:{.65f,1.0f,2.2f}) {
         TwinShieldDronePose pose;pose.visible=true;pose.position={17,9,120};pose.scale={scale,scale,scale};pose.rotation={.3f,1.4f,0};pose.flightBank=bank;
@@ -217,7 +217,7 @@ void TestEnergyShieldPoseAndRetry(RegressionRunner& runner) {
 }
 
 void TestEnergyShieldAuthoring(RegressionRunner& runner) {
-    CourseAsset course;std::string error;runner.Expect(course.LoadFromFile(RailShortCoursePath,&error),"shield loads the complete course");
+    CourseAsset course;std::string error;runner.Expect(course.LoadFromFile(kRailShortCoursePath,&error),"shield loads the complete course");
     const auto cooked=CourseWaveRuntimeCompiler{}.Compile(course,{});runner.Expect(cooked.succeeded,"shield assets compile with the existing wave compiler");
     std::vector<std::string> shieldPlacements;
     for(const auto& actor:cooked.program.actors)if(actor.actor.energyShield.enabled) {
@@ -241,7 +241,7 @@ void TestEnergyShieldAuthoring(RegressionRunner& runner) {
 }
 
 void TestEnergyShieldDefenseReadability(RegressionRunner& runner) {
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         EnergyShieldTestFixture f(runner);const auto def=f.runtime.Enemies().front().desc.energyShield;
         const auto pose=f.runtime.Enemies().front().weaponMount.dronePose;
         auto count=[&](const EnemyEnergyShieldState& state) {
@@ -255,13 +255,13 @@ void TestEnergyShieldDefenseReadability(RegressionRunner& runner) {
         for(uint64_t id=1;id<=8;++id)f.collision.ApplyWeaponHit(f.runtime,&f.course,f.Request(id,true));
         const auto& feedback=f.collision.WeaponFeedback().LastAcceptedEvent();
         runner.Expect(feedback.audioCueId=="energy_shield_lock_block" && feedback.hudDuration>=.20f &&
-            feedback.shieldHit && !feedback.destroyed && !feedback.lockOnContact && feedback.feedbackKind==HitFeedbackKind::Blocked,
+            feedback.shieldHit && !feedback.destroyed && !feedback.lockOnContact && feedback.feedbackKind==HitFeedbackKind::kBlocked,
             "absorbed lock selects its distinct guard cue and readable HUD duration");
         auto state=f.runtime.Enemies().front().energyShield;
         size_t backing=0;EnemyEnergyShield::DrawBacking(pose,state,def,1,[&](ge3::Vector3,ge3::Vector2 uv,ge3::Vector4 color) {
             ++backing;runner.Expect(uv.x>=3000 && uv.x<=3001 && color.z<.1f,"the contrast rim uses its dark alpha-pass material");
         });runner.Expect(backing==18,"six world facets carry the contrast backing");
-        for(int i=0;i<=fps;++i) {
+        for(std::int32_t i=0;i<=fps;++i) {
             const float time=float(i)/fps;const auto vertices=count(state);
             runner.Expect(vertices[0]<=108,"eight simultaneous lock blocks collapse into one bounded visible guard response");
             if(time<.44f)runner.Expect(vertices[1]==18,"the accepted lock contact sends one wave across the actual shield facets");

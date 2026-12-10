@@ -7,17 +7,17 @@
 #include <vector>
 
 enum class TerrainEditOperation : uint32_t {
-    Sculpt = 0,
-    Smooth = 1,
-    Flatten = 2,
-    Paint = 3,
-    CloseCeiling = 4,
+    kSculpt = 0,
+    kSmooth = 1,
+    kFlatten = 2,
+    kPaint = 3,
+    kCloseCeiling = 4,
 };
 
 struct TerrainBrushStamp {
     std::string strokeGuid;
     std::string stampGuid;
-    TerrainEditOperation operation = TerrainEditOperation::Sculpt;
+    TerrainEditOperation operation = TerrainEditOperation::kSculpt;
     float distance = 0.0f;
     float angle = 0.0f;
     float radius = 8.0f;

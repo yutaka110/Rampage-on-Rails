@@ -42,11 +42,11 @@ void WeaponAttachment::Update(
     telemetry_ = {};
     telemetry_.modelIndex = modelIndex;
     if (!settings.enabled) {
-        telemetry_.status = WeaponAttachmentStatus::Disabled;
+        telemetry_.status = WeaponAttachmentStatus::kDisabled;
         return;
     }
     if (skeleton == nullptr) {
-        telemetry_.status = WeaponAttachmentStatus::MissingSkeleton;
+        telemetry_.status = WeaponAttachmentStatus::kMissingSkeleton;
         return;
     }
 
@@ -67,22 +67,22 @@ void WeaponAttachment::Update(
     telemetry_.sourceJointScale = socketPose.sourceJointScale;
     telemetry_.jointScaleRemoved = socketPose.jointScaleRemoved;
     if (!socketPose.IsValid()) {
-        telemetry_.status = WeaponAttachmentStatus::SocketUnavailable;
+        telemetry_.status = WeaponAttachmentStatus::kSocketUnavailable;
         return;
     }
     if (!IsFinite(socketPose.worldMatrix)) {
-        telemetry_.status = WeaponAttachmentStatus::InvalidWorldTransform;
+        telemetry_.status = WeaponAttachmentStatus::kInvalidWorldTransform;
         return;
     }
     if (!modelAvailable || modelIndex == UINT32_MAX) {
-        telemetry_.status = WeaponAttachmentStatus::ModelUnavailable;
+        telemetry_.status = WeaponAttachmentStatus::kModelUnavailable;
         return;
     }
 
     telemetry_.worldMatrix = socketPose.worldMatrix;
     telemetry_.worldPosition = ExtractWorldPosition(socketPose.worldMatrix);
     telemetry_.worldScale = ExtractWorldScale(socketPose.worldMatrix);
-    telemetry_.status = WeaponAttachmentStatus::Active;
+    telemetry_.status = WeaponAttachmentStatus::kActive;
 }
 
 void WeaponAttachment::Reset() noexcept {
@@ -93,17 +93,17 @@ void WeaponAttachment::Reset() noexcept {
 const char* WeaponAttachmentStatusName(
     WeaponAttachmentStatus status) noexcept {
     switch (status) {
-    case WeaponAttachmentStatus::Disabled:
+    case WeaponAttachmentStatus::kDisabled:
         return "disabled";
-    case WeaponAttachmentStatus::MissingSkeleton:
+    case WeaponAttachmentStatus::kMissingSkeleton:
         return "missing_skeleton";
-    case WeaponAttachmentStatus::SocketUnavailable:
+    case WeaponAttachmentStatus::kSocketUnavailable:
         return "socket_unavailable";
-    case WeaponAttachmentStatus::InvalidWorldTransform:
+    case WeaponAttachmentStatus::kInvalidWorldTransform:
         return "invalid_world_transform";
-    case WeaponAttachmentStatus::ModelUnavailable:
+    case WeaponAttachmentStatus::kModelUnavailable:
         return "model_unavailable";
-    case WeaponAttachmentStatus::Active:
+    case WeaponAttachmentStatus::kActive:
         return "active";
     }
     return "unknown";

@@ -26,7 +26,7 @@ struct EnemyWaveAsset {
     std::string displayName;
     std::optional<EnemyFormationDefinition> formationDefinition;
     std::vector<EnemyWaveUnit> units;
-    EnemyEntrySource entrySource = EnemyEntrySource::Automatic;
+    EnemyEntrySource entrySource = EnemyEntrySource::kAutomatic;
     bool localApproach = false;
 
     bool LoadFromFile(const std::string& path, std::string* errorMessage = nullptr);

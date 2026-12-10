@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorSceneRuntimeInstantiation.h"
 
 #include <algorithm>
@@ -76,7 +77,7 @@ bool BuildRuntimeScenePlan(
             if (factory == nullptr) {
                 if (descriptor != nullptr &&
                     descriptor->runtimePolicy ==
-                        EditorSceneRuntimeInstantiationPolicy::Required) {
+                        EditorSceneRuntimeInstantiationPolicy::kRequired) {
                     outError =
                         "Required Runtime Scene Component Factory is missing: " +
                         component.typeId;
@@ -84,7 +85,7 @@ bool BuildRuntimeScenePlan(
                 }
                 if (descriptor != nullptr &&
                     descriptor->runtimePolicy ==
-                        EditorSceneRuntimeInstantiationPolicy::Optional) {
+                        EditorSceneRuntimeInstantiationPolicy::kOptional) {
                     outPlan.warnings.push_back(
                         "Optional Runtime Scene Component has no Factory: " +
                         component.typeId);
@@ -173,13 +174,13 @@ std::unordered_set<std::string> TypeIdsForPlan(
 const std::vector<EditorSceneRuntimeComponentRecord>& RecordsFor(
     const RuntimeScenePlan& plan,
     std::string_view typeId) {
-    static const std::vector<EditorSceneRuntimeComponentRecord> empty;
+    static const std::vector<EditorSceneRuntimeComponentRecord> sEmpty;
     const auto found = plan.recordsByType.find(std::string(typeId));
-    return found == plan.recordsByType.end() ? empty : found->second;
+    return found == plan.recordsByType.end() ? sEmpty : found->second;
 }
 
 std::string DeltaTypeId(const EditorSceneRuntimeObjectDelta& delta) {
-    return delta.kind == EditorSceneRuntimeObjectDeltaKind::Removed
+    return delta.kind == EditorSceneRuntimeObjectDeltaKind::kRemoved
         ? delta.previous.source.componentTypeId
         : delta.desired.componentTypeId;
 }
@@ -401,13 +402,13 @@ EditorSceneRuntimeInstantiationService::Reconcile(
     result.warnings = desiredPlan.warnings;
     for (const EditorSceneRuntimeObjectDelta& delta : deltas) {
         switch (delta.kind) {
-        case EditorSceneRuntimeObjectDeltaKind::Added:
+        case EditorSceneRuntimeObjectDeltaKind::kAdded:
             ++result.addedCount;
             break;
-        case EditorSceneRuntimeObjectDeltaKind::Modified:
+        case EditorSceneRuntimeObjectDeltaKind::kModified:
             ++result.modifiedCount;
             break;
-        case EditorSceneRuntimeObjectDeltaKind::Removed:
+        case EditorSceneRuntimeObjectDeltaKind::kRemoved:
             ++result.removedCount;
             break;
         }

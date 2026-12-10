@@ -7,12 +7,12 @@
 #include <vector>
 
 namespace RailCartDamage {
-enum class Stage : uint8_t { Clean, Light, Heavy, Critical };
+enum class Stage : uint8_t { kClean, kLight, kHeavy, kCritical };
 
 inline Stage StageForHealth(float fraction) {
-    if(!std::isfinite(fraction) || fraction<=0 || fraction>.60f)return Stage::Clean;
-    if(fraction<=.15f)return Stage::Critical;
-    return fraction<=.30f?Stage::Heavy:Stage::Light;
+    if(!std::isfinite(fraction) || fraction<=0 || fraction>.60f)return Stage::kClean;
+    if(fraction<=.15f)return Stage::kCritical;
+    return fraction<=.30f?Stage::kHeavy:Stage::kLight;
 }
 
 inline float Smooth(float t) {
@@ -71,7 +71,7 @@ public:
             sparkDelay_=0;
             stage_=stage;
         }
-        if(stage==Stage::Clean)return;
+        if(stage==Stage::kClean)return;
 
         const float carriedSpeed=(std::clamp)(speed,0.0f,68.0f)*.64f;
         smokeDelay_-=dt;
@@ -79,10 +79,10 @@ public:
             const float side=(smokeSerial_&1u)==0?-1.0f:1.0f;
             const auto origin=RailCombatImpact::Transform({1.78f*side,.70f,-3.48f},world,1);
             const auto velocity=RailCombatImpact::Transform({side*.54f,.44f,carriedSpeed-1.24f},world,0);
-            if(stage==Stage::Light) {
+            if(stage==Stage::kLight) {
                 smoke_.push_back({origin,velocity,{.38f,.37f,.36f},0,.52f,.52f,.48f,smokeSerial_});
                 smokeDelay_+=.78f;
-            } else if(stage==Stage::Heavy) {
+            } else if(stage==Stage::kHeavy) {
                 smoke_.push_back({origin,velocity,{.22f,.215f,.21f},0,.74f,.76f,.60f,smokeSerial_});
                 smokeDelay_+=.19f;
             } else {
@@ -91,12 +91,12 @@ public:
             }
             ++smokeSerial_;
         }
-        if(stage!=Stage::Critical)return;
+        if(stage!=Stage::kCritical)return;
         sparkDelay_-=dt;
         if(sparkDelay_<=0) {
             const float side=(sparkSerial_++&1u)==0?-1.0f:1.0f;
             const auto origin=RailCombatImpact::Transform({1.78f*side,.64f,-3.52f},world,1);
-            for(int i=0;i<3;++i) {
+            for(std::int32_t i=0;i<3;++i) {
                 const auto velocity=RailCombatImpact::Transform({side*(1.45f+.73f*i),.68f+.43f*i,
                     carriedSpeed-2.45f-.50f*i},world,0);
                 sparks_.push_back({origin,velocity,0,.15f+.034f*i});
@@ -106,7 +106,7 @@ public:
     }
 
 private:
-    Stage stage_=Stage::Clean;
+    Stage stage_=Stage::kClean;
     float smokeDelay_=0,sparkDelay_=0;
     uint32_t smokeSerial_=0,sparkSerial_=0;
     std::vector<Smoke> smoke_;

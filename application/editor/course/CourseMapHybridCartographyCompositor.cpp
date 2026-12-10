@@ -9,7 +9,7 @@ namespace editor {
 namespace {
 
 constexpr std::size_t kLayerCount =
-    static_cast<std::size_t>(CourseMapHybridGeometryLayer::Count);
+    static_cast<std::size_t>(CourseMapHybridGeometryLayer::kCount);
 
 float PolygonArea(const std::vector<ge3::Vector2>& points) {
     if (points.size() < 3u) return 0.0f;
@@ -26,11 +26,11 @@ float PolygonArea(const std::vector<ge3::Vector2>& points) {
 float CoverageThreshold(std::size_t layer,
     const CourseMapHybridCartographySettings& settings) {
     if (layer == static_cast<std::size_t>(
-            CourseMapHybridGeometryLayer::Rocks)) {
+            CourseMapHybridGeometryLayer::kRocks)) {
         return settings.rockCoverageThreshold;
     }
     if (layer == static_cast<std::size_t>(
-            CourseMapHybridGeometryLayer::Structures)) {
+            CourseMapHybridGeometryLayer::kStructures)) {
         return settings.structureCoverageThreshold;
     }
     return settings.terrainCoverageThreshold;
@@ -69,7 +69,7 @@ CourseMapHybridCartographyCompositor::BuildFrame(
     result.drawCartography = exactFrameAvailable;
     result.requestHologramFallback = !exactFrameAvailable;
     result.semanticLod = exactFrameAvailable
-        ? cartography->semanticLod : CourseMapSemanticLODLevel::Course;
+        ? cartography->semanticLod : CourseMapSemanticLODLevel::kCourse;
     result.sourceGeneration = exactFrameAvailable ? cartography->generation : 0u;
 
     if (!settings_.enabled || !exactFrameAvailable) {
@@ -137,9 +137,9 @@ CourseMapHybridCartographyCompositor::BuildFrame(
     }
 
     const bool forceCoarse =
-        (result.semanticLod == CourseMapSemanticLODLevel::Course &&
+        (result.semanticLod == CourseMapSemanticLODLevel::kCourse &&
             settings_.alwaysKeepCoarseAtCourseLod) ||
-        (result.semanticLod == CourseMapSemanticLODLevel::Region &&
+        (result.semanticLod == CourseMapSemanticLODLevel::kRegion &&
             settings_.alwaysKeepCoarseAtRegionLod);
     for (std::size_t layer = 0; layer < result.layers.size(); ++layer) {
         CourseMapHybridLayerCoverage& coverage = result.layers[layer];
@@ -154,11 +154,11 @@ CourseMapHybridCartographyCompositor::BuildFrame(
         coverage.drawCoarseGeometry = forceCoarse || insufficientCoverage;
     }
     result.coarseGeometry.terrain = result.layers[static_cast<std::size_t>(
-        CourseMapHybridGeometryLayer::Terrain)].drawCoarseGeometry;
+        CourseMapHybridGeometryLayer::kTerrain)].drawCoarseGeometry;
     result.coarseGeometry.rocks = result.layers[static_cast<std::size_t>(
-        CourseMapHybridGeometryLayer::Rocks)].drawCoarseGeometry;
+        CourseMapHybridGeometryLayer::kRocks)].drawCoarseGeometry;
     result.coarseGeometry.structures = result.layers[static_cast<std::size_t>(
-        CourseMapHybridGeometryLayer::Structures)].drawCoarseGeometry;
+        CourseMapHybridGeometryLayer::kStructures)].drawCoarseGeometry;
     result.message = "Hybrid cartography composites semantic silhouettes under "
         "screen-significant exact geometry.";
     return result;
@@ -191,16 +191,16 @@ void CourseMapHybridCartographyCompositor::Invalidate() noexcept {
 std::size_t CourseMapHybridCartographyCompositor::LayerIndex(
     CourseMapVisualLayer layer) noexcept {
     switch (layer) {
-    case CourseMapVisualLayer::RockMass:
-        return static_cast<std::size_t>(CourseMapHybridGeometryLayer::Rocks);
-    case CourseMapVisualLayer::SceneStructure:
-        return static_cast<std::size_t>(CourseMapHybridGeometryLayer::Structures);
-    case CourseMapVisualLayer::GameplayTerrain:
-    case CourseMapVisualLayer::HeroLandmark:
-    case CourseMapVisualLayer::VistaBackground:
-        return static_cast<std::size_t>(CourseMapHybridGeometryLayer::Terrain);
+    case CourseMapVisualLayer::kRockMass:
+        return static_cast<std::size_t>(CourseMapHybridGeometryLayer::kRocks);
+    case CourseMapVisualLayer::kSceneStructure:
+        return static_cast<std::size_t>(CourseMapHybridGeometryLayer::kStructures);
+    case CourseMapVisualLayer::kGameplayTerrain:
+    case CourseMapVisualLayer::kHeroLandmark:
+    case CourseMapVisualLayer::kVistaBackground:
+        return static_cast<std::size_t>(CourseMapHybridGeometryLayer::kTerrain);
     }
-    return static_cast<std::size_t>(CourseMapHybridGeometryLayer::Terrain);
+    return static_cast<std::size_t>(CourseMapHybridGeometryLayer::kTerrain);
 }
 
 bool CourseMapHybridCartographyCompositor::SameSettings(

@@ -8,15 +8,15 @@
 namespace {
 std::string_view RewardSource(const EncounterPerformanceScoreResult& reward) {
     switch (reward.kind) {
-    case EncounterPerformanceScoreKind::LockSweep:
-    case EncounterPerformanceScoreKind::BatteryBreak:
-    case EncounterPerformanceScoreKind::ProjectileIntercept:
+    case EncounterPerformanceScoreKind::kLockSweep:
+    case EncounterPerformanceScoreKind::kBatteryBreak:
+    case EncounterPerformanceScoreKind::kProjectileIntercept:
         return ToString(reward.kind);
-    case EncounterPerformanceScoreKind::CleanClear:
+    case EncounterPerformanceScoreKind::kCleanClear:
         return reward.fullSweep ? "encounter_clean_clear_full_sweep" : "encounter_clean_clear";
-    case EncounterPerformanceScoreKind::EncounterClear:
+    case EncounterPerformanceScoreKind::kEncounterClear:
         return reward.fullSweep ? "encounter_clear_full_sweep" : "encounter_clear";
-    case EncounterPerformanceScoreKind::EnemyDefeat:
+    case EncounterPerformanceScoreKind::kEnemyDefeat:
     default:
         return "encounter_enemy_defeat";
     }
@@ -39,9 +39,9 @@ void RailCombatSessionBridge::Apply(GameSessionSystem& session,
     for (const auto& reward : input.rewards) {
         if (!reward.accepted || reward.scoreAwarded == 0) continue;
         const auto kind = reward.kind;
-        if (playRewardCue && (kind == EncounterPerformanceScoreKind::LockSweep ||
-            kind == EncounterPerformanceScoreKind::BatteryBreak ||
-            kind == EncounterPerformanceScoreKind::ProjectileIntercept)) {
+        if (playRewardCue && (kind == EncounterPerformanceScoreKind::kLockSweep ||
+            kind == EncounterPerformanceScoreKind::kBatteryBreak ||
+            kind == EncounterPerformanceScoreKind::kProjectileIntercept)) {
             playRewardCue(kind);
         }
         if (input.trackScore) session.AddScore(reward.scoreAwarded, RewardSource(reward));

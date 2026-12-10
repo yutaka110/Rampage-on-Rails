@@ -190,7 +190,7 @@ void EnemyProjectilePresentationBridge::Update(
         nextTracked.emplace(projectile.projectileId, std::move(visual));
         if (spawned && input.gameplayActive) {
             EnemyProjectilePresentationEvent event{};
-            event.kind = EnemyProjectilePresentationEventKind::Spawned;
+            event.kind = EnemyProjectilePresentationEventKind::kSpawned;
             event.projectileId = projectile.projectileId;
             event.ownerActorId = projectile.ownerActorId;
             event.trajectory = projectile.trajectory;
@@ -212,7 +212,7 @@ void EnemyProjectilePresentationBridge::Update(
         }
         for (const PlayerDamageResult& result : input.playerDamageResults) {
             if (!result.accepted ||
-                result.request.kind != PlayerHitKind::EnemyProjectile ||
+                result.request.kind != PlayerHitKind::kEnemyProjectile ||
                 result.request.sourceProjectileId == 0) {
                 continue;
             }
@@ -220,7 +220,7 @@ void EnemyProjectilePresentationBridge::Update(
                 continue;
             }
             EnemyProjectilePresentationEvent event{};
-            event.kind = EnemyProjectilePresentationEventKind::Impacted;
+            event.kind = EnemyProjectilePresentationEventKind::kImpacted;
             event.projectileId = result.request.sourceProjectileId;
             event.ownerActorId = result.request.sourceActorId;
             event.worldPosition = ResolveRailLocal(
@@ -259,7 +259,7 @@ void EnemyProjectilePresentationBridge::Update(
             if(!result.destroyed && source && source->shootDownHitPoints<source->shootDownMaximumHitPoints && previous!=tracked_.end())continue;
             impactedIds.insert(result.projectileId);
             EnemyProjectilePresentationEvent event{};
-            event.kind = result.destroyed?EnemyProjectilePresentationEventKind::Intercepted:EnemyProjectilePresentationEventKind::ShellCracked;
+            event.kind = result.destroyed?EnemyProjectilePresentationEventKind::kIntercepted:EnemyProjectilePresentationEventKind::kShellCracked;
             event.projectileId = result.projectileId;
             event.ownerActorId = result.ownerActorId;
             // The trace ends at the pulse centre; the spark belongs to the
@@ -312,7 +312,7 @@ void EnemyProjectilePresentationBridge::Update(
                 continue;
             }
             EnemyProjectilePresentationEvent event{};
-            event.kind = EnemyProjectilePresentationEventKind::Expired;
+            event.kind = EnemyProjectilePresentationEventKind::kExpired;
             event.projectileId = projectileId;
             event.ownerActorId = previous.ownerActorId;
             event.trajectory = previous.trajectory;
@@ -359,11 +359,11 @@ void EnemyProjectilePresentationBridge::PushEvent(
 
 const char* ToString(EnemyProjectilePresentationEventKind kind) noexcept {
     switch (kind) {
-    case EnemyProjectilePresentationEventKind::Spawned: return "Spawned";
-    case EnemyProjectilePresentationEventKind::Impacted: return "Impacted";
-    case EnemyProjectilePresentationEventKind::Intercepted: return "Intercepted";
-    case EnemyProjectilePresentationEventKind::Expired: return "Expired";
-    case EnemyProjectilePresentationEventKind::ShellCracked: return "ShellCracked";
+    case EnemyProjectilePresentationEventKind::kSpawned: return "Spawned";
+    case EnemyProjectilePresentationEventKind::kImpacted: return "Impacted";
+    case EnemyProjectilePresentationEventKind::kIntercepted: return "Intercepted";
+    case EnemyProjectilePresentationEventKind::kExpired: return "Expired";
+    case EnemyProjectilePresentationEventKind::kShellCracked: return "ShellCracked";
     }
     return "Unknown";
 }

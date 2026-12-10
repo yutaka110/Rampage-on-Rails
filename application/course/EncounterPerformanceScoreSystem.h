@@ -18,12 +18,12 @@ class CourseSpawnRuntime;
 class WeaponFeedbackSystem;
 
 enum class EncounterPerformanceScoreKind : uint8_t {
-    EnemyDefeat,
-    EncounterClear,
-    CleanClear,
-    LockSweep,
-    BatteryBreak,
-    ProjectileIntercept,
+    kEnemyDefeat,
+    kEncounterClear,
+    kCleanClear,
+    kLockSweep,
+    kBatteryBreak,
+    kProjectileIntercept,
 };
 
 struct EncounterPerformanceScoreSettings final {
@@ -45,7 +45,7 @@ struct EncounterPerformanceScoreSettings final {
 
 struct EncounterPerformanceScoreResult final {
     EncounterPerformanceScoreKind kind =
-        EncounterPerformanceScoreKind::EnemyDefeat;
+        EncounterPerformanceScoreKind::kEnemyDefeat;
     uint32_t actorId = 0;
     std::string beatGuid;
     std::string encounterId;
@@ -77,7 +77,7 @@ struct EncounterPerformanceScoreRuntimeState final {
     std::vector<uint64_t> interceptProjectileIds;
     float interceptWindowRemaining = 0.0f;
     uint32_t interceptCount = 0;
-    EncounterPerformanceScoreKind showcaseKind = EncounterPerformanceScoreKind::EnemyDefeat;
+    EncounterPerformanceScoreKind showcaseKind = EncounterPerformanceScoreKind::kEnemyDefeat;
     float showcaseSecondsRemaining = 0.0f;
     uint32_t showcaseCount = 0;
     uint32_t showcaseScore = 0;

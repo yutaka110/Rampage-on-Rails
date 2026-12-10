@@ -10,7 +10,7 @@ namespace editor {
 
 class EditorBehaviorTreeDocumentProvider final : public IEditorDocumentProvider {
 public:
-    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::BehaviorTree; }
+    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::kBehaviorTree; }
     std::string_view DisplayName() const noexcept override { return "Behavior Tree"; }
     uint32_t CurrentSchemaVersion() const noexcept override { return kEditorBehaviorTreeSchemaVersion; }
     bool SupportsPath(const std::filesystem::path& path) const override;
@@ -35,7 +35,7 @@ private:
 
 class EditorEqsDocumentProvider final : public IEditorDocumentProvider {
 public:
-    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::EnvironmentQuery; }
+    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::kEnvironmentQuery; }
     std::string_view DisplayName() const noexcept override { return "Environment Query"; }
     uint32_t CurrentSchemaVersion() const noexcept override { return kEditorEqsSchemaVersion; }
     bool SupportsPath(const std::filesystem::path& path) const override;

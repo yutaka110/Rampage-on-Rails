@@ -10,10 +10,10 @@
 namespace editor {
 
 enum class CourseRailEditMode {
-    SelectMove,
-    Add,
-    Tangent,
-    Delete,
+    kSelectMove,
+    kAdd,
+    kTangent,
+    kDelete,
 };
 
 struct CourseRailViewportEditSettings final {
@@ -44,7 +44,7 @@ struct CourseRailViewportEditState final {
     bool dragging = false;
     bool previewValid = false;
     bool canMutate = false;
-    CourseRailEditMode mode = CourseRailEditMode::SelectMove;
+    CourseRailEditMode mode = CourseRailEditMode::kSelectMove;
     CourseRailPickResult hovered{};
     std::string selectedPointGuid;
     std::string message;
@@ -77,7 +77,7 @@ public:
     std::string ViewportHint() const;
 
 private:
-    enum class DragKind { None, Point, IncomingTangent, OutgoingTangent };
+    enum class DragKind { kNone, kPoint, kIncomingTangent, kOutgoingTangent };
 
     bool CanMutate() const;
     CourseRailPickResult Pick(const CourseRailViewportEditInput& input) const;
@@ -104,7 +104,7 @@ private:
     std::optional<CourseRailAuthoringModel> previewModel_;
     std::optional<CourseRailPickResult> selectionRequest_;
     bool clearSelectionRequested_ = false;
-    DragKind dragKind_ = DragKind::None;
+    DragKind dragKind_ = DragKind::kNone;
     RailPathControlPoint dragPoint_{};
     ge3::Vector3 dragPlanePoint_{};
     ge3::Vector3 dragPlaneNormal_{0.0f, 1.0f, 0.0f};

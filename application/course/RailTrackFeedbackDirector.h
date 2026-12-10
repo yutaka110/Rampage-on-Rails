@@ -32,7 +32,7 @@ struct RailTrackFeedbackInput final {
 struct RailTrackFeedbackCue final {
     uint64_t sequence = 0;
     std::string eventGuid;
-    CourseRailRideEventType type = CourseRailRideEventType::RailJoint;
+    CourseRailRideEventType type = CourseRailRideEventType::kRailJoint;
     float railDistance = 0.0f;
     float intensity = 0.0f;
     std::string audioCueId;

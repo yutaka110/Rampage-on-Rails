@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailEnemyIngress.h"
 #include "RailNeedlesPatrol.h"
 #include "CourseAsset.h"
@@ -19,12 +20,11 @@ std::vector<RailEnemyIngressRoute> BuildRailEnemyIngressRoutes(
     std::erase_if(course.terrainPlacements,[](const auto& p){return p.id.starts_with("enemy_ingress_");});
     std::vector<RailEnemyIngressRoute> routes;
     for(const auto& pillar:course.terrainPlacements) {
-        const int slot=pillar.id=="blockout-spire-far-left"?0:pillar.id=="blockout-spire-far-right"?1:-1;
+        const std::int32_t slot=pillar.id=="blockout-spire-far-left"?0:pillar.id=="blockout-spire-far-right"?1:-1;
         if(slot<0)continue;
         const float side=slot==0?-1.0f:1.0f;
         const float at=slot==0?900.0f:960.0f;
-        routes.push_back({std::string(RailNeedlesPatrol::RouteIds[slot]),RailEnemyIngressKind::Pillar,at,side,
-            {side*(slot==0?38.0f:42.0f),13,at+26},{side*20,11,at+25},{side*12,8,at+14}});
+        routes.push_back({std::string(RailNeedlesPatrol::kRouteIds[slot]),RailEnemyIngressKind::kPillar,at,side, {side*(slot==0?38.0f:42.0f),13,at+26},{side*20,11,at+25},{side*12,8,at+14}});
     }
     TerrainVolumeField field(rail,terrain,&course.terrainEditLayer);
     for(float distance=220;distance<(std::min)(rail.Length()-140,3530.0f);distance+=8) {
@@ -36,7 +36,7 @@ std::vector<RailEnemyIngressRoute> BuildRailEnemyIngressRoutes(
                 (d.x*sample.up.x+d.y*sample.up.y+d.z*sample.up.z)*radius,distance};
         };
         for(float side:{-1.0f,1.0f}) {
-            unsigned variant=0;
+            std::uint32_t variant=0;
             for(float angle:{0.52f,0.64f,0.72f,0.80f,0.94f,1.18f,1.43f}) {
                 const float gate=side>0?angle:3.14159265f-angle;
                 float opening=2;
@@ -44,10 +44,10 @@ std::vector<RailEnemyIngressRoute> BuildRailEnemyIngressRoutes(
                     opening=(std::min)(opening,field.OpeningMask(distance+along,gate+angular));
                 if(opening<0.435f) continue; // Runtime/render cutout threshold is 0.42.
                 RailEnemyIngressRoute route;
-                route.id="terrain_edge_"+std::to_string(int(distance))+(side<0?"_left_":"_right_")+std::to_string(variant++);
+                route.id="terrain_edge_"+std::to_string(std::int32_t(distance))+(side<0?"_left_":"_right_")+std::to_string(variant++);
                 route.distance=distance;route.side=side;
-                route.kind=field.OpenCanyonBlend(distance)<0.55f?RailEnemyIngressKind::SideOpening:
-                    angle>0.85f?RailEnemyIngressKind::Cliff:RailEnemyIngressKind::Rock;
+                route.kind=field.OpenCanyonBlend(distance)<0.55f?RailEnemyIngressKind::kSideOpening:
+                    angle>0.85f?RailEnemyIngressKind::kCliff:RailEnemyIngressKind::kRock;
                 // The launch is genuinely outside the original wall. The
                 // approach stays outside until it reaches an existing cutout.
                 route.start=local(side>0?0.04f:3.10159265f,1.34f);
@@ -83,19 +83,19 @@ float AngleDelta(float a,float b) {return std::remainder(b-a,2*kPi);}
 // Integrate a cosine acceleration, cruise and longer braking phase. The
 // derivative is continuous; neither end introduces a sudden velocity change.
 float TravelFraction(float t) {
-    constexpr float rise=0.12f,fall=0.30f,area=1-(rise+fall)*0.5f;
-    if(t<rise) return rise*0.5f*(t/rise-std::sin(kPi*t/rise)/kPi)/area;
-    if(t<1-fall) return (t-rise*0.5f)/area;
-    const float q=(t-(1-fall))/fall;
-    return (1-fall-rise*0.5f+fall*0.5f*(q+std::sin(kPi*q)/kPi))/area;
+    constexpr float kRise=0.12f,kFall=0.30f,kArea=1-(kRise+kFall)*0.5f;
+    if(t<kRise) return kRise*0.5f*(t/kRise-std::sin(kPi*t/kRise)/kPi)/kArea;
+    if(t<1-kFall) return (t-kRise*0.5f)/kArea;
+    const float q=(t-(1-kFall))/kFall;
+    return (1-kFall-kRise*0.5f+kFall*0.5f*(q+std::sin(kPi*q)/kPi))/kArea;
 }
 std::array<ge3::Vector3,6> Controls(const RailEnemyIngressState& state) {
-    constexpr float split=.42f;
+    constexpr float kSplit=.42f;
     const auto& gate=state.route.departure;const auto& inner=state.route.merge;
     const ge3::Vector3 tangent{(inner.x-gate.x)*.25f,(inner.y-gate.y)*.25f,0};
     return {state.route.start,
         ge3::Vector3{std::lerp(state.route.start.x,gate.x,.28f),std::lerp(state.route.start.y,gate.y,.80f),gate.z},
-        ge3::Vector3{gate.x-tangent.x*split/(1-split),gate.y-tangent.y*split/(1-split),gate.z},
+        ge3::Vector3{gate.x-tangent.x*kSplit/(1-kSplit),gate.y-tangent.y*kSplit/(1-kSplit),gate.z},
         gate,ge3::Vector3{gate.x+tangent.x,gate.y+tangent.y,gate.z},inner};
 }
 ge3::Vector3 Curve(const RailEnemyIngressState& state,float u,ge3::Vector3 target) {
@@ -113,7 +113,7 @@ ge3::Vector3 ProjectToRail(const RailPath& rail,ge3::Vector3 world,float seed) {
     float distance=(std::clamp)(seed,0.0f,rail.Length());
     const auto along=[&](float at) {const auto f=rail.Evaluate(at);const auto d=Sub(world,f.position);
         return d.x*f.tangent.x+d.y*f.tangent.y+d.z*f.tangent.z;};
-    for(int i=0;i<10;++i) {
+    for(std::int32_t i=0;i<10;++i) {
         const float error=along(distance);if(std::abs(error)<.0005f) break;
         const float lo=(std::max)(0.0f,distance-.25f),hi=(std::min)(rail.Length(),distance+.25f);
         const float derivative=(along(hi)-along(lo))/(std::max)(.001f,hi-lo);
@@ -129,7 +129,7 @@ ge3::Vector3 ProjectToRail(const RailPath& rail,ge3::Vector3 world,float seed) {
             float hi=(std::min)(rail.Length(),distance+radius);
             float left=along(lo),right=along(hi);
             if((left<=0 && right>=0) || (left>=0 && right<=0)) {
-                for(int i=0;i<32;++i) {
+                for(std::int32_t i=0;i<32;++i) {
                     const float mid=(lo+hi)*0.5f,value=along(mid);
                     distance=mid;
                     if(std::abs(value)<0.0005f || hi-lo<0.0005f) break;
@@ -153,15 +153,15 @@ float ArcParameter(const RailEnemyIngressState& state,float fraction) {
     const size_t i=(std::min)(size_t(end-distances.begin()-1),distances.size()-2);
     const float width=(std::max)(0.0001f,distances[i+1]-distances[i]);
     const float q=(std::clamp)((distance-distances[i])/width,0.0f,1.0f);
-    constexpr float step=1.0f/64;
+    constexpr float kStep=1.0f/64;
     const auto slope=[&](size_t k) {
-        const float before=step/(std::max)(0.0001f,distances[(std::max)(size_t(1),k)]-distances[k>0?k-1:0]);
-        const float after=step/(std::max)(0.0001f,distances[(std::min)(k+1,size_t(64))]-distances[(std::min)(k,size_t(63))]);
+        const float before=kStep/(std::max)(0.0001f,distances[(std::max)(size_t(1),k)]-distances[k>0?k-1:0]);
+        const float after=kStep/(std::max)(0.0001f,distances[(std::min)(k+1,size_t(64))]-distances[(std::min)(k,size_t(63))]);
         return 2*before*after/(before+after);
     };
     // Monotone cubic inverse avoids speed steps at the table boundaries.
-    return (2*q*q*q-3*q*q+1)*(float(i)*step)+(q*q*q-2*q*q+q)*width*slope(i)+
-        (-2*q*q*q+3*q*q)*(float(i+1)*step)+(q*q*q-q*q)*width*slope(i+1);
+    return (2*q*q*q-3*q*q+1)*(float(i)*kStep)+(q*q*q-2*q*q+q)*width*slope(i)+
+        (-2*q*q*q+3*q*q)*(float(i+1)*kStep)+(q*q*q-q*q)*width*slope(i+1);
 }
 }
 
@@ -171,9 +171,9 @@ void PrepareRailEnemyIngress(RailEnemyIngressState& state,float playerDistance,f
     state.worldPrepared=rail!=nullptr;
     state.worldControls=Controls(state);
     if(rail) for(auto& p:state.worldControls) p=World(rail,p);
-    const bool pillar=state.route.kind==RailEnemyIngressKind::Pillar;
+    const bool pillar=state.route.kind==RailEnemyIngressKind::kPillar;
     state.duration=pillar?1.15f:3.0f;
-    for(int iteration=0;iteration<5;++iteration) {
+    for(std::int32_t iteration=0;iteration<5;++iteration) {
         state.targetDistance=playerDistance+(std::max)(0.0f,playerSpeed)*(state.duration+state.delay)+state.forward;
         const auto target=World(rail,{state.lateral,state.vertical,state.targetDistance});
         auto previous=Curve(state,0,target);
@@ -213,11 +213,11 @@ RailEnemyIngressFlight EvaluateRailEnemyIngress(const RailEnemyIngressState& sta
 
 ge3::Vector3 ResolveRailEnemyIngressRotation(const RailEnemyIngressState& state,const RailPath& rail,
         float playerDistance,float playerSpeed,ge3::Vector3 cameraPosition,bool hasCameraPosition) {
-    constexpr float h=0.003f;
-    auto before=state,after=state;before.elapsed=(std::max)(0.0f,state.elapsed-h);after.elapsed+=h;
+    constexpr float kH=0.003f;
+    auto before=state,after=state;before.elapsed=(std::max)(0.0f,state.elapsed-kH);after.elapsed+=kH;
     const auto current=EvaluateRailEnemyIngress(state,playerDistance,&rail);
-    const auto earlier=EvaluateRailEnemyIngress(before,playerDistance-playerSpeed*h,&rail);
-    const auto later=EvaluateRailEnemyIngress(after,playerDistance+playerSpeed*h,&rail);
+    const auto earlier=EvaluateRailEnemyIngress(before,playerDistance-playerSpeed*kH,&rail);
+    const auto later=EvaluateRailEnemyIngress(after,playerDistance+playerSpeed*kH,&rail);
     const auto a=earlier.hasWorldPosition?earlier.worldPosition:World(&rail,earlier.railPosition);
     const auto b=later.hasWorldPosition?later.worldPosition:World(&rail,later.railPosition);
     const auto frame=rail.Evaluate(current.railPosition.z);
@@ -246,7 +246,7 @@ bool ValidateRailEnemyIngress(const RailEnemyIngressState& state) {
         std::isfinite(state.duration) && state.duration>=0.25f && std::isfinite(state.forward) &&
         std::isfinite(state.lateral) && std::isfinite(state.vertical) &&
         std::isfinite(state.route.distance) && (state.route.side==-1 || state.route.side==1) &&
-        state.route.kind<=RailEnemyIngressKind::Pillar &&
+        state.route.kind<=RailEnemyIngressKind::kPillar &&
         (!state.worldPrepared || std::all_of(state.worldControls.begin(),state.worldControls.end(),Finite)) &&
         (!state.pathPrepared || (std::isfinite(state.targetDistance) && std::isfinite(state.pathLength) &&
             state.pathLength>0 && state.arcDistances.front()==0 &&

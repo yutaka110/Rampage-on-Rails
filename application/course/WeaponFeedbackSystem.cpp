@@ -52,33 +52,33 @@ bool PayloadMatchesDamage(
 
 HitFeedbackKind ResolveFeedbackKind(const DamageResult& damage) {
     if (damage.destroyed) {
-        return HitFeedbackKind::Destroyed;
+        return HitFeedbackKind::kDestroyed;
     }
-    if (damage.blocked || damage.rejectReason == DamageRejectReason::Indestructible) {
-        return HitFeedbackKind::Blocked;
+    if (damage.blocked || damage.rejectReason == DamageRejectReason::kIndestructible) {
+        return HitFeedbackKind::kBlocked;
     }
     if (damage.weakPointHit && damage.damageApplied) {
-        return HitFeedbackKind::WeakPointHit;
+        return HitFeedbackKind::kWeakPointHit;
     }
     if (damage.armorReduced && damage.damageApplied) {
-        return HitFeedbackKind::ArmorHit;
+        return HitFeedbackKind::kArmorHit;
     }
     if (damage.damageApplied) {
-        return HitFeedbackKind::NormalHit;
+        return HitFeedbackKind::kNormalHit;
     }
     if (damage.requestAccepted && damage.targetResolved &&
-        damage.rejectReason == DamageRejectReason::None) {
-        return HitFeedbackKind::ArmorHit;
+        damage.rejectReason == DamageRejectReason::kNone) {
+        return HitFeedbackKind::kArmorHit;
     }
-    return HitFeedbackKind::None;
+    return HitFeedbackKind::kNone;
 }
 
 ge3::Vector4 DamageTypeColor(WeaponDamageType damageType) {
     switch (damageType) {
-    case WeaponDamageType::Kinetic: return {1.0f, 0.70f, 0.26f, 0.90f};
-    case WeaponDamageType::Energy: return {0.56f, 0.92f, 1.0f, 0.90f};
-    case WeaponDamageType::Explosive: return {1.0f, 0.42f, 0.12f, 0.94f};
-    case WeaponDamageType::Ice: return {0.48f, 0.86f, 1.0f, 0.92f};
+    case WeaponDamageType::kKinetic: return {1.0f, 0.70f, 0.26f, 0.90f};
+    case WeaponDamageType::kEnergy: return {0.56f, 0.92f, 1.0f, 0.90f};
+    case WeaponDamageType::kExplosive: return {1.0f, 0.42f, 0.12f, 0.94f};
+    case WeaponDamageType::kIce: return {0.48f, 0.86f, 1.0f, 0.92f};
     }
     return {1.0f, 1.0f, 1.0f, 0.90f};
 }
@@ -111,7 +111,7 @@ struct WeaponFeedbackProfile {
 
 constexpr WeaponFeedbackProfile kWeaponFeedbackProfiles[]{
     {
-        .kind = HitFeedbackKind::Blocked,
+        .kind = HitFeedbackKind::kBlocked,
         .intensity = {0.34f},
         .hudDuration = 0.12f,
         .cameraShake = {0.14f},
@@ -124,9 +124,8 @@ constexpr WeaponFeedbackProfile kWeaponFeedbackProfiles[]{
         .impactColor = ge3::Vector4{1.0f, 0.62f, 0.18f, 0.88f},
         .impactRadius = {0.78f},
         .impactLifetime = 0.32f,
-    },
-    {
-        .kind = HitFeedbackKind::NormalHit,
+    }, {
+        .kind = HitFeedbackKind::kNormalHit,
         .intensity = {0.45f, 0.25f},
         .hudDuration = 0.18f,
         .cameraShake = {0.20f, 0.10f},
@@ -139,9 +138,8 @@ constexpr WeaponFeedbackProfile kWeaponFeedbackProfiles[]{
         .audioCueId = "weapon_impact_confirmed",
         .impactRadius = {0.62f, 0.18f},
         .impactLifetime = 0.44f,
-    },
-    {
-        .kind = HitFeedbackKind::WeakPointHit,
+    }, {
+        .kind = HitFeedbackKind::kWeakPointHit,
         .intensity = {0.82f},
         .hudDuration = 0.20f,
         .cameraShake = {0.36f},
@@ -154,9 +152,8 @@ constexpr WeaponFeedbackProfile kWeaponFeedbackProfiles[]{
         .impactColor = ge3::Vector4{1.0f, 0.90f, 0.24f, 0.96f},
         .impactRadius = {0.92f},
         .impactLifetime = 0.52f,
-    },
-    {
-        .kind = HitFeedbackKind::ArmorHit,
+    }, {
+        .kind = HitFeedbackKind::kArmorHit,
         .intensity = {0.28f},
         .hudDuration = 0.13f,
         .cameraShake = {0.12f},
@@ -167,9 +164,8 @@ constexpr WeaponFeedbackProfile kWeaponFeedbackProfiles[]{
         .impactColor = ge3::Vector4{0.72f, 0.76f, 0.82f, 0.86f},
         .impactRadius = {0.70f},
         .impactLifetime = 0.30f,
-    },
-    {
-        .kind = HitFeedbackKind::Destroyed,
+    }, {
+        .kind = HitFeedbackKind::kDestroyed,
         .intensity = {1.0f},
         .hudDuration = 0.40f,
         .cameraShake = {0.48f, 0.16f},
@@ -205,7 +201,7 @@ void ConfigurePresentation(WeaponFeedbackEvent& event) {
     }
     event.controllerHighFrequency = profile->controllerHighFrequency.ScaleWithDamage(damageIntensity);
     event.impactCueId = profile->impactCueId;
-    event.impactEffectName = event.damageType == WeaponDamageType::Ice && profile->iceImpactEffectName
+    event.impactEffectName = event.damageType == WeaponDamageType::kIce && profile->iceImpactEffectName
         ? profile->iceImpactEffectName : profile->impactEffectName;
     event.audioCueId = profile->audioCueId;
     if (profile->impactColor) {
@@ -275,41 +271,41 @@ WeaponFeedbackDispatchResult WeaponFeedbackSystem::Submit(
     bool nativePrimaryImpact) {
     WeaponFeedbackDispatchResult result{};
     if (!PayloadMatchesDamage(request, damageResult)) {
-        result.rejectReason = WeaponFeedbackRejectReason::InvalidPayload;
+        result.rejectReason = WeaponFeedbackRejectReason::kInvalidPayload;
         lastResult_ = result;
         return result;
     }
     if (damageResult.duplicate ||
-        damageResult.rejectReason == DamageRejectReason::DuplicateShot ||
+        damageResult.rejectReason == DamageRejectReason::kDuplicateShot ||
         processedShotIds_.contains(damageResult.shotId)) {
         ++duplicateEventCount_;
-        result.rejectReason = WeaponFeedbackRejectReason::DuplicateShot;
+        result.rejectReason = WeaponFeedbackRejectReason::kDuplicateShot;
         result.duplicate = true;
         lastResult_ = result;
         return result;
     }
     if (!damageResult.requestAccepted) {
-        result.rejectReason = WeaponFeedbackRejectReason::DamageRejected;
+        result.rejectReason = WeaponFeedbackRejectReason::kDamageRejected;
         lastResult_ = result;
         return result;
     }
     if (!damageResult.targetResolved ||
-        damageResult.rejectReason == DamageRejectReason::TargetNotFound ||
-        damageResult.rejectReason == DamageRejectReason::TargetAlreadyDestroyed) {
-        result.rejectReason = WeaponFeedbackRejectReason::UnresolvedTarget;
+        damageResult.rejectReason == DamageRejectReason::kTargetNotFound ||
+        damageResult.rejectReason == DamageRejectReason::kTargetAlreadyDestroyed) {
+        result.rejectReason = WeaponFeedbackRejectReason::kUnresolvedTarget;
         lastResult_ = result;
         return result;
     }
 
     const HitFeedbackKind feedbackKind = ResolveFeedbackKind(damageResult);
-    if (feedbackKind == HitFeedbackKind::None) {
-        result.rejectReason = WeaponFeedbackRejectReason::NoFeedback;
+    if (feedbackKind == HitFeedbackKind::kNone) {
+        result.rejectReason = WeaponFeedbackRejectReason::kNoFeedback;
         lastResult_ = result;
         return result;
     }
     if (!RememberShot(damageResult.shotId)) {
         ++duplicateEventCount_;
-        result.rejectReason = WeaponFeedbackRejectReason::DuplicateShot;
+        result.rejectReason = WeaponFeedbackRejectReason::kDuplicateShot;
         result.duplicate = true;
         lastResult_ = result;
         return result;
@@ -341,7 +337,7 @@ WeaponFeedbackDispatchResult WeaponFeedbackSystem::Submit(
     event.destroyed = damageResult.destroyed;
     event.lockOnContact = request.lockOnContact && damageResult.damageApplied;
     ConfigurePresentation(event);
-    if(event.hitKind==RailAimHitKind::Obstacle && event.appliedDamage>0 &&
+    if(event.hitKind==RailAimHitKind::kObstacle && event.appliedDamage>0 &&
         std::any_of(runtime.Obstacles().begin(),runtime.Obstacles().end(),[&](const auto& o) {
             return o.actorId==event.targetActorId && RailRouteHazards::IsBarricade(o);
         })) {
@@ -350,11 +346,11 @@ WeaponFeedbackDispatchResult WeaponFeedbackSystem::Submit(
         event.impactRadius=event.destroyed?1.6f:.55f;
         event.impactLifetime=event.destroyed?.30f:.14f;
     }
-    if(!request.lockOnContact && event.damageType==WeaponDamageType::Energy && event.hitKind==RailAimHitKind::Enemy &&
-        (feedbackKind==HitFeedbackKind::NormalHit || feedbackKind==HitFeedbackKind::ArmorHit)) {
+    if(!request.lockOnContact && event.damageType==WeaponDamageType::kEnergy && event.hitKind==RailAimHitKind::kEnemy &&
+        (feedbackKind==HitFeedbackKind::kNormalHit || feedbackKind==HitFeedbackKind::kArmorHit)) {
         // The route battery's steel casing has its own contact material. This
         // leaves the damage result, hit stop and shake of the accepted hit intact.
-        const bool plated=feedbackKind==HitFeedbackKind::ArmorHit ||
+        const bool plated=feedbackKind==HitFeedbackKind::kArmorHit ||
             std::any_of(runtime.Enemies().begin(),runtime.Enemies().end(),[&](const auto& actor){
                 return actor.actorId==event.targetActorId && RailGroundBattery::IsBattery(actor.desc.actorAssetId);
             });
@@ -380,7 +376,7 @@ WeaponFeedbackDispatchResult WeaponFeedbackSystem::Submit(
         event.hudDuration=event.shieldBroken?.22f:request.lockOnContact?.24f:.08f;
     }
 
-    const bool droneCoreBreak=event.destroyed && event.hitKind==RailAimHitKind::Enemy &&
+    const bool droneCoreBreak=event.destroyed && event.hitKind==RailAimHitKind::kEnemy &&
         std::any_of(runtime.Enemies().begin(),runtime.Enemies().end(),[&](const auto& actor) {
             return actor.actorId==event.targetActorId && actor.desc.meshId=="twin_shield_hull";
         });
@@ -392,8 +388,8 @@ WeaponFeedbackDispatchResult WeaponFeedbackSystem::Submit(
         event.hudDuration=0.18f;
     }
     const bool primaryTerrain=nativePrimaryImpact && !request.lockOnContact &&
-        event.damageType==WeaponDamageType::Energy &&
-        (event.hitKind==RailAimHitKind::ProceduralTerrain || event.hitKind==RailAimHitKind::TerrainPlacement);
+        event.damageType==WeaponDamageType::kEnergy &&
+        (event.hitKind==RailAimHitKind::kProceduralTerrain || event.hitKind==RailAimHitKind::kTerrainPlacement);
     if(primaryTerrain) {
         // The visible bolt arrival owns the surface response. Scenery is not a
         // confirmed enemy hit and must not add a marker or camera impulse.
@@ -431,24 +427,24 @@ float WeaponFeedbackSystem::HitMarkerNormalizedTime() const {
 
 const char* ToHitFeedbackKindString(HitFeedbackKind kind) {
     switch (kind) {
-    case HitFeedbackKind::None: return "None";
-    case HitFeedbackKind::Blocked: return "Blocked";
-    case HitFeedbackKind::NormalHit: return "Normal Hit";
-    case HitFeedbackKind::WeakPointHit: return "Weak Point Hit";
-    case HitFeedbackKind::ArmorHit: return "Armor Hit";
-    case HitFeedbackKind::Destroyed: return "Destroyed";
+    case HitFeedbackKind::kNone: return "None";
+    case HitFeedbackKind::kBlocked: return "Blocked";
+    case HitFeedbackKind::kNormalHit: return "Normal Hit";
+    case HitFeedbackKind::kWeakPointHit: return "Weak Point Hit";
+    case HitFeedbackKind::kArmorHit: return "Armor Hit";
+    case HitFeedbackKind::kDestroyed: return "Destroyed";
     }
     return "Unknown";
 }
 
 const char* ToWeaponFeedbackRejectReasonString(WeaponFeedbackRejectReason reason) {
     switch (reason) {
-    case WeaponFeedbackRejectReason::None: return "None";
-    case WeaponFeedbackRejectReason::InvalidPayload: return "Invalid Payload";
-    case WeaponFeedbackRejectReason::DamageRejected: return "Damage Rejected";
-    case WeaponFeedbackRejectReason::UnresolvedTarget: return "Unresolved Target";
-    case WeaponFeedbackRejectReason::DuplicateShot: return "Duplicate Shot";
-    case WeaponFeedbackRejectReason::NoFeedback: return "No Feedback";
+    case WeaponFeedbackRejectReason::kNone: return "None";
+    case WeaponFeedbackRejectReason::kInvalidPayload: return "Invalid Payload";
+    case WeaponFeedbackRejectReason::kDamageRejected: return "Damage Rejected";
+    case WeaponFeedbackRejectReason::kUnresolvedTarget: return "Unresolved Target";
+    case WeaponFeedbackRejectReason::kDuplicateShot: return "Duplicate Shot";
+    case WeaponFeedbackRejectReason::kNoFeedback: return "No Feedback";
     }
     return "Unknown";
 }

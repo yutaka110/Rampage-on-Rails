@@ -6,47 +6,47 @@
 #include <vector>
 
 enum class GameSessionPhase : uint8_t {
-    Uninitialized,
-    Ready,
-    Intro,
-    Playing,
-    Paused,
-    Victory,
-    Defeat,
-    Result,
+    kUninitialized,
+    kReady,
+    kIntro,
+    kPlaying,
+    kPaused,
+    kVictory,
+    kDefeat,
+    kResult,
 };
 
 enum class GameSessionOutcome : uint8_t {
-    None,
-    Victory,
-    Defeat,
+    kNone,
+    kVictory,
+    kDefeat,
 };
 
 enum class GameSessionEndReason : uint8_t {
-    None,
-    CourseCompleted,
-    PlayerDestroyed,
-    ObjectiveFailed,
-    TimeExpired,
-    Aborted,
+    kNone,
+    kCourseCompleted,
+    kPlayerDestroyed,
+    kObjectiveFailed,
+    kTimeExpired,
+    kAborted,
 };
 
 enum class GameSessionEventType : uint8_t {
-    Initialized,
-    Started,
-    IntroCompleted,
-    Paused,
-    Resumed,
-    CheckpointReached,
-    PlayerDamaged,
-    PlayerRecovered,
-    ScoreChanged,
-    ComboChanged,
-    VictoryConfirmed,
-    DefeatConfirmed,
-    ResultEntered,
-    RetryStarted,
-    RunRestarted,
+    kInitialized,
+    kStarted,
+    kIntroCompleted,
+    kPaused,
+    kResumed,
+    kCheckpointReached,
+    kPlayerDamaged,
+    kPlayerRecovered,
+    kScoreChanged,
+    kComboChanged,
+    kVictoryConfirmed,
+    kDefeatConfirmed,
+    kResultEntered,
+    kRetryStarted,
+    kRunRestarted,
 };
 
 // Immutable tuning for one game-session ruleset. Authoring data may create a
@@ -79,10 +79,10 @@ struct GameSessionDefinition final {
 // Serializable/checkpoint-friendly authoritative state. UI, audio, camera and
 // scene transitions consume this state; they never decide victory or defeat.
 struct GameSessionRuntimeState final {
-    GameSessionPhase phase = GameSessionPhase::Uninitialized;
-    GameSessionPhase phaseBeforePause = GameSessionPhase::Playing;
-    GameSessionOutcome outcome = GameSessionOutcome::None;
-    GameSessionEndReason endReason = GameSessionEndReason::None;
+    GameSessionPhase phase = GameSessionPhase::kUninitialized;
+    GameSessionPhase phaseBeforePause = GameSessionPhase::kPlaying;
+    GameSessionOutcome outcome = GameSessionOutcome::kNone;
+    GameSessionEndReason endReason = GameSessionEndReason::kNone;
     uint64_t revision = 0;
     uint64_t frameIndex = 0;
     uint64_t runIndex = 0;
@@ -136,10 +136,10 @@ struct GameSessionFrameInput final {
 
 struct GameSessionEvent final {
     uint64_t sequence = 0;
-    GameSessionEventType type = GameSessionEventType::Initialized;
-    GameSessionPhase phaseBefore = GameSessionPhase::Uninitialized;
-    GameSessionPhase phaseAfter = GameSessionPhase::Uninitialized;
-    GameSessionEndReason reason = GameSessionEndReason::None;
+    GameSessionEventType type = GameSessionEventType::kInitialized;
+    GameSessionPhase phaseBefore = GameSessionPhase::kUninitialized;
+    GameSessionPhase phaseAfter = GameSessionPhase::kUninitialized;
+    GameSessionEndReason reason = GameSessionEndReason::kNone;
     float courseDistance = 0.0f;
     float value = 0.0f;
     std::string subjectId;
@@ -170,7 +170,7 @@ public:
     bool Abort(std::string_view reason = {});
 
     bool IsInitialized() const noexcept {
-        return state_.phase != GameSessionPhase::Uninitialized;
+        return state_.phase != GameSessionPhase::kUninitialized;
     }
     bool AllowsGameplaySimulation() const noexcept {
         return state_.gameplaySimulationEnabled;

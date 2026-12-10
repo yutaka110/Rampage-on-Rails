@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppRuntimeConfig.h"
 #include "course/RailCrystalCavern.h"
 #include "course/RailShortCourse.h"
@@ -61,15 +62,15 @@ std::string GetEnvironmentString(const char* name, const std::string& fallback) 
 } // namespace
 
 AppStartupScene ParseAppStartupSceneArguments(
-    int argumentCount,
+    std::int32_t argumentCount,
     const wchar_t* const* arguments) {
     if (argumentCount <= 1 || arguments == nullptr) {
-        return AppStartupScene::RailShooter;
+        return AppStartupScene::kRailShooter;
     }
 
     bool explicitVfxPreview = false;
     bool explicitMultiMaterialShowcase = false;
-    for (int argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
+    for (std::int32_t argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
         if (arguments[argumentIndex] == nullptr) {
             continue;
         }
@@ -81,7 +82,7 @@ AppStartupScene ParseAppStartupSceneArguments(
             argument == L"--combat-loop-ui-proof=interrupt" ||
             argument == L"--combat-loop-ui-proof=shootdown" ||
             argument == L"--combat-loop-ui-proof=evade") {
-            return AppStartupScene::RailShooter;
+            return AppStartupScene::kRailShooter;
         }
         if (argument == L"--multi-material-showcase") {
             explicitMultiMaterialShowcase = true;
@@ -91,20 +92,20 @@ AppStartupScene ParseAppStartupSceneArguments(
         }
     }
     if (explicitMultiMaterialShowcase) {
-        return AppStartupScene::MultiMaterialShowcase;
+        return AppStartupScene::kMultiMaterialShowcase;
     }
     return explicitVfxPreview
-        ? AppStartupScene::VfxPreview
-        : AppStartupScene::RailShooter;
+        ? AppStartupScene::kVfxPreview
+        : AppStartupScene::kRailShooter;
 }
 
 bool ParseCombatLoop10SecondModeArguments(
-    int argumentCount,
+    std::int32_t argumentCount,
     const wchar_t* const* arguments) noexcept {
     if (argumentCount <= 1 || arguments == nullptr) {
         return false;
     }
-    for (int argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
+    for (std::int32_t argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
         if (arguments[argumentIndex] != nullptr &&
             std::wstring_view(arguments[argumentIndex]) == L"--combat-loop-10s") {
             return true;
@@ -114,38 +115,38 @@ bool ParseCombatLoop10SecondModeArguments(
 }
 
 AppStartupScene ResolveAppStartupSceneFromCommandLine() {
-    int argumentCount = 0;
-    LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount);
+    int win32ArgumentCount = 0;
+    LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &win32ArgumentCount);
     if (arguments == nullptr) {
-        return AppStartupScene::RailShooter;
+        return AppStartupScene::kRailShooter;
     }
 
     const AppStartupScene startupScene =
-        ParseAppStartupSceneArguments(argumentCount, arguments);
+        ParseAppStartupSceneArguments(win32ArgumentCount, arguments);
     LocalFree(arguments);
     return startupScene;
 }
 
 bool ResolveCombatLoop10SecondModeFromCommandLine() {
-    int argumentCount = 0;
-    LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount);
+    int win32ArgumentCount = 0;
+    LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &win32ArgumentCount);
     if (arguments == nullptr) {
         return false;
     }
 
     const bool enabled =
-        ParseCombatLoop10SecondModeArguments(argumentCount, arguments);
+        ParseCombatLoop10SecondModeArguments(win32ArgumentCount, arguments);
     LocalFree(arguments);
     return enabled;
 }
 
 bool ParseCombatLoopExpansionModeArguments(
-    int argumentCount,
+    std::int32_t argumentCount,
     const wchar_t* const* arguments) noexcept {
     if (argumentCount <= 1 || arguments == nullptr) {
         return false;
     }
-    for (int argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
+    for (std::int32_t argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
         if (arguments[argumentIndex] != nullptr &&
             std::wstring_view(arguments[argumentIndex]) ==
                 L"--combat-loop-expansion") {
@@ -156,64 +157,64 @@ bool ParseCombatLoopExpansionModeArguments(
 }
 
 bool ResolveCombatLoopExpansionModeFromCommandLine() {
-    int argumentCount = 0;
-    LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount);
+    int win32ArgumentCount = 0;
+    LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &win32ArgumentCount);
     if (arguments == nullptr) {
         return false;
     }
     const bool enabled =
-        ParseCombatLoopExpansionModeArguments(argumentCount, arguments);
+        ParseCombatLoopExpansionModeArguments(win32ArgumentCount, arguments);
     LocalFree(arguments);
     return enabled;
 }
 
 bool ParseCombatLoopDefenseUiProofArguments(
-    int argumentCount,
+    std::int32_t argumentCount,
     const wchar_t* const* arguments) noexcept {
     return ParseCombatLoopDefenseUiProofVariantArguments(
                argumentCount, arguments) !=
-        CombatLoopDefenseUiProofVariant::Disabled;
+        CombatLoopDefenseUiProofVariant::kDisabled;
 }
 
 CombatLoopDefenseUiProofVariant ParseCombatLoopDefenseUiProofVariantArguments(
-    int argumentCount,
+    std::int32_t argumentCount,
     const wchar_t* const* arguments) noexcept {
     if (argumentCount <= 1 || arguments == nullptr) {
-        return CombatLoopDefenseUiProofVariant::Disabled;
+        return CombatLoopDefenseUiProofVariant::kDisabled;
     }
-    for (int argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
+    for (std::int32_t argumentIndex = 1; argumentIndex < argumentCount; ++argumentIndex) {
         if (arguments[argumentIndex] == nullptr) continue;
         const std::wstring_view argument(arguments[argumentIndex]);
         if (argument == L"--combat-loop-ui-proof") {
-            return CombatLoopDefenseUiProofVariant::Sequence;
+            return CombatLoopDefenseUiProofVariant::kSequence;
         }
         if (argument == L"--combat-loop-ui-proof=interrupt") {
-            return CombatLoopDefenseUiProofVariant::Interrupt;
+            return CombatLoopDefenseUiProofVariant::kInterrupt;
         }
         if (argument == L"--combat-loop-ui-proof=shootdown") {
-            return CombatLoopDefenseUiProofVariant::ShootDown;
+            return CombatLoopDefenseUiProofVariant::kShootDown;
         }
         if (argument == L"--combat-loop-ui-proof=evade") {
-            return CombatLoopDefenseUiProofVariant::Evade;
+            return CombatLoopDefenseUiProofVariant::kEvade;
         }
     }
-    return CombatLoopDefenseUiProofVariant::Disabled;
+    return CombatLoopDefenseUiProofVariant::kDisabled;
 }
 
 bool ResolveCombatLoopDefenseUiProofFromCommandLine() {
     return ResolveCombatLoopDefenseUiProofVariantFromCommandLine() !=
-        CombatLoopDefenseUiProofVariant::Disabled;
+        CombatLoopDefenseUiProofVariant::kDisabled;
 }
 
 CombatLoopDefenseUiProofVariant
 ResolveCombatLoopDefenseUiProofVariantFromCommandLine() {
-    int argumentCount = 0;
-    LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount);
+    int win32ArgumentCount = 0;
+    LPWSTR* arguments = CommandLineToArgvW(GetCommandLineW(), &win32ArgumentCount);
     if (arguments == nullptr) {
-        return CombatLoopDefenseUiProofVariant::Disabled;
+        return CombatLoopDefenseUiProofVariant::kDisabled;
     }
     const CombatLoopDefenseUiProofVariant variant =
-        ParseCombatLoopDefenseUiProofVariantArguments(argumentCount, arguments);
+        ParseCombatLoopDefenseUiProofVariantArguments(win32ArgumentCount, arguments);
     LocalFree(arguments);
     return variant;
 }
@@ -288,7 +289,7 @@ float AdvanceHumanoidMovementYaw(
 
 bool BeginSkinnedAnimationBlend(
     AppRuntimeState& runtimeState,
-    unsigned int targetModelIndex,
+    std::uint32_t targetModelIndex,
     float durationSeconds) noexcept {
     if (runtimeState.skinnedAnimationBlend.active ||
         targetModelIndex == runtimeState.selectedSkinnedModelIndex) {
@@ -574,18 +575,18 @@ namespace {
 constexpr std::wstring_view kCrystalCavernShieldPreviewArgument = L"--crystal-cavern-shield-preview";
 }
 
-std::string ParseRailCourseArguments(int count,const wchar_t* const* args) {
-    for (int i = 1; args && i < count; ++i) {
+std::string ParseRailCourseArguments(std::int32_t count,const wchar_t* const* args) {
+    for (std::int32_t i = 1; args && i < count; ++i) {
         if (!args[i]) continue;
         const std::wstring_view argument = args[i];
         if (argument == L"--full-course") return "Resources/courses/CanyonAssaultRoute01.course";
         if (argument == L"--crystal-cavern" || argument == L"--crystal-cavern-demo" ||
-            argument == kCrystalCavernShieldPreviewArgument) return RailCrystalCavern::CoursePath;
+            argument == kCrystalCavernShieldPreviewArgument) return RailCrystalCavern::kCoursePath;
     }
-    return RailShortCoursePath;
+    return kRailShortCoursePath;
 }
 bool IsCrystalCavernShieldPreviewMode() {
-    static const bool enabled = [] {
+    static const bool sEnabled = [] {
         int count = 0;
         auto* args = CommandLineToArgvW(GetCommandLineW(), &count);
         const bool found = args && count > 1 && std::find_if(args + 1, args + count, [](const wchar_t* arg) {
@@ -594,11 +595,11 @@ bool IsCrystalCavernShieldPreviewMode() {
         if (args) LocalFree(args);
         return found;
     }();
-    return enabled;
+    return sEnabled;
 }
 bool IsCrystalCavernDemoMode() {
     if (IsCrystalCavernShieldPreviewMode()) return false;
-    static const bool enabled = [] {
+    static const bool sEnabled = [] {
         int count = 0;
         auto* args = CommandLineToArgvW(GetCommandLineW(), &count);
 #if defined(GE3_CRYSTAL_CAVERN_DEMO_DEFAULT)
@@ -606,7 +607,7 @@ bool IsCrystalCavernDemoMode() {
 #else
         bool demo = false;
 #endif
-        for (int i = 1; args && i < count; ++i) {
+        for (std::int32_t i = 1; args && i < count; ++i) {
             const std::wstring_view arg = args[i];
             if (arg == L"--crystal-cavern-demo") { demo = true; break; }
             if (arg == L"--crystal-cavern" || arg == L"--full-course" ||
@@ -615,10 +616,10 @@ bool IsCrystalCavernDemoMode() {
         if (args) LocalFree(args);
         return demo;
     }();
-    return enabled;
+    return sEnabled;
 }
 std::string ResolveRailCoursePathFromCommandLine() {
-    if (IsCrystalCavernShieldPreviewMode() || IsCrystalCavernDemoMode()) return RailCrystalCavern::CoursePath;
+    if (IsCrystalCavernShieldPreviewMode() || IsCrystalCavernDemoMode()) return RailCrystalCavern::kCoursePath;
     int count=0; auto* args=CommandLineToArgvW(GetCommandLineW(),&count);
     auto path=ParseRailCourseArguments(count,args);
     if(args) LocalFree(args);

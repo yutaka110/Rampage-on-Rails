@@ -10,20 +10,20 @@
 #include "PlayerDamageSystem.h"
 
 enum class ThreatResponseBand : uint8_t {
-    Calm,
-    Alert,
-    Critical,
+    kCalm,
+    kAlert,
+    kCritical,
 };
 
 enum class ThreatResponseCueKind : uint8_t {
-    Graze,
-    ChainMilestone,
-    CriticalEntered,
-    DangerCleared,
+    kGraze,
+    kChainMilestone,
+    kCriticalEntered,
+    kDangerCleared,
 };
 
 struct ThreatResponseCue final {
-    ThreatResponseCueKind kind = ThreatResponseCueKind::Graze;
+    ThreatResponseCueKind kind = ThreatResponseCueKind::kGraze;
     uint64_t sourceSequence = 0;
     uint32_t chain = 0;
     uint32_t scoreAwarded = 0;
@@ -56,7 +56,7 @@ struct ThreatResponseFrameInput final {
 };
 
 struct ThreatResponseFrame final {
-    ThreatResponseBand band = ThreatResponseBand::Calm;
+    ThreatResponseBand band = ThreatResponseBand::kCalm;
     float threatNormalized = 0.0f;
     float grazePulse = 0.0f;
     float vignetteIntensity = 0.0f;
@@ -88,7 +88,7 @@ private:
     void PushCue(ThreatResponseCue cue, size_t maximumCues);
 
     ThreatResponseFrame frame_{};
-    ThreatResponseBand previousBand_ = ThreatResponseBand::Calm;
+    ThreatResponseBand previousBand_ = ThreatResponseBand::kCalm;
     float grazePulseRemaining_ = 0.0f;
     uint64_t revision_ = 0;
 };

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailGroundBatteryAttack.h"
 #include "EncounterDirector.h"
 
@@ -21,8 +22,8 @@ size_t PrioritySlots(const CourseEventMarker& event) {
         event.id=="route_scout_sniper_pair" ? 1u : 0u;
 }
 bool IsPriorityEnemy(const CourseEnemyActor& actor) {
-    return actor.behaviorDefinition.archetype==EnemyBehaviorArchetype::Sniper ||
-        actor.behaviorDefinition.archetype==EnemyBehaviorArchetype::Turret;
+    return actor.behaviorDefinition.archetype==EnemyBehaviorArchetype::kSniper ||
+        actor.behaviorDefinition.archetype==EnemyBehaviorArchetype::kTurret;
 }
 bool IsType(const CourseEventMarker& event, const char* type) {
     return event.type == type;
@@ -78,7 +79,7 @@ EncounterDirectorFrameOutput EncounterDirector::Update(const EncounterDirectorFr
             if(actor.desc.hitPoints<=0 || actor.entranceExitState.exitComplete) continue;
             if(actor.desc.sourcePlacementGuid.empty()) ++lastStats_.activeAuxiliaryEnemies;
             else ++lastStats_.activePrimaryEnemies;
-            lastStats_.livingBoss|=actor.behaviorDefinition.archetype==EnemyBehaviorArchetype::Boss;
+            lastStats_.livingBoss|=actor.behaviorDefinition.archetype==EnemyBehaviorArchetype::kBoss;
             lastStats_.activePriorityEnemies+=IsPriorityEnemy(actor);
         }
     }
@@ -160,8 +161,8 @@ EncounterDirectorFrameOutput EncounterDirector::Update(const EncounterDirectorFr
                 return (auxiliary || shortPrimaryEntrance) && actor.desc.hitPoints > 0.0f && actor.age < 4.5f &&
                     !RailGroundBattery::IsBattery(actor.desc.actorAssetId) &&
                     (!actor.entranceExitState.initialized ||
-                     actor.entranceExitState.phase == EnemyEntranceExitPhase::Pending ||
-                     actor.entranceExitState.phase == EnemyEntranceExitPhase::Entering);
+                     actor.entranceExitState.phase == EnemyEntranceExitPhase::kPending ||
+                     actor.entranceExitState.phase == EnemyEntranceExitPhase::kEntering);
             });
         const bool primaryReserved = input.primaryEncounterDue &&
             admission.activePrimaryEnemies == 0 && admission.activeAuxiliaryEnemies == 0 &&
@@ -209,7 +210,7 @@ void EncounterDirector::MixEnemyRoles(const EncounterDirectorFrameInput& input, 
         roleOpportunitySeconds_ = 0.0f;
         return;
     }
-    unsigned visibleAssaults=0;
+    std::uint32_t visibleAssaults=0;
     const CourseEnemyActor* primary=nullptr;
     const CourseEnemyActor* priority=nullptr;
     uint32_t greatestActorId=0;
@@ -225,7 +226,7 @@ void EncounterDirector::MixEnemyRoles(const EncounterDirectorFrameInput& input, 
             (actor.combatState.initialized && !actor.combatState.canBeTargeted) ||
             (actor.entranceExitState.initialized && !actor.entranceExitState.targetable)) continue;
         if (IsPriorityEnemy(actor)) priority=&actor;
-        if (actor.behaviorDefinition.archetype==EnemyBehaviorArchetype::Assault) {
+        if (actor.behaviorDefinition.archetype==EnemyBehaviorArchetype::kAssault) {
             ++visibleAssaults;
             if (!actor.desc.sourcePlacementGuid.empty()) primary=&actor;
         }
@@ -301,7 +302,7 @@ bool EncounterDirector::HasAimableEnemy(const EncounterDirectorFrameInput& input
             auto query = *input.visibilityQuery; query.aim = &aim; query.includeVisualColumns = true;
             const auto hit = RailWorldRaycast::Query(query);
             ++lastStats_.availabilityQueriesThisFrame;
-            availabilityVisible_ = hit.hit && hit.kind == RailAimHitKind::Enemy && hit.actorId == candidate->actorId;
+            availabilityVisible_ = hit.hit && hit.kind == RailAimHitKind::kEnemy && hit.actorId == candidate->actorId;
         }
     }
     return availabilityVisible_;

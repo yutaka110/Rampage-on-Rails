@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorMaterialGraphPanel.h"
 
 #include "EditorMaterialGraph.h"
@@ -23,7 +24,7 @@ struct PinChoice {
 
 void NotifyError(EditorNotificationCenter* notifications, const std::string& message) {
     if (notifications != nullptr) {
-        notifications->Push(EditorNotificationSeverity::Error, "Material Graph", message);
+        notifications->Push(EditorNotificationSeverity::kError, "Material Graph", message);
     }
 }
 
@@ -57,10 +58,10 @@ void DrawCanvas(
 
     const auto pinPosition = [&](const EditorGraphNode& node, std::string_view pinId, bool output) {
         const EditorGraphNodeTypeDefinition* type = schema.FindNodeType(node.typeId);
-        int index = 0;
+        std::int32_t index = 0;
         if (type != nullptr) {
             for (const EditorGraphPinDefinition& pin : type->pins) {
-                if ((pin.direction == EditorGraphPinDirection::Output) == output) {
+                if ((pin.direction == EditorGraphPinDirection::kOutput) == output) {
                     if (pin.id == pinId) break;
                     ++index;
                 }
@@ -104,14 +105,14 @@ void DrawEditorMaterialGraphPanel(const EditorMaterialGraphPanelContext& context
         const EditorAssetHandle* selected = context.assetSelection != nullptr
             ? context.assetSelection->Primary()
             : nullptr;
-        if (selected == nullptr || selected->kind != EditorAssetKind::MaterialGraph) {
+        if (selected == nullptr || selected->kind != EditorAssetKind::kMaterialGraph) {
             ImGui::TextDisabled("Select a Material Graph asset in the Content Browser.");
             return;
         }
         ImGui::Text("Selected: %s", selected->displayName.c_str());
         if (ImGui::Button("Open Material Graph")) {
             const EditorDocumentOpenResult result = context.documents->Open(
-                EditorDocumentTypes::MaterialGraph, selected->sourcePath);
+                EditorDocumentTypes::kMaterialGraph, selected->sourcePath);
             if (result.succeeded) {
                 context.documents->SetActive(result.id);
                 service.SetActiveDocument(result.id);
@@ -125,7 +126,7 @@ void DrawEditorMaterialGraphPanel(const EditorMaterialGraphPanelContext& context
     EditorMaterialGraphAsset& asset = *service.ActiveAsset();
     const EditorMaterialCompileArtifact& artifact = service.LastCompileArtifact();
     ImGui::Text("%s  Nodes %u  Links %u", asset.name.c_str(),
-        static_cast<unsigned>(asset.graph.nodes.size()), static_cast<unsigned>(asset.graph.links.size()));
+        static_cast<std::uint32_t>(asset.graph.nodes.size()), static_cast<std::uint32_t>(asset.graph.links.size()));
     ImGui::SameLine();
     ImGui::TextColored(artifact.succeeded ? ImVec4(0.45f, 0.9f, 0.55f, 1.0f) : ImVec4(1.0f, 0.55f, 0.35f, 1.0f),
         artifact.succeeded ? "Compiled %016llx" : "Compile failed",
@@ -136,11 +137,11 @@ void DrawEditorMaterialGraphPanel(const EditorMaterialGraphPanelContext& context
         if (!service.Recompile(error)) NotifyError(context.notifications, error);
     }
 
-    static std::string selectedNodeId;
-    static int nodeTypeIndex = 0;
+    static std::string sSelectedNodeId;
+    static std::int32_t sNodeTypeIndex = 0;
     bool mutated = false;
     ImGui::BeginDisabled(!context.canMutate);
-    if (const EditorGraphNode* selectedNode = FindEditorGraphNode(asset.graph, selectedNodeId)) {
+    if (const EditorGraphNode* selectedNode = FindEditorGraphNode(asset.graph, sSelectedNodeId)) {
         std::string propertyKey;
         if (selectedNode->typeId == "material.constant.scalar" ||
             selectedNode->typeId == "material.constant.vector3") {
@@ -149,23 +150,23 @@ void DrawEditorMaterialGraphPanel(const EditorMaterialGraphPanelContext& context
             propertyKey = "assetGuid";
         }
         if (!propertyKey.empty()) {
-            static std::string editedNodeId;
-            static std::string editedPropertyKey;
-            static std::array<char, 256> propertyBuffer{};
-            if (editedNodeId != selectedNode->id || editedPropertyKey != propertyKey) {
-                editedNodeId = selectedNode->id;
-                editedPropertyKey = propertyKey;
+            static std::string sEditedNodeId;
+            static std::string sEditedPropertyKey;
+            static std::array<char, 256> sPropertyBuffer{};
+            if (sEditedNodeId != selectedNode->id || sEditedPropertyKey != propertyKey) {
+                sEditedNodeId = selectedNode->id;
+                sEditedPropertyKey = propertyKey;
                 const auto found = selectedNode->properties.find(propertyKey);
                 const std::string value = found == selectedNode->properties.end() ? std::string{} : found->second;
-                std::snprintf(propertyBuffer.data(), propertyBuffer.size(), "%s", value.c_str());
+                std::snprintf(sPropertyBuffer.data(), sPropertyBuffer.size(), "%s", value.c_str());
             }
             ImGui::SetNextItemWidth(300.0f);
             if (ImGui::InputText(
                     propertyKey == "assetGuid" ? "Texture Asset GUID" : "Value",
-                    propertyBuffer.data(), propertyBuffer.size(), ImGuiInputTextFlags_EnterReturnsTrue)) {
+                    sPropertyBuffer.data(), sPropertyBuffer.size(), ImGuiInputTextFlags_EnterReturnsTrue)) {
                 std::string error;
                 if (service.SetNodeProperty(
-                        selectedNode->id, propertyKey, propertyBuffer.data(), error)) {
+                        selectedNode->id, propertyKey, sPropertyBuffer.data(), error)) {
                     mutated = true;
                 } else {
                     NotifyError(context.notifications, error);
@@ -175,29 +176,29 @@ void DrawEditorMaterialGraphPanel(const EditorMaterialGraphPanelContext& context
     }
     const auto& nodeTypes = service.Schema().NodeTypes();
     if (!mutated && !nodeTypes.empty()) {
-        nodeTypeIndex = (std::clamp)(nodeTypeIndex, 0, static_cast<int>(nodeTypes.size() - 1));
+        sNodeTypeIndex = (std::clamp)(sNodeTypeIndex, 0, static_cast<std::int32_t>(nodeTypes.size() - 1));
         ImGui::SetNextItemWidth(190.0f);
-        if (ImGui::BeginCombo("##materialNodeType", nodeTypes[static_cast<std::size_t>(nodeTypeIndex)].displayName.c_str())) {
-            for (int index = 0; index < static_cast<int>(nodeTypes.size()); ++index) {
-                if (ImGui::Selectable(nodeTypes[static_cast<std::size_t>(index)].displayName.c_str(), index == nodeTypeIndex)) nodeTypeIndex = index;
+        if (ImGui::BeginCombo("##materialNodeType", nodeTypes[static_cast<std::size_t>(sNodeTypeIndex)].displayName.c_str())) {
+            for (std::int32_t index = 0; index < static_cast<std::int32_t>(nodeTypes.size()); ++index) {
+                if (ImGui::Selectable(nodeTypes[static_cast<std::size_t>(index)].displayName.c_str(), index == sNodeTypeIndex)) sNodeTypeIndex = index;
             }
             ImGui::EndCombo();
         }
         ImGui::SameLine();
         if (ImGui::Button("Add Node")) {
             std::string error;
-            if (service.AddNode(nodeTypes[static_cast<std::size_t>(nodeTypeIndex)].typeId,
+            if (service.AddNode(nodeTypes[static_cast<std::size_t>(sNodeTypeIndex)].typeId,
                     40.0f, 140.0f + 36.0f * static_cast<float>(asset.graph.nodes.size()),
-                    &selectedNodeId, error)) mutated = true;
+                    &sSelectedNodeId, error)) mutated = true;
             else NotifyError(context.notifications, error);
         }
     }
-    if (!mutated && !selectedNodeId.empty()) {
+    if (!mutated && !sSelectedNodeId.empty()) {
         ImGui::SameLine();
         if (ImGui::Button("Delete Selected")) {
             std::string error;
-            if (service.RemoveNode(selectedNodeId, error)) {
-                selectedNodeId.clear();
+            if (service.RemoveNode(sSelectedNodeId, error)) {
+                sSelectedNodeId.clear();
                 mutated = true;
             }
             else NotifyError(context.notifications, error);
@@ -205,35 +206,35 @@ void DrawEditorMaterialGraphPanel(const EditorMaterialGraphPanelContext& context
     }
 
     std::vector<PinChoice> outputs = !mutated
-        ? BuildPinChoices(asset, service.Schema(), EditorGraphPinDirection::Output)
+        ? BuildPinChoices(asset, service.Schema(), EditorGraphPinDirection::kOutput)
         : std::vector<PinChoice>{};
     std::vector<PinChoice> inputs = !mutated
-        ? BuildPinChoices(asset, service.Schema(), EditorGraphPinDirection::Input)
+        ? BuildPinChoices(asset, service.Schema(), EditorGraphPinDirection::kInput)
         : std::vector<PinChoice>{};
-    static int outputIndex = 0;
-    static int inputIndex = 0;
+    static std::int32_t sOutputIndex = 0;
+    static std::int32_t sInputIndex = 0;
     if (!outputs.empty() && !inputs.empty()) {
-        outputIndex = (std::clamp)(outputIndex, 0, static_cast<int>(outputs.size() - 1));
-        inputIndex = (std::clamp)(inputIndex, 0, static_cast<int>(inputs.size() - 1));
+        sOutputIndex = (std::clamp)(sOutputIndex, 0, static_cast<std::int32_t>(outputs.size() - 1));
+        sInputIndex = (std::clamp)(sInputIndex, 0, static_cast<std::int32_t>(inputs.size() - 1));
         ImGui::SetNextItemWidth(250.0f);
-        if (ImGui::BeginCombo("From", outputs[static_cast<std::size_t>(outputIndex)].label.c_str())) {
-            for (int index = 0; index < static_cast<int>(outputs.size()); ++index) {
-                if (ImGui::Selectable(outputs[static_cast<std::size_t>(index)].label.c_str(), index == outputIndex)) outputIndex = index;
+        if (ImGui::BeginCombo("From", outputs[static_cast<std::size_t>(sOutputIndex)].label.c_str())) {
+            for (std::int32_t index = 0; index < static_cast<std::int32_t>(outputs.size()); ++index) {
+                if (ImGui::Selectable(outputs[static_cast<std::size_t>(index)].label.c_str(), index == sOutputIndex)) sOutputIndex = index;
             }
             ImGui::EndCombo();
         }
         ImGui::SameLine();
         ImGui::SetNextItemWidth(250.0f);
-        if (ImGui::BeginCombo("To", inputs[static_cast<std::size_t>(inputIndex)].label.c_str())) {
-            for (int index = 0; index < static_cast<int>(inputs.size()); ++index) {
-                if (ImGui::Selectable(inputs[static_cast<std::size_t>(index)].label.c_str(), index == inputIndex)) inputIndex = index;
+        if (ImGui::BeginCombo("To", inputs[static_cast<std::size_t>(sInputIndex)].label.c_str())) {
+            for (std::int32_t index = 0; index < static_cast<std::int32_t>(inputs.size()); ++index) {
+                if (ImGui::Selectable(inputs[static_cast<std::size_t>(index)].label.c_str(), index == sInputIndex)) sInputIndex = index;
             }
             ImGui::EndCombo();
         }
         ImGui::SameLine();
         if (ImGui::Button("Connect")) {
-            const PinChoice& from = outputs[static_cast<std::size_t>(outputIndex)];
-            const PinChoice& to = inputs[static_cast<std::size_t>(inputIndex)];
+            const PinChoice& from = outputs[static_cast<std::size_t>(sOutputIndex)];
+            const PinChoice& to = inputs[static_cast<std::size_t>(sInputIndex)];
             std::string error;
             if (service.Connect(from.nodeId, from.pinId, to.nodeId, to.pinId, error)) mutated = true;
             else NotifyError(context.notifications, error);
@@ -244,7 +245,7 @@ void DrawEditorMaterialGraphPanel(const EditorMaterialGraphPanelContext& context
 
     if (ImGui::BeginTabBar("##materialGraphTabs")) {
         if (ImGui::BeginTabItem("Graph")) {
-            DrawCanvas(asset, service.Schema(), selectedNodeId);
+            DrawCanvas(asset, service.Schema(), sSelectedNodeId);
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Diagnostics")) {

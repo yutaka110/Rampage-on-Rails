@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseRailDetailsPanel.h"
 
 #if defined(_MSC_VER)
@@ -25,7 +26,7 @@ constexpr std::string_view kPointPrefix = "course-rail-point:";
 constexpr std::string_view kSegmentPrefix = "course-rail-segment:";
 
 const char* GizmoHandleLabel(CourseRailGizmoHandle handle) {
-    return handle == CourseRailGizmoHandle::None ? "なし" : ToString(handle);
+    return handle == CourseRailGizmoHandle::kNone ? "なし" : ToString(handle);
 }
 
 ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
@@ -33,12 +34,12 @@ ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
 }
 
 bool IsPointHandle(const EditorObjectHandle* handle) {
-    return handle != nullptr && handle->domain == EditorDomainId::CourseRailControlPoint &&
+    return handle != nullptr && handle->domain == EditorDomainId::kCourseRailControlPoint &&
         handle->stableId.starts_with(kPointPrefix);
 }
 
 bool IsSegmentHandle(const EditorObjectHandle* handle) {
-    return handle != nullptr && handle->domain == EditorDomainId::CourseRailSegment &&
+    return handle != nullptr && handle->domain == EditorDomainId::kCourseRailSegment &&
         handle->stableId.starts_with(kSegmentPrefix);
 }
 
@@ -131,7 +132,7 @@ void CourseRailDetailsPanel::CommitContinuousEdit(
     previewModel_.reset();
     previewCourse_ = {};
     CourseRailMutationRequest request{};
-    request.kind = CourseRailMutationKind::SetPoint;
+    request.kind = CourseRailMutationKind::kSetPoint;
     request.expectedRevision = editExpectedRevision_;
     request.pointGuid = selectedGuid_;
     request.point = buffer_;
@@ -148,7 +149,7 @@ bool CourseRailDetailsPanel::CommitPoint(
     const RailPathControlPoint& point,
     std::string label) {
     CourseRailMutationRequest request{};
-    request.kind = CourseRailMutationKind::SetPoint;
+    request.kind = CourseRailMutationKind::kSetPoint;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.pointGuid = selectedGuid_;
     request.point = point;
@@ -206,22 +207,22 @@ void CourseRailDetailsPanel::DrawPoint(
     buffer_.speed = (std::max)(buffer_.speed, 0.0f);
     continuous(speedChanged, "Edit Rail Speed");
 
-    int tangentMode = static_cast<int>(buffer_.tangentMode);
+    std::int32_t tangentMode = static_cast<std::int32_t>(buffer_.tangentMode);
     const char* tangentModes[] = {"自動", "対称に連動", "個別に調整"};
     if (ImGui::Combo("接線の種類", &tangentMode, tangentModes, 3)) {
         RailPathControlPoint changed = buffer_;
         const RailPath& path = model->RuntimePath();
-        if (buffer_.tangentMode == RailPathTangentMode::Auto && tangentMode != 0) {
+        if (buffer_.tangentMode == RailPathTangentMode::kAuto && tangentMode != 0) {
             changed.incomingTangent = Subtract(
                 path.TangentHandlePosition(*pointIndex, true), buffer_.position);
             changed.outgoingTangent = Subtract(
                 path.TangentHandlePosition(*pointIndex, false), buffer_.position);
         }
         changed.tangentMode = static_cast<RailPathTangentMode>(tangentMode);
-        if (changed.tangentMode == RailPathTangentMode::Auto) {
+        if (changed.tangentMode == RailPathTangentMode::kAuto) {
             changed.incomingTangent = {};
             changed.outgoingTangent = {};
-        } else if (changed.tangentMode == RailPathTangentMode::Mirrored) {
+        } else if (changed.tangentMode == RailPathTangentMode::kMirrored) {
             changed.incomingTangent = {
                 -changed.outgoingTangent.x,
                 -changed.outgoingTangent.y,
@@ -232,14 +233,14 @@ void CourseRailDetailsPanel::DrawPoint(
     if (ImGui::IsItemHovered()) ImGui::SetTooltip(
         "自動: 前後の点から滑らかな接線を作ります。\n対称に連動: 入る側と出る側を同じ長さ・反対方向で連動します。\n個別に調整: 両側の接線を別々に設定します。");
 
-    if (buffer_.tangentMode != RailPathTangentMode::Auto) {
+    if (buffer_.tangentMode != RailPathTangentMode::kAuto) {
         float incoming[3]{buffer_.incomingTangent.x, buffer_.incomingTangent.y,
             buffer_.incomingTangent.z};
         const bool incomingChanged = ImGui::DragFloat3(
             "入る側の接線", incoming, 0.1f, 0.0f, 0.0f, "%.3f");
         if (incomingChanged) {
             buffer_.incomingTangent = {incoming[0], incoming[1], incoming[2]};
-            if (buffer_.tangentMode == RailPathTangentMode::Mirrored) {
+            if (buffer_.tangentMode == RailPathTangentMode::kMirrored) {
                 buffer_.outgoingTangent = {-incoming[0], -incoming[1], -incoming[2]};
             }
         }
@@ -251,7 +252,7 @@ void CourseRailDetailsPanel::DrawPoint(
             "出る側の接線", outgoing, 0.1f, 0.0f, 0.0f, "%.3f");
         if (outgoingChanged) {
             buffer_.outgoingTangent = {outgoing[0], outgoing[1], outgoing[2]};
-            if (buffer_.tangentMode == RailPathTangentMode::Mirrored) {
+            if (buffer_.tangentMode == RailPathTangentMode::kMirrored) {
                 buffer_.incomingTangent = {-outgoing[0], -outgoing[1], -outgoing[2]};
             }
         }
@@ -304,7 +305,7 @@ void CourseRailDetailsPanel::DrawSegment(
     if (ImGui::Button("区間の中央に点を追加")) {
         const RailPathSample sample = model->RuntimePath().EvaluateSegmentAt(segment->pointIndex, 0.5f);
         CourseRailMutationRequest request{};
-        request.kind = CourseRailMutationKind::InsertPoint;
+        request.kind = CourseRailMutationKind::kInsertPoint;
         request.expectedRevision = context.controller->State().mutationRevision;
         request.segmentGuid = segment->guid;
         request.normalizedT = 0.5f;
@@ -324,11 +325,11 @@ void CourseRailDetailsPanel::DrawTransformSettings(
     ImGui::Separator();
     if (!ImGui::CollapsingHeader("レールの移動ハンドル", ImGuiTreeNodeFlags_DefaultOpen)) return;
     CourseRailTransformGizmoSettings settings = context.transformGizmo->Settings();
-    int space = settings.space == EditorTransformGizmoSpace::World ? 0 : 1;
+    std::int32_t space = settings.space == EditorTransformGizmoSpace::kWorld ? 0 : 1;
     const char* spaces[] = {"ワールド基準", "レール基準"};
     if (ImGui::Combo("座標の基準", &space, spaces, 2)) {
         settings.space = space == 0
-            ? EditorTransformGizmoSpace::World : EditorTransformGizmoSpace::Local;
+            ? EditorTransformGizmoSpace::kWorld : EditorTransformGizmoSpace::kLocal;
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("ワールド基準: マップ全体のXYZ軸。\nレール基準: レールの左右・上下・進行方向に沿った軸。");
     ImGui::Checkbox("グリッドに合わせる", &settings.snapEnabled);
@@ -357,7 +358,7 @@ void CourseRailDetailsPanel::InsertAdjacent(
     const CourseRailSegment& segment = model->Segments()[segmentIndex];
     const RailPathSample sample = model->RuntimePath().EvaluateSegmentAt(segment.pointIndex, 0.5f);
     CourseRailMutationRequest request{};
-    request.kind = CourseRailMutationKind::InsertPoint;
+    request.kind = CourseRailMutationKind::kInsertPoint;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.segmentGuid = segment.guid;
     request.normalizedT = 0.5f;
@@ -374,7 +375,7 @@ void CourseRailDetailsPanel::RemovePoint(
     const CourseRailDetailsPanelContext& context,
     std::string_view guid) {
     CourseRailMutationRequest request{};
-    request.kind = CourseRailMutationKind::RemovePoint;
+    request.kind = CourseRailMutationKind::kRemovePoint;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.pointGuid = std::string(guid);
     const CourseRailMutationResult result = context.controller->Mutate(request);
@@ -393,7 +394,7 @@ void CourseRailDetailsPanel::SelectPoint(
     const std::optional<uint32_t> index = context.controller->Model()->FindPointIndex(guid);
     if (!index.has_value()) return;
     EditorObjectHandle handle{};
-    handle.domain = EditorDomainId::CourseRailControlPoint;
+    handle.domain = EditorDomainId::kCourseRailControlPoint;
     handle.stableId = std::string(kPointPrefix) + std::string(guid);
     handle.localIndex = *index;
     handle.generation = static_cast<uint32_t>(context.controller->State().mutationRevision);

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppPostProcessPanel.h"
 
 #include "PostProcessPresetStore.h"
@@ -27,20 +28,20 @@ void SetPassEnabled(PostProcessPass* pass, bool enabled) {
 
 const char* WarpTunnelPhaseLabel(WarpTunnelPhase phase) {
     switch (phase) {
-    case WarpTunnelPhase::Idle: return "Idle";
-    case WarpTunnelPhase::Enter: return "Enter";
-    case WarpTunnelPhase::Cruise: return "Cruise";
-    case WarpTunnelPhase::Exit: return "Exit";
+    case WarpTunnelPhase::kIdle: return "Idle";
+    case WarpTunnelPhase::kEnter: return "Enter";
+    case WarpTunnelPhase::kCruise: return "Cruise";
+    case WarpTunnelPhase::kExit: return "Exit";
     }
     return "Unknown";
 }
 
 const char* DissolvePhaseLabel(DissolvePhase phase) {
     switch (phase) {
-    case DissolvePhase::Idle: return "Idle";
-    case DissolvePhase::DissolveOut: return "DissolveOut";
-    case DissolvePhase::Switch: return "Switch";
-    case DissolvePhase::DissolveIn: return "DissolveIn";
+    case DissolvePhase::kIdle: return "Idle";
+    case DissolvePhase::kDissolveOut: return "DissolveOut";
+    case DissolvePhase::kSwitch: return "Switch";
+    case DissolvePhase::kDissolveIn: return "DissolveIn";
     }
     return "Unknown";
 }
@@ -122,14 +123,14 @@ void DrawBloomGlareControls(PostProcessStack& postProcessStack, std::vector<Post
     ImGui::SliderFloat("Glare Composite Gain", &glowComposite->intensity, 0.0f, 6.0f);
     ImGui::ColorEdit3("Glare Tint", &glowComposite->parameters.glowTintR);
 
-    static std::string lookPresetStatus;
+    static std::string sLookPresetStatus;
     PostProcessPresetStore presetStore{};
     if (ImGui::Button("Save Look Preset")) {
         std::string error;
         if (postProcessStack.ConfigurePasses(passes, &error) && presetStore.Save(postProcessStack, &error)) {
-            lookPresetStatus = "Saved: " + presetStore.Path().string();
+            sLookPresetStatus = "Saved: " + presetStore.Path().string();
         } else {
-            lookPresetStatus = error;
+            sLookPresetStatus = error;
         }
     }
     ImGui::SameLine();
@@ -137,13 +138,13 @@ void DrawBloomGlareControls(PostProcessStack& postProcessStack, std::vector<Post
         std::string error;
         if (presetStore.Load(postProcessStack, &error)) {
             passes = postProcessStack.Passes();
-            lookPresetStatus = "Loaded: " + presetStore.Path().string();
+            sLookPresetStatus = "Loaded: " + presetStore.Path().string();
         } else {
-            lookPresetStatus = error;
+            sLookPresetStatus = error;
         }
     }
-    if (!lookPresetStatus.empty()) {
-        ImGui::TextUnformatted(lookPresetStatus.c_str());
+    if (!sLookPresetStatus.empty()) {
+        ImGui::TextUnformatted(sLookPresetStatus.c_str());
     }
 }
 } // namespace
@@ -173,7 +174,7 @@ void DrawPostProcessPanel(
 
             ImGui::PushID(pass.name.c_str());
             const WarpTunnelPhase phase = postProcessStack.GetWarpTunnelPhase();
-            bool enabled = phase == WarpTunnelPhase::Enter || phase == WarpTunnelPhase::Cruise;
+            bool enabled = phase == WarpTunnelPhase::kEnter || phase == WarpTunnelPhase::kCruise;
             if (ImGui::Checkbox("WarpTunnel", &enabled)) {
                 if (enabled) {
                     postProcessStack.StartWarpTunnel();
@@ -248,7 +249,7 @@ void DrawPostProcessPanel(
                 }
             }
             const char* kernels[] = { "3x3", "5x5" };
-            int kernel = pass.parameters.boxBlurKernelRadius >= 1.5f ? 1 : 0;
+            std::int32_t kernel = pass.parameters.boxBlurKernelRadius >= 1.5f ? 1 : 0;
             if (ImGui::Combo("Kernel", &kernel, kernels, _countof(kernels))) {
                 const float kernelRadius = kernel == 0 ? 1.0f : 2.0f;
                 pass.parameters.boxBlurKernelRadius = kernelRadius;
@@ -286,7 +287,7 @@ void DrawPostProcessPanel(
                 }
             }
             const char* kernels[] = { "3x3", "5x5", "7x7", "9x9" };
-            int kernel = static_cast<int>(pass.parameters.gaussianBlurKernelRadius) - 1;
+            std::int32_t kernel = static_cast<std::int32_t>(pass.parameters.gaussianBlurKernelRadius) - 1;
             kernel = kernel < 0 ? 0 : (kernel > 3 ? 3 : kernel);
             if (ImGui::Combo("Kernel", &kernel, kernels, _countof(kernels))) {
                 const float kernelRadius = static_cast<float>(kernel + 1);
@@ -317,7 +318,7 @@ void DrawPostProcessPanel(
 
             ImGui::PushID(pass.name.c_str());
             const DissolvePhase phase = postProcessStack.GetDissolvePhase();
-            if (phase == DissolvePhase::Idle) {
+            if (phase == DissolvePhase::kIdle) {
                 if (ImGui::Button("Start Dissolve Transition")) {
                     postProcessStack.StartDissolveTransition();
                 }
@@ -423,7 +424,7 @@ void DrawPostProcessPanel(
             ImGui::ColorEdit3("Outline Color", &pass.parameters.outlineColorR);
         } else if (pass.pipeline == "Grayscale") {
             const char* modes[] = { "Average", "BT.709" };
-            int mode = pass.parameters.grayscaleMode >= 0.5f ? 1 : 0;
+            std::int32_t mode = pass.parameters.grayscaleMode >= 0.5f ? 1 : 0;
             if (ImGui::Combo("Mode", &mode, modes, _countof(modes))) {
                 pass.parameters.grayscaleMode = static_cast<float>(mode);
             }

@@ -123,7 +123,7 @@ void DistortionRenderer::RegisterPasses(
     if (vfxResources.distortion.routing.simulationPass[0] != '\0') {
         ctx.renderGraph->AddPass({
             vfxResources.distortion.routing.simulationPass,
-            ge3::graphics::RenderPassLayer::Vfx,
+            ge3::graphics::RenderPassLayer::kVfx,
             vfx::SimulationAccesses(vfxResources.distortion.simulation),
             "",
             [this, ctx, vfxResources](ge3::graphics::RenderPassContext& passContext) {
@@ -140,7 +140,7 @@ void DistortionRenderer::RegisterPasses(
 
     ctx.renderGraph->AddPass({
         vfxResources.distortion.routing.drawPass,
-        ge3::graphics::RenderPassLayer::Vfx,
+        ge3::graphics::RenderPassLayer::kVfx,
         vfx::DrawAccesses(vfxResources.distortion.renderer),
         vfxResources.distortion.routing.depthTarget,
         [this, ctx, vfxResources](ge3::graphics::RenderPassContext& passContext) {
@@ -239,8 +239,7 @@ void DistortionRenderer::Draw(
     const DistortionRenderInput& input) const {
     const vfx::ComponentDrawParams drawParams =
         vfx::ResolveDistortionDrawParams(
-            input.settings,
-            {0.03f, 1.0f, 0.5f, 1.35f});
+            input.settings, {0.03f, 1.0f, 0.5f, 1.35f});
     const vfx::VfxRendererResourceSet* rendererResources =
         context.typedResources != nullptr ? &context.typedResources->distortion.renderer : nullptr;
     vfx::DrawIndirectSpriteComponents(

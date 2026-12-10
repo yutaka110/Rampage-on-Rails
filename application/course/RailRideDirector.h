@@ -30,13 +30,13 @@ struct RailRideDirectorFrame final {
     float visualBankScale = 1.0f;
     float maximumVisualBankDegrees = 18.0f;
     float cameraShotWeight = 0.0f;
-    CourseRideSpeedMode speedMode = CourseRideSpeedMode::Inherit;
+    CourseRideSpeedMode speedMode = CourseRideSpeedMode::kInherit;
     std::string profileGuid;
     std::string profileName = "-";
     std::string cameraShotId;
     std::string speedBeatGuid;
     std::string speedBeatName = "-";
-    RailRideSpeedBeatType speedBeatType = RailRideSpeedBeatType::Approach;
+    RailRideSpeedBeatType speedBeatType = RailRideSpeedBeatType::kApproach;
     std::string reason = "no ride profile";
     uint64_t revision = 0;
 };

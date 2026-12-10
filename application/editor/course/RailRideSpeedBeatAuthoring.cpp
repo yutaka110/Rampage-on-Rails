@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailRideSpeedBeatAuthoring.h"
 
 #include "../world/EditorWorldObjectRecord.h"
@@ -23,7 +24,7 @@ std::string RailRideSpeedBeatAuthoring::Encode(const RailRideSpeedBeatDefinition
     stream.precision(9);
     stream << "ride-speed-beat-v1 " << std::quoted(beat.editorGuid) << ' '
         << std::quoted(beat.displayName) << ' ' << beat.startDistance << ' '
-        << beat.endDistance << ' ' << static_cast<int>(beat.type) << ' '
+        << beat.endDistance << ' ' << static_cast<std::int32_t>(beat.type) << ' '
         << beat.speedMultiplier << ' ' << beat.targetSpeedOverride << ' '
         << beat.accelerationScale << ' ' << beat.brakingScale << ' '
         << beat.maximumJerk << ' ' << beat.blendInDistance << ' '
@@ -36,7 +37,7 @@ std::string RailRideSpeedBeatAuthoring::Encode(const RailRideSpeedBeatDefinition
 bool RailRideSpeedBeatAuthoring::Decode(std::string_view payload,
     RailRideSpeedBeatDefinition& beat, std::string& error) {
     std::istringstream stream{std::string(payload)};
-    std::string version; int type=0,enabled=0,visible=0,locked=0;
+    std::string version; std::int32_t type=0,enabled=0,visible=0,locked=0;
     if (!(stream>>version) || version!="ride-speed-beat-v1" ||
         !(stream>>std::quoted(beat.editorGuid)>>std::quoted(beat.displayName)>>
           beat.startDistance>>beat.endDistance>>type>>beat.speedMultiplier>>
@@ -66,7 +67,7 @@ EditorSequencerKeyState RailRideSpeedBeatAuthoring::BuildBeatState(
 
 std::vector<EditorSequencerTrack> RailRideSpeedBeatAuthoring::BuildTracks() const {
     EditorSequencerTrack track{std::string(kTrackId),"Ride Speed Beats",
-        EditorSequencerTrackKind::GameplayTrigger,0xfff2a744u};
+        EditorSequencerTrackKind::kGameplayTrigger,0xfff2a744u};
     if (course_) for (const auto& beat:course_->rideSpeedBeats)
         if (beat.editorVisible) track.keys.push_back(BuildBeatState(beat));
     return {std::move(track)};
@@ -101,8 +102,8 @@ bool RailRideSpeedBeatAuthoring::ApplyMutations(
     if (!course_) { error="Speed Beat authoring is not bound."; return false; }
     auto beats=course_->rideSpeedBeats;
     for (const auto& mutation:mutations) {
-        const auto& desired=mode==EditorTransactionApplyMode::Undo?mutation.before:mutation.after;
-        const auto& fallback=mode==EditorTransactionApplyMode::Undo?mutation.after:mutation.before;
+        const auto& desired=mode==EditorTransactionApplyMode::kUndo?mutation.before:mutation.after;
+        const auto& fallback=mode==EditorTransactionApplyMode::kUndo?mutation.after:mutation.before;
         const auto& handle=desired.handle.Valid()?desired.handle:fallback.handle;
         if (!IsHandle(handle)) { error="Invalid Speed Beat mutation handle."; return false; }
         const std::string guid=Guid(handle);

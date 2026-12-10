@@ -1,27 +1,29 @@
 #pragma once
+
+#include <cstdint>
 #include "utils/math/Vector.h"
 #include <algorithm>
 #include <cmath>
 
 namespace RailCavernLightning {
-inline constexpr char Actor[] = "cavern_lightning";
-inline constexpr char Mesh[] = "cavern_lightning_hull";
-inline constexpr char Projectile[] = "enemy_cavern_lightning";
-inline constexpr char Visual[] = "visual_cavern_lightning";
-inline constexpr int HullMaterialMode = 29;
-inline constexpr ge3::Vector3 Muzzle{0.0f, -.27f, -1.598f};
-inline constexpr float CoreUv = 162.0f;
-inline constexpr float WakeUv = 164.0f;
-inline constexpr float ArcUv = 166.0f;
-inline constexpr float ImpactUv = 168.0f;
-inline constexpr float PlasmaUv = 170.0f;
-inline constexpr float VortexUv = 172.0f;
-inline constexpr float FlightRimUv = 174.0f;
-inline constexpr float FlightRibbonUv = 176.0f;
-inline constexpr float FlightCrescentUv = 178.0f;
-inline constexpr float FlightBodyUv = 3500.0f;
-inline constexpr float VortexSeconds = .72f;
-inline constexpr float ImpactSeconds = .70f;
+inline constexpr char kActor[] = "cavern_lightning";
+inline constexpr char kMesh[] = "cavern_lightning_hull";
+inline constexpr char kProjectile[] = "enemy_cavern_lightning";
+inline constexpr char kVisual[] = "visual_cavern_lightning";
+inline constexpr std::int32_t kHullMaterialMode = 29;
+inline constexpr ge3::Vector3 kMuzzle{0.0f, -.27f, -1.598f};
+inline constexpr float kCoreUv = 162.0f;
+inline constexpr float kWakeUv = 164.0f;
+inline constexpr float kArcUv = 166.0f;
+inline constexpr float kImpactUv = 168.0f;
+inline constexpr float kPlasmaUv = 170.0f;
+inline constexpr float kVortexUv = 172.0f;
+inline constexpr float kFlightRimUv = 174.0f;
+inline constexpr float kFlightRibbonUv = 176.0f;
+inline constexpr float kFlightCrescentUv = 178.0f;
+inline constexpr float kFlightBodyUv = 3500.0f;
+inline constexpr float kVortexSeconds = .72f;
+inline constexpr float kImpactSeconds = .70f;
 
 // Matches the wedge sampled by RailLightningHeadEdge for the dark body and rim.
 inline float FlightOutlineRadius(float angle, float phase) {
@@ -35,7 +37,7 @@ inline float FlightOutlineRadius(float angle, float phase) {
 
 inline float VortexProgress(float urgency, float attackLead, float warningLead) {
     const float lead = (std::max)({.05f, warningLead, attackLead});
-    const float vortexLead = (std::min)(attackLead, VortexSeconds);
+    const float vortexLead = (std::min)(attackLead, kVortexSeconds);
     const float hold = attackLead - vortexLead;
     const float vortexWindow = (std::max)({.05f, warningLead, vortexLead});
     const float remaining = (1.0f - urgency) * lead - hold;

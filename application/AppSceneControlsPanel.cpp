@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppSceneControlsPanel.h"
 
 #include "AppRuntimeState.h"
@@ -66,34 +67,22 @@ void DisableHeldHitEffects(AppRuntimeState& runtimeState, EffectRuntime& effectR
         effectRuntime,
         false,
         runtimeState.vfx.holdHitPlaneBurstInstanceId,
-        "hit_plane_burst",
-        {},
-        {},
-        {});
+        "hit_plane_burst", {}, {}, {});
     SyncHeldEffect(
         effectRuntime,
         false,
         runtimeState.vfx.holdHitRingInstanceId,
-        "hit_ring",
-        {},
-        {},
-        {});
+        "hit_ring", {}, {}, {});
     SyncHeldEffect(
         effectRuntime,
         false,
         runtimeState.vfx.holdHitCylinderInstanceId,
-        "hit_cylinder",
-        {},
-        {},
-        {});
+        "hit_cylinder", {}, {}, {});
     SyncHeldEffect(
         effectRuntime,
         false,
         runtimeState.vfx.holdHitCylinderComboInstanceId,
-        "hit_cylinder_combo",
-        {},
-        {},
-        {});
+        "hit_cylinder_combo", {}, {}, {});
 }
 
 void ApplyVfxShowcaseMode(AppRuntimeState& runtimeState) {
@@ -167,7 +156,7 @@ void DrawMaterialSettingsControlsPanel(
         reinterpret_cast<float*>(&runtimeState.materialData.color));
     ImGui::Checkbox("Enable Lighting", reinterpret_cast<bool*>(&runtimeState.materialData.enableLighting));
     const char* specularModeLabels[] = {"Phong", "Blinn-Phong"};
-    int specularMode = std::clamp(runtimeState.materialData.specularMode, 0, 1);
+    std::int32_t specularMode = std::clamp(runtimeState.materialData.specularMode, 0, 1);
     runtimeState.materialData.specularMode = specularMode;
     if (ImGui::Combo(
             "Specular Mode",
@@ -219,7 +208,7 @@ void DrawMaterialSettingsControlsPanel(
         "human walk",
         "human sneakWalk",
     };
-    int selectedSkinnedModel = static_cast<int>(runtimeState.selectedSkinnedModelIndex);
+    std::int32_t selectedSkinnedModel = static_cast<std::int32_t>(runtimeState.selectedSkinnedModelIndex);
     if (ImGui::Combo(
             "Skinned Model",
             &selectedSkinnedModel,
@@ -286,7 +275,7 @@ void DrawMaterialSettingsControlsPanel(
         "Left Hand",
         "Custom (environment)",
     };
-    int selectedHandJoint =
+    std::int32_t selectedHandJoint =
         runtimeState.handParticleAttachment.jointName == "mixamorig:LeftHand"
         ? 1
         : runtimeState.handParticleAttachment.jointName == "mixamorig:RightHand"
@@ -334,7 +323,7 @@ void DrawMaterialSettingsControlsPanel(
             runtimeState.animatedCubeTime = 0.0f;
         }
     }
-    int selectedWeaponJoint =
+    std::int32_t selectedWeaponJoint =
         runtimeState.weaponAttachment.jointName == "mixamorig:LeftHand"
         ? 1
         : runtimeState.weaponAttachment.jointName == "mixamorig:RightHand"
@@ -417,7 +406,7 @@ void DrawMaterialSettingsControlsPanel(
         "Debug",
         "Detail Normal",
     };
-    int terrainDisplayMode = static_cast<int>(terrain.displayMode);
+    std::int32_t terrainDisplayMode = static_cast<std::int32_t>(terrain.displayMode);
     if (ImGui::Combo(
             "Terrain Display Mode",
             &terrainDisplayMode,
@@ -425,7 +414,7 @@ void DrawMaterialSettingsControlsPanel(
             IM_ARRAYSIZE(terrainDisplayModeLabels))) {
         terrainDisplayMode = std::clamp(terrainDisplayMode, 0, 4);
         terrain.displayMode = static_cast<TerrainDisplayMode>(terrainDisplayMode);
-        if (terrain.displayMode == TerrainDisplayMode::Debug) {
+        if (terrain.displayMode == TerrainDisplayMode::kDebug) {
             terrain.showDebugDraw = true;
         }
     }
@@ -510,7 +499,7 @@ void DrawMaterialSettingsControlsPanel(
     ImGui::SliderInt("Debris Occlusion Mip", &terrain.debrisOcclusionMip, 0, 4);
     ImGui::SliderFloat("Occlusion Strength", &terrain.debrisOcclusionStrength, 0.0f, 2.0f, "%.2f");
     ImGui::SliderFloat("Occlusion Depth Bias", &terrain.debrisOcclusionDepthBias, 0.0f, 0.05f, "%.4f");
-    int debrisOcclusionUpdateInterval = static_cast<int>(terrain.debrisOcclusionUpdateInterval);
+    std::int32_t debrisOcclusionUpdateInterval = static_cast<std::int32_t>(terrain.debrisOcclusionUpdateInterval);
     if (ImGui::SliderInt("Occlusion Update Interval", &debrisOcclusionUpdateInterval, 1, 8)) {
         terrain.debrisOcclusionUpdateInterval =
             static_cast<uint32_t>(std::clamp(debrisOcclusionUpdateInterval, 1, 8));
@@ -560,11 +549,11 @@ void DrawMaterialSettingsControlsPanel(
     ImGui::DragFloat("Rail Preview Speed", &terrain.previewSpeed, 1.0f, 0.0f, 400.0f);
     ImGui::InputScalar("Terrain Seed", ImGuiDataType_U32, &terrain.settings.seed);
     ImGui::DragFloat("Chunk Length", &terrain.settings.chunkLength, 1.0f, 10.0f, 300.0f);
-    int visibleAheadChunks = static_cast<int>(terrain.settings.visibleAheadChunks);
+    std::int32_t visibleAheadChunks = static_cast<std::int32_t>(terrain.settings.visibleAheadChunks);
     if (ImGui::SliderInt("Visible Ahead Chunks", &visibleAheadChunks, 1, 32)) {
         terrain.settings.visibleAheadChunks = static_cast<uint32_t>((std::max)(visibleAheadChunks, 1));
     }
-    int visibleBehindChunks = static_cast<int>(terrain.settings.visibleBehindChunks);
+    std::int32_t visibleBehindChunks = static_cast<std::int32_t>(terrain.settings.visibleBehindChunks);
     if (ImGui::SliderInt("Visible Behind Chunks", &visibleBehindChunks, 0, 16)) {
         terrain.settings.visibleBehindChunks = static_cast<uint32_t>((std::max)(visibleBehindChunks, 0));
     }
@@ -585,11 +574,11 @@ void DrawMaterialSettingsControlsPanel(
     ImGui::DragFloat("Open Canyon Far Wall Distance", &terrain.settings.openCanyonFarWallDistance, 2.0f, 20.0f, 1000.0f);
     ImGui::DragFloat("Open Canyon Far Wall Height", &terrain.settings.openCanyonFarWallHeight, 2.0f, 20.0f, 1000.0f);
     ImGui::SliderFloat("Open Canyon Layer Spread", &terrain.settings.openCanyonLayerSpread, 0.0f, 2.0f);
-    int surfaceLongitudinalSteps = static_cast<int>(terrain.settings.surfaceLongitudinalSteps);
+    std::int32_t surfaceLongitudinalSteps = static_cast<std::int32_t>(terrain.settings.surfaceLongitudinalSteps);
     if (ImGui::SliderInt("Surface Length Steps", &surfaceLongitudinalSteps, 12, 64)) {
         terrain.settings.surfaceLongitudinalSteps = static_cast<uint32_t>(std::clamp(surfaceLongitudinalSteps, 12, 64));
     }
-    int surfaceRadialSegments = static_cast<int>(terrain.settings.surfaceRadialSegments);
+    std::int32_t surfaceRadialSegments = static_cast<std::int32_t>(terrain.settings.surfaceRadialSegments);
     if (ImGui::SliderInt("Surface Radial Segments", &surfaceRadialSegments, 16, 96)) {
         terrain.settings.surfaceRadialSegments = static_cast<uint32_t>(std::clamp(surfaceRadialSegments, 16, 96));
     }
@@ -630,7 +619,7 @@ void DrawMaterialSettingsControlsPanel(
         "Object 1",
         "Object 2",
     };
-    int selectedModelObject = static_cast<int>(runtimeState.selectedVfxModelObjectIndex);
+    std::int32_t selectedModelObject = static_cast<std::int32_t>(runtimeState.selectedVfxModelObjectIndex);
     if (ImGui::Combo(
             "VFX Model Object",
             &selectedModelObject,
@@ -657,7 +646,7 @@ void DrawMaterialSettingsControlsPanel(
         "multi_material_demo",
         "training_sword",
     };
-    int selectedModelIndex = static_cast<int>(selectedObject.modelIndex);
+    std::int32_t selectedModelIndex = static_cast<std::int32_t>(selectedObject.modelIndex);
     if (ImGui::Combo(
             "Object Model",
             &selectedModelIndex,
@@ -788,39 +777,29 @@ void DrawVfxRuntimeControlsPanel(
         runtimeState.vfx.holdHitPlaneBurst,
         runtimeState.vfx.holdHitPlaneBurstInstanceId,
         "hit_plane_burst",
-        heldEffectPosition,
-        {1.0f, 1.0f, 1.0f, 1.0f},
-        {1.0f, 1.0f, 1.0f});
+        heldEffectPosition, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     SyncHeldEffect(
         effectRuntime,
         runtimeState.vfx.holdHitRing,
         runtimeState.vfx.holdHitRingInstanceId,
         "hit_ring",
-        heldEffectPosition,
-        {0.9f, 0.95f, 1.0f, 1.0f},
-        {1.0f, 1.0f, 1.0f});
+        heldEffectPosition, {0.9f, 0.95f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     SyncHeldEffect(
         effectRuntime,
         runtimeState.vfx.holdHitCylinder,
         runtimeState.vfx.holdHitCylinderInstanceId,
         "hit_cylinder",
-        heldEffectPosition,
-        {0.65f, 0.85f, 1.0f, 1.0f},
-        {1.0f, 1.0f, 1.0f});
+        heldEffectPosition, {0.65f, 0.85f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     SyncHeldEffect(
         effectRuntime,
         runtimeState.vfx.holdHitCylinderCombo,
         runtimeState.vfx.holdHitCylinderComboInstanceId,
         "hit_cylinder_combo",
-        heldEffectPosition,
-        {1.0f, 1.0f, 1.0f, 1.0f},
-        {1.0f, 1.0f, 1.0f});
+        heldEffectPosition, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     if (ImGui::Button("Play warp_core")) {
         effectRuntime.PlayEffectWithParams(
             "warp_core",
-            runtimeState.emitter.transform.translate,
-            {1.0f, 0.75f, 0.35f, 1.0f},
-            {1.0f, 1.0f, 1.0f});
+            runtimeState.emitter.transform.translate, {1.0f, 0.75f, 0.35f, 1.0f}, {1.0f, 1.0f, 1.0f});
     }
     ImGui::SameLine();
     if (ImGui::Button("Play ice_projectile")) {
@@ -870,26 +849,20 @@ void DrawVfxRuntimeControlsPanel(
         runtimeState.vfx.enableParticles = true;
         effectRuntime.PlayEffectWithParams(
             "hit_plane_burst",
-            runtimeState.emitter.transform.translate,
-            {1.0f, 1.0f, 1.0f, 1.0f},
-            {1.0f, 1.0f, 1.0f});
+            runtimeState.emitter.transform.translate, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     }
     if (ImGui::Button("Play hit_ring")) {
         runtimeState.vfx.enableRings = true;
         effectRuntime.PlayEffectWithParams(
             "hit_ring",
-            runtimeState.emitter.transform.translate,
-            {0.9f, 0.95f, 1.0f, 1.0f},
-            {1.0f, 1.0f, 1.0f});
+            runtimeState.emitter.transform.translate, {0.9f, 0.95f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     }
     ImGui::SameLine();
     if (ImGui::Button("Play hit_cylinder")) {
         runtimeState.vfx.enableCylinders = true;
         effectRuntime.PlayEffectWithParams(
             "hit_cylinder",
-            runtimeState.emitter.transform.translate,
-            {0.65f, 0.85f, 1.0f, 1.0f},
-            {1.0f, 1.0f, 1.0f});
+            runtimeState.emitter.transform.translate, {0.65f, 0.85f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     }
     ImGui::SameLine();
     if (ImGui::Button("Focus hit_combo")) {
@@ -906,9 +879,7 @@ void DrawVfxRuntimeControlsPanel(
         ResetIceProjectileShots(runtimeState.vfx);
         effectRuntime.PlayEffectWithParams(
             "hit_ring_plane_combo",
-            runtimeState.emitter.transform.translate,
-            {1.0f, 1.0f, 1.0f, 1.0f},
-            {1.0f, 1.0f, 1.0f});
+            runtimeState.emitter.transform.translate, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     }
     ImGui::SameLine();
     if (ImGui::Button("Focus hit_cylinder")) {
@@ -925,9 +896,7 @@ void DrawVfxRuntimeControlsPanel(
         ResetIceProjectileShots(runtimeState.vfx);
         effectRuntime.PlayEffectWithParams(
             "hit_cylinder",
-            runtimeState.emitter.transform.translate,
-            {0.65f, 0.85f, 1.0f, 1.0f},
-            {1.0f, 1.0f, 1.0f});
+            runtimeState.emitter.transform.translate, {0.65f, 0.85f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     }
     ImGui::SameLine();
     if (ImGui::Button("Focus cylinder_combo")) {
@@ -944,9 +913,7 @@ void DrawVfxRuntimeControlsPanel(
         ResetIceProjectileShots(runtimeState.vfx);
         effectRuntime.PlayEffectWithParams(
             "hit_cylinder_combo",
-            runtimeState.emitter.transform.translate,
-            {1.0f, 1.0f, 1.0f, 1.0f},
-            {1.0f, 1.0f, 1.0f});
+            runtimeState.emitter.transform.translate, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     }
     ImGui::SameLine();
     if (ImGui::Button("Focus hit_plane_burst")) {
@@ -963,30 +930,22 @@ void DrawVfxRuntimeControlsPanel(
         ResetIceProjectileShots(runtimeState.vfx);
         effectRuntime.PlayEffectWithParams(
             "hit_plane_burst",
-            runtimeState.emitter.transform.translate,
-            {1.0f, 1.0f, 1.0f, 1.0f},
-            {1.0f, 1.0f, 1.0f});
+            runtimeState.emitter.transform.translate, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     }
     if (ImGui::Button("Play authoring_metadata_demo")) {
         effectRuntime.PlayEffectWithParams(
             "authoring_metadata_demo",
-            runtimeState.emitter.transform.translate,
-            {0.55f, 0.9f, 1.0f, 1.0f},
-            {1.0f, 1.0f, 1.0f});
+            runtimeState.emitter.transform.translate, {0.55f, 0.9f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     }
     if (ImGui::Button("Play authoring_registry_only_demo")) {
         effectRuntime.PlayEffectWithParams(
             "authoring_registry_only_demo",
-            runtimeState.emitter.transform.translate,
-            {0.9f, 0.65f, 1.0f, 1.0f},
-            {1.0f, 1.0f, 1.0f});
+            runtimeState.emitter.transform.translate, {0.9f, 0.65f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
     }
     if (ImGui::Button("Play unknown_technique_demo")) {
         effectRuntime.PlayEffectWithParams(
             "authoring_unknown_technique_demo",
-            runtimeState.emitter.transform.translate,
-            {1.0f, 0.45f, 0.25f, 1.0f},
-            {1.0f, 1.0f, 1.0f});
+            runtimeState.emitter.transform.translate, {1.0f, 0.45f, 0.25f, 1.0f}, {1.0f, 1.0f, 1.0f});
     }
     if (ImGui::Button("Clear Effects")) {
         DisableHeldHitEffects(runtimeState, effectRuntime);

@@ -33,7 +33,7 @@ inline constexpr float kRailCasterShadowDepth=320.0f;
 // instance upload and build scratch until its fence completes.
 class RailNearShadow {
 public:
-    static constexpr uint32_t MaxCasters=48;
+    static constexpr uint32_t kMaxCasters=48;
     static bool Supports(ID3D12Device* device);
     D3D12_GPU_VIRTUAL_ADDRESS Build(ID3D12Device* device, ID3D12GraphicsCommandList* commandList,
         uint32_t slotIndex, uint32_t slotCount, std::span<const RailShadowCaster> casters);

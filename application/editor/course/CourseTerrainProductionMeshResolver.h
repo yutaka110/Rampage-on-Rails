@@ -12,16 +12,16 @@
 namespace editor {
 
 enum class CourseTerrainMeshResolutionSource : uint8_t {
-    None,
-    ProductionAsset,
-    ImportedAuthoringSource,
+    kNone,
+    kProductionAsset,
+    kImportedAuthoringSource,
 };
 
 struct CourseTerrainProductionMeshResolution final {
     CourseTerrainMeshResolutionSource source =
-        CourseTerrainMeshResolutionSource::None;
+        CourseTerrainMeshResolutionSource::kNone;
     EditorAssetReferenceResolutionSource referenceSource =
-        EditorAssetReferenceResolutionSource::None;
+        EditorAssetReferenceResolutionSource::kNone;
     std::string requestedMeshId;
     std::string canonicalMeshId;
     std::string resolvedAssetId;
@@ -35,8 +35,8 @@ struct CourseTerrainProductionMeshResolution final {
     std::string message;
 
     bool Resolved() const noexcept {
-        return source != CourseTerrainMeshResolutionSource::None &&
-            !geometry.vertices.empty() && !geometry.triangles.empty();
+        return source != CourseTerrainMeshResolutionSource::kNone &&
+            !geometry.Vertices().empty() && !geometry.Triangles().empty();
     }
 };
 

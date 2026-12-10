@@ -10,17 +10,17 @@
 namespace editor {
 
 enum class EditorWorldObjectCapability : uint32_t {
-    None = 0,
-    Rename = 1u << 0,
-    Reparent = 1u << 1,
-    Duplicate = 1u << 2,
-    Delete = 1u << 3,
-    Visibility = 1u << 4,
-    Lock = 1u << 5,
-    Transform = 1u << 6,
-    Create = 1u << 7,
-    Components = 1u << 8,
-    RuntimeActivation = 1u << 9,
+    kNone = 0,
+    kRename = 1u << 0,
+    kReparent = 1u << 1,
+    kDuplicate = 1u << 2,
+    kDelete = 1u << 3,
+    kVisibility = 1u << 4,
+    kLock = 1u << 5,
+    kTransform = 1u << 6,
+    kCreate = 1u << 7,
+    kComponents = 1u << 8,
+    kRuntimeActivation = 1u << 9,
 };
 
 using EditorWorldObjectCapabilities = uint32_t;

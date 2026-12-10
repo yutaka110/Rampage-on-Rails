@@ -7,14 +7,14 @@
 #include <vector>
 
 enum class GameplayValueType {
-    Bool,
-    Float,
-    Int,
-    String,
+    kBool,
+    kFloat,
+    kInt,
+    kString,
 };
 
 struct GameplayValue {
-    GameplayValueType type = GameplayValueType::Float;
+    GameplayValueType type = GameplayValueType::kFloat;
     bool boolValue = false;
     float floatValue = 0.0f;
     int32_t intValue = 0;
@@ -32,20 +32,20 @@ struct GameplayVariableDefinition {
 };
 
 enum class GameplayExpressionOpcode {
-    ConstantBool,
-    ConstantFloat,
-    ConstantInt,
-    ConstantString,
-    LoadVariable,
-    AddFloat,
-    GreaterFloat,
-    NotBool,
-    DeltaTime,
+    kConstantBool,
+    kConstantFloat,
+    kConstantInt,
+    kConstantString,
+    kLoadVariable,
+    kAddFloat,
+    kGreaterFloat,
+    kNotBool,
+    kDeltaTime,
 };
 
 struct GameplayExpression {
-    GameplayExpressionOpcode opcode = GameplayExpressionOpcode::ConstantFloat;
-    GameplayValueType resultType = GameplayValueType::Float;
+    GameplayExpressionOpcode opcode = GameplayExpressionOpcode::kConstantFloat;
+    GameplayValueType resultType = GameplayValueType::kFloat;
     uint32_t left = UINT32_MAX;
     uint32_t right = UINT32_MAX;
     uint32_t variableIndex = UINT32_MAX;
@@ -54,15 +54,15 @@ struct GameplayExpression {
 };
 
 enum class GameplayInstructionOpcode {
-    SetVariable,
-    Branch,
-    Print,
-    EmitEvent,
-    Return,
+    kSetVariable,
+    kBranch,
+    kPrint,
+    kEmitEvent,
+    kReturn,
 };
 
 struct GameplayInstruction {
-    GameplayInstructionOpcode opcode = GameplayInstructionOpcode::Return;
+    GameplayInstructionOpcode opcode = GameplayInstructionOpcode::kReturn;
     uint32_t expression = UINT32_MAX;
     uint32_t variableIndex = UINT32_MAX;
     uint32_t next = UINT32_MAX;
@@ -86,15 +86,15 @@ struct GameplayVisualScriptProgram {
 };
 
 enum class GameplayExecutionStatus {
-    Completed,
-    EventNotFound,
-    InvalidProgram,
-    BudgetExceeded,
-    RuntimeError,
+    kCompleted,
+    kEventNotFound,
+    kInvalidProgram,
+    kBudgetExceeded,
+    kRuntimeError,
 };
 
 struct GameplayExecutionResult {
-    GameplayExecutionStatus status = GameplayExecutionStatus::InvalidProgram;
+    GameplayExecutionStatus status = GameplayExecutionStatus::kInvalidProgram;
     uint32_t instructionsExecuted = 0;
     std::string error;
 };

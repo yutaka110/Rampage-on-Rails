@@ -114,8 +114,7 @@ ge3::Matrix4x4 ToMatrix4x4(FXMMATRIX value) {
 }
 
 ge3::Matrix4x4 LookAt(const ge3::Vector3& eye, const ge3::Vector3& target, ge3::Vector3 up) {
-    const ge3::Vector3 forward = NormalizeOr(
-        {target.x - eye.x, target.y - eye.y, target.z - eye.z}, {0.0f, 0.0f, 1.0f});
+    const ge3::Vector3 forward = NormalizeOr( {target.x - eye.x, target.y - eye.y, target.z - eye.z}, {0.0f, 0.0f, 1.0f});
     if (std::abs(forward.x * up.x + forward.y * up.y + forward.z * up.z) > 0.98f)
         up = {0.0f, 0.0f, 1.0f};
     return ToMatrix4x4(XMMatrixLookAtLH(
@@ -161,7 +160,7 @@ bool CreateUploadBuffer(
 struct LightCandidate {
     const EditorSceneEntity* entity = nullptr;
     const EditorSceneComponent* component = nullptr;
-    EditorProductionLightType type = EditorProductionLightType::Directional;
+    EditorProductionLightType type = EditorProductionLightType::kDirectional;
     ge3::Matrix4x4 world = ge3::MakeIdentity4x4();
     float priority = 0.0f;
     float shadowPriority = 0.0f;
@@ -347,12 +346,10 @@ bool EditorProductionLightingPipeline::CreateShadowPipeline(std::string* errorMe
         SetError(errorMessage, "E-10 failed to compile Resources/ProductionShadow.VS.hlsl.");
         return false;
     }
-    static const D3D12_INPUT_ELEMENT_DESC inputElements[] = {
+    static const D3D12_INPUT_ELEMENT_DESC sInputElements[] = {
         {"POSITION", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT,
-            D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT,
-            D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT,
+            D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT,
+            D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT,
             D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
     };
     D3D12_GRAPHICS_PIPELINE_STATE_DESC description{};
@@ -370,7 +367,7 @@ bool EditorProductionLightingPipeline::CreateShadowPipeline(std::string* errorMe
     description.DepthStencilState.DepthEnable = TRUE;
     description.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
     description.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
-    description.InputLayout = {inputElements, _countof(inputElements)};
+    description.InputLayout = {sInputElements, _countof(sInputElements)};
     description.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
     description.NumRenderTargets = 0;
     description.DSVFormat = DXGI_FORMAT_D32_FLOAT;
@@ -464,9 +461,9 @@ bool EditorProductionLightingPipeline::Sync(
             candidate.castsShadow = BoolProperty(*component, "castsShadow", defaultShadow);
             candidates.push_back(std::move(candidate));
         };
-        append(kEditorDirectionalLightComponentType, EditorProductionLightType::Directional, true);
-        append(kEditorPointLightComponentType, EditorProductionLightType::Point, false);
-        append(kEditorSpotLightComponentType, EditorProductionLightType::Spot, true);
+        append(kEditorDirectionalLightComponentType, EditorProductionLightType::kDirectional, true);
+        append(kEditorPointLightComponentType, EditorProductionLightType::kPoint, false);
+        append(kEditorSpotLightComponentType, EditorProductionLightType::kSpot, true);
     }
     stats_.submittedLights = static_cast<uint32_t>(candidates.size());
     std::sort(candidates.begin(), candidates.end(), [](const LightCandidate& a, const LightCandidate& b) {
@@ -491,10 +488,10 @@ bool EditorProductionLightingPipeline::Sync(
         float range = 1000000.0f;
         float decay = 0.0f;
         float cosAngle = -1.0f;
-        if (candidate.type == EditorProductionLightType::Point) {
+        if (candidate.type == EditorProductionLightType::kPoint) {
             range = Clamp(FloatProperty(component, "radius", 10.0f), 0.001f, 1000000.0f);
             decay = Clamp(FloatProperty(component, "decay", 2.0f), 0.0f, 64.0f);
-        } else if (candidate.type == EditorProductionLightType::Spot) {
+        } else if (candidate.type == EditorProductionLightType::kSpot) {
             range = Clamp(FloatProperty(component, "distance", 10.0f), 0.001f, 1000000.0f);
             decay = Clamp(FloatProperty(component, "decay", 2.0f), 0.0f, 64.0f);
             const float angle = Clamp(FloatProperty(component, "angle", 30.0f), 0.1f, 89.9f);
@@ -514,7 +511,7 @@ bool EditorProductionLightingPipeline::Sync(
     for (uint32_t index = 0; index < candidates.size(); ++index) {
         if (!candidates[index].castsShadow) continue;
         ++stats_.shadowRequests;
-        if (candidates[index].type == EditorProductionLightType::Point) {
+        if (candidates[index].type == EditorProductionLightType::kPoint) {
             ++stats_.rejectedByShadowBudget;
             diagnostics_.push_back("E-10 point-light cube shadows are rejected by policy; directional/spot atlas residency remains valid.");
             continue;
@@ -540,7 +537,7 @@ bool EditorProductionLightingPipeline::Sync(
         const ge3::Vector3 direction{light.directionType.x, light.directionType.y, light.directionType.z};
         ge3::Matrix4x4 lightView{};
         ge3::Matrix4x4 lightProjection{};
-        if (candidate.type == EditorProductionLightType::Directional) {
+        if (candidate.type == EditorProductionLightType::kDirectional) {
             const ge3::Vector3 eye{cameraWorldPosition.x - direction.x * 100.0f,
                 cameraWorldPosition.y - direction.y * 100.0f,
                 cameraWorldPosition.z - direction.z * 100.0f};
@@ -608,7 +605,7 @@ bool EditorProductionLightingPipeline::Sync(
         const EditorProductionGpuLight& light = lights_[lightIndex];
         const EditorProductionLightType type = static_cast<EditorProductionLightType>(
             static_cast<uint32_t>(light.directionType.w + 0.5f));
-        if (type == EditorProductionLightType::Directional) {
+        if (type == EditorProductionLightType::kDirectional) {
             appendRange(lightIndex, 0, constants_.tileCountX - 1, 0, constants_.tileCountY - 1,
                 0, constants_.sliceCount - 1);
             continue;

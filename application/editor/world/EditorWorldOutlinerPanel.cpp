@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorWorldOutlinerPanel.h"
 
 #include "../EditorNotificationCenter.h"
@@ -27,7 +28,7 @@ bool DirectMatch(
     const EditorWorldOutlinerState& state) {
     if (!state.showRuntimeObjects && record.runtimeOnly) return false;
     if (!state.showMissingObjects && record.missing) return false;
-    if (state.domainFilter != EditorDomainId::Unknown && !record.virtualNode &&
+    if (state.domainFilter != EditorDomainId::kUnknown && !record.virtualNode &&
         record.handle.domain != state.domainFilter) {
         return false;
     }
@@ -99,11 +100,11 @@ void PublishMutation(
         if (context.onMutated) context.onMutated(result);
         if (context.notifications != nullptr) {
             context.notifications->Push(
-                EditorNotificationSeverity::Info, "World Outliner", result.message);
+                EditorNotificationSeverity::kInfo, "World Outliner", result.message);
         }
     } else if (context.notifications != nullptr) {
         context.notifications->Push(
-            EditorNotificationSeverity::Error, "World Outliner", result.message);
+            EditorNotificationSeverity::kError, "World Outliner", result.message);
     }
 }
 
@@ -133,11 +134,11 @@ void DrawRecord(
 
     if (!record.virtualNode) {
         const bool canVisibility = HasEditorWorldCapability(
-            record.capabilities, EditorWorldObjectCapability::Visibility);
+            record.capabilities, EditorWorldObjectCapability::kVisibility);
         ImGui::BeginDisabled(!context.canMutateAuthoring || !canVisibility || record.runtimeOnly);
         if (ImGui::SmallButton(record.visible ? "V" : "-")) {
             PublishMutation(
-                Execute(EditorWorldMutationKind::SetVisibility,
+                Execute(EditorWorldMutationKind::kSetVisibility,
                     MutationTargets(record, *context.selection), context, {}, !record.visible),
                 context);
         }
@@ -145,7 +146,7 @@ void DrawRecord(
         ImGui::SameLine();
         const bool canRuntimeActivation = HasEditorWorldCapability(
             record.capabilities,
-            EditorWorldObjectCapability::RuntimeActivation);
+            EditorWorldObjectCapability::kRuntimeActivation);
         ImGui::BeginDisabled(
             !context.canMutateAuthoring ||
             !canRuntimeActivation ||
@@ -156,10 +157,9 @@ void DrawRecord(
         if (ImGui::SmallButton(runtimeLabel)) {
             PublishMutation(
                 Execute(
-                    EditorWorldMutationKind::SetRuntimeEnabled,
+                    EditorWorldMutationKind::kSetRuntimeEnabled,
                     MutationTargets(record, *context.selection),
-                    context,
-                    {},
+                    context, {},
                     !record.runtimeEnabled),
                 context);
         }
@@ -175,11 +175,11 @@ void DrawRecord(
         ImGui::EndDisabled();
         ImGui::SameLine();
         const bool canLock = HasEditorWorldCapability(
-            record.capabilities, EditorWorldObjectCapability::Lock);
+            record.capabilities, EditorWorldObjectCapability::kLock);
         ImGui::BeginDisabled(!context.canMutateAuthoring || !canLock || record.runtimeOnly);
         if (ImGui::SmallButton(record.locked ? "L" : "U")) {
             PublishMutation(
-                Execute(EditorWorldMutationKind::SetLocked,
+                Execute(EditorWorldMutationKind::kSetLocked,
                     MutationTargets(record, *context.selection), context, {}, !record.locked),
                 context);
         }
@@ -214,7 +214,7 @@ void DrawRecord(
                 "##Rename", state.renameBuffer.data(), state.renameBuffer.size(),
                 ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll)) {
             PublishMutation(
-                Execute(EditorWorldMutationKind::Rename, {record.handle}, context,
+                Execute(EditorWorldMutationKind::kRename, {record.handle}, context,
                     state.renameBuffer.data()),
                 context);
             state.renameStableId.clear();
@@ -225,11 +225,11 @@ void DrawRecord(
 
     if (ImGui::BeginPopupContextItem("WorldObjectContext")) {
         const bool canCreate = context.canMutateAuthoring &&
-            HasEditorWorldCapability(record.capabilities, EditorWorldObjectCapability::Create);
+            HasEditorWorldCapability(record.capabilities, EditorWorldObjectCapability::kCreate);
         ImGui::BeginDisabled(!canCreate);
         if (ImGui::MenuItem("Create Entity")) {
             PublishMutation(
-                Execute(EditorWorldMutationKind::Create, {record.handle}, context, "Entity"),
+                Execute(EditorWorldMutationKind::kCreate, {record.handle}, context, "Entity"),
                 context);
         }
         ImGui::EndDisabled();
@@ -237,19 +237,19 @@ void DrawRecord(
         const bool mutableObject = context.canMutateAuthoring && !record.runtimeOnly &&
             !record.virtualNode && !record.missing;
         ImGui::BeginDisabled(!mutableObject || record.locked ||
-            !HasEditorWorldCapability(record.capabilities, EditorWorldObjectCapability::Rename));
+            !HasEditorWorldCapability(record.capabilities, EditorWorldObjectCapability::kRename));
         if (ImGui::MenuItem("Rename", "F2")) BeginRename(state, record);
         ImGui::EndDisabled();
         ImGui::BeginDisabled(!mutableObject || record.locked ||
-            !HasEditorWorldCapability(record.capabilities, EditorWorldObjectCapability::Duplicate));
+            !HasEditorWorldCapability(record.capabilities, EditorWorldObjectCapability::kDuplicate));
         if (ImGui::MenuItem("Duplicate", "Ctrl+D")) {
             PublishMutation(
-                Execute(EditorWorldMutationKind::Duplicate,
+                Execute(EditorWorldMutationKind::kDuplicate,
                     MutationTargets(record, *context.selection), context), context);
         }
         ImGui::EndDisabled();
         ImGui::BeginDisabled(!mutableObject || record.locked ||
-            !HasEditorWorldCapability(record.capabilities, EditorWorldObjectCapability::Delete));
+            !HasEditorWorldCapability(record.capabilities, EditorWorldObjectCapability::kDelete));
         if (ImGui::MenuItem("Delete", "Delete")) {
             state.pendingDelete = MutationTargets(record, *context.selection);
             ImGui::OpenPopup("Confirm World Delete");
@@ -258,7 +258,7 @@ void DrawRecord(
         ImGui::EndPopup();
     }
 
-    if (HasEditorWorldCapability(record.capabilities, EditorWorldObjectCapability::Reparent) &&
+    if (HasEditorWorldCapability(record.capabilities, EditorWorldObjectCapability::kReparent) &&
         ImGui::BeginDragDropSource()) {
         ImGui::SetDragDropPayload(
             "EDITOR_WORLD_OBJECT", record.handle.stableId.c_str(),
@@ -267,14 +267,13 @@ void DrawRecord(
         ImGui::EndDragDropSource();
     }
     if ((record.virtualNode || HasEditorWorldCapability(
-            record.capabilities, EditorWorldObjectCapability::Reparent)) &&
+            record.capabilities, EditorWorldObjectCapability::kReparent)) &&
         ImGui::BeginDragDropTarget()) {
         if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("EDITOR_WORLD_OBJECT")) {
             const char* stableId = static_cast<const char*>(payload->Data);
             if (const EditorWorldObjectRecord* dragged = context.model->FindByStableId(stableId)) {
                 PublishMutation(
-                    Execute(EditorWorldMutationKind::Reparent,
-                        {dragged->handle}, context, {}, false, record.handle), context);
+                    Execute(EditorWorldMutationKind::kReparent, {dragged->handle}, context, {}, false, record.handle), context);
             }
         }
         ImGui::EndDragDropTarget();
@@ -311,20 +310,20 @@ void DrawEditorWorldOutlinerPanel(
                 if (ImGui::IsKeyPressed(ImGuiKey_F2) && context.canMutateAuthoring &&
                     !record->locked && !record->runtimeOnly &&
                     HasEditorWorldCapability(
-                        record->capabilities, EditorWorldObjectCapability::Rename)) {
+                        record->capabilities, EditorWorldObjectCapability::kRename)) {
                     BeginRename(state, *record);
                 }
                 if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_D) &&
                     context.canMutateAuthoring && !record->locked &&
                     HasEditorWorldCapability(
-                        record->capabilities, EditorWorldObjectCapability::Duplicate)) {
+                        record->capabilities, EditorWorldObjectCapability::kDuplicate)) {
                     PublishMutation(
-                        Execute(EditorWorldMutationKind::Duplicate,
+                        Execute(EditorWorldMutationKind::kDuplicate,
                             context.selection->Handles(), context), context);
                 }
                 if (ImGui::IsKeyPressed(ImGuiKey_Delete) && context.canMutateAuthoring &&
                     !record->locked && HasEditorWorldCapability(
-                        record->capabilities, EditorWorldObjectCapability::Delete)) {
+                        record->capabilities, EditorWorldObjectCapability::kDelete)) {
                     state.pendingDelete = context.selection->Handles();
                 }
             }
@@ -334,7 +333,7 @@ void DrawEditorWorldOutlinerPanel(
     const EditorWorldObjectRecord* createRoot = nullptr;
     for (const EditorWorldObjectRecord& record : context.model->Objects()) {
         if (record.virtualNode && HasEditorWorldCapability(
-                record.capabilities, EditorWorldObjectCapability::Create)) {
+                record.capabilities, EditorWorldObjectCapability::kCreate)) {
             createRoot = &record;
             break;
         }
@@ -342,7 +341,7 @@ void DrawEditorWorldOutlinerPanel(
     ImGui::BeginDisabled(!context.canMutateAuthoring || createRoot == nullptr);
     if (ImGui::Button("+ Entity") && createRoot != nullptr) {
         PublishMutation(
-            Execute(EditorWorldMutationKind::Create, {createRoot->handle}, context, "Entity"),
+            Execute(EditorWorldMutationKind::kCreate, {createRoot->handle}, context, "Entity"),
             context);
     }
     ImGui::EndDisabled();
@@ -350,14 +349,14 @@ void DrawEditorWorldOutlinerPanel(
     ImGui::SetNextItemWidth(-1.0f);
     ImGui::InputTextWithHint("##WorldSearch", "Search world objects...",
         state.search.data(), state.search.size());
-    const char* preview = state.domainFilter == EditorDomainId::Unknown
+    const char* preview = state.domainFilter == EditorDomainId::kUnknown
         ? "All Types" : ToString(state.domainFilter);
     if (ImGui::BeginCombo("Type", preview)) {
-        if (ImGui::Selectable("All Types", state.domainFilter == EditorDomainId::Unknown)) {
-            state.domainFilter = EditorDomainId::Unknown;
+        if (ImGui::Selectable("All Types", state.domainFilter == EditorDomainId::kUnknown)) {
+            state.domainFilter = EditorDomainId::kUnknown;
         }
-        for (uint32_t value = static_cast<uint32_t>(EditorDomainId::Asset);
-             value <= static_cast<uint32_t>(EditorDomainId::SceneEntity); ++value) {
+        for (uint32_t value = static_cast<uint32_t>(EditorDomainId::kAsset);
+             value <= static_cast<uint32_t>(EditorDomainId::kSceneEntity); ++value) {
             const EditorDomainId domain = static_cast<EditorDomainId>(value);
             if (ImGui::Selectable(ToString(domain), state.domainFilter == domain)) {
                 state.domainFilter = domain;
@@ -370,7 +369,7 @@ void DrawEditorWorldOutlinerPanel(
     ImGui::Checkbox("Missing", &state.showMissingObjects);
     ImGui::SameLine();
     ImGui::TextDisabled("Objects %u  Rev %llu",
-        static_cast<unsigned int>(context.model->Count()),
+        static_cast<std::uint32_t>(context.model->Count()),
         static_cast<unsigned long long>(context.model->Revision()));
     ImGui::Separator();
 
@@ -400,11 +399,11 @@ void DrawEditorWorldOutlinerPanel(
     if (!state.pendingDelete.empty()) ImGui::OpenPopup("Confirm World Delete");
     if (ImGui::BeginPopupModal("Confirm World Delete", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
         ImGui::Text("Delete %u World object(s)?",
-            static_cast<unsigned int>(state.pendingDelete.size()));
+            static_cast<std::uint32_t>(state.pendingDelete.size()));
         ImGui::TextUnformatted("This operation is undoable until history eviction.");
         if (ImGui::Button("Delete")) {
             PublishMutation(
-                Execute(EditorWorldMutationKind::Delete,
+                Execute(EditorWorldMutationKind::kDelete,
                     std::move(state.pendingDelete), context), context);
             state.pendingDelete.clear();
             ImGui::CloseCurrentPopup();

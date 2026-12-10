@@ -103,10 +103,10 @@ CourseMapGeometryExtractionResult CourseMapGeometryExtractionService::Extract(
         if (extracted) {
             ++result.stats.exactSources;
             if (source.meshResolutionSource ==
-                CourseTerrainMeshResolutionSource::ProductionAsset) {
+                CourseTerrainMeshResolutionSource::kProductionAsset) {
                 ++result.stats.productionAssetSources;
             } else if (source.meshResolutionSource ==
-                CourseTerrainMeshResolutionSource::ImportedAuthoringSource) {
+                CourseTerrainMeshResolutionSource::kImportedAuthoringSource) {
                 ++result.stats.importedAuthoringSources;
             }
         } else if (settings_.allowBoxFallback &&
@@ -170,16 +170,16 @@ bool CourseMapGeometryExtractionService::ExtractProductionMesh(
         return false;
     }
     const EditorGeometryMesh& mesh = resolution.geometry;
-    if (mesh.vertices.empty() || mesh.triangles.empty() ||
-        mesh.vertices.size() > settings_.maximumVerticesPerSource ||
-        mesh.triangles.size() > settings_.maximumTrianglesPerSource ||
+    if (mesh.Vertices().empty() || mesh.Triangles().empty() ||
+        mesh.Vertices().size() > settings_.maximumVerticesPerSource ||
+        mesh.Triangles().size() > settings_.maximumTrianglesPerSource ||
         primitive.worldCorners.size() < 8u) {
         diagnostic = "Production Mesh exceeds extraction limits or placement basis is incomplete.";
         return false;
     }
-    ge3::Vector3 localMinimum = mesh.vertices.front().position;
+    ge3::Vector3 localMinimum = mesh.Vertices().front().position;
     ge3::Vector3 localMaximum = localMinimum;
-    for (const EditorGeometryVertex& vertex : mesh.vertices) {
+    for (const EditorGeometryVertex& vertex : mesh.Vertices()) {
         localMinimum.x = (std::min)(localMinimum.x, vertex.position.x);
         localMinimum.y = (std::min)(localMinimum.y, vertex.position.y);
         localMinimum.z = (std::min)(localMinimum.z, vertex.position.z);
@@ -200,8 +200,8 @@ bool CourseMapGeometryExtractionService::ExtractProductionMesh(
     output.meshResolutionSource = resolution.source;
     output.exactSourceGeometry = true;
     output.locked = primitive.locked;
-    output.worldVertices.reserve(mesh.vertices.size());
-    for (const EditorGeometryVertex& vertex : mesh.vertices) {
+    output.worldVertices.reserve(mesh.Vertices().size());
+    for (const EditorGeometryVertex& vertex : mesh.Vertices()) {
         const ge3::Vector3 normalized = SafeNormalizedPosition(
             vertex.position, localMinimum, localMaximum);
         ge3::Vector3 world = primitive.worldCenter;
@@ -210,8 +210,8 @@ bool CourseMapGeometryExtractionService::ExtractProductionMesh(
         world = Add(world, Scale(axisZ, normalized.z));
         output.worldVertices.push_back(world);
     }
-    output.indices.reserve(mesh.triangles.size() * 3u);
-    for (const EditorGeometryTriangle& triangle : mesh.triangles) {
+    output.indices.reserve(mesh.Triangles().size() * 3u);
+    for (const EditorGeometryTriangle& triangle : mesh.Triangles()) {
         output.indices.push_back(triangle.vertices[0]);
         output.indices.push_back(triangle.vertices[1]);
         output.indices.push_back(triangle.vertices[2]);
@@ -226,7 +226,7 @@ bool CourseMapGeometryExtractionService::ExtractFallbackBox(
     if (primitive.worldCorners.size() < 8u ||
         primitive.worldCorners.size() > settings_.maximumVerticesPerSource ||
         settings_.maximumTrianglesPerSource < 12u) return false;
-    static constexpr uint32_t indices[] = {
+    static constexpr uint32_t kIndices[] = {
         0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6,
         0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3,
         0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5,
@@ -236,7 +236,7 @@ bool CourseMapGeometryExtractionService::ExtractFallbackBox(
     output.layer = primitive.layer;
     output.worldVertices.assign(primitive.worldCorners.begin(),
         primitive.worldCorners.begin() + 8);
-    output.indices.assign(std::begin(indices), std::end(indices));
+    output.indices.assign(std::begin(kIndices), std::end(kIndices));
     output.exactSourceGeometry = false;
     output.locked = primitive.locked;
     uint64_t hash = 1469598103934665603ull;

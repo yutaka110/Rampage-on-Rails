@@ -210,11 +210,11 @@ private:
 // Higher values are preferred when more than one resident chunk covers the
 // requested spatial range.
 enum class TerrainChunkPresentationMatch : uint8_t {
-    None = 0,
-    StaleContentDifferentLod,
-    StaleContentSameLod,
-    CurrentContentDifferentLod,
-    Exact,
+    kNone = 0,
+    kStaleContentDifferentLod,
+    kStaleContentSameLod,
+    kCurrentContentDifferentLod,
+    kExact,
 };
 
 TerrainChunkPresentationMatch ClassifyTerrainChunkPresentationMatch(
@@ -267,7 +267,7 @@ public:
         const ge3::Vector3& cameraPosition,
         const ge3::Matrix4x4& viewProjection,
         float maxVisibleDistance,
-        int occlusionMip,
+        std::int32_t occlusionMip,
         float occlusionStrength,
         float occlusionDepthBias);
 

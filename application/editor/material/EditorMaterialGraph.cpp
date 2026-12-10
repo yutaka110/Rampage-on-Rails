@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorMaterialGraph.h"
 
 #include "../EditorSelection.h"
@@ -25,7 +26,7 @@ EditorGraphPinDefinition InputPin(
     std::string type,
     bool required = false) {
     return {std::move(id), std::move(label), std::move(type),
-        EditorGraphPinDirection::Input, required, false};
+        EditorGraphPinDirection::kInput, required, false};
 }
 
 EditorGraphPinDefinition OutputPin(
@@ -33,7 +34,7 @@ EditorGraphPinDefinition OutputPin(
     std::string label,
     std::string type) {
     return {std::move(id), std::move(label), std::move(type),
-        EditorGraphPinDirection::Output, false, true};
+        EditorGraphPinDirection::kOutput, false, true};
 }
 
 std::string Property(const EditorGraphNode& node, std::string_view key, std::string fallback) {
@@ -121,7 +122,7 @@ struct ExpressionEmitter {
         std::string expression;
         if (node->typeId == "material.constant.scalar") {
             if (!ParseScalarLiteral(Property(*node, "value", "0.0"), expression)) {
-                diagnostics.push_back({EditorGraphIssueSeverity::Error,
+                diagnostics.push_back({EditorGraphIssueSeverity::kError,
                     "material.scalar_literal", node->id,
                     "Scalar node value is not a finite numeric literal."});
                 expression = "0.0";
@@ -129,7 +130,7 @@ struct ExpressionEmitter {
         } else if (node->typeId == "material.constant.vector3") {
             std::string values;
             if (!ParseVector3Literal(Property(*node, "value", "0.5, 0.5, 0.5"), values)) {
-                diagnostics.push_back({EditorGraphIssueSeverity::Error,
+                diagnostics.push_back({EditorGraphIssueSeverity::kError,
                     "material.vector3_literal", node->id,
                     "Vector 3 node value must contain three finite numeric literals."});
                 values = "0.5, 0.5, 0.5";
@@ -140,7 +141,7 @@ struct ExpressionEmitter {
         } else if (node->typeId == "material.texture2d") {
             const std::string guid = Property(*node, "assetGuid", {});
             if (guid.empty()) {
-                diagnostics.push_back({EditorGraphIssueSeverity::Error,
+                diagnostics.push_back({EditorGraphIssueSeverity::kError,
                     "material.texture_missing", node->id,
                     "Texture Sample requires a durable Texture Asset GUID."});
                 expression = pinId == "alpha" ? "1.0" :
@@ -166,7 +167,7 @@ struct ExpressionEmitter {
             expression = "normalize(" + Input(*node, "value", "float3(0.5, 0.5, 1.0)") +
                 " * 2.0 - 1.0)";
         } else {
-            diagnostics.push_back({EditorGraphIssueSeverity::Error,
+            diagnostics.push_back({EditorGraphIssueSeverity::kError,
                 "material.unsupported_node", node->id,
                 "Material compiler does not support node type: " + node->typeId});
             expression = "0.0";
@@ -191,14 +192,14 @@ public:
             context.Find(EditorMaterialGraphService::kServiceId));
         if (service == nullptr) {
             return EditorUndoResult::Failure(
-                EditorErrorCode::MissingService,
+                EditorErrorCode::kMissingService,
                 "Material Graph execution service is unavailable.");
         }
         std::string error;
         const EditorMaterialGraphAsset& asset =
-            mode == EditorTransactionApplyMode::Undo ? before_ : after_;
+            mode == EditorTransactionApplyMode::kUndo ? before_ : after_;
         if (!service->PublishFromCommand(document_, asset, error)) {
-            return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, std::move(error));
+            return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, std::move(error));
         }
         return EditorUndoResult::Success();
     }
@@ -310,7 +311,7 @@ EditorMaterialCompileArtifact CompileEditorMaterialGraph(
             return node.typeId == "material.output";
         }));
     if (outputCount != 1) {
-        artifact.diagnostics.push_back({EditorGraphIssueSeverity::Error,
+        artifact.diagnostics.push_back({EditorGraphIssueSeverity::kError,
             "material.output_count", {}, "Material Graph must contain exactly one Material Output node."});
     }
     if (validation.HasErrors() || output == asset.graph.nodes.end() || outputCount != 1) return artifact;
@@ -325,7 +326,7 @@ EditorMaterialCompileArtifact CompileEditorMaterialGraph(
     artifact.diagnostics.insert(
         artifact.diagnostics.end(), emitter.diagnostics.begin(), emitter.diagnostics.end());
     if (std::any_of(artifact.diagnostics.begin(), artifact.diagnostics.end(), [](const auto& diagnostic) {
-            return diagnostic.severity == EditorGraphIssueSeverity::Error;
+            return diagnostic.severity == EditorGraphIssueSeverity::kError;
         })) {
         return artifact;
     }
@@ -396,8 +397,8 @@ bool EditorMaterialGraphService::ValidateConnection(
     const EditorGraphPinDefinition* fromPin = schema_.FindPin(from->typeId, fromPinId);
     const EditorGraphPinDefinition* toPin = schema_.FindPin(to->typeId, toPinId);
     if (fromPin == nullptr || toPin == nullptr ||
-        fromPin->direction != EditorGraphPinDirection::Output ||
-        toPin->direction != EditorGraphPinDirection::Input) {
+        fromPin->direction != EditorGraphPinDirection::kOutput ||
+        toPin->direction != EditorGraphPinDirection::kInput) {
         errorMessage = "Material Graph connection pin is unavailable or has the wrong direction.";
         return false;
     }
@@ -581,7 +582,7 @@ bool EditorMaterialGraphService::CommitMutation(
         return false;
     }
     EditorObjectHandle target;
-    target.domain = EditorDomainId::MaterialGraphNode;
+    target.domain = EditorDomainId::kMaterialGraphNode;
     target.stableId = activeDocument_.assetGuid;
     target.displayName = after.name;
     EditorError error;
@@ -635,47 +636,47 @@ bool EditorMaterialGraphService::Recompile(std::string& errorMessage) {
 
 const char* ToString(EditorMaterialDomain value) {
     switch (value) {
-    case EditorMaterialDomain::Surface: return "Surface";
-    case EditorMaterialDomain::PostProcess: return "PostProcess";
+    case EditorMaterialDomain::kSurface: return "Surface";
+    case EditorMaterialDomain::kPostProcess: return "PostProcess";
     }
     return "Surface";
 }
 
 const char* ToString(EditorMaterialBlendMode value) {
     switch (value) {
-    case EditorMaterialBlendMode::Opaque: return "Opaque";
-    case EditorMaterialBlendMode::Masked: return "Masked";
-    case EditorMaterialBlendMode::Translucent: return "Translucent";
+    case EditorMaterialBlendMode::kOpaque: return "Opaque";
+    case EditorMaterialBlendMode::kMasked: return "Masked";
+    case EditorMaterialBlendMode::kTranslucent: return "Translucent";
     }
     return "Opaque";
 }
 
 const char* ToString(EditorMaterialShadingModel value) {
     switch (value) {
-    case EditorMaterialShadingModel::Lit: return "Lit";
-    case EditorMaterialShadingModel::Unlit: return "Unlit";
+    case EditorMaterialShadingModel::kLit: return "Lit";
+    case EditorMaterialShadingModel::kUnlit: return "Unlit";
     }
     return "Lit";
 }
 
 bool EditorMaterialDomainFromString(std::string_view value, EditorMaterialDomain& output) {
-    if (value == "Surface") output = EditorMaterialDomain::Surface;
-    else if (value == "PostProcess") output = EditorMaterialDomain::PostProcess;
+    if (value == "Surface") output = EditorMaterialDomain::kSurface;
+    else if (value == "PostProcess") output = EditorMaterialDomain::kPostProcess;
     else return false;
     return true;
 }
 
 bool EditorMaterialBlendModeFromString(std::string_view value, EditorMaterialBlendMode& output) {
-    if (value == "Opaque") output = EditorMaterialBlendMode::Opaque;
-    else if (value == "Masked") output = EditorMaterialBlendMode::Masked;
-    else if (value == "Translucent") output = EditorMaterialBlendMode::Translucent;
+    if (value == "Opaque") output = EditorMaterialBlendMode::kOpaque;
+    else if (value == "Masked") output = EditorMaterialBlendMode::kMasked;
+    else if (value == "Translucent") output = EditorMaterialBlendMode::kTranslucent;
     else return false;
     return true;
 }
 
 bool EditorMaterialShadingModelFromString(std::string_view value, EditorMaterialShadingModel& output) {
-    if (value == "Lit") output = EditorMaterialShadingModel::Lit;
-    else if (value == "Unlit") output = EditorMaterialShadingModel::Unlit;
+    if (value == "Lit") output = EditorMaterialShadingModel::kLit;
+    else if (value == "Unlit") output = EditorMaterialShadingModel::kUnlit;
     else return false;
     return true;
 }

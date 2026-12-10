@@ -67,9 +67,9 @@ struct EditorProductionMaterialShaderSource {
     std::string materialAssetGuid;
     uint64_t shaderVariantHash = 0;
     uint64_t graphSourceFingerprint = 0;
-    EditorMaterialDomain domain = EditorMaterialDomain::Surface;
-    EditorMaterialBlendMode blendMode = EditorMaterialBlendMode::Opaque;
-    EditorMaterialShadingModel shadingModel = EditorMaterialShadingModel::Lit;
+    EditorMaterialDomain domain = EditorMaterialDomain::kSurface;
+    EditorMaterialBlendMode blendMode = EditorMaterialBlendMode::kOpaque;
+    EditorMaterialShadingModel shadingModel = EditorMaterialShadingModel::kLit;
     std::string graphHlslSource;
     std::vector<std::string> textureAssetGuids;
 };

@@ -308,8 +308,8 @@ private:
         const RailSpeedDirectorFrame& speedFrame,
         const RailCameraDirectorFrame& cameraFrame,
         const CourseCollisionFrameStats& collisionStats);
-    int ProcessRailLockOnRelease(const ge3::Vector3& muzzlePosition, float deltaTime);
-    void QueueRailLockIceProjectile(const ge3::Vector3& start, const ge3::Vector3& target, int shotIndex);
+    std::int32_t ProcessRailLockOnRelease(const ge3::Vector3& muzzlePosition, float deltaTime);
+    void QueueRailLockIceProjectile(const ge3::Vector3& start, const ge3::Vector3& target, std::int32_t shotIndex);
     bool IsRailShooterSceneActive() const;
     void LogRailShooterRuntimeDiagnostics(const char* reason);
     struct RailPerfFrameSample {
@@ -383,7 +383,7 @@ private:
         const ge3::Vector3& cameraRight,
         const ge3::Vector3& cameraUp);
     void ResetEnemyProjectilePresentation(bool resetGrazeState = true);
-    bool WasKeyPressed(int virtualKey);
+    bool WasKeyPressed(std::int32_t virtualKey);
     void UpdateRailGameOver(float deltaTime);
     bool RetryRailCheckpoint();
 
@@ -394,7 +394,7 @@ private:
     editor::EditorViewportCameraController editorViewportCamera_{};
     editor::EditorViewportCameraController editorGameViewportCamera_{};
     editor::EditorPlaySessionViewportMode lastEditorViewportMode_ =
-        editor::EditorPlaySessionViewportMode::EditorFree;
+        editor::EditorPlaySessionViewportMode::kEditorFree;
     uint64_t lastEditorViewportSessionSerial_ = 0;
     AppRuntimeState& runtimeState_;
     AppSceneResources& scene_;
@@ -543,7 +543,7 @@ private:
     EnemyAttackDefenseOutcomeFeedbackSettings
         railEnemyAttackDefenseOutcomeFeedbackSettings_{};
     CombatLoopDefenseUiProofVariant railDefenseUiProofVariant_ =
-        CombatLoopDefenseUiProofVariant::Disabled;
+        CombatLoopDefenseUiProofVariant::kDisabled;
     bool railDefenseUiProofEnabled_ = false;
     float railDefenseUiProofElapsedSeconds_ = 0.0f;
     uint32_t railDefenseUiProofStage_ = 0;
@@ -817,8 +817,8 @@ private:
         bool encounterFramingActive = false;
         float encounterFramingBlend = 0.0f;
         float encounterFramingSpread = 0.0f;
-        int encounterFramingEnemyCount = 0;
-        int encounterFramingBossCount = 0;
+        std::int32_t encounterFramingEnemyCount = 0;
+        std::int32_t encounterFramingBossCount = 0;
         uint32_t activeEnemies = 0;
         uint32_t activeBullets = 0;
         uint32_t activeObstacles = 0;
@@ -860,7 +860,7 @@ private:
         bool aimAssistEnabled = true;
         bool releaseFireTriggered = false;
         uint32_t releaseTokenCount = 0;
-        int releaseHitCount = 0;
+        std::int32_t releaseHitCount = 0;
         bool showcaseClickToFireEnabled = false;
         bool showcaseClickBlockedInRail = false;
         bool showcaseClickFired = false;
@@ -871,17 +871,17 @@ private:
     struct CourseObjectEditSnapshot {
         std::vector<CourseTerrainPlacement> terrainPlacements;
         std::vector<CourseRockCluster> rockClusters;
-        int selectionType = 0;
-        int selectedTerrainPlacement = -1;
-        int selectedRockCluster = -1;
-        std::vector<int> selectedTerrainPlacements{};
-        std::vector<int> selectedRockClusters{};
+        std::int32_t selectionType = 0;
+        std::int32_t selectedTerrainPlacement = -1;
+        std::int32_t selectedRockCluster = -1;
+        std::vector<std::int32_t> selectedTerrainPlacements{};
+        std::vector<std::int32_t> selectedRockClusters{};
         bool HasSameObjects(const CourseObjectEditSnapshot& other) const;
     };
     struct CourseObjectDragState {
         struct Item {
-            int type = -1;
-            int index = -1;
+            std::int32_t type = -1;
+            std::int32_t index = -1;
             float distance = 0.0f;
             float lateral = 0.0f;
             float vertical = 0.0f;
@@ -895,10 +895,10 @@ private:
         };
         bool active = false;
         bool changed = false;
-        int type = -1;
-        int index = -1;
-        int axis = -1;
-        int gizmoMode = 0;
+        std::int32_t type = -1;
+        std::int32_t index = -1;
+        std::int32_t axis = -1;
+        std::int32_t gizmoMode = 0;
         POINT startMouse{};
         float startDistance = 0.0f;
         float startLateral = 0.0f;
@@ -912,13 +912,9 @@ private:
         float startClearLaneRadius = 0.0f;
         ge3::Vector3 pivotWorld = {};
         ge3::Vector3 localAxes[3] = {
-            {1.0f, 0.0f, 0.0f},
-            {0.0f, 1.0f, 0.0f},
-            {0.0f, 0.0f, 1.0f}};
+            {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
         ge3::Vector3 handleAxes[3] = {
-            {1.0f, 0.0f, 0.0f},
-            {0.0f, 1.0f, 0.0f},
-            {0.0f, 0.0f, 1.0f}};
+            {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
         ge3::Vector3 constraintPlaneNormal = {};
         ge3::Vector3 startConstraintPoint = {};
         float startAxisParameter = 0.0f;
@@ -987,7 +983,7 @@ private:
     RailMinibossCombatDirector railMinibossCombat_{};
     RailHeavyInterceptPresentation railHeavyIntercept_{};
     ge3::Vector2 railFirstDefenseAnchor_{.5f,.45f};
-    int railFirstDefenseAnchorPart_=-1;
+    std::int32_t railFirstDefenseAnchorPart_=-1;
     RailLockIntroPresentation railLockIntro_{};
     RailBasicTutorial railBasicTutorial_{};
     RailNeedlesPatrol railNeedlesPatrol_{};
@@ -1021,7 +1017,7 @@ private:
     RailAttackWarningPresentation railAttackWarningPresentation_;
     std::array<std::array<ge3::audio::SoundHandle,3>,3> railAttackWarningSounds_{};
     std::array<ge3::audio::SoundHandle,3> railAttackChargeLoops_{};
-    int railAttackChargeWeapon_=-1;
+    std::int32_t railAttackChargeWeapon_=-1;
     AppGamepadInput submissionGamepad_{};
     AppGamepadInput railAimGamepad_{};
     struct CrystalCavernContinuation {

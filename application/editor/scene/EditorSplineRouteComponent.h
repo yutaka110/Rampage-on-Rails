@@ -15,8 +15,8 @@ inline constexpr std::string_view kEditorSplineRouteComponentType =
     "editor.spline-route";
 
 enum class EditorSplineRouteInterpolation : uint32_t {
-    Linear = 0,
-    CatmullRom,
+    kLinear = 0,
+    kCatmullRom,
 };
 
 struct EditorSplineRouteControlPoint {
@@ -31,11 +31,10 @@ struct EditorSplineRouteComponent {
     static constexpr uint32_t kMaximumReparameterizationSteps = 64;
 
     std::vector<EditorSplineRouteControlPoint> controlPoints{
-        {"p0", {0.0f, 0.0f, 0.0f}},
-        {"p1", {0.0f, 0.0f, 10.0f}},
+        {"p0", {0.0f, 0.0f, 0.0f}}, {"p1", {0.0f, 0.0f, 10.0f}},
     };
     EditorSplineRouteInterpolation interpolation =
-        EditorSplineRouteInterpolation::CatmullRom;
+        EditorSplineRouteInterpolation::kCatmullRom;
     bool closedLoop = false;
     uint32_t reparameterizationSteps = 16;
     ge3::Vector3 upVector{0.0f, 1.0f, 0.0f};

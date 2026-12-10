@@ -1,4 +1,5 @@
-﻿#include "CourseMapEditorMajorTab.h"
+﻿#include <cstdint>
+#include "CourseMapEditorMajorTab.h"
 
 #if defined(_MSC_VER)
 #pragma execution_character_set("utf-8")
@@ -102,7 +103,7 @@ void CourseMapEditorMajorTab::Draw(
             rangeTool_.Cancel();
             if (context.editTool) {
                 context.editTool->Cancel();
-                context.editTool->SetMode(CourseOverviewMapEditMode::SelectMove);
+                context.editTool->SetMode(CourseOverviewMapEditMode::kSelectMove);
             }
             if (context.sketchTool) context.sketchTool->SetActive(false);
             cameraEditing_ = camera;
@@ -112,9 +113,9 @@ void CourseMapEditorMajorTab::Draw(
         if (selected) ImGui::PopStyleColor();
     };
     ImGui::BeginDisabled(rangeTool_.Busy() || (context.cameraPanel && context.cameraPanel->Composition().Changed()));
-    modeButton("コース編集", !cameraEditing_ && editCategory_ == CourseMapEditCategory::Course, CourseMapEditCategory::Course, false);
+    modeButton("コース編集", !cameraEditing_ && editCategory_ == CourseMapEditCategory::kCourse, CourseMapEditCategory::kCourse, false);
     ImGui::SameLine();
-    modeButton("敵・出現編集", !cameraEditing_ && editCategory_ == CourseMapEditCategory::Encounters, CourseMapEditCategory::Encounters, false);
+    modeButton("敵・出現編集", !cameraEditing_ && editCategory_ == CourseMapEditCategory::kEncounters, CourseMapEditCategory::kEncounters, false);
     ImGui::SameLine();
     ImGui::BeginDisabled(!context.cameraPanel);
     modeButton("カメラ編集", cameraEditing_, editCategory_, true);
@@ -124,7 +125,7 @@ void CourseMapEditorMajorTab::Draw(
 
     // Actions and state live outside the scrolling work area in every mode.
     const char* actionLabels[] = {"構図を反映", "反映して再生", "区間を再生", "一時停止", "プレビュー終了", "通常追従に戻す", "ファイルに保存"};
-    int actionRows=1;
+    std::int32_t actionRows=1;
     float rowWidth=0;
     const float availableWidth=ImGui::GetContentRegionAvail().x-ImGui::GetStyle().WindowPadding.x*2;
     for (const char* label:actionLabels) {
@@ -170,8 +171,7 @@ void CourseMapEditorMajorTab::Draw(
         "%s", dirty ? "ファイル: 未保存の変更あり" : "ファイル: 保存済み");
     if (rangeTool_.Dragging()) ImGui::Text("区間: 範囲調整中 %.1f - %.1f m（離して確定 / Escで取消）",rangeTool_.Start(),rangeTool_.End());
     else if (rangeTool_.Creating()) ImGui::Text("区間: 開始 %.1f m を指定済み。終了位置をクリック / Escで取消",rangeTool_.Anchor());
-    else if (cameraEditing_ && context.cameraPanel && !context.cameraPanel->Message().empty())
-    {
+    else if (cameraEditing_ && context.cameraPanel && !context.cameraPanel->Message().empty()) {
         if (const char* status = context.cameraPanel->PlaybackStatus(context.preview)) {
             ImGui::TextUnformatted(status);
             ImGui::SameLine();
@@ -225,8 +225,7 @@ void CourseMapEditorMajorTab::Draw(
                 const float aspect=(std::max)(0.1f,context.gamePreviewAspect);
                 const float width=(std::min)((std::max)(1.0f,ImGui::GetContentRegionAvail().x),
                     (std::max)(80.0f,ImGui::GetContentRegionAvail().y*0.42f)*aspect);
-                ImGui::Image(reinterpret_cast<ImTextureID>(static_cast<uintptr_t>(context.gamePreviewTexture)),
-                    {width,width/(std::max)(0.1f,context.gamePreviewAspect)});
+                ImGui::Image(reinterpret_cast<ImTextureID>(static_cast<uintptr_t>(context.gamePreviewTexture)), {width,width/(std::max)(0.1f,context.gamePreviewAspect)});
             }
             ImGui::BeginChild("CameraSettingsScroll",{0,0},false);
             ImGui::BeginDisabled(rangeTool_.Busy());
@@ -237,7 +236,7 @@ void CourseMapEditorMajorTab::Draw(
             const auto* shot=context.cameraPanel->SelectedShot();
             const std::string shotId=shot?shot->id:std::string{};
             if (composition.Ready() && (!wasCompositionReady_ || shotId!=lastCameraShot_)) {
-                rangeTool_.SetMode(CourseMapCameraEditMode::Composition);
+                rangeTool_.SetMode(CourseMapCameraEditMode::kComposition);
                 context.viewport3D->ConfigureCamera(CourseMapCameraEditTool::FocusCamera(composition,context.viewport3D->Camera(),mapAspect));
             }
             const bool playing=context.preview && context.preview->IsActive() && context.preview->IsPlaying();
@@ -273,8 +272,7 @@ void CourseMapEditorMajorTab::DrawCompactEntry(
     ImGui::TextWrapped(
         "マップ上でコース・敵の出現・撮影カメラを編集できます。");
     if (workspace.IsOpen()) {
-        ImGui::TextColored(
-            {0.40f, 0.86f, 1.0f, 1.0f},
+        ImGui::TextColored( {0.40f, 0.86f, 1.0f, 1.0f},
             "マップエディターを表示中です。");
         if (ImGui::Button("マップエディターを表示")) workspace.Open();
         ImGui::SameLine();

@@ -11,26 +11,26 @@
 namespace editor {
 
 enum class EditorScenePropertyKind : uint32_t {
-    String = 0,
-    Boolean,
-    Integer,
-    Float,
-    Vector3,
-    Vector4,
-    Enumeration,
-    EntityReference,
+    kString = 0,
+    kBoolean,
+    kInteger,
+    kFloat,
+    kVector3,
+    kVector4,
+    kEnumeration,
+    kEntityReference,
 };
 
 enum class EditorSceneRuntimeInstantiationPolicy : uint32_t {
-    None = 0,
-    Optional,
-    Required,
+    kNone = 0,
+    kOptional,
+    kRequired,
 };
 
 struct EditorSceneComponentPropertyDescriptor {
     std::string name;
     std::string displayName;
-    EditorScenePropertyKind kind = EditorScenePropertyKind::String;
+    EditorScenePropertyKind kind = EditorScenePropertyKind::kString;
     std::string defaultValue;
     std::vector<std::string> enumValues;
     bool required = true;
@@ -56,7 +56,7 @@ struct EditorSceneComponentDescriptor {
     bool addable = true;
     bool canDisable = true;
     EditorSceneRuntimeInstantiationPolicy runtimePolicy =
-        EditorSceneRuntimeInstantiationPolicy::None;
+        EditorSceneRuntimeInstantiationPolicy::kNone;
     std::vector<EditorSceneComponentPropertyDescriptor> properties;
     std::function<bool(
         const EditorSceneComponent&,

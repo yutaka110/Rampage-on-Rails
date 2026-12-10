@@ -36,11 +36,11 @@ std::string ToText(const EditorDocumentContent& content) {
 }
 
 uint32_t ReadSchemaVersion(const std::vector<uint8_t>& bytes) {
-    constexpr std::string_view marker = "# editor-schema:";
+    constexpr std::string_view kMarker = "# editor-schema:";
     const std::string text(bytes.begin(), bytes.end());
-    const std::size_t markerOffset = text.find(marker);
+    const std::size_t markerOffset = text.find(kMarker);
     if (markerOffset == std::string::npos) return 1;
-    const std::size_t valueOffset = markerOffset + marker.size();
+    const std::size_t valueOffset = markerOffset + kMarker.size();
     std::size_t valueEnd = valueOffset;
     while (valueEnd < text.size() && text[valueEnd] >= '0' && text[valueEnd] <= '9') ++valueEnd;
     if (valueEnd == valueOffset) return 1;
@@ -139,7 +139,7 @@ EditorDocumentValidationReport EditorCourseDocumentProvider::Validate(
     EditorDocumentValidationReport report{};
     if (content.schemaVersion != CurrentSchemaVersion()) {
         report.issues.push_back({
-            EditorDocumentIssueSeverity::Error,
+            EditorDocumentIssueSeverity::kError,
             "course.schema",
             "Course document schema version is unsupported."});
         return report;
@@ -148,7 +148,7 @@ EditorDocumentValidationReport EditorCourseDocumentProvider::Validate(
     std::string error;
     if (!parsed.LoadFromString(ToText(content), &error)) {
         report.issues.push_back({
-            EditorDocumentIssueSeverity::Error,
+            EditorDocumentIssueSeverity::kError,
             "course.parse",
             error.empty() ? "Course document could not be parsed." : error});
         return report;
@@ -157,7 +157,7 @@ EditorDocumentValidationReport EditorCourseDocumentProvider::Validate(
     if (!ValidateCourseWorldObjectGuids(parsed, &identityDiagnostics)) {
         for (const std::string& diagnostic : identityDiagnostics) {
             report.issues.push_back({
-                EditorDocumentIssueSeverity::Error,
+                EditorDocumentIssueSeverity::kError,
                 "course.world_identity",
                 diagnostic});
         }
@@ -165,14 +165,14 @@ EditorDocumentValidationReport EditorCourseDocumentProvider::Validate(
     const CourseEnemyAuthoringModel enemies(parsed);
     if (!enemies.IsValid()) {
         report.issues.push_back({
-            EditorDocumentIssueSeverity::Error,
+            EditorDocumentIssueSeverity::kError,
             "course.enemy_placement",
             enemies.ValidationError()});
     }
     const CourseWaveAuthoringModel waves(parsed);
     if (!waves.IsValid()) {
         report.issues.push_back({
-            EditorDocumentIssueSeverity::Error,
+            EditorDocumentIssueSeverity::kError,
             "course.wave_definition",
             waves.ValidationError()});
     }

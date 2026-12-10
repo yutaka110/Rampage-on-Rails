@@ -17,10 +17,10 @@ class EditorDocumentSaveService;
 struct EditorSaveApplyPolicyInput;
 
 enum class EditorDocumentLifecycleAction {
-    ReloadCourse,
-    CloseCourse,
-    ReopenCourse,
-    SaveAllAndClose,
+    kReloadCourse,
+    kCloseCourse,
+    kReopenCourse,
+    kSaveAllAndClose,
 };
 
 struct EditorDocumentLifecycleServices {
@@ -84,7 +84,7 @@ private:
         std::string message);
 
     EditorDocumentLifecycleServices services_{};
-    EditorDocumentLifecycleAction lastAction_ = EditorDocumentLifecycleAction::ReloadCourse;
+    EditorDocumentLifecycleAction lastAction_ = EditorDocumentLifecycleAction::kReloadCourse;
     std::string lastMessage_;
     uint32_t revision_ = 0;
 };

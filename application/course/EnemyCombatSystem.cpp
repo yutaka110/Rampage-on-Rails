@@ -140,8 +140,8 @@ void EnemyCombatSystem::InitializeActor(CourseEnemyActor& actor) {
     state.currentHitPoints = actor.combatDefinition.maximumHitPoints;
     state.observedFireSequence = actor.fireSequence;
     state.phase = actor.combatDefinition.commercialStateMachine
-        ? EnemyCombatPhase::Spawning
-        : EnemyCombatPhase::Telegraphing;
+        ? EnemyCombatPhase::kSpawning
+        : EnemyCombatPhase::kTelegraphing;
     state.revision = ++revision_;
     actor.desc.hitPoints = state.currentHitPoints;
     if (actor.combatDefinition.commercialStateMachine) {
@@ -149,7 +149,7 @@ void EnemyCombatSystem::InitializeActor(CourseEnemyActor& actor) {
             actor.combatDefinition.telegraphLeadSeconds);
     }
     ApplyPhaseGates(actor);
-    if(actor.desc.stationaryActivationDistance<0) QueueEvent(actor, EnemyCombatEventKind::Spawned);
+    if(actor.desc.stationaryActivationDistance<0) QueueEvent(actor, EnemyCombatEventKind::kSpawned);
 }
 
 void EnemyCombatSystem::Update(CourseSpawnRuntime& runtime,
@@ -211,9 +211,9 @@ const EnemyCombatSystem::PhaseState& EnemyCombatSystem::StateFor(EnemyCombatPhas
             ++system.frameStats_.reactingActors;
             const auto& state = actor.combatState;
             if (state.phaseElapsedSeconds >= actor.combatDefinition.hitReactSeconds) {
-                const bool resumeTelegraph = state.resumePhase == EnemyCombatPhase::Telegraphing;
+                const bool resumeTelegraph = state.resumePhase == EnemyCombatPhase::kTelegraphing;
                 system.EnterPhase(actor, state.resumePhase, resumeTelegraph
-                    ? EnemyCombatEventKind::TelegraphStarted : EnemyCombatEventKind::Engaged, resumeTelegraph);
+                    ? EnemyCombatEventKind::kTelegraphStarted : EnemyCombatEventKind::kEngaged, resumeTelegraph);
             }
         }
     };
@@ -224,32 +224,32 @@ const EnemyCombatSystem::PhaseState& EnemyCombatSystem::StateFor(EnemyCombatPhas
             const float duration = actor.combatDefinition.deathDurationSeconds;
             state.deathProgress = duration > 0.0f ? Saturate(state.phaseElapsedSeconds / duration) : 1.0f;
             if (state.deathProgress >= 1.0f)
-                system.EnterPhase(actor, EnemyCombatPhase::Retired, EnemyCombatEventKind::Retired);
+                system.EnterPhase(actor, EnemyCombatPhase::kRetired, EnemyCombatEventKind::kRetired);
         }
     };
-    static const TimedState spawning(&EnemyCombatDefinition::spawnDurationSeconds, EnemyCombatPhase::Engaging,
-        EnemyCombatEventKind::Engaged, &EnemyCombatFrameStats::spawningActors, true, true);
-    static const TimedState engaging(&EnemyCombatDefinition::engageDurationSeconds, EnemyCombatPhase::Telegraphing,
-        EnemyCombatEventKind::TelegraphStarted, nullptr, true, true);
-    static const HoldingState telegraphing(&EnemyCombatFrameStats::telegraphingActors);
-    static const TimedState attacking(&EnemyCombatDefinition::attackCommitSeconds, EnemyCombatPhase::Recovering,
-        EnemyCombatEventKind::TelegraphStarted, &EnemyCombatFrameStats::attackingActors, false);
-    static const TimedState recovering(&EnemyCombatDefinition::recoverySeconds, EnemyCombatPhase::Telegraphing,
-        EnemyCombatEventKind::TelegraphStarted);
-    static const HitReactionState hitReaction;
-    static const DyingState dying;
-    static const HoldingState retired;
+    static const TimedState sSpawning(&EnemyCombatDefinition::spawnDurationSeconds, EnemyCombatPhase::kEngaging,
+        EnemyCombatEventKind::kEngaged, &EnemyCombatFrameStats::spawningActors, true, true);
+    static const TimedState sEngaging(&EnemyCombatDefinition::engageDurationSeconds, EnemyCombatPhase::kTelegraphing,
+        EnemyCombatEventKind::kTelegraphStarted, nullptr, true, true);
+    static const HoldingState sTelegraphing(&EnemyCombatFrameStats::telegraphingActors);
+    static const TimedState sAttacking(&EnemyCombatDefinition::attackCommitSeconds, EnemyCombatPhase::kRecovering,
+        EnemyCombatEventKind::kTelegraphStarted, &EnemyCombatFrameStats::attackingActors, false);
+    static const TimedState sRecovering(&EnemyCombatDefinition::recoverySeconds, EnemyCombatPhase::kTelegraphing,
+        EnemyCombatEventKind::kTelegraphStarted);
+    static const HitReactionState sHitReaction;
+    static const DyingState sDying;
+    static const HoldingState sRetired;
     switch (phase) {
-    case EnemyCombatPhase::Spawning: return spawning;
-    case EnemyCombatPhase::Engaging: return engaging;
-    case EnemyCombatPhase::Telegraphing: return telegraphing;
-    case EnemyCombatPhase::Attacking: return attacking;
-    case EnemyCombatPhase::Recovering: return recovering;
-    case EnemyCombatPhase::HitReact: return hitReaction;
-    case EnemyCombatPhase::Dying: return dying;
-    case EnemyCombatPhase::Retired: return retired;
+    case EnemyCombatPhase::kSpawning: return sSpawning;
+    case EnemyCombatPhase::kEngaging: return sEngaging;
+    case EnemyCombatPhase::kTelegraphing: return sTelegraphing;
+    case EnemyCombatPhase::kAttacking: return sAttacking;
+    case EnemyCombatPhase::kRecovering: return sRecovering;
+    case EnemyCombatPhase::kHitReact: return sHitReaction;
+    case EnemyCombatPhase::kDying: return sDying;
+    case EnemyCombatPhase::kRetired: return sRetired;
     }
-    return retired;
+    return sRetired;
 }
 
 void EnemyCombatSystem::UpdateActors(std::span<CourseEnemyActor> actors, float dt) {
@@ -273,18 +273,18 @@ void EnemyCombatSystem::UpdateActors(std::span<CourseEnemyActor> actors, float d
         }
 
         if (state.currentHitPoints <= 0.0f &&
-            state.phase != EnemyCombatPhase::Dying &&
-            state.phase != EnemyCombatPhase::Retired) {
-            EnterPhase(actor, EnemyCombatPhase::Dying, EnemyCombatEventKind::Defeated);
+            state.phase != EnemyCombatPhase::kDying &&
+            state.phase != EnemyCombatPhase::kRetired) {
+            EnterPhase(actor, EnemyCombatPhase::kDying, EnemyCombatEventKind::kDefeated);
             state.defeatEventPublished = true;
         }
 
         const bool fired = actor.fireSequence > state.observedFireSequence;
         state.observedFireSequence = actor.fireSequence;
-        if (fired && state.phase != EnemyCombatPhase::Dying &&
-            state.phase != EnemyCombatPhase::Retired) {
-            EnterPhase(actor, EnemyCombatPhase::Attacking,
-                EnemyCombatEventKind::AttackCommitted);
+        if (fired && state.phase != EnemyCombatPhase::kDying &&
+            state.phase != EnemyCombatPhase::kRetired) {
+            EnterPhase(actor, EnemyCombatPhase::kAttacking,
+                EnemyCombatEventKind::kAttackCommitted);
         }
 
         const PhaseState& combat = StateFor(state.phase);
@@ -309,7 +309,7 @@ bool EnemyCombatSystem::SubmitDamageResultActors(std::span<CourseEnemyActor> act
         const DamageResult& damageResult,
         const WeaponFeedbackEvent* feedbackEvent) {
     if (!damageResult.requestAccepted || !damageResult.targetResolved ||
-        damageResult.hitKind != RailAimHitKind::Enemy ||
+        damageResult.hitKind != RailAimHitKind::kEnemy ||
         !damageResult.damageApplied || damageResult.targetActorId == 0) {
         return false;
     }
@@ -339,37 +339,37 @@ bool EnemyCombatSystem::SubmitDamageResultActors(std::span<CourseEnemyActor> act
     const HitFeedbackKind feedbackKind = feedbackEvent != nullptr
         ? feedbackEvent->feedbackKind
         : damageResult.destroyed
-            ? HitFeedbackKind::Destroyed
+            ? HitFeedbackKind::kDestroyed
             : damageResult.weakPointHit
-                ? HitFeedbackKind::WeakPointHit
-                : HitFeedbackKind::NormalHit;
+                ? HitFeedbackKind::kWeakPointHit
+                : HitFeedbackKind::kNormalHit;
 
     if (damageResult.destroyed || state.currentHitPoints <= 0.0f) {
-        if (state.phase != EnemyCombatPhase::Dying &&
-            state.phase != EnemyCombatPhase::Retired) {
-            EnterPhase(*actor, EnemyCombatPhase::Dying,
-                EnemyCombatEventKind::Defeated, false);
+        if (state.phase != EnemyCombatPhase::kDying &&
+            state.phase != EnemyCombatPhase::kRetired) {
+            EnterPhase(*actor, EnemyCombatPhase::kDying,
+                EnemyCombatEventKind::kDefeated, false);
             actor->defeatedPose.primaryDestruction=feedbackEvent && !feedbackEvent->lockOnContact &&
-                feedbackEvent->damageType==WeaponDamageType::Energy;
+                feedbackEvent->damageType==WeaponDamageType::kEnergy;
             if(actor->hasDefeatedPose && feedbackEvent) {
                 ConfigureTwinShieldDroneDestructionHit(actor->defeatedPose,
                     feedbackEvent->worldPosition,feedbackEvent->incomingDirection,actor->actorId);
             }
         }
         if (!state.defeatEventPublished) {
-            QueueEvent(*actor, EnemyCombatEventKind::Defeated,
+            QueueEvent(*actor, EnemyCombatEventKind::kDefeated,
                 damageResult.shotId, damageResult.appliedDamage, feedbackKind);
             state.defeatEventPublished = true;
         }
     } else if (damageResult.preserveEnemyAttack || RailMothership::IsCombatActor(actor->desc.actorAssetId)) {
         // Publish the impact while the active warning or cooldown keeps its clock.
-        QueueEvent(*actor, EnemyCombatEventKind::HitReacted,
+        QueueEvent(*actor, EnemyCombatEventKind::kHitReacted,
             damageResult.shotId, damageResult.appliedDamage, feedbackKind);
     } else {
-        state.resumePhase = EnemyCombatPhase::Recovering;
-        EnterPhase(*actor, EnemyCombatPhase::HitReact,
-            EnemyCombatEventKind::HitReacted, false);
-        QueueEvent(*actor, EnemyCombatEventKind::HitReacted,
+        state.resumePhase = EnemyCombatPhase::kRecovering;
+        EnterPhase(*actor, EnemyCombatPhase::kHitReact,
+            EnemyCombatEventKind::kHitReacted, false);
+        QueueEvent(*actor, EnemyCombatEventKind::kHitReacted,
             damageResult.shotId, damageResult.appliedDamage, feedbackKind);
     }
     ApplyPhaseGates(*actor);
@@ -393,16 +393,16 @@ bool EnemyCombatSystem::ForceDefeatActors(std::span<CourseEnemyActor> actors,
         InitializeActor(*actor);
     }
     EnemyCombatRuntimeState& state = actor->combatState;
-    if (state.phase == EnemyCombatPhase::Dying ||
-        state.phase == EnemyCombatPhase::Retired) {
+    if (state.phase == EnemyCombatPhase::kDying ||
+        state.phase == EnemyCombatPhase::kRetired) {
         return false;
     }
     state.currentHitPoints = 0.0f;
     actor->desc.hitPoints = 0.0f;
-    EnterPhase(*actor, EnemyCombatPhase::Dying,
-        EnemyCombatEventKind::Defeated, false);
+    EnterPhase(*actor, EnemyCombatPhase::kDying,
+        EnemyCombatEventKind::kDefeated, false);
     if (!state.defeatEventPublished) {
-        QueueEvent(*actor, EnemyCombatEventKind::Defeated);
+        QueueEvent(*actor, EnemyCombatEventKind::kDefeated);
         state.defeatEventPublished = true;
     }
     ApplyPhaseGates(*actor);
@@ -424,14 +424,14 @@ void EnemyCombatSystem::EnterPhase(
     if (state.phase == phase) {
         return;
     }
-    if(phase==EnemyCombatPhase::Dying && actor.desc.meshId=="twin_shield_hull" &&
+    if(phase==EnemyCombatPhase::kDying && actor.desc.meshId=="twin_shield_hull" &&
         !IsRailElitePursuer(actor.desc.actorAssetId)) {
         actor.hasDefeatedPose=actor.weaponMount.ready;
         if(actor.hasDefeatedPose) actor.defeatedPose=actor.weaponMount.dronePose;
     }
     state.phase = phase;
     state.phaseElapsedSeconds = 0.0f;
-    if (phase == EnemyCombatPhase::Telegraphing &&
+    if (phase == EnemyCombatPhase::kTelegraphing &&
         actor.combatDefinition.commercialStateMachine) {
         actor.fireTimer = (std::max)(
             actor.fireTimer,
@@ -454,8 +454,8 @@ void EnemyCombatSystem::ApplyPhaseGates(CourseEnemyActor& actor) {
     state.presentationScale = 1.0f;
 
     if (!definition.commercialStateMachine) {
-        if (state.phase == EnemyCombatPhase::Dying ||
-            state.phase == EnemyCombatPhase::Retired) {
+        if (state.phase == EnemyCombatPhase::kDying ||
+            state.phase == EnemyCombatPhase::kRetired) {
             state.canBeTargeted = false;
             state.canReceiveDamage = false;
             state.canTelegraph = false;
@@ -465,7 +465,7 @@ void EnemyCombatSystem::ApplyPhaseGates(CourseEnemyActor& actor) {
     }
 
     switch (state.phase) {
-    case EnemyCombatPhase::Spawning: {
+    case EnemyCombatPhase::kSpawning: {
         const float progress = definition.spawnDurationSeconds > 0.0f
             ? Saturate(state.phaseElapsedSeconds / definition.spawnDurationSeconds)
             : 1.0f;
@@ -478,24 +478,24 @@ void EnemyCombatSystem::ApplyPhaseGates(CourseEnemyActor& actor) {
             (1.0f - definition.spawnScale) * progress;
         break;
     }
-    case EnemyCombatPhase::Engaging:
+    case EnemyCombatPhase::kEngaging:
         state.canTelegraph = false;
         state.canFire = false;
         break;
-    case EnemyCombatPhase::Telegraphing:
+    case EnemyCombatPhase::kTelegraphing:
         break;
-    case EnemyCombatPhase::Attacking:
+    case EnemyCombatPhase::kAttacking:
         state.canFire = false;
         break;
-    case EnemyCombatPhase::Recovering:
+    case EnemyCombatPhase::kRecovering:
         state.canTelegraph = false;
         state.canFire = false;
         break;
-    case EnemyCombatPhase::HitReact:
+    case EnemyCombatPhase::kHitReact:
         state.canTelegraph = false;
         state.canFire = !definition.pauseAttackDuringHitReact;
         break;
-    case EnemyCombatPhase::Dying:
+    case EnemyCombatPhase::kDying:
         state.canBeTargeted = false;
         state.canReceiveDamage = false;
         state.canTelegraph = false;
@@ -504,7 +504,7 @@ void EnemyCombatSystem::ApplyPhaseGates(CourseEnemyActor& actor) {
         state.presentationScale = 1.0f -
             (1.0f - definition.minimumDeathScale) * state.deathProgress;
         break;
-    case EnemyCombatPhase::Retired:
+    case EnemyCombatPhase::kRetired:
         state.canBeTargeted = false;
         state.canReceiveDamage = false;
         state.canTelegraph = false;
@@ -513,7 +513,7 @@ void EnemyCombatSystem::ApplyPhaseGates(CourseEnemyActor& actor) {
         state.presentationScale = 0.0f;
         break;
     }
-    if (state.phase == EnemyCombatPhase::Dying || state.phase == EnemyCombatPhase::Retired) {
+    if (state.phase == EnemyCombatPhase::kDying || state.phase == EnemyCombatPhase::kRetired) {
         // Damage can arrive after the attack update. Cancel immediately in the
         // same frame, so no retained warning or muzzle light survives defeat.
         actor.behaviorState.attackIntentActive = false;
@@ -523,7 +523,7 @@ void EnemyCombatSystem::ApplyPhaseGates(CourseEnemyActor& actor) {
         actor.attackState.tokenId = 0;
         actor.attackState.telegraphPresented = false;
         actor.attackState.committedThisFrame = false;
-        actor.attackState.phase = EnemyAttackRuntimePhase::Cancelled;
+        actor.attackState.phase = EnemyAttackRuntimePhase::kCancelled;
         actor.targetingState.solutionLocked = false;
         actor.fireEnvironmentReady = actor.fireSafetyAllowed = false;
     }
@@ -556,27 +556,27 @@ void EnemyCombatSystem::QueueEvent(
 
 const char* ToString(EnemyCombatPhase phase) noexcept {
     switch (phase) {
-    case EnemyCombatPhase::Spawning: return "Spawning";
-    case EnemyCombatPhase::Engaging: return "Engaging";
-    case EnemyCombatPhase::Telegraphing: return "Telegraphing";
-    case EnemyCombatPhase::Attacking: return "Attacking";
-    case EnemyCombatPhase::Recovering: return "Recovering";
-    case EnemyCombatPhase::HitReact: return "HitReact";
-    case EnemyCombatPhase::Dying: return "Dying";
-    case EnemyCombatPhase::Retired: return "Retired";
+    case EnemyCombatPhase::kSpawning: return "Spawning";
+    case EnemyCombatPhase::kEngaging: return "Engaging";
+    case EnemyCombatPhase::kTelegraphing: return "Telegraphing";
+    case EnemyCombatPhase::kAttacking: return "Attacking";
+    case EnemyCombatPhase::kRecovering: return "Recovering";
+    case EnemyCombatPhase::kHitReact: return "HitReact";
+    case EnemyCombatPhase::kDying: return "Dying";
+    case EnemyCombatPhase::kRetired: return "Retired";
     }
     return "Unknown";
 }
 
 const char* ToString(EnemyCombatEventKind kind) noexcept {
     switch (kind) {
-    case EnemyCombatEventKind::Spawned: return "Spawned";
-    case EnemyCombatEventKind::Engaged: return "Engaged";
-    case EnemyCombatEventKind::TelegraphStarted: return "TelegraphStarted";
-    case EnemyCombatEventKind::AttackCommitted: return "AttackCommitted";
-    case EnemyCombatEventKind::HitReacted: return "HitReacted";
-    case EnemyCombatEventKind::Defeated: return "Defeated";
-    case EnemyCombatEventKind::Retired: return "Retired";
+    case EnemyCombatEventKind::kSpawned: return "Spawned";
+    case EnemyCombatEventKind::kEngaged: return "Engaged";
+    case EnemyCombatEventKind::kTelegraphStarted: return "TelegraphStarted";
+    case EnemyCombatEventKind::kAttackCommitted: return "AttackCommitted";
+    case EnemyCombatEventKind::kHitReacted: return "HitReacted";
+    case EnemyCombatEventKind::kDefeated: return "Defeated";
+    case EnemyCombatEventKind::kRetired: return "Retired";
     }
     return "Unknown";
 }

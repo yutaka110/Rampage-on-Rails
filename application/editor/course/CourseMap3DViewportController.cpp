@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseMap3DViewportController.h"
 
 #include <algorithm>
@@ -215,7 +216,7 @@ void CourseMap3DViewportController::UpdatePlayhead(float railDistance) {
         const CourseMap3DProjectedPoint heading = ProjectCourseMap3DPoint(
             headingWorld, camera_, viewport_);
         overlay.valid = true;
-        overlay.player.kind = CourseOverviewMapItemKind::Playhead;
+        overlay.player.kind = CourseOverviewMapItemKind::kPlayhead;
         overlay.player.screen = projected.screen;
         overlay.player.world = sample.position;
         overlay.player.depth = projected.depth;
@@ -225,7 +226,7 @@ void CourseMap3DViewportController::UpdatePlayhead(float railDistance) {
             (std::max)(1.0f, viewport_.height);
         overlay.player.railDistance = clamped;
         overlay.player.color = 0xfffff06au;
-        overlay.heading.kind = CourseOverviewMapItemKind::Playhead;
+        overlay.heading.kind = CourseOverviewMapItemKind::kPlayhead;
         overlay.heading.start = projected.screen;
         overlay.heading.end = projected.screen;
         overlay.heading.worldStart = sample.position;
@@ -241,7 +242,7 @@ void CourseMap3DViewportController::UpdatePlayhead(float railDistance) {
         }
         overlay.label = {{projected.screen.x + 14.0f, projected.screen.y - 14.0f},
             projected.depth, 0xfffff5b0u,
-            "Player  " + std::to_string(static_cast<int>(clamped)) + " m"};
+            "Player  " + std::to_string(static_cast<std::int32_t>(clamped)) + " m"};
     }
     dynamicOverlay_ = std::move(overlay);
     overlaySourceFrameRevision_ = state_.frameRevision;
@@ -298,17 +299,17 @@ std::optional<ge3::Vector3> CourseMap3DViewportController::SelectedWorldPosition
     for (const CourseMap3DMarker& marker : frame_.markers) {
         if (marker.handle.SameObject(selected)) return marker.world;
     }
-    if (selected.domain == EditorDomainId::CourseRailControlPoint) {
+    if (selected.domain == EditorDomainId::kCourseRailControlPoint) {
         const auto& points = binding_.rail->Model()->RuntimePath().ControlPoints();
         if (selected.localIndex < points.size()) return points[selected.localIndex].position;
-    } else if (selected.domain == EditorDomainId::CourseRailSegment) {
+    } else if (selected.domain == EditorDomainId::kCourseRailSegment) {
         const auto& segments = binding_.rail->Model()->Segments();
         if (selected.localIndex < segments.size()) {
             return binding_.rail->Model()->RuntimePath().Evaluate(
                 segments[selected.localIndex].startDistance +
                 segments[selected.localIndex].length * 0.5f).position;
         }
-    } else if (selected.domain == EditorDomainId::CourseEnemyPlacement &&
+    } else if (selected.domain == EditorDomainId::kCourseEnemyPlacement &&
         binding_.enemies != nullptr && binding_.enemies->Model() != nullptr) {
         const auto& placements = binding_.enemies->Model()->Placements();
         if (selected.localIndex < placements.size()) {
@@ -316,7 +317,7 @@ std::optional<ge3::Vector3> CourseMap3DViewportController::SelectedWorldPosition
                 placements[selected.localIndex]);
             if (resolution.valid) return resolution.worldPosition;
         }
-    } else if (selected.domain == EditorDomainId::CourseWaveDefinition &&
+    } else if (selected.domain == EditorDomainId::kCourseWaveDefinition &&
         binding_.waves != nullptr && binding_.waves->Model() != nullptr) {
         const auto& waves = binding_.waves->Model()->Waves();
         if (selected.localIndex < waves.size()) {

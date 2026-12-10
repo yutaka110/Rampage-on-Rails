@@ -36,11 +36,11 @@ struct EditorWorldPartitionCellKeyHash {
 };
 
 enum class EditorWorldPartitionCellState : uint8_t {
-    Unloaded,
-    Loading,
-    SourceResident,
-    HlodResident,
-    Unloading,
+    kUnloaded,
+    kLoading,
+    kSourceResident,
+    kHlodResident,
+    kUnloading,
 };
 
 struct EditorWorldPartitionPolicy {
@@ -59,7 +59,7 @@ struct EditorWorldPartitionPolicy {
 
 struct EditorWorldPartitionCell {
     EditorWorldPartitionCellKey key{};
-    EditorWorldPartitionCellState state = EditorWorldPartitionCellState::Unloaded;
+    EditorWorldPartitionCellState state = EditorWorldPartitionCellState::kUnloaded;
     std::vector<std::string> entityGuids;
     ge3::Vector3 boundsMin{};
     ge3::Vector3 boundsMax{};

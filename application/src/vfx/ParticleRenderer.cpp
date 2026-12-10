@@ -191,7 +191,7 @@ ParticleRendererOperationalStatus EvaluateParticleRendererOperationalStatus(
         status.fallbackReason = "missing particle vertex buffer";
         return status;
     }
-    if (context.scene->indexBufferViewSprite.BufferLocation == 0) {
+    if (context.scene->Bindings().indexBufferViewSprite.BufferLocation == 0) {
         status.fallbackReason = "missing sprite index buffer";
         return status;
     }
@@ -345,7 +345,7 @@ void ParticleRenderer::RegisterPasses(
     const vfx::VfxTypedResourceSet vfxResources = resources;
     ctx.renderGraph->AddPass({
         vfxResources.particle.routing.simulationPass,
-        ge3::graphics::RenderPassLayer::Vfx,
+        ge3::graphics::RenderPassLayer::kVfx,
         vfx::SimulationAccesses(vfxResources.particle.simulation),
         "",
         [this, ctx, vfxResources](ge3::graphics::RenderPassContext& passContext) {
@@ -358,7 +358,7 @@ void ParticleRenderer::RegisterPasses(
 
     ctx.renderGraph->AddPass({
         vfxResources.particle.routing.drawPass,
-        ge3::graphics::RenderPassLayer::Vfx,
+        ge3::graphics::RenderPassLayer::kVfx,
         vfx::DrawAccesses(vfxResources.particle.renderer),
         vfxResources.particle.routing.depthTarget,
         [this, ctx, vfxResources](ge3::graphics::RenderPassContext& passContext) {
@@ -576,8 +576,7 @@ void ParticleRenderer::Simulate(
             kDustSpawnFrequency,
             kDustRandomRotation,
             0.42f,
-            1.35f,
-            {0.0f, 0.0f, 1.0f, 1.0f},
+            1.35f, {0.0f, 0.0f, 1.0f, 1.0f},
             textureIndex,
             zone.position,
             updateExistingParticles,
@@ -722,8 +721,7 @@ void ParticleRenderer::Draw(
     const vfx::ComponentDrawParams drawParams =
         vfx::ResolveParticleDrawParams(
             input.settings,
-            input.fallbackSettings,
-            {0.02f, 1.0f, 0.5f, 1.35f});
+            input.fallbackSettings, {0.02f, 1.0f, 0.5f, 1.35f});
     const vfx::VfxRendererResourceSet* rendererResources =
         context.typedResources != nullptr ? &context.typedResources->particle.renderer : nullptr;
     ID3D12PipelineState* pipelineState = nullptr;
@@ -734,16 +732,16 @@ void ParticleRenderer::Draw(
                 : input.fallbackCommon;
         const ge3::graphics::BlendMode blendMode = common != nullptr
             ? common->passState.blend
-            : ge3::graphics::BlendMode::Alpha;
+            : ge3::graphics::BlendMode::kAlpha;
         switch (blendMode) {
-        case ge3::graphics::BlendMode::Opaque:
+        case ge3::graphics::BlendMode::kOpaque:
             pipelineState = context.appPipelines->GetParticleOpaquePSO();
             break;
-        case ge3::graphics::BlendMode::Additive:
+        case ge3::graphics::BlendMode::kAdditive:
             pipelineState = context.appPipelines->GetParticleAdditivePSO();
             break;
-        case ge3::graphics::BlendMode::Alpha:
-        case ge3::graphics::BlendMode::Distortion:
+        case ge3::graphics::BlendMode::kAlpha:
+        case ge3::graphics::BlendMode::kDistortion:
         default:
             pipelineState = context.appPipelines->GetParticleAlphaPSO();
             break;

@@ -16,8 +16,8 @@
 namespace editor {
 
 enum class EditorProductionTextureUsage : uint8_t {
-    Albedo,
-    Normal,
+    kAlbedo,
+    kNormal,
 };
 
 struct EditorProductionTexturePolicy {
@@ -101,7 +101,7 @@ private:
     struct ResidentTexture {
         std::string guid;
         std::filesystem::path sourcePath;
-        EditorProductionTextureUsage usage = EditorProductionTextureUsage::Albedo;
+        EditorProductionTextureUsage usage = EditorProductionTextureUsage::kAlbedo;
         uint64_t sourceTimestamp = 0;
         uint64_t allocationBytes = 0;
         uint64_t lastUsedFrame = 0;
@@ -123,7 +123,7 @@ private:
     struct TextureRequest {
         std::string key;
         std::string guid;
-        EditorProductionTextureUsage usage = EditorProductionTextureUsage::Albedo;
+        EditorProductionTextureUsage usage = EditorProductionTextureUsage::kAlbedo;
         const EditorAssetRecord* record = nullptr;
     };
 

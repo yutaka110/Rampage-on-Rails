@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailSideRock.h"
 #include "RailGroundBatteryAttack.h"
 #include "RailGatlingAttack.h"
@@ -39,13 +40,13 @@ ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
 
 void SetCavernAssemblyMaterial(ge3::Material& material, const ge3::Matrix4x4& hullInverseTranspose, float age) {
     // Use hull coordinates across separately animated parts, including the rotor.
-    for (int axis = 0; axis < 3; ++axis) {
-        for (int component = 0; component < 4; ++component) {
+    for (std::int32_t axis = 0; axis < 3; ++axis) {
+        for (std::int32_t component = 0; component < 4; ++component) {
             material.padding2[1 + axis * 4 + component] = hullInverseTranspose.m[axis][component];
         }
     }
-    material.padding2[13] = 1.0f + age / RailCavernAssembly::Duration;
-    material.padding2[15] = RailCavernAssembly::ContactPhase;
+    material.padding2[13] = 1.0f + age / RailCavernAssembly::kDuration;
+    material.padding2[15] = RailCavernAssembly::kContactPhase;
 }
 
 ge3::Vector3 TransformTurretPoint(ge3::Vector3 point,const ge3::Matrix4x4& world) {
@@ -76,23 +77,23 @@ ge3::Vector3 RotationFromRailTangent(const ge3::Vector3& tangent) {
 
 CourseMeshRenderKind RenderKindForTerrainLayer(CourseTerrainLayer layer) {
     switch (layer) {
-    case CourseTerrainLayer::GameplayCollision:
-        return CourseMeshRenderKind::GameplayTerrain;
-    case CourseTerrainLayer::HeroLandmark:
-        return CourseMeshRenderKind::HeroLandmark;
-    case CourseTerrainLayer::VistaBackground:
-        return CourseMeshRenderKind::VistaBackground;
+    case CourseTerrainLayer::kGameplayCollision:
+        return CourseMeshRenderKind::kGameplayTerrain;
+    case CourseTerrainLayer::kHeroLandmark:
+        return CourseMeshRenderKind::kHeroLandmark;
+    case CourseTerrainLayer::kVistaBackground:
+        return CourseMeshRenderKind::kVistaBackground;
     }
-    return CourseMeshRenderKind::HeroLandmark;
+    return CourseMeshRenderKind::kHeroLandmark;
 }
 
 float DefaultCullBehind(CourseTerrainLayer layer) {
     switch (layer) {
-    case CourseTerrainLayer::GameplayCollision:
+    case CourseTerrainLayer::kGameplayCollision:
         return 70.0f;
-    case CourseTerrainLayer::HeroLandmark:
+    case CourseTerrainLayer::kHeroLandmark:
         return 180.0f;
-    case CourseTerrainLayer::VistaBackground:
+    case CourseTerrainLayer::kVistaBackground:
         return 420.0f;
     }
     return 180.0f;
@@ -100,11 +101,11 @@ float DefaultCullBehind(CourseTerrainLayer layer) {
 
 float DefaultCullAhead(CourseTerrainLayer layer) {
     switch (layer) {
-    case CourseTerrainLayer::GameplayCollision:
+    case CourseTerrainLayer::kGameplayCollision:
         return 220.0f;
-    case CourseTerrainLayer::HeroLandmark:
+    case CourseTerrainLayer::kHeroLandmark:
         return 360.0f;
-    case CourseTerrainLayer::VistaBackground:
+    case CourseTerrainLayer::kVistaBackground:
         return 760.0f;
     }
     return 360.0f;
@@ -136,14 +137,14 @@ void WriteRearPanelMaterial(CourseMeshRenderItem& panel, float alpha, size_t ind
     material.color = {1, 1, 1, alpha};
     material.uvTransform = ge3::MakeIdentity4x4();
     material.enableLighting = veil || broken;
-    material.specularMode = RailRearPanelMaterial::Mode;
-    const auto& basis = panel.transformData->WorldInverseTranspose;
+    material.specularMode = RailRearPanelMaterial::kMode;
+    const auto& basis = panel.transformData->worldInverseTranspose;
     for (size_t axis = 0; axis < 3; ++axis) {
-        std::copy_n(basis.m[axis], 4, material.padding2 + RailRearPanelMaterial::WorldToPanel + axis * 4);
+        std::copy_n(basis.m[axis], 4, material.padding2 + RailRearPanelMaterial::kWorldToPanel + axis * 4);
     }
-    material.padding2[RailRearPanelMaterial::VeilShape] = veil ? 1.0f : 0.0f;
-    material.padding2[RailRearPanelMaterial::PanelIndex] =
-        static_cast<float>(RailRearPanelMaterial::EncodeIndex(static_cast<int>(index), broken));
+    material.padding2[RailRearPanelMaterial::kVeilShape] = veil ? 1.0f : 0.0f;
+    material.padding2[RailRearPanelMaterial::kPanelIndex] =
+        static_cast<float>(RailRearPanelMaterial::EncodeIndex(static_cast<std::int32_t>(index), broken));
     panel.useMaterialOverride = true;
 }
 } // namespace
@@ -154,7 +155,7 @@ bool IsCourseMeshRenderEligible(
     if (meshId.empty()) {
         return false;
     }
-    return kind == CourseMeshRenderKind::Enemy ||
+    return kind == CourseMeshRenderKind::kEnemy ||
         !IsPlaceholderCourseMesh(meshId);
 }
 
@@ -164,8 +165,8 @@ static bool IsStaticDroneWreckMesh(std::string_view meshId) {
 }
 
 bool UsesTerrainGroundSupport(const CourseTerrainPlacement& placement) {
-    return placement.layer == CourseTerrainLayer::HeroLandmark &&
-        (IsStaticDroneWreckMesh(placement.meshId) || placement.meshId == RailNeedlesRockfall::Mesh);
+    return placement.layer == CourseTerrainLayer::kHeroLandmark &&
+        (IsStaticDroneWreckMesh(placement.meshId) || placement.meshId == RailNeedlesRockfall::kMesh);
 }
 
 RailPathSample TerrainPlacementGroundAnchor(const RailPath& railPath, const CourseTerrainPlacement& placement) {
@@ -204,7 +205,7 @@ bool IsGameplayLandscapeMesh(std::string_view meshId) {
     return meshId == "root_spire_column" || meshId == "canyon_mesa" || meshId == "organic_arch_large" || meshId == "rear_boulder" ||
         meshId == "startup_rear_tunnel" || meshId == "startup_rear_floor" || meshId == "startup_rear_cap" ||
         meshId == "rib_tunnel_wall" || meshId == "rib_tunnel_inner" || meshId == "curved_canyon_wall" ||
-        meshId == "vista_hole_wall" || meshId == "spire_broken_bridge_arc" || meshId == RailNeedlesRockfall::Mesh;
+        meshId == "vista_hole_wall" || meshId == "spire_broken_bridge_arc" || meshId == RailNeedlesRockfall::kMesh;
 }
 
 ge3::Material BuildGameplayLandscapePbrMaterial(std::string_view meshId) {
@@ -220,7 +221,7 @@ ge3::Material BuildGameplayLandscapePbrMaterial(std::string_view meshId) {
     material.padding2[1]=0.35f;
     material.padding2[9]=0.40f;
     if (meshId == "organic_arch_large" || meshId == "rib_tunnel_wall" || meshId == "rib_tunnel_inner" ||
-        meshId == "rear_boulder" || meshId == "canyon_mesa" || meshId == RailNeedlesRockfall::Mesh) {
+        meshId == "rear_boulder" || meshId == "canyon_mesa" || meshId == RailNeedlesRockfall::kMesh) {
         // Match adjacent cliff strata/detail in world space, including the
         // buried aprons and fracture rocks baked into the same solid mesh.
         material.color = {0.90f, 0.84f, 0.77f, 0.55f};
@@ -270,8 +271,7 @@ std::array<RailStartupRearScenery,3> BuildRailStartupRearScenery(const RailPath&
     // The existing sealed, irregular cave mesh is extended behind distance
     // zero. Its mouth overlaps the streamed cave; its cap closes the far view.
     return {{{"startup_rear_tunnel","title_tunnel",
-            Add(start.position,Scale(start.tangent,6.0f)),tunnelRotation,{2.2f,2.3f,2.0f}},
-        {"startup_rear_floor","course_startup.rear_floor",start.position,rotation,{1,1,1}},
+            Add(start.position,Scale(start.tangent,6.0f)),tunnelRotation,{2.2f,2.3f,2.0f}}, {"startup_rear_floor","course_startup.rear_floor",start.position,rotation,{1,1,1}},
         // Overlap the cap and floor with a solid rock backstop so their
         // different slopes cannot expose sky at the base of the far wall.
         {"startup_rear_cap","course_rail.track_unit",
@@ -339,9 +339,9 @@ bool CourseMeshRenderQueue::Initialize(
         if (item.transformData == nullptr) {
             return false;
         }
-        item.transformData->WVP = ge3::MakeIdentity4x4();
-        item.transformData->World = ge3::MakeIdentity4x4();
-        item.transformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
+        item.transformData->wvp = ge3::MakeIdentity4x4();
+        item.transformData->world = ge3::MakeIdentity4x4();
+        item.transformData->worldInverseTranspose = ge3::MakeIdentity4x4();
         item.materialResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
         if (item.materialResource == nullptr) {
             return false;
@@ -374,8 +374,8 @@ void CourseMeshRenderQueue::Reset() {
         item.useMaterialOverride = false;
         item.name.clear();
         item.meshId.clear();
-        item.terrainLayer = CourseTerrainLayer::HeroLandmark;
-        item.collisionMode = CourseTerrainCollisionMode::None;
+        item.terrainLayer = CourseTerrainLayer::kHeroLandmark;
+        item.collisionMode = CourseTerrainCollisionMode::kNone;
         item.sortDistance = 0.0f;
     }
 }
@@ -460,12 +460,12 @@ void CourseMeshRenderQueue::AppendTerrain(std::span<const CourseTerrainPlacement
                 continue;
             }
 
-            const bool wreck = placement.layer == CourseTerrainLayer::HeroLandmark &&
+            const bool wreck = placement.layer == CourseTerrainLayer::kHeroLandmark &&
                 IsStaticDroneWreckMesh(placement.meshId);
             float verticalOffset = placement.verticalOffset;
             if (terrain != nullptr && UsesTerrainGroundSupport(placement)) {
                 float groundHeight = 0.0f;
-                const float footprint = placement.meshId == RailNeedlesRockfall::Mesh ? RailNeedlesRockfall::GroundFootprint : 0.0f;
+                const float footprint = placement.meshId == RailNeedlesRockfall::kMesh ? RailNeedlesRockfall::kGroundFootprint : 0.0f;
                 if (!terrain->QueryGroundSupport(TerrainPlacementGroundAnchor(railPath, placement), footprint, groundHeight))
                     continue;
                 verticalOffset += groundHeight;
@@ -528,8 +528,7 @@ void CourseMeshRenderQueue::AppendTerrain(std::span<const CourseTerrainPlacement
                 steel.color={1,1,1,1};
                 steel.enableLighting=true;
                 steel.uvTransform=ge3::MakeIdentity4x4();
-                *item->materialData=WithCourseSurfaceProfile(WithCaveSurfaceLighting(steel,
-                    {.74f,.78f,.82f},.66f,.36f,.84f),CourseSurfaceProfile::Structure);
+                *item->materialData=WithCourseSurfaceProfile(WithCaveSurfaceLighting(steel, {.74f,.78f,.82f},.66f,.36f,.84f),CourseSurfaceProfile::kStructure);
                 item->useMaterialOverride=true;
             }
             if (wreck && item->materialData != nullptr) {
@@ -559,11 +558,11 @@ void CourseMeshRenderQueue::AppendTerrain(std::span<const CourseTerrainPlacement
                 ge3::Material crystal{};
                 crystal.color = {1, 1, 1, 1};
                 crystal.uvTransform = ge3::MakeIdentity4x4();
-                crystal.specularMode = placement.meshId == RailCrystalCavern::CrystalLandmarkMesh ? 28 : 27;
-                const auto& local = item->transformData->WorldInverseTranspose;
+                crystal.specularMode = placement.meshId == RailCrystalCavern::kCrystalLandmarkMesh ? 28 : 27;
+                const auto& local = item->transformData->worldInverseTranspose;
                 // Both crystal materials read three affine rows from the material constants.
-                for (int axis = 0; axis < 3; ++axis) {
-                    for (int component = 0; component < 4; ++component) {
+                for (std::int32_t axis = 0; axis < 3; ++axis) {
+                    for (std::int32_t component = 0; component < 4; ++component) {
                         crystal.padding2[1 + axis * 4 + component] = local.m[axis][component];
                     }
                 }
@@ -579,9 +578,9 @@ void CourseMeshRenderQueue::AddStartupRearScenery(const RailPath& path,
         const auto index=ResolveModelIndex(models,source.modelId,nullptr);
         if(!models[index].loaded || models[index].name!=source.modelId) continue;
         auto* item=AllocateItem(); if(!item) return;
-        item->kind=CourseMeshRenderKind::VistaBackground;
-        item->terrainLayer=CourseTerrainLayer::VistaBackground;
-        item->collisionMode=CourseTerrainCollisionMode::None;
+        item->kind=CourseMeshRenderKind::kVistaBackground;
+        item->terrainLayer=CourseTerrainLayer::kVistaBackground;
+        item->collisionMode=CourseTerrainCollisionMode::kNone;
         item->name=item->meshId=source.meshId;
         item->modelIndex=index;
         item->visible=item->transformData!=nullptr;
@@ -611,7 +610,7 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                 const auto index=ResolveModelIndex(models,mesh,nullptr);
                 if(models[index].name!=mesh || !models[index].loaded || alpha<=.001f)return;
                 auto* part=AllocateItem();if(!part)return;
-                part->kind=CourseMeshRenderKind::Obstacle;part->sourceActorId=obstacle.actorId;
+                part->kind=CourseMeshRenderKind::kObstacle;part->sourceActorId=obstacle.actorId;
                 part->name=obstacle.desc.id;part->meshId=mesh;part->modelIndex=index;
                 part->sortDistance=distance;part->visible=part->transformData!=nullptr;
                 if(part->materialData) {
@@ -628,12 +627,12 @@ void CourseMeshRenderQueue::AddObstacleInstances(
             };
             if(obstacle.desc.hitPoints>0) {
                 const float kick=impact.valid?.018f*std::sin(obstacle.age*46)*(1-RailSideRock::Smooth(obstacle.age,0,.17f)):0;
-                draw(RailSideRock::Mesh,{obstacle.desc.lateralOffset,obstacle.desc.verticalOffset,distance},
+                draw(RailSideRock::kMesh,{obstacle.desc.lateralOffset,obstacle.desc.verticalOffset,distance},
                     obstacle.desc.halfExtents,{kick,0,-kick},1);
             } else {
-                for(size_t i=0;i<RailSideRock::Pieces.size();++i) {
+                for(size_t i=0;i<RailSideRock::kPieces.size();++i) {
                     const auto f=RailSideRock::Evaluate(obstacle,i);
-                    draw(RailSideRock::Pieces[i],f.rail,obstacle.desc.halfExtents,f.rotation,f.alpha);
+                    draw(RailSideRock::kPieces[i],f.rail,obstacle.desc.halfExtents,f.rotation,f.alpha);
                 }
                 for(size_t i=0;i<12;++i) {
                     const float t=obstacle.age-.025f*float(i%3);
@@ -643,8 +642,7 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                         obstacle.desc.verticalOffset+.5f+t*(3.3f+.18f*float(i))-5.2f*t*t,
                         distance+1.9f*std::sin(phase)+t*std::cos(phase)*2.1f};
                     const float size=.14f+.04f*float(i%3);
-                    draw(RailSideRock::Pieces[i%8],point,{size,size*.72f,size*.88f},
-                        {t*(2+float(i)),t*3,t*2.4f},1-RailSideRock::Smooth(t,.42f,.80f));
+                    draw(RailSideRock::kPieces[i%8],point,{size,size*.72f,size*.88f}, {t*(2+float(i)),t*3,t*2.4f},1-RailSideRock::Smooth(t,.42f,.80f));
                 }
             }
             continue;
@@ -662,7 +660,7 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                 if(models[index].name!=mesh || !models[index].loaded)return nullptr;
                 auto* part=AllocateItem();
                 if(!part)return nullptr;
-                part->kind=CourseMeshRenderKind::Obstacle;part->sourceActorId=obstacle.actorId;
+                part->kind=CourseMeshRenderKind::kObstacle;part->sourceActorId=obstacle.actorId;
                 part->name=obstacle.desc.id;part->meshId=mesh;part->modelIndex=index;
                 part->sortDistance=rail.z;part->visible=part->transformData!=nullptr;
                 if(part->materialData) {
@@ -682,10 +680,10 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                     meshId=="rail_hazard_block")) {
                     const auto hit=Strike(obstacle);
                     const auto impact=ResolveRailLocal(railPath,hit.z,0,hit.x,hit.y);
-                    const float since=obstacle.age-BoltImpact;
+                    const float since=obstacle.age-kBoltImpact;
                     const float flash=since<0?0:1-Ease(since,0,.19f);
-                    const auto& world=part->transformData->World;
-                    const auto axis=[&](int row) {
+                    const auto& world=part->transformData->world;
+                    const auto axis=[&](std::int32_t row) {
                         const ge3::Vector3 v{world.m[row][0],world.m[row][1],world.m[row][2]};
                         return Scale(v,1/(std::max)(.0001f,std::hypot(v.x,v.y,v.z)));
                     };
@@ -696,8 +694,8 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                     material.padding2[4]=meshId=="route_arch_shoulder"?2.0f:
                         meshId=="route_shelf_tip"?3.0f:(meshId=="rail_hazard_block"?1.0f:0.0f);
                     material.padding2[5]=y.x;material.padding2[6]=y.y;material.padding2[7]=y.z;
-                    material.padding2[8]=naturalArch ? 1+Ramp(obstacle.age,FractureStart,FractureEnd)*
-                        (1-Ease(obstacle.age,SupportBreak,1.49f)) : 0.0f;
+                    material.padding2[8]=naturalArch ? 1+Ramp(obstacle.age,kFractureStart,kFractureEnd)*
+                        (1-Ease(obstacle.age,kSupportBreak,1.49f)) : 0.0f;
                     material.padding2[9]=world.m[3][0];material.padding2[10]=world.m[3][1];material.padding2[11]=world.m[3][2];
                     material.padding2[12]=flash;
                     material.padding2[13]=impact.x;material.padding2[14]=impact.y;material.padding2[15]=impact.z;
@@ -707,46 +705,39 @@ void CourseMeshRenderQueue::AddObstacleInstances(
             const float age=obstacle.age;
             if (IsRavineSlab(obstacle)) {
                 const auto slab = Stone(obstacle, age).rail;
-                const float slip = Ease(age, GroundImpact + .17f, GroundImpact + RavineClearDelay);
-                draw("route_arch_shoulder", {slab.x, slab.y - slip * 1.32f, slab.z},
-                    {obstacle.desc.halfExtents.x / 10.97f, obstacle.desc.halfExtents.y / 5.38f,
+                const float slip = Ease(age, kGroundImpact + .17f, kGroundImpact + kRavineClearDelay);
+                draw("route_arch_shoulder", {slab.x, slab.y - slip * 1.32f, slab.z}, {obstacle.desc.halfExtents.x / 10.97f, obstacle.desc.halfExtents.y / 5.38f,
                         obstacle.desc.halfExtents.z / 3.54f}, {.12f + .46f * slip, .22f, .24f + .49f * slip},
                     obstacle.desc.color);
-                for (unsigned i = 0; i < 8; ++i) {
-                    const float t = age - BoltImpact - .045f * i;
+                for (std::uint32_t i = 0; i < 8; ++i) {
+                    const float t = age - kBoltImpact - .045f * i;
                     if (t <= 0.0f || t >= 1.16f) continue;
                     const float angle = 2.39996f * i;
                     const float size = .16f + .085f * (i % 4);
                     const float x = std::cos(angle) * (2.3f + 2.4f * t);
                     const float y = (std::max)(size, obstacle.desc.verticalOffset - 2.4f - 9.8f * t * t);
                     const float z = distance + std::sin(angle) * (1.8f + 1.5f * t);
-                    draw("rail_hazard_block", {x, y, z}, {size, size * .72f, size * .86f},
-                        {t * (2.1f + i), 2.0f * t, 3.2f * t}, {.67f, .72f, .82f, 1.0f});
+                    draw("rail_hazard_block", {x, y, z}, {size, size * .72f, size * .86f}, {t * (2.1f + i), 2.0f * t, 3.2f * t}, {.67f, .72f, .82f, 1.0f});
                 }
                 continue;
             }
             if(IsBarricade(obstacle)) {
                 const auto extents=obstacle.desc.halfExtents;
                 const bool open=obstacle.desc.hitPoints<=0;
-                const float u=open?Ramp(age,0,BarricadeDebrisSeconds):0;
-                const float damage=1-(std::clamp)(obstacle.desc.hitPoints/BarricadeHealth,0.0f,1.0f);
+                const float u=open?Ramp(age,0,kBarricadeDebrisSeconds):0;
+                const float damage=1-(std::clamp)(obstacle.desc.hitPoints/kBarricadeHealth,0.0f,1.0f);
                 for(float side:{-1.0f,1.0f}) {
                     const float spread=open?2.58f+2.45f*u:0;
                     auto* panel = draw("route_barricade_panel",{side*(extents.x*.5f+spread),
-                        obstacle.desc.verticalOffset+(open?1.8f*u-4.2f*u*u:0),distance+(open?u*1.45f:0)},
-                        {extents.x*.5f,extents.y,extents.z},
-                        {open?u*.48f:0,side*(open?.32f+1.4f*u:damage*.055f),side*(open?.17f+1.6f*u:damage*.045f)},
-                        {.95f-.14f*damage,.95f-.14f*damage,.95f-.14f*damage,1});
-                    const float postX=side*(extents.x+BarricadePostOffset+4.0f*u);
-                    draw("route_barricade_post",{postX,-6.5f*u*u,distance},
-                        {1,1,1},{u*.4f,0,-side*u*.5f},{1,1,1,1});
+                        obstacle.desc.verticalOffset+(open?1.8f*u-4.2f*u*u:0),distance+(open?u*1.45f:0)}, {extents.x*.5f,extents.y,extents.z}, {open?u*.48f:0,side*(open?.32f+1.4f*u:damage*.055f),side*(open?.17f+1.6f*u:damage*.045f)}, {.95f-.14f*damage,.95f-.14f*damage,.95f-.14f*damage,1});
+                    const float postX=side*(extents.x+kBarricadePostOffset+4.0f*u);
+                    draw("route_barricade_post",{postX,-6.5f*u*u,distance}, {1,1,1},{u*.4f,0,-side*u*.5f},{1,1,1,1});
                     if(!open) {
                         const auto sweep = SampleBarricadeBeacon(age, side);
-                        draw("route_barricade_lamp",{postX,BarricadeBeaconHeight,distance},
-                            {1,1,1},{},{.63f,.018f,.032f,1},true);
+                        draw("route_barricade_lamp",{postX,kBarricadeBeaconHeight,distance}, {1,1,1},{},{.63f,.018f,.032f,1},true);
                         if (panel && panel->materialData && panel->transformData) {
-                            const auto& world = panel->transformData->World;
-                            const auto& localX = panel->transformData->WorldInverseTranspose.m[0];
+                            const auto& world = panel->transformData->world;
+                            const auto& localX = panel->transformData->worldInverseTranspose.m[0];
                             auto& material = *panel->materialData;
                             material.specularMode = 33;
                             material.padding2[1] = world.m[3][0];
@@ -761,36 +752,32 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                     }
                 }
                 if(!open && damage<.55f)
-                    draw("route_barricade_panel",{0,obstacle.desc.verticalOffset+.43f,distance-.66f},
-                        {.37f,.24f,.12f},{0,0,.16f*damage},{1.0f,.64f,.20f,1});
+                    draw("route_barricade_panel",{0,obstacle.desc.verticalOffset+.43f,distance-.66f}, {.37f,.24f,.12f},{0,0,.16f*damage},{1.0f,.64f,.20f,1});
             } else {
                 const ge3::Vector4 bedrock{.58f,.47f,.35f,1};
                 const auto shoulderHeight=[shelf](float x) {
-                    return shelf?0.0f:(std::abs(x)<4.0f?-.40f:ArchPlatformTop);
+                    return shelf?0.0f:(std::abs(x)<4.0f?-.40f:kArchPlatformTop);
                 };
                 draw(shelf?"route_shelf_root":"route_arch_roots",{0,0,distance},{1,1,1},{},bedrock);
                 for(float side:{-1.0f,1.0f}) {
                     if(shelf && side<0)continue;
-                    draw("rail_hazard_solid",{side*10.1f,ArchPlatformTop-1.8f,distance},
-                        {5.6f,1.8f,4.3f},{},bedrock);
-                    draw("rail_hazard_solid",{side*12.2f,ArchPlatformTop-4.5f,distance+.55f},
-                        {3.4f,2.4f,3.25f},{0,0,side*.25f},bedrock);
+                    draw("rail_hazard_solid",{side*10.1f,kArchPlatformTop-1.8f,distance}, {5.6f,1.8f,4.3f},{},bedrock);
+                    draw("rail_hazard_solid",{side*12.2f,kArchPlatformTop-4.5f,distance+.55f}, {3.4f,2.4f,3.25f},{0,0,side*.25f},bedrock);
                 }
                 auto slab=VisibleStone(obstacle,age);
                 // The visible arch crown reaches the deck as the rubble takes
                 // over. The existing hazard volume still governs traversal.
-                if(!shelf)slab.rail.y-=2.75f*Ease(age,GroundImpact-.28f,GroundImpact);
-                if(age<GroundImpact)draw(shelf?"route_shelf_tip":"route_arch_shoulder",slab.rail,{1,1,1},{},bedrock);
-                if(age>=GroundImpact)for(float side:{-1.0f,1.0f})for(int i=0;i<3;++i) {
-                    const float spread=Ease(age,GroundImpact,GroundImpact+.35f);
+                if(!shelf)slab.rail.y-=2.75f*Ease(age,kGroundImpact-.28f,kGroundImpact);
+                if(age<kGroundImpact)draw(shelf?"route_shelf_tip":"route_arch_shoulder",slab.rail,{1,1,1},{},bedrock);
+                if(age>=kGroundImpact)for(float side:{-1.0f,1.0f})for(std::int32_t i=0;i<3;++i) {
+                    const float spread=Ease(age,kGroundImpact,kGroundImpact+.35f);
                     const float size=1.3f+.32f*i;
                     const float x=slab.rail.x+side*((shelf?1.7f:4.9f)+2.1f*i+1.5f*spread);
                     const float y=shelf?size*.52f:shoulderHeight(x)+size*.50f;
-                    draw("rail_hazard_block",{x,y,distance+(i-1)*1.8f},
-                        {size,size*.67f,size*.94f},{.17f*i,side*(.35f+.4f*i),side*.24f},bedrock);
+                    draw("rail_hazard_block",{x,y,distance+(i-1)*1.8f}, {size,size*.67f,size*.94f},{.17f*i,side*(.35f+.4f*i),side*.24f},bedrock);
                 }
-                if(age>=SupportBreak && age<GroundImpact)for(unsigned i=0;i<5;++i) {
-                    const float t=age-SupportBreak-.031f*i;
+                if(age>=kSupportBreak && age<kGroundImpact)for(std::uint32_t i=0;i<5;++i) {
+                    const float t=age-kSupportBreak-.031f*i;
                     if(t<0)continue;
                     const auto strike=Strike(obstacle);
                     const float side=i%2==0?-1.0f:1.0f;
@@ -798,12 +785,11 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                         -.15f-t*(.49f+.31f*i)});
                     if(fragment.y<-5.0f)continue;
                     const float size=.19f+.054f*(i%4);
-                    draw("rail_hazard_block",fragment,{size,size*.65f,size*.73f},
-                        {t*2.6f,t*1.2f,t*(2.1f+.64f*i)},{.75f,.63f,.49f,1});
+                    draw("rail_hazard_block",fragment,{size,size*.65f,size*.73f}, {t*2.6f,t*1.2f,t*(2.1f+.64f*i)},{.75f,.63f,.49f,1});
                 }
                 const auto landing=LandingContact(obstacle);
-                if(age>=GroundImpact && age<GroundImpact+1.1f)for(unsigned i=0;i<11;++i) {
-                    const float t=age-GroundImpact-.009f*(i%5);
+                if(age>=kGroundImpact && age<kGroundImpact+1.1f)for(std::uint32_t i=0;i<11;++i) {
+                    const float t=age-kGroundImpact-.009f*(i%5);
                     if(t<0)continue;
                     const float size=.076f+.023f*(i%5);
                     const float angle=.48f+2.39996f*i;
@@ -817,19 +803,16 @@ void CourseMeshRenderQueue::AddObstacleInstances(
                     const float x=landing.x+(i%2==0?-1.0f:1.0f)*(1.3f+.68f*i)+std::cos(angle)*travel;
                     const float z=landing.z-1.10f-.10f*(i%4)+(std::sin(angle)-.20f)*travel*.58f;
                     const float spin=first+.66f*second+.35f*rollOut;
-                    draw("rail_hazard_block",{x,shoulderHeight(x)+size*.68f+height,z},{size,size*.78f,size*.88f},
-                        {spin*(1.85f+.51f*(i%4)),angle+spin*1.57f,spin*(i%2?2.4f:-2.85f)},
-                        {.79f,.68f,.53f,1});
+                    draw("rail_hazard_block",{x,shoulderHeight(x)+size*.68f+height,z},{size,size*.78f,size*.88f}, {spin*(1.85f+.51f*(i%4)),angle+spin*1.57f,spin*(i%2?2.4f:-2.85f)}, {.79f,.68f,.53f,1});
                 }
-                for(unsigned i=0;i<3;++i) {
+                for(std::uint32_t i=0;i<3;++i) {
                     const float t=age-ChipRelease(i);
-                    if(t<=0 || t>=ChipFlight)continue;
+                    if(t<=0 || t>=kChipFlight)continue;
                     const float size=.23f+.06f*i;
-                    draw("rail_hazard_block",CrossingChip(obstacle,i,age),{size,size*.68f,size*.72f},
-                        {t*2.8f,t*1.7f,-t*3.7f},{.85f,.74f,.57f,1});
+                    draw("rail_hazard_block",CrossingChip(obstacle,i,age),{size,size*.68f,size*.72f}, {t*2.8f,t*1.7f,-t*3.7f},{.85f,.74f,.57f,1});
                 }
-                if(age>BoltImpact && age<2.49f)for(int i=0;i<5;++i) {
-                    const float t=(std::max)(0.0f,age-BoltImpact-.053f*i);
+                if(age>kBoltImpact && age<2.49f)for(std::int32_t i=0;i<5;++i) {
+                    const float t=(std::max)(0.0f,age-kBoltImpact-.053f*i);
                     if(t==0)continue;
                     auto chip=Strike(obstacle);
                     chip.x-=t*(1.1f+.66f*i);chip.y+=.25f*i+t*(1.3f-.26f*i)-4.7f*t*t;
@@ -842,7 +825,7 @@ void CourseMeshRenderQueue::AddObstacleInstances(
         }
         if (obstacle.desc.breakable && obstacle.desc.hitPoints <= 0.0f) continue;
         if (!IsCourseMeshRenderEligible(
-                CourseMeshRenderKind::Obstacle,
+                CourseMeshRenderKind::kObstacle,
                 obstacle.desc.meshId)) {
             continue;
         }
@@ -853,7 +836,7 @@ void CourseMeshRenderQueue::AddObstacleInstances(
             ResolveModelIndex(models, obstacle.desc.meshId, "animated_cube");
         const CourseMeshModelBinding& model = models[modelIndex];
         if (!IsCourseMeshRenderEligible(
-                CourseMeshRenderKind::Obstacle,
+                CourseMeshRenderKind::kObstacle,
                 model.name)) {
             continue;
         }
@@ -863,7 +846,7 @@ void CourseMeshRenderQueue::AddObstacleInstances(
             break;
         }
 
-        item->kind = CourseMeshRenderKind::Obstacle;
+        item->kind = CourseMeshRenderKind::kObstacle;
         item->name = obstacle.desc.id;
         item->meshId = obstacle.desc.meshId;
         item->sourceActorId = obstacle.actorId;
@@ -905,7 +888,7 @@ void CourseMeshRenderQueue::AddObstacleInstances(
 bool CourseMeshRenderQueue::WriteFang(CourseMeshRenderItem& hull,const TwinShieldDronePose& pose,
     float recoil,const RailRearArmor* armor,
     std::span<const CourseMeshModelBinding> models,const ge3::Matrix4x4& viewProjection) {
-    std::array<uint32_t,RailFangModel::Parts.size()> indices{};
+    std::array<uint32_t,RailFangModel::kParts.size()> indices{};
     for(size_t i=0;i<indices.size();++i) {
         const auto name=RailFangModel::Mesh(i,false,false);
         indices[i]=ResolveModelIndex(models,name,nullptr);
@@ -918,14 +901,14 @@ bool CourseMeshRenderQueue::WriteFang(CourseMeshRenderItem& hull,const TwinShiel
     const auto motion=RailFangModel::FiringPose(recoil);
     const uint32_t owner=hull.sourceActorId;const float sort=hull.sortDistance;
     const auto world=[&](CourseMeshRenderItem& item,const ge3::Matrix4x4& local,uint32_t model) {
-        item.transformData->World=ge3::Multiply(models[model].rootLocal,ge3::Multiply(local,parent));
-        item.transformData->WVP=ge3::Multiply(item.transformData->World,viewProjection);
-        item.transformData->WorldInverseTranspose=ge3::Transpose(ge3::Inverse(item.transformData->World));
+        item.transformData->world=ge3::Multiply(models[model].rootLocal,ge3::Multiply(local,parent));
+        item.transformData->wvp=ge3::Multiply(item.transformData->world,viewProjection);
+        item.transformData->worldInverseTranspose=ge3::Transpose(ge3::Inverse(item.transformData->world));
     };
     for(size_t i=0;i<indices.size();++i) {
         const auto part=RailFangModel::EvaluatePart(i,motion,false);if(!part.visible)continue;
         auto* item=i==0?&hull:AllocateItem();if(!item)break;
-        item->kind=CourseMeshRenderKind::Enemy;item->name=RailFangModel::Parts[i].id;
+        item->kind=CourseMeshRenderKind::kEnemy;item->name=RailFangModel::kParts[i].id;
         item->meshId=RailFangModel::Mesh(i,false,false);item->sourceActorId=owner;item->sortDistance=sort;
         item->modelIndex=indices[i];item->visible=item->transformData && item->materialData;
         if(!item->visible)continue;
@@ -939,7 +922,7 @@ bool CourseMeshRenderQueue::WriteFang(CourseMeshRenderItem& hull,const TwinShiel
         for(size_t i=0;i<panelCount;++i) {
             const bool broken=!armor->HasPanel(i);
             auto* panel=AllocateItem();if(!panel)break;
-            panel->kind=CourseMeshRenderKind::Enemy;panel->name=panel->meshId="rear_boost_panel";
+            panel->kind=CourseMeshRenderKind::kEnemy;panel->name=panel->meshId="rear_boost_panel";
             panel->sourceActorId=owner;panel->sortDistance=sort;panel->modelIndex=panelIndex;
             panel->visible=panel->transformData && panel->materialData;if(!panel->visible)continue;
             world(*panel,RearPanelLocal(i,broken),panelIndex);
@@ -951,16 +934,16 @@ bool CourseMeshRenderQueue::WriteFang(CourseMeshRenderItem& hull,const TwinShiel
 bool CourseMeshRenderQueue::WriteVeil(CourseMeshRenderItem& hull,const TwinShieldDronePose& pose,
     const RailVeilAttackFrame& attack,bool sensorExposed,bool sensorDamaged,const RailRearArmor* armor,
     std::span<const CourseMeshModelBinding> models,const ge3::Matrix4x4& viewProjection) {
-    std::array<uint32_t,RailVeilModel::Parts.size()> indices{};
+    std::array<uint32_t,RailVeilModel::kParts.size()> indices{};
     for(size_t i=0;i<indices.size();++i) {
-        indices[i]=ResolveModelIndex(models,RailVeilModel::Parts[i].id,nullptr);
-        if(!models[indices[i]].loaded || models[indices[i]].name!=RailVeilModel::Parts[i].id)return false;
+        indices[i]=ResolveModelIndex(models,RailVeilModel::kParts[i].id,nullptr);
+        if(!models[indices[i]].loaded || models[indices[i]].name!=RailVeilModel::kParts[i].id)return false;
     }
     const auto parent=BuildTwinShieldDroneWorldMatrix(pose);
     const auto writeWorld=[&](CourseMeshRenderItem& item,const ge3::Matrix4x4& world) {
-        item.transformData->World=world;
-        item.transformData->WVP=ge3::Multiply(world,viewProjection);
-        item.transformData->WorldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
+        item.transformData->world=world;
+        item.transformData->wvp=ge3::Multiply(world,viewProjection);
+        item.transformData->worldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
     };
     const uint32_t owner=hull.sourceActorId;
     const float sort=hull.sortDistance;
@@ -968,7 +951,7 @@ bool CourseMeshRenderQueue::WriteVeil(CourseMeshRenderItem& hull,const TwinShiel
         const auto frame=RailVeilModel::EvaluatePart(i,attack,sensorExposed,sensorDamaged);
         if(!frame.visible)continue;
         auto* item=i==0?&hull:AllocateItem();if(!item)break;
-        item->kind=CourseMeshRenderKind::Enemy;item->name=RailVeilModel::Parts[i].id;
+        item->kind=CourseMeshRenderKind::kEnemy;item->name=RailVeilModel::kParts[i].id;
         item->meshId=item->name;item->sourceActorId=owner;item->sortDistance=sort;
         item->modelIndex=indices[i];item->visible=item->transformData && item->materialData;
         if(!item->visible)continue;
@@ -995,7 +978,7 @@ bool CourseMeshRenderQueue::WriteVeil(CourseMeshRenderItem& hull,const TwinShiel
         for(size_t i=0;i<kRearPanelAnchors.size();++i) {
             const bool broken=!armor->HasPanel(i);
             auto* panel=AllocateItem();if(!panel)break;
-            panel->kind=CourseMeshRenderKind::Enemy;panel->name="veil_boost_panel";panel->meshId=panel->name;
+            panel->kind=CourseMeshRenderKind::kEnemy;panel->name="veil_boost_panel";panel->meshId=panel->name;
             panel->sourceActorId=owner;panel->sortDistance=sort;panel->modelIndex=panelIndex;
             panel->visible=panel->transformData && panel->materialData;if(!panel->visible)continue;
             writeWorld(*panel,ge3::Multiply(models[panelIndex].rootLocal,
@@ -1024,11 +1007,11 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 })) continue;
 
         if (enemy.combatState.initialized &&
-            enemy.combatState.phase == EnemyCombatPhase::Retired) {
+            enemy.combatState.phase == EnemyCombatPhase::kRetired) {
             continue;
         }
         if (!IsCourseMeshRenderEligible(
-                CourseMeshRenderKind::Enemy,
+                CourseMeshRenderKind::kEnemy,
                 enemy.desc.meshId)) {
             continue;
         }
@@ -1040,7 +1023,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 ? RailTurret::ForMesh(enemy.desc.meshId).headMesh : enemy.desc.meshId, RailTurret::IsMesh(enemy.desc.meshId) ? "combat_turret" : "ball");
         const CourseMeshModelBinding& model = models[modelIndex];
         if (!IsCourseMeshRenderEligible(
-                CourseMeshRenderKind::Enemy,
+                CourseMeshRenderKind::kEnemy,
                 model.name)) {
             continue;
         }
@@ -1050,7 +1033,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             break;
         }
 
-        item->kind = CourseMeshRenderKind::Enemy;
+        item->kind = CourseMeshRenderKind::kEnemy;
         item->name = enemy.desc.role;
         item->meshId = enemy.desc.meshId;
         item->sourceActorId = enemy.actorId;
@@ -1139,8 +1122,8 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 pose=BuildRailReadyDronePose(railPath,enemy.desc.spawnDistance+enemy.desc.distanceOffset,
                     enemy.desc.lateralOffset,enemy.desc.verticalOffset,enemy.desc.localRotation,enemy.desc.radius);
             }
-            if(!enemy.startupFlightControlled && enemy.weaponMount.ready && enemy.combatState.phase!=EnemyCombatPhase::Dying &&
-                enemy.combatState.phase!=EnemyCombatPhase::Retired) {
+            if(!enemy.startupFlightControlled && enemy.weaponMount.ready && enemy.combatState.phase!=EnemyCombatPhase::kDying &&
+                enemy.combatState.phase!=EnemyCombatPhase::kRetired) {
                 // The launch boundary owns this frame's rigid transform.
                 // Charge colour/shields remain procedural; banking and barrel
                 // anchors are exactly those used by the real projectile.
@@ -1153,7 +1136,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             pose.alpha = alpha;
             pose.charge = presentation ? presentation->weaponCharge : 0.0f;
             pose.flash = presentation ? presentation->flashStrength : 0.0f;
-            pose.death = presentation && presentation->animation == EnemyCombatAnimationState::Death
+            pose.death = presentation && presentation->animation == EnemyCombatAnimationState::kDeath
                 ? presentation->animationNormalizedTime : 0.0f;
             if(enemy.desc.actorAssetId=="rear_veil") {
                 if(veilAttack && veilAttack->bridgePose.visible && enemy.desc.hitPoints>0) {
@@ -1217,18 +1200,18 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                             const auto parent=BuildTwinShieldDroneWorldMatrix(pose);
                             const float recoil=eliteFire?eliteFire->FangRecoil(enemy.actorId):0;
                             auto hullWorld=ge3::Multiply(ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{recoil*.06f,0,0},ge3::Vector3{0,0,recoil*.10f}),parent);
-                            item->transformData->World=ge3::Multiply(models[eliteIndex].rootLocal,hullWorld);
-                            item->transformData->WVP=ge3::Multiply(item->transformData->World,viewProjection);
-                            item->transformData->WorldInverseTranspose=ge3::Transpose(ge3::Inverse(item->transformData->World));
+                            item->transformData->world=ge3::Multiply(models[eliteIndex].rootLocal,hullWorld);
+                            item->transformData->wvp=ge3::Multiply(item->transformData->world,viewProjection);
+                            item->transformData->worldInverseTranspose=ge3::Transpose(ge3::Inverse(item->transformData->world));
                             auto* barrel=AllocateItem();
                             if(barrel && barrel->transformData && barrel->materialData) {
-                                barrel->visible=true;barrel->kind=CourseMeshRenderKind::Enemy;barrel->sourceActorId=enemy.actorId;
+                                barrel->visible=true;barrel->kind=CourseMeshRenderKind::kEnemy;barrel->sourceActorId=enemy.actorId;
                                 barrel->name=barrel->meshId=barrels;barrel->modelIndex=barrelIndex;barrel->sortDistance=item->sortDistance;
                                 *barrel->materialData=*item->materialData;barrel->useMaterialOverride=true;
                                 const auto local=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{},ge3::Vector3{0,0,recoil});
-                                barrel->transformData->World=ge3::Multiply(models[barrelIndex].rootLocal,ge3::Multiply(local,parent));
-                                barrel->transformData->WVP=ge3::Multiply(barrel->transformData->World,viewProjection);
-                                barrel->transformData->WorldInverseTranspose=ge3::Transpose(ge3::Inverse(barrel->transformData->World));
+                                barrel->transformData->world=ge3::Multiply(models[barrelIndex].rootLocal,ge3::Multiply(local,parent));
+                                barrel->transformData->wvp=ge3::Multiply(barrel->transformData->world,viewProjection);
+                                barrel->transformData->worldInverseTranspose=ge3::Transpose(ge3::Inverse(barrel->transformData->world));
                             }
                         }
                     }
@@ -1239,7 +1222,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                                 const bool broken=!enemy.rearArmor.HasPanel(index);
                                 auto* panel=AllocateItem();
                                 if(!panel) break;
-                                panel->kind=CourseMeshRenderKind::Enemy;
+                                panel->kind=CourseMeshRenderKind::kEnemy;
                                 panel->name="rear_boost_panel";
                                 panel->meshId="rear_boost_panel";
                                 panel->sourceActorId=enemy.actorId;
@@ -1249,9 +1232,9 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                                 if(!panel->visible) continue;
                                 const auto world=ge3::Multiply(models[panelIndex].rootLocal,
                                     ge3::Multiply(RearPanelLocal(index,broken),BuildTwinShieldDroneWorldMatrix(pose)));
-                                panel->transformData->World=world;
-                                panel->transformData->WVP=ge3::Multiply(world,viewProjection);
-                                panel->transformData->WorldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
+                                panel->transformData->world=world;
+                                panel->transformData->wvp=ge3::Multiply(world,viewProjection);
+                                panel->transformData->worldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
                                 WriteRearPanelMaterial(*panel, alpha, index, false, broken);
                             }
                         }
@@ -1262,11 +1245,11 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             WriteTwinShieldDrone(*item,pose,models,viewProjection,enemy.desc.energyShield.enabled);
             continue;
         }
-        if (enemy.desc.meshId == RailCavernLightning::Mesh ||
+        if (enemy.desc.meshId == RailCavernLightning::kMesh ||
             enemy.desc.meshId == "combat_sniper_hull" ||
             enemy.desc.meshId == "combat_interceptor_hull") {
             const auto* cavernProfile = RailCavernAssembly::FindProfile(enemy.desc.actorAssetId, enemy.desc.meshId);
-            const bool cavernGunship = cavernProfile != nullptr || enemy.desc.meshId == RailCavernLightning::Mesh;
+            const bool cavernGunship = cavernProfile != nullptr || enemy.desc.meshId == RailCavernLightning::kMesh;
             const auto* assembly = RailCavernAssembly::IsActive(enemy.age, enemy.desc.hitPoints) ? cavernProfile : nullptr;
             // These are complete airframes. Do not add the blockout's shared
             // pods, floating core, enlarged outline, or sniper height stretch.
@@ -1281,7 +1264,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 if (readability != nullptr)
                     material.color.w *= readability->presentationAlpha;
                 material.enableLighting = true;
-                material.specularMode = cavernGunship ? RailCavernLightning::HullMaterialMode : 21;
+                material.specularMode = cavernGunship ? RailCavernLightning::kHullMaterialMode : 21;
                 material.padding2[0] = presentation ? presentation->flashStrength : 0;
                 const float charge = presentation ? presentation->weaponCharge : 0.0f;
                 // The cavern material uses caveSurface for the first world-to-local row.
@@ -1304,39 +1287,38 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             WriteItemTransform(*item, model.rootLocal,airframeScale,rotation,center,viewProjection);
             if (assembly && item->materialData && item->transformData) {
                 auto& material = *item->materialData;
-                SetCavernAssemblyMaterial(material, item->transformData->WorldInverseTranspose, enemy.age);
+                SetCavernAssemblyMaterial(material, item->transformData->worldInverseTranspose, enemy.age);
                 material.shininess = assembly->Shoulder().x;
                 material.environmentCoefficient = assembly->Shoulder().y;
             }
-            if (enemy.desc.actorAssetId == RailGatling::CavernWeapon && enemy.desc.hitPoints > 0.0f) {
-                const auto index = ResolveModelIndex(models, RailGatling::CavernRotorMesh, nullptr);
-                if (models[index].loaded && models[index].name == RailGatling::CavernRotorMesh) {
+            if (enemy.desc.actorAssetId == RailGatling::kCavernWeapon && enemy.desc.hitPoints > 0.0f) {
+                const auto index = ResolveModelIndex(models, RailGatling::kCavernRotorMesh, nullptr);
+                if (models[index].loaded && models[index].name == RailGatling::kCavernRotorMesh) {
                     if (auto* rotor = AllocateItem(); rotor && rotor->transformData && rotor->materialData) {
-                        rotor->kind = CourseMeshRenderKind::Enemy;
+                        rotor->kind = CourseMeshRenderKind::kEnemy;
                         rotor->name = enemy.desc.role + "/gatling-rotor";
-                        rotor->meshId = RailGatling::CavernRotorMesh;
+                        rotor->meshId = RailGatling::kCavernRotorMesh;
                         rotor->modelIndex = index;
                         rotor->sourceActorId = enemy.actorId;
                         rotor->sortDistance = item->sortDistance;
                         rotor->visible = true;
                         rotor->useMaterialOverride = true;
                         const float alpha = item->materialData ? item->materialData->color.w : 1.0f;
-                        *rotor->materialData = BuildCarrierBatterySurfaceMaterial(rotor->meshId,
-                            {.89f, .94f, 1.0f, alpha}, presentation ? presentation->flashStrength : 0.0f,
+                        *rotor->materialData = BuildCarrierBatterySurfaceMaterial(rotor->meshId, {.89f, .94f, 1.0f, alpha}, presentation ? presentation->flashStrength : 0.0f,
                             presentation ? presentation->weaponCharge : 0.0f);
                         const float angle = RailTurret::RotorAngle(enemy.turretMotion, enemy.age);
-                        const float scale = RailGatling::CavernRotorScale;
+                        const float scale = RailGatling::kCavernRotorScale;
                         const auto mount = ge3::MakeAffineMatrix(ge3::Vector3{scale, scale, scale},
-                            ge3::Vector3{0.0f, 0.0f, angle}, RailGatling::CavernRotorMount);
+                            ge3::Vector3{0.0f, 0.0f, angle}, RailGatling::kCavernRotorMount);
                         const auto hull = ge3::MakeAffineMatrix(airframeScale, rotation, center);
                         auto world = ge3::Multiply(models[index].rootLocal, ge3::Multiply(mount, hull));
-                        rotor->transformData->World = world;
-                        rotor->transformData->WVP = ge3::Multiply(world, viewProjection);
-                        rotor->transformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
+                        rotor->transformData->world = world;
+                        rotor->transformData->wvp = ge3::Multiply(world, viewProjection);
+                        rotor->transformData->worldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
                         if (assembly && item->transformData) {
                             auto& material = *rotor->materialData;
                             material.padding2[14] = material.padding2[1];
-                            SetCavernAssemblyMaterial(material, item->transformData->WorldInverseTranspose, enemy.age);
+                            SetCavernAssemblyMaterial(material, item->transformData->worldInverseTranspose, enemy.age);
                         }
                     }
                 }
@@ -1386,13 +1368,12 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 // Enemy rim/fill mode also keeps painted armour matte.
             }
             if(enemy.desc.meshId=="siege_turret") {
-                *item->materialData=WithCourseSurfaceProfile(WithCaveSurfaceLighting(*item->materialData,
-                    {.74f,.78f,.82f},.67f,.16f,.87f),CourseSurfaceProfile::Turret);
+                *item->materialData=WithCourseSurfaceProfile(WithCaveSurfaceLighting(*item->materialData, {.74f,.78f,.82f},.67f,.16f,.87f),CourseSurfaceProfile::kTurret);
             }
             if(IsCarrierBatterySurfaceMesh(model.name))
                 *item->materialData=BuildCarrierBatterySurfaceMaterial(model.name,materialColor,
                     presentation?presentation->flashStrength:0,
-                    presentation && presentation->batteryThermal.phase==RailBatteryThermalPhase::Counter?1.0f:0.0f);
+                    presentation && presentation->batteryThermal.phase==RailBatteryThermalPhase::kCounter?1.0f:0.0f);
             item->useMaterialOverride = true;
         }
         const ge3::Vector3 bodyScale = presentation != nullptr
@@ -1411,8 +1392,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             : (dedicatedSniper ? 1.16f : 1.0f);
         WriteItemTransform(
             *item,
-            model.rootLocal,
-            {
+            model.rootLocal, {
                 baseScale * (std::max)(0.01f, enemy.desc.localScale.x) *
                     (std::max)(0.01f, bodyScale.x),
                 baseScale * (std::max)(0.01f, enemy.desc.localScale.y) *
@@ -1447,7 +1427,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 ? Scale(fromCamera, 1.0f / cameraDistance) : sample.tangent;
             CourseMeshRenderItem* backdrop = AllocateItem();
             if (backdrop != nullptr) {
-                backdrop->kind = CourseMeshRenderKind::Enemy;
+                backdrop->kind = CourseMeshRenderKind::kEnemy;
                 backdrop->name = enemy.desc.role + "/contrast-outline";
                 backdrop->meshId = model.name;
                 backdrop->sourceActorId = enemy.actorId;
@@ -1476,8 +1456,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                     }
                     WriteItemTransform(
                         *backdrop,
-                        model.rootLocal,
-                        {
+                        model.rootLocal, {
                             baseScale *
                                 (std::max)(0.01f, enemy.desc.localScale.x) *
                                 (std::max)(0.01f, bodyScale.x) * 1.06f,
@@ -1503,24 +1482,24 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             const bool heavy=enemy.desc.meshId=="carrier_heavy_turret";
             const bool rapid=enemy.desc.meshId=="gatling_turret";
             const bool markedPedestal=siege && RailGroundBattery::UsesMarkedPedestal(enemy.desc.waveId,enemy.desc.spawnDistance);
-            const auto baseMesh=markedPedestal ? RailTurret::RidgeBatteryBaseMesh : geometry.baseMesh;
+            const auto baseMesh=markedPedestal ? RailTurret::kRidgeBatteryBaseMesh : geometry.baseMesh;
             const bool predictiveSiege=siege && RailGroundBattery::IsPredictive(enemy.desc.actorAssetId);
             const bool singleSiege=predictiveSiege && enemy.desc.bulletCount==1;
             const CourseBulletActor* siegeRound=nullptr;
             const CourseBulletActor* secondSiegeRound=nullptr;
             float shotAge=RailTurret::ShotAge(enemy.turretMotion,enemy.age);
-            constexpr float siegeDischargePoseSeconds=.094f;
+            constexpr float kSiegeDischargePoseSeconds=.094f;
             if(predictiveSiege) {
                 const auto& rounds=runtime.Bullets();
                 const auto justFired=[&](const auto& round) {
                     return round.ownerActorId==enemy.actorId && round.active && !round.hitConsumed &&
-                        round.age<RailTurret::SiegeRecoilSeconds;
+                        round.age<RailTurret::kSiegeRecoilSeconds;
                 };
                 const auto shot=std::find_if(rounds.rbegin(),rounds.rend(),justFired);
                 if(shot!=rounds.rend()) {
                     siegeRound=&*shot;
                     shotAge=siegeRound->age;
-                    if(!singleSiege && shotAge<siegeDischargePoseSeconds) {
+                    if(!singleSiege && shotAge<kSiegeDischargePoseSeconds) {
                         const auto other=std::find_if(shot+1,rounds.rend(),[&](const auto& round) {
                             return justFired(round) && round.attackIntentSequence==shot->attackIntentSequence;
                         });
@@ -1529,18 +1508,18 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 }
             }
             const float recoil=predictiveSiege?RailTurret::SiegeVisualRecoil(shotAge):RailTurret::RecoilAtAge(enemy.desc.meshId,shotAge);
-            const bool siegeDischarging=siegeRound && siegeRound->age<siegeDischargePoseSeconds;
+            const bool siegeDischarging=siegeRound && siegeRound->age<kSiegeDischargePoseSeconds;
             const bool siegeWarning=predictiveSiege && presentation && presentation->turretMuzzleActive &&
                 enemy.behaviorState.attackIntentActive && enemy.attackState.tokenReserved && enemy.behaviorState.telegraphPresented;
             const bool carrierWarning=(heavy || rapid) && presentation &&
-                (presentation->batteryThermal.phase==RailBatteryThermalPhase::Charging ||
-                    presentation->batteryThermal.phase==RailBatteryThermalPhase::Imminent);
+                (presentation->batteryThermal.phase==RailBatteryThermalPhase::kCharging ||
+                    presentation->batteryThermal.phase==RailBatteryThermalPhase::kImminent);
             const auto launchOrigin=[](const CourseBulletActor& round) {
                 return ge3::Vector3{round.lateralOffset-round.lateralSpeed*round.age,
                     round.verticalOffset-round.verticalSpeed*round.age,
                     round.spawnDistance+round.distanceOffset-round.forwardSpeed*round.age};
             };
-            int siegeBarrel=singleSiege?ResolvePredictiveTurretBarrel(enemy):0;
+            std::int32_t siegeBarrel=singleSiege?ResolvePredictiveTurretBarrel(enemy):0;
             if(siegeRound && (singleSiege || (siegeDischarging && !secondSiegeRound))) {
                 // Recovery may already be tracking the player again. Keep the
                 // rim aligned even if only one round remains available.
@@ -1552,7 +1531,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             if(((siegeWarning || carrierWarning) && enemy.targetingState.solutionLocked) || siegeDischarging) {
                 // The visual head finishes tracking at the committed solution.
                 // The targeting and projectile simulation retain their own state.
-                const float settle=siegeDischarging?1.0f-TwinShieldDestructionSmooth(siegeRound->age,.024f,siegeDischargePoseSeconds):
+                const float settle=siegeDischarging?1.0f-TwinShieldDestructionSmooth(siegeRound->age,.024f,kSiegeDischargePoseSeconds):
                     TwinShieldDestructionSmooth(presentation->weaponCharge,.18f,.68f);
                 const auto tracked=enemy.targetingState.turretAimDirection;
                 const auto locked=siegeDischarging?ge3::Vector3{
@@ -1588,7 +1567,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                     launchOrigin(*secondSiegeRound))),.5f);
                 // Anchor the rims at ignition while the barrels recoil along
                 // their local axis and the alignment fades.
-                const float blend=siegeDischarging?1.0f-TwinShieldDestructionSmooth(siegeRound->age,0.0f,siegeDischargePoseSeconds):presentation->weaponCharge;
+                const float blend=siegeDischarging?1.0f-TwinShieldDestructionSmooth(siegeRound->age,0.0f,kSiegeDischargePoseSeconds):presentation->weaponCharge;
                 movingWorld.m[3][0]+=(launch.x-restMouth.x)*blend;
                 movingWorld.m[3][1]+=(launch.y-restMouth.y)*blend;
                 movingWorld.m[3][2]+=(launch.z-restMouth.z)*blend;
@@ -1597,7 +1576,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             if (RailMothership::PartIndex(enemy.desc.actorAssetId)<0 &&
                 model.name == geometry.headMesh && models[baseIndex].name == baseMesh) {
                 if (CourseMeshRenderItem* base = AllocateItem()) {
-                    base->kind = CourseMeshRenderKind::Enemy;
+                    base->kind = CourseMeshRenderKind::kEnemy;
                     base->sourceActorId = enemy.actorId;
                     base->meshId = baseMesh;
                     base->modelIndex = baseIndex;
@@ -1617,17 +1596,16 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                     }
                     auto baseRotation=RotationFromRailTangent(sample.tangent);
                     if(siege && !predictiveSiege)baseRotation.y+=RailTurret::SiegePedestalKick(shotAge);
-                    WriteItemTransform(*base,models[baseIndex].rootLocal,
-                        {baseScale,baseScale,baseScale},baseRotation,center,viewProjection);
+                    WriteItemTransform(*base,models[baseIndex].rootLocal, {baseScale,baseScale,baseScale},baseRotation,center,viewProjection);
                 }
             }
             if(geometry.movingMesh) {
-                constexpr auto singleMesh="siege_turret_single_barrel";
-                const bool split=predictiveSiege && models[ResolveModelIndex(models,singleMesh,nullptr)].name==singleMesh;
-                const auto mesh=split?singleMesh:geometry.movingMesh;
+                constexpr auto kSingleMesh="siege_turret_single_barrel";
+                const bool split=predictiveSiege && models[ResolveModelIndex(models,kSingleMesh,nullptr)].name==kSingleMesh;
+                const auto mesh=split?kSingleMesh:geometry.movingMesh;
                 const uint32_t rotorIndex=ResolveModelIndex(models,mesh,nullptr);
-                if(models[rotorIndex].name==mesh)for(int barrel=0;barrel<(split?2:1);++barrel)if(auto* rotor=AllocateItem()) {
-                    rotor->kind=CourseMeshRenderKind::Enemy;rotor->sourceActorId=enemy.actorId;
+                if(models[rotorIndex].name==mesh)for(std::int32_t barrel=0;barrel<(split?2:1);++barrel)if(auto* rotor=AllocateItem()) {
+                    rotor->kind=CourseMeshRenderKind::kEnemy;rotor->sourceActorId=enemy.actorId;
                     rotor->meshId=mesh;rotor->modelIndex=rotorIndex;
                     rotor->visible=models[rotorIndex].loaded && rotor->transformData;
                     if(rotor->materialData && item->materialData) {
@@ -1644,9 +1622,9 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                     }
                     auto world=ge3::Multiply(models[rotorIndex].rootLocal,parent);
                     if(rotor->transformData) {
-                        rotor->transformData->World=world;
-                        rotor->transformData->WVP=ge3::Multiply(world,viewProjection);
-                        rotor->transformData->WorldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
+                        rotor->transformData->world=world;
+                        rotor->transformData->wvp=ge3::Multiply(world,viewProjection);
+                        rotor->transformData->worldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
                     }
                 }
             }
@@ -1656,7 +1634,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                     if(models[index].name!=mesh || !models[index].loaded)return;
                     auto* part=AllocateItem();
                     if(!part)return;
-                    part->kind=CourseMeshRenderKind::Enemy;part->sourceActorId=enemy.actorId;
+                    part->kind=CourseMeshRenderKind::kEnemy;part->sourceActorId=enemy.actorId;
                     part->meshId=mesh;part->modelIndex=index;
                     part->visible=part->transformData!=nullptr;
                     if(part->materialData && item->materialData){
@@ -1665,22 +1643,22 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                     }
                     if(part->transformData) {
                         auto world=ge3::Multiply(models[index].rootLocal,parent);
-                        part->transformData->World=world;part->transformData->WVP=ge3::Multiply(world,viewProjection);
-                        part->transformData->WorldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
+                        part->transformData->world=world;part->transformData->wvp=ge3::Multiply(world,viewProjection);
+                        part->transformData->worldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
                     }
                 };
                 const float opening=HeavyMuzzleArmorOpen(presentation->batteryThermal,shotAge);
                 DrawHeavyTurretArmor(head,movingWorld,opening,presentation->batteryThermal.ventOpen,drawPart);
             }
             if (presentation && !predictiveSiege && presentation->turretMuzzleActive &&
-                ((!heavy && !rapid) || presentation->batteryThermal.phase==RailBatteryThermalPhase::Counter)) {
+                ((!heavy && !rapid) || presentation->batteryThermal.phase==RailBatteryThermalPhase::kCounter)) {
                 const uint32_t glowIndex = ResolveModelIndex(models,"ball",nullptr);
                 if (models[glowIndex].name == "ball") {
-                    const int barrels=enemy.desc.meshId=="gatling_turret"?6:geometry.muzzleSide==0?1:2;
-                    for (int barrel=0;barrel<barrels;++barrel) {
+                    const std::int32_t barrels=enemy.desc.meshId=="gatling_turret"?6:geometry.muzzleSide==0?1:2;
+                    for (std::int32_t barrel=0;barrel<barrels;++barrel) {
                         CourseMeshRenderItem* glow = AllocateItem();
                         if (!glow) break;
-                        glow->kind = CourseMeshRenderKind::Enemy;
+                        glow->kind = CourseMeshRenderKind::kEnemy;
                         glow->sourceActorId = enemy.actorId;
                         glow->meshId = "turret_muzzle_glow";
                         glow->modelIndex = glowIndex;
@@ -1723,7 +1701,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             const CourseMeshModelBinding& partModel = models[partModelIndex];
             CourseMeshRenderItem* part = AllocateItem();
             if (part == nullptr) return;
-            part->kind = CourseMeshRenderKind::Enemy;
+            part->kind = CourseMeshRenderKind::kEnemy;
             part->name = enemy.desc.role + suffix;
             part->meshId = partModel.name;
             part->sourceActorId = enemy.actorId;
@@ -1797,8 +1775,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
         addDronePart(
             "/left-pod",
             Add(leftPodPosition, Scale(sample.tangent, podRecoil)),
-            podScale,
-            {0.0f, 0.0f, -0.16f - presentation->weaponCharge * 0.12f},
+            podScale, {0.0f, 0.0f, -0.16f - presentation->weaponCharge * 0.12f},
             podColor,
             9.0f + presentation->emissiveStrength * 2.0f,
             0.28f,
@@ -1806,8 +1783,7 @@ void CourseMeshRenderQueue::AddEnemyInstances(
         addDronePart(
             "/right-pod",
             Add(rightPodPosition, Scale(sample.tangent, podRecoil)),
-            podScale,
-            {0.0f, 0.0f, 0.16f + presentation->weaponCharge * 0.12f},
+            podScale, {0.0f, 0.0f, 0.16f + presentation->weaponCharge * 0.12f},
             podColor,
             9.0f + presentation->emissiveStrength * 2.0f,
             0.28f,
@@ -1819,13 +1795,11 @@ void CourseMeshRenderQueue::AddEnemyInstances(
         const float corePulse = 1.0f + presentation->weaponCharge * 0.48f;
         addDronePart(
             "/weapon-core",
-            corePosition,
-            {
+            corePosition, {
                 baseScale * 0.34f * corePulse,
                 baseScale * 0.34f * corePulse,
                 baseScale * 0.24f,
-            },
-            {},
+            }, {},
             presentation->coreColor,
             22.0f + presentation->emissiveStrength * 5.0f,
             (std::clamp)(
@@ -1844,9 +1818,9 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 if(models[index].name!=mesh || !models[index].loaded)return;
                 auto* part=AllocateItem();
                 if(!part || !part->transformData || !part->materialData)return;
-                part->kind=CourseMeshRenderKind::Enemy;
+                part->kind=CourseMeshRenderKind::kEnemy;
                 part->name="battery_wreck";part->meshId=mesh;part->sourceActorId=burst.actorId;
-                part->modelIndex=index;part->collisionMode=CourseTerrainCollisionMode::None;
+                part->modelIndex=index;part->collisionMode=CourseTerrainCollisionMode::kNone;
                 part->visible=true;part->useMaterialOverride=true;
                 auto& material=*part->materialData;
                 material={};material.uvTransform=ge3::MakeIdentity4x4();material.enableLighting=true;
@@ -1855,12 +1829,11 @@ void CourseMeshRenderQueue::AddEnemyInstances(
                 material.shininess=4.0f;
                 material.environmentCoefficient=.025f;
                 material.specularMode=3;
-                material=WithCourseSurfaceProfile(WithCaveSurfaceLighting(material,
-                    {.67f,.73f,.80f},.61f,.12f,.78f),CourseSurfaceProfile::Turret);
+                material=WithCourseSurfaceProfile(WithCaveSurfaceLighting(material, {.67f,.73f,.80f},.61f,.12f,.78f),CourseSurfaceProfile::kTurret);
                 auto world=ge3::Multiply(models[index].rootLocal,transform);
-                part->transformData->World=world;
-                part->transformData->WVP=ge3::Multiply(world,viewProjection);
-                part->transformData->WorldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
+                part->transformData->world=world;
+                part->transformData->wvp=ge3::Multiply(world,viewProjection);
+                part->transformData->worldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
             };
             draw(geometry.baseMesh,pose.base);
             draw(geometry.headMesh,pose.head);
@@ -1877,15 +1850,15 @@ void CourseMeshRenderQueue::AddEnemyInstances(
         pose.destructionAge=burst.age;
         const float opacity=TwinShieldDroneWreckOpacity(pose,burst.age);
         if(opacity<=0.001f) continue;
-        static const std::string twinShieldMesh="twin_shield_hull";
-        const auto& mesh=burst.twinShield?twinShieldMesh:burst.rigidAirframeMesh;
+        static const std::string sTwinShieldMesh="twin_shield_hull";
+        const auto& mesh=burst.twinShield?sTwinShieldMesh:burst.rigidAirframeMesh;
         const uint32_t index=ResolveModelIndex(models,mesh,nullptr);
         if(models[index].name!=mesh || !models[index].loaded) continue;
         auto* item=AllocateItem();
         if(!item) break;
-        item->kind=CourseMeshRenderKind::Enemy; item->name="drone_wreck";
+        item->kind=CourseMeshRenderKind::kEnemy; item->name="drone_wreck";
         item->meshId=mesh; item->sourceActorId=burst.actorId;
-        item->modelIndex=index; item->collisionMode=CourseTerrainCollisionMode::None;
+        item->modelIndex=index; item->collisionMode=CourseTerrainCollisionMode::kNone;
         item->sortDistance=0; item->visible=item->transformData!=nullptr && item->materialData!=nullptr;
         if(!item->visible) continue;
         if(burst.twinShield) {
@@ -1898,9 +1871,9 @@ void CourseMeshRenderQueue::AddEnemyInstances(
             material.color={soot,soot*.96f,soot*.91f,opacity};
             item->useMaterialOverride=true;
             auto world=ge3::Multiply(models[index].rootLocal,EvaluateTwinShieldDroneDestructionBody(pose,burst.age));
-            item->transformData->World=world;
-            item->transformData->WVP=ge3::Multiply(world,viewProjection);
-            item->transformData->WorldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
+            item->transformData->world=world;
+            item->transformData->wvp=ge3::Multiply(world,viewProjection);
+            item->transformData->worldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
         }
     }
 
@@ -2013,9 +1986,9 @@ void CourseMeshRenderQueue::WriteItemTransform(
     ge3::Matrix4x4 world = ge3::Multiply(
         rootLocal,
         ge3::MakeAffineMatrix(scale, rotate, translate));
-    item.transformData->World = world;
-    item.transformData->WVP = ge3::Multiply(world, viewProjection);
-    item.transformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
+    item.transformData->world = world;
+    item.transformData->wvp = ge3::Multiply(world, viewProjection);
+    item.transformData->worldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
 }
 
 void CourseMeshRenderQueue::AppendMothership(const RailMothership::Frame& carrier,
@@ -2033,9 +2006,9 @@ void CourseMeshRenderQueue::AppendMothership(const RailMothership::Frame& carrie
         const uint32_t model=ResolveModelIndex(models,mesh,nullptr);
         if(models[model].name!=mesh || !models[model].loaded) return;
         auto* item=AllocateItem(); if(!item) return;
-        item->kind=CourseMeshRenderKind::VistaBackground;
+        item->kind=CourseMeshRenderKind::kVistaBackground;
         item->name=name; item->meshId=mesh; item->modelIndex=model;
-        item->collisionMode=CourseTerrainCollisionMode::None;
+        item->collisionMode=CourseTerrainCollisionMode::kNone;
         item->visible=item->transformData!=nullptr && item->materialData!=nullptr;
         if(!item->visible) return;
         *item->materialData={};
@@ -2057,20 +2030,19 @@ void CourseMeshRenderQueue::AppendMothership(const RailMothership::Frame& carrie
             *item->materialData=BuildCarrierBatterySurfaceMaterial(mesh,color,0,0);
         item->useMaterialOverride=true;
         auto world=ge3::Multiply(models[model].rootLocal,ge3::Multiply(local,ship));
-        item->transformData->World=world;
-        item->transformData->WVP=ge3::Multiply(world,vp);
-        item->transformData->WorldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
+        item->transformData->world=world;
+        item->transformData->wvp=ge3::Multiply(world,vp);
+        item->transformData->worldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
     };
     const auto part=[&](const char* mesh,const char* name,ge3::Vector3 center,ge3::Vector3 scale,ge3::Vector4 color,bool lit) {
         append(mesh,name,ge3::MakeAffineMatrix(scale,ge3::Vector3{},center),color,lit);
     };
     const float dying=carrier.battleDestruction;
     const float distance=cartRail.z;
-    part("carrier_hull","carrier/blockout-hull",{},{1,1,1},
-        {.96f+dying*.04f,.99f-dying*.45f,1.04f-dying*.62f,1},true);
+    part("carrier_hull","carrier/blockout-hull",{},{1,1,1}, {.96f+dying*.04f,.99f-dying*.45f,1.04f-dying*.62f,1},true);
     if(carrier.partsBattle || (!carrier.battleActive && !carrier.battleDefeated)) {
         part("carrier_box","carrier/reactor-armour",{0,-10,-65},{10,5,5},{.07f,.095f,.12f,1},true);
-        for(int i=0;i<2;++i) {
+        for(std::int32_t i=0;i<2;++i) {
             const auto mount=RailMothership::WeaponMount(i);
             if(carrier.partsBattle && carrier.partHealth[i]<=0)continue;
             const bool heavy=i==1;
@@ -2080,13 +2052,10 @@ void CourseMeshRenderQueue::AppendMothership(const RailMothership::Frame& carrie
             const float glow=.48f+charge*1.15f;
             if(heavy) for(float side:{-1.f,1.f}) {
                 const float power=.72f+.48f*charge;
-                part("carrier_box","carrier/heavy-identification",{mount.x+side*3.9f,-5.1f,-71.98f},
-                    {1.06f,2.18f,.36f},{1.10f*power,.20f*power,1.22f*power,1},false);
+                part("carrier_box","carrier/heavy-identification",{mount.x+side*3.9f,-5.1f,-71.98f}, {1.06f,2.18f,.36f},{1.10f*power,.20f*power,1.22f*power,1},false);
             }
-            if(!heavy) for(int index=-1;index<=1;++index) {
-                part("carrier_box","carrier/gatling-identification",
-                    {mount.x+1.37f*index,mount.y-3.0f,mount.z+1.7f},{.92f,.50f,.48f},
-                    {.13f*glow,.85f*glow,1.10f*glow,1},false);
+            if(!heavy) for(std::int32_t index=-1;index<=1;++index) {
+                part("carrier_box","carrier/gatling-identification", {mount.x+1.37f*index,mount.y-3.0f,mount.z+1.7f},{.92f,.50f,.48f}, {.13f*glow,.85f*glow,1.10f*glow,1},false);
             }
             // The same weapon meshes take over as damageable actors at the
             // encounter boundary. The hull itself owns the permanent sockets.
@@ -2094,9 +2063,9 @@ void CourseMeshRenderQueue::AppendMothership(const RailMothership::Frame& carrie
             using namespace RailRouteHazards;
             const std::string_view mesh=heavy?"carrier_heavy_turret":"gatling_turret";
             const auto geometry=RailTurret::ForMesh(mesh);
-            const float scale=RailMothership::PartRadius[i];
+            const float scale=RailMothership::kPartRadius[i];
             const bool routeShot=heavy && routeShotAge>=0;
-            const float shotAge=routeShot?routeShotAge-BoltLaunch:-1;
+            const float shotAge=routeShot?routeShotAge-kBoltLaunch:-1;
             const float traverse=heavy?RailMothership::Smooth(distance,1725,1815):RailMothership::GatlingPreviewTraverse(distance);
             const auto rotation=routeShot?HeavyPassRotation(carrier,railPath,cartRail,routeShotTarget,routeShotAge):
                 Scale(RailMothership::WeaponCartRotation(carrier,railPath,i,cartRail),traverse);
@@ -2112,7 +2081,7 @@ void CourseMeshRenderQueue::AppendMothership(const RailMothership::Frame& carrie
                 RailBatteryThermalFrame thermal;
                 thermal.valid=thermal.heavy=true;
                 if(routeShot && shotAge<0) {
-                    thermal.phase=RailBatteryThermalPhase::Charging;
+                    thermal.phase=RailBatteryThermalPhase::kCharging;
                     thermal.charge=HeavyCharge(distance,routeShotAge);
                 }
                 const float vent=Ease(shotAge,.10f,.32f)*(1-Ease(shotAge,.55f,1.18f));
@@ -2125,28 +2094,22 @@ void CourseMeshRenderQueue::AppendMothership(const RailMothership::Frame& carrie
     } else if(carrier.battleActive || carrier.battleDefeated) {
         const float pulse=0.8f+carrier.battleCharge*2.6f+dying*2;
         const float r=3.5f+carrier.battleCharge*0.65f+dying*12;
-        part("ball","carrier/reactor-glow",{0,-11,-72.5f},{r,r,r*0.38f},
-            {2.3f*pulse,0.55f*pulse,0.06f*pulse,1},false);
-        for(int side:{-1,1}) {
+        part("ball","carrier/reactor-glow",{0,-11,-72.5f},{r,r,r*0.38f}, {2.3f*pulse,0.55f*pulse,0.06f*pulse,1},false);
+        for(std::int32_t side:{-1,1}) {
             part("carrier_box","carrier/reactor-strut",{float(side)*8,-11,-67},{2,14,5},{0.22f,0.25f,0.27f,1},true);
-            part("carrier_box","carrier/charge-guide",{float(side)*13,-11,-67.5f},{0.6f,12,0.8f},
-                {1.2f*pulse,0.35f*pulse,0.03f*pulse,1},false);
+            part("carrier_box","carrier/charge-guide",{float(side)*13,-11,-67.5f},{0.6f,12,0.8f}, {1.2f*pulse,0.35f*pulse,0.03f*pulse,1},false);
         }
     }
-    for(int side:{-1,1}) {
-        const float x=float(side)*RailMothership::BayLateral;
+    for(std::int32_t side:{-1,1}) {
+        const float x=float(side)*RailMothership::kBayLateral;
         const float glow=carrier.launchGlow;
         const ge3::Vector4 amber{1.8f*glow,0.65f*glow,0.12f*glow,1};
-        for(int edge:{-1,1})
-            part("carrier_box","carrier/bay-guide",{x+float(edge)*9.0f,-9.2f,0},
-                {0.7f,0.4f,29},amber,false);
-        part("carrier_box","carrier/bay-threshold",{x,-9.2f,-14},
-            {18.7f,0.4f,0.7f},amber,false);
-        for(int slot=0;slot<3;++slot)
-            part("carrier_box","carrier/aft-engine",{float(side)*(61.6f+3.0f*slot),-1.67f,-50.66f},
-                {1.15f,.28f,.35f},{.10f,.42f,.56f,1},false);
-        part("carrier_box","carrier/identification-stripe",{float(side)*65,-8.6f,16},
-            {10,0.4f,3},{0.72f,0.47f,0.16f,1},true);
+        for(std::int32_t edge:{-1,1})
+            part("carrier_box","carrier/bay-guide",{x+float(edge)*9.0f,-9.2f,0}, {0.7f,0.4f,29},amber,false);
+        part("carrier_box","carrier/bay-threshold",{x,-9.2f,-14}, {18.7f,0.4f,0.7f},amber,false);
+        for(std::int32_t slot=0;slot<3;++slot)
+            part("carrier_box","carrier/aft-engine",{float(side)*(61.6f+3.0f*slot),-1.67f,-50.66f}, {1.15f,.28f,.35f},{.10f,.42f,.56f,1},false);
+        part("carrier_box","carrier/identification-stripe",{float(side)*65,-8.6f,16}, {10,0.4f,3},{0.72f,0.47f,0.16f,1},true);
     }
 }
 
@@ -2158,12 +2121,12 @@ void CourseMeshRenderQueue::AppendTwinShieldDrone(const TwinShieldDronePose& pos
     if (models[index].name != "twin_shield_hull" || !models[index].loaded) return;
     CourseMeshRenderItem* hull = AllocateItem();
     if (!hull) return;
-    hull->kind = CourseMeshRenderKind::Enemy;
+    hull->kind = CourseMeshRenderKind::kEnemy;
     hull->name = "title_pursuer";
     hull->meshId = "twin_shield_hull";
     hull->sourceActorId = 0;
     hull->sortDistance = 0.0f;
-    hull->collisionMode = CourseTerrainCollisionMode::None;
+    hull->collisionMode = CourseTerrainCollisionMode::kNone;
     hull->modelIndex = index;
     hull->visible = hull->transformData != nullptr;
     if (hull->visible) WriteTwinShieldDrone(*hull,pose,models,ge3::Multiply(viewMatrix,projMatrix));
@@ -2194,19 +2157,19 @@ void CourseMeshRenderQueue::WriteTwinShieldDrone(CourseMeshRenderItem& hull,
     const ge3::Matrix4x4 actorWorld = wreck?breakup.bodyWorld:BuildTwinShieldDroneWorldMatrix(pose);
     if(hull.transformData) {
         auto world=ge3::Multiply(models[hull.modelIndex].rootLocal,actorWorld);
-        hull.transformData->World=world;
-        hull.transformData->WVP=ge3::Multiply(world,viewProjection);
-        hull.transformData->WorldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
+        hull.transformData->world=world;
+        hull.transformData->wvp=ge3::Multiply(world,viewProjection);
+        hull.transformData->worldInverseTranspose=ge3::Transpose(ge3::Inverse(world));
         if (hull.materialData)
             SetTwinShieldDroneContactShading(*hull.materialData,
-                hull.transformData->WorldInverseTranspose, 0.0f, leftAttachment, rightAttachment);
+                hull.transformData->worldInverseTranspose, 0.0f, leftAttachment, rightAttachment);
     }
     auto addReferencePart = [&](const char* id, const char* suffix,ge3::Vector3 offset,float yaw,bool core) {
         const uint32_t index = ResolveModelIndex(models,id,nullptr);
         if (models[index].name != id || !models[index].loaded) return;
         CourseMeshRenderItem* part = AllocateItem();
         if (!part) return;
-        part->kind = CourseMeshRenderKind::Enemy;
+        part->kind = CourseMeshRenderKind::kEnemy;
         part->name = hull.name + suffix;
         part->meshId = id;
         part->sourceActorId = hull.sourceActorId;
@@ -2231,12 +2194,12 @@ void CourseMeshRenderQueue::WriteTwinShieldDrone(CourseMeshRenderItem& hull,
             ge3::Matrix4x4 world = wreck
                 ? ge3::Multiply(models[index].rootLocal,core?breakup.bodyWorld:(offset.x<0?breakup.leftWorld:breakup.rightWorld))
                 : ge3::Multiply(ge3::Multiply(models[index].rootLocal,local),actorWorld);
-            part->transformData->World = world;
-            part->transformData->WVP = ge3::Multiply(world,viewProjection);
-            part->transformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
+            part->transformData->world = world;
+            part->transformData->wvp = ge3::Multiply(world,viewProjection);
+            part->transformData->worldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
             if (!core && part->materialData)
                 SetTwinShieldDroneContactShading(*part->materialData,
-                    part->transformData->WorldInverseTranspose, offset.x < 0 ? -1.0f : 1.0f,
+                    part->transformData->worldInverseTranspose, offset.x < 0 ? -1.0f : 1.0f,
                     leftAttachment, rightAttachment);
         }
     };

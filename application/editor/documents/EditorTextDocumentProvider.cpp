@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorTextDocumentProvider.h"
 
 #include <algorithm>
@@ -82,11 +83,11 @@ EditorDocumentValidationReport EditorTextDocumentProvider::Validate(
     EditorDocumentValidationReport report{};
     if (content.bytes.empty()) {
         report.issues.push_back({
-            EditorDocumentIssueSeverity::Error, "document.empty", "Document content is empty."});
+            EditorDocumentIssueSeverity::kError, "document.empty", "Document content is empty."});
     }
     if (content.bytes.size() > 64u * 1024u * 1024u) {
         report.issues.push_back({
-            EditorDocumentIssueSeverity::Error, "document.size", "Document exceeds the 64 MiB safety limit."});
+            EditorDocumentIssueSeverity::kError, "document.size", "Document exceeds the 64 MiB safety limit."});
     }
     return report;
 }

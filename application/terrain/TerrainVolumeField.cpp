@@ -475,11 +475,11 @@ float TerrainVolumeField::PaintVariation(float distance, float angle) const {
 }
 
 ge3::Vector3 TerrainVolumeField::EstimateNormal(float distance, float lateral, float vertical) const {
-    constexpr float e = 0.75f;
-    const float sx = SampleLocal(distance, lateral + e, vertical).sdf -
-        SampleLocal(distance, lateral - e, vertical).sdf;
-    const float sy = SampleLocal(distance, lateral, vertical + e).sdf -
-        SampleLocal(distance, lateral, vertical - e).sdf;
+    constexpr float kE = 0.75f;
+    const float sx = SampleLocal(distance, lateral + kE, vertical).sdf -
+        SampleLocal(distance, lateral - kE, vertical).sdf;
+    const float sy = SampleLocal(distance, lateral, vertical + kE).sdf -
+        SampleLocal(distance, lateral, vertical - kE).sdf;
     const RailPathSample sample = railPath_.EvaluateExtended(distance);
     return NormalizeOr(
         Add(Scale(sample.right, sx), Scale(sample.up, sy)),

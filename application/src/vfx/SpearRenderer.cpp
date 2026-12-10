@@ -29,10 +29,8 @@ void SpearRenderer::RegisterPasses(
     (void)resources;
     ctx.renderGraph->AddPass({
         "VFX.Spear",
-        ge3::graphics::RenderPassLayer::Vfx,
-        {
-            {"SceneDepth", ge3::graphics::RenderResourceAccessType::ReadDepth},
-            {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::WriteRtv},
+        ge3::graphics::RenderPassLayer::kVfx, {
+            {"SceneDepth", ge3::graphics::RenderResourceAccessType::kReadDepth}, {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::kWriteRtv},
         },
         "SceneDepth",
         [this, ctx](ge3::graphics::RenderPassContext& passContext) {
@@ -66,7 +64,7 @@ void SpearRenderer::Draw(
         context.scene == nullptr ||
         context.frameState == nullptr ||
         context.srvDescriptorHeap == nullptr ||
-        context.scene->spear.vbv.BufferLocation == 0 ||
+        context.scene->Bindings().spear.vbv.BufferLocation == 0 ||
         context.appPipelines->GetRingRootSignature() == nullptr ||
         context.appPipelines->GetSpearPSO() == nullptr) {
         return;
@@ -76,10 +74,10 @@ void SpearRenderer::Draw(
     commandList->SetDescriptorHeaps(1, descriptorHeaps);
     commandList->SetGraphicsRootSignature(context.appPipelines->GetRingRootSignature());
     commandList->SetPipelineState(context.appPipelines->GetSpearPSO());
-    commandList->IASetVertexBuffers(0, 1, &context.scene->spear.vbv);
+    commandList->IASetVertexBuffers(0, 1, &context.scene->Bindings().spear.vbv);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    if (context.scene->gradationLineTextureSrvHandleGPU.ptr != 0) {
-        commandList->SetGraphicsRootDescriptorTable(1, context.scene->gradationLineTextureSrvHandleGPU);
+    if (context.scene->Bindings().gradationLineTextureSrvHandleGPU.ptr != 0) {
+        commandList->SetGraphicsRootDescriptorTable(1, context.scene->Bindings().gradationLineTextureSrvHandleGPU);
     }
 
     for (const CylinderRenderItem& item : queue) {
@@ -122,6 +120,6 @@ void SpearRenderer::Draw(
             static_cast<UINT>(sizeof(SpearDrawConstants) / sizeof(uint32_t)),
             &constants,
             0);
-        commandList->DrawInstanced(context.scene->spear.vertexCount, 1, 0, 0);
+        commandList->DrawInstanced(context.scene->Bindings().spear.vertexCount, 1, 0, 0);
     }
 }

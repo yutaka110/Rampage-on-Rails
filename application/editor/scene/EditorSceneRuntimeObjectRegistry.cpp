@@ -67,14 +67,14 @@ bool EditorSceneRuntimeObjectRegistry::Diff(
         const auto found = desiredByStableId.find(stableId);
         if (found == desiredByStableId.end()) {
             EditorSceneRuntimeObjectDelta delta{};
-            delta.kind = EditorSceneRuntimeObjectDeltaKind::Removed;
+            delta.kind = EditorSceneRuntimeObjectDeltaKind::kRemoved;
             delta.previous = slot.record;
             outDeltas.push_back(std::move(delta));
             continue;
         }
         if (!SameSource(slot.record.source, *found->second)) {
             EditorSceneRuntimeObjectDelta delta{};
-            delta.kind = EditorSceneRuntimeObjectDeltaKind::Modified;
+            delta.kind = EditorSceneRuntimeObjectDeltaKind::kModified;
             delta.previous = slot.record;
             delta.desired = *found->second;
             outDeltas.push_back(std::move(delta));
@@ -84,7 +84,7 @@ bool EditorSceneRuntimeObjectRegistry::Diff(
     for (const EditorSceneRuntimeObjectSource& source : desired) {
         if (lookup_.find(source.stableId) != lookup_.end()) continue;
         EditorSceneRuntimeObjectDelta delta{};
-        delta.kind = EditorSceneRuntimeObjectDeltaKind::Added;
+        delta.kind = EditorSceneRuntimeObjectDeltaKind::kAdded;
         delta.desired = source;
         outDeltas.push_back(std::move(delta));
     }
@@ -109,12 +109,12 @@ bool EditorSceneRuntimeObjectRegistry::Synchronize(
     if (deltas.empty()) return true;
 
     for (const EditorSceneRuntimeObjectDelta& delta : deltas) {
-        if (delta.kind != EditorSceneRuntimeObjectDeltaKind::Removed) continue;
+        if (delta.kind != EditorSceneRuntimeObjectDeltaKind::kRemoved) continue;
         const auto found = lookup_.find(delta.previous.source.stableId);
         if (found != lookup_.end()) Release(found->second);
     }
     for (const EditorSceneRuntimeObjectDelta& delta : deltas) {
-        if (delta.kind != EditorSceneRuntimeObjectDeltaKind::Modified) continue;
+        if (delta.kind != EditorSceneRuntimeObjectDeltaKind::kModified) continue;
         const auto found = lookup_.find(delta.previous.source.stableId);
         if (found == lookup_.end()) continue;
         Slot& slot = slots_[found->second];
@@ -123,7 +123,7 @@ bool EditorSceneRuntimeObjectRegistry::Synchronize(
         slot.record.source = delta.desired;
     }
     for (const EditorSceneRuntimeObjectDelta& delta : deltas) {
-        if (delta.kind == EditorSceneRuntimeObjectDeltaKind::Added) {
+        if (delta.kind == EditorSceneRuntimeObjectDeltaKind::kAdded) {
             Insert(delta.desired);
         }
     }

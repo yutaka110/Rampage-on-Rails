@@ -13,31 +13,31 @@
 namespace editor {
 
 enum class EditorPropertyKind {
-    Bool,
-    Int,
-    UInt,
-    Float,
-    String,
-    Vec2,
-    Vec3,
-    Vec4,
-    Color,
-    Enum,
-    AssetRef,
-    ObjectRef,
-    Array,
-    Map,
-    Struct,
+    kBool,
+    kInt,
+    kUInt,
+    kFloat,
+    kString,
+    kVec2,
+    kVec3,
+    kVec4,
+    kColor,
+    kEnum,
+    kAssetRef,
+    kObjectRef,
+    kArray,
+    kMap,
+    kStruct,
 };
 
 struct EditorPropertyDescriptor {
-    EditorDomainId domain = EditorDomainId::Unknown;
+    EditorDomainId domain = EditorDomainId::kUnknown;
     std::string name;
     std::string displayName;
-    EditorPropertyKind kind = EditorPropertyKind::String;
+    EditorPropertyKind kind = EditorPropertyKind::kString;
     std::string category;
     std::string valueType;
-    EditorAssetKind assetKind = EditorAssetKind::Unknown;
+    EditorAssetKind assetKind = EditorAssetKind::kUnknown;
     std::vector<std::string> enumOptions;
     float minValue = 0.0f;
     float maxValue = 0.0f;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "RailVehicleRenderer.h"
 
 #include <algorithm>
@@ -18,23 +20,23 @@ class RailCavernShield final {
     }
 
 public:
-    static constexpr int MaxHealth = 100;
-    static constexpr float Bottom = -.29f;
-    static constexpr float EntryOffset = 28.0f;
-    static constexpr float FadeDuration = .64f;
-    static constexpr float DeployDuration = .64f;
-    static constexpr float BreakDuration = 1.16f;
-    static constexpr float RechargeDuration = 5.0f;
-    static constexpr float BreakHoldDuration = .25f;
-    static constexpr float CrackSpeed = 11.5f;
-    static constexpr int Around = 32, Up = 12;
-    static constexpr int SurfaceVertices = Around * Up * 6;
-    static constexpr int InnerSurfaceStep = 2;
-    static constexpr int InnerSurfaceVertices = Around * (Up / InnerSurfaceStep) * 6;
+    static constexpr std::int32_t kMaxHealth = 100;
+    static constexpr float kBottom = -.29f;
+    static constexpr float kEntryOffset = 28.0f;
+    static constexpr float kFadeDuration = .64f;
+    static constexpr float kDeployDuration = .64f;
+    static constexpr float kBreakDuration = 1.16f;
+    static constexpr float kRechargeDuration = 5.0f;
+    static constexpr float kBreakHoldDuration = .25f;
+    static constexpr float kCrackSpeed = 11.5f;
+    static constexpr std::int32_t kAround = 32, kUp = 12;
+    static constexpr std::int32_t kSurfaceVertices = kAround * kUp * 6;
+    static constexpr std::int32_t kInnerSurfaceStep = 2;
+    static constexpr std::int32_t kInnerSurfaceVertices = kAround * (kUp / kInnerSurfaceStep) * 6;
 
     struct Pose {
         ge3::Vector3 center{}, right{}, up{}, forward{};
-        static constexpr ge3::Vector3 Radius{3.85f, 4.25f, 5.1f};
+        static constexpr ge3::Vector3 kRadius{3.85f, 4.25f, 5.1f};
 
         static Pose FromCart(const ge3::Matrix4x4& world) {
             const auto right = ge3::Normalize(ge3::Vector3{world.m[0][0], world.m[0][1], world.m[0][2]});
@@ -45,11 +47,11 @@ public:
         }
 
         ge3::Vector3 Point(ge3::Vector3 unit) const {
-            return Add(center, ToWorld({unit.x * Radius.x, unit.y * Radius.y, unit.z * Radius.z}));
+            return Add(center, ToWorld({unit.x * kRadius.x, unit.y * kRadius.y, unit.z * kRadius.z}));
         }
 
         ge3::Vector3 Normal(ge3::Vector3 unit) const {
-            return ge3::Normalize(ToWorld({unit.x / Radius.x, unit.y / Radius.y, unit.z / Radius.z}));
+            return ge3::Normalize(ToWorld({unit.x / kRadius.x, unit.y / kRadius.y, unit.z / kRadius.z}));
         }
 
         ge3::Vector3 ToWorld(ge3::Vector3 local) const {
@@ -58,7 +60,7 @@ public:
 
         ge3::Vector3 ToUnit(ge3::Vector3 world) const {
             const auto delta = Subtract(world, center);
-            return {Dot(delta, right) / Radius.x, Dot(delta, up) / Radius.y, Dot(delta, forward) / Radius.z};
+            return {Dot(delta, right) / kRadius.x, Dot(delta, up) / kRadius.y, Dot(delta, forward) / kRadius.z};
         }
     };
 
@@ -69,7 +71,7 @@ public:
     struct Impact {
         ge3::Vector3 unit{}, origin{}, normal{}, incoming{};
         float age = 10.0f;
-        unsigned serial = 0;
+        std::uint32_t serial = 0;
     };
 
     void Reset() { *this = {}; }
@@ -85,14 +87,14 @@ public:
             age_ += dt;
             for (auto& hit : impacts_) hit.age += dt;
             if (!unlocked_ || Broken() || fade_ > 0.0f)
-                fade_ = (std::min)(FadeDuration, fade_ + dt);
-            const bool restored = Broken() && BreakImpact().age >= RechargeDuration - .0001f;
-            if (fade_ >= FadeDuration && (!Broken() || restored)) {
+                fade_ = (std::min)(kFadeDuration, fade_ + dt);
+            const bool restored = Broken() && BreakImpact().age >= kRechargeDuration - .0001f;
+            if (fade_ >= kFadeDuration && (!Broken() || restored)) {
                 started_ = false;
                 age_ = fade_ = 0.0f;
                 impacts_ = {};
                 if (restored) {
-                    health_ = MaxHealth;
+                    health_ = kMaxHealth;
                     rechargeReadyAge_ = 0.0f;
                 }
                 preHitHealth_ = health_;
@@ -100,7 +102,7 @@ public:
         }
         if (!unlocked_ || Broken()) return;
         if (togglePressed && Active()) {
-            fade_ = (std::min)(FadeDuration, dt);
+            fade_ = (std::min)(kFadeDuration, dt);
         } else if (togglePressed || (autoDeploy && !started_)) {
             started_ = true;
             previous_ = pose_ = current;
@@ -125,7 +127,7 @@ public:
         const float t = (-b - std::sqrt(discriminant)) / a;
         if (t < 0.0f || t > 1.0f) return false;
         const auto unit = ge3::Normalize(Add(start, Scale(delta, t)));
-        if (unit.y < Bottom) return false;
+        if (unit.y < kBottom) return false;
         const auto travel = Subtract(after, before);
         const auto normal = pose_.Normal(unit);
         const auto incoming = Dot(travel, travel) > 1e-7f ? ge3::Normalize(travel) : Scale(normal, -1.0f);
@@ -151,20 +153,20 @@ public:
     bool Available() const { return unlocked_ && !Broken() && !Active(); }
     bool Active() const { return started_ && fade_ == 0.0f && health_ > 0.0f; }
     bool Broken() const { return health_ <= 0.0f; }
-    bool Breaking() const { return Broken() && BreakImpact().age < BreakDuration; }
-    bool Visible() const { return started_ && (fade_ < FadeDuration || Breaking()); }
+    bool Breaking() const { return Broken() && BreakImpact().age < kBreakDuration; }
+    bool Visible() const { return started_ && (fade_ < kFadeDuration || Breaking()); }
     float Age() const { return age_; }
-    int Health() const { return static_cast<int>(std::ceil(health_)); }
+    std::int32_t Health() const { return static_cast<std::int32_t>(std::ceil(health_)); }
     float HitPoints() const { return health_; }
-    float HealthRatio() const { return health_ / MaxHealth; }
-    float PreHitRatio() const { return preHitHealth_ / MaxHealth; }
+    float HealthRatio() const { return health_ / kMaxHealth; }
+    float PreHitRatio() const { return preHitHealth_ / kMaxHealth; }
     float HitAge() const { const auto* hit = RecentImpact(); return hit ? hit->age : 10.0f; }
     float RechargeRatio() const {
-        return Broken() ? (std::clamp)((BreakImpact().age - BreakHoldDuration) /
-            (RechargeDuration - BreakHoldDuration), 0.0f, 1.0f) : 0.0f;
+        return Broken() ? (std::clamp)((BreakImpact().age - kBreakHoldDuration) /
+            (kRechargeDuration - kBreakHoldDuration), 0.0f, 1.0f) : 0.0f;
     }
     float RechargeReadyAge() const { return rechargeReadyAge_; }
-    unsigned HitCount() const { return sequence_; }
+    std::uint32_t HitCount() const { return sequence_; }
     const Pose& CurrentPose() const { return pose_; }
     const auto& Impacts() const { return impacts_; }
     const Impact& BreakImpact() const { return impacts_[(sequence_ - 1) % impacts_.size()]; }
@@ -175,10 +177,10 @@ public:
     }
     float PanelReleaseTime(ge3::Vector3 unit) const {
         const float alignment = (std::clamp)(Dot(BreakImpact().unit, unit), -1.0f, 1.0f);
-        return .076f + std::acos(alignment) / CrackSpeed;
+        return .076f + std::acos(alignment) / kCrackSpeed;
     }
 
-    float Opacity() const { return Smooth(age_ / .24f) * (1.0f - Smooth(fade_ / FadeDuration)); }
+    float Opacity() const { return Smooth(age_ / .24f) * (1.0f - Smooth(fade_ / kFadeDuration)); }
     float MembraneOpacity() const {
         if (Broken()) return 1.0f - Smooth((BreakImpact().age - .24f) / .15f);
         const auto* impact = RecentImpact();
@@ -194,14 +196,14 @@ public:
         };
         std::array<Wave, std::tuple_size_v<decltype(impacts_)>> waves;
         size_t waveCount = 0;
-        constexpr float duration = .52f;
+        constexpr float kDuration = .52f;
         for (const auto& hit : impacts_) {
-            if (hit.age <= 0.0f || hit.age >= duration) continue;
+            if (hit.age <= 0.0f || hit.age >= kDuration) continue;
             const float radius = (std::min)(2.76f, .07f + hit.age * 7.1f);
             const float outer = std::cos(radius + .29f);
             const float crest = std::cos(radius);
             const float inner = std::cos((std::max)(0.0f, radius - .79f));
-            const float strength = Smooth(hit.age / .054f) * (1.0f - Smooth((hit.age - .23f) / (duration - .23f)));
+            const float strength = Smooth(hit.age / .054f) * (1.0f - Smooth((hit.age - .23f) / (kDuration - .23f)));
             waves[waveCount++] = {hit.unit, outer, crest, 1.0f / (crest - outer), 1.0f / (inner - crest), strength * .86f};
         }
 
@@ -213,27 +215,27 @@ public:
             ge3::Vector3 innerPoint;
             float innerFacing;
         };
-        std::array<std::array<Vertex, Up + 1>, Around + 1> surface;
+        std::array<std::array<Vertex, kUp + 1>, kAround + 1> surface;
         const float opacity = MembraneOpacity();
         const bool broken = Broken();
         const float breakAge = broken ? BreakImpact().age : 0.0f;
         const auto surfacePose = broken ? BreakPose(breakAge) : pose_;
-        const float visualAge = broken ? (std::max)(age_, DeployDuration + .075f) : age_;
+        const float visualAge = broken ? (std::max)(age_, kDeployDuration + .075f) : age_;
         // Share the vertex channel with the hit response. Idle motion is negative
         // and only returns when the last impact wave has passed.
         const float idle = Active() && waveCount == 0
-            ? Smooth((age_ - DeployDuration - .075f) / .22f) * Smooth((HitAge() - .50f) / .26f)
+            ? Smooth((age_ - kDeployDuration - .075f) / .22f) * Smooth((HitAge() - .50f) / .26f)
             : 0.0f;
-        const float innerOpacity = opacity * Smooth((age_ - DeployDuration - .075f) / .22f) * std::lerp(.52f, 1.0f, idle);
+        const float innerOpacity = opacity * Smooth((age_ - kDeployDuration - .075f) / .22f) * std::lerp(.52f, 1.0f, idle);
         const bool drawInner = allowInnerSurface && !broken && innerOpacity > .001f;
-        for (int x = 0; x <= Around; ++x) {
-            const float u = float(x) / Around;
+        for (std::int32_t x = 0; x <= kAround; ++x) {
+            const float u = float(x) / kAround;
             const float azimuth = u * 6.2831853f;
             const float right = std::cos(azimuth);
             const float forward = std::sin(azimuth);
-            for (int y = 0; y <= Up; ++y) {
-                const float v = float(y) / Up;
-                const float elevation = std::lerp(std::asin(Bottom), 1.5707963f, v);
+            for (std::int32_t y = 0; y <= kUp; ++y) {
+                const float v = float(y) / kUp;
+                const float elevation = std::lerp(std::asin(kBottom), 1.5707963f, v);
                 const float horizontal = std::cos(elevation);
                 const ge3::Vector3 unit{right * horizontal, std::sin(elevation), forward * horizontal};
                 const auto point = surfacePose.Point(unit);
@@ -252,25 +254,25 @@ public:
                 sample.point = point;
                 sample.uv = {u, v};
                 sample.color = {facing, visualAge, light * panelOpacity - idle, opacity * panelOpacity};
-                if (drawInner && y % InnerSurfaceStep == 0) {
+                if (drawInner && y % kInnerSurfaceStep == 0) {
                     // A recessed surface shifts behind the outer rim as the camera moves.
                     sample.innerPoint = surfacePose.Point(Scale(unit, .92f));
                     sample.innerFacing = Dot(normal, ge3::Normalize(Subtract(eye, sample.innerPoint)));
                 }
             }
         }
-        const auto drawGrid = [](int step, const auto& vertex) {
-            for (int y = 0; y < Up; y += step) for (int x = 0; x < Around; ++x) {
+        const auto drawGrid = [](std::int32_t step, const auto& vertex) {
+            for (std::int32_t y = 0; y < kUp; y += step) for (std::int32_t x = 0; x < kAround; ++x) {
                 vertex(x, y); vertex(x + 1, y); vertex(x, y + step);
                 vertex(x, y + step); vertex(x + 1, y); vertex(x + 1, y + step);
             }
         };
-        drawGrid(1, [&](int x, int y) {
+        drawGrid(1, [&](std::int32_t x, std::int32_t y) {
             const auto& sample = surface[x][y];
             emit(sample.point, ge3::Vector2{140.0f + sample.uv.x, sample.uv.y}, sample.color);
         });
         if (drawInner) {
-            drawGrid(InnerSurfaceStep, [&](int x, int y) {
+            drawGrid(kInnerSurfaceStep, [&](std::int32_t x, std::int32_t y) {
                 const auto& sample = surface[x][y];
                 emit(sample.innerPoint, ge3::Vector2{160.0f + sample.uv.x, sample.uv.y},
                     ge3::Vector4{sample.innerFacing, visualAge, 0.0f, innerOpacity});
@@ -284,12 +286,12 @@ public:
         const auto& impact = BreakImpact();
         const float age = impact.age;
         const auto fracture = BreakPose(age);
-        constexpr ge3::Vector3 worldUp{0, 1, 0};
-        constexpr ge3::Vector3 localRight{1, 0, 0};
-        constexpr float tau = 6.2831853f;
-        const auto axis = ge3::Normalize(Cross(impact.unit, std::abs(impact.unit.y) < .94f ? worldUp : localRight));
+        constexpr ge3::Vector3 kWorldUp{0, 1, 0};
+        constexpr ge3::Vector3 kLocalRight{1, 0, 0};
+        constexpr float kTau = 6.2831853f;
+        const auto axis = ge3::Normalize(Cross(impact.unit, std::abs(impact.unit.y) < .94f ? kWorldUp : kLocalRight));
         const auto bitangent = Cross(impact.unit, axis);
-        const float reach = CrackSpeed * (age + .009f);
+        const float reach = kCrackSpeed * (age + .009f);
         // Rays and their branches lie on the same dome as the panels.
         const auto drawCrack = [&](float start, float end, float heading, float bend, float seed) {
             if (reach <= start || age >= .43f) return;
@@ -302,8 +304,8 @@ public:
             };
             const auto opacity = [&](ge3::Vector3 unit, ge3::Vector3 point, float distance) {
                 const float facing = Dot(fracture.Normal(unit), ge3::Normalize(Subtract(eye, point)));
-                const float peel = Smooth((age - (.076f + distance / CrackSpeed)) / .09f);
-                return (1.0f - peel) * Smooth((unit.y - Bottom) * 13.0f) *
+                const float peel = Smooth((age - (.076f + distance / kCrackSpeed)) / .09f);
+                return (1.0f - peel) * Smooth((unit.y - kBottom) * 13.0f) *
                     std::lerp(.41f, 1.0f, Smooth((facing + .18f) * 3.0f));
             };
             float distance = start;
@@ -332,9 +334,9 @@ public:
                 distance = last;
             }
         };
-        for (int ray = 0; ray < 9; ++ray) {
+        for (std::int32_t ray = 0; ray < 9; ++ray) {
             const float seed = float(ray) * 3.79f + float(impact.serial % 17);
-            const float heading = float(ray) * tau / 9.0f + .20f * std::sin(seed) + .12f * float(impact.serial);
+            const float heading = float(ray) * kTau / 9.0f + .20f * std::sin(seed) + .12f * float(impact.serial);
             const float end = 2.41f + .48f * (.5f + .5f * std::cos(seed * 1.51f));
             drawCrack(0.0f, end, heading, 0.0f, seed);
             if (ray % 3 != 1)
@@ -342,39 +344,38 @@ public:
         }
 
         // Use the two lattices of the membrane shader to release real, spinning hexagonal pieces.
-        constexpr float rowHeight = 1.7320508f;
-        constexpr std::array<ge3::Vector2, 6> corners{{
-            {0, -.5773503f}, {.5f, -.2886751f}, {.5f, .2886751f},
-            {0, .5773503f}, {-.5f, .2886751f}, {-.5f, -.2886751f}}};
+        constexpr float kRowHeight = 1.7320508f;
+        constexpr std::array<ge3::Vector2, 6> kCorners{{
+            {0, -.5773503f}, {.5f, -.2886751f}, {.5f, .2886751f}, {0, .5773503f}, {-.5f, .2886751f}, {-.5f, -.2886751f}}};
         const auto dome = [](float x, float y) {
             const float azimuth = x * 6.2831853f / 24.0f;
-            const float elevation = std::lerp(std::asin(Bottom), 1.5707963f, (std::clamp)(y / 8.4f, 0.0f, 1.0f));
+            const float elevation = std::lerp(std::asin(kBottom), 1.5707963f, (std::clamp)(y / 8.4f, 0.0f, 1.0f));
             const float radius = std::cos(elevation);
             return ge3::Vector3{radius * std::cos(azimuth), std::sin(elevation), radius * std::sin(azimuth)};
         };
-        for (int row = 0; row < 10; ++row) for (int column = 0; column < 24; ++column) {
-            const unsigned seed = (unsigned(row) * 193u + unsigned(column) * 113u + impact.serial * 61u);
+        for (std::int32_t row = 0; row < 10; ++row) for (std::int32_t column = 0; column < 24; ++column) {
+            const std::uint32_t seed = (std::uint32_t(row) * 193u + std::uint32_t(column) * 113u + impact.serial * 61u);
             if (seed % 5 < 2) continue;
             const float x = float(column) + (row % 2 == 0 ? 0.0f : .5f);
-            const float y = float(row) * rowHeight * .5f;
+            const float y = float(row) * kRowHeight * .5f;
             const auto unit = dome(x, y);
             const float release = PanelReleaseTime(unit);
             const float flight = age - release;
             const float lifetime = .58f + .028f * float(seed % 9);
             if (flight <= 0.0f || flight >= lifetime) continue;
-            if (vertexBudget < corners.size() * 3) return;
+            if (vertexBudget < kCorners.size() * 3) return;
 
             const auto normal = breakPose_.Normal(unit);
-            const auto side = ge3::Normalize(Cross(normal, std::abs(Dot(normal, worldUp)) < .93f ? worldUp : breakPose_.right));
+            const auto side = ge3::Normalize(Cross(normal, std::abs(Dot(normal, kWorldUp)) < .93f ? kWorldUp : breakPose_.right));
             const auto up = Cross(normal, side);
-            const float heading = tau * float(seed % 43) / 43.0f;
+            const float heading = kTau * float(seed % 43) / 43.0f;
             const auto tangent = Add(Scale(side, std::cos(heading)), Scale(up, std::sin(heading)));
             const float scale = .64f + .30f * float(seed % 11) / 10.0f;
             const float speed = 5.7f + .49f * float(seed % 19);
             const auto outward = Add(Scale(normal, speed), Scale(tangent, 2.0f + .19f * float(seed % 13)));
             const auto pivot = breakPose_.Point(unit);
             const auto travel = Add(Scale(breakVelocity_, release + flight * .94f),
-                Add(Scale(outward, flight), Scale(worldUp, 1.25f * flight - 6.4f * flight * flight)));
+                Add(Scale(outward, flight), Scale(kWorldUp, 1.25f * flight - 6.4f * flight * flight)));
             const auto center = Add(pivot, travel);
             const auto spinAxis = ge3::Normalize(Add(tangent, Scale(normal, .33f)));
             const float rotation = flight * (5.0f + .55f * float(seed % 17));
@@ -388,17 +389,17 @@ public:
             const float fade = Smooth(flight / .065f) * (1.0f - Smooth((phase - .23f) / .77f));
             const ge3::Vector4 color{facing, float(seed % 37) / 37.0f, phase, fade};
             const auto corner = [&](size_t index) {
-                const auto offset = corners[index];
+                const auto offset = kCorners[index];
                 const auto original = breakPose_.Point(dome(x + offset.x * scale, y + offset.y * scale));
                 emit(Add(center, rotate(Subtract(original, pivot))),
                     ge3::Vector2{156.5f + offset.x, .5f + offset.y * .8660254f}, color);
             };
-            for (size_t face = 0; face < corners.size(); ++face) {
+            for (size_t face = 0; face < kCorners.size(); ++face) {
                 emit(center, ge3::Vector2{156.5f, .5f}, color);
                 corner(face);
-                corner((face + 1) % corners.size());
+                corner((face + 1) % kCorners.size());
             }
-            vertexBudget -= corners.size() * 3;
+            vertexBudget -= kCorners.size() * 3;
         }
     }
 
@@ -418,11 +419,11 @@ private:
     bool unlocked_ = false;
     float age_ = 0.0f;
     float fade_ = 0.0f;
-    float health_ = MaxHealth;
-    float preHitHealth_ = MaxHealth;
+    float health_ = kMaxHealth;
+    float preHitHealth_ = kMaxHealth;
     float rechargeReadyAge_ = 10.0f;
     float poseStep_ = 0.0f;
-    unsigned sequence_ = 0;
+    std::uint32_t sequence_ = 0;
     Pose pose_{}, previous_{};
     Pose breakPose_{};
     ge3::Vector3 breakVelocity_{};

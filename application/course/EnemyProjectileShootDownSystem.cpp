@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EnemyProjectileShootDownSystem.h"
 #include "RailGatlingAttack.h"
 #include "RailHeavyAttack.h"
@@ -30,11 +31,11 @@ bool Finite(ge3::Vector3 value) noexcept {
 }
 
 float GatlingClashRadius(const EnemyProjectileShootDownRequest& request) {
-    return request.firstGatlingDefense ? 5.5f : RailGatling::ClashRadius;
+    return request.firstGatlingDefense ? 5.5f : RailGatling::kClashRadius;
 }
 
 float GatlingClashArmTime(const EnemyProjectileShootDownRequest& request) {
-    return request.firstGatlingDefense ? .16f : RailGatling::ClashArmSeconds;
+    return request.firstGatlingDefense ? .16f : RailGatling::kClashArmSeconds;
 }
 }
 
@@ -69,8 +70,8 @@ EnemyProjectileShootDownResult EnemyProjectileShootDownSystem::SubmitPrimary(
         const auto sample=railPath.Evaluate(anchor->spawnDistance+anchor->distanceOffset);
         first.clashCenter=Add(sample.position,Add(Scale(sample.right,anchor->lateralOffset),Scale(sample.up,anchor->verticalOffset)));
         frame_.results.back()=first;
-        const int nearbyRounds=request.firstGatlingDefense?2:1;
-        for(int i=0;i<nearbyRounds;++i) {
+        const std::int32_t nearbyRounds=request.firstGatlingDefense?2:1;
+        for(std::int32_t i=0;i<nearbyRounds;++i) {
             const auto adjacent=SubmitRay(projectiles,railPath,request,true,&*anchor);
             if(!adjacent.accepted)break;
             frame_.results.back().clashCenter=first.clashCenter;
@@ -96,7 +97,7 @@ EnemyProjectileShootDownResult EnemyProjectileShootDownSystem::SubmitRay(
         request.maximumDistance <= 0.0f || !std::isfinite(request.damage) ||
         request.damage < 0.0f) {
         lastResult_.rejectReason =
-            EnemyProjectileShootDownRejectReason::InvalidShot;
+            EnemyProjectileShootDownRejectReason::kInvalidShot;
         frame_.results.push_back(lastResult_);
         frame_.revision = ++revision_;
         return lastResult_;
@@ -150,7 +151,7 @@ EnemyProjectileShootDownResult EnemyProjectileShootDownSystem::SubmitRay(
         const float radius = (std::max)(0.05f,
             projectile.radius * projectile.shootDownRadiusScale) +
             (primaryPulse ? (request.primaryRadius>0 && std::isfinite(request.primaryRadius) ?
-                request.primaryRadius : RailPulseShot::ContactRadius) : 0.0f);
+                request.primaryRadius : RailPulseShot::kContactRadius) : 0.0f);
         // The first contact is a pulse/round collision. Its compact energy
         // burst may disperse adjacent rounds, including a slight sideways
         // offset between rotating barrels; it is not a second piercing ray.
@@ -170,7 +171,7 @@ EnemyProjectileShootDownResult EnemyProjectileShootDownSystem::SubmitRay(
     }
     if (best == nullptr) {
         lastResult_.rejectReason =
-            EnemyProjectileShootDownRejectReason::NoTarget;
+            EnemyProjectileShootDownRejectReason::kNoTarget;
         if(adjacentTo)return lastResult_;
         frame_.results.push_back(lastResult_);
         frame_.revision = ++revision_;
@@ -188,7 +189,7 @@ EnemyProjectileShootDownResult EnemyProjectileShootDownSystem::SubmitRay(
         Subtract(lastResult_.worldHitPoint, bestCenter),
         Scale(direction, -1.0f));
     lastResult_.primaryRadius=primaryPulse && !adjacentTo ?
-        (request.primaryRadius>0 && std::isfinite(request.primaryRadius)?request.primaryRadius:RailPulseShot::ContactRadius) : 0.0f;
+        (request.primaryRadius>0 && std::isfinite(request.primaryRadius)?request.primaryRadius:RailPulseShot::kContactRadius) : 0.0f;
     if(primaryPulse && !adjacentTo && request.focusedGatlingClash &&
         RailGatling::IsProjectile(best->definitionId) && best->age+.0001f>=GatlingClashArmTime(request))
         lastResult_.clashRadius=GatlingClashRadius(request);
@@ -213,10 +214,10 @@ EnemyProjectileShootDownResult EnemyProjectileShootDownSystem::SubmitRay(
 
 const char* ToString(EnemyProjectileShootDownRejectReason reason) noexcept {
     switch (reason) {
-    case EnemyProjectileShootDownRejectReason::None: return "None";
-    case EnemyProjectileShootDownRejectReason::InvalidShot: return "InvalidShot";
-    case EnemyProjectileShootDownRejectReason::NoTarget: return "NoTarget";
-    case EnemyProjectileShootDownRejectReason::ProjectileNotShootable:
+    case EnemyProjectileShootDownRejectReason::kNone: return "None";
+    case EnemyProjectileShootDownRejectReason::kInvalidShot: return "InvalidShot";
+    case EnemyProjectileShootDownRejectReason::kNoTarget: return "NoTarget";
+    case EnemyProjectileShootDownRejectReason::kProjectileNotShootable:
         return "ProjectileNotShootable";
     }
     return "Unknown";

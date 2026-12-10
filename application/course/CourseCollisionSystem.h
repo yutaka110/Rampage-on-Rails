@@ -45,7 +45,7 @@ struct CourseCollisionWeaponState {
     float shotTimer = 0.0f;
     float shotInterval = 0.12f;
     float range = 96.0f;
-    float radius = RailPulseShot::ContactRadius;
+    float radius = RailPulseShot::kContactRadius;
     float damage = 18.0f;
     float damageMultiplier = 1.0f;
     bool assistEnabled = false;
@@ -113,7 +113,7 @@ struct CoursePlayerShotTrace final {
     ge3::Vector3 end{};
     float presentationAge = 0.0f;
     ge3::Vector3 start{};
-    float radius = RailPulseShot::ContactRadius;
+    float radius = RailPulseShot::kContactRadius;
 };
 
 class CourseCollisionSystem {
@@ -226,7 +226,7 @@ private:
     float lastShotVerticalOffset_ = 0.0f;
     ge3::Vector3 lastShotWorldPoint_{};
     ge3::Vector3 lastShotWorldNormal_{};
-    RailAimHitKind lastShotHitKind_ = RailAimHitKind::None;
+    RailAimHitKind lastShotHitKind_ = RailAimHitKind::kNone;
     uint32_t lastShotHitActorId_ = 0;
     bool lastShotHasWorldPoint_ = false;
     bool lastShotHasWorldHit_ = false;

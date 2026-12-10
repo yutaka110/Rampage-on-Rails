@@ -12,15 +12,15 @@ class CourseSpawnRuntime;
 struct CourseEnemyActor;
 
 enum class EnemyEntranceExitPhase : uint8_t {
-    Pending,
-    Entering,
-    Active,
-    Exiting,
-    Exited,
+    kPending,
+    kEntering,
+    kActive,
+    kExiting,
+    kExited,
 };
 
 struct EnemyEntranceExitRuntimeState final {
-    EnemyEntranceExitPhase phase = EnemyEntranceExitPhase::Pending;
+    EnemyEntranceExitPhase phase = EnemyEntranceExitPhase::kPending;
     float phaseElapsedSeconds = 0.0f;
     float delayRemainingSeconds = 0.0f;
     float appliedForwardOffset = 0.0f;
@@ -37,15 +37,15 @@ struct EnemyEntranceExitRuntimeState final {
 };
 
 enum class EnemyEntranceExitEventKind : uint8_t {
-    EntranceStarted,
-    EntranceCompleted,
-    ExitStarted,
-    ExitCompleted,
+    kEntranceStarted,
+    kEntranceCompleted,
+    kExitStarted,
+    kExitCompleted,
 };
 
 struct EnemyEntranceExitEvent final {
     EnemyEntranceExitEventKind kind =
-        EnemyEntranceExitEventKind::EntranceStarted;
+        EnemyEntranceExitEventKind::kEntranceStarted;
     uint32_t actorId = 0;
     std::string formationId;
     uint64_t sequence = 0;

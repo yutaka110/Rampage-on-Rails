@@ -74,7 +74,7 @@ struct PlayerDamagePresentationInput final {
 // presentation commands. It never changes health or collision state.
 class PlayerDamagePresentationBridge final {
 public:
-    static constexpr float DamageNoticeSeconds=3.0f;
+    static constexpr float kDamageNoticeSeconds=3.0f;
     static float DamageEdgeOpacity(float age, float appliedDamage) noexcept;
     void Reset();
     void Update(const PlayerDamagePresentationInput& input);

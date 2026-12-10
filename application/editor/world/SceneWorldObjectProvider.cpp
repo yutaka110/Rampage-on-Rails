@@ -24,7 +24,7 @@ EditorObjectHandle MakeHandle(
     std::string displayName,
     uint64_t localIndex = 0) {
     EditorObjectHandle handle{};
-    handle.domain = EditorDomainId::SceneEntity;
+    handle.domain = EditorDomainId::kSceneEntity;
     handle.stableId = BuildEditorWorldStableId(document, provider, guid);
     handle.localIndex = localIndex;
     handle.displayName = std::move(displayName);
@@ -123,7 +123,7 @@ bool SceneWorldObjectProvider::Enumerate(
     root.sortKey = "00";
     root.handle = RootHandle();
     root.virtualNode = true;
-    root.capabilities = static_cast<uint32_t>(EditorWorldObjectCapability::Create);
+    root.capabilities = static_cast<uint32_t>(EditorWorldObjectCapability::kCreate);
     output->objects.push_back(std::move(root));
 
     const EditorObjectHandle rootHandle = output->objects.front().handle;
@@ -148,15 +148,15 @@ bool SceneWorldObjectProvider::Enumerate(
         record.runtimeActiveInHierarchy =
             index < runtimeActivation.size() &&
             runtimeActivation[index];
-        record.capabilities = EditorWorldObjectCapability::Rename |
-            EditorWorldObjectCapability::Reparent |
-            EditorWorldObjectCapability::Duplicate |
-            EditorWorldObjectCapability::Delete |
-            EditorWorldObjectCapability::Visibility |
-            EditorWorldObjectCapability::Lock |
-            EditorWorldObjectCapability::RuntimeActivation |
-            EditorWorldObjectCapability::Transform |
-            EditorWorldObjectCapability::Components;
+        record.capabilities = EditorWorldObjectCapability::kRename |
+            EditorWorldObjectCapability::kReparent |
+            EditorWorldObjectCapability::kDuplicate |
+            EditorWorldObjectCapability::kDelete |
+            EditorWorldObjectCapability::kVisibility |
+            EditorWorldObjectCapability::kLock |
+            EditorWorldObjectCapability::kRuntimeActivation |
+            EditorWorldObjectCapability::kTransform |
+            EditorWorldObjectCapability::kComponents;
         const auto prefabRoot = std::find_if(
             scene_->prefabInstances.begin(), scene_->prefabInstances.end(),
             [&](const EditorScenePrefabInstance& instance) {
@@ -171,15 +171,15 @@ bool SceneWorldObjectProvider::Enumerate(
                     });
             });
         if (prefabRoot != scene_->prefabInstances.end()) {
-            record.typeName = prefabRoot->status == EditorScenePrefabInstanceStatus::MissingAsset
+            record.typeName = prefabRoot->status == EditorScenePrefabInstanceStatus::kMissingAsset
                 ? "Missing Prefab"
                 : "Prefab Instance";
-            record.missing = prefabRoot->status == EditorScenePrefabInstanceStatus::MissingAsset;
+            record.missing = prefabRoot->status == EditorScenePrefabInstanceStatus::kMissingAsset;
         } else if (prefabMember != scene_->prefabInstances.end()) {
             record.typeName = "Prefab Entity";
         }
         if (prefabMember != scene_->prefabInstances.end()) {
-            record.capabilities &= ~static_cast<uint32_t>(EditorWorldObjectCapability::Duplicate);
+            record.capabilities &= ~static_cast<uint32_t>(EditorWorldObjectCapability::kDuplicate);
         }
         output->objects.push_back(std::move(record));
     }
@@ -202,7 +202,7 @@ bool SceneWorldObjectProvider::Resolve(
 EditorSceneEntity* SceneWorldObjectProvider::ResolveEntity(const EditorObjectHandle& handle) {
     if (scene_ == nullptr) return nullptr;
     const std::string prefix = BuildEditorWorldStableId(document_, ProviderId(), "");
-    if (handle.domain != EditorDomainId::SceneEntity || handle.stableId.rfind(prefix, 0) != 0) {
+    if (handle.domain != EditorDomainId::kSceneEntity || handle.stableId.rfind(prefix, 0) != 0) {
         return nullptr;
     }
     return scene_->FindEntity(handle.stableId.substr(prefix.size()));
@@ -230,7 +230,7 @@ bool SceneWorldObjectProvider::BuildMutation(
     };
 
     switch (request.kind) {
-    case EditorWorldMutationKind::Create: {
+    case EditorWorldMutationKind::kCreate: {
         const EditorWorldObjectId& parent = request.targets.front();
         const std::string parentGuid = parent.objectGuid == kSceneRootGuid ? std::string{} : parent.objectGuid;
         if (!parentGuid.empty() && working.FindEntity(parentGuid) == nullptr) {
@@ -300,7 +300,7 @@ bool SceneWorldObjectProvider::BuildMutation(
         }
         break;
     }
-    case EditorWorldMutationKind::Rename: {
+    case EditorWorldMutationKind::kRename: {
         EditorSceneEntity* entity = targetEntity(request.targets.front());
         if (entity == nullptr || request.name.empty() || entity->name == request.name) return false;
         entity->name = request.name;
@@ -309,7 +309,7 @@ bool SceneWorldObjectProvider::BuildMutation(
         changed = true;
         break;
     }
-    case EditorWorldMutationKind::Reparent: {
+    case EditorWorldMutationKind::kReparent: {
         const std::string parentGuid = request.newParent.objectGuid == kSceneRootGuid
             ? std::string{}
             : request.newParent.objectGuid;
@@ -321,7 +321,7 @@ bool SceneWorldObjectProvider::BuildMutation(
         }
         break;
     }
-    case EditorWorldMutationKind::Duplicate:
+    case EditorWorldMutationKind::kDuplicate:
         for (const auto& target : request.targets) {
             if (EditorSceneEntity* copy = working.DuplicateEntity(target.objectGuid)) {
                 selection.push_back(MakeId(document_, ProviderId(), copy->guid));
@@ -329,7 +329,7 @@ bool SceneWorldObjectProvider::BuildMutation(
             }
         }
         break;
-    case EditorWorldMutationKind::Delete:
+    case EditorWorldMutationKind::kDelete:
         for (const auto& target : request.targets) {
             changed = working.DeleteEntity(target.objectGuid) || changed;
         }
@@ -339,16 +339,16 @@ bool SceneWorldObjectProvider::BuildMutation(
                 return working.FindEntity(instance.rootEntityGuid) == nullptr;
             }), working.prefabInstances.end());
         break;
-    case EditorWorldMutationKind::SetVisibility:
-    case EditorWorldMutationKind::SetLocked:
-    case EditorWorldMutationKind::SetRuntimeEnabled:
+    case EditorWorldMutationKind::kSetVisibility:
+    case EditorWorldMutationKind::kSetLocked:
+    case EditorWorldMutationKind::kSetRuntimeEnabled:
         for (const auto& target : request.targets) {
             EditorSceneEntity* entity = targetEntity(target);
             if (entity == nullptr) continue;
             bool* value = nullptr;
-            if (request.kind == EditorWorldMutationKind::SetVisibility) {
+            if (request.kind == EditorWorldMutationKind::kSetVisibility) {
                 value = &entity->visible;
-            } else if (request.kind == EditorWorldMutationKind::SetLocked) {
+            } else if (request.kind == EditorWorldMutationKind::kSetLocked) {
                 value = &entity->locked;
             } else {
                 value = &entity->runtimeEnabled;
@@ -361,7 +361,7 @@ bool SceneWorldObjectProvider::BuildMutation(
             selection.push_back(target);
         }
         break;
-    case EditorWorldMutationKind::AddComponent: {
+    case EditorWorldMutationKind::kAddComponent: {
         const auto& target = request.targets.front();
         changed = working.AddComponent(
             target.objectGuid,
@@ -371,13 +371,13 @@ bool SceneWorldObjectProvider::BuildMutation(
         if (changed) selection.push_back(target);
         break;
     }
-    case EditorWorldMutationKind::RemoveComponent: {
+    case EditorWorldMutationKind::kRemoveComponent: {
         const auto& target = request.targets.front();
         changed = working.RemoveComponent(target.objectGuid, request.name);
         if (changed) selection.push_back(target);
         break;
     }
-    case EditorWorldMutationKind::SetComponentEnabled: {
+    case EditorWorldMutationKind::kSetComponentEnabled: {
         const auto& target = request.targets.front();
         EditorSceneEntity* entity = targetEntity(target);
         EditorSceneComponent* component = entity != nullptr
@@ -406,7 +406,7 @@ bool SceneWorldObjectProvider::BuildMutation(
         changed = true;
         break;
     }
-    case EditorWorldMutationKind::SetComponentProperty: {
+    case EditorWorldMutationKind::kSetComponentProperty: {
         const auto& target = request.targets.front();
         EditorSceneEntity* entity = targetEntity(target);
         EditorSceneComponent* component = entity != nullptr
@@ -434,7 +434,7 @@ bool SceneWorldObjectProvider::BuildMutation(
         changed = true;
         break;
     }
-    case EditorWorldMutationKind::SetComponentAssetReference: {
+    case EditorWorldMutationKind::kSetComponentAssetReference: {
         const auto& target = request.targets.front();
         EditorSceneEntity* entity = targetEntity(target);
         EditorSceneComponent* component = entity != nullptr
@@ -464,7 +464,7 @@ bool SceneWorldObjectProvider::BuildMutation(
         changed = true;
         break;
     }
-    case EditorWorldMutationKind::SetComponentEntityReference: {
+    case EditorWorldMutationKind::kSetComponentEntityReference: {
         const auto& target = request.targets.front();
         EditorSceneEntity* entity = targetEntity(target);
         EditorSceneComponent* component = entity != nullptr
@@ -483,7 +483,7 @@ bool SceneWorldObjectProvider::BuildMutation(
             : nullptr;
         if (component == nullptr || request.property.empty() ||
             descriptor == nullptr ||
-            descriptor->kind != EditorScenePropertyKind::EntityReference) {
+            descriptor->kind != EditorScenePropertyKind::kEntityReference) {
             if (errorMessage != nullptr) {
                 *errorMessage =
                     "Scene Component Entity reference target is not a "
@@ -529,15 +529,14 @@ bool SceneWorldObjectProvider::BuildMutation(
             reference->entityGuid = request.entityGuid;
             reference->assetGuid.clear();
         } else {
-            component->references.push_back(
-                {request.property, request.entityGuid, {}});
+            component->references.push_back( {request.property, request.entityGuid, {}});
         }
         working.Touch();
         selection.push_back(target);
         changed = true;
         break;
     }
-    case EditorWorldMutationKind::SetupPatrol: {
+    case EditorWorldMutationKind::kSetupPatrol: {
         const auto& target = request.targets.front();
         EditorSceneEntity* enemy = targetEntity(target);
         if (enemy == nullptr) {
@@ -629,8 +628,7 @@ bool SceneWorldObjectProvider::BuildMutation(
                     return property.name == name;
                 });
             if (found == component.properties.end()) {
-                component.properties.push_back(
-                    {std::string(name), std::move(value)});
+                component.properties.push_back( {std::string(name), std::move(value)});
             } else {
                 found->value = std::move(value);
             }
@@ -661,7 +659,7 @@ bool SceneWorldObjectProvider::BuildMutation(
         changed = true;
         break;
     }
-    case EditorWorldMutationKind::SetGimmickDefinition: {
+    case EditorWorldMutationKind::kSetGimmickDefinition: {
         const auto& target = request.targets.front();
         EditorSceneEntity* entity = targetEntity(target);
         EditorSceneComponent* component = entity != nullptr
@@ -689,7 +687,7 @@ bool SceneWorldObjectProvider::BuildMutation(
                 gimmick,
                 registry,
                 &gimmickError,
-                EditorGimmickValidationPolicy::Authoring)) {
+                EditorGimmickValidationPolicy::kAuthoring)) {
             if (errorMessage != nullptr) {
                 *errorMessage = gimmickError;
             }
@@ -706,7 +704,7 @@ bool SceneWorldObjectProvider::BuildMutation(
                 *component,
                 registry,
                 &gimmickError,
-                EditorGimmickValidationPolicy::Authoring)) {
+                EditorGimmickValidationPolicy::kAuthoring)) {
             if (errorMessage != nullptr) {
                 *errorMessage = gimmickError;
             }
@@ -717,7 +715,7 @@ bool SceneWorldObjectProvider::BuildMutation(
         changed = true;
         break;
     }
-    case EditorWorldMutationKind::SetGimmickParameter: {
+    case EditorWorldMutationKind::kSetGimmickParameter: {
         const auto& target = request.targets.front();
         EditorSceneEntity* entity = targetEntity(target);
         EditorSceneComponent* component = entity != nullptr
@@ -742,7 +740,7 @@ bool SceneWorldObjectProvider::BuildMutation(
                 gimmick,
                 registry,
                 &gimmickError,
-                EditorGimmickValidationPolicy::Authoring)) {
+                EditorGimmickValidationPolicy::kAuthoring)) {
             if (errorMessage != nullptr) {
                 *errorMessage = gimmickError;
             }
@@ -753,7 +751,7 @@ bool SceneWorldObjectProvider::BuildMutation(
                 gimmick.definitionId, request.property);
         if (parameter == nullptr ||
             parameter->kind ==
-                EditorGimmickParameterKind::EntityReference ||
+                EditorGimmickParameterKind::kEntityReference ||
             !registry.ValidateValue(
                 *parameter,
                 request.propertyValue,
@@ -784,7 +782,7 @@ bool SceneWorldObjectProvider::BuildMutation(
                 *component,
                 registry,
                 &gimmickError,
-                EditorGimmickValidationPolicy::Authoring)) {
+                EditorGimmickValidationPolicy::kAuthoring)) {
             if (errorMessage != nullptr) {
                 *errorMessage = gimmickError;
             }
@@ -795,7 +793,7 @@ bool SceneWorldObjectProvider::BuildMutation(
         changed = true;
         break;
     }
-    case EditorWorldMutationKind::MutateGimmickEventBinding: {
+    case EditorWorldMutationKind::kMutateGimmickEventBinding: {
         const auto& target = request.targets.front();
         if (!ApplyEditorGimmickEventBindingMutation(
                 working,
@@ -808,7 +806,7 @@ bool SceneWorldObjectProvider::BuildMutation(
         changed = true;
         break;
     }
-    case EditorWorldMutationKind::MutateGimmickEventSequence: {
+    case EditorWorldMutationKind::kMutateGimmickEventSequence: {
         const auto& target = request.targets.front();
         if (!ApplyEditorGimmickEventSequenceMutation(
                 working,
@@ -835,11 +833,11 @@ bool SceneWorldObjectProvider::BuildMutation(
     plan->before = {std::string(ProviderId()), document_, Snapshot(*scene_)};
     plan->after = {std::string(ProviderId()), document_, Snapshot(working)};
     plan->resultingSelection = std::move(selection);
-    if (request.kind == EditorWorldMutationKind::Create && request.placements.size() > 1) {
+    if (request.kind == EditorWorldMutationKind::kCreate && request.placements.size() > 1) {
         plan->label = "Place " + std::to_string(request.placements.size()) + " Scene Entities";
-    } else if (request.kind == EditorWorldMutationKind::Create) {
+    } else if (request.kind == EditorWorldMutationKind::kCreate) {
         plan->label = "Place Scene Entity";
-    } else if (request.kind == EditorWorldMutationKind::SetupPatrol) {
+    } else if (request.kind == EditorWorldMutationKind::kSetupPatrol) {
         plan->label = "Set Up Patrol";
     } else {
         plan->label = std::string(ToString(request.kind)) + " Scene Entity";

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseRuntimeProgramAsset.h"
 
 #include <algorithm>
@@ -143,7 +144,7 @@ bool ReadBehaviorDefinition(
     EnemyBehaviorDefinition& value) {
     uint8_t archetype = 0;
     if (!reader.String(value.definitionId) || !reader.U8(archetype) ||
-        archetype > static_cast<uint8_t>(EnemyBehaviorArchetype::Boss) ||
+        archetype > static_cast<uint8_t>(EnemyBehaviorArchetype::kBoss) ||
         !reader.F32(value.entryDurationSeconds) ||
         !reader.F32(value.positioningDurationSeconds) ||
         !reader.F32(value.aimingDurationSeconds) ||
@@ -208,11 +209,11 @@ bool ReadFormationDefinition(
     uint8_t exitStyle = 0;
     if (!reader.String(value.definitionId) ||
         !reader.U8(pattern) ||
-        pattern > static_cast<uint8_t>(EnemyFormationPattern::Ring) ||
+        pattern > static_cast<uint8_t>(EnemyFormationPattern::kRing) ||
         !reader.U8(entranceStyle) ||
-        entranceStyle > static_cast<uint8_t>(EnemyEntranceStyle::RearChase) ||
+        entranceStyle > static_cast<uint8_t>(EnemyEntranceStyle::kRearChase) ||
         !reader.U8(exitStyle) ||
-        exitStyle > static_cast<uint8_t>(EnemyExitStyle::RearRetreat) ||
+        exitStyle > static_cast<uint8_t>(EnemyExitStyle::kRearRetreat) ||
         !reader.F32(value.slotSpacing) ||
         !reader.F32(value.verticalSpacing) ||
         !reader.F32(value.cohesionResponse) ||
@@ -266,7 +267,7 @@ bool ReadProjectileDefinition(
     uint32_t defenseResponses = 0;
     if (!reader.String(value.id) || !reader.String(value.displayName) ||
         !reader.U8(trajectory) ||
-        trajectory > static_cast<uint8_t>(EnemyProjectileTrajectory::Arc) ||
+        trajectory > static_cast<uint8_t>(EnemyProjectileTrajectory::kArc) ||
         !reader.F32(value.initialSpeed) ||
         !reader.F32(value.acceleration) ||
         !reader.F32(value.maximumSpeed) ||
@@ -371,7 +372,7 @@ bool ReadActorDesc(BinaryReader& reader, CourseEnemyActorDesc& value) {
         !reader.F32(value.energyShield.maximumHitPoints) || !value.energyShield.Validate()) {
         return false;
     }
-    if (firePattern > static_cast<uint32_t>(CourseEnemyFirePattern::BossArc)) return false;
+    if (firePattern > static_cast<uint32_t>(CourseEnemyFirePattern::kBossArc)) return false;
     value.bulletCount = bulletCount;
     value.firePattern = static_cast<CourseEnemyFirePattern>(firePattern);
     return true;
@@ -572,7 +573,7 @@ bool CourseRuntimeProgramAsset::LoadFromString(
         !reader.U32(loaded.schemaVersion) ||
         !reader.U32(loaded.compilerVersion) ||
         !reader.U8(configuration) ||
-        configuration > static_cast<uint8_t>(CourseRuntimeBuildConfiguration::Release) ||
+        configuration > static_cast<uint8_t>(CourseRuntimeBuildConfiguration::kRelease) ||
         !reader.String(loaded.sourceCourseName) ||
         !reader.U64(loaded.sourceAssetHash) ||
         !reader.U64(loaded.sourceFingerprint) ||
@@ -589,7 +590,7 @@ bool CourseRuntimeProgramAsset::LoadFromString(
     for (auto& dependency : loaded.dependencies) {
         uint8_t kind = 0;
         if (!reader.U8(kind) ||
-            kind > static_cast<uint8_t>(CourseRuntimeDependencyKind::EnemyProjectile) ||
+            kind > static_cast<uint8_t>(CourseRuntimeDependencyKind::kEnemyProjectile) ||
             !reader.String(dependency.id) ||
             !reader.String(dependency.sourcePath) ||
             !reader.U64(dependency.contentHash)) {
@@ -606,7 +607,7 @@ bool CourseRuntimeProgramAsset::LoadFromString(
     for (auto& diagnostic : loaded.diagnostics) {
         uint8_t severity = 0;
         if (!reader.U8(severity) ||
-            severity > static_cast<uint8_t>(CourseRuntimeProgramDiagnosticSeverity::Error) ||
+            severity > static_cast<uint8_t>(CourseRuntimeProgramDiagnosticSeverity::kError) ||
             !reader.String(diagnostic.code) ||
             !reader.String(diagnostic.objectGuid) ||
             !reader.String(diagnostic.message)) {
@@ -629,8 +630,8 @@ bool CourseRuntimeProgramAsset::LoadFromString(
             !reader.F32(wave.timeoutSeconds) || !reader.U32(completion) ||
             !reader.U32(policy) || !reader.I32(wave.nextWaveIndex) ||
             !reader.String(wave.triggerEventId) || !reader.Count(indexCount) ||
-            completion > static_cast<uint32_t>(CourseWaveCompletionCondition::ScriptedEvent) ||
-            policy > static_cast<uint32_t>(CourseWaveExecutionPolicy::Exclusive)) {
+            completion > static_cast<uint32_t>(CourseWaveCompletionCondition::kScriptedEvent) ||
+            policy > static_cast<uint32_t>(CourseWaveExecutionPolicy::kExclusive)) {
             if (errorMessage != nullptr) *errorMessage = "Course runtime Wave table is invalid.";
             return false;
         }
@@ -731,26 +732,26 @@ uint64_t ComputeCourseAssetSourceHash(
 
 const char* ToString(CourseRuntimeBuildConfiguration configuration) {
     switch (configuration) {
-    case CourseRuntimeBuildConfiguration::Debug: return "Debug";
-    case CourseRuntimeBuildConfiguration::Release: return "Release";
+    case CourseRuntimeBuildConfiguration::kDebug: return "Debug";
+    case CourseRuntimeBuildConfiguration::kRelease: return "Release";
     }
     return "Unknown";
 }
 
 const char* ToString(CourseRuntimeDependencyKind kind) {
     switch (kind) {
-    case CourseRuntimeDependencyKind::ActorAsset: return "ActorAsset";
-    case CourseRuntimeDependencyKind::BulletPattern: return "BulletPattern";
-    case CourseRuntimeDependencyKind::EnemyProjectile: return "EnemyProjectile";
+    case CourseRuntimeDependencyKind::kActorAsset: return "ActorAsset";
+    case CourseRuntimeDependencyKind::kBulletPattern: return "BulletPattern";
+    case CourseRuntimeDependencyKind::kEnemyProjectile: return "EnemyProjectile";
     }
     return "Unknown";
 }
 
 const char* ToString(CourseRuntimeProgramDiagnosticSeverity severity) {
     switch (severity) {
-    case CourseRuntimeProgramDiagnosticSeverity::Info: return "Info";
-    case CourseRuntimeProgramDiagnosticSeverity::Warning: return "Warning";
-    case CourseRuntimeProgramDiagnosticSeverity::Error: return "Error";
+    case CourseRuntimeProgramDiagnosticSeverity::kInfo: return "Info";
+    case CourseRuntimeProgramDiagnosticSeverity::kWarning: return "Warning";
+    case CourseRuntimeProgramDiagnosticSeverity::kError: return "Error";
     }
     return "Unknown";
 }

@@ -9,11 +9,11 @@
 namespace editor {
 
 enum class CourseOverviewMapEditMode : uint8_t {
-    SelectMove,
-    AddRailPoint,
-    AddEnemy,
-    AddWave,
-    Delete,
+    kSelectMove,
+    kAddRailPoint,
+    kAddEnemy,
+    kAddWave,
+    kDelete,
 };
 
 struct CourseOverviewMapEditSettings final {
@@ -39,8 +39,8 @@ struct CourseOverviewMapEditState final {
     bool canMutate = false;
     bool dragging = false;
     bool previewValid = false;
-    CourseOverviewMapEditMode mode = CourseOverviewMapEditMode::SelectMove;
-    CourseOverviewMapItemKind dragKind = CourseOverviewMapItemKind::None;
+    CourseOverviewMapEditMode mode = CourseOverviewMapEditMode::kSelectMove;
+    CourseOverviewMapItemKind dragKind = CourseOverviewMapItemKind::kNone;
     std::string dragGuid;
     std::string message;
     uint64_t editRevision = 0;

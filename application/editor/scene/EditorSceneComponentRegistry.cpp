@@ -44,7 +44,7 @@ EditorSceneComponentPropertyDescriptor EntityReferenceProperty(
     EditorSceneComponentPropertyDescriptor descriptor{};
     descriptor.name = std::move(name);
     descriptor.displayName = std::move(displayName);
-    descriptor.kind = EditorScenePropertyKind::EntityReference;
+    descriptor.kind = EditorScenePropertyKind::kEntityReference;
     descriptor.required = required;
     descriptor.entityReferenceTargetComponentType =
         std::move(targetComponentType);
@@ -59,7 +59,7 @@ EditorSceneComponentPropertyDescriptor OptionalReadOnlyProperty(
     EditorSceneComponentPropertyDescriptor descriptor = Property(
         std::move(name),
         std::move(displayName),
-        EditorScenePropertyKind::String,
+        EditorScenePropertyKind::kString,
         std::move(defaultValue));
     descriptor.required = false;
     descriptor.readOnly = true;
@@ -107,24 +107,24 @@ bool ValueMatches(
     const EditorSceneComponentPropertyDescriptor& descriptor,
     std::string_view value) {
     switch (descriptor.kind) {
-    case EditorScenePropertyKind::String:
+    case EditorScenePropertyKind::kString:
         return true;
-    case EditorScenePropertyKind::Boolean:
+    case EditorScenePropertyKind::kBoolean:
         return ParseBoolean(value);
-    case EditorScenePropertyKind::Integer:
+    case EditorScenePropertyKind::kInteger:
         return ParseInteger(value);
-    case EditorScenePropertyKind::Float:
+    case EditorScenePropertyKind::kFloat:
         return ParseFiniteNumbers(value, 1);
-    case EditorScenePropertyKind::Vector3:
+    case EditorScenePropertyKind::kVector3:
         return ParseFiniteNumbers(value, 3);
-    case EditorScenePropertyKind::Vector4:
+    case EditorScenePropertyKind::kVector4:
         return ParseFiniteNumbers(value, 4);
-    case EditorScenePropertyKind::Enumeration:
+    case EditorScenePropertyKind::kEnumeration:
         return std::find(
             descriptor.enumValues.begin(),
             descriptor.enumValues.end(),
             value) != descriptor.enumValues.end();
-    case EditorScenePropertyKind::EntityReference:
+    case EditorScenePropertyKind::kEntityReference:
         return true;
     }
     return false;
@@ -160,13 +160,13 @@ bool EditorSceneComponentRegistry::Register(
                 "Scene Component property names must be non-empty and unique: " +
                 descriptor.typeId);
         }
-        if (property.kind == EditorScenePropertyKind::Enumeration &&
+        if (property.kind == EditorScenePropertyKind::kEnumeration &&
             property.enumValues.empty()) {
             return fail(
                 "Enumeration property requires at least one value: " +
                 descriptor.typeId + "." + property.name);
         }
-        if (property.kind != EditorScenePropertyKind::EntityReference &&
+        if (property.kind != EditorScenePropertyKind::kEntityReference &&
             (!property.entityReferenceTargetComponentType.empty() ||
              property.entityReferenceDefaultsToSelf)) {
             return fail(
@@ -248,7 +248,7 @@ EditorSceneComponent EditorSceneComponentRegistry::CreateDefault(
     component.enabled = true;
     component.properties.reserve(descriptor->properties.size());
     for (const EditorSceneComponentPropertyDescriptor& property : descriptor->properties) {
-        if (property.kind == EditorScenePropertyKind::EntityReference ||
+        if (property.kind == EditorScenePropertyKind::kEntityReference ||
             !property.required) {
             continue;
         }
@@ -281,7 +281,7 @@ bool EditorSceneComponentRegistry::ValidateComponent(
         const EditorSceneComponentPropertyDescriptor* propertyDescriptor =
             FindEditorSceneComponentPropertyDescriptor(*descriptor, property.name);
         if (propertyDescriptor != nullptr &&
-            propertyDescriptor->kind == EditorScenePropertyKind::EntityReference) {
+            propertyDescriptor->kind == EditorScenePropertyKind::kEntityReference) {
             report.errors.push_back(
                 prefix + "Entity Reference \"" + property.name +
                 "\" must be stored in Component references.");
@@ -315,7 +315,7 @@ bool EditorSceneComponentRegistry::ValidateComponent(
         }
     }
     for (const EditorSceneComponentPropertyDescriptor& property : descriptor->properties) {
-        if (property.kind == EditorScenePropertyKind::EntityReference) {
+        if (property.kind == EditorScenePropertyKind::kEntityReference) {
             const EditorSceneObjectReference* reference =
                 FindEditorSceneEntityReference(component, property.name);
             if (reference != nullptr && !reference->assetGuid.empty()) {
@@ -367,9 +367,9 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
     transform.addable = false;
     transform.canDisable = false;
     transform.properties = {
-        Property("translation", "Translation", EditorScenePropertyKind::Vector3, "0 0 0"),
-        Property("rotation", "Rotation", EditorScenePropertyKind::Vector3, "0 0 0"),
-        Property("scale", "Scale", EditorScenePropertyKind::Vector3, "1 1 1"),
+        Property("translation", "Translation", EditorScenePropertyKind::kVector3, "0 0 0"),
+        Property("rotation", "Rotation", EditorScenePropertyKind::kVector3, "0 0 0"),
+        Property("scale", "Scale", EditorScenePropertyKind::kVector3, "1 1 1"),
     };
     RegisterBuiltIn(registry, std::move(transform));
 
@@ -425,59 +425,59 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
     auto directional = Component(
         kEditorDirectionalLightComponentType, "Directional Light", "Lighting", 0);
     directional.properties = {
-        Property("color", "Color", EditorScenePropertyKind::Vector4, "1 1 1 1"),
-        Property("direction", "Direction", EditorScenePropertyKind::Vector3, "0 -1 0"),
-        Property("intensity", "Intensity", EditorScenePropertyKind::Float, "1"),
-        Property("priority", "Priority", EditorScenePropertyKind::Integer, "0"),
-        Property("castsShadow", "Casts Shadow", EditorScenePropertyKind::Boolean, "true"),
-        Property("shadowPriority", "Shadow Priority", EditorScenePropertyKind::Integer, "0"),
+        Property("color", "Color", EditorScenePropertyKind::kVector4, "1 1 1 1"),
+        Property("direction", "Direction", EditorScenePropertyKind::kVector3, "0 -1 0"),
+        Property("intensity", "Intensity", EditorScenePropertyKind::kFloat, "1"),
+        Property("priority", "Priority", EditorScenePropertyKind::kInteger, "0"),
+        Property("castsShadow", "Casts Shadow", EditorScenePropertyKind::kBoolean, "true"),
+        Property("shadowPriority", "Shadow Priority", EditorScenePropertyKind::kInteger, "0"),
     };
     RegisterBuiltIn(registry, std::move(directional));
 
     auto point = Component(
         kEditorPointLightComponentType, "Point Light", "Lighting", 100);
     point.properties = {
-        Property("color", "Color", EditorScenePropertyKind::Vector4, "1 1 1 1"),
-        Property("intensity", "Intensity", EditorScenePropertyKind::Float, "1"),
-        Property("radius", "Radius", EditorScenePropertyKind::Float, "10"),
-        Property("decay", "Decay", EditorScenePropertyKind::Float, "2"),
-        Property("priority", "Priority", EditorScenePropertyKind::Integer, "0"),
-        Property("castsShadow", "Casts Shadow", EditorScenePropertyKind::Boolean, "false"),
-        Property("shadowPriority", "Shadow Priority", EditorScenePropertyKind::Integer, "0"),
+        Property("color", "Color", EditorScenePropertyKind::kVector4, "1 1 1 1"),
+        Property("intensity", "Intensity", EditorScenePropertyKind::kFloat, "1"),
+        Property("radius", "Radius", EditorScenePropertyKind::kFloat, "10"),
+        Property("decay", "Decay", EditorScenePropertyKind::kFloat, "2"),
+        Property("priority", "Priority", EditorScenePropertyKind::kInteger, "0"),
+        Property("castsShadow", "Casts Shadow", EditorScenePropertyKind::kBoolean, "false"),
+        Property("shadowPriority", "Shadow Priority", EditorScenePropertyKind::kInteger, "0"),
     };
     RegisterBuiltIn(registry, std::move(point));
 
     auto spot = Component(
         kEditorSpotLightComponentType, "Spot Light", "Lighting", 200);
     spot.properties = {
-        Property("color", "Color", EditorScenePropertyKind::Vector4, "1 1 1 1"),
-        Property("direction", "Direction", EditorScenePropertyKind::Vector3, "0 -1 0"),
-        Property("intensity", "Intensity", EditorScenePropertyKind::Float, "1"),
-        Property("distance", "Distance", EditorScenePropertyKind::Float, "10"),
-        Property("decay", "Decay", EditorScenePropertyKind::Float, "2"),
-        Property("angle", "Angle", EditorScenePropertyKind::Float, "30"),
-        Property("priority", "Priority", EditorScenePropertyKind::Integer, "0"),
-        Property("castsShadow", "Casts Shadow", EditorScenePropertyKind::Boolean, "true"),
-        Property("shadowPriority", "Shadow Priority", EditorScenePropertyKind::Integer, "0"),
+        Property("color", "Color", EditorScenePropertyKind::kVector4, "1 1 1 1"),
+        Property("direction", "Direction", EditorScenePropertyKind::kVector3, "0 -1 0"),
+        Property("intensity", "Intensity", EditorScenePropertyKind::kFloat, "1"),
+        Property("distance", "Distance", EditorScenePropertyKind::kFloat, "10"),
+        Property("decay", "Decay", EditorScenePropertyKind::kFloat, "2"),
+        Property("angle", "Angle", EditorScenePropertyKind::kFloat, "30"),
+        Property("priority", "Priority", EditorScenePropertyKind::kInteger, "0"),
+        Property("castsShadow", "Casts Shadow", EditorScenePropertyKind::kBoolean, "true"),
+        Property("shadowPriority", "Shadow Priority", EditorScenePropertyKind::kInteger, "0"),
     };
     RegisterBuiltIn(registry, std::move(spot));
 
     auto navigationSurface = Component(
         kEditorNavigationSurfaceComponentType, "Navigation Surface", "Navigation", 0);
     navigationSurface.properties = {
-        Property("walkable", "Walkable", EditorScenePropertyKind::Boolean, "true"),
-        Property("areaId", "Area", EditorScenePropertyKind::String, "Default"),
-        Property("areaCost", "Area Cost", EditorScenePropertyKind::Float, "1"),
+        Property("walkable", "Walkable", EditorScenePropertyKind::kBoolean, "true"),
+        Property("areaId", "Area", EditorScenePropertyKind::kString, "Default"),
+        Property("areaCost", "Area Cost", EditorScenePropertyKind::kFloat, "1"),
     };
     RegisterBuiltIn(registry, std::move(navigationSurface));
 
     auto navigationObstacle = Component(
         kEditorNavigationObstacleComponentType, "Navigation Obstacle", "Navigation", 100);
     navigationObstacle.properties = {
-        Property("enabled", "Enabled", EditorScenePropertyKind::Boolean, "true"),
-        Property("dynamic", "Dynamic", EditorScenePropertyKind::Boolean, "true"),
-        Property("carve", "Carve", EditorScenePropertyKind::Boolean, "true"),
-        Property("halfExtents", "Half Extents", EditorScenePropertyKind::Vector3, "0.5 0.5 0.5"),
+        Property("enabled", "Enabled", EditorScenePropertyKind::kBoolean, "true"),
+        Property("dynamic", "Dynamic", EditorScenePropertyKind::kBoolean, "true"),
+        Property("carve", "Carve", EditorScenePropertyKind::kBoolean, "true"),
+        Property("halfExtents", "Half Extents", EditorScenePropertyKind::kVector3, "0.5 0.5 0.5"),
     };
     RegisterBuiltIn(registry, std::move(navigationObstacle));
 
@@ -485,82 +485,80 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
         kEditorAiAgentComponentType, "AI Agent", "AI", 0);
     aiAgent.assetKind = "BehaviorTree";
     aiAgent.properties = {
-        Property("enabled", "Enabled", EditorScenePropertyKind::Boolean, "true"),
-        Property("team", "Team", EditorScenePropertyKind::Integer, "0"),
-        Property("tickInterval", "Tick Interval", EditorScenePropertyKind::Float, "0.1"),
-        Property("sightRadius", "Sight Radius", EditorScenePropertyKind::Float, "30"),
-        Property("sightFovDegrees", "Sight FOV", EditorScenePropertyKind::Float, "90"),
-        Property("hearingRadius", "Hearing Radius", EditorScenePropertyKind::Float, "20"),
-        Property("detectSameTeam", "Detect Same Team", EditorScenePropertyKind::Boolean, "false"),
-        Property("crowdEnabled", "Crowd Enabled", EditorScenePropertyKind::Boolean, "true"),
-        Property("agentRadius", "Agent Radius", EditorScenePropertyKind::Float, "0.5"),
-        Property("maximumSpeed", "Maximum Speed", EditorScenePropertyKind::Float, "3"),
-        Property("neighborRadius", "Neighbor Radius", EditorScenePropertyKind::Float, "4"),
-        Property("avoidanceWeight", "Avoidance Weight", EditorScenePropertyKind::Float, "1.5"),
+        Property("enabled", "Enabled", EditorScenePropertyKind::kBoolean, "true"),
+        Property("team", "Team", EditorScenePropertyKind::kInteger, "0"),
+        Property("tickInterval", "Tick Interval", EditorScenePropertyKind::kFloat, "0.1"),
+        Property("sightRadius", "Sight Radius", EditorScenePropertyKind::kFloat, "30"),
+        Property("sightFovDegrees", "Sight FOV", EditorScenePropertyKind::kFloat, "90"),
+        Property("hearingRadius", "Hearing Radius", EditorScenePropertyKind::kFloat, "20"),
+        Property("detectSameTeam", "Detect Same Team", EditorScenePropertyKind::kBoolean, "false"),
+        Property("crowdEnabled", "Crowd Enabled", EditorScenePropertyKind::kBoolean, "true"),
+        Property("agentRadius", "Agent Radius", EditorScenePropertyKind::kFloat, "0.5"),
+        Property("maximumSpeed", "Maximum Speed", EditorScenePropertyKind::kFloat, "3"),
+        Property("neighborRadius", "Neighbor Radius", EditorScenePropertyKind::kFloat, "4"),
+        Property("avoidanceWeight", "Avoidance Weight", EditorScenePropertyKind::kFloat, "1.5"),
     };
     RegisterBuiltIn(registry, std::move(aiAgent));
 
     auto stimulus = Component(
         kEditorAiStimulusComponentType, "AI Perception Stimulus", "AI", 100);
     stimulus.properties = {
-        Property("enabled", "Enabled", EditorScenePropertyKind::Boolean, "true"),
-        Property("team", "Team", EditorScenePropertyKind::Integer, "1"),
-        Property("visible", "Visible", EditorScenePropertyKind::Boolean, "true"),
-        Property("audible", "Audible", EditorScenePropertyKind::Boolean, "true"),
-        Property("loudness", "Loudness", EditorScenePropertyKind::Float, "1"),
+        Property("enabled", "Enabled", EditorScenePropertyKind::kBoolean, "true"),
+        Property("team", "Team", EditorScenePropertyKind::kInteger, "1"),
+        Property("visible", "Visible", EditorScenePropertyKind::kBoolean, "true"),
+        Property("audible", "Audible", EditorScenePropertyKind::kBoolean, "true"),
+        Property("loudness", "Loudness", EditorScenePropertyKind::kFloat, "1"),
     };
     RegisterBuiltIn(registry, std::move(stimulus));
 
     auto smartObject = Component(
         kEditorSmartObjectComponentType, "Smart Object", "AI", 200);
     smartObject.properties = {
-        Property("enabled", "Enabled", EditorScenePropertyKind::Boolean, "true"),
-        Property("slotId", "Slot ID", EditorScenePropertyKind::String, "Primary"),
-        Property("type", "Type", EditorScenePropertyKind::String, "Generic"),
-        Property("interactionRadius", "Interaction Radius", EditorScenePropertyKind::Float, "1"),
-        Property("priority", "Priority", EditorScenePropertyKind::Integer, "0"),
-        Property("leaseSeconds", "Lease Seconds", EditorScenePropertyKind::Float, "5"),
+        Property("enabled", "Enabled", EditorScenePropertyKind::kBoolean, "true"),
+        Property("slotId", "Slot ID", EditorScenePropertyKind::kString, "Primary"),
+        Property("type", "Type", EditorScenePropertyKind::kString, "Generic"),
+        Property("interactionRadius", "Interaction Radius", EditorScenePropertyKind::kFloat, "1"),
+        Property("priority", "Priority", EditorScenePropertyKind::kInteger, "0"),
+        Property("leaseSeconds", "Lease Seconds", EditorScenePropertyKind::kFloat, "5"),
     };
     RegisterBuiltIn(registry, std::move(smartObject));
 
     auto spawn = Component(
         kEditorGameplaySpawnPointComponentType, "Gameplay Spawn Point", "Gameplay", 0);
-    spawn.runtimePolicy = EditorSceneRuntimeInstantiationPolicy::Required;
+    spawn.runtimePolicy = EditorSceneRuntimeInstantiationPolicy::kRequired;
     spawn.properties = {
         Property(
-            "kind", "Kind", EditorScenePropertyKind::Enumeration, "PLAYER",
-            {"PLAYER", "ENEMY"}),
+            "kind", "Kind", EditorScenePropertyKind::kEnumeration, "PLAYER", {"PLAYER", "ENEMY"}),
         Property(
-            "enemy_type", "Enemy Type", EditorScenePropertyKind::Enumeration, "NONE",
-            {"NONE", "DRONE", "TURRET", "BOSS"}),
+            "enemy_type", "Enemy Type", EditorScenePropertyKind::kEnumeration, "NONE", {"NONE", "DRONE", "TURRET", "BOSS"}),
     };
     RegisterBuiltIn(registry, std::move(spawn));
 
     auto splineRoute = Component(
         kEditorSplineRouteComponentType, "Spline Route", "Gameplay", 100);
     splineRoute.runtimePolicy =
-        EditorSceneRuntimeInstantiationPolicy::Optional;
+        EditorSceneRuntimeInstantiationPolicy::kOptional;
     splineRoute.properties = {
         Property(
             "controlPoints", "Control Points",
-            EditorScenePropertyKind::String,
+            EditorScenePropertyKind::kString,
             "v1|p0,0,0,0;p1,0,0,10"),
         Property(
             "interpolation", "Interpolation",
-            EditorScenePropertyKind::Enumeration,
+            EditorScenePropertyKind::kEnumeration,
             "CATMULL_ROM", {"LINEAR", "CATMULL_ROM"}),
         Property(
             "closedLoop", "Closed Loop",
-            EditorScenePropertyKind::Boolean, "false"),
+            EditorScenePropertyKind::kBoolean, "false"),
         Property(
             "reparameterizationSteps", "Reparameterization Steps",
-            EditorScenePropertyKind::Integer, "16"),
+            EditorScenePropertyKind::kInteger, "16"),
         Property(
             "upVector", "Up Vector",
-            EditorScenePropertyKind::Vector3, "0 1 0"),
+            EditorScenePropertyKind::kVector3, "0 1 0"),
         Property(
             "debugDraw", "Debug Draw",
-            EditorScenePropertyKind::Boolean, "true"),
+            EditorScenePropertyKind::kBoolean, "true"),
     };
     splineRoute.validator = ValidateEditorSplineRouteSceneComponent;
     RegisterBuiltIn(registry, std::move(splineRoute));
@@ -568,7 +566,7 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
     auto patrol = Component(
         kEditorPatrolComponentType, "Patrol", "Gameplay", 110);
     patrol.runtimePolicy =
-        EditorSceneRuntimeInstantiationPolicy::Required;
+        EditorSceneRuntimeInstantiationPolicy::kRequired;
     patrol.properties = {
         EntityReferenceProperty(
             "route", "Route",
@@ -576,17 +574,17 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
             true),
         Property(
             "speed", "Speed",
-            EditorScenePropertyKind::Float, "5"),
+            EditorScenePropertyKind::kFloat, "5"),
         Property(
             "startDistance", "Start Distance",
-            EditorScenePropertyKind::Float, "0"),
+            EditorScenePropertyKind::kFloat, "0"),
         Property(
             "traversalMode", "Traversal Mode",
-            EditorScenePropertyKind::Enumeration,
+            EditorScenePropertyKind::kEnumeration,
             "LOOP", {"LOOP", "PING_PONG", "ONCE"}),
         Property(
             "reverse", "Reverse",
-            EditorScenePropertyKind::Boolean, "false"),
+            EditorScenePropertyKind::kBoolean, "false"),
     };
     patrol.validator = ValidateEditorPatrolSceneComponent;
     RegisterBuiltIn(registry, std::move(patrol));
@@ -598,13 +596,12 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
         "Gameplay",
         120);
     gimmick.runtimePolicy =
-        EditorSceneRuntimeInstantiationPolicy::Required;
+        EditorSceneRuntimeInstantiationPolicy::kRequired;
     gimmick.properties = {
         Property(
             "definition", "Definition",
-            EditorScenePropertyKind::Enumeration,
-            "gimmick.door",
-            {
+            EditorScenePropertyKind::kEnumeration,
+            "gimmick.door", {
                 "gimmick.door",
                 "gimmick.switch",
                 "gimmick.moving-platform",
@@ -613,18 +610,17 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
             }),
         Property(
             "activationMode", "Activation Mode",
-            EditorScenePropertyKind::Enumeration,
-            "INTERACTION",
-            {"AUTOMATIC", "INTERACTION", "TRIGGERED"}),
+            EditorScenePropertyKind::kEnumeration,
+            "INTERACTION", {"AUTOMATIC", "INTERACTION", "TRIGGERED"}),
         Property(
             "oneShot", "One Shot",
-            EditorScenePropertyKind::Boolean, "false"),
+            EditorScenePropertyKind::kBoolean, "false"),
         Property(
             "cooldown", "Cooldown",
-            EditorScenePropertyKind::Float, "0"),
+            EditorScenePropertyKind::kFloat, "0"),
         Property(
             "parameterData", "Parameters",
-            EditorScenePropertyKind::String,
+            EditorScenePropertyKind::kString,
             SerializeEditorGimmickParameterValues(
                 defaultGimmick.parameters)),
         EntityReferenceProperty(
@@ -632,8 +628,7 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
             std::string(kEditorGimmickComponentType),
             false, false),
         EntityReferenceProperty(
-            "trigger", "Trigger",
-            {}, false, false),
+            "trigger", "Trigger", {}, false, false),
         EntityReferenceProperty(
             "requiredKey", "Required Key",
             std::string(kEditorGimmickComponentType),
@@ -656,12 +651,12 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
         "Gameplay",
         130);
     gimmickBindings.runtimePolicy =
-        EditorSceneRuntimeInstantiationPolicy::Required;
+        EditorSceneRuntimeInstantiationPolicy::kRequired;
     gimmickBindings.properties = {
         Property(
             "bindingData",
             "Event Bindings",
-            EditorScenePropertyKind::String,
+            EditorScenePropertyKind::kString,
             "v2 0"),
     };
     gimmickBindings.validator =
@@ -674,12 +669,12 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
         "Gameplay",
         140);
     gimmickSequence.runtimePolicy =
-        EditorSceneRuntimeInstantiationPolicy::Required;
+        EditorSceneRuntimeInstantiationPolicy::kRequired;
     gimmickSequence.properties = {
         Property(
             "sequenceData",
             "Timeline",
-            EditorScenePropertyKind::String,
+            EditorScenePropertyKind::kString,
             "v1 \"INTERACTION_PRESSED\" \"RESTART\" 0"),
     };
     gimmickSequence.validator =
@@ -688,10 +683,10 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
 
     auto collider = Component(
         kEditorBoxColliderComponentType, "Box Collider", "Physics", 0);
-    collider.runtimePolicy = EditorSceneRuntimeInstantiationPolicy::Optional;
+    collider.runtimePolicy = EditorSceneRuntimeInstantiationPolicy::kOptional;
     collider.properties = {
-        Property("center", "Center", EditorScenePropertyKind::Vector3, "0 0 0"),
-        Property("size", "Size", EditorScenePropertyKind::Vector3, "2 2 2"),
+        Property("center", "Center", EditorScenePropertyKind::kVector3, "0 0 0"),
+        Property("size", "Size", EditorScenePropertyKind::kVector3, "2 2 2"),
     };
     RegisterBuiltIn(registry, std::move(collider));
 
@@ -700,13 +695,13 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
     sceneSource.addable = false;
     sceneSource.canDisable = false;
     sceneSource.properties = {
-        Property("scene_guid", "Scene GUID", EditorScenePropertyKind::String, ""),
-        Property("scene_name", "Scene Name", EditorScenePropertyKind::String, ""),
-        Property("source_path", "Source Path", EditorScenePropertyKind::String, ""),
-        Property("schema_version", "Schema Version", EditorScenePropertyKind::Integer, "1"),
-        Property("unit_scale_meters", "Unit Scale", EditorScenePropertyKind::Float, "1"),
-        Property("world_units_per_meter", "World Units Per Meter", EditorScenePropertyKind::Float, "1"),
-        Property("coordinate_mapping", "Coordinate Mapping", EditorScenePropertyKind::String, ""),
+        Property("scene_guid", "Scene GUID", EditorScenePropertyKind::kString, ""),
+        Property("scene_name", "Scene Name", EditorScenePropertyKind::kString, ""),
+        Property("source_path", "Source Path", EditorScenePropertyKind::kString, ""),
+        Property("schema_version", "Schema Version", EditorScenePropertyKind::kInteger, "1"),
+        Property("unit_scale_meters", "Unit Scale", EditorScenePropertyKind::kFloat, "1"),
+        Property("world_units_per_meter", "World Units Per Meter", EditorScenePropertyKind::kFloat, "1"),
+        Property("coordinate_mapping", "Coordinate Mapping", EditorScenePropertyKind::kString, ""),
     };
     RegisterBuiltIn(registry, std::move(sceneSource));
 
@@ -715,12 +710,12 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
     objectSource.addable = false;
     objectSource.canDisable = false;
     objectSource.properties = {
-        Property("scene_guid", "Scene GUID", EditorScenePropertyKind::String, ""),
-        Property("object_guid", "Object GUID", EditorScenePropertyKind::String, ""),
-        Property("blender_type", "Source Type", EditorScenePropertyKind::String, ""),
-        Property("source_name", "Source Name", EditorScenePropertyKind::String, ""),
-        Property("file_name", "File Name", EditorScenePropertyKind::String, ""),
-        Property("connected", "Connected", EditorScenePropertyKind::Boolean, "true"),
+        Property("scene_guid", "Scene GUID", EditorScenePropertyKind::kString, ""),
+        Property("object_guid", "Object GUID", EditorScenePropertyKind::kString, ""),
+        Property("blender_type", "Source Type", EditorScenePropertyKind::kString, ""),
+        Property("source_name", "Source Name", EditorScenePropertyKind::kString, ""),
+        Property("file_name", "File Name", EditorScenePropertyKind::kString, ""),
+        Property("connected", "Connected", EditorScenePropertyKind::kBoolean, "true"),
     };
     RegisterBuiltIn(registry, std::move(objectSource));
 
@@ -728,9 +723,9 @@ EditorSceneComponentRegistry CreateBuiltInEditorSceneComponentRegistry() {
 }
 
 const EditorSceneComponentRegistry& BuiltInEditorSceneComponentRegistry() {
-    static const EditorSceneComponentRegistry registry =
+    static const EditorSceneComponentRegistry sRegistry =
         CreateBuiltInEditorSceneComponentRegistry();
-    return registry;
+    return sRegistry;
 }
 
 const EditorSceneComponentPropertyDescriptor*
@@ -771,7 +766,7 @@ bool MatchesEditorSceneEntityReferenceTarget(
     const EditorScene& scene,
     const EditorSceneEntity& candidate,
     const EditorSceneComponentPropertyDescriptor& descriptor) {
-    if (descriptor.kind != EditorScenePropertyKind::EntityReference) {
+    if (descriptor.kind != EditorScenePropertyKind::kEntityReference) {
         return false;
     }
     return descriptor.entityReferenceTargetComponentType.empty() ||
@@ -785,7 +780,7 @@ const EditorSceneEntity* ResolveEditorSceneEntityReference(
     const EditorSceneEntity& owner,
     const EditorSceneComponent& component,
     const EditorSceneComponentPropertyDescriptor& descriptor) {
-    if (descriptor.kind != EditorScenePropertyKind::EntityReference) {
+    if (descriptor.kind != EditorScenePropertyKind::kEntityReference) {
         return nullptr;
     }
     const EditorSceneObjectReference* reference =

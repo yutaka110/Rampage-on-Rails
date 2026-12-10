@@ -15,7 +15,7 @@ CourseDocumentAdapter::CourseDocumentAdapter(
     state_.open = open && state_.hasCourse;
     state_.reopenAvailable = state_.hasCourse && !state_.open;
     state_.dirty = dirtyState != nullptr &&
-        dirtyState->HasDirtyDomain(EditorDirtyDomain::CourseAuthoring);
+        dirtyState->HasDirtyDomain(EditorDirtyDomain::kCourseAuthoring);
     state_.dirtyRevision = dirtyState != nullptr ? dirtyState->Revision() : 0u;
     state_.path = coursePath != nullptr ? *coursePath : std::string();
     state_.loadStatus = loadStatus != nullptr ? *loadStatus : std::string();

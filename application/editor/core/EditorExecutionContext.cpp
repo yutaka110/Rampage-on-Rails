@@ -12,14 +12,14 @@ bool EditorExecutionContext::Register(
     if (serviceId.empty()) {
         SetEditorError(
             error,
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             "Editor execution service id is empty.");
         return false;
     }
     if (Find(serviceId) != nullptr) {
         SetEditorError(
             error,
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             "Editor execution service is already registered.");
         return false;
     }

@@ -124,7 +124,7 @@ PlayerDamageResult PlayerDamageSystem::Submit(
     if (!state_.initialized) {
         return Reject(
             request,
-            PlayerDamageRejectReason::NotInitialized,
+            PlayerDamageRejectReason::kNotInitialized,
             request.sourceProjectileId != 0);
     }
     const bool validRequest = std::isfinite(request.rawDamage) &&
@@ -148,26 +148,26 @@ PlayerDamageResult PlayerDamageSystem::Submit(
     if (!validRequest) {
         return Reject(
             request,
-            PlayerDamageRejectReason::InvalidRequest,
+            PlayerDamageRejectReason::kInvalidRequest,
             request.sourceProjectileId != 0);
     }
     if (request.sourceProjectileId != 0 &&
         HasConsumedProjectile(request.sourceProjectileId)) {
         return Reject(
             request,
-            PlayerDamageRejectReason::DuplicateProjectile,
+            PlayerDamageRejectReason::kDuplicateProjectile,
             true);
     }
     if (state_.hitPoints <= 0.0f) {
         return Reject(
             request,
-            PlayerDamageRejectReason::PlayerDefeated,
+            PlayerDamageRejectReason::kPlayerDefeated,
             request.sourceProjectileId != 0);
     }
     if (state_.invulnerabilityRemainingSeconds > 0.0f) {
         return Reject(
             request,
-            PlayerDamageRejectReason::Invulnerable,
+            PlayerDamageRejectReason::kInvulnerable,
             false);
     }
 
@@ -193,7 +193,7 @@ PlayerDamageResult PlayerDamageSystem::Submit(
     result.accepted = result.appliedDamage > 0.0f;
     result.lethal = result.accepted && state_.hitPoints <= 0.0f;
     result.projectileConsumed =
-        request.kind == PlayerHitKind::EnemyProjectile;
+        request.kind == PlayerHitKind::kEnemyProjectile;
     if (result.projectileConsumed && request.sourceProjectileId != 0) {
         RememberProjectile(request.sourceProjectileId);
     }
@@ -272,22 +272,22 @@ PlayerDamageResult PlayerDamageSystem::Reject(
 
 const char* ToString(PlayerHitKind kind) noexcept {
     switch (kind) {
-    case PlayerHitKind::EnemyProjectile: return "EnemyProjectile";
-    case PlayerHitKind::ObstacleContact: return "ObstacleContact";
-    case PlayerHitKind::TerrainContact: return "TerrainContact";
-    case PlayerHitKind::ScriptedHazard: return "ScriptedHazard";
+    case PlayerHitKind::kEnemyProjectile: return "EnemyProjectile";
+    case PlayerHitKind::kObstacleContact: return "ObstacleContact";
+    case PlayerHitKind::kTerrainContact: return "TerrainContact";
+    case PlayerHitKind::kScriptedHazard: return "ScriptedHazard";
     }
     return "Unknown";
 }
 
 const char* ToString(PlayerDamageRejectReason reason) noexcept {
     switch (reason) {
-    case PlayerDamageRejectReason::None: return "None";
-    case PlayerDamageRejectReason::InvalidRequest: return "InvalidRequest";
-    case PlayerDamageRejectReason::NotInitialized: return "NotInitialized";
-    case PlayerDamageRejectReason::PlayerDefeated: return "PlayerDefeated";
-    case PlayerDamageRejectReason::Invulnerable: return "Invulnerable";
-    case PlayerDamageRejectReason::DuplicateProjectile: return "DuplicateProjectile";
+    case PlayerDamageRejectReason::kNone: return "None";
+    case PlayerDamageRejectReason::kInvalidRequest: return "InvalidRequest";
+    case PlayerDamageRejectReason::kNotInitialized: return "NotInitialized";
+    case PlayerDamageRejectReason::kPlayerDefeated: return "PlayerDefeated";
+    case PlayerDamageRejectReason::kInvulnerable: return "Invulnerable";
+    case PlayerDamageRejectReason::kDuplicateProjectile: return "DuplicateProjectile";
     }
     return "Unknown";
 }

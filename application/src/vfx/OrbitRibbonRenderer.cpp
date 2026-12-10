@@ -32,10 +32,8 @@ void OrbitRibbonRenderer::RegisterPasses(
     (void)resources;
     ctx.renderGraph->AddPass({
         "VFX.OrbitRibbon",
-        ge3::graphics::RenderPassLayer::Vfx,
-        {
-            {"SceneDepth", ge3::graphics::RenderResourceAccessType::ReadDepth},
-            {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::WriteRtv},
+        ge3::graphics::RenderPassLayer::kVfx, {
+            {"SceneDepth", ge3::graphics::RenderResourceAccessType::kReadDepth}, {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::kWriteRtv},
         },
         "SceneDepth",
         [this, ctx](ge3::graphics::RenderPassContext& passContext) {
@@ -69,8 +67,8 @@ void OrbitRibbonRenderer::Draw(
         context.scene == nullptr ||
         context.frameState == nullptr ||
         context.srvDescriptorHeap == nullptr ||
-        context.scene->orbitRibbon.vbv.BufferLocation == 0 ||
-        context.scene->gradationLineTextureSrvHandleGPU.ptr == 0 ||
+        context.scene->Bindings().orbitRibbon.vbv.BufferLocation == 0 ||
+        context.scene->Bindings().gradationLineTextureSrvHandleGPU.ptr == 0 ||
         context.appPipelines->GetCylinderRootSignature() == nullptr ||
         context.appPipelines->GetOrbitRibbonPSO() == nullptr) {
         return;
@@ -80,9 +78,9 @@ void OrbitRibbonRenderer::Draw(
     commandList->SetDescriptorHeaps(1, descriptorHeaps);
     commandList->SetGraphicsRootSignature(context.appPipelines->GetCylinderRootSignature());
     commandList->SetPipelineState(context.appPipelines->GetOrbitRibbonPSO());
-    commandList->IASetVertexBuffers(0, 1, &context.scene->orbitRibbon.vbv);
+    commandList->IASetVertexBuffers(0, 1, &context.scene->Bindings().orbitRibbon.vbv);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    commandList->SetGraphicsRootDescriptorTable(1, context.scene->gradationLineTextureSrvHandleGPU);
+    commandList->SetGraphicsRootDescriptorTable(1, context.scene->Bindings().gradationLineTextureSrvHandleGPU);
 
     for (const CylinderRenderItem& item : queue) {
         if (item.common.instance == nullptr ||
@@ -130,6 +128,6 @@ void OrbitRibbonRenderer::Draw(
             static_cast<UINT>(sizeof(OrbitRibbonDrawConstants) / sizeof(uint32_t)),
             &constants,
             0);
-        commandList->DrawInstanced(context.scene->orbitRibbon.vertexCount, 1, 0, 0);
+        commandList->DrawInstanced(context.scene->Bindings().orbitRibbon.vertexCount, 1, 0, 0);
     }
 }

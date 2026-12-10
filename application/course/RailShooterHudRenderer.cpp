@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailShooterHudRenderer.h"
 #include "RailShortCourse.h"
 #include "RailGameOverScene.h"
@@ -25,9 +26,9 @@ float Reveal(float age,float start,float duration) {
 }
 
 std::string FormatClearTime(float elapsedSeconds) {
-    const int seconds=int((std::max)(0.0f,elapsedSeconds));
-    const int minutes=seconds/60;
-    const int remainder=seconds%60;
+    const std::int32_t seconds=std::int32_t((std::max)(0.0f,elapsedSeconds));
+    const std::int32_t minutes=seconds/60;
+    const std::int32_t remainder=seconds%60;
     return (minutes<10?"0":"")+std::to_string(minutes)+":"+
         (remainder<10?"0":"")+std::to_string(remainder);
 }
@@ -97,11 +98,11 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         float y,
         float fontScale,
         ge3::Vector4 color,
-        RailShooterHudTextAlignment alignment = RailShooterHudTextAlignment::Left,
-        RailShooterHudTextStyle style = RailShooterHudTextStyle::Body) {
+        RailShooterHudTextAlignment alignment = RailShooterHudTextAlignment::kLeft,
+        RailShooterHudTextStyle style = RailShooterHudTextStyle::kBody) {
         if (value.empty() || color.w <= 0.0f) return;
         RailShooterHudDrawCommand command{};
-        command.kind = RailShooterHudDrawCommandKind::Text;
+        command.kind = RailShooterHudDrawCommandKind::kText;
         command.textAlignment = alignment;
         command.textStyle = style;
         command.x = x; command.y = y; command.fontScale = fontScale;
@@ -121,7 +122,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const auto& result=*input.resultSession;
         const auto layout=GameOverLayout(width,height);
         const float s=layout.scale,cx=layout.menuCenterX,cy=layout.centerY;
-        const auto center=RailShooterHudTextAlignment::Center;
+        const auto center=RailShooterHudTextAlignment::kCenter;
         if(scene.wreck && scene.hudOpacity>0 && definition.enabled && hud.visible) {
             // Reuse the normal layout while the gameplay camera is held.
             // Show the fatal health value immediately, then fade the HUD with
@@ -129,14 +130,14 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             auto faultHud=hud;
             faultHud.playerHealthNormalized=faultHud.playerHealthTrail=0;
             faultHud.playerHealthCritical=true;
-            faultHud.healthText=Utf8(u8"体力 0/")+std::to_string(int(result.maximumPlayerHealth));
+            faultHud.healthText=Utf8(u8"体力 0/")+std::to_string(std::int32_t(result.maximumPlayerHealth));
             const auto hpDivider=faultHud.vehicleHpText.find('/');
             if(hpDivider!=std::string::npos)faultHud.vehicleHpText.replace(0,hpDivider,"0");
             faultHud.vehicleIntegrityNormalized=faultHud.vehicleIntegrityTrail=0;
             faultHud.vehicleHitFrom=faultHud.vehicleHitFlash=0;
             faultHud.showBanner=faultHud.showDamageNotice=false;
             auto faultSession=result;
-            faultSession.phase=GameSessionPhase::Playing;faultSession.outcome=GameSessionOutcome::None;
+            faultSession.phase=GameSessionPhase::kPlaying;faultSession.outcome=GameSessionOutcome::kNone;
             auto faultInput=input;
             faultInput.gameOver=nullptr;faultInput.presentation=&faultHud;faultInput.resultSession=&faultSession;
             RailShooterHudRenderer faultLayout;faultLayout.Update(faultInput, false, compactReady, shieldGauge);
@@ -155,7 +156,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const float a=scene.titleOpacity,m=scene.menuOpacity;
         if(scene.wreck && a>0) {
             RailShooterHudDrawCommand stillLife;
-            stillLife.kind=RailShooterHudDrawCommandKind::GameOverDiorama;
+            stillLife.kind=RailShooterHudDrawCommandKind::kGameOverDiorama;
             stillLife.x=layout.preview.x;stillLife.y=layout.preview.y;
             stillLife.width=layout.preview.width;stillLife.height=layout.preview.height;
             stillLife.color={1,1,1,a};stillLife.transitionProgress=scene.elapsed;
@@ -164,17 +165,17 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const ge3::Vector4 amber{0.94f,0.72f,0.40f,a},white{1,0.96f,0.88f,m},muted{0.60f,0.57f,0.52f,m};
         text("R U N  T E R M I N A T E D",cx,cy-170*s,0.62f*s,{0.60f,0.48f,0.35f,a},center);
         RailShooterHudDrawCommand headline;
-        headline.kind=RailShooterHudDrawCommandKind::Text;headline.textAlignment=center;
-        headline.textStyle=RailShooterHudTextStyle::StartCue;headline.text="GAME OVER";
+        headline.kind=RailShooterHudDrawCommandKind::kText;headline.textAlignment=center;
+        headline.textStyle=RailShooterHudTextStyle::kStartCue;headline.text="GAME OVER";
         headline.x=cx;headline.y=cy-88*s;headline.fontScale=3.6f*s;headline.color=amber;
         if(a>0) push(std::move(headline));
         rect(cx-32*s,cy-56*s,64*s,2*s,amber);
-        text(result.endReason==GameSessionEndReason::TimeExpired?Utf8(u8"制限時間を過ぎました"):
-            result.endReason==GameSessionEndReason::PlayerDestroyed?Utf8(u8"トロッコが大破しました"):Utf8(u8"任務を継続できません"),
+        text(result.endReason==GameSessionEndReason::kTimeExpired?Utf8(u8"制限時間を過ぎました"):
+            result.endReason==GameSessionEndReason::kPlayerDestroyed?Utf8(u8"トロッコが大破しました"):Utf8(u8"任務を継続できません"),
             cx,cy-22*s,0.82f*s,{0.74f,0.68f,0.58f,a},center);
         if(!input.shortRun)text("SCORE  "+std::to_string(result.score)+"    /    MAX CHAIN  "+std::to_string(result.maximumCombo),
             cx,cy+20*s,0.72f*s,muted,center);
-        for(int i=0;i<2;++i) {
+        for(std::int32_t i=0;i<2;++i) {
             const auto button=GameOverButton(width,height,i);
             const bool enabled=i==1 || input.checkpointRetryAvailable;
             const bool selected=scene.selection==i && enabled;
@@ -204,7 +205,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         rect(0,0,width,height,{.020f,.037f,.044f,.20f*headline});
         // Shade the text side while leaving the rail and the open valley visible.
         RailShooterHudDrawCommand scrim;
-        scrim.kind=RailShooterHudDrawCommandKind::HorizontalFade;
+        scrim.kind=RailShooterHudDrawCommandKind::kHorizontalFade;
         scrim.width=left+750*s;
         scrim.height=height;
         scrim.color={.013f,.024f,.031f,.72f*headline};
@@ -218,16 +219,16 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             const float settle=(1-reveal)*4*s;
             text(Utf8(u8"クリアタイム"),x,cy-68*s+settle,.82f*s,WithOpacity(muted,alpha));
             text(FormatClearTime(result.gameplayElapsedSeconds),x,cy+36*s+settle,5.4f*s,WithOpacity(ivory,alpha),
-                RailShooterHudTextAlignment::Left,RailShooterHudTextStyle::ClearTime);
+                RailShooterHudTextAlignment::kLeft,RailShooterHudTextStyle::kClearTime);
             const float hp=Reveal(age,.62f,.23f);
-            text(Utf8(u8"残りHP  ")+std::to_string(int(std::ceil(result.playerHealth))),
+            text(Utf8(u8"残りHP  ")+std::to_string(std::int32_t(std::ceil(result.playerHealth))),
                 x,cy+93*s,.73f*s,WithOpacity(muted,hp));
         }
 
         const float menu=Reveal(age,kRailVictoryActionsRevealSeconds,
             kShortRunResultDelaySeconds-kRailVictoryActionsRevealSeconds);
         if(menu>0) {
-            for(int i:{0,2}) {
+            for(std::int32_t i:{0,2}) {
                 const bool restart=i==0;
                 const auto button=RunResultButton(width,height,i,true);
                 rect(button.x,button.y,button.width,button.height,
@@ -245,8 +246,8 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const auto& result=*input.resultSession;
         const float s=(std::min)(width/1600.0f,height/900.0f);
         const float cx=width*0.5f,cy=height*0.5f;
-        const auto center=RailShooterHudTextAlignment::Center;
-        const ge3::Vector4 accent=result.outcome==GameSessionOutcome::Victory ?
+        const auto center=RailShooterHudTextAlignment::kCenter;
+        const ge3::Vector4 accent=result.outcome==GameSessionOutcome::kVictory ?
             ge3::Vector4{0.35f,0.94f,0.80f,1}:ge3::Vector4{1.0f,0.47f,0.28f,1};
         const ge3::Vector4 white{1,0.98f,0.93f,1},muted{0.75f,0.79f,0.80f,1};
         // Put essential actions first in the draw budget; no combat HUD or
@@ -254,7 +255,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         rect(0,0,width,height,{0.012f,0.018f,0.025f,0.65f});
         rect(cx-320*s,cy-250*s,640*s,500*s,{0.018f,0.026f,0.033f,0.96f});
         rect(cx-320*s,cy-250*s,640*s,3*s,accent);
-        for(int i=0;i<3;++i) {
+        for(std::int32_t i=0;i<3;++i) {
             const bool enabled=i!=1 || result.canRetry;
             const auto button=RunResultButton(width,height,i);
             rect(button.x,button.y,button.width,button.height,
@@ -263,18 +264,18 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                 result.canRetry?Utf8(u8"区間から再開  [ C ]"):Utf8(u8"区間から再開できません"),Utf8(u8"タイトルに戻る  [ T ]")};
             text(labels[i],cx,button.y+33*s,0.90f*s,enabled?white:muted,center);
         }
-        text(result.outcome==GameSessionOutcome::Victory?Utf8(u8"任務完了"):Utf8(u8"任務失敗"),
+        text(result.outcome==GameSessionOutcome::kVictory?Utf8(u8"任務完了"):Utf8(u8"任務失敗"),
             cx,cy-181*s,1.75f*s,accent,center);
-        std::string reason=result.outcome==GameSessionOutcome::Victory?Utf8(u8"包囲を突破しました"):
-            (result.endReason==GameSessionEndReason::TimeExpired?Utf8(u8"制限時間を過ぎました"):Utf8(u8"車体の耐久がなくなりました"));
+        std::string reason=result.outcome==GameSessionOutcome::kVictory?Utf8(u8"包囲を突破しました"):
+            (result.endReason==GameSessionEndReason::kTimeExpired?Utf8(u8"制限時間を過ぎました"):Utf8(u8"車体の耐久がなくなりました"));
         text(reason,cx,cy-144*s,0.78f*s,muted,center);
         if(!input.shortRun) {
             text("SCORE   "+std::to_string(result.score),cx,cy-82*s,1.18f*s,white,center);
             text("MAX CHAIN   "+std::to_string(result.maximumCombo),cx,cy-43*s,0.86f*s,white,center);
         }
-        const int seconds=int((std::max)(0.0f,result.gameplayElapsedSeconds));
+        const std::int32_t seconds=std::int32_t((std::max)(0.0f,result.gameplayElapsedSeconds));
         text("RUN TIME   "+std::to_string(seconds/60)+":"+(seconds%60<10?"0":"")+std::to_string(seconds%60)+
-            "    HP   "+std::to_string(int(std::ceil(result.playerHealth))),cx,cy-(input.shortRun?62:6)*s,0.80f*s,muted,center);
+            "    HP   "+std::to_string(std::int32_t(std::ceil(result.playerHealth))),cx,cy-(input.shortRun?62:6)*s,0.80f*s,muted,center);
         next.visible=!next.commands.empty(); frame_=std::move(next); return;
     }
 
@@ -289,8 +290,8 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         // the left edge made an opaque strip beside the old card-style menu.
         // Leave room for the logo, menu/help and the final transition blackout
         // even with a smaller authored HUD draw budget.
-        const int scrimBands = int((std::min)(80u, budget > 24u ? budget-20u : 4u));
-        for (int i=0;i<scrimBands;++i) {
+        const std::int32_t scrimBands = std::int32_t((std::min)(80u, budget > 24u ? budget-20u : 4u));
+        for (std::int32_t i=0;i<scrimBands;++i) {
             const float t = float(i)/float(scrimBands-1);
             const float bandWidth = (left+720*s)/float(scrimBands);
             const float fade = 1.0f-t*t*(3.0f-2.0f*t);
@@ -299,7 +300,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const float x = left+96*s;
         if (input.titleLogoAvailable) {
             RailShooterHudDrawCommand logo{};
-            logo.kind = RailShooterHudDrawCommandKind::TitleLogo;
+            logo.kind = RailShooterHudDrawCommandKind::kTitleLogo;
             logo.x = left+60*s;
             logo.y = top+80*s;
             logo.width = 560*s;
@@ -322,15 +323,14 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             const std::u8string_view labels[]{u8"ゲーム開始",u8"操作説明",u8"終了"};
             const float underlineWidths[]{180,144,72};
             const float center = x+232*s;
-            for (int i=0;i<3;++i) {
+            for (std::int32_t i=0;i<3;++i) {
                 const float y=top+(480+i*82)*s;
                 const bool selected=i==input.titleMenuSelection;
                 // Keep the original generous mouse targets and row baselines;
                 // the visual menu is lettering, not a stack of panels.
-                text(Utf8(labels[i]),center+1.5f*s,y+46.5f*s,1.70f*s,
-                    {0.025f,0.02f,0.015f,0.65f},RailShooterHudTextAlignment::Center);
+                text(Utf8(labels[i]),center+1.5f*s,y+46.5f*s,1.70f*s, {0.025f,0.02f,0.015f,0.65f},RailShooterHudTextAlignment::kCenter);
                 text(Utf8(labels[i]),center,y+45*s,1.70f*s,
-                    selected?white:muted,RailShooterHudTextAlignment::Center);
+                    selected?white:muted,RailShooterHudTextAlignment::kCenter);
                 if(selected) {
                     text(">",center-(underlineWidths[i]*0.5f+28)*s,y+42*s,1.20f*s,accent);
                     rect(center-underlineWidths[i]*0.5f*s,y+59*s,
@@ -338,9 +338,9 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                 }
             }
             text(Utf8(u8"W / S : 選択    ENTER : 決定"),center,top+778*s,0.76f*s,
-                muted,RailShooterHudTextAlignment::Center);
+                muted,RailShooterHudTextAlignment::kCenter);
             text(Utf8(u8"マウス : 選択 / 決定"),center,top+810*s,0.76f*s,
-                muted,RailShooterHudTextAlignment::Center);
+                muted,RailShooterHudTextAlignment::kCenter);
         } else {
             rect(x-16*s,top+456*s,654*s,377*s,{0.075f,0.06f,0.045f,0.95f});
             text(Utf8(u8"操作説明"),x,top+496*s,1.12f*s,accent);
@@ -350,13 +350,13 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                 u8"右クリックを離す : 一斉発射",
                 u8"WASD : 移動    SHIFT / SPACE : 回避",
                 u8"E : 加速    Q : ブレーキ    P : 一時停止"};
-            for(int i=0;i<5;++i) text(Utf8(lines[i]),x,top+(546+i*46)*s,0.80f*s,white);
+            for(std::int32_t i=0;i<5;++i) text(Utf8(lines[i]),x,top+(546+i*46)*s,0.80f*s,white);
             text(Utf8(u8"ENTER / ESC / CLICK : 戻る"),x,top+809*s,0.77f*s,accent);
         }
         for(auto& command:next.commands) command.color.w *= (std::clamp)(input.titleOpacity,0.0f,1.0f);
         if(input.titleBlackout>0.0f) {
             RailShooterHudDrawCommand transition;
-            transition.kind=RailShooterHudDrawCommandKind::TunnelTransition;
+            transition.kind=RailShooterHudDrawCommandKind::kTunnelTransition;
             transition.width=width; transition.height=height;
             transition.color={0.022f,0.017f,0.012f,1.0f};
             transition.transitionProgress=(std::clamp)(input.titleBlackout,0.0f,1.0f);
@@ -370,14 +370,14 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         return;
     }
 
-    enum class TutorialControl { LeftMouse, RightMouse, RightMouseRelease, Brake, Boost, Shield };
+    enum class TutorialControl { kLeftMouse, kRightMouse, kRightMouseRelease, kBrake, kBoost, kShield };
     const auto tutorialCard = [&](const char8_t* title, const char8_t* instruction, const char8_t* detail,
                                   TutorialControl control, ge3::Vector4 accent, std::string status = {},
                                   float progress = -1.0f) {
-        constexpr float cardWidth = 640.0f;
-        constexpr float cardHeight = 136.0f;
-        const float s = (std::min)({scale, width * .80f / cardWidth, height * .16f / cardHeight});
-        const float w = cardWidth * s, h = cardHeight * s, x = (width - w) * .5f, y = height * .18f;
+        constexpr float kCardWidth = 640.0f;
+        constexpr float kCardHeight = 136.0f;
+        const float s = (std::min)({scale, width * .80f / kCardWidth, height * .16f / kCardHeight});
+        const float w = kCardWidth * s, h = kCardHeight * s, x = (width - w) * .5f, y = height * .18f;
         const float alpha = accent.w;
         const ge3::Vector4 ink{.012f, .025f, .037f, alpha};
         const ge3::Vector4 edge = WithOpacity(accent, .34f);
@@ -390,23 +390,23 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
 
         const float iconX = x + 22*s, iconY = y + 24*s;
         rect(iconX, iconY, 88*s, 88*s, {.045f, .105f, .14f, alpha});
-        const bool rightMouse = control == TutorialControl::RightMouse || control == TutorialControl::RightMouseRelease;
-        if (control == TutorialControl::LeftMouse || rightMouse) {
+        const bool rightMouse = control == TutorialControl::kRightMouse || control == TutorialControl::kRightMouseRelease;
+        if (control == TutorialControl::kLeftMouse || rightMouse) {
             const float mouseX = iconX + 22*s, mouseY = iconY + 12*s;
             rect(mouseX, mouseY, 44*s, 64*s, {.35f, .50f, .58f, alpha});
             rect(mouseX + 2*s, mouseY + 2*s, 40*s, 60*s, ink);
             const float buttonX = mouseX + (rightMouse ? 23 : 2)*s;
             rect(buttonX, mouseY + 2*s, 19*s, 25*s, accent);
-            if (control == TutorialControl::RightMouseRelease)
+            if (control == TutorialControl::kRightMouseRelease)
                 rect(buttonX + 2*s, mouseY + 4*s, 15*s, 21*s, ink);
             rect(mouseX, mouseY + 27*s, 44*s, 2*s, {.35f, .50f, .58f, alpha});
         } else {
-            const bool shield = control == TutorialControl::Shield;
-            const char* key = shield ? "SPACE" : control == TutorialControl::Brake ? "Q" : "E";
+            const bool shield = control == TutorialControl::kShield;
+            const char* key = shield ? "SPACE" : control == TutorialControl::kBrake ? "Q" : "E";
             rect(iconX + 6*s, iconY + 12*s, 76*s, 64*s, accent);
             rect(iconX + 8*s, iconY + 14*s, 72*s, 58*s, ink);
             text(key, iconX + 44*s, iconY + (shield ? 51 : 57)*s, (shield ? 1.08f : 2.0f)*s,
-                accent, RailShooterHudTextAlignment::Center);
+                accent, RailShooterHudTextAlignment::kCenter);
         }
 
         const float textX = x + 132*s;
@@ -423,7 +423,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
 
     if (input.cavernShieldTutorial && !input.startCueActive) {
         tutorialCard(u8"シールド", u8"押すたびに展開・収納", u8"ガトリング砲の弾を防ぐ",
-            TutorialControl::Shield, {.37f, .91f, 1, opacity});
+            TutorialControl::kShield, {.37f, .91f, 1, opacity});
     }
     else if(input.basicTutorial && input.basicTutorial->Visible() && !input.bossVisible && !input.startCueActive) {
         const auto& guide=*input.basicTutorial;
@@ -434,8 +434,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         if(guide.WaitingForRewardBoost()) {
             const float x=safe,y=height-130*responsive;
             rect(x,y,315*responsive,26*responsive,{.008f,.018f,.028f,.83f*fade});
-            text(Utf8(u8"撃破ブースト終了後に加速を練習"),x+10*responsive,y+18*responsive,.68f*responsive,
-                {.62f,.73f,.80f,fade});
+            text(Utf8(u8"撃破ブースト終了後に加速を練習"),x+10*responsive,y+18*responsive,.68f*responsive, {.62f,.73f,.80f,fade});
         } else {
             const char8_t* title;
             const char8_t* instruction;
@@ -443,20 +442,20 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             TutorialControl control;
             std::string status;
             switch(lesson) {
-            case Lesson::Brake:
-                control=TutorialControl::Brake;
+            case Lesson::kBrake:
+                control=TutorialControl::kBrake;
                 title=u8"03 / 04   ブレーキ";
                 instruction=success?u8"減速を確認":u8"長押しで減速";
                 detail=u8"狙う時間を作る";
                 break;
-            case Lesson::Boost:
-                control=TutorialControl::Boost;
+            case Lesson::kBoost:
+                control=TutorialControl::kBoost;
                 title=u8"04 / 04   アクセル";
                 instruction=success?u8"加速を確認":u8"長押しで加速";
                 detail=u8"危険区間を早く抜ける";
                 break;
-            case Lesson::Lock:
-                control=TutorialControl::RightMouse;
+            case Lesson::kLock:
+                control=TutorialControl::kRightMouse;
                 title=u8"02 / 04   ロックオン";
                 if(success) {
                     instruction=u8"ロックオン発射！";
@@ -468,12 +467,12 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                         instruction=u8"右クリックを長押し";
                         detail=u8"押したまま敵に照準を合わせる";
                         break;
-                    case LockStep::Sweep:
+                    case LockStep::kSweep:
                         instruction=u8"押したまま敵をなぞる";
                         detail=u8"複数の敵をロックできる";
                         break;
-                    case LockStep::Release:
-                        control=TutorialControl::RightMouseRelease;
+                    case LockStep::kRelease:
+                        control=TutorialControl::kRightMouseRelease;
                         instruction=u8"右クリックを離す";
                         detail=u8"ロックした敵に一斉発射";
                         break;
@@ -481,7 +480,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                 }
                 break;
             default:
-                control=TutorialControl::LeftMouse;
+                control=TutorialControl::kLeftMouse;
                 title=u8"01 / 04   通常攻撃";
                 instruction=success?u8"通常攻撃を確認":u8"左クリックを長押し";
                 detail=u8"照準を合わせて連射";
@@ -496,16 +495,15 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         rect(x,y,w,86*scale,{.009f,.021f,.032f,.88f});
         rect(x,y,w,2*scale,{.42f,.92f,1,1});
         text(Utf8(intro.Completed()?u8"ロックオン発射！":u8"右クリック長押し → 敵をなぞる → 離して発射"),
-            width*.5f,y+35*scale,.94f*scale,{.85f,.97f,1,1},RailShooterHudTextAlignment::Center);
+            width*.5f,y+35*scale,.94f*scale,{.85f,.97f,1,1},RailShooterHudTextAlignment::kCenter);
         text(intro.Completed()?Utf8(u8"複数の敵をまとめて攻撃できる"):
-            Utf8(u8"複数ロックオン  ")+std::to_string(intro.Locks()),width*.5f,y+65*scale,.72f*scale,
-            {.42f,.92f,1,1},RailShooterHudTextAlignment::Center);
+            Utf8(u8"複数ロックオン  ")+std::to_string(intro.Locks()),width*.5f,y+65*scale,.72f*scale, {.42f,.92f,1,1},RailShooterHudTextAlignment::kCenter);
     }
 
     if(input.bossVisible && input.miniBossParts && !input.startCueActive) {
         const float w=540*scale,x=(width-w)*0.5f,y=height-158*scale;
-        const auto center=RailShooterHudTextAlignment::Center;
-        const int left=int(input.miniBossPartHealth[0]>0)+int(input.miniBossPartHealth[1]>0);
+        const auto center=RailShooterHudTextAlignment::kCenter;
+        const std::int32_t left=std::int32_t(input.miniBossPartHealth[0]>0)+std::int32_t(input.miniBossPartHealth[1]>0);
         text(Utf8(u8"母艦の武装を破壊  残り ")+std::to_string(left)+"/2",width*0.5f,y,
             0.70f*scale,{1,0.88f,0.62f,opacity},center);
         const bool counter=input.miniBossCounterRemaining>0 && input.miniBossCounterDuration>0 &&
@@ -543,13 +541,13 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                 cardCenter,cardY+25*scale,.80f*scale,accent,center);
             text(Utf8(u8"通常弾を撃ち続けて相殺"),cardCenter,cardY+48*scale,.62f*scale,{.82f,.94f,1,opacity},center);
             const float cell=(cardWidth-40*scale)/24;
-            for(unsigned round=0;round<24;++round)
+            for(std::uint32_t round=0;round<24;++round)
                 rect(cardX+20*scale+round*cell,cardY+62*scale,cell*.84f,4*scale,
                     round<input.miniBossGatlingIntercepts?accent:ge3::Vector4{.09f,.18f,.22f,opacity});
         }
         if(input.miniBossCounterFeedbackRemaining>0 && input.miniBossCounterDamage>0) {
             const float alpha=(std::clamp)(input.miniBossCounterFeedbackRemaining/.22f,0.0f,1.0f)*opacity;
-            const auto label=Utf8(u8"反撃命中  ")+std::to_string(int(std::round(input.miniBossCounterDamage)));
+            const auto label=Utf8(u8"反撃命中  ")+std::to_string(std::int32_t(std::round(input.miniBossCounterDamage)));
             if(input.miniBossCounterFeedbackOnscreen) {
                 const auto target=input.miniBossCounterFeedbackScreen;
                 const float cardWidth=158*scale,cardHeight=28*scale;
@@ -563,7 +561,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                 text(label+" DAMAGE",width*.5f,y-103*scale,.82f*scale,{1,.95f,.76f,alpha},center);
             }
         }
-        for(int i=0;i<2;++i) {
+        for(std::int32_t i=0;i<2;++i) {
             const float px=x+i*280*scale;
             const bool alive=input.miniBossPartHealth[i]>0;
             const bool exposed=counter && alive && input.miniBossCounterPart==i;
@@ -576,35 +574,35 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             bar(px,y+29*scale,250*scale,6*scale,input.miniBossPartHealth[i],
                 counterHit && input.miniBossCounterHitPulse>0?ge3::Vector4{1,.96f,.80f,opacity}:
                     exposed?ge3::Vector4{1,.88f,.45f,opacity}:
-                    RailEnemyEnergy::Alpha(i==0?RailEnemyEnergy::Gatling.ink:RailEnemyEnergy::Heavy.ink,opacity),{0.1f,0.12f,0.14f,opacity},trail);
+                    RailEnemyEnergy::Alpha(i==0?RailEnemyEnergy::kGatling.ink:RailEnemyEnergy::kHeavy.ink,opacity),{0.1f,0.12f,0.14f,opacity},trail);
             if(alive) {
                 const auto& thermal=input.miniBossThermal[i];
                 if(thermal.valid) {
-                    using Phase=RailBatteryThermalPhase;const auto phase=exposed?Phase::Counter:thermal.phase;
-                    const bool charge=phase==Phase::Charging || phase==Phase::Imminent;
-                    const auto& palette=i==0?RailEnemyEnergy::Gatling:RailEnemyEnergy::Heavy;
-                    const auto color=RailEnemyEnergy::Alpha(phase==Phase::Counter?counterInk:
-                        phase==Phase::Imminent?palette.hotInk:phase==Phase::Cooling?ge3::Vector4{.60f,.72f,.78f,1}:palette.ink,opacity);
-                    float fill=phase==Phase::Counter?counterProgress:charge?thermal.charge:phase==Phase::Cooling?thermal.coolingProgress:phase==Phase::Firing?1-thermal.firingProgress:
-                        phase==Phase::Standby?1-thermal.remainingSeconds/(std::max)(.01f,thermal.durationSeconds):1;
+                    using Phase=RailBatteryThermalPhase;const auto phase=exposed?Phase::kCounter:thermal.phase;
+                    const bool charge=phase==Phase::kCharging || phase==Phase::kImminent;
+                    const auto& palette=i==0?RailEnemyEnergy::kGatling:RailEnemyEnergy::kHeavy;
+                    const auto color=RailEnemyEnergy::Alpha(phase==Phase::kCounter?counterInk:
+                        phase==Phase::kImminent?palette.hotInk:phase==Phase::kCooling?ge3::Vector4{.60f,.72f,.78f,1}:palette.ink,opacity);
+                    float fill=phase==Phase::kCounter?counterProgress:charge?thermal.charge:phase==Phase::kCooling?thermal.coolingProgress:phase==Phase::kFiring?1-thermal.firingProgress:
+                        phase==Phase::kStandby?1-thermal.remainingSeconds/(std::max)(.01f,thermal.durationSeconds):1;
                     fill=(std::clamp)(fill,0.0f,1.0f);
-                    const int segments=charge && i==0?3:1;
-                    for(int segment=0;segment<segments;++segment) {
+                    const std::int32_t segments=charge && i==0?3:1;
+                    for(std::int32_t segment=0;segment<segments;++segment) {
                         const float sw=(250.0f-4*(segments-1))/segments;
-                        bar(px+segment*(sw+4)*scale,y+40*scale,sw*scale,phase==Phase::Imminent?5*scale:3*scale,
+                        bar(px+segment*(sw+4)*scale,y+40*scale,sw*scale,phase==Phase::kImminent?5*scale:3*scale,
                             (std::clamp)(fill*segments-segment,0.0f,1.0f),color,{.06f,.09f,.11f,opacity});
                     }
                     std::string label;
                     switch(phase) {
-                    case Phase::Charging:label=i==0?Utf8(u8"回転上昇"):Utf8(u8"蓄積中");break;
-                    case Phase::Imminent:label=i==0?Utf8(u8"まもなく連射"):Utf8(u8"まもなく発射");break;
-                    case Phase::Firing:label=i==0?Utf8(u8"連射中"):Utf8(u8"発射");break;
-                    case Phase::Cooling:label=i==0?Utf8(u8"放熱中"):Utf8(u8"排熱中");break;
-                    case Phase::Counter:label=Utf8(u8"反撃チャンス");break;
+                    case Phase::kCharging:label=i==0?Utf8(u8"回転上昇"):Utf8(u8"蓄積中");break;
+                    case Phase::kImminent:label=i==0?Utf8(u8"まもなく連射"):Utf8(u8"まもなく発射");break;
+                    case Phase::kFiring:label=i==0?Utf8(u8"連射中"):Utf8(u8"発射");break;
+                    case Phase::kCooling:label=i==0?Utf8(u8"放熱中"):Utf8(u8"排熱中");break;
+                    case Phase::kCounter:label=Utf8(u8"反撃チャンス");break;
                     default:label=thermal.remainingSeconds>0?Utf8(u8"準備中"):Utf8(u8"待機");break;
                     }
-                    if((charge || phase==Phase::Cooling) && thermal.remainingSeconds>0) {
-                        auto tenths=std::to_string(int(std::ceil(thermal.remainingSeconds*10)));
+                    if((charge || phase==Phase::kCooling) && thermal.remainingSeconds>0) {
+                        auto tenths=std::to_string(std::int32_t(std::ceil(thermal.remainingSeconds*10)));
                         if(tenths.size()==1)tenths="0"+tenths;
                         tenths.insert(tenths.size()-1,".");label+="  "+tenths+"s";
                     }
@@ -622,7 +620,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
     } else if(input.bossVisible && !input.startCueActive) {
         const float w=580*scale,x=(width-w)*0.5f,y=height-110*scale;
         rect(x-12*scale,y-28*scale,w+24*scale,61*scale,{0.012f,0.018f,0.024f,0.86f*opacity});
-        text("CARRIER / REACTOR",width*0.5f,y-6*scale,0.68f*scale,{1,0.82f,0.56f,opacity},RailShooterHudTextAlignment::Center);
+        text("CARRIER / REACTOR",width*0.5f,y-6*scale,0.68f*scale,{1,0.82f,0.56f,opacity},RailShooterHudTextAlignment::kCenter);
         bar(x,y+5*scale,w,8*scale,input.bossHealth,{1,0.43f,0.16f,opacity},{0.16f,0.12f,0.10f,opacity});
     }
     const ge3::Vector4 panel = WithOpacity(definition.panelColor, opacity);
@@ -639,7 +637,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
     for(size_t direction=0;direction<4;++direction) {
         const float alpha=hud.damageDirectionAlpha[direction]*opacity;
         if(alpha<=0) continue;
-        for(int band=0;band<3;++band) {
+        for(std::int32_t band=0;band<3;++band) {
             const float inset=(8+band*5)*responsive;
             const float length=(88-band*18)*responsive;
             const ge3::Vector4 color{1.0f,0.28f+band*0.07f,0.12f,alpha*(1-band*0.24f)};
@@ -653,22 +651,21 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
 
     const auto plate = [&](float x,float y,float w,float h,ge3::Vector4 color) {
         RailShooterHudDrawCommand command{};
-        command.kind=RailShooterHudDrawCommandKind::Plate;
+        command.kind=RailShooterHudDrawCommandKind::kPlate;
         command.x=x; command.y=y; command.width=w; command.height=h; command.color=color;
         push(std::move(command));
     };
     const auto ink = [&](const std::string& value,float x,float y,float size,ge3::Vector4 color,
-                         RailShooterHudTextAlignment align=RailShooterHudTextAlignment::Left) {
+                         RailShooterHudTextAlignment align=RailShooterHudTextAlignment::kLeft) {
         text(value,x+1.5f*scale,y+2*scale,size,{0.015f,0.02f,0.025f,color.w*0.8f},align);
         text(value,x,y,size,color,align);
     };
-    const auto center=RailShooterHudTextAlignment::Center;
+    const auto center=RailShooterHudTextAlignment::kCenter;
     const float gaugeWidth=definition.leftPanelWidth*scale;
     const float startupGauge=(std::clamp)(input.startupGaugeProgress,0.0f,1.0f);
     const auto flashLostSegment=[&](float y,float w,float height,float value,float trail) {
         if(input.damageGaugePulse>0 && trail>value)
-            rect(safe+w*value*startupGauge,y,w*(trail-value)*startupGauge,height,
-                {1.0f,.38f,.14f,opacity*input.damageGaugePulse*.78f});
+            rect(safe+w*value*startupGauge,y,w*(trail-value)*startupGauge,height, {1.0f,.38f,.14f,opacity*input.damageGaugePulse*.78f});
     };
     const size_t gaugeBegin=next.commands.size();
     float healthBottom=safe;
@@ -684,7 +681,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         bar(safe,y+42*scale,gaugeWidth,18*scale,hud.vehicleIntegrityNormalized*startupGauge,
             color,barBackground);
         // Tick marks aid estimating remaining durability without reading digits.
-        for(int i=1;i<5;++i) rect(safe+gaugeWidth*i/5.0f,y+42*scale,2*scale,18*scale,panel);
+        for(std::int32_t i=1;i<5;++i) rect(safe+gaugeWidth*i/5.0f,y+42*scale,2*scale,18*scale,panel);
         const float lost=hud.vehicleHitFrom-hud.vehicleIntegrityNormalized;
         if(lost>0.0f && hud.vehicleHitFlash>0.0f) {
             const float x=safe+gaugeWidth*hud.vehicleIntegrityNormalized*startupGauge;
@@ -703,11 +700,11 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const float gaugeY = y + 29.0f * scale;
         const float thickness = 10.0f * scale;
         const float fill = shield.fill * startupGauge;
-        const bool charging = shield.phase == Phase::Recharging;
-        const bool locked = shield.phase == Phase::Locked;
-        const bool broken = shield.phase == Phase::Broken;
-        const bool ready = shield.phase == Phase::Ready;
-        const bool showHealth = shield.phase == Phase::Deployed || broken || (ready && shield.health < shield.maximumHealth);
+        const bool charging = shield.phase == Phase::kRecharging;
+        const bool locked = shield.phase == Phase::kLocked;
+        const bool broken = shield.phase == Phase::kBroken;
+        const bool ready = shield.phase == Phase::kReady;
+        const bool showHealth = shield.phase == Phase::kDeployed || broken || (ready && shield.health < shield.maximumHealth);
         std::string label = Utf8(u8"シールド");
         if (showHealth) label += "  " + std::to_string(shield.health) + "/" + std::to_string(shield.maximumHealth);
         const auto status = ready ? u8"SPACE 展開" : charging ? u8"再充填" : broken ? u8"破壊" :
@@ -723,8 +720,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         if (!locked && fill > 0.0f) {
             const ge3::Vector4 glow{.32f, .77f, 1.0f, opacity * (charging ? .14f : .28f)};
             rect(safe, gaugeY - 2.0f * scale, shieldWidth * fill, thickness + 4.0f * scale, glow);
-            rect(safe, gaugeY + scale, shieldWidth * fill, 2.0f * scale,
-                {.58f, .88f, 1.0f, opacity * (charging ? .48f : .94f)});
+            rect(safe, gaugeY + scale, shieldWidth * fill, 2.0f * scale, {.58f, .88f, 1.0f, opacity * (charging ? .48f : .94f)});
         }
         const float flash = opacity * shield.flash;
         if (ready || broken) {
@@ -771,8 +767,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         ink(digits,x,safe+60*scale,numberSize*scale,textColor,center);
         if(hud.combo>1) {
             plate(x-83*scale,safe+76*scale,166*scale,33*scale,warning);
-            text(hud.comboText,x,safe+100*scale,0.90f*scale,
-                {0.075f,0.055f,0.025f,opacity},center);
+            text(hud.comboText,x,safe+100*scale,0.90f*scale, {0.075f,0.055f,0.025f,opacity},center);
         }
         if(!hud.scoreGainText.empty() && hud.scoreGainAlpha>0) {
             const float a=(std::clamp)(hud.scoreGainAlpha,0.0f,1.0f);
@@ -828,42 +823,36 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const float y=height*0.27f;
         const float w=(std::min)(560*scale,width-2*safe);
         plate(width*0.5f-w*0.5f,y-39*scale,w,60*scale,{0.035f,0.045f,0.05f,a*0.86f});
-        ink(hud.bannerHeadline,width*0.5f,y+6*scale,1.34f*scale,
-            {hud.bannerColor.x,hud.bannerColor.y,hud.bannerColor.z,a},center);
+        ink(hud.bannerHeadline,width*0.5f,y+6*scale,1.34f*scale, {hud.bannerColor.x,hud.bannerColor.y,hud.bannerColor.z,a},center);
         if(!hud.bannerDetail.empty()) ink(hud.bannerDetail,width*0.5f,y+50*scale,
             0.69f*scale,{1,0.98f,0.91f,a},center);
     }
     if(input.shortRun && input.resultSession && !input.startCueActive &&
-        input.resultSession->phase==GameSessionPhase::Playing) {
+        input.resultSession->phase==GameSessionPhase::kPlaying) {
         const float distance=input.resultSession->courseDistance;
         if(distance>=input.resultSession->courseLength-2.0f && !input.resultSession->combatClearConfirmed && !input.miniBossParts)
             text("CLEAR REMAINING HOSTILES",width*0.5f,height*0.24f,0.85f*responsive,warning,center);
     }
     if(input.gateClearPulse>0 && !input.startCueActive)
-        text("STONE GATE CLEAR",width*.5f,height*.20f,1.15f*responsive,
-            {1.0f,.83f,.48f,(std::min)(1.0f,input.gateClearPulse*4)},center);
+        text("STONE GATE CLEAR",width*.5f,height*.20f,1.15f*responsive, {1.0f,.83f,.48f,(std::min)(1.0f,input.gateClearPulse*4)},center);
     struct ControlHint {
         std::u8string_view key,action;
         float width,keyWidth;
     };
-    constexpr ControlHint controls[]{
-        {u8"左クリック",u8"通常攻撃",166,76},
-        {u8"右クリック",u8"長押しでロックオン／離して発射",334,76},
-        {u8"Q",u8"長押しでブレーキ",147,24},
-        {u8"E",u8"長押しで加速",116,24},
+    constexpr ControlHint kControls[]{
+        {u8"左クリック",u8"通常攻撃",166,76}, {u8"右クリック",u8"長押しでロックオン／離して発射",334,76}, {u8"Q",u8"長押しでブレーキ",147,24}, {u8"E",u8"長押しで加速",116,24},
     };
-    constexpr float hintPadding=8.0f;
-    float hintWidth=hintPadding*2;
-    for(const auto& control:controls)hintWidth+=control.width;
+    constexpr float kHintPadding=8.0f;
+    float hintWidth=kHintPadding*2;
+    for(const auto& control:kControls)hintWidth+=control.width;
     const float hintX=(width-hintWidth*responsive)*.5f;
     const float hintY=height-42*responsive;
     rect(hintX,hintY,hintWidth*responsive,29*responsive,{.008f,.018f,.028f,.86f*opacity});
-    float hintCursor=hintX+hintPadding*responsive;
-    for(const auto& control:controls) {
+    float hintCursor=hintX+kHintPadding*responsive;
+    for(const auto& control:kControls) {
         const float keyWidth=control.keyWidth*responsive;
         rect(hintCursor,hintY+4*responsive,keyWidth,21*responsive,{.12f,.24f,.29f,opacity});
-        text(Utf8(control.key),hintCursor+keyWidth*.5f,hintY+20*responsive,.72f*responsive,
-            {.60f,.94f,1,opacity},center);
+        text(Utf8(control.key),hintCursor+keyWidth*.5f,hintY+20*responsive,.72f*responsive, {.60f,.94f,1,opacity},center);
         text(Utf8(control.action),hintCursor+keyWidth+8*responsive,hintY+20*responsive,.72f*responsive,textColor);
         hintCursor+=control.width*responsive;
     }
@@ -885,13 +874,12 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const size_t begin=next.commands.size();
         // One close, opaque shadow separates the face from both pale sky and
         // dark rock without a glow or a heavy extruded edge.
-        text(word,width*0.5f+2.0f*scale,cueY+3.0f*scale,cueScale,
-            {0.025f,0.020f,0.015f,alpha*0.95f},center);
+        text(word,width*0.5f+2.0f*scale,cueY+3.0f*scale,cueScale, {0.025f,0.020f,0.015f,alpha*0.95f},center);
         color.w=alpha;
         text(word,width*0.5f,cueY,cueScale,color,center);
         if (!compactReady) {
             for(size_t i=begin;i<next.commands.size();++i)
-                next.commands[i].textStyle=RailShooterHudTextStyle::StartCue;
+                next.commands[i].textStyle=RailShooterHudTextStyle::kStartCue;
         }
     };
     startCue("READY",readyAlpha,compactReady ? ge3::Vector4{.82f,.94f,1.0f,1.0f} : ge3::Vector4{1.0f,.98f,.94f,1.0f});
@@ -905,15 +893,12 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const float x=width*0.5f-w*0.5f,y=cueY+24.0f*scale;
         const ge3::Vector4 fill=goAlpha>0.0f ? ge3::Vector4{0.60f,1.0f,0.80f,cueAlpha} :
             ge3::Vector4{0.96f,0.77f,0.43f,cueAlpha};
-        rect(x-3*scale,y-3*scale,w+6*scale,h+6*scale,
-            {0.018f,0.016f,0.013f,cueAlpha*0.78f});
+        rect(x-3*scale,y-3*scale,w+6*scale,h+6*scale, {0.018f,0.016f,0.013f,cueAlpha*0.78f});
         rect(x,y,w,h,{0.34f,0.31f,0.25f,cueAlpha*0.60f});
         rect(x,y,w*progress,h,fill);
         rect(x,y,w*progress,1.0f*scale,{1.0f,0.98f,0.88f,cueAlpha*0.65f});
-        rect(x-5*scale,y-3*scale,1.0f*scale,h+6*scale,
-            {0.92f,0.86f,0.72f,cueAlpha*0.85f});
-        rect(x+w+4*scale,y-3*scale,1.0f*scale,h+6*scale,
-            {0.92f,0.86f,0.72f,cueAlpha*0.85f});
+        rect(x-5*scale,y-3*scale,1.0f*scale,h+6*scale, {0.92f,0.86f,0.72f,cueAlpha*0.85f});
+        rect(x+w+4*scale,y-3*scale,1.0f*scale,h+6*scale, {0.92f,0.86f,0.72f,cueAlpha*0.85f});
     }
     std::erase_if(next.commands,[](const auto& command){return command.color.w<=0.0f;});
     next.visible = !next.commands.empty();

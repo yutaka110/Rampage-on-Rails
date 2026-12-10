@@ -11,28 +11,26 @@ struct HandParticleAttachmentSettings {
     bool enabled = false;
     std::string jointName = "mixamorig:RightHand";
     ge3::QuaternionTransform socketOffset{
-        {1.0f, 1.0f, 1.0f},
-        {0.0f, 0.0f, 0.0f, 1.0f},
-        {0.0f, 0.0f, 0.0f},
+        {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f},
     };
-    BoneSocketScaleMode scaleMode = BoneSocketScaleMode::RemoveJointScale;
+    BoneSocketScaleMode scaleMode = BoneSocketScaleMode::kRemoveJointScale;
     std::string effectName = "hand_socket_particle";
     ge3::Vector4 color = {0.35f, 0.85f, 1.0f, 1.0f};
     ge3::Vector3 effectScale = {1.0f, 1.0f, 1.0f};
 };
 
 enum class HandParticleAttachmentStatus : uint8_t {
-    Disabled,
-    MissingSkeleton,
-    SocketUnavailable,
-    InvalidWorldTransform,
-    EffectUnavailable,
-    Active,
+    kDisabled,
+    kMissingSkeleton,
+    kSocketUnavailable,
+    kInvalidWorldTransform,
+    kEffectUnavailable,
+    kActive,
 };
 
 struct HandParticleAttachmentTelemetry {
-    HandParticleAttachmentStatus status = HandParticleAttachmentStatus::Disabled;
-    BoneSocketStatus socketStatus = BoneSocketStatus::Unresolved;
+    HandParticleAttachmentStatus status = HandParticleAttachmentStatus::kDisabled;
+    BoneSocketStatus socketStatus = BoneSocketStatus::kUnresolved;
     uint32_t effectInstanceId = 0;
     ge3::Vector3 worldPosition{};
     ge3::Vector3 sourceJointScale{1.0f, 1.0f, 1.0f};

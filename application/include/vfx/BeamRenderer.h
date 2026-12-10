@@ -35,8 +35,7 @@ BeamRendererOperationalStatus EvaluateBeamRendererOperationalStatus(
     const BeamVfxResourceSet* beamResources);
 }
 
-class BeamRenderer
-{
+class BeamRenderer {
 public:
     BeamRenderer() = default;
     ~BeamRenderer();
@@ -95,12 +94,10 @@ private:
 
     ge3::core::ShaderCompiler shaderCompiler_;
 
-    struct BeamVSConstants
-    {
+    struct BeamVSConstants {
         DirectX::XMFLOAT4X4 worldViewProj;
     };
-    struct BeamPSConstants
-    {
+    struct BeamPSConstants {
         DirectX::XMFLOAT4   baseColor;
         float               intensity;
         float               time;      // STEP2 で使う用に確保

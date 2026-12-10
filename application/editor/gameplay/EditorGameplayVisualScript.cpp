@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorGameplayVisualScript.h"
 
 #include "../EditorSelection.h"
@@ -27,16 +28,16 @@ EditorGraphPinDefinition Pin(std::string id, std::string label, std::string type
     return {std::move(id), std::move(label), std::move(type), direction, required, multiple};
 }
 EditorGraphPinDefinition ExecIn() {
-    return Pin("exec", "Exec", "gameplay.exec", EditorGraphPinDirection::Input, true, true);
+    return Pin("exec", "Exec", "gameplay.exec", EditorGraphPinDirection::kInput, true, true);
 }
 EditorGraphPinDefinition ExecOut(std::string id = "then", std::string label = "Then") {
-    return Pin(std::move(id), std::move(label), "gameplay.exec", EditorGraphPinDirection::Output);
+    return Pin(std::move(id), std::move(label), "gameplay.exec", EditorGraphPinDirection::kOutput);
 }
 EditorGraphPinDefinition DataIn(std::string id, std::string label, std::string type) {
-    return Pin(std::move(id), std::move(label), std::move(type), EditorGraphPinDirection::Input, true);
+    return Pin(std::move(id), std::move(label), std::move(type), EditorGraphPinDirection::kInput, true);
 }
 EditorGraphPinDefinition DataOut(std::string id, std::string label, std::string type) {
-    return Pin(std::move(id), std::move(label), std::move(type), EditorGraphPinDirection::Output);
+    return Pin(std::move(id), std::move(label), std::move(type), EditorGraphPinDirection::kOutput);
 }
 
 std::string Property(const EditorGraphNode& node, std::string_view key, std::string fallback = {}) {
@@ -68,7 +69,7 @@ void AddIssue(EditorGameplayVisualScriptArtifact& artifact, EditorGraphIssueSeve
 }
 bool HasErrors(const EditorGameplayVisualScriptArtifact& artifact) {
     return std::any_of(artifact.diagnostics.begin(), artifact.diagnostics.end(),
-        [](const auto& issue) { return issue.severity == EditorGraphIssueSeverity::Error; });
+        [](const auto& issue) { return issue.severity == EditorGraphIssueSeverity::kError; });
 }
 bool IsEvent(std::string_view type) {
     return type == "gameplay.event.begin-play" || type == "gameplay.event.tick";
@@ -95,12 +96,12 @@ public:
         EditorExecutionContext& context) const override {
         auto* service = dynamic_cast<EditorGameplayVisualScriptService*>(
             context.Find(EditorGameplayVisualScriptService::kServiceId));
-        if (service == nullptr) return EditorUndoResult::Failure(EditorErrorCode::MissingService,
+        if (service == nullptr) return EditorUndoResult::Failure(EditorErrorCode::kMissingService,
             "Gameplay Visual Script execution service is unavailable.");
         std::string error;
         if (!service->PublishFromCommand(document_,
-                mode == EditorTransactionApplyMode::Undo ? before_ : after_, error)) {
-            return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, std::move(error));
+                mode == EditorTransactionApplyMode::kUndo ? before_ : after_, error)) {
+            return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, std::move(error));
         }
         return EditorUndoResult::Success();
     }
@@ -128,12 +129,12 @@ struct CompilerState {
         if (cached != expressions.end()) return cached->second;
         const EditorGraphNode* node = FindEditorGraphNode(asset.graph, nodeId);
         if (node == nullptr || !IsExpression(node->typeId)) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "gameplay.expression_source",
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "gameplay.expression_source",
                 std::string(nodeId), "Data input must originate from a supported expression node.");
             return kInvalid;
         }
         if (!visiting.insert(node->id).second) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "gameplay.data_cycle", node->id,
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "gameplay.data_cycle", node->id,
                 "Gameplay data expressions must not contain cycles.");
             return kInvalid;
         }
@@ -146,55 +147,55 @@ struct CompilerState {
         bool valid = true;
         if (node->typeId == "gameplay.literal.float") {
             float value = 0.0f; valid = ParseFloat(Property(*node, "value", "0"), value);
-            expression.opcode = GameplayExpressionOpcode::ConstantFloat;
-            expression.resultType = GameplayValueType::Float;
+            expression.opcode = GameplayExpressionOpcode::kConstantFloat;
+            expression.resultType = GameplayValueType::kFloat;
             expression.constant = GameplayValue::Float(value);
         } else if (node->typeId == "gameplay.literal.bool") {
             bool value = false; valid = ParseBool(Property(*node, "value", "false"), value);
-            expression.opcode = GameplayExpressionOpcode::ConstantBool;
-            expression.resultType = GameplayValueType::Bool;
+            expression.opcode = GameplayExpressionOpcode::kConstantBool;
+            expression.resultType = GameplayValueType::kBool;
             expression.constant = GameplayValue::Bool(value);
         } else if (node->typeId == "gameplay.literal.int") {
             int32_t value = 0; valid = ParseInt(Property(*node, "value", "0"), value);
-            expression.opcode = GameplayExpressionOpcode::ConstantInt;
-            expression.resultType = GameplayValueType::Int;
+            expression.opcode = GameplayExpressionOpcode::kConstantInt;
+            expression.resultType = GameplayValueType::kInt;
             expression.constant = GameplayValue::Int(value);
         } else if (node->typeId == "gameplay.literal.string") {
-            expression.opcode = GameplayExpressionOpcode::ConstantString;
-            expression.resultType = GameplayValueType::String;
+            expression.opcode = GameplayExpressionOpcode::kConstantString;
+            expression.resultType = GameplayValueType::kString;
             expression.constant = GameplayValue::String(Property(*node, "value", {}));
         } else if (node->typeId == "gameplay.variable.get-float" ||
                    node->typeId == "gameplay.variable.get-bool") {
             const auto found = variables.find(Property(*node, "name"));
             const GameplayValueType expected = node->typeId == "gameplay.variable.get-float"
-                ? GameplayValueType::Float : GameplayValueType::Bool;
+                ? GameplayValueType::kFloat : GameplayValueType::kBool;
             valid = found != variables.end() &&
                 artifact.program.variables[found->second].defaultValue.type == expected;
-            expression.opcode = GameplayExpressionOpcode::LoadVariable;
+            expression.opcode = GameplayExpressionOpcode::kLoadVariable;
             expression.resultType = expected;
             expression.variableIndex = found == variables.end() ? kInvalid : found->second;
         } else if (node->typeId == "gameplay.math.add-float") {
-            expression.opcode = GameplayExpressionOpcode::AddFloat;
-            expression.resultType = GameplayValueType::Float;
+            expression.opcode = GameplayExpressionOpcode::kAddFloat;
+            expression.resultType = GameplayValueType::kFloat;
             expression.left = input("a"); expression.right = input("b");
             valid = expression.left != kInvalid && expression.right != kInvalid;
         } else if (node->typeId == "gameplay.compare.greater-float") {
-            expression.opcode = GameplayExpressionOpcode::GreaterFloat;
-            expression.resultType = GameplayValueType::Bool;
+            expression.opcode = GameplayExpressionOpcode::kGreaterFloat;
+            expression.resultType = GameplayValueType::kBool;
             expression.left = input("a"); expression.right = input("b");
             valid = expression.left != kInvalid && expression.right != kInvalid;
         } else if (node->typeId == "gameplay.logic.not") {
-            expression.opcode = GameplayExpressionOpcode::NotBool;
-            expression.resultType = GameplayValueType::Bool;
+            expression.opcode = GameplayExpressionOpcode::kNotBool;
+            expression.resultType = GameplayValueType::kBool;
             expression.left = input("value");
             valid = expression.left != kInvalid;
         } else if (node->typeId == "gameplay.event.tick") {
-            expression.opcode = GameplayExpressionOpcode::DeltaTime;
-            expression.resultType = GameplayValueType::Float;
+            expression.opcode = GameplayExpressionOpcode::kDeltaTime;
+            expression.resultType = GameplayValueType::kFloat;
         } else valid = false;
         visiting.erase(node->id);
         if (!valid) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "gameplay.expression_invalid", node->id,
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "gameplay.expression_invalid", node->id,
                 "Gameplay expression has an invalid literal, variable, or operand.");
             return kInvalid;
         }
@@ -261,9 +262,7 @@ EditorGameplayVisualScriptAsset MakeDefaultEditorGameplayVisualScript(
     EditorGraphNode end{MakeEditorGraphElementId("node"), "gameplay.flow.return", "Return", 800, 100};
     asset.graph.nodes = {begin, text, print, end};
     asset.graph.links = {
-        {MakeEditorGraphElementId("link"), begin.id, "exec", print.id, "exec"},
-        {MakeEditorGraphElementId("link"), text.id, "value", print.id, "message"},
-        {MakeEditorGraphElementId("link"), print.id, "then", end.id, "exec"},
+        {MakeEditorGraphElementId("link"), begin.id, "exec", print.id, "exec"}, {MakeEditorGraphElementId("link"), text.id, "value", print.id, "message"}, {MakeEditorGraphElementId("link"), print.id, "then", end.id, "exec"},
     };
     asset.graph.revision = 1;
     asset.revision = 1;
@@ -277,21 +276,21 @@ EditorGameplayVisualScriptArtifact CompileEditorGameplayVisualScript(
         artifact.diagnostics.push_back({issue.severity, issue.code, issue.nodeId, issue.message});
     }
     if (asset.instructionBudget == 0 || asset.instructionBudget > kMaxInstructionBudget) {
-        AddIssue(artifact, EditorGraphIssueSeverity::Error, "gameplay.instruction_budget", {},
+        AddIssue(artifact, EditorGraphIssueSeverity::kError, "gameplay.instruction_budget", {},
             "Instruction budget must be between 1 and 1,000,000.");
     }
     if (asset.variables.size() > kEditorGameplayVisualScriptMaxVariables) {
-        AddIssue(artifact, EditorGraphIssueSeverity::Error, "gameplay.variable_count", {},
+        AddIssue(artifact, EditorGraphIssueSeverity::kError, "gameplay.variable_count", {},
             "Gameplay Visual Script exceeds the 512 variable limit.");
     }
     std::vector<GameplayVariableDefinition> variables = asset.variables;
     std::sort(variables.begin(), variables.end(), [](const auto& a, const auto& b) { return a.name < b.name; });
     std::unordered_map<std::string, uint32_t> variableIndices;
     for (GameplayVariableDefinition& variable : variables) {
-        const bool finite = variable.defaultValue.type != GameplayValueType::Float ||
+        const bool finite = variable.defaultValue.type != GameplayValueType::kFloat ||
             std::isfinite(variable.defaultValue.floatValue);
         if (variable.name.empty() || !finite || variableIndices.find(variable.name) != variableIndices.end()) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "gameplay.variable_invalid", {},
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "gameplay.variable_invalid", {},
                 "Gameplay variables require unique names and valid typed defaults.");
             continue;
         }
@@ -307,16 +306,16 @@ EditorGameplayVisualScriptArtifact CompileEditorGameplayVisualScript(
         if (IsStatement(node.typeId)) statements.push_back(&node);
         if (IsExpression(node.typeId)) expressions.push_back(&node);
     }
-    if (events.empty()) AddIssue(artifact, EditorGraphIssueSeverity::Error,
+    if (events.empty()) AddIssue(artifact, EditorGraphIssueSeverity::kError,
         "gameplay.event_missing", {}, "Gameplay Visual Script requires at least one Event node.");
     std::set<std::string> eventNames;
     for (const EditorGraphNode* node : events) {
         const std::string eventName = node->typeId == "gameplay.event.begin-play" ? "BeginPlay" : "Tick";
-        if (!eventNames.insert(eventName).second) AddIssue(artifact, EditorGraphIssueSeverity::Error,
+        if (!eventNames.insert(eventName).second) AddIssue(artifact, EditorGraphIssueSeverity::kError,
             "gameplay.event_duplicate", node->id, "Each built-in Gameplay event may appear only once.");
     }
     if (statements.size() > kEditorGameplayVisualScriptMaxInstructions) AddIssue(artifact,
-        EditorGraphIssueSeverity::Error, "gameplay.instruction_count", {},
+        EditorGraphIssueSeverity::kError, "gameplay.instruction_count", {},
         "Gameplay Visual Script exceeds the 16,384 instruction limit.");
     if (HasErrors(artifact)) return artifact;
 
@@ -332,7 +331,7 @@ EditorGameplayVisualScriptArtifact CompileEditorGameplayVisualScript(
         for (const EditorGraphLink& link : asset.graph.links) {
             if (link.fromNodeId == node.id && link.fromPinId == pin) {
                 if (found != nullptr) {
-                    AddIssue(artifact, EditorGraphIssueSeverity::Error, "gameplay.flow_fanout", node.id,
+                    AddIssue(artifact, EditorGraphIssueSeverity::kError, "gameplay.flow_fanout", node.id,
                         "An execution output may connect to only one instruction.");
                     return kInvalid;
                 }
@@ -342,7 +341,7 @@ EditorGameplayVisualScriptArtifact CompileEditorGameplayVisualScript(
         if (found == nullptr) return kInvalid;
         const auto resolved = instructionIndices.find(found->toNodeId);
         if (resolved == instructionIndices.end()) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "gameplay.flow_target", node.id,
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "gameplay.flow_target", node.id,
                 "Execution flow must target an executable Gameplay node.");
             return kInvalid;
         }
@@ -352,43 +351,43 @@ EditorGameplayVisualScriptArtifact CompileEditorGameplayVisualScript(
         GameplayInstruction instruction;
         instruction.nodeId = node->id;
         if (node->typeId == "gameplay.flow.return") {
-            instruction.opcode = GameplayInstructionOpcode::Return;
+            instruction.opcode = GameplayInstructionOpcode::kReturn;
         } else if (node->typeId == "gameplay.flow.branch") {
-            instruction.opcode = GameplayInstructionOpcode::Branch;
+            instruction.opcode = GameplayInstructionOpcode::kBranch;
             const EditorGraphLink* condition = FindEditorGraphIncomingLink(asset.graph, node->id, "condition");
             instruction.expression = condition == nullptr ? kInvalid : compiler.CompileExpression(condition->fromNodeId);
             instruction.next = target(*node, "true");
             instruction.alternate = target(*node, "false");
         } else if (node->typeId == "gameplay.variable.set-float" ||
                    node->typeId == "gameplay.variable.set-bool") {
-            instruction.opcode = GameplayInstructionOpcode::SetVariable;
+            instruction.opcode = GameplayInstructionOpcode::kSetVariable;
             const auto variable = variableIndices.find(Property(*node, "name"));
             const GameplayValueType expected = node->typeId == "gameplay.variable.set-float"
-                ? GameplayValueType::Float : GameplayValueType::Bool;
+                ? GameplayValueType::kFloat : GameplayValueType::kBool;
             if (variable == variableIndices.end() ||
                 artifact.program.variables[variable->second].defaultValue.type != expected) {
-                AddIssue(artifact, EditorGraphIssueSeverity::Error, "gameplay.variable_reference", node->id,
+                AddIssue(artifact, EditorGraphIssueSeverity::kError, "gameplay.variable_reference", node->id,
                     "Set Variable references a missing variable or the wrong variable type.");
             } else instruction.variableIndex = variable->second;
             const EditorGraphLink* value = FindEditorGraphIncomingLink(asset.graph, node->id, "value");
             instruction.expression = value == nullptr ? kInvalid : compiler.CompileExpression(value->fromNodeId);
             instruction.next = target(*node, "then");
         } else if (node->typeId == "gameplay.debug.print") {
-            instruction.opcode = GameplayInstructionOpcode::Print;
+            instruction.opcode = GameplayInstructionOpcode::kPrint;
             const EditorGraphLink* message = FindEditorGraphIncomingLink(asset.graph, node->id, "message");
             instruction.expression = message == nullptr ? kInvalid : compiler.CompileExpression(message->fromNodeId);
             instruction.next = target(*node, "then");
         } else if (node->typeId == "gameplay.emit-event") {
-            instruction.opcode = GameplayInstructionOpcode::EmitEvent;
+            instruction.opcode = GameplayInstructionOpcode::kEmitEvent;
             instruction.eventName = Property(*node, "eventName");
-            if (instruction.eventName.empty()) AddIssue(artifact, EditorGraphIssueSeverity::Error,
+            if (instruction.eventName.empty()) AddIssue(artifact, EditorGraphIssueSeverity::kError,
                 "gameplay.event_name", node->id, "Emit Event requires a non-empty event name.");
             instruction.next = target(*node, "then");
         }
-        if ((instruction.opcode == GameplayInstructionOpcode::Branch ||
-             instruction.opcode == GameplayInstructionOpcode::SetVariable ||
-             instruction.opcode == GameplayInstructionOpcode::Print) && instruction.expression == kInvalid) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "gameplay.instruction_input", node->id,
+        if ((instruction.opcode == GameplayInstructionOpcode::kBranch ||
+             instruction.opcode == GameplayInstructionOpcode::kSetVariable ||
+             instruction.opcode == GameplayInstructionOpcode::kPrint) && instruction.expression == kInvalid) {
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "gameplay.instruction_input", node->id,
                 "Executable node is missing a valid typed data input.");
         }
         artifact.program.instructions.push_back(std::move(instruction));
@@ -411,13 +410,13 @@ EditorGameplayVisualScriptArtifact CompileEditorGameplayVisualScript(
     }
     for (uint32_t i = 0; i < artifact.program.expressions.size(); ++i) {
         const auto& expression = artifact.program.expressions[i];
-        generated << "EXPRESSION " << i << ' ' << static_cast<int>(expression.opcode) << ' '
+        generated << "EXPRESSION " << i << ' ' << static_cast<std::int32_t>(expression.opcode) << ' '
                   << expression.left << ' ' << expression.right << ' ' << expression.variableIndex
                   << ' ' << std::quoted(expression.nodeId) << '\n';
     }
     for (uint32_t i = 0; i < artifact.program.instructions.size(); ++i) {
         const auto& instruction = artifact.program.instructions[i];
-        generated << "INSTRUCTION " << i << ' ' << static_cast<int>(instruction.opcode) << ' '
+        generated << "INSTRUCTION " << i << ' ' << static_cast<std::int32_t>(instruction.opcode) << ' '
                   << instruction.expression << ' ' << instruction.variableIndex << ' '
                   << instruction.next << ' ' << instruction.alternate << ' '
                   << std::quoted(instruction.eventName) << ' ' << std::quoted(instruction.nodeId) << '\n';
@@ -493,8 +492,8 @@ bool EditorGameplayVisualScriptService::Connect(std::string_view fromNodeId, std
     const auto* to = asset ? FindEditorGraphNode(asset->graph, toNodeId) : nullptr;
     const auto* out = from ? schema_.FindPin(from->typeId, fromPinId) : nullptr;
     const auto* in = to ? schema_.FindPin(to->typeId, toPinId) : nullptr;
-    if (out == nullptr || in == nullptr || out->direction != EditorGraphPinDirection::Output ||
-        in->direction != EditorGraphPinDirection::Input || !schema_.CanConnect(out->typeId, in->typeId)) {
+    if (out == nullptr || in == nullptr || out->direction != EditorGraphPinDirection::kOutput ||
+        in->direction != EditorGraphPinDirection::kInput || !schema_.CanConnect(out->typeId, in->typeId)) {
         errorMessage = "Gameplay connection references incompatible nodes or pins."; return false;
     }
     auto before = *asset; auto after = before;
@@ -547,7 +546,7 @@ bool EditorGameplayVisualScriptService::AddVariable(std::string name, GameplayVa
     std::string& errorMessage) {
     auto* asset = ActiveAsset();
     if (asset == nullptr || name.empty() || asset->variables.size() >= kEditorGameplayVisualScriptMaxVariables ||
-        (value.type == GameplayValueType::Float && !std::isfinite(value.floatValue)) ||
+        (value.type == GameplayValueType::kFloat && !std::isfinite(value.floatValue)) ||
         std::any_of(asset->variables.begin(), asset->variables.end(), [&](const auto& v) { return v.name == name; })) {
         errorMessage = "Gameplay variable name, default, or capacity is invalid."; return false;
     }
@@ -588,7 +587,7 @@ bool EditorGameplayVisualScriptService::CommitMutation(std::string_view label,
         errorMessage = "Gameplay Visual Script mutation services are unavailable."; return false;
     }
     EditorObjectHandle target;
-    target.domain = EditorDomainId::GameplayVisualScriptNode;
+    target.domain = EditorDomainId::kGameplayVisualScriptNode;
     target.stableId = activeDocument_.assetGuid; target.displayName = after.name;
     EditorError error;
     if (!transactions_->PushCommand(std::string(label), std::move(target),
@@ -643,7 +642,7 @@ bool EditorGameplayVisualScriptService::ExecutePreview(std::string_view eventNam
     context.print = [&](std::string_view value) { previewOutput_.push_back(std::string(value)); };
     context.emitEvent = [&](std::string_view value) { previewOutput_.push_back("Event: " + std::string(value)); };
     lastPreviewResult_ = preview_.ExecuteEvent(eventName, context);
-    if (lastPreviewResult_.status != GameplayExecutionStatus::Completed) {
+    if (lastPreviewResult_.status != GameplayExecutionStatus::kCompleted) {
         errorMessage = lastPreviewResult_.error; return false;
     }
     return true;

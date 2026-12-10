@@ -9,7 +9,7 @@ bool EditorTransactionMemoryBudget::SetLimitBytes(
     if (bytes == 0) {
         SetEditorError(
             error,
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             "Transaction history memory budget must be greater than zero.");
         return false;
     }

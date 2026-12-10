@@ -9,7 +9,7 @@ namespace editor {
 
 class EditorAnimationStateMachineDocumentProvider final : public IEditorDocumentProvider {
 public:
-    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::AnimationStateMachine; }
+    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::kAnimationStateMachine; }
     std::string_view DisplayName() const noexcept override { return "Animation State Machine"; }
     uint32_t CurrentSchemaVersion() const noexcept override { return kEditorAnimationStateMachineSchemaVersion; }
     bool SupportsPath(const std::filesystem::path& path) const override;

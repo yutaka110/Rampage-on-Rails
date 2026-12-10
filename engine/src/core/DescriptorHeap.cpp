@@ -6,9 +6,9 @@ using namespace ge3::core;
 
 D3D12_DESCRIPTOR_HEAP_TYPE DescriptorHeap::ToNative(HeapKind k) {
     switch (k) {
-    case HeapKind::RTV:         return D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
-    case HeapKind::DSV:         return D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
-    case HeapKind::CBV_SRV_UAV: return D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+    case HeapKind::kRtv:         return D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+    case HeapKind::kDsv:         return D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+    case HeapKind::kCbvSrvUav: return D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     }
     return D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
 }
@@ -16,7 +16,7 @@ D3D12_DESCRIPTOR_HEAP_TYPE DescriptorHeap::ToNative(HeapKind k) {
 void DescriptorHeap::Initialize(ID3D12Device* device, HeapKind kind, uint32_t capacity, bool shaderVisible) {
     assert(device);
     capacity_ = capacity;
-    shaderVisible_ = (kind == HeapKind::CBV_SRV_UAV) ? shaderVisible : false;
+    shaderVisible_ = (kind == HeapKind::kCbvSrvUav) ? shaderVisible : false;
     type_ = ToNative(kind);
 
     D3D12_DESCRIPTOR_HEAP_DESC desc{};

@@ -21,13 +21,13 @@ EditorUndoResult EditorWorldMutationExecutionService::ApplyWorldMutationState(
     auto* mutationProvider = dynamic_cast<IEditorWorldMutationProvider*>(provider);
     if (mutationProvider == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "World mutation provider is unavailable: " + state.providerId);
     }
     std::string error;
     if (!mutationProvider->ApplyMutationState(state, &error)) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::ApplyFailed,
+            EditorErrorCode::kApplyFailed,
             error.empty() ? "World mutation state could not be applied." : error);
     }
     if (model_ != nullptr) model_->Refresh();
@@ -105,7 +105,7 @@ bool EditorWorldMutationService::Prepare(
     if (request.targets.empty()) {
         return fail("World mutation requires at least one target.");
     }
-    if (request.kind == EditorWorldMutationKind::Rename && request.targets.size() != 1) {
+    if (request.kind == EditorWorldMutationKind::kRename && request.targets.size() != 1) {
         return fail("Rename requires exactly one target.");
     }
 
@@ -134,11 +134,11 @@ bool EditorWorldMutationService::Prepare(
         if (record == nullptr) {
             return fail("Selected World object no longer resolves.");
         }
-        const bool createTarget = request.kind == EditorWorldMutationKind::Create;
+        const bool createTarget = request.kind == EditorWorldMutationKind::kCreate;
         if ((!createTarget && record->virtualNode) || record->runtimeOnly || record->missing) {
             return fail("Selected World object is read-only or missing.");
         }
-        if (record->locked && request.kind != EditorWorldMutationKind::SetLocked) {
+        if (record->locked && request.kind != EditorWorldMutationKind::kSetLocked) {
             return fail("Selected World object is locked.");
         }
         if (!HasEditorWorldCapability(record->capabilities, capability)) {
@@ -153,7 +153,7 @@ bool EditorWorldMutationService::Prepare(
         }
         providerRequest.targets.push_back(ToId(*record));
     }
-    if (request.kind == EditorWorldMutationKind::Reparent) {
+    if (request.kind == EditorWorldMutationKind::kReparent) {
         const EditorWorldObjectRecord* parent = model_.Resolve(request.newParent);
         if (parent == nullptr || parent->providerId != providerId || parent->document != document) {
             return fail("Reparent target must belong to the same provider and document.");

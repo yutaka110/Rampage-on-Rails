@@ -21,7 +21,7 @@ struct CourseMapCartographyTriangle final {
     uint32_t fillColor = 0;
     float depth = 0.0f;
     std::string stableId;
-    CourseMapVisualLayer layer = CourseMapVisualLayer::HeroLandmark;
+    CourseMapVisualLayer layer = CourseMapVisualLayer::kHeroLandmark;
     bool exactSourceGeometry = false;
 };
 
@@ -35,7 +35,7 @@ struct CourseMapCartographyOutline final {
     bool locked = false;
     bool exactSourceGeometry = false;
     std::string stableId;
-    CourseMapVisualLayer layer = CourseMapVisualLayer::HeroLandmark;
+    CourseMapVisualLayer layer = CourseMapVisualLayer::kHeroLandmark;
 };
 
 struct CourseMapCartographyRenderStats final {
@@ -65,10 +65,10 @@ struct CourseMapCartographyFrame final {
     bool fallbackRequested = true;
     CourseOverviewMapRect rect{};
     CourseMapCartographyBakeStatus sourceStatus =
-        CourseMapCartographyBakeStatus::Missing;
+        CourseMapCartographyBakeStatus::kMissing;
     CourseOverviewMapProjectionMode projectionMode =
-        CourseOverviewMapProjectionMode::Top;
-    CourseMapSemanticLODLevel semanticLod = CourseMapSemanticLODLevel::Course;
+        CourseOverviewMapProjectionMode::kTop;
+    CourseMapSemanticLODLevel semanticLod = CourseMapSemanticLODLevel::kCourse;
     // A pan-only projection change does not alter cartographic geometry. The
     // front frame remains immutable and is translated at presentation time
     // until the latest requested projection has been rebuilt.
@@ -136,7 +136,7 @@ private:
         uint64_t settingsRevision = 0;
         uint64_t semanticLodRevision = 0;
         CourseMapCartographyBakeStatus sourceStatus =
-            CourseMapCartographyBakeStatus::Missing;
+            CourseMapCartographyBakeStatus::kMissing;
         CourseOverviewMapProjectionSettings projection{};
         CourseOverviewMapRect rect{};
     };

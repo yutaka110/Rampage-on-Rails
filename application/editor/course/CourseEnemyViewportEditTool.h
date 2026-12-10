@@ -14,10 +14,10 @@ namespace editor {
 class EditorViewportOverlayService;
 
 enum class CourseEnemyEditMode {
-    SelectMove,
-    Add,
-    Duplicate,
-    Delete,
+    kSelectMove,
+    kAdd,
+    kDuplicate,
+    kDelete,
 };
 
 struct CourseEnemyViewportEditSettings final {
@@ -54,7 +54,7 @@ struct CourseEnemyViewportEditState final {
     bool marqueeSelecting = false;
     bool previewValid = false;
     bool canMutate = false;
-    CourseEnemyEditMode mode = CourseEnemyEditMode::SelectMove;
+    CourseEnemyEditMode mode = CourseEnemyEditMode::kSelectMove;
     CourseEnemyPickResult hovered{};
     uint32_t selectedPlacementCount = 0;
     std::string primaryPlacementGuid;

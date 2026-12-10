@@ -70,7 +70,7 @@ bool RailDodgeSystem::Initialize(
 
 void RailDodgeSystem::Reset() {
     state_ = {};
-    state_.phase = RailDodgePhase::Ready;
+    state_.phase = RailDodgePhase::kReady;
     ++state_.revision;
     frame_ = {};
     frame_.state = state_;
@@ -93,7 +93,7 @@ bool RailDodgeSystem::RestoreState(
         restored.invulnerabilityRemainingSeconds < 0.0f ||
         restored.invulnerabilityRemainingSeconds >
             definition_.invulnerabilityDurationSeconds + 0.001f ||
-        restored.phase > RailDodgePhase::Cooldown) {
+        restored.phase > RailDodgePhase::kCooldown) {
         SetError(errorMessage, "Rail dodge checkpoint is invalid for the active definition.");
         return false;
     }
@@ -107,7 +107,7 @@ bool RailDodgeSystem::RestoreState(
 }
 
 bool RailDodgeSystem::CanDodge() const noexcept {
-    return initialized_ && state_.phase == RailDodgePhase::Ready &&
+    return initialized_ && state_.phase == RailDodgePhase::kReady &&
         state_.cooldownRemainingSeconds <= 0.0f;
 }
 
@@ -130,37 +130,37 @@ const RailDodgeFrame& RailDodgeSystem::Update(const RailDodgeInput& input) {
         frame_.startedThisFrame = true;
     }
 
-    if (state_.phase == RailDodgePhase::Active) {
+    if (state_.phase == RailDodgePhase::kActive) {
         AdvanceActive(deltaTime);
-    } else if (state_.phase == RailDodgePhase::Recovery) {
+    } else if (state_.phase == RailDodgePhase::kRecovery) {
         state_.phaseElapsedSeconds += deltaTime;
         if (state_.phaseElapsedSeconds >= definition_.recoveryDurationSeconds) {
             state_.phase = state_.cooldownRemainingSeconds > 0.0f
-                ? RailDodgePhase::Cooldown
-                : RailDodgePhase::Ready;
+                ? RailDodgePhase::kCooldown
+                : RailDodgePhase::kReady;
             state_.phaseElapsedSeconds = 0.0f;
-            frame_.becameReadyThisFrame = state_.phase == RailDodgePhase::Ready;
+            frame_.becameReadyThisFrame = state_.phase == RailDodgePhase::kReady;
         }
-    } else if (state_.phase == RailDodgePhase::Cooldown &&
+    } else if (state_.phase == RailDodgePhase::kCooldown &&
                state_.cooldownRemainingSeconds <= 0.0f) {
-        state_.phase = RailDodgePhase::Ready;
+        state_.phase = RailDodgePhase::kReady;
         state_.phaseElapsedSeconds = 0.0f;
         frame_.becameReadyThisFrame = true;
     }
 
     switch (state_.phase) {
-    case RailDodgePhase::Active:
+    case RailDodgePhase::kActive:
         frame_.movementScale = definition_.activeMovementScale;
         frame_.bankNormalized =
             -state_.directionX * definition_.bankImpulseNormalized;
         break;
-    case RailDodgePhase::Recovery:
+    case RailDodgePhase::kRecovery:
         frame_.movementScale = definition_.recoveryMovementScale;
         frame_.bankNormalized =
             -state_.directionX * definition_.bankImpulseNormalized * 0.35f;
         break;
-    case RailDodgePhase::Ready:
-    case RailDodgePhase::Cooldown:
+    case RailDodgePhase::kReady:
+    case RailDodgePhase::kCooldown:
         frame_.movementScale = 1.0f;
         break;
     }
@@ -188,7 +188,7 @@ void RailDodgeSystem::BeginDodge(const RailDodgeInput& input) {
     }
     state_.directionX = directionX / magnitude;
     state_.directionY = directionY / magnitude;
-    state_.phase = RailDodgePhase::Active;
+    state_.phase = RailDodgePhase::kActive;
     state_.phaseElapsedSeconds = 0.0f;
     state_.cooldownRemainingSeconds = definition_.cooldownSeconds;
     state_.invulnerabilityRemainingSeconds =
@@ -214,10 +214,10 @@ void RailDodgeSystem::AdvanceActive(float deltaTime) {
         state_.directionY * definition_.verticalDistance * deltaCurve;
     if (afterProgress >= 1.0f) {
         state_.phase = definition_.recoveryDurationSeconds > 0.0f
-            ? RailDodgePhase::Recovery
+            ? RailDodgePhase::kRecovery
             : (state_.cooldownRemainingSeconds > 0.0f
-                ? RailDodgePhase::Cooldown
-                : RailDodgePhase::Ready);
+                ? RailDodgePhase::kCooldown
+                : RailDodgePhase::kReady);
         state_.phaseElapsedSeconds = 0.0f;
         frame_.endedThisFrame = true;
     }
@@ -225,10 +225,10 @@ void RailDodgeSystem::AdvanceActive(float deltaTime) {
 
 const char* ToString(RailDodgePhase phase) {
     switch (phase) {
-    case RailDodgePhase::Ready: return "Ready";
-    case RailDodgePhase::Active: return "Active";
-    case RailDodgePhase::Recovery: return "Recovery";
-    case RailDodgePhase::Cooldown: return "Cooldown";
+    case RailDodgePhase::kReady: return "Ready";
+    case RailDodgePhase::kActive: return "Active";
+    case RailDodgePhase::kRecovery: return "Recovery";
+    case RailDodgePhase::kCooldown: return "Cooldown";
     }
     return "Unknown";
 }

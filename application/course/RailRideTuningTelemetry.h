@@ -34,7 +34,7 @@ struct RailRideTuningTelemetrySample final {
     bool speedBeatActive = false;
     float speedBeatBlend = 0.0f;
     std::string speedBeatName;
-    RailRideSpeedBeatType speedBeatType = RailRideSpeedBeatType::Approach;
+    RailRideSpeedBeatType speedBeatType = RailRideSpeedBeatType::kApproach;
     std::string cameraShotId;
 };
 

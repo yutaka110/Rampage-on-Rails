@@ -308,7 +308,7 @@ private:
     Microsoft::WRL::ComPtr<ID3D12RootSignature> railNearShadowRoot_;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> railCasterShadowPso_, railNearShadowPso_, railNearShadowDxrPso_;
 
-    Microsoft::WRL::ComPtr<IDxcBlob> Compile_(const std::wstring& filePath, const wchar_t* profile);
-    void TrackShader_(const std::wstring& filePath);
-    bool ShaderChanged_(const std::wstring& filePath) const;
+    Microsoft::WRL::ComPtr<IDxcBlob> Compile(const std::wstring& filePath, const wchar_t* profile);
+    void TrackShader(const std::wstring& filePath);
+    bool ShaderChanged(const std::wstring& filePath) const;
 };

@@ -24,8 +24,8 @@ public:
     static constexpr uint32_t kMaxGpuParticleEmitters = GE3_PARTICLE_EMITTER_CAPACITY;
 
     struct ParticleRenderSample {
-        ge3::Matrix4x4 WVP{};
-        ge3::Matrix4x4 World{};
+        ge3::Matrix4x4 wvp{};
+        ge3::Matrix4x4 world{};
         ge3::Vector4 color{};
         ge3::Vector4 uvRect{0.0f, 0.0f, 1.0f, 1.0f};
         uint32_t textureIndex = 1;

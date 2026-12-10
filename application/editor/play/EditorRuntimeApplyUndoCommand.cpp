@@ -113,7 +113,7 @@ EditorUndoResult EditorRuntimeApplyUndoCommand::Apply(
     auto* service = dynamic_cast<IEditorRuntimeApplyExecutionService*>(untyped);
     if (service == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Runtime Apply execution service is not registered.");
     }
     return service->ApplyRuntimeChange(change_, mode);

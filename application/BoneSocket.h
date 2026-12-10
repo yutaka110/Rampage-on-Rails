@@ -9,43 +9,41 @@
 // socket local offset * joint skeleton-space pose * owner world transform.
 enum class BoneSocketScaleMode : uint8_t {
     // Appropriate for deforming accessories that must inherit squash/stretch.
-    InheritJointScale,
+    kInheritJointScale,
     // Appropriate for rigid attachments and imported skeletons whose root
     // scale is only a unit conversion (for example Mixamo's 0.01 Armature).
-    RemoveJointScale,
+    kRemoveJointScale,
 };
 
 struct BoneSocketBinding {
     std::string jointName;
     ge3::QuaternionTransform localOffset{
-        {1.0f, 1.0f, 1.0f},
-        {0.0f, 0.0f, 0.0f, 1.0f},
-        {0.0f, 0.0f, 0.0f},
+        {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f},
     };
     int32_t cachedJointIndex = -1;
     bool enabled = true;
-    BoneSocketScaleMode scaleMode = BoneSocketScaleMode::RemoveJointScale;
+    BoneSocketScaleMode scaleMode = BoneSocketScaleMode::kRemoveJointScale;
 };
 
 enum class BoneSocketStatus : uint8_t {
-    Unresolved,
-    Resolved,
-    Disabled,
-    EmptyJointName,
-    JointNotFound,
-    SkeletonMismatch,
-    InvalidJointTransform,
+    kUnresolved,
+    kResolved,
+    kDisabled,
+    kEmptyJointName,
+    kJointNotFound,
+    kSkeletonMismatch,
+    kInvalidJointTransform,
 };
 
 struct BoneSocketPose {
     ge3::Matrix4x4 worldMatrix = ge3::MakeIdentity4x4();
     ge3::Vector3 sourceJointScale{1.0f, 1.0f, 1.0f};
     int32_t jointIndex = -1;
-    BoneSocketStatus status = BoneSocketStatus::Unresolved;
+    BoneSocketStatus status = BoneSocketStatus::kUnresolved;
     bool jointScaleRemoved = false;
 
     [[nodiscard]] bool IsValid() const noexcept {
-        return status == BoneSocketStatus::Resolved;
+        return status == BoneSocketStatus::kResolved;
     }
 };
 

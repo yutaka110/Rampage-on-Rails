@@ -155,8 +155,8 @@ MissingAssetRefTarget FindMissingAssetRefTarget(const EditorContext& context) {
         context.propertyRegistry->FindByDomain(selectedObject->domain);
     for (const EditorPropertyDescriptor* descriptor : properties) {
         if (descriptor == nullptr ||
-            descriptor->kind != EditorPropertyKind::AssetRef ||
-            descriptor->assetKind == EditorAssetKind::Unknown ||
+            descriptor->kind != EditorPropertyKind::kAssetRef ||
+            descriptor->assetKind == EditorAssetKind::kUnknown ||
             descriptor->readOnly) {
             continue;
         }
@@ -244,7 +244,7 @@ EditorCommandResult RequestDeleteSafetyConfirmation(EditorContext& context) {
         EvaluateEditorAssetMutationSafety(
             *context.assets,
             *selected,
-            EditorAssetMutationKind::Delete);
+            EditorAssetMutationKind::kDelete);
     if (report.Blocked()) {
         return BuildSafetyCommandResult(report);
     }
@@ -267,11 +267,9 @@ EditorCommandResult RequestDeleteSafetyConfirmation(EditorContext& context) {
             const EditorAssetMutationResult result =
                 executor.Execute(
                     EditorAssetMutationRequest{
-                        EditorAssetMutationKind::Delete,
+                        EditorAssetMutationKind::kDelete,
                         targetKind,
-                        targetId,
-                        {},
-                        {},
+                        targetId, {}, {},
                         transactions});
             if (result.succeeded && assetSelection != nullptr) {
                 assetSelection->Clear();
@@ -279,8 +277,8 @@ EditorCommandResult RequestDeleteSafetyConfirmation(EditorContext& context) {
             if (notifications != nullptr) {
                 notifications->Push(
                     result.succeeded
-                        ? (result.warning ? EditorNotificationSeverity::Warning : EditorNotificationSeverity::Info)
-                        : EditorNotificationSeverity::Error,
+                        ? (result.warning ? EditorNotificationSeverity::kWarning : EditorNotificationSeverity::kInfo)
+                        : EditorNotificationSeverity::kError,
                     "Asset",
                     result.message);
             }
@@ -293,8 +291,8 @@ EditorCommandResult RequestDeleteSafetyConfirmation(EditorContext& context) {
 
     EditorModalConfirmRequest request{};
     request.severity = report.HasWarnings()
-        ? EditorModalConfirmSeverity::Warning
-        : EditorModalConfirmSeverity::Info;
+        ? EditorModalConfirmSeverity::kWarning
+        : EditorModalConfirmSeverity::kInfo;
     request.source = "Asset";
     request.title = "Delete Asset";
     request.message = message;
@@ -320,7 +318,7 @@ EditorCommandResult ReimportSelectedAsset(EditorContext& context) {
     const EditorAssetImportResult result = importService.Reimport(kind, id);
     if (result.succeeded &&
         context.assetSelection != nullptr &&
-        result.record.kind != EditorAssetKind::Unknown &&
+        result.record.kind != EditorAssetKind::kUnknown &&
         !result.record.id.empty()) {
         context.assetSelection->SetPrimary(
             MakeEditorAssetHandle(result.record, context.assets->Revision()));
@@ -328,8 +326,8 @@ EditorCommandResult ReimportSelectedAsset(EditorContext& context) {
     if (context.notifications != nullptr) {
         context.notifications->Push(
             result.succeeded
-                ? (result.warning ? EditorNotificationSeverity::Warning : EditorNotificationSeverity::Info)
-                : EditorNotificationSeverity::Error,
+                ? (result.warning ? EditorNotificationSeverity::kWarning : EditorNotificationSeverity::kInfo)
+                : EditorNotificationSeverity::kError,
             "Asset",
             result.message);
     }
@@ -355,8 +353,8 @@ EditorCommandResult BatchMigrateAssetMetadata(EditorContext& context) {
     if (context.notifications != nullptr) {
         context.notifications->Push(
             result.succeeded
-                ? (result.warning ? EditorNotificationSeverity::Warning : EditorNotificationSeverity::Info)
-                : EditorNotificationSeverity::Error,
+                ? (result.warning ? EditorNotificationSeverity::kWarning : EditorNotificationSeverity::kInfo)
+                : EditorNotificationSeverity::kError,
             "Asset",
             result.message);
     }
@@ -443,7 +441,7 @@ void EditorAssetCommandProvider::RegisterCommands(EditorContext& context) const 
                     : std::string("No asset is selected.");
             },
             [&context]() {
-                return RunSafetyPreflight(context, EditorAssetMutationKind::Rename);
+                return RunSafetyPreflight(context, EditorAssetMutationKind::kRename);
             }});
 
     RegisterEditorToolCommand(
@@ -466,7 +464,7 @@ void EditorAssetCommandProvider::RegisterCommands(EditorContext& context) const 
                     : std::string("No asset is selected.");
             },
             [&context]() {
-                return RunSafetyPreflight(context, EditorAssetMutationKind::Move);
+                return RunSafetyPreflight(context, EditorAssetMutationKind::kMove);
             }});
 
     RegisterEditorToolCommand(
@@ -578,11 +576,9 @@ void EditorAssetCommandProvider::RegisterCommands(EditorContext& context) const 
                 EditorAssetMutationExecutor executor(*context.assets);
                 const EditorAssetMutationResult result = executor.Execute(
                     EditorAssetMutationRequest{
-                        EditorAssetMutationKind::RepairReferences,
+                        EditorAssetMutationKind::kRepairReferences,
                         selected->kind,
-                        selected->id,
-                        {},
-                        {},
+                        selected->id, {}, {},
                         context.transactions});
                 if (result.succeeded && context.assetSelection != nullptr) {
                     context.assetSelection->SetPrimary(

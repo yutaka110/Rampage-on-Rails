@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseMapRegionAsset.h"
 
 #include "../../course/CourseAssetParsing.h"
@@ -24,14 +25,14 @@ bool Finite(ge3::Vector3 value) {
 }
 
 std::string Escape(std::string_view value) {
-    static constexpr char hex[] = "0123456789ABCDEF";
+    static constexpr char kHex[] = "0123456789ABCDEF";
     std::string result;
     result.reserve(value.size());
     for (const unsigned char c : value) {
         if (c == '%' || c == '|' || c == '\n' || c == '\r') {
             result.push_back('%');
-            result.push_back(hex[(c >> 4u) & 0x0fu]);
-            result.push_back(hex[c & 0x0fu]);
+            result.push_back(kHex[(c >> 4u) & 0x0fu]);
+            result.push_back(kHex[c & 0x0fu]);
         } else {
             result.push_back(static_cast<char>(c));
         }
@@ -39,7 +40,7 @@ std::string Escape(std::string_view value) {
     return result;
 }
 
-int Hex(char value) {
+std::int32_t Hex(char value) {
     if (value >= '0' && value <= '9') return value - '0';
     if (value >= 'A' && value <= 'F') return value - 'A' + 10;
     if (value >= 'a' && value <= 'f') return value - 'a' + 10;
@@ -55,8 +56,8 @@ bool Unescape(std::string_view value, std::string& result) {
             continue;
         }
         if (i + 2u >= value.size()) return false;
-        const int high = Hex(value[i + 1u]);
-        const int low = Hex(value[i + 2u]);
+        const std::int32_t high = Hex(value[i + 1u]);
+        const std::int32_t low = Hex(value[i + 2u]);
         if (high < 0 || low < 0) return false;
         result.push_back(static_cast<char>((high << 4) | low));
         i += 2u;
@@ -134,21 +135,21 @@ bool ParseIndexList(std::string_view value, std::vector<uint32_t>& indices) {
 
 const char* LayerToken(CourseMapVisualLayer layer) {
     switch (layer) {
-    case CourseMapVisualLayer::GameplayTerrain: return "gameplay";
-    case CourseMapVisualLayer::HeroLandmark: return "hero";
-    case CourseMapVisualLayer::VistaBackground: return "vista";
-    case CourseMapVisualLayer::RockMass: return "rocks";
-    case CourseMapVisualLayer::SceneStructure: return "structure";
+    case CourseMapVisualLayer::kGameplayTerrain: return "gameplay";
+    case CourseMapVisualLayer::kHeroLandmark: return "hero";
+    case CourseMapVisualLayer::kVistaBackground: return "vista";
+    case CourseMapVisualLayer::kRockMass: return "rocks";
+    case CourseMapVisualLayer::kSceneStructure: return "structure";
     }
     return "hero";
 }
 
 bool ParseLayer(std::string_view value, CourseMapVisualLayer& layer) {
-    if (value == "gameplay") layer = CourseMapVisualLayer::GameplayTerrain;
-    else if (value == "hero") layer = CourseMapVisualLayer::HeroLandmark;
-    else if (value == "vista") layer = CourseMapVisualLayer::VistaBackground;
-    else if (value == "rocks") layer = CourseMapVisualLayer::RockMass;
-    else if (value == "structure") layer = CourseMapVisualLayer::SceneStructure;
+    if (value == "gameplay") layer = CourseMapVisualLayer::kGameplayTerrain;
+    else if (value == "hero") layer = CourseMapVisualLayer::kHeroLandmark;
+    else if (value == "vista") layer = CourseMapVisualLayer::kVistaBackground;
+    else if (value == "rocks") layer = CourseMapVisualLayer::kRockMass;
+    else if (value == "structure") layer = CourseMapVisualLayer::kSceneStructure;
     else return false;
     return true;
 }

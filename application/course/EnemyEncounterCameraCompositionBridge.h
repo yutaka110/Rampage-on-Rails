@@ -21,7 +21,7 @@ struct EnemyEncounterCameraCompositionInput final {
 struct EnemyEncounterCameraCompositionFrame final {
     bool active = false;
     bool hasFocusWorld = false;
-    EnemyEncounterBeatPhase phase = EnemyEncounterBeatPhase::Dormant;
+    EnemyEncounterBeatPhase phase = EnemyEncounterBeatPhase::kDormant;
     std::string beatGuid;
     std::string preferredCameraShotId;
     ge3::Vector3 focusWorld{};

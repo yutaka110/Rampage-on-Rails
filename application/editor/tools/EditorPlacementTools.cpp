@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorPlacementTools.h"
 
 #include "EditorPlacementQueryService.h"
@@ -22,9 +23,9 @@ namespace editor {
 namespace {
 
 enum class PlacementToolKind {
-    EmptyEntity,
-    SelectedAsset,
-    SelectedAssetBrush,
+    kEmptyEntity,
+    kSelectedAsset,
+    kSelectedAssetBrush,
 };
 
 std::string FormatFloat(float value) {
@@ -82,7 +83,7 @@ public:
             outError = "Scene root is unavailable in the Editor World Model.";
             return false;
         }
-        if (kind_ != PlacementToolKind::EmptyEntity) {
+        if (kind_ != PlacementToolKind::kEmptyEntity) {
             if (!BindSelectedAsset(outError)) return false;
         } else {
             sourceLabel_ = "Empty Entity";
@@ -102,7 +103,7 @@ public:
             preview_ = query_.QueryDisplay(
                 *coordinates_, input.mouseX, input.mouseY, querySettings_);
         }
-        const bool brush = kind_ == PlacementToolKind::SelectedAssetBrush;
+        const bool brush = kind_ == PlacementToolKind::kSelectedAssetBrush;
         if (!brush) {
             if (input.viewportPrimaryPressed && preview_.valid) {
                 singlePosition_ = preview_.position;
@@ -123,7 +124,7 @@ public:
 
     EditorInteractiveToolAcceptResult BuildAccept(
         const EditorInteractiveToolEnvironment&) override {
-        if (kind_ != PlacementToolKind::EmptyEntity &&
+        if (kind_ != PlacementToolKind::kEmptyEntity &&
             (!assetBindingError_.empty() || assetGuid_.empty())) {
             return EditorInteractiveToolAcceptResult::Failure(
                 assetBindingError_.empty()
@@ -131,7 +132,7 @@ public:
                     : assetBindingError_);
         }
         std::vector<ge3::Vector3> points;
-        if (kind_ == PlacementToolKind::SelectedAssetBrush) {
+        if (kind_ == PlacementToolKind::kSelectedAssetBrush) {
             points = stroke_.Samples();
         } else if (acceptRequested_) {
             points.push_back(singlePosition_);
@@ -142,7 +143,7 @@ public:
         }
 
         EditorWorldMutationRequest request{};
-        request.kind = EditorWorldMutationKind::Create;
+        request.kind = EditorWorldMutationKind::kCreate;
         request.targets = {services_.scene->RootHandle()};
         request.name = baseName_;
         request.assetGuid = assetGuid_;
@@ -155,10 +156,8 @@ public:
                 ? baseName_
                 : baseName_ + " " + std::to_string(index + 1);
             placement.initialProperties = {
-                {std::string(kEditorTransformComponentType), "translation", FormatVector(points[index])},
-                {std::string(kEditorTransformComponentType), "rotation",
-                    "0 " + FormatFloat(rotationY_) + " 0"},
-                {std::string(kEditorTransformComponentType), "scale",
+                {std::string(kEditorTransformComponentType), "translation", FormatVector(points[index])}, {std::string(kEditorTransformComponentType), "rotation",
+                    "0 " + FormatFloat(rotationY_) + " 0"}, {std::string(kEditorTransformComponentType), "scale",
                     FormatFloat(uniformScale_) + " " + FormatFloat(uniformScale_) + " " +
                         FormatFloat(uniformScale_)}};
             request.placements.push_back(std::move(placement));
@@ -215,9 +214,9 @@ public:
             return true;
         }
         if (name == "Placement Plane") {
-            if (value == "XZ") querySettings_.plane = EditorPlacementPlane::XZ;
-            else if (value == "XY") querySettings_.plane = EditorPlacementPlane::XY;
-            else if (value == "YZ") querySettings_.plane = EditorPlacementPlane::YZ;
+            if (value == "XZ") querySettings_.plane = EditorPlacementPlane::kXz;
+            else if (value == "XY") querySettings_.plane = EditorPlacementPlane::kXy;
+            else if (value == "YZ") querySettings_.plane = EditorPlacementPlane::kYz;
             else {
                 outError = "Placement Plane must be XZ, XY, or YZ.";
                 return false;
@@ -242,7 +241,7 @@ public:
     }
 
     void BuildViewportOverlay(EditorViewportOverlayService& overlay) const override {
-        auto sink = overlay.Sink(EditorViewportOverlayLayerId::AuthoringHelpers);
+        auto sink = overlay.Sink(EditorViewportOverlayLayerId::kAuthoringHelpers);
         const uint32_t previewColor = 0xff55e6ffu;
         const uint32_t strokeColor = 0xff70ff91u;
         const auto marker = [&](const ge3::Vector3& world, uint32_t color, float radius) {
@@ -256,7 +255,7 @@ public:
                 point.render.x, point.render.y + radius, color, 1.2f);
         };
         if (preview_.valid) marker(preview_.position, previewColor,
-            kind_ == PlacementToolKind::SelectedAssetBrush ? 18.0f : 12.0f);
+            kind_ == PlacementToolKind::kSelectedAssetBrush ? 18.0f : 12.0f);
         for (const ge3::Vector3& sample : stroke_.Samples()) marker(sample, strokeColor, 7.0f);
     }
 
@@ -264,7 +263,7 @@ public:
         if (!assetBindingError_.empty()) {
             return "Scene Placement unavailable: " + assetBindingError_;
         }
-        if (kind_ == PlacementToolKind::SelectedAssetBrush) {
+        if (kind_ == PlacementToolKind::kSelectedAssetBrush) {
             return "Placement Brush: drag in Viewport; release commits one Transaction; Esc cancels";
         }
         return "Scene Placement: click in Viewport to commit one Entity; Esc cancels";
@@ -275,35 +274,25 @@ public:
             {"Source", sourceLabel_.empty() ? "None" : sourceLabel_,
                 assetBindingError_.empty()
                     ? "Durable Asset GUID source. Content Browser selection changes rebind this active tool."
-                    : assetBindingError_},
-            {"Entity Name", baseName_, "Name base for placed Entities.",
-                EditorInteractiveToolPropertyEditKind::Text},
-            {"Grid Snap", querySettings_.gridSnapEnabled ? "true" : "false",
+                    : assetBindingError_}, {"Entity Name", baseName_, "Name base for placed Entities.",
+                EditorInteractiveToolPropertyEditKind::kText}, {"Grid Snap", querySettings_.gridSnapEnabled ? "true" : "false",
                 "Snap preview positions to the placement grid.",
-                EditorInteractiveToolPropertyEditKind::Boolean},
-            {"Placement Plane", ToString(querySettings_.plane),
+                EditorInteractiveToolPropertyEditKind::kBoolean}, {"Placement Plane", ToString(querySettings_.plane),
                 "Fallback plane: XZ, XY, or YZ.",
-                EditorInteractiveToolPropertyEditKind::Text},
-            {"Grid Size", FormatFloat(querySettings_.gridSize), "World-unit grid interval.",
-                EditorInteractiveToolPropertyEditKind::Float, 0.01f, 100.0f},
-            {"Plane Height", FormatFloat(querySettings_.planeOffset), "XZ fallback plane height.",
-                EditorInteractiveToolPropertyEditKind::Float, -100.0f, 100.0f},
-            {"Rotation Y", FormatFloat(rotationY_), "Initial yaw in degrees.",
-                EditorInteractiveToolPropertyEditKind::Float, -180.0f, 180.0f},
-            {"Uniform Scale", FormatFloat(uniformScale_), "Initial uniform Entity scale.",
-                EditorInteractiveToolPropertyEditKind::Float, 0.01f, 10.0f}};
-        if (kind_ == PlacementToolKind::SelectedAssetBrush) {
-            properties.push_back(
-                {"Brush Spacing", FormatFloat(brushSettings_.spacing),
+                EditorInteractiveToolPropertyEditKind::kText}, {"Grid Size", FormatFloat(querySettings_.gridSize), "World-unit grid interval.",
+                EditorInteractiveToolPropertyEditKind::kFloat, 0.01f, 100.0f}, {"Plane Height", FormatFloat(querySettings_.planeOffset), "XZ fallback plane height.",
+                EditorInteractiveToolPropertyEditKind::kFloat, -100.0f, 100.0f}, {"Rotation Y", FormatFloat(rotationY_), "Initial yaw in degrees.",
+                EditorInteractiveToolPropertyEditKind::kFloat, -180.0f, 180.0f}, {"Uniform Scale", FormatFloat(uniformScale_), "Initial uniform Entity scale.",
+                EditorInteractiveToolPropertyEditKind::kFloat, 0.01f, 10.0f}};
+        if (kind_ == PlacementToolKind::kSelectedAssetBrush) {
+            properties.push_back( {"Brush Spacing", FormatFloat(brushSettings_.spacing),
                     "Minimum world distance between stroke samples.",
-                    EditorInteractiveToolPropertyEditKind::Float, 0.05f, 25.0f});
-            properties.push_back(
-                {"Stroke Samples", std::to_string(stroke_.Samples().size()),
+                    EditorInteractiveToolPropertyEditKind::kFloat, 0.05f, 25.0f});
+            properties.push_back( {"Stroke Samples", std::to_string(stroke_.Samples().size()),
                     "One completed stroke is recorded as one Transaction."});
         }
         if (preview_.valid) {
-            properties.push_back(
-                {"Preview Position", FormatVector(preview_.position),
+            properties.push_back( {"Preview Position", FormatVector(preview_.position),
                     "Current non-authoring preview position."});
         }
         return properties;
@@ -327,13 +316,13 @@ private:
         }
 
         EditorAssetRecord placementRecord = *resolved.record;
-        if (placementRecord.kind == EditorAssetKind::Mesh &&
+        if (placementRecord.kind == EditorAssetKind::kMesh &&
             EditorObjProductionImportBridge::CanImport(placementRecord)) {
             const std::string outputId =
                 EditorObjProductionImportBridge::DefaultOutputAssetName(
                     placementRecord);
             const EditorAssetRecord* existing =
-                services_.assets->Find(EditorAssetKind::Mesh, outputId);
+                services_.assets->Find(EditorAssetKind::kMesh, outputId);
             if (existing != nullptr &&
                 EditorObjProductionImportBridge::IsProductionForSource(
                     *existing,
@@ -373,7 +362,7 @@ private:
             }
         }
 
-        if (placementRecord.kind == EditorAssetKind::Mesh) {
+        if (placementRecord.kind == EditorAssetKind::kMesh) {
             const std::string extension = LowercaseExtension(placementRecord);
             if (!placementRecord.hasMetadata ||
                 placementRecord.provisionalGuid ||
@@ -415,7 +404,7 @@ private:
     }
 
     bool RefreshSelectedAssetBinding() {
-        if (kind_ == PlacementToolKind::EmptyEntity) return true;
+        if (kind_ == PlacementToolKind::kEmptyEntity) return true;
         if (services_.assetSelection == nullptr) {
             assetBindingError_ = "Asset Selection service is unavailable.";
             return false;
@@ -451,7 +440,7 @@ private:
     }
 
     EditorPlacementToolServices services_{};
-    PlacementToolKind kind_ = PlacementToolKind::EmptyEntity;
+    PlacementToolKind kind_ = PlacementToolKind::kEmptyEntity;
     EditorPlacementQueryService query_{};
     EditorPlacementQuerySettings querySettings_{};
     EditorBrushStrokeSettings brushSettings_{};
@@ -476,14 +465,14 @@ EditorInteractiveToolDescriptor MakeDescriptor(
     std::string label,
     std::string description,
     std::string shortcut,
-    int sortOrder,
+    std::int32_t sortOrder,
     EditorPlacementToolServices services,
     PlacementToolKind kind) {
     EditorInteractiveToolDescriptor descriptor{};
     descriptor.id = std::move(id);
     descriptor.modeId = "editor.mode.place";
     descriptor.label = std::move(label);
-    descriptor.category = kind == PlacementToolKind::SelectedAssetBrush
+    descriptor.category = kind == PlacementToolKind::kSelectedAssetBrush
         ? "Brushes" : "Placement";
     descriptor.description = std::move(description);
     descriptor.shortcut = std::move(shortcut);
@@ -492,7 +481,7 @@ EditorInteractiveToolDescriptor MakeDescriptor(
     descriptor.requiresViewport = true;
     descriptor.requiresAuthoring = true;
     descriptor.cancelOnSelectionChange = false;
-    descriptor.transactionPolicy = EditorInteractiveToolTransactionPolicy::SingleCommandOnAccept;
+    descriptor.transactionPolicy = EditorInteractiveToolTransactionPolicy::kSingleCommandOnAccept;
     descriptor.build = [services = std::move(services), kind]() mutable {
         return std::make_unique<EditorScenePlacementTool>(services, kind);
     };
@@ -517,7 +506,7 @@ void RegisterProductionPlacementTools(
         "P",
         100,
         services,
-        PlacementToolKind::EmptyEntity));
+        PlacementToolKind::kEmptyEntity));
     registry.RegisterTool(MakeDescriptor(
         "editor.tool.placeSelectedAsset",
         "Place Selected Asset",
@@ -525,7 +514,7 @@ void RegisterProductionPlacementTools(
         "A",
         110,
         services,
-        PlacementToolKind::SelectedAsset));
+        PlacementToolKind::kSelectedAsset));
     registry.RegisterTool(MakeDescriptor(
         "editor.tool.paintSelectedAsset",
         "Placement Brush",
@@ -533,7 +522,7 @@ void RegisterProductionPlacementTools(
         "B",
         200,
         std::move(services),
-        PlacementToolKind::SelectedAssetBrush));
+        PlacementToolKind::kSelectedAssetBrush));
 }
 
 } // namespace editor

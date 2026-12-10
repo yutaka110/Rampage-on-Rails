@@ -55,7 +55,7 @@ bool RailNearShadow::Supports(ID3D12Device* device) {
 
 D3D12_GPU_VIRTUAL_ADDRESS RailNearShadow::Build(ID3D12Device* device, ID3D12GraphicsCommandList* commandList,
     uint32_t slotIndex, uint32_t slotCount, std::span<const RailShadowCaster> casters) {
-    if(casters.empty() || casters.size()>MaxCasters || slotIndex>=slotCount) return 0;
+    if(casters.empty() || casters.size()>kMaxCasters || slotIndex>=slotCount) return 0;
     ComPtr<ID3D12Device5> dxrDevice;
     ComPtr<ID3D12GraphicsCommandList4> list;
     if(FAILED(device->QueryInterface(IID_PPV_ARGS(&dxrDevice))) ||
@@ -67,7 +67,7 @@ D3D12_GPU_VIRTUAL_ADDRESS RailNearShadow::Build(ID3D12Device* device, ID3D12Grap
     top.Type=D3D12_RAYTRACING_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL;
     top.DescsLayout=D3D12_ELEMENTS_LAYOUT_ARRAY;
     top.Flags=D3D12_RAYTRACING_ACCELERATION_STRUCTURE_BUILD_FLAG_PREFER_FAST_BUILD;
-    top.NumDescs=MaxCasters;
+    top.NumDescs=kMaxCasters;
     if(!slot.result) {
         D3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO sizes{};
         dxrDevice->GetRaytracingAccelerationStructurePrebuildInfo(&top,&sizes);
@@ -75,13 +75,13 @@ D3D12_GPU_VIRTUAL_ADDRESS RailNearShadow::Build(ID3D12Device* device, ID3D12Grap
             D3D12_RESOURCE_STATE_RAYTRACING_ACCELERATION_STRUCTURE);
         auto scratch=Buffer(device,sizes.ScratchDataSizeInBytes,D3D12_HEAP_TYPE_DEFAULT,
             D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-        auto upload=Buffer(device,sizeof(D3D12_RAYTRACING_INSTANCE_DESC)*MaxCasters,D3D12_HEAP_TYPE_UPLOAD,
+        auto upload=Buffer(device,sizeof(D3D12_RAYTRACING_INSTANCE_DESC)*kMaxCasters,D3D12_HEAP_TYPE_UPLOAD,
             D3D12_RESOURCE_STATE_GENERIC_READ);
         if(!result || !scratch || !upload) return 0;
         slot={std::move(result),std::move(scratch),std::move(upload)};
     }
 
-    std::array<D3D12_RAYTRACING_INSTANCE_DESC,MaxCasters> instances{};
+    std::array<D3D12_RAYTRACING_INSTANCE_DESC,kMaxCasters> instances{};
     uint32_t count=0;
     for(const auto& caster:casters) {
         auto cached=meshes_.find(caster.modelIndex);

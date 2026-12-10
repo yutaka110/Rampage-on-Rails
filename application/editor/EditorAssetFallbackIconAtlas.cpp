@@ -47,8 +47,8 @@ Color Mix(Color a, Color b, uint32_t numerator, uint32_t denominator) {
     return result;
 }
 
-void PutPixel(EditorAssetThumbnailPixelData& pixels, int x, int y, Color color) {
-    if (x < 0 || y < 0 || x >= static_cast<int>(pixels.width) || y >= static_cast<int>(pixels.height)) {
+void PutPixel(EditorAssetThumbnailPixelData& pixels, std::int32_t x, std::int32_t y, Color color) {
+    if (x < 0 || y < 0 || x >= static_cast<std::int32_t>(pixels.width) || y >= static_cast<std::int32_t>(pixels.height)) {
         return;
     }
     const size_t index = static_cast<size_t>(y) * pixels.rowPitch + static_cast<size_t>(x) * 4u;
@@ -58,33 +58,33 @@ void PutPixel(EditorAssetThumbnailPixelData& pixels, int x, int y, Color color) 
     pixels.rgba8[index + 3] = color.a;
 }
 
-void FillRect(EditorAssetThumbnailPixelData& pixels, int left, int top, int right, int bottom, Color color) {
-    for (int y = top; y < bottom; ++y) {
-        for (int x = left; x < right; ++x) {
+void FillRect(EditorAssetThumbnailPixelData& pixels, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom, Color color) {
+    for (std::int32_t y = top; y < bottom; ++y) {
+        for (std::int32_t x = left; x < right; ++x) {
             PutPixel(pixels, x, y, color);
         }
     }
 }
 
-void StrokeRect(EditorAssetThumbnailPixelData& pixels, int left, int top, int right, int bottom, Color color) {
+void StrokeRect(EditorAssetThumbnailPixelData& pixels, std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom, Color color) {
     FillRect(pixels, left, top, right, top + 2, color);
     FillRect(pixels, left, bottom - 2, right, bottom, color);
     FillRect(pixels, left, top, left + 2, bottom, color);
     FillRect(pixels, right - 2, top, right, bottom, color);
 }
 
-void DrawLine(EditorAssetThumbnailPixelData& pixels, int x0, int y0, int x1, int y1, Color color) {
-    const int dx = (std::abs)(x1 - x0);
-    const int sx = x0 < x1 ? 1 : -1;
-    const int dy = -(std::abs)(y1 - y0);
-    const int sy = y0 < y1 ? 1 : -1;
-    int error = dx + dy;
+void DrawLine(EditorAssetThumbnailPixelData& pixels, std::int32_t x0, std::int32_t y0, std::int32_t x1, std::int32_t y1, Color color) {
+    const std::int32_t dx = (std::abs)(x1 - x0);
+    const std::int32_t sx = x0 < x1 ? 1 : -1;
+    const std::int32_t dy = -(std::abs)(y1 - y0);
+    const std::int32_t sy = y0 < y1 ? 1 : -1;
+    std::int32_t error = dx + dy;
     while (true) {
         PutPixel(pixels, x0, y0, color);
         if (x0 == x1 && y0 == y1) {
             break;
         }
-        const int error2 = error * 2;
+        const std::int32_t error2 = error * 2;
         if (error2 >= dy) {
             error += dy;
             x0 += sx;
@@ -102,17 +102,16 @@ void FillBackground(EditorAssetThumbnailPixelData& pixels, Color accent) {
     for (uint32_t y = 0; y < pixels.height; ++y) {
         const Color row = Mix(dark, soft, y, pixels.height - 1);
         for (uint32_t x = 0; x < pixels.width; ++x) {
-            PutPixel(pixels, static_cast<int>(x), static_cast<int>(y), row);
+            PutPixel(pixels, static_cast<std::int32_t>(x), static_cast<std::int32_t>(y), row);
         }
     }
-    StrokeRect(pixels, 2, 2, static_cast<int>(pixels.width) - 2, static_cast<int>(pixels.height) - 2, Mix(accent, dark, 1, 3));
+    StrokeRect(pixels, 2, 2, static_cast<std::int32_t>(pixels.width) - 2, static_cast<std::int32_t>(pixels.height) - 2, Mix(accent, dark, 1, 3));
 }
 
 void DrawMeshIcon(EditorAssetThumbnailPixelData& pixels, Color accent) {
     const Color edge = Mix(accent, Color{242, 247, 255, 255}, 2, 5);
-    const std::array<std::pair<int, int>, 8> points = {{
-        {31, 38}, {51, 27}, {70, 39}, {50, 51},
-        {31, 59}, {51, 72}, {70, 58}, {50, 48},
+    const std::array<std::pair<std::int32_t, std::int32_t>, 8> points = {{
+        {31, 38}, {51, 27}, {70, 39}, {50, 51}, {31, 59}, {51, 72}, {70, 58}, {50, 48},
     }};
     DrawLine(pixels, points[0].first, points[0].second, points[1].first, points[1].second, edge);
     DrawLine(pixels, points[1].first, points[1].second, points[2].first, points[2].second, edge);
@@ -122,15 +121,15 @@ void DrawMeshIcon(EditorAssetThumbnailPixelData& pixels, Color accent) {
     DrawLine(pixels, points[5].first, points[5].second, points[6].first, points[6].second, edge);
     DrawLine(pixels, points[6].first, points[6].second, points[7].first, points[7].second, edge);
     DrawLine(pixels, points[7].first, points[7].second, points[4].first, points[4].second, edge);
-    for (int i = 0; i < 4; ++i) {
+    for (std::int32_t i = 0; i < 4; ++i) {
         DrawLine(pixels, points[i].first, points[i].second, points[i + 4].first, points[i + 4].second, edge);
     }
 }
 
 void DrawTextureIcon(EditorAssetThumbnailPixelData& pixels, Color accent) {
     const Color light = Mix(accent, Color{250, 250, 250, 255}, 2, 5);
-    for (int y = 28; y < 70; y += 14) {
-        for (int x = 28; x < 70; x += 14) {
+    for (std::int32_t y = 28; y < 70; y += 14) {
+        for (std::int32_t x = 28; x < 70; x += 14) {
             const bool odd = ((x + y) / 14) % 2 != 0;
             FillRect(pixels, x, y, x + 12, y + 12, odd ? light : Mix(accent, Color{18, 20, 26, 255}, 1, 2));
         }
@@ -160,7 +159,7 @@ void DrawDocumentIcon(EditorAssetThumbnailPixelData& pixels, Color accent) {
     const Color page = Mix(Color{210, 220, 232, 255}, accent, 1, 4);
     FillRect(pixels, 31, 21, 65, 75, page);
     FillRect(pixels, 56, 21, 65, 31, Mix(page, Color{20, 22, 28, 255}, 1, 3));
-    for (int y = 40; y < 62; y += 8) {
+    for (std::int32_t y = 40; y < 62; y += 8) {
         FillRect(pixels, 38, y, 58, y + 3, Mix(accent, Color{20, 22, 28, 255}, 1, 2));
     }
 }
@@ -181,34 +180,34 @@ bool BuildEditorAssetFallbackIconPixels(
     FillBackground(outPixels, accent);
 
     switch (kind) {
-    case EditorAssetKind::Mesh:
+    case EditorAssetKind::kMesh:
         DrawMeshIcon(outPixels, accent);
         break;
-    case EditorAssetKind::Texture:
+    case EditorAssetKind::kTexture:
         DrawTextureIcon(outPixels, accent);
         break;
-    case EditorAssetKind::Audio:
+    case EditorAssetKind::kAudio:
         DrawAudioIcon(outPixels, accent);
         break;
-    case EditorAssetKind::Effect:
+    case EditorAssetKind::kEffect:
         DrawEffectIcon(outPixels, accent);
         break;
-    case EditorAssetKind::Course:
-    case EditorAssetKind::Prefab:
-    case EditorAssetKind::MaterialGraph:
-    case EditorAssetKind::MaterialInstance:
-    case EditorAssetKind::VfxGraph:
-    case EditorAssetKind::AnimationStateMachine:
-    case EditorAssetKind::GameplayVisualScript:
-    case EditorAssetKind::BehaviorTree:
-    case EditorAssetKind::EnvironmentQuery:
-    case EditorAssetKind::NavigationData:
+    case EditorAssetKind::kCourse:
+    case EditorAssetKind::kPrefab:
+    case EditorAssetKind::kMaterialGraph:
+    case EditorAssetKind::kMaterialInstance:
+    case EditorAssetKind::kVfxGraph:
+    case EditorAssetKind::kAnimationStateMachine:
+    case EditorAssetKind::kGameplayVisualScript:
+    case EditorAssetKind::kBehaviorTree:
+    case EditorAssetKind::kEnvironmentQuery:
+    case EditorAssetKind::kNavigationData:
         DrawDocumentIcon(outPixels, accent);
         break;
     default:
-        if (previewKind == EditorAssetPreviewKind::Texture) {
+        if (previewKind == EditorAssetPreviewKind::kTexture) {
             DrawTextureIcon(outPixels, accent);
-        } else if (previewKind == EditorAssetPreviewKind::Audio) {
+        } else if (previewKind == EditorAssetPreviewKind::kAudio) {
             DrawAudioIcon(outPixels, accent);
         } else {
             DrawDocumentIcon(outPixels, accent);

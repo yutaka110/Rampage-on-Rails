@@ -21,8 +21,8 @@ struct EditorAssetThumbnailCachePolicy {
 
 struct EditorAssetThumbnailCacheKey {
     std::string thumbnailKey;
-    EditorAssetKind kind = EditorAssetKind::Unknown;
-    EditorAssetPreviewKind previewKind = EditorAssetPreviewKind::Icon;
+    EditorAssetKind kind = EditorAssetKind::kUnknown;
+    EditorAssetPreviewKind previewKind = EditorAssetPreviewKind::kIcon;
     std::string assetId;
     std::string sourcePath;
     uint64_t sourceTimestamp = 0;

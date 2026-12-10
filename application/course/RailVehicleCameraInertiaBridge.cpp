@@ -78,8 +78,8 @@ const RailVehicleCameraInertiaFrame& RailVehicleCameraInertiaBridge::Update(
     float fovTarget=(input.settings.speedFovDegrees*speedNormalized+
         input.settings.accelerationFovDegrees*(std::max)(0.0f,normalizedAcceleration))*kPi/180.0f;
     if (input.ride && input.ride->speedBeatActive) {
-        const bool release=input.ride->speedBeatType==RailRideSpeedBeatType::ReleaseBoost ||
-            input.ride->speedBeatType==RailRideSpeedBeatType::ExitBoost;
+        const bool release=input.ride->speedBeatType==RailRideSpeedBeatType::kReleaseBoost ||
+            input.ride->speedBeatType==RailRideSpeedBeatType::kExitBoost;
         if (release) {
             longitudinalTarget-=input.settings.releaseBeatLagDistance*input.ride->speedBeatBlend;
             fovTarget+=input.settings.releaseBeatFovDegrees*input.ride->speedBeatBlend*kPi/180.0f;

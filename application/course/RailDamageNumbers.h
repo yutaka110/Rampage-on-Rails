@@ -13,7 +13,7 @@
 
 class RailDamageNumbers final {
 public:
-    enum class Target { EnemyHull, EnemyShield, PlayerHull, PlayerShield };
+    enum class Target { kEnemyHull, kEnemyShield, kPlayerHull, kPlayerShield };
 
     struct Number {
         Target target{};
@@ -23,7 +23,7 @@ public:
         float age = 0.0f;
     };
 
-    static constexpr float Lifetime = 0.64f;
+    static constexpr float kLifetime = 0.64f;
 
     void Reset(uint64_t lastWeaponSequence = 0) {
         numbers_ = {};
@@ -34,7 +34,7 @@ public:
         std::span<const PlayerDamageResult> playerHits, float playerShieldDamage, float vehicleHealthScale=0.0f) {
         for (auto& number : numbers_) {
             number.age += dt;
-            if (number.age >= Lifetime) number.amount = 0.0f;
+            if (number.age >= kLifetime) number.amount = 0.0f;
         }
 
         const auto& events = weaponFeedback.RecentEvents();
@@ -43,8 +43,8 @@ public:
         for (const auto& event : events) {
             if (event.sequence <= lastWeaponSequence_) continue;
             lastWeaponSequence_ = event.sequence;
-            if (event.hitKind != RailAimHitKind::Enemy) continue;
-            Add(event.shieldHit ? Target::EnemyShield : Target::EnemyHull,
+            if (event.hitKind != RailAimHitKind::kEnemy) continue;
+            Add(event.shieldHit ? Target::kEnemyShield : Target::kEnemyHull,
                 event.targetActorId, event.worldPosition, event.durabilityDamage);
         }
         for (const auto& hit : playerHits) {
@@ -52,9 +52,9 @@ public:
             const float amount=vehicleHealthScale>0.0f
                 ? static_cast<float>(RailVehicleHealthDisplay::Loss(hit.hitPointsBefore,hit.hitPointsAfter,vehicleHealthScale))
                 : hit.appliedDamage;
-            Add(Target::PlayerHull,0,{},amount);
+            Add(Target::kPlayerHull,0,{},amount);
         }
-        Add(Target::PlayerShield, 0, {}, playerShieldDamage);
+        Add(Target::kPlayerShield, 0, {}, playerShieldDamage);
     }
 
     const auto& Items() const { return numbers_; }
@@ -70,10 +70,10 @@ public:
     }
 
 private:
-    static constexpr float StackTimeout = 0.5f;
+    static constexpr float kStackTimeout = 0.5f;
 
     static bool IsEnemyTarget(Target target) {
-        return target == Target::EnemyHull || target == Target::EnemyShield;
+        return target == Target::kEnemyHull || target == Target::kEnemyShield;
     }
 
     void Add(Target target, uint32_t actorId, ge3::Vector3 impact, float amount) {
@@ -82,7 +82,7 @@ private:
             return number.amount > 0.0f && number.actorId == actorId &&
                 (number.target == target || (IsEnemyTarget(number.target) && IsEnemyTarget(target)));
         });
-        if (slot != numbers_.end() && slot->age < StackTimeout) {
+        if (slot != numbers_.end() && slot->age < kStackTimeout) {
             slot->target = target;
             slot->impact = impact;
             slot->amount += amount;

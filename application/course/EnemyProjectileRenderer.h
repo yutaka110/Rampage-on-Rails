@@ -21,7 +21,7 @@ struct EnemyProjectileRendererSettings final {
 
 struct EnemyProjectileRenderProxy final {
     uint64_t projectileId = 0;
-    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::Direct;
+    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::kDirect;
     ge3::Vector3 worldPosition{};
     ge3::Vector3 trailStart{};
     ge3::Vector3 cameraRight{1.0f, 0.0f, 0.0f};

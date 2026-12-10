@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseMap3DPickingService.h"
 
 #include <algorithm>
@@ -57,12 +58,12 @@ float RaySegmentDistance(const CourseMap3DRay& ray, ge3::Vector3 a, ge3::Vector3
     return std::sqrt(Dot(delta, delta));
 }
 
-int Priority(CourseOverviewMapItemKind kind) {
+std::int32_t Priority(CourseOverviewMapItemKind kind) {
     switch (kind) {
-    case CourseOverviewMapItemKind::EnemyPlacement: return 0;
-    case CourseOverviewMapItemKind::Wave: return 1;
-    case CourseOverviewMapItemKind::RailControlPoint: return 2;
-    case CourseOverviewMapItemKind::RailSegment: return 3;
+    case CourseOverviewMapItemKind::kEnemyPlacement: return 0;
+    case CourseOverviewMapItemKind::kWave: return 1;
+    case CourseOverviewMapItemKind::kRailControlPoint: return 2;
+    case CourseOverviewMapItemKind::kRailSegment: return 3;
     default: return 100;
     }
 }
@@ -121,8 +122,8 @@ std::vector<CourseMap3DPickResult> CourseMap3DPickingService::PickAll(
     }
     std::stable_sort(unique.begin(), unique.end(),
         [](const CourseMap3DPickResult& a, const CourseMap3DPickResult& b) {
-            const int ap = Priority(a.kind);
-            const int bp = Priority(b.kind);
+            const std::int32_t ap = Priority(a.kind);
+            const std::int32_t bp = Priority(b.kind);
             if (ap != bp) return ap < bp;
             if (a.rayDistance != b.rayDistance) return a.rayDistance < b.rayDistance;
             return a.handle.stableId < b.handle.stableId;

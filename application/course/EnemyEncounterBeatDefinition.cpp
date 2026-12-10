@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EnemyEncounterBeatDefinition.h"
 
 #include <cmath>
@@ -71,14 +72,14 @@ float EnemyEncounterBeatDefinition::AuthoredDurationSeconds() const noexcept {
 
 const char* ToString(EnemyEncounterBeatPhase phase) noexcept {
     switch (phase) {
-    case EnemyEncounterBeatPhase::Dormant: return "Dormant";
-    case EnemyEncounterBeatPhase::Establish: return "Establish";
-    case EnemyEncounterBeatPhase::Threaten: return "Threaten";
-    case EnemyEncounterBeatPhase::Attack: return "Attack";
-    case EnemyEncounterBeatPhase::Recovery: return "Recovery";
-    case EnemyEncounterBeatPhase::ExitResolve: return "ExitResolve";
-    case EnemyEncounterBeatPhase::Complete: return "Complete";
-    case EnemyEncounterBeatPhase::Failed: return "Failed";
+    case EnemyEncounterBeatPhase::kDormant: return "Dormant";
+    case EnemyEncounterBeatPhase::kEstablish: return "Establish";
+    case EnemyEncounterBeatPhase::kThreaten: return "Threaten";
+    case EnemyEncounterBeatPhase::kAttack: return "Attack";
+    case EnemyEncounterBeatPhase::kRecovery: return "Recovery";
+    case EnemyEncounterBeatPhase::kExitResolve: return "ExitResolve";
+    case EnemyEncounterBeatPhase::kComplete: return "Complete";
+    case EnemyEncounterBeatPhase::kFailed: return "Failed";
     }
     return "Dormant";
 }

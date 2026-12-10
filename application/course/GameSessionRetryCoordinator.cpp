@@ -98,38 +98,38 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
     std::string* errorMessage) {
     lastResult_ = {};
     if (!IsBound()) {
-        lastResult_.status = GameSessionRetryStatus::NotBound;
+        lastResult_.status = GameSessionRetryStatus::kNotBound;
         lastResult_.message = "Retry coordinator is not bound.";
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
     }
     if (!checkpoint_.valid) {
-        lastResult_.status = GameSessionRetryStatus::NoCheckpoint;
+        lastResult_.status = GameSessionRetryStatus::kNoCheckpoint;
         lastResult_.message = "No retry checkpoint has been captured.";
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
     }
     if (checkpoint_.runIndex != binding_.session->State().runIndex) {
-        lastResult_.status = GameSessionRetryStatus::StaleRun;
+        lastResult_.status = GameSessionRetryStatus::kStaleRun;
         lastResult_.message = "Retry checkpoint belongs to a stale run.";
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
     }
     std::string validationError;
     if (!ValidateWaveCheckpoint(&validationError)) {
-        lastResult_.status = GameSessionRetryStatus::WaveMismatch;
+        lastResult_.status = GameSessionRetryStatus::kWaveMismatch;
         lastResult_.message = validationError;
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
     }
     if (!CourseSpawnRuntime::ValidateCheckpoint(checkpoint_.spawn, false, &validationError)) {
-        lastResult_.status = GameSessionRetryStatus::SpawnRuntimeMismatch;
+        lastResult_.status = GameSessionRetryStatus::kSpawnRuntimeMismatch;
         lastResult_.message = validationError;
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
     }
     if (!binding_.session->Retry(&validationError)) {
-        lastResult_.status = GameSessionRetryStatus::SessionRejected;
+        lastResult_.status = GameSessionRetryStatus::kSessionRejected;
         lastResult_.message = validationError;
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
@@ -142,7 +142,7 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
          !binding_.playerDodge->RestoreState(
              checkpoint_.playerDodge,
              &validationError))) {
-        lastResult_.status = GameSessionRetryStatus::PlayerRuntimeMismatch;
+        lastResult_.status = GameSessionRetryStatus::kPlayerRuntimeMismatch;
         lastResult_.message = validationError;
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
@@ -154,7 +154,7 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
             checkpoint_.railVehicle,
             binding_.railPath,
             &validationError)) {
-        lastResult_.status = GameSessionRetryStatus::VehicleRuntimeMismatch;
+        lastResult_.status = GameSessionRetryStatus::kVehicleRuntimeMismatch;
         lastResult_.message = validationError;
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
@@ -163,7 +163,7 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
         !binding_.grazeScore->RestoreState(
             checkpoint_.grazeScore,
             &validationError)) {
-        lastResult_.status = GameSessionRetryStatus::GrazeRuntimeMismatch;
+        lastResult_.status = GameSessionRetryStatus::kGrazeRuntimeMismatch;
         lastResult_.message = validationError;
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
@@ -173,7 +173,7 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
             checkpoint_.mountedEvasion,
             &validationError)) {
         lastResult_.status =
-            GameSessionRetryStatus::MountedEvasionRuntimeMismatch;
+            GameSessionRetryStatus::kMountedEvasionRuntimeMismatch;
         lastResult_.message = validationError;
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
@@ -184,7 +184,7 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
              checkpoint_.vehicleDamage,
              &validationError))) {
         lastResult_.status =
-            GameSessionRetryStatus::VehicleDamageRuntimeMismatch;
+            GameSessionRetryStatus::kVehicleDamageRuntimeMismatch;
         lastResult_.message = validationError.empty()
             ? "Vehicle damage coordinator is unavailable."
             : validationError;
@@ -192,7 +192,7 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
         return lastResult_;
     }
     if (!binding_.spawnRuntime->RestoreCheckpoint(checkpoint_.spawn, false, &validationError)) {
-        lastResult_.status = GameSessionRetryStatus::SpawnRuntimeMismatch;
+        lastResult_.status = GameSessionRetryStatus::kSpawnRuntimeMismatch;
         lastResult_.message = validationError;
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
@@ -204,7 +204,7 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
              *binding_.course,
              &validationError))) {
         lastResult_.status =
-            GameSessionRetryStatus::EncounterPacingRuntimeMismatch;
+            GameSessionRetryStatus::kEncounterPacingRuntimeMismatch;
         lastResult_.message = validationError.empty()
             ? "Encounter pacing director is unavailable."
             : validationError;
@@ -217,7 +217,7 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
              checkpoint_.encounterScore,
              &validationError))) {
         lastResult_.status =
-            GameSessionRetryStatus::EncounterScoreRuntimeMismatch;
+            GameSessionRetryStatus::kEncounterScoreRuntimeMismatch;
         lastResult_.message = validationError.empty()
             ? "Encounter performance score system is unavailable."
             : validationError;
@@ -228,7 +228,7 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
         !binding_.waveRuntime->RestoreCheckpoint(checkpoint_.wave, &validationError)) {
         // All compatibility checks were completed before Session::Retry. This
         // path indicates internal corruption and therefore fails closed.
-        lastResult_.status = GameSessionRetryStatus::WaveMismatch;
+        lastResult_.status = GameSessionRetryStatus::kWaveMismatch;
         lastResult_.message = validationError;
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
@@ -238,7 +238,7 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
         !binding_.collisionSystem->RestorePlayerNearMiss(
             checkpoint_.nearMiss,
             &validationError)) {
-        lastResult_.status = GameSessionRetryStatus::GrazeRuntimeMismatch;
+        lastResult_.status = GameSessionRetryStatus::kGrazeRuntimeMismatch;
         lastResult_.message = validationError;
         SetError(errorMessage, lastResult_.message);
         return lastResult_;
@@ -248,7 +248,7 @@ GameSessionRetryResult GameSessionRetryCoordinator::Retry(
         binding_.session->State().maximumPlayerHealth);
     binding_.sectionCheckpoints->Reset(binding_.course, checkpoint_.courseDistance);
 
-    lastResult_.status = GameSessionRetryStatus::Succeeded;
+    lastResult_.status = GameSessionRetryStatus::kSucceeded;
     lastResult_.succeeded = true;
     lastResult_.restoredDistance = checkpoint_.courseDistance;
     lastResult_.restoredEnemies = static_cast<uint32_t>(
@@ -305,24 +305,24 @@ bool GameSessionRetryCoordinator::ValidateWaveCheckpoint(
 
 const char* ToString(GameSessionRetryStatus status) {
     switch (status) {
-    case GameSessionRetryStatus::None: return "None";
-    case GameSessionRetryStatus::Succeeded: return "Succeeded";
-    case GameSessionRetryStatus::NotBound: return "NotBound";
-    case GameSessionRetryStatus::NoCheckpoint: return "NoCheckpoint";
-    case GameSessionRetryStatus::SessionRejected: return "SessionRejected";
-    case GameSessionRetryStatus::StaleRun: return "StaleRun";
-    case GameSessionRetryStatus::WaveMismatch: return "WaveMismatch";
-    case GameSessionRetryStatus::SpawnRuntimeMismatch: return "SpawnRuntimeMismatch";
-    case GameSessionRetryStatus::PlayerRuntimeMismatch: return "PlayerRuntimeMismatch";
-    case GameSessionRetryStatus::VehicleRuntimeMismatch: return "VehicleRuntimeMismatch";
-    case GameSessionRetryStatus::GrazeRuntimeMismatch: return "GrazeRuntimeMismatch";
-    case GameSessionRetryStatus::MountedEvasionRuntimeMismatch:
+    case GameSessionRetryStatus::kNone: return "None";
+    case GameSessionRetryStatus::kSucceeded: return "Succeeded";
+    case GameSessionRetryStatus::kNotBound: return "NotBound";
+    case GameSessionRetryStatus::kNoCheckpoint: return "NoCheckpoint";
+    case GameSessionRetryStatus::kSessionRejected: return "SessionRejected";
+    case GameSessionRetryStatus::kStaleRun: return "StaleRun";
+    case GameSessionRetryStatus::kWaveMismatch: return "WaveMismatch";
+    case GameSessionRetryStatus::kSpawnRuntimeMismatch: return "SpawnRuntimeMismatch";
+    case GameSessionRetryStatus::kPlayerRuntimeMismatch: return "PlayerRuntimeMismatch";
+    case GameSessionRetryStatus::kVehicleRuntimeMismatch: return "VehicleRuntimeMismatch";
+    case GameSessionRetryStatus::kGrazeRuntimeMismatch: return "GrazeRuntimeMismatch";
+    case GameSessionRetryStatus::kMountedEvasionRuntimeMismatch:
         return "MountedEvasionRuntimeMismatch";
-    case GameSessionRetryStatus::VehicleDamageRuntimeMismatch:
+    case GameSessionRetryStatus::kVehicleDamageRuntimeMismatch:
         return "VehicleDamageRuntimeMismatch";
-    case GameSessionRetryStatus::EncounterPacingRuntimeMismatch:
+    case GameSessionRetryStatus::kEncounterPacingRuntimeMismatch:
         return "EncounterPacingRuntimeMismatch";
-    case GameSessionRetryStatus::EncounterScoreRuntimeMismatch:
+    case GameSessionRetryStatus::kEncounterScoreRuntimeMismatch:
         return "EncounterScoreRuntimeMismatch";
     }
     return "Unknown";

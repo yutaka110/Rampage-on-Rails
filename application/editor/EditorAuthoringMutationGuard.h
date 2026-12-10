@@ -8,7 +8,7 @@ struct EditorAuthoringMutationGuard {
     const EditorPlaySessionState* playSession = nullptr;
 
     bool CanMutate() const {
-        return EditorPlayMutationGuard(playSession).Allows(EditorPlayMutationIntent::Authoring);
+        return EditorPlayMutationGuard(playSession).Allows(EditorPlayMutationIntent::kAuthoring);
     }
 
     bool LockedByPlaySession() const {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <string>
 
 #include "CourseSpawnRuntime.h"
@@ -9,8 +11,8 @@ struct BulletPatternAsset {
     std::string id;
     std::string displayName;
     std::string projectileDefinitionId;
-    CourseEnemyFirePattern firePattern = CourseEnemyFirePattern::Single;
-    int bulletCount = 1;
+    CourseEnemyFirePattern firePattern = CourseEnemyFirePattern::kSingle;
+    std::int32_t bulletCount = 1;
     float lateralSpreadSpeed = 0.0f;
     float verticalSpreadSpeed = 0.0f;
     float bulletRadius = 0.34f;

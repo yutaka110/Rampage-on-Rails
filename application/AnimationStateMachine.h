@@ -8,25 +8,25 @@
 #include <vector>
 
 enum class AnimationParameterType {
-    Bool,
-    Float,
-    Int,
-    Trigger,
+    kBool,
+    kFloat,
+    kInt,
+    kTrigger,
 };
 
 enum class AnimationConditionOperator {
-    Always,
-    BoolTrue,
-    BoolFalse,
-    Greater,
-    Less,
-    Equals,
-    Triggered,
+    kAlways,
+    kBoolTrue,
+    kBoolFalse,
+    kGreater,
+    kLess,
+    kEquals,
+    kTriggered,
 };
 
 struct AnimationStateMachineParameter {
     std::string name;
-    AnimationParameterType type = AnimationParameterType::Bool;
+    AnimationParameterType type = AnimationParameterType::kBool;
     float defaultValue = 0.0f;
 };
 
@@ -44,7 +44,7 @@ struct AnimationStateMachineTransition {
     uint32_t sourceState = 0;
     uint32_t targetState = 0;
     std::string parameter;
-    AnimationConditionOperator condition = AnimationConditionOperator::Always;
+    AnimationConditionOperator condition = AnimationConditionOperator::kAlways;
     float threshold = 0.0f;
     float exitTimeNormalized = 0.0f;
     float blendDuration = 0.2f;
@@ -87,7 +87,7 @@ public:
 
 private:
     struct ParameterValue {
-        AnimationParameterType type = AnimationParameterType::Bool;
+        AnimationParameterType type = AnimationParameterType::kBool;
         float value = 0.0f;
         bool triggered = false;
     };

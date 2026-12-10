@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorProductionGpuDrivenPipeline.h"
 
 #include "core/ShaderCompiler.h"
@@ -126,13 +127,13 @@ bool EditorProductionGpuDrivenPipeline::ShouldSubmitIndirect(
     bool pipelineReady,
     bool dispatchSucceeded,
     bool autoValidationReady) noexcept {
-    if (drawMode == EditorProductionMeshDrawMode::ForceDirect) {
+    if (drawMode == EditorProductionMeshDrawMode::kForceDirect) {
         return false;
     }
     if (!pipelineReady || !dispatchSucceeded) {
         return false;
     }
-    if (drawMode == EditorProductionMeshDrawMode::ForceGpuDriven) {
+    if (drawMode == EditorProductionMeshDrawMode::kForceGpuDriven) {
         return true;
     }
     return autoValidationReady;
@@ -483,7 +484,7 @@ bool EditorProductionGpuDrivenPipeline::Sync(
     }
     for (uint32_t i = 0; i < frames_.size(); ++i) {
         if (frames_[i]->fenceValue == 0 || frames_[i]->fenceValue <= completedFenceValue) {
-            activeFrame_ = static_cast<int>(i);
+            activeFrame_ = static_cast<std::int32_t>(i);
             break;
         }
     }
@@ -565,8 +566,7 @@ bool EditorProductionGpuDrivenPipeline::Sync(
     for (uint32_t i = 0; i < accepted.size(); ++i) {
         const auto& packet = *accepted[i].packet;
         frame.mappedInstances[i] = {{packet.boundsCenter.x, packet.boundsCenter.y,
-            packet.boundsCenter.z, packet.boundsRadius},
-            {static_cast<uint32_t>(packet.transformAddress),
+            packet.boundsCenter.z, packet.boundsRadius}, {static_cast<uint32_t>(packet.transformAddress),
              static_cast<uint32_t>(packet.transformAddress >> 32)}, accepted[i].batch, 0};
     }
     *frame.mappedConstants = {};

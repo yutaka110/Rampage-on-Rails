@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseWaveRuntimeCompiler.h"
 
 #include "CourseEnemyAuthoringModel.h"
@@ -31,8 +32,8 @@ void HashValue(uint64_t& hash, const T& value) {
 
 void HashString(uint64_t& hash, std::string_view value) {
     HashBytes(hash, value.data(), value.size());
-    constexpr unsigned char separator = 0xffu;
-    HashBytes(hash, &separator, sizeof(separator));
+    constexpr unsigned char kSeparator = 0xffu;
+    HashBytes(hash, &kSeparator, sizeof(kSeparator));
 }
 
 void AddDiagnostic(
@@ -41,8 +42,8 @@ void AddDiagnostic(
     std::string code,
     std::string objectGuid,
     std::string message) {
-    if (severity == CourseWaveRuntimeDiagnosticSeverity::Error) ++result.errors;
-    if (severity == CourseWaveRuntimeDiagnosticSeverity::Warning) ++result.warnings;
+    if (severity == CourseWaveRuntimeDiagnosticSeverity::kError) ++result.errors;
+    if (severity == CourseWaveRuntimeDiagnosticSeverity::kWarning) ++result.warnings;
     result.diagnostics.push_back({
         severity,
         std::move(code),
@@ -95,15 +96,15 @@ CourseWaveRuntimeCompileResult CourseWaveRuntimeCompiler::Compile(
     const CourseWaveAuthoringModel waves(source);
     const CourseEnemyAuthoringModel enemies(source);
     if (!rail.IsValid()) {
-        AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Error,
+        AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kError,
             "rail.invalid", {}, rail.ValidationError());
     }
     if (!waves.IsValid()) {
-        AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Error,
+        AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kError,
             "waves.invalid", {}, waves.ValidationError());
     }
     if (!enemies.IsValid()) {
-        AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Error,
+        AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kError,
             "enemies.invalid", {}, enemies.ValidationError());
     }
     if (result.errors != 0) {
@@ -129,7 +130,7 @@ CourseWaveRuntimeCompileResult CourseWaveRuntimeCompiler::Compile(
         if (!std::isfinite(sourceWave->triggerRailDistance) ||
             sourceWave->triggerRailDistance < 0.0f ||
             sourceWave->triggerRailDistance > rail.Length()) {
-            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Error,
+            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kError,
                 "wave.trigger_out_of_range", sourceWave->editorGuid,
                 "Wave trigger distance is outside the compiled RailPath.");
             continue;
@@ -154,7 +155,7 @@ CourseWaveRuntimeCompileResult CourseWaveRuntimeCompiler::Compile(
         if (sourceWave == nullptr || sourceWave->nextWaveGuid.empty()) continue;
         const auto next = waveIndices.find(sourceWave->nextWaveGuid);
         if (next == waveIndices.end()) {
-            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Error,
+            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kError,
                 "wave.next_not_compiled", sourceWave->editorGuid,
                 "Wave transition references a disabled or unavailable runtime Wave.");
             continue;
@@ -165,7 +166,7 @@ CourseWaveRuntimeCompileResult CourseWaveRuntimeCompiler::Compile(
     for (const CourseEnemyPlacement& placement : enemies.Placements()) {
         if (!placement.enabled && !options.compileDisabledObjects) continue;
         if (placement.waveGroupGuid.empty()) {
-            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Warning,
+            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kWarning,
                 "actor.wave_unassigned", placement.editorGuid,
                 "Enemy placement is not assigned to a Wave and was omitted from the Wave program.");
             continue;
@@ -175,19 +176,19 @@ CourseWaveRuntimeCompileResult CourseWaveRuntimeCompiler::Compile(
             const CourseWaveDefinition* sourceWave = waves.Find(placement.waveGroupGuid);
             if (sourceWave != nullptr && !sourceWave->enabled &&
                 !options.compileDisabledObjects) {
-                AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Info,
+                AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kInfo,
                     "actor.wave_disabled", placement.editorGuid,
                     "Enemy placement belongs to a disabled Wave and was omitted.");
                 continue;
             }
-            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Error,
+            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kError,
                 "actor.wave_not_compiled", placement.editorGuid,
                 "Enemy placement references a Wave that is not in the runtime program.");
             continue;
         }
         const CourseEnemyPlacementResolution resolved = enemies.Resolve(placement);
         if (!resolved.valid) {
-            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Error,
+            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kError,
                 "actor.anchor_invalid", placement.editorGuid,
                 "Enemy RailAnchor could not be resolved during runtime compilation.");
             continue;
@@ -220,12 +221,12 @@ CourseWaveRuntimeCompileResult CourseWaveRuntimeCompiler::Compile(
         } else if (options.allowFallbackActorAssets) {
             compiled.actor.actorAssetId = placement.actorAssetId;
             compiled.actor.meshId = "ball";
-            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Warning,
+            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kWarning,
                 "actor.asset_fallback", placement.editorGuid,
                 assetError.empty() ? "ActorAsset missing; packaged fallback mesh selected."
                                    : assetError);
         } else {
-            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Error,
+            AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kError,
                 "actor.asset_missing", placement.editorGuid,
                 assetError.empty() ? "ActorAsset could not be resolved."
                                    : assetError);
@@ -252,7 +253,7 @@ CourseWaveRuntimeCompileResult CourseWaveRuntimeCompiler::Compile(
                         compiled.actor.projectileDefinition = std::move(projectile);
                     } else {
                         AddDiagnostic(result,
-                            CourseWaveRuntimeDiagnosticSeverity::Warning,
+                            CourseWaveRuntimeDiagnosticSeverity::kWarning,
                             "actor.projectile_fallback",
                             placement.editorGuid,
                             projectileError.empty()
@@ -261,7 +262,7 @@ CourseWaveRuntimeCompileResult CourseWaveRuntimeCompiler::Compile(
                     }
                 }
             } else {
-                AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::Warning,
+                AddDiagnostic(result, CourseWaveRuntimeDiagnosticSeverity::kWarning,
                     "actor.pattern_fallback", placement.editorGuid,
                     patternError.empty()
                         ? "Bullet pattern could not be resolved; ActorAsset defaults retained."
@@ -377,9 +378,9 @@ bool CourseWaveRuntimeCompiler::ResolveProjectileDefinition(
 
 const char* ToString(CourseWaveRuntimeDiagnosticSeverity severity) {
     switch (severity) {
-    case CourseWaveRuntimeDiagnosticSeverity::Info: return "Info";
-    case CourseWaveRuntimeDiagnosticSeverity::Warning: return "Warning";
-    case CourseWaveRuntimeDiagnosticSeverity::Error: return "Error";
+    case CourseWaveRuntimeDiagnosticSeverity::kInfo: return "Info";
+    case CourseWaveRuntimeDiagnosticSeverity::kWarning: return "Warning";
+    case CourseWaveRuntimeDiagnosticSeverity::kError: return "Error";
     }
     return "Unknown";
 }

@@ -68,7 +68,7 @@ const RailRideMotionEnvelopeFrame& RailRideMotionEnvelope::Evaluate(
         RailManualBoost::RequestedSpeed(next.normalRequestedSpeed, boost), 0.0f, speedCeiling);
     if(brake>0) next.sourceRequestedSpeed=Lerp(
         (std::min)(next.sourceRequestedSpeed,next.normalRequestedSpeed),
-        next.normalRequestedSpeed*RailManualBrake::MinimumMultiplier,brake);
+        next.normalRequestedSpeed*RailManualBrake::kMinimumMultiplier,brake);
     next.requestedSpeed = next.sourceRequestedSpeed;
     next.cornerSafeSpeed = speedCeiling;
     next.accelerationLimit = definition.acceleration;
@@ -89,15 +89,15 @@ const RailRideMotionEnvelopeFrame& RailRideMotionEnvelope::Evaluate(
     next.jerkLimit = blend > 0.0001f
         ? (std::min)(kMaximumEnvelopeJerk, ride.maximumJerk / blend)
         : kMaximumEnvelopeJerk;
-    const float boostBlend = (boost - 1.0f) / RailManualBoost::SpeedGain;
-    next.accelerationLimit *= Lerp(1.0f, RailManualBoost::AccelerationMultiplier, boostBlend);
-    if (boost > kMinimumActiveBoostMultiplier) next.jerkLimit = (std::min)(next.jerkLimit, RailManualBoost::MaximumJerk);
+    const float boostBlend = (boost - 1.0f) / RailManualBoost::kSpeedGain;
+    next.accelerationLimit *= Lerp(1.0f, RailManualBoost::kAccelerationMultiplier, boostBlend);
+    if (boost > kMinimumActiveBoostMultiplier) next.jerkLimit = (std::min)(next.jerkLimit, RailManualBoost::kMaximumJerk);
     const float rewardAttack=std::isfinite(input.rewardBoostAttack)?(std::clamp)(input.rewardBoostAttack,0.0f,1.0f):0;
     const float manualAttack = RailManualBoost::ClampMultiplier(input.manualBoostAttackMultiplier);
     if (brake == 0.0f && rewardAttack == 0.0f && manualAttack > kMinimumActiveBoostMultiplier && boost <= manualAttack) {
         // Let the motor follow the held assist's short speed ramp on clear rail.
         const float gain = RailManualBoost::RequestedSpeed(next.normalRequestedSpeed, manualAttack) - next.normalRequestedSpeed;
-        const float attack = RailManualBoost::AttackSeconds;
+        const float attack = RailManualBoost::kAttackSeconds;
         next.accelerationLimit = (std::max)(next.accelerationLimit, 1.5f * gain / attack);
         next.jerkLimit = (std::max)(next.jerkLimit, 6.0f * gain / (attack * attack));
     }
@@ -105,8 +105,8 @@ const RailRideMotionEnvelopeFrame& RailRideMotionEnvelope::Evaluate(
         // Budget the derivative and curvature of the independent 0.2s speed
         // ramp. Raising only the target leaves the normal motor/jerk limits
         // stretching actual acceleration back across the body spin.
-        const float gain=RailManualBoost::RequestedSpeed(next.normalRequestedSpeed,RailKillBoost::MaximumMultiplier)-next.normalRequestedSpeed;
-        const float attack=RailKillBoost::AccelerationSeconds;
+        const float gain=RailManualBoost::RequestedSpeed(next.normalRequestedSpeed,RailKillBoost::kMaximumMultiplier)-next.normalRequestedSpeed;
+        const float attack=RailKillBoost::kAccelerationSeconds;
         next.accelerationLimit=(std::max)(next.accelerationLimit,1.5f*gain/attack*rewardAttack);
         next.jerkLimit=(std::max)(next.jerkLimit,6.0f*gain/(attack*attack)*rewardAttack);
     }
@@ -130,10 +130,10 @@ const RailRideMotionEnvelopeFrame& RailRideMotionEnvelope::Evaluate(
         }
     }
     if(brake>0) {
-        const float reduction=next.normalRequestedSpeed*(1.0f-RailManualBrake::MinimumMultiplier);
-        next.brakingLimit=(std::max)(next.brakingLimit,1.5f*reduction/RailManualBrake::AttackSeconds);
+        const float reduction=next.normalRequestedSpeed*(1.0f-RailManualBrake::kMinimumMultiplier);
+        next.brakingLimit=(std::max)(next.brakingLimit,1.5f*reduction/RailManualBrake::kAttackSeconds);
         next.jerkLimit=(std::max)(next.jerkLimit,6.0f*reduction/
-            (RailManualBrake::AttackSeconds*RailManualBrake::AttackSeconds));
+            (RailManualBrake::kAttackSeconds*RailManualBrake::kAttackSeconds));
     }
     frame_ = next;
     return frame_;

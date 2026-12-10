@@ -44,9 +44,9 @@ struct RuntimeSkinningTimingStats {
 };
 
 enum class RuntimeSkinningPath : uint8_t {
-    Unavailable,
-    ComputeShader,
-    VertexShader,
+    kUnavailable,
+    kComputeShader,
+    kVertexShader,
 };
 
 inline constexpr uint32_t kRuntimeVfxModelObjectCount = 3;
@@ -130,7 +130,7 @@ struct AppRuntimeState {
     RuntimeCameraState camera{};
     RuntimeSubmissionShowcaseState submissionShowcase{};
     RuntimeSkinnedAnimationBlendState skinnedAnimationBlend{};
-    RuntimeSkinningPath activeSkinningPath = RuntimeSkinningPath::Unavailable;
+    RuntimeSkinningPath activeSkinningPath = RuntimeSkinningPath::kUnavailable;
     ge3::Vector3 cameraWorldPosition{};
 
     bool useMonsterBall = false;

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseRailRideEventDefinition.h"
 
 #include <cmath>
@@ -44,63 +45,63 @@ bool CourseRailRideEventDefinition::Validate(
         !FiniteRange(blendOutDistance, 0.0f, 1000.0f) ||
         priority < -1000 || priority > 1000)
         return reject("Rail Ride Event blending, speed influence or priority is invalid.");
-    if (static_cast<int>(type) <
-            static_cast<int>(CourseRailRideEventType::BankOverride) ||
-        static_cast<int>(type) >
-            static_cast<int>(CourseRailRideEventType::Landing) ||
-        static_cast<int>(bankMode) <
-            static_cast<int>(CourseRailRideBankMode::None) ||
-        static_cast<int>(bankMode) >
-            static_cast<int>(CourseRailRideBankMode::Override))
+    if (static_cast<std::int32_t>(type) <
+            static_cast<std::int32_t>(CourseRailRideEventType::kBankOverride) ||
+        static_cast<std::int32_t>(type) >
+            static_cast<std::int32_t>(CourseRailRideEventType::kLanding) ||
+        static_cast<std::int32_t>(bankMode) <
+            static_cast<std::int32_t>(CourseRailRideBankMode::kNone) ||
+        static_cast<std::int32_t>(bankMode) >
+            static_cast<std::int32_t>(CourseRailRideBankMode::kOverride))
         return reject("Rail Ride Event contains an invalid enum value.");
-    if (type == CourseRailRideEventType::BankOverride &&
-        bankMode == CourseRailRideBankMode::None)
+    if (type == CourseRailRideEventType::kBankOverride &&
+        bankMode == CourseRailRideBankMode::kNone)
         return reject("Bank Override event requires Additive or Override bank mode.");
     if (errorMessage != nullptr) errorMessage->clear();
     return true;
 }
 
 bool CourseRailRideEventDefinition::IsContinuous() const noexcept {
-    return type == CourseRailRideEventType::BankOverride ||
-        type == CourseRailRideEventType::Rumble;
+    return type == CourseRailRideEventType::kBankOverride ||
+        type == CourseRailRideEventType::kRumble;
 }
 
 const char* ToCourseRailRideEventTypeString(
     CourseRailRideEventType type) noexcept {
     switch (type) {
-    case CourseRailRideEventType::BankOverride: return "bank_override";
-    case CourseRailRideEventType::BankImpulse: return "bank_impulse";
-    case CourseRailRideEventType::Rumble: return "rumble";
-    case CourseRailRideEventType::RailJoint: return "rail_joint";
-    case CourseRailRideEventType::Drop: return "drop";
-    case CourseRailRideEventType::Landing: return "landing";
+    case CourseRailRideEventType::kBankOverride: return "bank_override";
+    case CourseRailRideEventType::kBankImpulse: return "bank_impulse";
+    case CourseRailRideEventType::kRumble: return "rumble";
+    case CourseRailRideEventType::kRailJoint: return "rail_joint";
+    case CourseRailRideEventType::kDrop: return "drop";
+    case CourseRailRideEventType::kLanding: return "landing";
     }
     return "rail_joint";
 }
 
 CourseRailRideEventType ParseCourseRailRideEventType(
     std::string_view text) noexcept {
-    if (text == "bank_override") return CourseRailRideEventType::BankOverride;
-    if (text == "bank_impulse") return CourseRailRideEventType::BankImpulse;
-    if (text == "rumble") return CourseRailRideEventType::Rumble;
-    if (text == "drop") return CourseRailRideEventType::Drop;
-    if (text == "landing") return CourseRailRideEventType::Landing;
-    return CourseRailRideEventType::RailJoint;
+    if (text == "bank_override") return CourseRailRideEventType::kBankOverride;
+    if (text == "bank_impulse") return CourseRailRideEventType::kBankImpulse;
+    if (text == "rumble") return CourseRailRideEventType::kRumble;
+    if (text == "drop") return CourseRailRideEventType::kDrop;
+    if (text == "landing") return CourseRailRideEventType::kLanding;
+    return CourseRailRideEventType::kRailJoint;
 }
 
 const char* ToCourseRailRideBankModeString(
     CourseRailRideBankMode mode) noexcept {
     switch (mode) {
-    case CourseRailRideBankMode::None: return "none";
-    case CourseRailRideBankMode::Additive: return "additive";
-    case CourseRailRideBankMode::Override: return "override";
+    case CourseRailRideBankMode::kNone: return "none";
+    case CourseRailRideBankMode::kAdditive: return "additive";
+    case CourseRailRideBankMode::kOverride: return "override";
     }
     return "none";
 }
 
 CourseRailRideBankMode ParseCourseRailRideBankMode(
     std::string_view text) noexcept {
-    if (text == "additive") return CourseRailRideBankMode::Additive;
-    if (text == "override") return CourseRailRideBankMode::Override;
-    return CourseRailRideBankMode::None;
+    if (text == "additive") return CourseRailRideBankMode::kAdditive;
+    if (text == "override") return CourseRailRideBankMode::kOverride;
+    return CourseRailRideBankMode::kNone;
 }

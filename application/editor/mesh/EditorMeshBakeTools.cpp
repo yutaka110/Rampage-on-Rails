@@ -117,8 +117,8 @@ public:
                 return false;
             }
         } else {
-            constexpr std::string_view prefix = "LOD Ratio ";
-            if (name.rfind(prefix, 0) != 0 || name.size() != prefix.size() + 1) {
+            constexpr std::string_view kPrefix = "LOD Ratio ";
+            if (name.rfind(kPrefix, 0) != 0 || name.size() != kPrefix.size() + 1) {
                 outError = "Unknown Mesh Bake property.";
                 return false;
             }
@@ -141,18 +141,15 @@ public:
     std::vector<EditorInteractiveToolProperty> Properties() const override {
         std::vector<EditorInteractiveToolProperty> properties{
             {"Asset Name", assetName_, "Durable filename and Asset ID under Resources/Generated/Meshes.",
-                EditorInteractiveToolPropertyEditKind::Text},
-            {"LOD Count", std::to_string(settings_.lodCount), "Number of cooked Renderer LODs (1-4).",
-                EditorInteractiveToolPropertyEditKind::Integer, 1.0f, 4.0f},
-            {"Collision", ToString(settings_.collisionMode), "None, Box, or TriangleMesh Physics artifact.",
-                EditorInteractiveToolPropertyEditKind::Text},
-            {"Build Status", prepared_.has_value() ? "Ready" : "Invalid",
+                EditorInteractiveToolPropertyEditKind::kText}, {"LOD Count", std::to_string(settings_.lodCount), "Number of cooked Renderer LODs (1-4).",
+                EditorInteractiveToolPropertyEditKind::kInteger, 1.0f, 4.0f}, {"Collision", ToString(settings_.collisionMode), "None, Box, or TriangleMesh Physics artifact.",
+                EditorInteractiveToolPropertyEditKind::kText}, {"Build Status", prepared_.has_value() ? "Ready" : "Invalid",
                 prepared_.has_value() ? "All source and cooked artifacts passed validation." : lastError_}};
         for (uint32_t index = 1; index < settings_.lodCount; ++index) {
             properties.push_back({"LOD Ratio " + std::to_string(index),
                 FormatFloat(settings_.lodRatios[index]),
                 "Deterministic target triangle ratio relative to LOD0.",
-                EditorInteractiveToolPropertyEditKind::Float, 0.01f, 0.99f});
+                EditorInteractiveToolPropertyEditKind::kFloat, 0.01f, 0.99f});
         }
         if (prepared_.has_value()) {
             properties.push_back({"Bake Type", prepared_->rebake ? "Rebake" : "New Asset",
@@ -226,7 +223,7 @@ void RegisterProductionMeshBakeTools(
     descriptor.requiresViewport = false;
     descriptor.requiresAuthoring = true;
     descriptor.cancelOnSelectionChange = true;
-    descriptor.transactionPolicy = EditorInteractiveToolTransactionPolicy::SingleCommandOnAccept;
+    descriptor.transactionPolicy = EditorInteractiveToolTransactionPolicy::kSingleCommandOnAccept;
     descriptor.build = [binding]() { return std::make_unique<EditorMeshBakeTool>(binding); };
     registry.RegisterTool(std::move(descriptor));
 }

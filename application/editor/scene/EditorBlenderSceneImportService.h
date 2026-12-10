@@ -25,20 +25,20 @@ inline constexpr std::string_view kEditorBoxColliderComponentType =
     "engine.box-collider";
 
 enum class EditorBlenderSceneImportMode {
-    Import,
-    Reimport,
-    ImportOrReimport,
+    kImport,
+    kReimport,
+    kImportOrReimport,
 };
 
 enum class EditorBlenderSceneImportErrorCode {
-    None,
-    LoadFailed,
-    InvalidArgument,
-    PlayabilityViolation,
-    SourceAlreadyImported,
-    SourceNotImported,
-    IdentityConflict,
-    SceneValidationFailed,
+    kNone,
+    kLoadFailed,
+    kInvalidArgument,
+    kPlayabilityViolation,
+    kSourceAlreadyImported,
+    kSourceNotImported,
+    kIdentityConflict,
+    kSceneValidationFailed,
 };
 
 struct EditorBlenderSceneImportOptions {
@@ -55,7 +55,7 @@ struct EditorBlenderSceneImportResult {
     bool succeeded = false;
     bool reimported = false;
     EditorBlenderSceneImportErrorCode errorCode =
-        EditorBlenderSceneImportErrorCode::None;
+        EditorBlenderSceneImportErrorCode::kNone;
     std::string message;
     std::filesystem::path sourcePath;
     std::string sceneGuid;

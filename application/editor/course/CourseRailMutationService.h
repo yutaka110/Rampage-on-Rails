@@ -16,17 +16,17 @@ namespace editor {
 class EditorTransactionStack;
 
 enum class CourseRailMutationKind {
-    InsertPoint,
-    MovePoint,
-    SetPoint,
-    RemovePoint,
-    ReplaceRail,
-    SetAnchor,
-    RemoveAnchor,
+    kInsertPoint,
+    kMovePoint,
+    kSetPoint,
+    kRemovePoint,
+    kReplaceRail,
+    kSetAnchor,
+    kRemoveAnchor,
 };
 
 struct CourseRailMutationRequest final {
-    CourseRailMutationKind kind = CourseRailMutationKind::MovePoint;
+    CourseRailMutationKind kind = CourseRailMutationKind::kMovePoint;
     uint64_t expectedRevision = (std::numeric_limits<uint64_t>::max)();
     std::string label;
     std::string pointGuid;

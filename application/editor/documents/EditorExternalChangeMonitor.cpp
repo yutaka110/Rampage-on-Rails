@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorExternalChangeMonitor.h"
 
 #include <fstream>
@@ -17,8 +18,8 @@ EditorExternalChangeResult EditorExternalChangeMonitor::Check(
     if (!result.exists) {
         result.changed = record.sourceExisted;
         result.state = result.changed
-            ? EditorDocumentConflictState::ExternalDeleted
-            : EditorDocumentConflictState::None;
+            ? EditorDocumentConflictState::kExternalDeleted
+            : EditorDocumentConflictState::kNone;
         result.message = result.changed ? "Document source was deleted externally." : "No external change.";
         return result;
     }
@@ -28,14 +29,14 @@ EditorExternalChangeResult EditorExternalChangeMonitor::Check(
     result.contentHash = HashFile(path);
     if (!record.sourceExisted) {
         result.changed = true;
-        result.state = EditorDocumentConflictState::ExternalCreated;
+        result.state = EditorDocumentConflictState::kExternalCreated;
         result.message = "Document destination was created externally.";
         return result;
     }
     result.changed = result.contentHash != record.sourceContentHash;
     result.state = result.changed
-        ? EditorDocumentConflictState::ExternalModified
-        : EditorDocumentConflictState::None;
+        ? EditorDocumentConflictState::kExternalModified
+        : EditorDocumentConflictState::kNone;
     result.message = result.changed ? "Document source was modified externally." : "No external change.";
     return result;
 }

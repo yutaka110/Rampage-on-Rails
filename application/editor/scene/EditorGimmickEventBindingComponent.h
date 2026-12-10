@@ -17,10 +17,10 @@ inline constexpr std::string_view
 struct EditorGimmickEventBinding {
     std::string id;
     EditorGimmickRuntimeEventKind sourceEvent =
-        EditorGimmickRuntimeEventKind::InteractionPressed;
+        EditorGimmickRuntimeEventKind::kInteractionPressed;
     std::string targetEntityGuid;
     EditorGimmickRuntimeCommandKind targetCommand =
-        EditorGimmickRuntimeCommandKind::Activate;
+        EditorGimmickRuntimeCommandKind::kActivate;
     std::string payload;
     int32_t priority = 0;
     bool enabled = true;

@@ -13,11 +13,11 @@ struct TerrainGenerationSettings;
 class TerrainEditLayer;
 
 enum class RailVehicleBodyContactKind : uint8_t {
-    None,
-    DynamicObstacle,
-    TerrainPlacement,
-    ProceduralTerrain,
-    QueryBudgetExceeded,
+    kNone,
+    kDynamicObstacle,
+    kTerrainPlacement,
+    kProceduralTerrain,
+    kQueryBudgetExceeded,
 };
 
 struct RailVehicleBodyCollisionInput final {
@@ -40,7 +40,7 @@ struct RailVehicleBodyCollisionFrame final {
     bool beganContactThisFrame = false;
     bool persistentContact = false;
     bool budgetExceeded = false;
-    RailVehicleBodyContactKind kind = RailVehicleBodyContactKind::None;
+    RailVehicleBodyContactKind kind = RailVehicleBodyContactKind::kNone;
     uint32_t hitActorId = 0;
     std::string hitStableId;
     float impactFraction = 1.0f;

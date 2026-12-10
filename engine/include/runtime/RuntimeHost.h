@@ -6,16 +6,16 @@
 namespace ge3::runtime {
 
 enum class RuntimeFailureStage : uint8_t {
-    None,
-    Window,
-    Device,
-    SwapChain,
-    CommandLists,
-    FenceEvent,
-    BeginFrame,
-    Present,
-    GpuFence,
-    FrameLimit,
+    kNone,
+    kWindow,
+    kDevice,
+    kSwapChain,
+    kCommandLists,
+    kFenceEvent,
+    kBeginFrame,
+    kPresent,
+    kGpuFence,
+    kFrameLimit,
 };
 
 struct RuntimeConfig final {
@@ -30,9 +30,9 @@ struct RuntimeConfig final {
 
 struct RuntimeResult final {
     bool succeeded = false;
-    int exitCode = 1;
+    std::int32_t exitCode = 1;
     uint32_t framesPresented = 0;
-    RuntimeFailureStage failureStage = RuntimeFailureStage::None;
+    RuntimeFailureStage failureStage = RuntimeFailureStage::kNone;
 };
 
 class RuntimeHost final {

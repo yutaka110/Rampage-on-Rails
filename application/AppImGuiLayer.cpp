@@ -1,4 +1,5 @@
-﻿#include "AppImGuiLayer.h"
+﻿#include <cstdint>
+#include "AppImGuiLayer.h"
 #include "editor/course/CourseEnemyEditorController.h"
 #include "editor/course/CourseEnemyDetailsPanel.h"
 #include "editor/course/CourseEnemyPickingService.h"
@@ -238,7 +239,7 @@ std::vector<editor::EditorSelectionPanelTarget> BuildProductionSelectionTargets(
         targets.push_back(
             editor::EditorSelectionPanelTarget{
                 MakeNamedEditorObjectHandle(
-                    editor::EditorDomainId::VfxEffectAsset,
+                    editor::EditorDomainId::kVfxEffectAsset,
                     "vfx-asset",
                     name,
                     effectIndex++,
@@ -251,7 +252,7 @@ std::vector<editor::EditorSelectionPanelTarget> BuildProductionSelectionTargets(
         targets.push_back(
             editor::EditorSelectionPanelTarget{
                 MakeNamedEditorObjectHandle(
-                    editor::EditorDomainId::PostProcessPass,
+                    editor::EditorDomainId::kPostProcessPass,
                     "post-process",
                     passes[index].name,
                     static_cast<uint64_t>(index),
@@ -264,7 +265,7 @@ std::vector<editor::EditorSelectionPanelTarget> BuildProductionSelectionTargets(
             targets.push_back(
                 editor::EditorSelectionPanelTarget{
                     MakeEditorObjectHandle(
-                        editor::EditorDomainId::CourseCameraKey,
+                        editor::EditorDomainId::kCourseCameraKey,
                         "course-camera-key",
                         static_cast<uint64_t>(index),
                         runtimeState.terrain.courseObjectEditRevision,
@@ -275,7 +276,7 @@ std::vector<editor::EditorSelectionPanelTarget> BuildProductionSelectionTargets(
             targets.push_back(
                 editor::EditorSelectionPanelTarget{
                     MakeEditorObjectHandle(
-                        editor::EditorDomainId::CourseEventMarker,
+                        editor::EditorDomainId::kCourseEventMarker,
                         "course-event",
                         static_cast<uint64_t>(index),
                         runtimeState.terrain.courseObjectEditRevision,
@@ -286,7 +287,7 @@ std::vector<editor::EditorSelectionPanelTarget> BuildProductionSelectionTargets(
     targets.push_back(
         editor::EditorSelectionPanelTarget{
             MakeEditorObjectHandle(
-                editor::EditorDomainId::TerrainGeneration,
+                editor::EditorDomainId::kTerrainGeneration,
                 "terrain-generation",
                 0,
                 runtimeState.terrain.courseObjectEditRevision,
@@ -294,7 +295,7 @@ std::vector<editor::EditorSelectionPanelTarget> BuildProductionSelectionTargets(
     targets.push_back(
         editor::EditorSelectionPanelTarget{
             MakeEditorObjectHandle(
-                editor::EditorDomainId::CameraRig,
+                editor::EditorDomainId::kCameraRig,
                 "camera-rig",
                 0,
                 runtimeState.terrain.courseObjectEditRevision,
@@ -302,7 +303,7 @@ std::vector<editor::EditorSelectionPanelTarget> BuildProductionSelectionTargets(
     targets.push_back(
         editor::EditorSelectionPanelTarget{
             MakeEditorObjectHandle(
-                editor::EditorDomainId::GameplayTuning,
+                editor::EditorDomainId::kGameplayTuning,
                 "gameplay-tuning",
                 0,
                 runtimeState.terrain.courseObjectEditRevision,
@@ -320,9 +321,9 @@ void LogEditorImguiBreakdown(const EditorImguiFrameTiming& timing) {
         return;
     }
 
-    static uint32_t frameCounter = 0;
-    ++frameCounter;
-    if ((frameCounter % 30u) != 1u) {
+    static uint32_t sFrameCounter = 0;
+    ++sFrameCounter;
+    if ((sFrameCounter % 30u) != 1u) {
         return;
     }
 
@@ -369,9 +370,9 @@ void LogEditorImguiRenderTiming(double renderMs) {
     if (renderMs < 8.0) {
         return;
     }
-    static uint32_t frameCounter = 0;
-    ++frameCounter;
-    if ((frameCounter % 30u) != 1u) {
+    static uint32_t sFrameCounter = 0;
+    ++sFrameCounter;
+    if ((sFrameCounter % 30u) != 1u) {
         return;
     }
     std::ofstream log = app::OpenRotatingLog("logs/editor_imgui_breakdown.log");
@@ -459,7 +460,7 @@ bool DrawEditorWorkspaceSplitters(
     const float beforeInspector = config.inspectorWidthRatio;
     const float beforeDiagnostics = config.diagnosticsHeightRatio;
     const float beforeContent = config.contentBrowserWidthRatio;
-    constexpr ImGuiWindowFlags flags =
+    constexpr ImGuiWindowFlags kFlags =
         ImGuiWindowFlags_NoDecoration |
         ImGuiWindowFlags_NoMove |
         ImGuiWindowFlags_NoSavedSettings |
@@ -475,7 +476,7 @@ bool DrawEditorWorkspaceSplitters(
 
     ImGui::SetNextWindowPos(ImVec2(left.x + left.width - 3.0f, content.y), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(6.0f, content.height), ImGuiCond_Always);
-    if (ImGui::Begin("Editor Left Splitter", nullptr, flags)) {
+    if (ImGui::Begin("Editor Left Splitter", nullptr, kFlags)) {
         DrawWorkspaceVerticalSplitter(
             "##leftSplitter",
             left.x + left.width,
@@ -489,7 +490,7 @@ bool DrawEditorWorkspaceSplitters(
 
     ImGui::SetNextWindowPos(ImVec2(inspector.x - 3.0f, content.y), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(6.0f, content.height), ImGuiCond_Always);
-    if (ImGui::Begin("Editor Right Splitter", nullptr, flags)) {
+    if (ImGui::Begin("Editor Right Splitter", nullptr, kFlags)) {
         DrawWorkspaceVerticalSplitter(
             "##rightSplitter",
             inspector.x,
@@ -505,7 +506,7 @@ bool DrawEditorWorkspaceSplitters(
         ImVec2(viewportRect.x, viewportRect.y + viewportRect.height - 3.0f),
         ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(viewportRect.width, 6.0f), ImGuiCond_Always);
-    if (ImGui::Begin("Editor Bottom Splitter", nullptr, flags)) {
+    if (ImGui::Begin("Editor Bottom Splitter", nullptr, kFlags)) {
         DrawWorkspaceHorizontalSplitter(
             "##bottomSplitter",
             viewportRect.x,
@@ -521,7 +522,7 @@ bool DrawEditorWorkspaceSplitters(
         ImVec2(contentBrowser.x + contentBrowser.width - 3.0f, contentBrowser.y),
         ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(6.0f, contentBrowser.height), ImGuiCond_Always);
-    if (ImGui::Begin("Editor Content Splitter", nullptr, flags)) {
+    if (ImGui::Begin("Editor Content Splitter", nullptr, kFlags)) {
         DrawWorkspaceVerticalSplitter(
             "##contentDiagnosticsSplitter",
             contentBrowser.x + contentBrowser.width,
@@ -625,11 +626,11 @@ bool DrawDeveloperToolsSwitch(bool& showDeveloperTools) {
             viewport->WorkPos.y + 12.0f),
         ImGuiCond_Always, ImVec2(1.0f, 0.0f));
     ImGui::SetNextWindowBgAlpha(0.80f);
-    constexpr ImGuiWindowFlags flags =
+    constexpr ImGuiWindowFlags kFlags =
         ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove;
     bool changed = false;
-    if (ImGui::Begin("Developer Tools Switch", nullptr, flags)) {
+    if (ImGui::Begin("Developer Tools Switch", nullptr, kFlags)) {
         changed = ImGui::Checkbox("Developer Tools", &showDeveloperTools);
     }
     ImGui::End();
@@ -643,12 +644,12 @@ void DrawViewportFocusStatusBar(bool& viewportFocusMode) {
 
     ImGui::SetNextWindowPos(ImVec2(workPos.x + 8.0f, workPos.y + 8.0f), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.72f);
-    constexpr ImGuiWindowFlags statusBarFlags =
+    constexpr ImGuiWindowFlags kStatusBarFlags =
         ImGuiWindowFlags_NoDecoration |
         ImGuiWindowFlags_AlwaysAutoResize |
         ImGuiWindowFlags_NoSavedSettings;
 
-    if (ImGui::Begin("Viewport Focus Status", nullptr, statusBarFlags)) {
+    if (ImGui::Begin("Viewport Focus Status", nullptr, kStatusBarFlags)) {
         ImGui::TextUnformatted("Viewport Focus");
         ImGui::SameLine();
         if (ImGui::Button("Show Tools")) {
@@ -725,11 +726,11 @@ size_t ShowcaseIndex(AppVfxRuntimeState::ShowcaseEffect effect) {
 
 const char* ShowcaseEffectDisplayName(AppVfxRuntimeState::ShowcaseEffect effect) {
     switch (effect) {
-    case AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike:
+    case AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike:
         return "Lightning";
-    case AppVfxRuntimeState::ShowcaseEffect::IceProjectile:
+    case AppVfxRuntimeState::ShowcaseEffect::kIceProjectile:
         return "Ice Bullet";
-    case AppVfxRuntimeState::ShowcaseEffect::BlackHole:
+    case AppVfxRuntimeState::ShowcaseEffect::kBlackHole:
         return "Black Hole";
     default:
         return "Showcase";
@@ -738,11 +739,11 @@ const char* ShowcaseEffectDisplayName(AppVfxRuntimeState::ShowcaseEffect effect)
 
 const char* ShowcaseEffectCaption(AppVfxRuntimeState::ShowcaseEffect effect) {
     switch (effect) {
-    case AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike:
+    case AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike:
         return "charge, strike, flash, afterglow";
-    case AppVfxRuntimeState::ShowcaseEffect::IceProjectile:
+    case AppVfxRuntimeState::ShowcaseEffect::kIceProjectile:
         return "launch, trail, impact, frozen burst";
-    case AppVfxRuntimeState::ShowcaseEffect::BlackHole:
+    case AppVfxRuntimeState::ShowcaseEffect::kBlackHole:
         return "orbit, lensing, accretion, collapse";
     default:
         return "ready";
@@ -751,23 +752,23 @@ const char* ShowcaseEffectCaption(AppVfxRuntimeState::ShowcaseEffect effect) {
 
 AppVfxRuntimeState::ShowcaseEffect NextShowcaseEffect(AppVfxRuntimeState::ShowcaseEffect effect) {
     switch (effect) {
-    case AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike:
-        return AppVfxRuntimeState::ShowcaseEffect::IceProjectile;
-    case AppVfxRuntimeState::ShowcaseEffect::IceProjectile:
-        return AppVfxRuntimeState::ShowcaseEffect::BlackHole;
-    case AppVfxRuntimeState::ShowcaseEffect::BlackHole:
+    case AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike:
+        return AppVfxRuntimeState::ShowcaseEffect::kIceProjectile;
+    case AppVfxRuntimeState::ShowcaseEffect::kIceProjectile:
+        return AppVfxRuntimeState::ShowcaseEffect::kBlackHole;
+    case AppVfxRuntimeState::ShowcaseEffect::kBlackHole:
     default:
-        return AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike;
+        return AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike;
     }
 }
 
 float ShowcaseDuration(AppVfxRuntimeState::ShowcaseEffect effect) {
     switch (effect) {
-    case AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike:
+    case AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike:
         return 4.75f;
-    case AppVfxRuntimeState::ShowcaseEffect::IceProjectile:
+    case AppVfxRuntimeState::ShowcaseEffect::kIceProjectile:
         return 8.00f;
-    case AppVfxRuntimeState::ShowcaseEffect::BlackHole:
+    case AppVfxRuntimeState::ShowcaseEffect::kBlackHole:
         return 5.20f;
     default:
         return 6.0f;
@@ -831,7 +832,7 @@ void ClearShowcaseEffectState(AppRuntimeState& runtimeState, EffectRuntime& effe
 }
 
 void ConfigureShowcasePostProcess(PostProcessStack& postProcessStack, AppVfxRuntimeState& vfxState) {
-    const bool blackHole = vfxState.showcaseEffect == AppVfxRuntimeState::ShowcaseEffect::BlackHole;
+    const bool blackHole = vfxState.showcaseEffect == AppVfxRuntimeState::ShowcaseEffect::kBlackHole;
     AppVfxRuntimeState::ShowcaseTuning& tuning =
         vfxState.showcaseTuning[ShowcaseIndex(vfxState.showcaseEffect)];
 
@@ -867,12 +868,12 @@ void PlayShowcasePresentationEffect(
     ApplyShowcaseSceneDefaults(runtimeState);
     runtimeState.vfx.showcaseEffect = effect;
     runtimeState.vfx.iceProjectileClickToFire =
-        effect == AppVfxRuntimeState::ShowcaseEffect::IceProjectile;
+        effect == AppVfxRuntimeState::ShowcaseEffect::kIceProjectile;
 
     ClearShowcaseEffectState(runtimeState, effectRuntime);
 
     switch (effect) {
-    case AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike:
+    case AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike:
         runtimeState.vfx.enableParticles = false;
         runtimeState.vfx.enableTrails = false;
         runtimeState.vfx.enableBeams = false;
@@ -883,7 +884,7 @@ void PlayShowcasePresentationEffect(
         runtimeState.vfx.electricOrbStrikeActive = true;
         runtimeState.vfx.electricOrbStrikeDuration = 4.25f;
         break;
-    case AppVfxRuntimeState::ShowcaseEffect::IceProjectile:
+    case AppVfxRuntimeState::ShowcaseEffect::kIceProjectile:
         runtimeState.vfx.enableParticles = true;
         runtimeState.vfx.enableTrails = true;
         runtimeState.vfx.enableBeams = false;
@@ -895,7 +896,7 @@ void PlayShowcasePresentationEffect(
         runtimeState.vfx.iceProjectileTarget = {2.20f, 0.58f, 0.42f};
         runtimeState.vfx.iceProjectilePreviewActive = true;
         break;
-    case AppVfxRuntimeState::ShowcaseEffect::BlackHole: {
+    case AppVfxRuntimeState::ShowcaseEffect::kBlackHole: {
         runtimeState.vfx.enableParticles = false;
         runtimeState.vfx.enableTrails = false;
         runtimeState.vfx.enableBeams = false;
@@ -941,11 +942,11 @@ void DrawSubmissionShowcasePanel(
         ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(panelWidth, 0.0f), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.88f);
-    constexpr ImGuiWindowFlags flags =
+    constexpr ImGuiWindowFlags kFlags =
         ImGuiWindowFlags_NoSavedSettings |
         ImGuiWindowFlags_NoResize;
 
-    if (ImGui::Begin("Skinning + MultiMaterial Showcase", nullptr, flags)) {
+    if (ImGui::Begin("Skinning + MultiMaterial Showcase", nullptr, kFlags)) {
         ImGui::TextUnformatted("Skinning + MultiMaterial");
         ImGui::SameLine();
         ImGui::TextDisabled("development submission");
@@ -1000,7 +1001,7 @@ void DrawSubmissionShowcasePanel(
         const HandParticleAttachmentTelemetry& handParticle =
             runtimeState.handParticleAttachmentTelemetry;
         const bool handParticleActive =
-            handParticle.status == HandParticleAttachmentStatus::Active;
+            handParticle.status == HandParticleAttachmentStatus::kActive;
         ImGui::TextColored(
             handParticleActive
                 ? ImVec4(0.30f, 0.90f, 1.0f, 1.0f)
@@ -1010,7 +1011,7 @@ void DrawSubmissionShowcasePanel(
         const HandParticleAttachmentTelemetry& leftHandParticle =
             runtimeState.leftHandParticleAttachmentTelemetry;
         const bool leftHandParticleActive =
-            leftHandParticle.status == HandParticleAttachmentStatus::Active;
+            leftHandParticle.status == HandParticleAttachmentStatus::kActive;
         ImGui::TextColored(
             leftHandParticleActive
                 ? ImVec4(1.0f, 0.22f, 0.12f, 1.0f)
@@ -1020,7 +1021,7 @@ void DrawSubmissionShowcasePanel(
         const WeaponAttachmentTelemetry& weapon =
             runtimeState.weaponAttachmentTelemetry;
         const bool weaponActive =
-            weapon.status == WeaponAttachmentStatus::Active;
+            weapon.status == WeaponAttachmentStatus::kActive;
         ImGui::TextColored(
             weaponActive
                 ? ImVec4(1.0f, 0.82f, 0.30f, 1.0f)
@@ -1104,11 +1105,11 @@ void DrawShowcasePresentationPanel(
     ImGui::SetNextWindowPos(ImVec2(workPos.x + 16.0f, workPos.y + 16.0f), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(panelWidth, 0.0f), ImGuiCond_Always);
     ImGui::SetNextWindowBgAlpha(0.86f);
-    constexpr ImGuiWindowFlags showcaseFlags =
+    constexpr ImGuiWindowFlags kShowcaseFlags =
         ImGuiWindowFlags_NoSavedSettings |
         ImGuiWindowFlags_NoResize;
 
-    if (ImGui::Begin("VFX Showcase", nullptr, showcaseFlags)) {
+    if (ImGui::Begin("VFX Showcase", nullptr, kShowcaseFlags)) {
         ImGui::TextUnformatted("VFX Showcase");
         ImGui::SameLine();
         ImGui::TextDisabled("development submission");
@@ -1123,38 +1124,38 @@ void DrawShowcasePresentationPanel(
         const ImVec2 effectButtonSize(buttonWidth, 38.0f);
         if (ShowcaseEffectButton(
                 "Lightning",
-                currentEffect == AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike,
+                currentEffect == AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike,
                 effectButtonSize)) {
             loopCurrentEffect = false;
             PlayShowcasePresentationEffect(
                 runtimeState,
                 effectRuntime,
                 postProcessStack,
-                AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike);
+                AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike);
         }
         ImGui::SameLine();
         if (ShowcaseEffectButton(
                 "Ice Bullet",
-                currentEffect == AppVfxRuntimeState::ShowcaseEffect::IceProjectile,
+                currentEffect == AppVfxRuntimeState::ShowcaseEffect::kIceProjectile,
                 effectButtonSize)) {
             loopCurrentEffect = false;
             PlayShowcasePresentationEffect(
                 runtimeState,
                 effectRuntime,
                 postProcessStack,
-                AppVfxRuntimeState::ShowcaseEffect::IceProjectile);
+                AppVfxRuntimeState::ShowcaseEffect::kIceProjectile);
         }
         ImGui::SameLine();
         if (ShowcaseEffectButton(
                 "Black Hole",
-                currentEffect == AppVfxRuntimeState::ShowcaseEffect::BlackHole,
+                currentEffect == AppVfxRuntimeState::ShowcaseEffect::kBlackHole,
                 effectButtonSize)) {
             loopCurrentEffect = false;
             PlayShowcasePresentationEffect(
                 runtimeState,
                 effectRuntime,
                 postProcessStack,
-                AppVfxRuntimeState::ShowcaseEffect::BlackHole);
+                AppVfxRuntimeState::ShowcaseEffect::kBlackHole);
         }
 
         if (ImGui::Button("Replay", ImVec2(92.0f, 30.0f))) {
@@ -1235,7 +1236,7 @@ void DrawSkinningTimingPanel(const AppRuntimeState& runtimeState) {
 
 bool AppImGuiLayer::Initialize(HWND hwnd,
     ID3D12Device* device,
-    int bufferCount,
+    std::int32_t bufferCount,
     DXGI_FORMAT rtvFormat,
     ID3D12DescriptorHeap* srvHeap,
     AppPipelines* appPipelines) {
@@ -1279,7 +1280,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
         return false;
     }
     if (!fontSettingsError.empty()) {
-        editorNotifications_.Push(editor::EditorNotificationSeverity::Warning,
+        editorNotifications_.Push(editor::EditorNotificationSeverity::kWarning,
             "Editor Fonts", fontSettingsError);
     }
 
@@ -1320,7 +1321,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
             editorDocumentRegistry_.Register(editorProjectSettingsDocumentProvider_, &documentProviderError);
         if (!providersRegistered) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 "Document",
                 documentProviderError.empty()
                     ? "Failed to register built-in document providers."
@@ -1328,14 +1329,14 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
         }
     }
     if (!editorSceneDocumentId_.IsValid() &&
-        editorDocumentRegistry_.Find(editor::EditorDocumentTypes::Scene) != nullptr) {
+        editorDocumentRegistry_.Find(editor::EditorDocumentTypes::kScene) != nullptr) {
         const editor::EditorDocumentOpenResult sceneOpen = editorDocumentManager_.Open(
-            editor::EditorDocumentTypes::Scene, editorSceneDocumentPath_);
+            editor::EditorDocumentTypes::kScene, editorSceneDocumentPath_);
         if (sceneOpen.succeeded) {
             editorSceneDocumentId_ = sceneOpen.id;
         } else {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 "Scene Document",
                 sceneOpen.message.empty() ? "Failed to open the default Scene document." : sceneOpen.message);
         }
@@ -1348,7 +1349,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
             editorWorldObjectRegistry_.Register(editorVfxWorldProvider_, &worldProviderError);
         if (!worldProvidersRegistered) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 "Editor World",
                 worldProviderError.empty()
                     ? "Failed to register built-in world providers."
@@ -1370,7 +1371,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
                 [this](const editor::EditorWorldMutationResult& result) {
                     editorWorldRefreshRevisionGate_.Invalidate();
                     editorDirtyState_.MarkDirty(
-                        editor::EditorDirtyDomain::Unknown,
+                        editor::EditorDirtyDomain::kUnknown,
                         "world:" + result.document.assetGuid,
                         result.document.type + " World",
                         result.message,
@@ -1380,14 +1381,14 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
                         editorDocumentManager_.MarkDirty(document->id, result.message);
                     }
                     editorNotifications_.Push(
-                        editor::EditorNotificationSeverity::Info,
+                        editor::EditorNotificationSeverity::kInfo,
                         "Placement Tool",
                         result.message);
                 },
                 &editorProductionMeshRuntimeCache_,
                 [this](std::string_view message) {
                     editorNotifications_.Push(
-                        editor::EditorNotificationSeverity::Info,
+                        editor::EditorNotificationSeverity::kInfo,
                         "Placement Asset Preparation",
                         std::string(message));
                 }});
@@ -1401,7 +1402,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
                 [this](const editor::EditorWorldMutationResult& result) {
                     editorWorldRefreshRevisionGate_.Invalidate();
                     editorDirtyState_.MarkDirty(
-                        editor::EditorDirtyDomain::Unknown,
+                        editor::EditorDirtyDomain::kUnknown,
                         "world:" + result.document.assetGuid,
                         result.document.type + " World",
                         result.message,
@@ -1413,7 +1414,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
                             document->id, result.message);
                     }
                     editorNotifications_.Push(
-                        editor::EditorNotificationSeverity::Info,
+                        editor::EditorNotificationSeverity::kInfo,
                         "Spline Tool",
                         result.message);
                 }});
@@ -1422,7 +1423,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
         editorGeometryToolBinding_.workspace = &editorGeometryWorkspace_;
         editorGeometryToolBinding_.onCommitted = [this](std::string_view operation) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Info,
+                editor::EditorNotificationSeverity::kInfo,
                 "Modeling Tool",
                 std::string(operation) + " committed.");
         };
@@ -1439,7 +1440,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
                 const editor::EditorCreateEditableCopyCommitRequest&
                     request) {
                 editorNotifications_.Push(
-                    editor::EditorNotificationSeverity::Info,
+                    editor::EditorNotificationSeverity::kInfo,
                     "Modeling Tool",
                     "Editable copy created from Production Mesh " +
                         request.sourceIdentity.assetGuid + ".");
@@ -1453,7 +1454,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
             std::string_view operation,
             std::string_view assetGuid) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Info,
+                editor::EditorNotificationSeverity::kInfo,
                 "Mesh Asset Pipeline",
                 std::string(operation) +
                     (assetGuid.empty() ? std::string(" committed.")
@@ -1465,7 +1466,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
         if (!editorInteractiveExecution_.Register(
                 editorWorldMutationExecution_, &executionError)) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 "Interactive Tools",
                 executionError.message.empty()
                     ? "Failed to register World commit execution service."
@@ -1474,7 +1475,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
         if (!editorInteractiveExecution_.Register(
                 editorTerrainEditExecution_, &executionError)) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 "Interactive Tools",
                 executionError.message.empty()
                     ? "Failed to register Terrain commit execution service."
@@ -1483,7 +1484,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
         if (!editorInteractiveExecution_.Register(
                 editorGeometryExecution_, &executionError)) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 "Interactive Tools",
                 executionError.message.empty()
                     ? "Failed to register Geometry commit execution service."
@@ -1492,7 +1493,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
         if (!editorInteractiveExecution_.Register(
                 editorMeshBakeExecution_, &executionError)) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 "Interactive Tools",
                 executionError.message.empty()
                     ? "Failed to register Production Mesh Bake execution service."
@@ -1501,7 +1502,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
         std::string modeError;
         if (!editorInteractiveTools_.Initialize("editor.mode.select", &modeError)) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 "Interactive Tools",
                 modeError.empty() ? "Failed to initialize Editor Mode framework." : modeError);
         }
@@ -1510,7 +1511,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
     std::string productionSceneError;
     if (!editorProductionScenePipeline_.Initialize(device, &productionSceneError)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production Scene Pipeline",
             productionSceneError.empty()
                 ? "Failed to initialize the E-6 D3D12 Scene Instance pipeline."
@@ -1524,7 +1525,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
     std::string productionMaterialError;
     if (!editorProductionMaterialPipeline_.Initialize(device, &productionMaterialError)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production Material Pipeline",
             productionMaterialError.empty()
                 ? "Failed to initialize the E-7 Material and Scene Lighting pipeline."
@@ -1541,10 +1542,9 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
     constexpr uint32_t kProductionTextureSrvCapacity = 320;
     if (!editorProductionTexturePipeline_.Initialize(
             device, srvHeap, descriptorSize,
-            kProductionTextureSrvBaseIndex, kProductionTextureSrvCapacity,
-            {}, &productionTextureError)) {
+            kProductionTextureSrvBaseIndex, kProductionTextureSrvCapacity, {}, &productionTextureError)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production Texture Pipeline",
             productionTextureError.empty()
                 ? "Failed to initialize the E-8 Texture Streaming and Descriptor Residency pipeline."
@@ -1561,10 +1561,9 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
     if (!editorProductionShaderPipeline_.Initialize(
             device,
             appPipelines->GetMainRootSignature(),
-            appPipelines->GetMainPSO(),
-            {}, &productionShaderError)) {
+            appPipelines->GetMainPSO(), {}, &productionShaderError)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production Shader Pipeline",
             productionShaderError.empty()
                 ? "Failed to initialize the E-9 Shader Variant and PSO Cache pipeline."
@@ -1585,11 +1584,10 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
             srvHeap,
             descriptorSize,
             kProductionShadowSrvIndex,
-            appPipelines->GetMainRootSignature(),
-            {},
+            appPipelines->GetMainRootSignature(), {},
             &productionLightingError)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production Lighting Pipeline",
             productionLightingError.empty()
                 ? "Failed to initialize the E-10 Multi-Light Cluster and Shadow pipeline."
@@ -1611,7 +1609,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
             appPipelines->GetMainRootSignature(), {},
             &productionVisibilityError)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production GPU Visibility Pipeline",
             productionVisibilityError.empty()
                 ? "Failed to initialize the E-11 GPU visibility and indirect draw pipeline."
@@ -1630,7 +1628,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
     std::string worldPartitionError;
     if (!editorWorldPartitionPipeline_.Initialize(device, {}, &worldPartitionError)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "World Partition Pipeline",
             worldPartitionError.empty()
                 ? "Failed to initialize the E-12 World Partition and HLOD pipeline."
@@ -1650,7 +1648,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
     std::string navigationError;
     if (!editorProductionNavigationPipeline_.Initialize({}, &navigationError)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production Navigation Pipeline",
             navigationError.empty()
                 ? "Failed to initialize the E-13 Navigation and AI query pipeline."
@@ -1671,7 +1669,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
     std::string productionAiError;
     if (!editorProductionAiPipeline_.Initialize({}, &productionAiError)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production AI Pipeline",
             productionAiError.empty()
                 ? "Failed to initialize the E-14 Behavior Tree, Blackboard, and Perception pipeline."
@@ -1693,7 +1691,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
     std::string productionAiWorldError;
     if (!editorProductionAiWorldPipeline_.Initialize({}, &productionAiWorldError)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production AI World Pipeline",
             productionAiWorldError.empty()
                 ? "Failed to initialize the E-15 EQS, Crowd, and Smart Object pipeline."
@@ -1717,7 +1715,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
     if (!editorProductionAiAuthoringPipeline_.Initialize({}, &productionAiAuthoringError) ||
         !editorViewportOverlay_.RegisterProvider(editorProductionAiAuthoringPipeline_)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production AI Authoring Pipeline",
             productionAiAuthoringError.empty()
                 ? "Failed to initialize the E-16 AI Authoring, Debugger, and Simulation pipeline."
@@ -1743,7 +1741,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
             editor::EditorProductionAiAuthoringPipeline::kPlayIsolationId) == nullptr &&
         !editorPlaySessionSnapshot_.RegisterProvider(
             &editorProductionAiAuthoringPipeline_, &productionAiAuthoringError)) {
-        editorNotifications_.Push(editor::EditorNotificationSeverity::Error,
+        editorNotifications_.Push(editor::EditorNotificationSeverity::kError,
             "Production AI Play Isolation", productionAiAuthoringError);
         editorViewportOverlay_.UnregisterProvider(editorProductionAiAuthoringPipeline_.Id());
         editorProductionAiAuthoringPipeline_.Shutdown();
@@ -1766,7 +1764,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
     std::string productionAiValidationError;
     if (!editorProductionAiValidationPipeline_.Initialize({}, &productionAiValidationError)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production AI Validation Pipeline",
             productionAiValidationError.empty()
                 ? "Failed to initialize the E-17 AI Validation, Batch Simulation, and Telemetry pipeline."
@@ -1793,7 +1791,7 @@ bool AppImGuiLayer::Initialize(HWND hwnd,
     if (!editorProductionNavigationAuthoringPipeline_.Initialize({}, &navigationAuthoringError) ||
         !editorViewportOverlay_.RegisterProvider(editorProductionNavigationAuthoringPipeline_)) {
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Error,
+            editor::EditorNotificationSeverity::kError,
             "Production Navigation Authoring Pipeline",
             navigationAuthoringError.empty()
                 ? "Failed to initialize the E-18 Navigation Authoring, Off-Mesh Link, and Area Cost pipeline."
@@ -1937,7 +1935,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         std::string redirectError;
         if (!editorAssetRegistry_.LoadRedirects(&redirectError)) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Warning,
+                editor::EditorNotificationSeverity::kWarning,
                 "Asset Identity",
                 redirectError.empty() ? "Failed to load Asset redirect table." : redirectError);
         }
@@ -1973,23 +1971,23 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     imguiTiming.assetRecords = static_cast<uint32_t>(editorAssetRegistry_.Records().size());
     imguiTiming.thumbnailEntries = static_cast<uint32_t>(editorAssetThumbnails_.Count());
     imguiTiming.previewQueued = static_cast<uint32_t>(
-        editorAssetThumbnails_.PreviewJobs().Count(editor::EditorAssetPreviewJobStatus::Queued));
+        editorAssetThumbnails_.PreviewJobs().Count(editor::EditorAssetPreviewJobStatus::kQueued));
     imguiTiming.previewRunning = static_cast<uint32_t>(
-        editorAssetThumbnails_.PreviewJobs().Count(editor::EditorAssetPreviewJobStatus::Running));
+        editorAssetThumbnails_.PreviewJobs().Count(editor::EditorAssetPreviewJobStatus::kRunning));
     imguiTiming.previewReady = static_cast<uint32_t>(
-        editorAssetThumbnails_.PreviewJobs().Count(editor::EditorAssetPreviewJobStatus::Ready));
+        editorAssetThumbnails_.PreviewJobs().Count(editor::EditorAssetPreviewJobStatus::kReady));
     imguiTiming.previewFailed = static_cast<uint32_t>(
-        editorAssetThumbnails_.PreviewJobs().Count(editor::EditorAssetPreviewJobStatus::Failed));
+        editorAssetThumbnails_.PreviewJobs().Count(editor::EditorAssetPreviewJobStatus::kFailed));
     imguiTiming.previewActiveAsync = static_cast<uint32_t>(
         editorAssetThumbnails_.PreviewJobs().ActiveAsyncJobCount());
     imguiTiming.gpuQueued = static_cast<uint32_t>(
-        editorAssetThumbnails_.GpuThumbnails().Count(editor::EditorAssetGpuThumbnailStatus::Queued));
+        editorAssetThumbnails_.GpuThumbnails().Count(editor::EditorAssetGpuThumbnailStatus::kQueued));
     imguiTiming.gpuRendering = static_cast<uint32_t>(
-        editorAssetThumbnails_.GpuThumbnails().Count(editor::EditorAssetGpuThumbnailStatus::Rendering));
+        editorAssetThumbnails_.GpuThumbnails().Count(editor::EditorAssetGpuThumbnailStatus::kRendering));
     imguiTiming.gpuReady = static_cast<uint32_t>(
-        editorAssetThumbnails_.GpuThumbnails().Count(editor::EditorAssetGpuThumbnailStatus::Ready));
+        editorAssetThumbnails_.GpuThumbnails().Count(editor::EditorAssetGpuThumbnailStatus::kReady));
     imguiTiming.gpuFailed = static_cast<uint32_t>(
-        editorAssetThumbnails_.GpuThumbnails().Count(editor::EditorAssetGpuThumbnailStatus::Failed));
+        editorAssetThumbnails_.GpuThumbnails().Count(editor::EditorAssetGpuThumbnailStatus::kFailed));
     imguiTiming.assetPipelineMs =
         EditorUiElapsedMs(assetPipelineStart, EditorUiTimingClock::now());
     editorCourseDocumentProvider_.Bind(context.course);
@@ -2011,11 +2009,11 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     }
     if (courseDocumentPathChanged && !editorCourseDocumentPath_.empty()) {
         const editor::EditorDocumentOpenResult openResult = editorDocumentManager_.Open(
-            editor::EditorDocumentTypes::Course,
+            editor::EditorDocumentTypes::kCourse,
             editorCourseDocumentPath_);
         if (!openResult.succeeded) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 "Document",
                 openResult.message);
         }
@@ -2031,15 +2029,15 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             ? std::filesystem::path(context.course->name + ".course")
             : std::filesystem::path(editorCourseDocumentPath_);
         courseWorldDocument = {
-            editor::MakeEditorDocumentGuid(editor::EditorDocumentTypes::Course, identityPath),
-            std::string(editor::EditorDocumentTypes::Course)};
+            editor::MakeEditorDocumentGuid(editor::EditorDocumentTypes::kCourse, identityPath),
+            std::string(editor::EditorDocumentTypes::kCourse)};
     }
     editorCourseWorldProvider_.Bind(editableCourse, courseWorldDocument);
     editorTerrainToolBinding_.course = editableCourse;
     editorTerrainToolBinding_.runtimeTerrain = &runtimeState.terrain;
     editorTerrainToolBinding_.document = courseWorldDocument;
     editorTerrainToolBinding_.transactionTarget = editor::EditorObjectHandle{
-        editor::EditorDomainId::TerrainGeneration,
+        editor::EditorDomainId::kTerrainGeneration,
         editor::BuildEditorWorldStableId(
             courseWorldDocument, editorCourseWorldProvider_.ProviderId(), "root"),
         0,
@@ -2052,13 +2050,13 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         message << ToString(summary.operation) << " stroke committed: "
                 << summary.sampleCount << " sample"
                 << (summary.sampleCount == 1 ? "" : "s");
-        if (summary.operation == TerrainEditOperation::Paint) {
+        if (summary.operation == TerrainEditOperation::kPaint) {
             message << ", "
                     << editor::GetTerrainPaintLayerVisual(summary.materialLayer).label;
         }
         message << ". Undo available.";
         editorNotifications_.Push(
-            editor::EditorNotificationSeverity::Info,
+            editor::EditorNotificationSeverity::kInfo,
             "Terrain Brush",
             message.str());
     };
@@ -2075,7 +2073,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 }
                 editorWorldRefreshRevisionGate_.Invalidate();
                 editorDirtyState_.MarkDirty(
-                    editor::EditorDirtyDomain::CourseAuthoring,
+                    editor::EditorDirtyDomain::kCourseAuthoring,
                     "course.terrain_edit_layer",
                     "Terrain Edit Layer",
                     "Procedural Terrain stroke changed.",
@@ -2093,7 +2091,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         editorCourseWorldProvider_.EnsurePersistentIdentities();
     if (assignedWorldIdentities > 0) {
         editorDirtyState_.MarkDirty(
-            editor::EditorDirtyDomain::CourseAuthoring,
+            editor::EditorDirtyDomain::kCourseAuthoring,
             "course.world_identity",
             "Course World Identity",
             "Persistent editor GUIDs were assigned to Course objects.",
@@ -2128,7 +2126,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             ++runtimeState.terrain.courseObjectEditRevision;
             editorWorldRefreshRevisionGate_.Invalidate();
             editorDirtyState_.MarkDirty(
-                editor::EditorDirtyDomain::CourseAuthoring,
+                editor::EditorDirtyDomain::kCourseAuthoring,
                 "course.sequencer",
                 "Course Sequencer",
                 std::string(reason),
@@ -2141,7 +2139,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     editor::EditorDocumentId activeSceneDocument = editorSceneDocumentId_;
     if (const editor::EditorDocumentRecord* activeDocument = editorDocumentManager_.Active();
         activeDocument != nullptr && activeDocument->open &&
-        activeDocument->id.type == editor::EditorDocumentTypes::Scene) {
+        activeDocument->id.type == editor::EditorDocumentTypes::kScene) {
         activeSceneDocument = activeDocument->id;
     }
     editorSceneWorldProvider_.Bind(
@@ -2151,7 +2149,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         &editorGimmickDefinitionRegistry_);
     editor::EditorDocumentId activeGeometryDocument{};
     if (const editor::EditorDocumentRecord* activeDocument = editorDocumentManager_.Active();
-        activeDocument != nullptr && activeDocument->id.type == editor::EditorDocumentTypes::Scene) {
+        activeDocument != nullptr && activeDocument->id.type == editor::EditorDocumentTypes::kScene) {
         activeGeometryDocument = activeDocument->id;
     }
     editorGeometryWorkspace_.Bind(
@@ -2165,7 +2163,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             [this](std::string_view) {
                 editorWorldRefreshRevisionGate_.Invalidate();
                 editorDirtyState_.MarkDirty(
-                    editor::EditorDirtyDomain::Unknown,
+                    editor::EditorDirtyDomain::kUnknown,
                     "scene.geometry",
                     "Editable Geometry",
                     "Scene Geometry changed.",
@@ -2183,7 +2181,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 editorWorldRefreshRevisionGate_.Invalidate();
                 editorAssetThumbnails_.Sync(editorAssetRegistry_);
                 editorDirtyState_.MarkDirty(
-                    editor::EditorDirtyDomain::Unknown,
+                    editor::EditorDirtyDomain::kUnknown,
                     "scene.mesh_bake",
                     "Production Mesh Asset",
                     "Scene Mesh Asset bake changed.",
@@ -2194,7 +2192,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                         document->id, "Scene Mesh Asset bake changed.");
                 }
                 editorNotifications_.Push(
-                    editor::EditorNotificationSeverity::Info,
+                    editor::EditorNotificationSeverity::kInfo,
                     "Mesh Asset Pipeline",
                     assetGuid.empty()
                         ? "Production Mesh Bake reverted."
@@ -2207,7 +2205,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 editorAssetRegistry_, meshAssetChanges);
         if (meshReconcile.failed != 0 && !meshReconcile.diagnostics.empty()) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Warning,
+                editor::EditorNotificationSeverity::kWarning,
                 "Mesh Asset Hot Reload",
                 meshReconcile.diagnostics.front());
         }
@@ -2327,7 +2325,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             streamingCandidates.insert(
                 streamingCandidates.end(), hlodPackets.begin(), hlodPackets.end());
             if (editorProductionScenePipeline_.DrawMode() ==
-                editor::EditorProductionMeshDrawMode::ForceDirect) {
+                editor::EditorProductionMeshDrawMode::kForceDirect) {
                 streamingCandidates.clear();
             }
             editorProductionGpuDrivenPipeline_.Sync(
@@ -2379,7 +2377,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         [this](std::string_view reason, std::string_view changedAssetGuid) {
             editorWorldRefreshRevisionGate_.Invalidate();
             editorDirtyState_.MarkDirty(
-                editor::EditorDirtyDomain::Unknown,
+                editor::EditorDirtyDomain::kUnknown,
                 "prefab",
                 "Prefab",
                 std::string(reason),
@@ -2402,7 +2400,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         &editorTransactions,
         &editorDocumentManager_);
     if (const editor::EditorDocumentRecord* activeDocument = editorDocumentManager_.Active();
-        activeDocument != nullptr && activeDocument->id.type == editor::EditorDocumentTypes::MaterialGraph) {
+        activeDocument != nullptr && activeDocument->id.type == editor::EditorDocumentTypes::kMaterialGraph) {
         if (activeDocument->id != editorMaterialGraphs_.ActiveDocument()) {
             editorMaterialGraphs_.SetActiveDocument(activeDocument->id);
         }
@@ -2412,7 +2410,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     editorMaterialGraphs_.SetMutationCallback(
         [this](const editor::EditorDocumentId& document, std::string_view reason) {
             editorDirtyState_.MarkDirty(
-                editor::EditorDirtyDomain::Unknown,
+                editor::EditorDirtyDomain::kUnknown,
                 "material-graph:" + document.assetGuid,
                 "Material Graph",
                 std::string(reason),
@@ -2425,7 +2423,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         context.effectRuntime,
         &editorAssetRegistry_);
     if (const editor::EditorDocumentRecord* activeDocument = editorDocumentManager_.Active();
-        activeDocument != nullptr && activeDocument->id.type == editor::EditorDocumentTypes::VfxGraph) {
+        activeDocument != nullptr && activeDocument->id.type == editor::EditorDocumentTypes::kVfxGraph) {
         if (activeDocument->id != editorVfxGraphs_.ActiveDocument()) {
             editorVfxGraphs_.SetActiveDocument(activeDocument->id);
         }
@@ -2435,7 +2433,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     editorVfxGraphs_.SetMutationCallback(
         [this](const editor::EditorDocumentId& document, std::string_view reason) {
             editorDirtyState_.MarkDirty(
-                editor::EditorDirtyDomain::Unknown,
+                editor::EditorDirtyDomain::kUnknown,
                 "vfx-graph:" + document.assetGuid,
                 "Advanced VFX Graph",
                 std::string(reason),
@@ -2445,7 +2443,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         &editorAnimationStateMachineDocumentProvider_, &editorTransactions, &editorDocumentManager_);
     if (const editor::EditorDocumentRecord* activeDocument = editorDocumentManager_.Active();
         activeDocument != nullptr &&
-        activeDocument->id.type == editor::EditorDocumentTypes::AnimationStateMachine) {
+        activeDocument->id.type == editor::EditorDocumentTypes::kAnimationStateMachine) {
         if (activeDocument->id != editorAnimationStateMachines_.ActiveDocument()) {
             editorAnimationStateMachines_.SetActiveDocument(activeDocument->id);
         }
@@ -2454,7 +2452,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     }
     editorAnimationStateMachines_.SetMutationCallback(
         [this](const editor::EditorDocumentId& document, std::string_view reason) {
-            editorDirtyState_.MarkDirty(editor::EditorDirtyDomain::Unknown,
+            editorDirtyState_.MarkDirty(editor::EditorDirtyDomain::kUnknown,
                 "animation-state-machine:" + document.assetGuid,
                 "Animation State Machine", std::string(reason),
                 editorDirtyState_.Revision() + 1);
@@ -2463,7 +2461,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         &editorGameplayVisualScriptDocumentProvider_, &editorTransactions, &editorDocumentManager_);
     if (const editor::EditorDocumentRecord* activeDocument = editorDocumentManager_.Active();
         activeDocument != nullptr &&
-        activeDocument->id.type == editor::EditorDocumentTypes::GameplayVisualScript) {
+        activeDocument->id.type == editor::EditorDocumentTypes::kGameplayVisualScript) {
         if (activeDocument->id != editorGameplayVisualScripts_.ActiveDocument()) {
             editorGameplayVisualScripts_.SetActiveDocument(activeDocument->id);
         }
@@ -2472,7 +2470,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     }
     editorGameplayVisualScripts_.SetMutationCallback(
         [this](const editor::EditorDocumentId& document, std::string_view reason) {
-            editorDirtyState_.MarkDirty(editor::EditorDirtyDomain::Unknown,
+            editorDirtyState_.MarkDirty(editor::EditorDirtyDomain::kUnknown,
                 "gameplay-visual-script:" + document.assetGuid,
                 "Gameplay Visual Script", std::string(reason),
                 editorDirtyState_.Revision() + 1);
@@ -2482,8 +2480,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         &editorTransactions, &editorDocumentManager_);
     if (const editor::EditorDocumentRecord* activeDocument = editorDocumentManager_.Active();
         activeDocument != nullptr &&
-        (activeDocument->id.type == editor::EditorDocumentTypes::BehaviorTree ||
-         activeDocument->id.type == editor::EditorDocumentTypes::EnvironmentQuery)) {
+        (activeDocument->id.type == editor::EditorDocumentTypes::kBehaviorTree ||
+         activeDocument->id.type == editor::EditorDocumentTypes::kEnvironmentQuery)) {
         if (activeDocument->id != editorProductionAiAuthoringPipeline_.ActiveDocument())
             editorProductionAiAuthoringPipeline_.SetActiveDocument(activeDocument->id);
     } else if (editorProductionAiAuthoringPipeline_.ActiveDocument().IsValid()) {
@@ -2491,9 +2489,9 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     }
     editorProductionAiAuthoringPipeline_.SetMutationCallback(
         [this](const editor::EditorDocumentId& document, std::string_view reason) {
-            editorDirtyState_.MarkDirty(editor::EditorDirtyDomain::Unknown,
+            editorDirtyState_.MarkDirty(editor::EditorDirtyDomain::kUnknown,
                 "ai-authoring:" + document.assetGuid,
-                document.type == editor::EditorDocumentTypes::BehaviorTree
+                document.type == editor::EditorDocumentTypes::kBehaviorTree
                     ? "Behavior Tree" : "Environment Query",
                 std::string(reason), editorDirtyState_.Revision() + 1);
         });
@@ -2502,7 +2500,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         &editorProductionNavigationPipeline_);
     if (const editor::EditorDocumentRecord* activeDocument = editorDocumentManager_.Active();
         activeDocument != nullptr &&
-        activeDocument->id.type == editor::EditorDocumentTypes::NavigationData) {
+        activeDocument->id.type == editor::EditorDocumentTypes::kNavigationData) {
         if (activeDocument->id != editorProductionNavigationAuthoringPipeline_.ActiveDocument())
             editorProductionNavigationAuthoringPipeline_.SetActiveDocument(activeDocument->id);
     } else if (editorProductionNavigationAuthoringPipeline_.ActiveDocument().IsValid()) {
@@ -2510,15 +2508,14 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     }
     editorProductionNavigationAuthoringPipeline_.SetMutationCallback(
         [this](const editor::EditorDocumentId& document, std::string_view reason) {
-            editorDirtyState_.MarkDirty(editor::EditorDirtyDomain::Unknown,
+            editorDirtyState_.MarkDirty(editor::EditorDirtyDomain::kUnknown,
                 "navigation-authoring:" + document.assetGuid,
                 "Navigation Data", std::string(reason), editorDirtyState_.Revision() + 1);
         });
     editorVfxWorldProvider_.Bind(
-        context.effectRuntime,
-        {editor::MakeEditorDocumentGuid(
-             editor::EditorDocumentTypes::Effect, std::filesystem::path("runtime-vfx.effect")),
-         std::string(editor::EditorDocumentTypes::Effect)});
+        context.effectRuntime, {editor::MakeEditorDocumentGuid(
+             editor::EditorDocumentTypes::kEffect, std::filesystem::path("runtime-vfx.effect")),
+         std::string(editor::EditorDocumentTypes::kEffect)});
     editor::EditorWorldRefreshRevisionKey worldRevisionKey{};
     worldRevisionKey.providerRegistryRevision =
         editorWorldObjectRegistry_.Revision();
@@ -2597,7 +2594,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             editorWorldRefreshRevisionGate_.RecordFailure();
             if (editorWorldRefreshRevisionGate_.State().failures == 1u) {
                 editorNotifications_.Push(
-                    editor::EditorNotificationSeverity::Error,
+                    editor::EditorNotificationSeverity::kError,
                     "Editor World",
                     worldRefresh.message);
             }
@@ -2638,7 +2635,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         if (revision == state.mutationRevision) return;
         revision = state.mutationRevision;
         editorWorldRefreshRevisionGate_.Invalidate();
-        editorDirtyState_.MarkDirty(editor::EditorDirtyDomain::CourseAuthoring,
+        editorDirtyState_.MarkDirty(editor::EditorDirtyDomain::kCourseAuthoring,
             key, label, state.message, static_cast<uint32_t>(revision));
         if (auto* document = editorDocumentManager_.FindByPath(editorCourseDocumentPath_)) {
             editorDocumentManager_.MarkDirty(document->id, state.message);
@@ -2656,7 +2653,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         editorCourseObjectDirtyRevision_ = courseObjectRevision;
     } else if (editableCourse != nullptr && courseObjectRevision > editorCourseObjectDirtyRevision_) {
         editorDirtyState_.MarkDirty(
-            editor::EditorDirtyDomain::CourseAuthoring,
+            editor::EditorDirtyDomain::kCourseAuthoring,
             "course.authoring",
             "Course Authoring",
             "Course object edit revision changed.",
@@ -2685,21 +2682,21 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         if (candidate->sourceChangedSinceAutosave) {
             editorDocumentManager_.SetConflict(
                 candidate->autosave.id,
-                editor::EditorDocumentConflictState::ExternalModified);
+                editor::EditorDocumentConflictState::kExternalModified);
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Warning,
+                editor::EditorNotificationSeverity::kWarning,
                 "Document Recovery",
                 candidate->message);
         } else {
             std::string recoveryError;
             if (editorDocumentRecoveryService_.Recover(*candidate, &recoveryError)) {
                 editorNotifications_.Push(
-                    editor::EditorNotificationSeverity::Info,
+                    editor::EditorNotificationSeverity::kInfo,
                     "Document Recovery",
                     "Recovered autosaved authoring changes for " + candidate->autosave.id.Key());
             } else {
                 editorNotifications_.Push(
-                    editor::EditorNotificationSeverity::Error,
+                    editor::EditorNotificationSeverity::kError,
                     "Document Recovery",
                     recoveryError);
             }
@@ -2714,7 +2711,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             editorAutosaveService_.AutosaveDirtyDocuments();
         for (const std::string& autosaveError : autosaveResult.errors) {
             editorNotifications_.Push(
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 "Document Autosave",
                 autosaveError);
         }
@@ -2845,8 +2842,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         0,
         static_cast<float>(editorViewportTarget.renderWidth),
         static_cast<float>(editorViewportTarget.renderHeight),
-        true,
-        {}};
+        true, {}};
     const editor::EditorPanelRect viewportSurfaceRect =
         editor::ResolveEditorViewportRenderSurfaceRect(
             editorPanelLayout_.ViewportRect(), viewportSurfaceInput);
@@ -2965,7 +2961,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             options.background = true;
             options.priority = 1000;
             editorViewportOverlay_
-                .Sink(editor::EditorViewportOverlayLayerId::AuthoringHelpers)
+                .Sink(editor::EditorViewportOverlayLayerId::kAuthoringHelpers)
                 .Label(
                     14.0f,
                     14.0f,
@@ -2979,9 +2975,9 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     }
     {
         editor::EditorViewportOverlayCommandSink boundsSink =
-            editorViewportOverlay_.Sink(editor::EditorViewportOverlayLayerId::AuthoringHelpers);
+            editorViewportOverlay_.Sink(editor::EditorViewportOverlayLayerId::kAuthoringHelpers);
         editor::EditorViewportOverlayCommandSink labelSink =
-            editorViewportOverlay_.Sink(editor::EditorViewportOverlayLayerId::ObjectLabels);
+            editorViewportOverlay_.Sink(editor::EditorViewportOverlayLayerId::kObjectLabels);
         const editor::EditorObjectHandle* primary = editorSelection_.Primary();
         for (const editor::EditorProductionSceneInstance& instance :
              editorProductionScenePipeline_.Instances()) {
@@ -3006,7 +3002,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             }
             if (!projected) continue;
             const bool selected = primary != nullptr &&
-                primary->domain == editor::EditorDomainId::SceneEntity &&
+                primary->domain == editor::EditorDomainId::kSceneEntity &&
                 primary->stableId.find(instance.entityGuid) != std::string::npos;
             const editor::EditorViewportOverlayItemOptions options{
                 selected, true, false, -1.0f, 0.0f,
@@ -3185,19 +3181,19 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     editor::CourseWavePickResult courseWavePick{};
     std::string selectedRailPointGuid;
     if (const editor::EditorObjectHandle* primary = editorSelection_.Primary()) {
-        constexpr std::string_view pointPrefix = "course-rail-point:";
-        if (primary->domain == editor::EditorDomainId::CourseRailControlPoint &&
-            primary->stableId.starts_with(pointPrefix)) {
-            selectedRailPointGuid = primary->stableId.substr(pointPrefix.size());
+        constexpr std::string_view kPointPrefix = "course-rail-point:";
+        if (primary->domain == editor::EditorDomainId::kCourseRailControlPoint &&
+            primary->stableId.starts_with(kPointPrefix)) {
+            selectedRailPointGuid = primary->stableId.substr(kPointPrefix.size());
         }
     }
     std::vector<std::string> enemyToolSelectionGuids;
-    constexpr std::string_view enemySelectionPrefix = "course-enemy-placement:";
+    constexpr std::string_view kEnemySelectionPrefix = "course-enemy-placement:";
     for (const editor::EditorObjectHandle& handle : editorSelection_.Handles()) {
-        if (handle.domain == editor::EditorDomainId::CourseEnemyPlacement &&
-            handle.stableId.starts_with(enemySelectionPrefix)) {
+        if (handle.domain == editor::EditorDomainId::kCourseEnemyPlacement &&
+            handle.stableId.starts_with(kEnemySelectionPrefix)) {
             enemyToolSelectionGuids.push_back(
-                handle.stableId.substr(enemySelectionPrefix.size()));
+                handle.stableId.substr(kEnemySelectionPrefix.size()));
         }
     }
     courseRailViewportEditTool_.SetSelectedPoint(selectedRailPointGuid);
@@ -3265,7 +3261,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 &editorSelection_,
                 &editorViewportCoordinates_,
                 courseRailViewportEditTool_.State().mode ==
-                    editor::CourseRailEditMode::SelectMove,
+                    editor::CourseRailEditMode::kSelectMove,
                 app::kRuntimeAuthoringEnabled &&
                     editorViewportInteraction_.CanMutateAuthoring(),
                 imguiIO.MousePos.x,
@@ -3310,7 +3306,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             if (viewportPick.hit) {
                 if (imguiIO.KeyShift &&
                     viewportPick.canonicalHandle.domain ==
-                        editor::EditorDomainId::CourseRailControlPoint) {
+                        editor::EditorDomainId::kCourseRailControlPoint) {
                     editorSelection_.Toggle(viewportPick.canonicalHandle);
                 } else {
                     editorSelection_.SetPrimary(viewportPick.canonicalHandle);
@@ -3329,11 +3325,11 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             editor::CourseEnemyTransformGizmoSettings gizmoSettings =
                 courseEnemyTransformGizmo_.Settings();
             if (ImGui::IsKeyPressed(ImGuiKey_W)) {
-                gizmoSettings.mode = editor::EditorTransformGizmoMode::Translate;
+                gizmoSettings.mode = editor::EditorTransformGizmoMode::kTranslate;
             } else if (ImGui::IsKeyPressed(ImGuiKey_E)) {
-                gizmoSettings.mode = editor::EditorTransformGizmoMode::Rotate;
+                gizmoSettings.mode = editor::EditorTransformGizmoMode::kRotate;
             } else if (ImGui::IsKeyPressed(ImGuiKey_R)) {
-                gizmoSettings.mode = editor::EditorTransformGizmoMode::Scale;
+                gizmoSettings.mode = editor::EditorTransformGizmoMode::kScale;
             }
             courseEnemyTransformGizmo_.SetSettings(gizmoSettings);
         }
@@ -3342,7 +3338,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 &editorSelection_,
                 &editorViewportCoordinates_,
                 courseEnemyViewportEditTool_.State().mode ==
-                    editor::CourseEnemyEditMode::SelectMove,
+                    editor::CourseEnemyEditMode::kSelectMove,
                 app::kRuntimeAuthoringEnabled &&
                     editorViewportInteraction_.CanMutateAuthoring(),
                 imguiIO.MousePos.x,
@@ -3416,11 +3412,11 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     }
     if (context.courseRailViewportRenderer != nullptr) {
         context.courseRailViewportRenderer->SetHoveredPoint(
-            courseRailPick.kind == editor::CourseRailPickKind::ControlPoint ||
+            courseRailPick.kind == editor::CourseRailPickKind::kControlPoint ||
                     courseRailPick.IsTangentHandle()
                 ? courseRailPick.guid : std::string{});
         context.courseRailViewportRenderer->SetHoveredSegment(
-            courseRailPick.kind == editor::CourseRailPickKind::Segment
+            courseRailPick.kind == editor::CourseRailPickKind::kSegment
                 ? courseRailPick.guid : std::string{});
     }
     if (context.courseEnemyViewportRenderer != nullptr) {
@@ -3470,14 +3466,14 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             const editor::EditorSceneEntity* entity = scene != nullptr
                 ? scene->FindEntity(hit.entityGuid) : nullptr;
             editor::EditorViewportPickResult pick = editor::MakeEditorViewportPickResult(
-                editor::EditorViewportPickSource::SceneViewport,
-                editor::EditorDomainId::SceneEntity,
+                editor::EditorViewportPickSource::kSceneViewport,
+                editor::EditorDomainId::kSceneEntity,
                 "scene-entity",
                 0,
                 static_cast<uint32_t>(scene != nullptr ? scene->revision : 0),
                 entity != nullptr ? entity->name : "Scene Entity");
             pick.canonicalHandle = {
-                editor::EditorDomainId::SceneEntity,
+                editor::EditorDomainId::kSceneEntity,
                 editor::BuildEditorWorldStableId(
                     editorSceneDocumentId_, editorSceneWorldProvider_.ProviderId(), hit.entityGuid),
                 0,
@@ -3487,10 +3483,10 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             }
         }
     } else if (const editor::EditorObjectHandle* primary = editorSelection_.Primary();
-               primary != nullptr && primary->domain == editor::EditorDomainId::SceneEntity) {
+               primary != nullptr && primary->domain == editor::EditorDomainId::kSceneEntity) {
         editor::EditorViewportPickResult pick = editor::MakeEditorViewportPickResult(
-            editor::EditorViewportPickSource::SceneViewport,
-            editor::EditorDomainId::SceneEntity,
+            editor::EditorViewportPickSource::kSceneViewport,
+            editor::EditorDomainId::kSceneEntity,
             "scene-entity",
             primary->localIndex,
             primary->generation,
@@ -3505,15 +3501,15 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         const uint64_t index =
             static_cast<uint64_t>(runtimeState.terrain.selectedCourseTerrainPlacement);
         editor::EditorViewportPickResult pick = editor::MakeEditorViewportPickResult(
-                editor::EditorViewportPickSource::CourseViewport,
-                editor::EditorDomainId::CourseTerrainPlacement,
+                editor::EditorViewportPickSource::kCourseViewport,
+                editor::EditorDomainId::kCourseTerrainPlacement,
                 "course-terrain",
                 index,
                 runtimeState.terrain.courseObjectEditRevision,
                 "Course Terrain #" + std::to_string(index));
         if (const editor::EditorWorldObjectRecord* record =
                 editorWorldModel_.FindByDomainIndex(
-                    editor::EditorDomainId::CourseTerrainPlacement, index)) {
+                    editor::EditorDomainId::kCourseTerrainPlacement, index)) {
             pick.canonicalHandle = record->handle;
         }
         viewportPickResults.push_back(std::move(pick));
@@ -3523,15 +3519,15 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         const uint64_t index =
             static_cast<uint64_t>(runtimeState.terrain.selectedCourseRockCluster);
         editor::EditorViewportPickResult pick = editor::MakeEditorViewportPickResult(
-                editor::EditorViewportPickSource::CourseViewport,
-                editor::EditorDomainId::CourseRockCluster,
+                editor::EditorViewportPickSource::kCourseViewport,
+                editor::EditorDomainId::kCourseRockCluster,
                 "course-rock",
                 index,
                 runtimeState.terrain.courseObjectEditRevision,
                 "Course Rock Cluster #" + std::to_string(index));
         if (const editor::EditorWorldObjectRecord* record =
                 editorWorldModel_.FindByDomainIndex(
-                    editor::EditorDomainId::CourseRockCluster, index)) {
+                    editor::EditorDomainId::kCourseRockCluster, index)) {
             pick.canonicalHandle = record->handle;
         }
         viewportPickResults.push_back(std::move(pick));
@@ -3539,8 +3535,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     if (selectedEffectInstanceId_ != 0) {
         const uint64_t index = static_cast<uint64_t>(selectedEffectInstanceId_);
         editor::EditorViewportPickResult pick = editor::MakeEditorViewportPickResult(
-                editor::EditorViewportPickSource::VfxRuntime,
-                editor::EditorDomainId::VfxEffectInstance,
+                editor::EditorViewportPickSource::kVfxRuntime,
+                editor::EditorDomainId::kVfxEffectInstance,
                 "vfx-instance",
                 index,
                 0,
@@ -3568,16 +3564,16 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         context.courseRailViewportRenderer->SetSelectedPoint({});
         context.courseRailViewportRenderer->SetSelectedSegment({});
         if (const editor::EditorObjectHandle* primary = editorSelection_.Primary()) {
-            constexpr std::string_view pointPrefix = "course-rail-point:";
-            constexpr std::string_view segmentPrefix = "course-rail-segment:";
-            if (primary->domain == editor::EditorDomainId::CourseRailControlPoint &&
-                primary->stableId.starts_with(pointPrefix)) {
+            constexpr std::string_view kPointPrefix = "course-rail-point:";
+            constexpr std::string_view kSegmentPrefix = "course-rail-segment:";
+            if (primary->domain == editor::EditorDomainId::kCourseRailControlPoint &&
+                primary->stableId.starts_with(kPointPrefix)) {
                 context.courseRailViewportRenderer->SetSelectedPoint(
-                    primary->stableId.substr(pointPrefix.size()));
-            } else if (primary->domain == editor::EditorDomainId::CourseRailSegment &&
-                primary->stableId.starts_with(segmentPrefix)) {
+                    primary->stableId.substr(kPointPrefix.size()));
+            } else if (primary->domain == editor::EditorDomainId::kCourseRailSegment &&
+                primary->stableId.starts_with(kSegmentPrefix)) {
                 context.courseRailViewportRenderer->SetSelectedSegment(
-                    primary->stableId.substr(segmentPrefix.size()));
+                    primary->stableId.substr(kSegmentPrefix.size()));
             }
         }
     }
@@ -3592,12 +3588,12 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         }
         context.courseEnemyViewportRenderer->SetPreviewModel(previewModel);
         std::vector<std::string> selectedEnemyGuids;
-        constexpr std::string_view enemyPrefix = "course-enemy-placement:";
+        constexpr std::string_view kEnemyPrefix = "course-enemy-placement:";
         for (const editor::EditorObjectHandle& handle : editorSelection_.Handles()) {
-            if (handle.domain == editor::EditorDomainId::CourseEnemyPlacement &&
-                handle.stableId.starts_with(enemyPrefix)) {
+            if (handle.domain == editor::EditorDomainId::kCourseEnemyPlacement &&
+                handle.stableId.starts_with(kEnemyPrefix)) {
                 selectedEnemyGuids.push_back(
-                    handle.stableId.substr(enemyPrefix.size()));
+                    handle.stableId.substr(kEnemyPrefix.size()));
             }
         }
         context.courseEnemyViewportRenderer->SetSelectedPlacements(
@@ -3607,12 +3603,12 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         context.courseWaveViewportRenderer->SetPreviewModel(
             courseWaveDetailsPanel_.PreviewModel());
         std::vector<std::string> selectedWaveGuids;
-        constexpr std::string_view wavePrefix = "course-wave:";
+        constexpr std::string_view kWavePrefix = "course-wave:";
         for (const editor::EditorObjectHandle& handle : editorSelection_.Handles()) {
-            if (handle.domain == editor::EditorDomainId::CourseWaveDefinition &&
-                handle.stableId.starts_with(wavePrefix)) {
+            if (handle.domain == editor::EditorDomainId::kCourseWaveDefinition &&
+                handle.stableId.starts_with(kWavePrefix)) {
                 selectedWaveGuids.push_back(
-                    handle.stableId.substr(wavePrefix.size()));
+                    handle.stableId.substr(kWavePrefix.size()));
             }
         }
         context.courseWaveViewportRenderer->SetSelectedWaves(selectedWaveGuids);
@@ -3620,12 +3616,12 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     runtimeState.terrain.selectedCourseTerrainPlacements.clear();
     runtimeState.terrain.selectedCourseRockClusters.clear();
     for (const editor::EditorObjectHandle& handle : editorSelection_.Handles()) {
-        if (handle.domain == editor::EditorDomainId::CourseTerrainPlacement) {
+        if (handle.domain == editor::EditorDomainId::kCourseTerrainPlacement) {
             runtimeState.terrain.selectedCourseTerrainPlacements.push_back(
-                static_cast<int>(handle.localIndex));
-        } else if (handle.domain == editor::EditorDomainId::CourseRockCluster) {
+                static_cast<std::int32_t>(handle.localIndex));
+        } else if (handle.domain == editor::EditorDomainId::kCourseRockCluster) {
             runtimeState.terrain.selectedCourseRockClusters.push_back(
-                static_cast<int>(handle.localIndex));
+                static_cast<std::int32_t>(handle.localIndex));
         }
     }
     if (app::kRuntimeAuthoringEnabled &&
@@ -3748,8 +3744,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "+Alpha Authored Inventory",
             evidenceScene != nullptr ? "Captured" : "No Scene",
             authoredDetail.str(),
-            evidenceScene != nullptr ? editor::EditorRuntimeWatchSeverity::Info
-                                     : editor::EditorRuntimeWatchSeverity::Warning,
+            evidenceScene != nullptr ? editor::EditorRuntimeWatchSeverity::kInfo
+                                     : editor::EditorRuntimeWatchSeverity::kWarning,
             editorDocumentServiceFrame_});
 
         std::ostringstream captureDetail;
@@ -3771,7 +3767,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 ? (editorPlaySession_.RuntimePaused() ? "Frozen" : "Running")
                 : "Stopped",
             captureDetail.str(),
-            editor::EditorRuntimeWatchSeverity::Info,
+            editor::EditorRuntimeWatchSeverity::kInfo,
             editorDocumentServiceFrame_});
     }
     {
@@ -3795,8 +3791,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 textureStats.fallbackTextures == 0 ? "Resident" : "Fallback",
                 detail.str(),
                 textureStats.fallbackTextures == 0
-                    ? editor::EditorRuntimeWatchSeverity::Info
-                    : editor::EditorRuntimeWatchSeverity::Warning,
+                    ? editor::EditorRuntimeWatchSeverity::kInfo
+                    : editor::EditorRuntimeWatchSeverity::kWarning,
                 editorDocumentServiceFrame_});
     }
     {
@@ -3821,8 +3817,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 shaderStats.failedVariants == 0 ? "Ready" : "Fallback",
                 detail.str(),
                 shaderStats.failedVariants == 0
-                    ? editor::EditorRuntimeWatchSeverity::Info
-                    : editor::EditorRuntimeWatchSeverity::Warning,
+                    ? editor::EditorRuntimeWatchSeverity::kInfo
+                    : editor::EditorRuntimeWatchSeverity::kWarning,
                 editorDocumentServiceFrame_});
     }
     {
@@ -3849,8 +3845,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 "Multi-Light Clusters / Shadow Atlas",
                 constrained ? "Budget Fallback" : "Resident",
                 detail.str(),
-                constrained ? editor::EditorRuntimeWatchSeverity::Warning
-                            : editor::EditorRuntimeWatchSeverity::Info,
+                constrained ? editor::EditorRuntimeWatchSeverity::kWarning
+                            : editor::EditorRuntimeWatchSeverity::kInfo,
                 editorDocumentServiceFrame_});
     }
     {
@@ -3886,8 +3882,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         editorRuntimeInspector_.AddRecord(editor::EditorRuntimeWatchRecord{
             "RenderGraph", "GPU Visibility / Indirect Draw",
             constrained ? "CPU Fallback" : "GPU Driven", detail.str(),
-            constrained ? editor::EditorRuntimeWatchSeverity::Warning
-                        : editor::EditorRuntimeWatchSeverity::Info,
+            constrained ? editor::EditorRuntimeWatchSeverity::kWarning
+                        : editor::EditorRuntimeWatchSeverity::kInfo,
             editorDocumentServiceFrame_});
     }
     {
@@ -3916,8 +3912,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         editorRuntimeInspector_.AddRecord(editor::EditorRuntimeWatchRecord{
             "RenderGraph", "World Partition / Cell Streaming / HLOD",
             constrained ? "Budget Constrained" : "Streaming", detail.str(),
-            constrained ? editor::EditorRuntimeWatchSeverity::Warning
-                        : editor::EditorRuntimeWatchSeverity::Info,
+            constrained ? editor::EditorRuntimeWatchSeverity::kWarning
+                        : editor::EditorRuntimeWatchSeverity::kInfo,
             editorDocumentServiceFrame_});
     }
     {
@@ -3953,8 +3949,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         editorRuntimeInspector_.AddRecord(editor::EditorRuntimeWatchRecord{
             "AI", "Navigation Mesh / World Query / Dynamic Obstacles",
             constrained ? "Budget Constrained" : "Streaming", detail.str(),
-            constrained ? editor::EditorRuntimeWatchSeverity::Warning
-                        : editor::EditorRuntimeWatchSeverity::Info,
+            constrained ? editor::EditorRuntimeWatchSeverity::kWarning
+                        : editor::EditorRuntimeWatchSeverity::kInfo,
             editorDocumentServiceFrame_});
     }
     {
@@ -3969,8 +3965,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "AI", "Navigation Authoring / Off-Mesh Links / Area Costs",
             stats.compileFailures == 0 ? "Published" : "Compile Failed",
             detail.str(), stats.compileFailures == 0
-                ? editor::EditorRuntimeWatchSeverity::Info
-                : editor::EditorRuntimeWatchSeverity::Warning,
+                ? editor::EditorRuntimeWatchSeverity::kInfo
+                : editor::EditorRuntimeWatchSeverity::kWarning,
             editorDocumentServiceFrame_});
     }
     {
@@ -3994,8 +3990,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         editorRuntimeInspector_.AddRecord(editor::EditorRuntimeWatchRecord{
             "AI", "Behavior Tree / Blackboard / Perception",
             constrained ? "Budget Constrained" : "Running", detail.str(),
-            constrained ? editor::EditorRuntimeWatchSeverity::Warning
-                        : editor::EditorRuntimeWatchSeverity::Info,
+            constrained ? editor::EditorRuntimeWatchSeverity::kWarning
+                        : editor::EditorRuntimeWatchSeverity::kInfo,
             editorDocumentServiceFrame_});
         constexpr std::size_t kMaximumAiDebuggerRecords = 64;
         const auto& snapshots = editorProductionAiPipeline_.DebugSnapshots();
@@ -4020,27 +4016,27 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 const auto& key = snapshot.blackboard[keyIndex];
                 agentDetail << key.name << '=';
                 switch (key.defaultValue.type) {
-                case editor::EditorBlackboardValueType::Bool:
+                case editor::EditorBlackboardValueType::kBool:
                     agentDetail << (key.defaultValue.boolValue ? "true" : "false"); break;
-                case editor::EditorBlackboardValueType::Int:
+                case editor::EditorBlackboardValueType::kInt:
                     agentDetail << key.defaultValue.intValue; break;
-                case editor::EditorBlackboardValueType::Float:
+                case editor::EditorBlackboardValueType::kFloat:
                     agentDetail << key.defaultValue.floatValue; break;
-                case editor::EditorBlackboardValueType::Vector3:
+                case editor::EditorBlackboardValueType::kVector3:
                     agentDetail << '(' << key.defaultValue.vectorValue.x << ' '
                                 << key.defaultValue.vectorValue.y << ' '
                                 << key.defaultValue.vectorValue.z << ')'; break;
-                case editor::EditorBlackboardValueType::Entity:
-                case editor::EditorBlackboardValueType::String:
+                case editor::EditorBlackboardValueType::kEntity:
+                case editor::EditorBlackboardValueType::kString:
                     agentDetail << key.defaultValue.textValue; break;
                 }
             }
-            const bool unhealthy = snapshot.status == editor::EditorBehaviorStatus::BudgetExceeded ||
-                snapshot.status == editor::EditorBehaviorStatus::InvalidProgram;
+            const bool unhealthy = snapshot.status == editor::EditorBehaviorStatus::kBudgetExceeded ||
+                snapshot.status == editor::EditorBehaviorStatus::kInvalidProgram;
             editorRuntimeInspector_.AddRecord(editor::EditorRuntimeWatchRecord{
                 "AI Agent", snapshot.entityGuid, editor::ToString(snapshot.status),
-                agentDetail.str(), unhealthy ? editor::EditorRuntimeWatchSeverity::Warning
-                                             : editor::EditorRuntimeWatchSeverity::Info,
+                agentDetail.str(), unhealthy ? editor::EditorRuntimeWatchSeverity::kWarning
+                                             : editor::EditorRuntimeWatchSeverity::kInfo,
                 editorDocumentServiceFrame_});
         }
     }
@@ -4076,8 +4072,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         editorRuntimeInspector_.AddRecord(editor::EditorRuntimeWatchRecord{
             "AI", "EQS / Crowd Steering / Smart Objects",
             constrained ? "Budget Constrained" : "Running", detail.str(),
-            constrained ? editor::EditorRuntimeWatchSeverity::Warning
-                        : editor::EditorRuntimeWatchSeverity::Info,
+            constrained ? editor::EditorRuntimeWatchSeverity::kWarning
+                        : editor::EditorRuntimeWatchSeverity::kInfo,
             editorDocumentServiceFrame_});
         constexpr std::size_t kMaximumCrowdDebuggerRecords = 64;
         const auto& crowd = editorProductionAiWorldPipeline_.CrowdSnapshots();
@@ -4096,7 +4092,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             editorRuntimeInspector_.AddRecord(editor::EditorRuntimeWatchRecord{
                 "AI Crowd", agent.entityGuid,
                 agent.constrained ? "Avoiding" : "Preferred Velocity",
-                agentDetail.str(), editor::EditorRuntimeWatchSeverity::Info,
+                agentDetail.str(), editor::EditorRuntimeWatchSeverity::kInfo,
                 editorDocumentServiceFrame_});
         }
     }
@@ -4121,8 +4117,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "AI", "Authoring / Debugger / Simulation",
             editorProductionAiAuthoringPipeline_.Paused() ? "Paused" : "Active",
             detail.str(), stats.overlayBudgetRejected != 0
-                ? editor::EditorRuntimeWatchSeverity::Warning
-                : editor::EditorRuntimeWatchSeverity::Info,
+                ? editor::EditorRuntimeWatchSeverity::kWarning
+                : editor::EditorRuntimeWatchSeverity::kInfo,
             editorDocumentServiceFrame_});
     }
     {
@@ -4149,8 +4145,8 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         editorRuntimeInspector_.AddRecord(editor::EditorRuntimeWatchRecord{
             "AI", "Validation / Batch Simulation / Telemetry",
             report.generation == 0 ? "Idle" : (report.passed ? "Passed" : "Failed"),
-            detail.str(), constrained ? editor::EditorRuntimeWatchSeverity::Warning
-                                      : editor::EditorRuntimeWatchSeverity::Info,
+            detail.str(), constrained ? editor::EditorRuntimeWatchSeverity::kWarning
+                                      : editor::EditorRuntimeWatchSeverity::kInfo,
             editorDocumentServiceFrame_});
     }
     const editor::EditorCommandContext editorCommandContext =
@@ -4242,7 +4238,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         context.coursePreviewActorRuntimeBridge;
     auto onBlenderSceneChanged =
         [this](const editor::EditorDocumentId& document, std::string_view) {
-            if (document.type == editor::EditorDocumentTypes::Scene) {
+            if (document.type == editor::EditorDocumentTypes::kScene) {
                 editorSceneDocumentId_ = document;
                 editorSceneWorldProvider_.Bind(
                     editorSceneDocumentProvider_.Scene(document),
@@ -4274,14 +4270,14 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         return OpenBlenderLevelJsonDialog(hwnd_);
     };
     editorContext.onWorldMutated = [&](const editor::EditorWorldMutationResult& result) {
-        if (result.document.type == editor::EditorDocumentTypes::Course) {
+        if (result.document.type == editor::EditorDocumentTypes::kCourse) {
             ++runtimeState.terrain.courseObjectEditRevision;
         }
         editorWorldRefreshRevisionGate_.Invalidate();
         editorDirtyState_.MarkDirty(
-            result.document.type == editor::EditorDocumentTypes::Course
-                ? editor::EditorDirtyDomain::CourseAuthoring
-                : editor::EditorDirtyDomain::Unknown,
+            result.document.type == editor::EditorDocumentTypes::kCourse
+                ? editor::EditorDirtyDomain::kCourseAuthoring
+                : editor::EditorDirtyDomain::kUnknown,
             "world:" + result.document.assetGuid,
             result.document.type + " World",
             result.message,
@@ -4364,7 +4360,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         }
         editorSelection_.Clear();
         if (const editor::EditorAssetHandle* selectedAsset = editorAssetSelection_.Primary()) {
-            if (selectedAsset->kind == editor::EditorAssetKind::Course) {
+            if (selectedAsset->kind == editor::EditorAssetKind::kCourse) {
                 editorAssetSelection_.Clear();
             }
         }
@@ -4418,30 +4414,30 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     };
     editorPanelRegistry_.Clear();
     if (editorLayoutPersistence_.ActivePanel(
-            editor::EditorPanelHostArea::LeftSidebar).empty()) {
+            editor::EditorPanelHostArea::kLeftSidebar).empty()) {
         editorLayoutPersistence_.SetActivePanel(
-            editor::EditorPanelHostArea::LeftSidebar,
+            editor::EditorPanelHostArea::kLeftSidebar,
             "editor.worldOutliner");
     }
     const std::string activeRightInspector = editorLayoutPersistence_.ActivePanel(
-        editor::EditorPanelHostArea::RightInspector);
+        editor::EditorPanelHostArea::kRightInspector);
     if (activeRightInspector.empty()) {
         editorLayoutPersistence_.SetActivePanel(
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             "editor.details");
     } else if (activeRightInspector == "vfx.inspector") {
         editorLayoutPersistence_.SetActivePanelFromUser(
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             "editor.details");
     } else if (activeRightInspector == "editor.performance") {
         editorLayoutPersistence_.SetActivePanelFromUser(
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             "editor.details");
     }
     if (editorLayoutPersistence_.ActivePanel(
-            editor::EditorPanelHostArea::BottomDock).empty()) {
+            editor::EditorPanelHostArea::kBottomDock).empty()) {
         editorLayoutPersistence_.SetActivePanel(
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             "editor.diagnostics");
     }
     const auto panelVisible = [this](const char* panelId, bool fallback = true) {
@@ -4450,26 +4446,26 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     const auto registerPanel =
         [this, &editorValidationReport](editor::EditorPanelDescriptor descriptor) {
         if (descriptor.id == "editor.performance") {
-            descriptor.area = editor::EditorPanelHostArea::BottomDock;
+            descriptor.area = editor::EditorPanelHostArea::kBottomDock;
         }
-        if (descriptor.area == editor::EditorPanelHostArea::BottomDock) {
+        if (descriptor.area == editor::EditorPanelHostArea::kBottomDock) {
             if (descriptor.id == "vfx.runtimeStatus" ||
                 descriptor.id == "vfx.runtimeQueues" ||
                 descriptor.id == "render.graph" ||
                 descriptor.id == "editor.performance") {
-                descriptor.bottomDockGroup = editor::EditorBottomDockGroup::Profiling;
+                descriptor.bottomDockGroup = editor::EditorBottomDockGroup::kProfiling;
             } else if (descriptor.id == "course.timeline" ||
                        descriptor.id == "course.cameraEditor" ||
                        descriptor.id == "course.overviewMap" ||
                        descriptor.id == "editor.transactions" ||
                        descriptor.id == "material.graph") {
-                descriptor.bottomDockGroup = editor::EditorBottomDockGroup::Authoring;
+                descriptor.bottomDockGroup = editor::EditorBottomDockGroup::kAuthoring;
             } else if (descriptor.id == "editor.featureGuard" ||
                        descriptor.id == "editor.properties" ||
                        descriptor.id == "gameplay.railLockOn") {
-                descriptor.bottomDockGroup = editor::EditorBottomDockGroup::Developer;
+                descriptor.bottomDockGroup = editor::EditorBottomDockGroup::kDeveloper;
             } else {
-                descriptor.bottomDockGroup = editor::EditorBottomDockGroup::Output;
+                descriptor.bottomDockGroup = editor::EditorBottomDockGroup::kOutput;
             }
         }
         if (descriptor.id == "editor.diagnostics") {
@@ -4483,10 +4479,10 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 editor::EditorPanelBadge badge{};
                 for (const editor::EditorNotification& notification :
                      editorNotifications_.Notifications()) {
-                    if (notification.severity == editor::EditorNotificationSeverity::Error) {
+                    if (notification.severity == editor::EditorNotificationSeverity::kError) {
                         ++badge.errorCount;
                     } else if (notification.severity ==
-                               editor::EditorNotificationSeverity::Warning) {
+                               editor::EditorNotificationSeverity::kWarning) {
                         ++badge.warningCount;
                     }
                 }
@@ -4507,7 +4503,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 "gameplay.railLockOn",
                 "Rail Lock-On",
                 "Gameplay",
-                editor::EditorPanelHostArea::BottomDock,
+                editor::EditorPanelHostArea::kBottomDock,
                 panelVisible("gameplay.railLockOn"),
                 context.onDrawRailLockOnDebugPanel});
     }
@@ -4586,7 +4582,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.viewport",
             "Viewport",
             "Editor",
-            editor::EditorPanelHostArea::Viewport,
+            editor::EditorPanelHostArea::kViewport,
             panelVisible("editor.viewport"),
             [&]() {
                 editor::DrawEditorViewportPanelContent(
@@ -4605,7 +4601,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.workspace",
             "Workspace",
             "Editor",
-            editor::EditorPanelHostArea::LeftSidebar,
+            editor::EditorPanelHostArea::kLeftSidebar,
             panelVisible("editor.workspace"),
             [&]() {
                 DrawEditorWorkspacePanel(
@@ -4616,7 +4612,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.toolPalette",
             "Tool Palette",
             "Editor",
-            editor::EditorPanelHostArea::LeftSidebar,
+            editor::EditorPanelHostArea::kLeftSidebar,
             panelVisible("editor.toolPalette"),
             [&]() { editor::DrawEditorModePalettePanel(editorContext); }});
     const editor::CourseCameraShotDetailsPanelContext cameraEditorContext{
@@ -4630,7 +4626,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
         }};
     registerPanel(editor::EditorPanelDescriptor{
         "course.cameraEditor", "カメラ編集", "Course",
-        editor::EditorPanelHostArea::BottomDock, panelVisible("course.cameraEditor"),
+        editor::EditorPanelHostArea::kBottomDock, panelVisible("course.cameraEditor"),
         [&]() { courseCameraShotDetailsPanel_.DrawEditor(cameraEditorContext); }});
 
     registerPanel(
@@ -4638,7 +4634,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.details",
             "詳細",
             "Editor",
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             panelVisible("editor.details"),
             [&]() {
                 if (courseCameraShotDetailsPanel_.HandlesSelection(
@@ -4737,7 +4733,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.toolProperties",
             "Tool Properties",
             "Editor",
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             panelVisible("editor.toolProperties"),
             [&]() { editor::DrawEditorToolPropertiesPanel(editorContext); }});
     registerPanel(
@@ -4745,7 +4741,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "vfx.details",
             "VFX Details",
             "VFX",
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             panelVisible("vfx.details"),
             [&]() {
                 if (ImGui::Button("Viewport Focus")) {
@@ -4766,7 +4762,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "vfx.runtimeInspector",
             "VFX Runtime",
             "VFX",
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             panelVisible("vfx.runtimeInspector"),
             [&]() {
                 DrawVfxRuntimeControlsPanel(
@@ -4780,7 +4776,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "scene.lighting",
             "Scene Lighting",
             "Scene",
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             panelVisible("scene.lighting"),
             [&]() { DrawSceneLightingControlsPanel(runtimeState); }});
     registerPanel(
@@ -4788,7 +4784,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "terrain.pbrMaterials",
             "Terrain PBR Materials",
             "Terrain",
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             panelVisible("terrain.pbrMaterials"),
             [&]() {
                 DrawTerrainPbrMaterialsPanel(
@@ -4804,7 +4800,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "postprocess.inspector",
             "Post Process",
             "Render",
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             panelVisible("postprocess.inspector"),
             [&]() { DrawPostProcessPanel(postProcessStack); }});
     registerPanel(
@@ -4812,7 +4808,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "render.debugViews",
             "Render Debug Views",
             "Render",
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             panelVisible("render.debugViews"),
             [&]() { DrawDebugViewsPanel(runtimeState); }});
     registerPanel(
@@ -4820,7 +4816,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.performance",
             "Performance",
             "Editor",
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             panelVisible("editor.performance"),
             [&]() {
                 DrawSkinningTimingPanel(runtimeState);
@@ -4832,7 +4828,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.runtimeWatch",
             "Runtime Watch",
             "Editor",
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             panelVisible("editor.runtimeWatch"),
             [&]() {
                 editor::DrawEditorRuntimeInspectorPanel(editorRuntimeInspector_);
@@ -4842,7 +4838,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.runtimeChanges",
             "Runtime Changes",
             "Editor",
-            editor::EditorPanelHostArea::RightInspector,
+            editor::EditorPanelHostArea::kRightInspector,
             panelVisible("editor.runtimeChanges"),
             [&]() {
                 editor::DrawEditorRuntimeChangeSetPanel(
@@ -4859,7 +4855,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.worldOutliner",
             "World Outliner",
             "Editor",
-            editor::EditorPanelHostArea::LeftSidebar,
+            editor::EditorPanelHostArea::kLeftSidebar,
             panelVisible("editor.worldOutliner"),
             [&]() {
                 editor::DrawEditorWorldOutlinerPanel(
@@ -4872,14 +4868,14 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                         &editorNotifications_,
                         editorCommandContext.canMutateAuthoring,
                         [&](const editor::EditorWorldMutationResult& result) {
-                            if (result.document.type == editor::EditorDocumentTypes::Course) {
+                            if (result.document.type == editor::EditorDocumentTypes::kCourse) {
                                 ++runtimeState.terrain.courseObjectEditRevision;
                             }
                             editorWorldRefreshRevisionGate_.Invalidate();
                             editorDirtyState_.MarkDirty(
-                                result.document.type == editor::EditorDocumentTypes::Course
-                                    ? editor::EditorDirtyDomain::CourseAuthoring
-                                    : editor::EditorDirtyDomain::Unknown,
+                                result.document.type == editor::EditorDocumentTypes::kCourse
+                                    ? editor::EditorDirtyDomain::kCourseAuthoring
+                                    : editor::EditorDirtyDomain::kUnknown,
                                 "world:" + result.document.assetGuid,
                                 result.document.type + " World",
                                 result.message,
@@ -4890,23 +4886,23 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                             }
                         },
                         [&](const editor::EditorObjectHandle& handle) {
-                            if (handle.domain == editor::EditorDomainId::CourseTerrainPlacement) {
+                            if (handle.domain == editor::EditorDomainId::kCourseTerrainPlacement) {
                                 runtimeState.terrain.selectedCourseTerrainPlacement =
-                                    static_cast<int>(handle.localIndex);
+                                    static_cast<std::int32_t>(handle.localIndex);
                                 runtimeState.terrain.selectedCourseRockCluster = -1;
                                 runtimeState.terrain.courseObjectSelectionType = 1;
-                            } else if (handle.domain == editor::EditorDomainId::CourseRockCluster) {
+                            } else if (handle.domain == editor::EditorDomainId::kCourseRockCluster) {
                                 runtimeState.terrain.selectedCourseTerrainPlacement = -1;
                                 runtimeState.terrain.selectedCourseRockCluster =
-                                    static_cast<int>(handle.localIndex);
+                                    static_cast<std::int32_t>(handle.localIndex);
                                 runtimeState.terrain.courseObjectSelectionType = 2;
-                            } else if (handle.domain == editor::EditorDomainId::VfxEffectInstance) {
+                            } else if (handle.domain == editor::EditorDomainId::kVfxEffectInstance) {
                                 if (const editor::EditorWorldObjectRecord* record =
                                         editorWorldModel_.Resolve(handle)) {
-                                    constexpr std::string_view prefix = "instance-";
-                                    if (record->objectGuid.rfind(prefix, 0) == 0) {
+                                    constexpr std::string_view kPrefix = "instance-";
+                                    if (record->objectGuid.rfind(kPrefix, 0) == 0) {
                                         selectedEffectInstanceId_ = static_cast<uint32_t>(
-                                            std::stoul(record->objectGuid.substr(prefix.size())));
+                                            std::stoul(record->objectGuid.substr(kPrefix.size())));
                                     }
                                 }
                             } else {
@@ -4923,7 +4919,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.selection",
             "Selection",
             "Editor",
-            editor::EditorPanelHostArea::LeftSidebar,
+            editor::EditorPanelHostArea::kLeftSidebar,
             panelVisible("editor.selection"),
             [&]() {
                 editor::DrawEditorSelectionPanel(editorSelection_, productionSelectionTargets);
@@ -4933,7 +4929,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.commands",
             "Commands",
             "Editor",
-            editor::EditorPanelHostArea::LeftSidebar,
+            editor::EditorPanelHostArea::kLeftSidebar,
             panelVisible("editor.commands"),
             [&]() {
                 editor::DrawEditorCommandPanel(editorContext);
@@ -4943,7 +4939,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.assets",
             "Assets",
             "Editor",
-            editor::EditorPanelHostArea::ContentBrowser,
+            editor::EditorPanelHostArea::kContentBrowser,
             panelVisible("editor.assets"),
             [&]() {
                 editor::DrawEditorAssetBrowserPanel(
@@ -4964,7 +4960,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "vfx.effectAssets",
             "Effect Assets",
             "VFX",
-            editor::EditorPanelHostArea::ContentBrowser,
+            editor::EditorPanelHostArea::kContentBrowser,
             panelVisible("vfx.effectAssets"),
             [&]() {
                 DrawEffectAssetEditorPanel(
@@ -4977,7 +4973,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "render.targets",
             "Render Targets",
             "Render",
-            editor::EditorPanelHostArea::ContentBrowser,
+            editor::EditorPanelHostArea::kContentBrowser,
             panelVisible("render.targets"),
             [&]() {
                 DrawRenderTargetPreviewPanel(
@@ -4988,7 +4984,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                         context.depthPreview,
                         context.emissivePreview,
                         context.terrainHiZPreview,
-                        context.scene != nullptr ? context.scene->cascadeShadowSrvGpuHandles : std::array<D3D12_GPU_DESCRIPTOR_HANDLE, 4>{},
+                        context.scene != nullptr ? context.scene->Bindings().cascadeShadowSrvGpuHandles : std::array<D3D12_GPU_DESCRIPTOR_HANDLE, 4>{},
                         runtimeState.terrain.shadowDebugCascade,
                         runtimeState.terrain.showShadowDebugView});
             }});
@@ -4997,7 +4993,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.featureGuard",
             "Feature Guard",
             "Editor",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("editor.featureGuard"),
             [&]() {
                 const editor::ExistingFeatureProtectionReport protectionReport =
@@ -5050,7 +5046,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.diagnostics",
             "Diagnostics",
             "Editor",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("editor.diagnostics"),
             [&]() {
                 editor::DrawEditorDiagnosticsPanel(
@@ -5066,7 +5062,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.notifications",
             "Notifications",
             "Editor",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("editor.notifications"),
             [&]() {
                 editor::DrawEditorNotificationsPanel(editorNotifications_);
@@ -5076,7 +5072,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.properties",
             "Properties",
             "Editor",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("editor.properties"),
             [&]() {
                 editor::DrawEditorPropertyRegistryPanel(editorPropertyRegistry_, &editorTransactions);
@@ -5086,7 +5082,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "material.graph",
             "Material Graph",
             "Material",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("material.graph"),
             [&]() {
                 editor::DrawEditorMaterialGraphPanel(
@@ -5102,7 +5098,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "vfx.graph",
             "Advanced VFX Graph",
             "VFX",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("vfx.graph"),
             [&]() {
                 editor::DrawEditorVfxGraphPanel(
@@ -5118,7 +5114,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "animation.stateMachine",
             "Animation State Machine",
             "Animation",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("animation.stateMachine"),
             [&]() {
                 editor::DrawEditorAnimationStateMachinePanel(
@@ -5132,7 +5128,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "gameplay.visualScript",
             "Gameplay Visual Script",
             "Gameplay",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("gameplay.visualScript"),
             [&]() {
                 editor::DrawEditorGameplayVisualScriptPanel(
@@ -5146,7 +5142,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "navigation.productionAuthoring",
             "Navigation Authoring",
             "Navigation",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("navigation.productionAuthoring"),
             [&]() {
                 editor::DrawEditorProductionNavigationAuthoringPanel(
@@ -5155,13 +5151,13 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                         &editorAssetSelection_, &editorNotifications_,
                         editorCommandContext.canMutateAuthoring});
             },
-            editor::EditorBottomDockGroup::Authoring});
+            editor::EditorBottomDockGroup::kAuthoring});
     registerPanel(
         editor::EditorPanelDescriptor{
             "ai.productionAuthoring",
             "AI Authoring / Debugger",
             "AI",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("ai.productionAuthoring"),
             [&]() {
                 editor::DrawEditorProductionAiAuthoringPanel(
@@ -5170,13 +5166,13 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                         &editorAssetSelection_, &editorNotifications_,
                         editorCommandContext.canMutateAuthoring});
             },
-            editor::EditorBottomDockGroup::Authoring});
+            editor::EditorBottomDockGroup::kAuthoring});
     registerPanel(
         editor::EditorPanelDescriptor{
             "ai.productionValidation",
             "AI Validation / Batch",
             "AI",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("ai.productionValidation"),
             [&]() {
                 editor::DrawEditorProductionAiValidationPanel(
@@ -5184,13 +5180,13 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                         &editorProductionAiValidationPipeline_,
                         &editorProductionAiAuthoringPipeline_, &editorNotifications_});
             },
-            editor::EditorBottomDockGroup::Profiling});
+            editor::EditorBottomDockGroup::kProfiling});
     registerPanel(
         editor::EditorPanelDescriptor{
             "editor.fontSettings",
             "Editor Fonts",
             "Editor",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("editor.fontSettings"),
             [&]() {
                 editor::DrawEditorFontSettingsPanel(editorFonts_, &editorNotifications_);
@@ -5200,7 +5196,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "editor.transactions",
             "Transactions",
             "Editor",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("editor.transactions"),
             [&]() {
                 editor::DrawEditorTransactionPanel(editorTransactions);
@@ -5210,7 +5206,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "vfx.runtimeStatus",
             "Runtime Status",
             "VFX",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("vfx.runtimeStatus"),
             [&]() {
                 DrawVfxRuntimeStatusPanel(runtimeStatusInput);
@@ -5220,7 +5216,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "vfx.runtimeQueues",
             "Runtime Queues",
             "VFX",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("vfx.runtimeQueues"),
             [&]() {
                 DrawVfxRuntimeQueuesPanel(
@@ -5238,7 +5234,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "render.graph",
             "RenderGraph",
             "Render",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("render.graph"),
             [&]() {
                 DrawRenderGraphDebugPanel(
@@ -5293,7 +5289,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "course.overviewMap",
             "Course Overview Map",
             "Course",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("course.overviewMap"),
             [&]() {
                 courseMapEditorMajorTab_.DrawCompactEntry(
@@ -5309,7 +5305,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "course.rideTuningTelemetry",
             "Ride Tuning Telemetry",
             "Course",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("course.rideTuningTelemetry"),
             [&]() {
                 railRideTuningTelemetryPanel_.Draw(
@@ -5320,7 +5316,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             "course.timeline",
             "Course Timeline",
             "Course",
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             panelVisible("course.timeline"),
             [&]() {
                 DrawCourseTimelineDebugPanel(
@@ -5364,20 +5360,20 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     if (!contentBrowserMaximized && !courseMapOpenBeforePanels) {
         editorPanelHost_.DrawArea(
             editorPanelRegistry_,
-            editor::EditorPanelHostArea::Viewport,
+            editor::EditorPanelHostArea::kViewport,
             editorPanelLayout_.ViewportRect(),
             "Editor Viewport Host",
             &editorLayoutPersistence_);
     }
     editorPanelHost_.DrawArea(
         editorPanelRegistry_,
-        editor::EditorPanelHostArea::LeftSidebar,
+        editor::EditorPanelHostArea::kLeftSidebar,
         editorPanelLayout_.LeftSidebarRect(),
         "Editor Left Sidebar",
         &editorLayoutPersistence_);
     editorPanelHost_.DrawArea(
         editorPanelRegistry_,
-        editor::EditorPanelHostArea::RightInspector,
+        editor::EditorPanelHostArea::kRightInspector,
         editorPanelLayout_.InspectorRect(),
         "詳細設定###Editor Right Inspector",
         &editorLayoutPersistence_);
@@ -5400,7 +5396,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     if (!courseMapFillsCenter) {
         editorPanelHost_.DrawArea(
             editorPanelRegistry_,
-            editor::EditorPanelHostArea::ContentBrowser,
+            editor::EditorPanelHostArea::kContentBrowser,
             editorPanelLayout_.ContentBrowserPresentationRect(contentBrowserMaximized),
             "Editor Content Browser",
             &editorLayoutPersistence_,
@@ -5409,7 +5405,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
     if (!contentBrowserMaximized && !courseMapFillsCenter) {
         editorPanelHost_.DrawArea(
             editorPanelRegistry_,
-            editor::EditorPanelHostArea::BottomDock,
+            editor::EditorPanelHostArea::kBottomDock,
             editorPanelLayout_.DiagnosticsRect(),
             "Editor Bottom Dock",
             &editorLayoutPersistence_);
@@ -5440,20 +5436,18 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                         editorContentDrawer_.SetPinned(
                             !editorContentDrawer_.IsPinned());
                     },
-                },
-                {
+                }, {
                     "Dock in Layout",
                     "Close the Drawer and focus the docked Content Browser.",
                     [this]() {
                         editorLayoutPersistence_.SetPanelVisible(
                             "editor.assets", true);
                         editorLayoutPersistence_.SetActivePanelFromUser(
-                            editor::EditorPanelHostArea::ContentBrowser,
+                            editor::EditorPanelHostArea::kContentBrowser,
                             "editor.assets");
                         editorContentDrawer_.DockInLayout();
                     },
-                },
-                {
+                }, {
                     "Close",
                     "Close Content Drawer (Ctrl+Space or Escape).",
                     [this]() {
@@ -5462,7 +5456,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
                 }};
         editorPanelHost_.DrawArea(
             editorPanelRegistry_,
-            editor::EditorPanelHostArea::ContentBrowser,
+            editor::EditorPanelHostArea::kContentBrowser,
             contentDrawerPresentationRect,
             "Editor Content Drawer",
             &editorLayoutPersistence_,
@@ -5625,7 +5619,7 @@ void AppImGuiLayer::CompleteEditorRuntimeFrameAdvance(bool advanced) {
 
 editor::EditorScene* AppImGuiLayer::ActiveEditorScene() {
     if (const editor::EditorDocumentRecord* active = editorDocumentManager_.Active();
-        active != nullptr && active->id.type == editor::EditorDocumentTypes::Scene) {
+        active != nullptr && active->id.type == editor::EditorDocumentTypes::kScene) {
         return editorSceneDocumentProvider_.Scene(active->id);
     }
     return editorSceneDocumentProvider_.Scene(editorSceneDocumentId_);
@@ -5633,7 +5627,7 @@ editor::EditorScene* AppImGuiLayer::ActiveEditorScene() {
 
 const editor::EditorScene* AppImGuiLayer::ActiveEditorScene() const {
     if (const editor::EditorDocumentRecord* active = editorDocumentManager_.Active();
-        active != nullptr && active->id.type == editor::EditorDocumentTypes::Scene) {
+        active != nullptr && active->id.type == editor::EditorDocumentTypes::kScene) {
         return editorSceneDocumentProvider_.Scene(active->id);
     }
     return editorSceneDocumentProvider_.Scene(editorSceneDocumentId_);
@@ -5741,7 +5735,7 @@ AppImGuiLayer::ProductionAiValidationPipeline() const {
 
 bool AppImGuiLayer::Initialize(HWND hwnd,
     ID3D12Device* device,
-    int bufferCount,
+    std::int32_t bufferCount,
     DXGI_FORMAT rtvFormat,
     ID3D12DescriptorHeap* srvHeap,
     AppPipelines* appPipelines) {

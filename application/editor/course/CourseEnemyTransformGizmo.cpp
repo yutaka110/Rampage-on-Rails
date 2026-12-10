@@ -62,23 +62,23 @@ float SegmentDistanceSquared(
 
 uint32_t HandleColor(CourseEnemyGizmoHandle handle, bool highlighted) {
     uint32_t color = 0xfff0f0f0u;
-    if (handle == CourseEnemyGizmoHandle::X || handle == CourseEnemyGizmoHandle::YZ) {
+    if (handle == CourseEnemyGizmoHandle::kX || handle == CourseEnemyGizmoHandle::kYz) {
         color = 0xff5b5bffu;
-    } else if (handle == CourseEnemyGizmoHandle::Y ||
-        handle == CourseEnemyGizmoHandle::ZX) {
+    } else if (handle == CourseEnemyGizmoHandle::kY ||
+        handle == CourseEnemyGizmoHandle::kZx) {
         color = 0xff62dc62u;
-    } else if (handle == CourseEnemyGizmoHandle::Z ||
-        handle == CourseEnemyGizmoHandle::XY) {
+    } else if (handle == CourseEnemyGizmoHandle::kZ ||
+        handle == CourseEnemyGizmoHandle::kXy) {
         color = 0xffffa34du;
-    } else if (handle == CourseEnemyGizmoHandle::Uniform) {
+    } else if (handle == CourseEnemyGizmoHandle::kUniform) {
         color = 0xfff2f2f2u;
     }
     return highlighted ? 0xffffffffu : color;
 }
 
 float& AxisComponent(ge3::Vector3& value, CourseEnemyGizmoHandle handle) {
-    if (handle == CourseEnemyGizmoHandle::X) return value.x;
-    if (handle == CourseEnemyGizmoHandle::Y) return value.y;
+    if (handle == CourseEnemyGizmoHandle::kX) return value.x;
+    if (handle == CourseEnemyGizmoHandle::kY) return value.y;
     return value.z;
 }
 
@@ -99,8 +99,8 @@ bool CourseEnemyTransformGizmoSettings::Validate(std::string* errorMessage) cons
         settings::InRange(rotationSnapDegrees, .1f, 180.0f) &&
         settings::InRange(scaleSnap, .001f, 10.0f) &&
         settings::InRange(handleLengthScale, .1f, 4.0f) &&
-        mode >= EditorTransformGizmoMode::Translate && mode <= EditorTransformGizmoMode::Rotate &&
-        space >= EditorTransformGizmoSpace::World && space <= EditorTransformGizmoSpace::Local;
+        mode >= EditorTransformGizmoMode::kTranslate && mode <= EditorTransformGizmoMode::kRotate &&
+        space >= EditorTransformGizmoSpace::kWorld && space <= EditorTransformGizmoSpace::kLocal;
     return settings::Result(valid, errorMessage,
         "CourseEnemyTransformGizmoSettings requires finite values, valid ranges and bounded work budgets.");
 }
@@ -125,7 +125,7 @@ void CourseEnemyTransformGizmo::Tick(
         !state_.containsLockedPlacement;
     if (!state_.dragging) state_.hovered = PickHandle(input.displayX, input.displayY);
     if (!state_.dragging && input.primaryPressed &&
-        state_.hovered != CourseEnemyGizmoHandle::None && state_.canMutate) {
+        state_.hovered != CourseEnemyGizmoHandle::kNone && state_.canMutate) {
         BeginDrag(state_.hovered, input.displayX, input.displayY);
     }
     if (!state_.dragging) return;
@@ -136,7 +136,7 @@ void CourseEnemyTransformGizmo::Tick(
 void CourseEnemyTransformGizmo::BuildViewportOverlay(
     EditorViewportOverlayService& overlay) const {
     if (!state_.visible || coordinates_ == nullptr) return;
-    auto sink = overlay.Sink(EditorViewportOverlayLayerId::AuthoringHelpers);
+    auto sink = overlay.Sink(EditorViewportOverlayLayerId::kAuthoringHelpers);
     const auto line = [&](const ge3::Vector3& a, const ge3::Vector3& b, uint32_t color, float width) {
         const auto pa = coordinates_->ProjectWorld(a);
         const auto pb = coordinates_->ProjectWorld(b);
@@ -154,7 +154,7 @@ void CourseEnemyTransformGizmo::BuildViewportOverlay(
         line(state_.pivot, end, color, highlighted ? 4.0f : 2.5f);
         const auto projected = coordinates_->ProjectWorld(end);
         if (projected.valid && projected.inDepth) {
-            const float radius = settings_.mode == EditorTransformGizmoMode::Scale
+            const float radius = settings_.mode == EditorTransformGizmoMode::kScale
                 ? (highlighted ? 7.0f : 5.5f) : (highlighted ? 6.0f : 4.5f);
             sink.CircleFilled(projected.render.x, projected.render.y, radius,
                 color, EditorViewportOverlayItemOptions{true});
@@ -163,7 +163,7 @@ void CourseEnemyTransformGizmo::BuildViewportOverlay(
         }
     };
 
-    if (settings_.mode == EditorTransformGizmoMode::Rotate) {
+    if (settings_.mode == EditorTransformGizmoMode::kRotate) {
         constexpr uint32_t kSteps = 36;
         const auto ring = [&](CourseEnemyGizmoHandle handle,
                               const ge3::Vector3& a,
@@ -181,23 +181,23 @@ void CourseEnemyTransformGizmo::BuildViewportOverlay(
                 previous = current;
             }
         };
-        ring(CourseEnemyGizmoHandle::X, basis_.y, basis_.z);
-        ring(CourseEnemyGizmoHandle::Y, basis_.z, basis_.x);
-        ring(CourseEnemyGizmoHandle::Z, basis_.x, basis_.y);
+        ring(CourseEnemyGizmoHandle::kX, basis_.y, basis_.z);
+        ring(CourseEnemyGizmoHandle::kY, basis_.z, basis_.x);
+        ring(CourseEnemyGizmoHandle::kZ, basis_.x, basis_.y);
         return;
     }
 
-    axis(CourseEnemyGizmoHandle::X, basis_.x, "X");
-    axis(CourseEnemyGizmoHandle::Y, basis_.y, "Y");
-    axis(CourseEnemyGizmoHandle::Z, basis_.z, "Z");
-    if (settings_.mode == EditorTransformGizmoMode::Scale) {
+    axis(CourseEnemyGizmoHandle::kX, basis_.x, "X");
+    axis(CourseEnemyGizmoHandle::kY, basis_.y, "Y");
+    axis(CourseEnemyGizmoHandle::kZ, basis_.z, "Z");
+    if (settings_.mode == EditorTransformGizmoMode::kScale) {
         const auto pivot = coordinates_->ProjectWorld(state_.pivot);
-        const bool highlighted = state_.active == CourseEnemyGizmoHandle::Uniform ||
-            state_.hovered == CourseEnemyGizmoHandle::Uniform;
+        const bool highlighted = state_.active == CourseEnemyGizmoHandle::kUniform ||
+            state_.hovered == CourseEnemyGizmoHandle::kUniform;
         if (pivot.valid && pivot.inDepth) {
             sink.CircleFilled(pivot.render.x, pivot.render.y,
                 highlighted ? 7.0f : 5.0f,
-                HandleColor(CourseEnemyGizmoHandle::Uniform, highlighted),
+                HandleColor(CourseEnemyGizmoHandle::kUniform, highlighted),
                 EditorViewportOverlayItemOptions{true});
         }
         return;
@@ -218,15 +218,15 @@ void CourseEnemyTransformGizmo::BuildViewportOverlay(
         line(p2, p3, color, highlighted ? 3.0f : 1.5f);
         line(p3, p0, color, highlighted ? 3.0f : 1.5f);
     };
-    plane(CourseEnemyGizmoHandle::XY, basis_.x, basis_.y);
-    plane(CourseEnemyGizmoHandle::YZ, basis_.y, basis_.z);
-    plane(CourseEnemyGizmoHandle::ZX, basis_.z, basis_.x);
+    plane(CourseEnemyGizmoHandle::kXy, basis_.x, basis_.y);
+    plane(CourseEnemyGizmoHandle::kYz, basis_.y, basis_.z);
+    plane(CourseEnemyGizmoHandle::kZx, basis_.z, basis_.x);
 }
 
 void CourseEnemyTransformGizmo::Cancel(std::string message) {
     state_.dragging = false;
     state_.previewValid = false;
-    state_.active = CourseEnemyGizmoHandle::None;
+    state_.active = CourseEnemyGizmoHandle::kNone;
     previewModel_.reset();
     previewCourse_ = {};
     originalPlacements_.clear();
@@ -239,7 +239,7 @@ std::vector<std::string> CourseEnemyTransformGizmo::SelectedPlacementGuids(
     std::vector<std::string> result;
     if (selection == nullptr) return result;
     for (const EditorObjectHandle& handle : selection->Handles()) {
-        if (handle.domain == EditorDomainId::CourseEnemyPlacement &&
+        if (handle.domain == EditorDomainId::kCourseEnemyPlacement &&
             handle.stableId.starts_with(kPlacementPrefix)) {
             result.push_back(handle.stableId.substr(kPlacementPrefix.size()));
         }
@@ -253,7 +253,7 @@ bool CourseEnemyTransformGizmo::RefreshFrame(
         input.coordinates == nullptr || !input.enabled) {
         if (state_.dragging) Cancel("Enemy gizmo became unavailable.");
         state_.visible = false;
-        state_.hovered = CourseEnemyGizmoHandle::None;
+        state_.hovered = CourseEnemyGizmoHandle::kNone;
         state_.selectedPlacementCount = 0;
         return false;
     }
@@ -291,25 +291,25 @@ bool CourseEnemyTransformGizmo::RefreshFrame(
 
 CourseEnemyGizmoHandle CourseEnemyTransformGizmo::PickHandle(
     float displayX, float displayY) const {
-    if (!state_.visible || coordinates_ == nullptr) return CourseEnemyGizmoHandle::None;
+    if (!state_.visible || coordinates_ == nullptr) return CourseEnemyGizmoHandle::kNone;
     const auto pivot = coordinates_->ProjectWorld(state_.pivot);
-    if (!pivot.valid || !pivot.inDepth) return CourseEnemyGizmoHandle::None;
+    if (!pivot.valid || !pivot.inDepth) return CourseEnemyGizmoHandle::kNone;
     float bestDistance = (std::numeric_limits<float>::max)();
-    CourseEnemyGizmoHandle best = CourseEnemyGizmoHandle::None;
+    CourseEnemyGizmoHandle best = CourseEnemyGizmoHandle::kNone;
 
-    if (settings_.mode == EditorTransformGizmoMode::Scale) {
+    if (settings_.mode == EditorTransformGizmoMode::kScale) {
         const float dx = displayX - pivot.display.x;
         const float dy = displayY - pivot.display.y;
         if (dx * dx + dy * dy <= 9.0f * 9.0f) {
-            return CourseEnemyGizmoHandle::Uniform;
+            return CourseEnemyGizmoHandle::kUniform;
         }
     }
-    if (settings_.mode == EditorTransformGizmoMode::Rotate) {
+    if (settings_.mode == EditorTransformGizmoMode::kRotate) {
         constexpr uint32_t kSteps = 36;
         for (const auto& candidate : {
-                std::tuple{CourseEnemyGizmoHandle::X, basis_.y, basis_.z},
-                std::tuple{CourseEnemyGizmoHandle::Y, basis_.z, basis_.x},
-                std::tuple{CourseEnemyGizmoHandle::Z, basis_.x, basis_.y}}) {
+                std::tuple{CourseEnemyGizmoHandle::kX, basis_.y, basis_.z},
+                std::tuple{CourseEnemyGizmoHandle::kY, basis_.z, basis_.x},
+                std::tuple{CourseEnemyGizmoHandle::kZ, basis_.x, basis_.y}}) {
             ge3::Vector3 previousWorld = Add(state_.pivot,
                 Scale(std::get<1>(candidate), handleLength_ * 0.82f));
             auto previous = coordinates_->ProjectWorld(previousWorld);
@@ -337,9 +337,9 @@ CourseEnemyGizmoHandle CourseEnemyTransformGizmo::PickHandle(
     }
 
     for (const auto& candidate : {
-            std::pair{CourseEnemyGizmoHandle::X, basis_.x},
-            std::pair{CourseEnemyGizmoHandle::Y, basis_.y},
-            std::pair{CourseEnemyGizmoHandle::Z, basis_.z}}) {
+            std::pair{CourseEnemyGizmoHandle::kX, basis_.x},
+            std::pair{CourseEnemyGizmoHandle::kY, basis_.y},
+            std::pair{CourseEnemyGizmoHandle::kZ, basis_.z}}) {
         const auto start = coordinates_->ProjectWorld(Add(
             state_.pivot, Scale(candidate.second, handleLength_ * 0.38f)));
         const auto end = coordinates_->ProjectWorld(Add(
@@ -351,14 +351,14 @@ CourseEnemyGizmoHandle CourseEnemyTransformGizmo::PickHandle(
             best = candidate.first;
         }
     }
-    if (best != CourseEnemyGizmoHandle::None ||
-        settings_.mode == EditorTransformGizmoMode::Scale) {
+    if (best != CourseEnemyGizmoHandle::kNone ||
+        settings_.mode == EditorTransformGizmoMode::kScale) {
         return best;
     }
     for (const auto& candidate : {
-            std::tuple{CourseEnemyGizmoHandle::XY, basis_.x, basis_.y},
-            std::tuple{CourseEnemyGizmoHandle::YZ, basis_.y, basis_.z},
-            std::tuple{CourseEnemyGizmoHandle::ZX, basis_.z, basis_.x}}) {
+            std::tuple{CourseEnemyGizmoHandle::kXy, basis_.x, basis_.y},
+            std::tuple{CourseEnemyGizmoHandle::kYz, basis_.y, basis_.z},
+            std::tuple{CourseEnemyGizmoHandle::kZx, basis_.z, basis_.x}}) {
         const ge3::Vector3 center = Add(state_.pivot,
             Add(Scale(std::get<1>(candidate), handleLength_ * 0.25f),
                 Scale(std::get<2>(candidate), handleLength_ * 0.25f)));
@@ -402,7 +402,7 @@ bool CourseEnemyTransformGizmo::BeginDrag(
     dragStartDisplayY_ = displayY;
     dragExpectedRevision_ = controller_->State().mutationRevision;
 
-    if (settings_.mode == EditorTransformGizmoMode::Rotate) {
+    if (settings_.mode == EditorTransformGizmoMode::kRotate) {
         const ge3::Vector3 axis = Axis(handle);
         ge3::Vector3 hit{};
         if (!RayPlane(displayX, displayY, dragOriginPivot_, axis, hit)) {
@@ -410,8 +410,8 @@ bool CourseEnemyTransformGizmo::BeginDrag(
             return false;
         }
         dragStartVector_ = NormalizeOr(Subtract(hit, dragOriginPivot_), basis_.x);
-    } else if (settings_.mode == EditorTransformGizmoMode::Scale &&
-        handle == CourseEnemyGizmoHandle::Uniform) {
+    } else if (settings_.mode == EditorTransformGizmoMode::kScale &&
+        handle == CourseEnemyGizmoHandle::kUniform) {
         dragStartAxisParameter_ = 0.0f;
     } else {
         ge3::Vector3 planeA{};
@@ -435,7 +435,7 @@ bool CourseEnemyTransformGizmo::BeginDrag(
 
 void CourseEnemyTransformGizmo::UpdateDrag(float displayX, float displayY) {
     if (previewModel_ == std::nullopt) return;
-    if (settings_.mode == EditorTransformGizmoMode::Translate) {
+    if (settings_.mode == EditorTransformGizmoMode::kTranslate) {
         ge3::Vector3 delta{};
         ge3::Vector3 planeA{};
         ge3::Vector3 planeB{};
@@ -463,9 +463,9 @@ void CourseEnemyTransformGizmo::UpdateDrag(float displayX, float displayY) {
                 }
             }
         }
-    } else if (settings_.mode == EditorTransformGizmoMode::Scale) {
+    } else if (settings_.mode == EditorTransformGizmoMode::kScale) {
         float factor = 1.0f;
-        if (state_.active == CourseEnemyGizmoHandle::Uniform) {
+        if (state_.active == CourseEnemyGizmoHandle::kUniform) {
             factor += (dragStartDisplayY_ - displayY) / 120.0f;
         } else {
             float parameter = 0.0f;
@@ -481,7 +481,7 @@ void CourseEnemyTransformGizmo::UpdateDrag(float displayX, float displayY) {
             for (CourseEnemyPlacement& placement : previewCourse_.enemyPlacements) {
                 if (placement.editorGuid != selectedGuids_[index]) continue;
                 placement.localScale = originalPlacements_[index].localScale;
-                if (state_.active == CourseEnemyGizmoHandle::Uniform) {
+                if (state_.active == CourseEnemyGizmoHandle::kUniform) {
                     placement.localScale = Scale(placement.localScale, factor);
                 } else {
                     AxisComponent(placement.localScale, state_.active) =
@@ -542,13 +542,13 @@ void CourseEnemyTransformGizmo::CommitDrag() {
         return;
     }
     CourseEnemyMutationRequest request{};
-    request.kind = settings_.mode == EditorTransformGizmoMode::Translate
-        ? CourseEnemyMutationKind::SetAnchors : CourseEnemyMutationKind::SetPlacements;
+    request.kind = settings_.mode == EditorTransformGizmoMode::kTranslate
+        ? CourseEnemyMutationKind::kSetAnchors : CourseEnemyMutationKind::kSetPlacements;
     request.expectedRevision = dragExpectedRevision_;
     request.placements = std::move(changed);
-    request.label = settings_.mode == EditorTransformGizmoMode::Translate
+    request.label = settings_.mode == EditorTransformGizmoMode::kTranslate
         ? "Move Enemy Placements"
-        : settings_.mode == EditorTransformGizmoMode::Rotate
+        : settings_.mode == EditorTransformGizmoMode::kRotate
             ? "Rotate Enemy Placements" : "Scale Enemy Placements";
     Cancel();
     const CourseEnemyMutationResult result = controller_->Mutate(request);
@@ -558,7 +558,7 @@ void CourseEnemyTransformGizmo::CommitDrag() {
 
 CourseEnemyTransformGizmo::Basis CourseEnemyTransformGizmo::ResolveBasis(
     const CourseEnemyPlacementResolution& placement) const {
-    if (settings_.space == EditorTransformGizmoSpace::World || !placement.valid) return {};
+    if (settings_.space == EditorTransformGizmoSpace::kWorld || !placement.valid) return {};
     Basis result{};
     result.x = NormalizeOr(placement.railSample.right, {1.0f, 0.0f, 0.0f});
     result.y = NormalizeOr(placement.railSample.up, {0.0f, 1.0f, 0.0f});
@@ -567,8 +567,8 @@ CourseEnemyTransformGizmo::Basis CourseEnemyTransformGizmo::ResolveBasis(
 }
 
 ge3::Vector3 CourseEnemyTransformGizmo::Axis(CourseEnemyGizmoHandle handle) const {
-    if (handle == CourseEnemyGizmoHandle::X) return basis_.x;
-    if (handle == CourseEnemyGizmoHandle::Y) return basis_.y;
+    if (handle == CourseEnemyGizmoHandle::kX) return basis_.x;
+    if (handle == CourseEnemyGizmoHandle::kY) return basis_.y;
     return basis_.z;
 }
 
@@ -576,9 +576,9 @@ bool CourseEnemyTransformGizmo::PlaneAxes(
     CourseEnemyGizmoHandle handle,
     ge3::Vector3& a,
     ge3::Vector3& b) const {
-    if (handle == CourseEnemyGizmoHandle::XY) { a = basis_.x; b = basis_.y; return true; }
-    if (handle == CourseEnemyGizmoHandle::YZ) { a = basis_.y; b = basis_.z; return true; }
-    if (handle == CourseEnemyGizmoHandle::ZX) { a = basis_.z; b = basis_.x; return true; }
+    if (handle == CourseEnemyGizmoHandle::kXy) { a = basis_.x; b = basis_.y; return true; }
+    if (handle == CourseEnemyGizmoHandle::kYz) { a = basis_.y; b = basis_.z; return true; }
+    if (handle == CourseEnemyGizmoHandle::kZx) { a = basis_.z; b = basis_.x; return true; }
     return false;
 }
 
@@ -654,14 +654,14 @@ void CourseEnemyTransformGizmo::RefreshPreview() {
 
 const char* ToString(CourseEnemyGizmoHandle handle) {
     switch (handle) {
-    case CourseEnemyGizmoHandle::None: return "None";
-    case CourseEnemyGizmoHandle::X: return "X";
-    case CourseEnemyGizmoHandle::Y: return "Y";
-    case CourseEnemyGizmoHandle::Z: return "Z";
-    case CourseEnemyGizmoHandle::XY: return "XY";
-    case CourseEnemyGizmoHandle::YZ: return "YZ";
-    case CourseEnemyGizmoHandle::ZX: return "ZX";
-    case CourseEnemyGizmoHandle::Uniform: return "Uniform";
+    case CourseEnemyGizmoHandle::kNone: return "None";
+    case CourseEnemyGizmoHandle::kX: return "X";
+    case CourseEnemyGizmoHandle::kY: return "Y";
+    case CourseEnemyGizmoHandle::kZ: return "Z";
+    case CourseEnemyGizmoHandle::kXy: return "XY";
+    case CourseEnemyGizmoHandle::kYz: return "YZ";
+    case CourseEnemyGizmoHandle::kZx: return "ZX";
+    case CourseEnemyGizmoHandle::kUniform: return "Uniform";
     }
     return "Unknown";
 }

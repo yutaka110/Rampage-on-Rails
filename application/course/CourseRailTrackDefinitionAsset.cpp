@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseRailTrackDefinitionAsset.h"
 
 #include "CourseAssetParsing.h"

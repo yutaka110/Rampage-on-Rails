@@ -41,7 +41,7 @@ struct CylinderComponentAssetView {
 };
 
 inline ParticleComponentAssetView ParticleComponentView(const EffectComponentAsset& component) {
-    if (component.common.type != EffectComponentType::Particle) {
+    if (component.common.type != EffectComponentType::kParticle) {
         return {};
     }
     const EffectParticleSettings* settings = std::get_if<EffectParticleSettings>(&component.payload.data);
@@ -54,7 +54,7 @@ inline const EffectParticleSettings* ParticleSettings(const EffectComponentAsset
 }
 
 inline TrailComponentAssetView TrailComponentView(const EffectComponentAsset& component) {
-    if (component.common.type != EffectComponentType::Trail) {
+    if (component.common.type != EffectComponentType::kTrail) {
         return {};
     }
     const EffectTrailSettings* settings = std::get_if<EffectTrailSettings>(&component.payload.data);
@@ -67,7 +67,7 @@ inline const EffectTrailSettings* TrailSettings(const EffectComponentAsset& comp
 }
 
 inline BeamComponentAssetView BeamComponentView(const EffectComponentAsset& component) {
-    if (component.common.type != EffectComponentType::Beam) {
+    if (component.common.type != EffectComponentType::kBeam) {
         return {};
     }
     const EffectBeamSettings* settings = std::get_if<EffectBeamSettings>(&component.payload.data);
@@ -80,7 +80,7 @@ inline const EffectBeamSettings* BeamSettings(const EffectComponentAsset& compon
 }
 
 inline DistortionComponentAssetView DistortionComponentView(const EffectComponentAsset& component) {
-    if (component.common.type != EffectComponentType::Distortion) {
+    if (component.common.type != EffectComponentType::kDistortion) {
         return {};
     }
     const EffectDistortionSettings* settings = std::get_if<EffectDistortionSettings>(&component.payload.data);
@@ -93,7 +93,7 @@ inline const EffectDistortionSettings* DistortionSettings(const EffectComponentA
 }
 
 inline RingComponentAssetView RingComponentView(const EffectComponentAsset& component) {
-    if (component.common.type != EffectComponentType::Ring) {
+    if (component.common.type != EffectComponentType::kRing) {
         return {};
     }
     const EffectRingSettings* settings = std::get_if<EffectRingSettings>(&component.payload.data);
@@ -106,7 +106,7 @@ inline const EffectRingSettings* RingSettings(const EffectComponentAsset& compon
 }
 
 inline CylinderComponentAssetView CylinderComponentView(const EffectComponentAsset& component) {
-    if (component.common.type != EffectComponentType::Cylinder) {
+    if (component.common.type != EffectComponentType::kCylinder) {
         return {};
     }
     const EffectCylinderSettings* settings = std::get_if<EffectCylinderSettings>(&component.payload.data);
@@ -843,7 +843,7 @@ struct EffectComponentAssetBuilder {
             common.techniqueDisplayName = descriptor->displayName;
             common.techniqueCategory = descriptor->category;
             common.techniqueDescription = descriptor->description;
-            common.techniqueMetadataSource = EffectTechniqueMetadataSource::Registry;
+            common.techniqueMetadataSource = EffectTechniqueMetadataSource::kRegistry;
             common.rendererId = descriptor->rendererId;
             common.simulationId = descriptor->simulationId;
             techniqueRegistry.UpdateCompatibilityMirrors(common, *descriptor);
@@ -864,42 +864,42 @@ struct EffectComponentAssetBuilder {
     static ParticleComponentAsset MakeParticle(
         const EffectAsset& asset,
         EffectComponentCommon common) {
-        common.type = EffectComponentType::Particle;
+        common.type = EffectComponentType::kParticle;
         return {common, asset.defaultParticle};
     }
 
     static TrailComponentAsset MakeTrail(
         const EffectAsset& asset,
         EffectComponentCommon common) {
-        common.type = EffectComponentType::Trail;
+        common.type = EffectComponentType::kTrail;
         return {common, asset.defaultTrail};
     }
 
     static BeamComponentAsset MakeBeam(
         const EffectAsset& asset,
         EffectComponentCommon common) {
-        common.type = EffectComponentType::Beam;
+        common.type = EffectComponentType::kBeam;
         return {common, asset.defaultBeam};
     }
 
     static DistortionComponentAsset MakeDistortion(
         const EffectAsset& asset,
         EffectComponentCommon common) {
-        common.type = EffectComponentType::Distortion;
+        common.type = EffectComponentType::kDistortion;
         return {common, asset.defaultDistortion};
     }
 
     static RingComponentAsset MakeRing(
         const EffectAsset& asset,
         EffectComponentCommon common) {
-        common.type = EffectComponentType::Ring;
+        common.type = EffectComponentType::kRing;
         return {common, asset.defaultRing};
     }
 
     static CylinderComponentAsset MakeCylinder(
         const EffectAsset& asset,
         EffectComponentCommon common) {
-        common.type = EffectComponentType::Cylinder;
+        common.type = EffectComponentType::kCylinder;
         return {common, asset.defaultCylinder};
     }
 
@@ -907,17 +907,17 @@ struct EffectComponentAssetBuilder {
         const EffectAsset& asset,
         const EffectComponentCommon& common) {
         switch (common.type) {
-        case EffectComponentType::Trail:
+        case EffectComponentType::kTrail:
             return ToEffectComponentAsset(MakeTrail(asset, common));
-        case EffectComponentType::Beam:
+        case EffectComponentType::kBeam:
             return ToEffectComponentAsset(MakeBeam(asset, common));
-        case EffectComponentType::Distortion:
+        case EffectComponentType::kDistortion:
             return ToEffectComponentAsset(MakeDistortion(asset, common));
-        case EffectComponentType::Ring:
+        case EffectComponentType::kRing:
             return ToEffectComponentAsset(MakeRing(asset, common));
-        case EffectComponentType::Cylinder:
+        case EffectComponentType::kCylinder:
             return ToEffectComponentAsset(MakeCylinder(asset, common));
-        case EffectComponentType::Particle:
+        case EffectComponentType::kParticle:
         default:
             return ToEffectComponentAsset(MakeParticle(asset, common));
         }

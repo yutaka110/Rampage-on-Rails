@@ -11,11 +11,11 @@ CourseMapSemanticLODPolicy CourseMapSemanticLODSystem::Evaluate(
     const float zoom = projection.State().valid
         ? projection.Settings().zoom : 1.0f;
     if (zoom < settings_.regionZoom) {
-        policy.level = CourseMapSemanticLODLevel::Course;
+        policy.level = CourseMapSemanticLODLevel::kCourse;
         return policy;
     }
     if (zoom < settings_.detailZoom) {
-        policy.level = CourseMapSemanticLODLevel::Region;
+        policy.level = CourseMapSemanticLODLevel::kRegion;
         policy.showRockInstances = true;
         policy.showStructureLabels = true;
         policy.showAuthoredEnemyLabels = true;
@@ -28,7 +28,7 @@ CourseMapSemanticLODPolicy CourseMapSemanticLODSystem::Evaluate(
         return policy;
     }
     if (zoom < settings_.inspectZoom) {
-        policy.level = CourseMapSemanticLODLevel::Detail;
+        policy.level = CourseMapSemanticLODLevel::kDetail;
         policy.showRockInstances = true;
         policy.showIndividualEncounterEnemies = true;
         policy.clusterEncounterEnemies = false;
@@ -42,7 +42,7 @@ CourseMapSemanticLODPolicy CourseMapSemanticLODSystem::Evaluate(
         policy.labelBudget = 72;
         return policy;
     }
-    policy.level = CourseMapSemanticLODLevel::Inspect;
+    policy.level = CourseMapSemanticLODLevel::kInspect;
     policy.showRockInstances = true;
     policy.showIndividualEncounterEnemies = true;
     policy.clusterEncounterEnemies = false;
@@ -79,10 +79,10 @@ bool CourseMapSemanticLODSystem::SetSettings(
 
 const char* ToString(CourseMapSemanticLODLevel level) noexcept {
     switch (level) {
-    case CourseMapSemanticLODLevel::Course: return "Course";
-    case CourseMapSemanticLODLevel::Region: return "Region";
-    case CourseMapSemanticLODLevel::Detail: return "Detail";
-    case CourseMapSemanticLODLevel::Inspect: return "Inspect";
+    case CourseMapSemanticLODLevel::kCourse: return "Course";
+    case CourseMapSemanticLODLevel::kRegion: return "Region";
+    case CourseMapSemanticLODLevel::kDetail: return "Detail";
+    case CourseMapSemanticLODLevel::kInspect: return "Inspect";
     }
     return "Unknown";
 }

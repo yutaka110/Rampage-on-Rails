@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorFileTransaction.h"
 
 #define NOMINMAX
@@ -60,7 +61,7 @@ bool EditorFileTransaction::StageWrite(
     }
 
     EditorFileOperationRecord operation{};
-    operation.kind = EditorFileOperationKind::Write;
+    operation.kind = EditorFileOperationKind::kWrite;
     operation.destinationPath = destination.absolutePath;
     const std::size_t operationIndex = record_.operations.size();
     record_.operations.push_back(std::move(operation));
@@ -121,7 +122,7 @@ bool EditorFileTransaction::StageMove(
     }
 
     EditorFileOperationRecord operation{};
-    operation.kind = EditorFileOperationKind::Move;
+    operation.kind = EditorFileOperationKind::kMove;
     operation.sourcePath = source.absolutePath;
     operation.destinationPath = destination.absolutePath;
     operation.sourceExisted = true;
@@ -158,7 +159,7 @@ bool EditorFileTransaction::StageDelete(
     }
 
     EditorFileOperationRecord operation{};
-    operation.kind = EditorFileOperationKind::Delete;
+    operation.kind = EditorFileOperationKind::kDelete;
     operation.sourcePath = source.absolutePath;
     operation.sourceExisted = sourceExists;
     if (!trashService_.BuildTrashPath(
@@ -211,7 +212,7 @@ bool EditorFileTransaction::ApplyPrepared(
         }
     }
     if (InjectFailure(
-            EditorFileTransactionFailurePoint::AfterPrepare,
+            EditorFileTransactionFailurePoint::kAfterPrepare,
             0,
             options,
             receipt,
@@ -220,13 +221,13 @@ bool EditorFileTransaction::ApplyPrepared(
         return false;
     }
 
-    record_.state = EditorFileTransactionState::Prepared;
+    record_.state = EditorFileTransactionState::kPrepared;
     if (!journal_.Write(record_, errorMessage)) {
         RollbackOperations(nullptr);
         return false;
     }
     if (InjectFailure(
-            EditorFileTransactionFailurePoint::AfterJournalPrepared,
+            EditorFileTransactionFailurePoint::kAfterJournalPrepared,
             0,
             options,
             receipt,
@@ -240,7 +241,7 @@ bool EditorFileTransaction::ApplyPrepared(
 
     for (std::size_t index = 0; index < record_.operations.size(); ++index) {
         if (InjectFailure(
-                EditorFileTransactionFailurePoint::BeforeOperation,
+                EditorFileTransactionFailurePoint::kBeforeOperation,
                 index,
                 options,
                 receipt,
@@ -258,7 +259,7 @@ bool EditorFileTransaction::ApplyPrepared(
             return false;
         }
         if (InjectFailure(
-                EditorFileTransactionFailurePoint::AfterOperation,
+                EditorFileTransactionFailurePoint::kAfterOperation,
                 index,
                 options,
                 receipt,
@@ -287,7 +288,7 @@ bool EditorFileTransaction::CommitPrepared(
         return false;
     }
     if (InjectFailure(
-            EditorFileTransactionFailurePoint::BeforeCommit,
+            EditorFileTransactionFailurePoint::kBeforeCommit,
             0,
             options,
             receipt,
@@ -298,14 +299,14 @@ bool EditorFileTransaction::CommitPrepared(
         return false;
     }
 
-    record_.state = EditorFileTransactionState::Committed;
+    record_.state = EditorFileTransactionState::kCommitted;
     if (!journal_.Write(record_, errorMessage)) {
-        record_.state = EditorFileTransactionState::Prepared;
+        record_.state = EditorFileTransactionState::kPrepared;
         RollbackPrepared(receipt, nullptr);
         return false;
     }
     for (const EditorFileOperationRecord& operation : record_.operations) {
-        if (operation.kind == EditorFileOperationKind::Write) {
+        if (operation.kind == EditorFileOperationKind::kWrite) {
             atomicWriter_.Cleanup(operation, nullptr);
         }
     }
@@ -323,7 +324,7 @@ bool EditorFileTransaction::RollbackPrepared(
         CopyReceipt(receipt);
         return false;
     }
-    record_.state = EditorFileTransactionState::RolledBack;
+    record_.state = EditorFileTransactionState::kRolledBack;
     journal_.Write(record_, nullptr);
     trashService_.Cleanup(record_.transactionId, nullptr);
     journal_.Remove(record_.transactionId, nullptr);
@@ -345,22 +346,22 @@ bool EditorFileTransaction::Execute(
 }
 
 std::string EditorFileTransaction::GenerateTransactionId() {
-    static std::atomic<uint64_t> sequence{1};
+    static std::atomic<uint64_t> sSequence{1};
     const uint64_t ticks = static_cast<uint64_t>(
         std::chrono::system_clock::now().time_since_epoch().count());
     std::ostringstream stream;
     stream << "tx-" << std::hex << ticks << '-' << GetCurrentProcessId() << '-'
-           << sequence.fetch_add(1, std::memory_order_relaxed);
+           << sSequence.fetch_add(1, std::memory_order_relaxed);
     return stream.str();
 }
 
 bool EditorFileTransaction::ApplyOperation(
     EditorFileOperationRecord* operation,
     std::string* errorMessage) {
-    if (operation->kind == EditorFileOperationKind::Write) {
+    if (operation->kind == EditorFileOperationKind::kWrite) {
         return atomicWriter_.Apply(operation, errorMessage);
     }
-    if (operation->kind == EditorFileOperationKind::Move) {
+    if (operation->kind == EditorFileOperationKind::kMove) {
         std::error_code error;
         std::filesystem::create_directories(operation->destinationPath.parent_path(), error);
         if (error) {
@@ -386,11 +387,11 @@ bool EditorFileTransaction::RollbackOperations(std::string* errorMessage) {
     for (auto it = record_.operations.rbegin(); it != record_.operations.rend(); ++it) {
         std::string operationError;
         std::error_code error;
-        if (it->kind == EditorFileOperationKind::Write) {
+        if (it->kind == EditorFileOperationKind::kWrite) {
             if (!atomicWriter_.Rollback(*it, &operationError)) {
                 succeeded = false;
             }
-        } else if (it->kind == EditorFileOperationKind::Move) {
+        } else if (it->kind == EditorFileOperationKind::kMove) {
             const bool sourceExists = std::filesystem::exists(it->sourcePath, error);
             error.clear();
             const bool destinationExists = std::filesystem::exists(it->destinationPath, error);
@@ -427,15 +428,15 @@ bool EditorFileTransaction::InjectFailure(
     EditorFileTransactionReceipt* receipt,
     std::string* errorMessage) {
     if (options.failurePoint != point ||
-        ((point == EditorFileTransactionFailurePoint::BeforeOperation ||
-          point == EditorFileTransactionFailurePoint::AfterOperation) &&
+        ((point == EditorFileTransactionFailurePoint::kBeforeOperation ||
+          point == EditorFileTransactionFailurePoint::kAfterOperation) &&
          options.operationIndex != operationIndex)) {
         return false;
     }
     CopyReceipt(receipt);
     if (errorMessage != nullptr) {
         *errorMessage = "Injected file transaction failure at point " +
-            std::to_string(static_cast<int>(point)) + ".";
+            std::to_string(static_cast<std::int32_t>(point)) + ".";
     }
     return true;
 }
@@ -446,8 +447,8 @@ void EditorFileTransaction::CopyReceipt(EditorFileTransactionReceipt* receipt) c
     }
     receipt->transactionId = record_.transactionId;
     receipt->operations = record_.operations;
-    receipt->prepared = preparedApplied_ || record_.state == EditorFileTransactionState::Prepared;
-    receipt->committed = record_.state == EditorFileTransactionState::Committed;
+    receipt->prepared = preparedApplied_ || record_.state == EditorFileTransactionState::kPrepared;
+    receipt->committed = record_.state == EditorFileTransactionState::kCommitted;
 }
 
 } // namespace editor

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorStatusBar.h"
 
 #include "EditorAssetRegistry.h"
@@ -56,16 +57,16 @@ struct StatusItem {
     const char* id = nullptr;
     std::string label;
     std::string detail;
-    int priority = 0;
+    std::int32_t priority = 0;
 };
 
 void DrawStatusPopup(const EditorStatusBarSnapshot& snapshot, const EditorContext& context) {
     ImGui::TextDisabled("Project Health");
     ImGui::Separator();
     ImGui::Text("Validation       %s", ValidationLabel(snapshot.errorCount, snapshot.warningCount).c_str());
-    ImGui::Text("Dirty Documents  %u", static_cast<unsigned int>(snapshot.dirtyDocumentCount));
-    ImGui::Text("Autosave Pending %u", static_cast<unsigned int>(snapshot.autosavePendingCount));
-    ImGui::Text("Background Tasks %u", static_cast<unsigned int>(snapshot.backgroundTaskCount));
+    ImGui::Text("Dirty Documents  %u", static_cast<std::uint32_t>(snapshot.dirtyDocumentCount));
+    ImGui::Text("Autosave Pending %u", static_cast<std::uint32_t>(snapshot.autosavePendingCount));
+    ImGui::Text("Background Tasks %u", static_cast<std::uint32_t>(snapshot.backgroundTaskCount));
     ImGui::Text("Asset Import     %s", snapshot.assetImport.c_str());
     ImGui::Text("Shader Compile   %s", snapshot.shaderCompile.c_str());
     ImGui::Separator();
@@ -78,7 +79,7 @@ void DrawStatusPopup(const EditorStatusBarSnapshot& snapshot, const EditorContex
     ImGui::TextDisabled("Editor");
     ImGui::Text("Document         %s", snapshot.activeDocument.c_str());
     ImGui::Text("Session          %s", snapshot.session.c_str());
-    ImGui::Text("Selection        %u", static_cast<unsigned int>(snapshot.selectedObjectCount));
+    ImGui::Text("Selection        %u", static_cast<std::uint32_t>(snapshot.selectedObjectCount));
     ImGui::Text("Command          %s", snapshot.command.c_str());
     ImGui::Text("Interactive Tool %s", snapshot.interactiveTool.c_str());
     if (context.notifications != nullptr) {
@@ -110,7 +111,7 @@ EditorStatusBarSnapshot BuildEditorStatusBarSnapshot(const EditorContext& contex
         if (const EditorDocumentRecord* active = context.documentManager->Active()) {
             value.activeDocument = active->displayName.empty() ? active->id.type : active->displayName;
             if (active->dirty) value.activeDocument += "*";
-            if (active->conflict != EditorDocumentConflictState::None) {
+            if (active->conflict != EditorDocumentConflictState::kNone) {
                 value.activeDocument += " [Conflict]";
             }
         }
@@ -120,7 +121,7 @@ EditorStatusBarSnapshot BuildEditorStatusBarSnapshot(const EditorContext& contex
 
     if (context.playSession != nullptr) {
         value.session = ToString(context.playSession->Mode());
-        if (context.playSession->Mode() != EditorPlaySessionMode::Stopped) {
+        if (context.playSession->Mode() != EditorPlaySessionMode::kStopped) {
             value.session += " f:" + std::to_string(context.playSession->FrameCount());
             value.session += context.playSession->RuntimePaused()
                 ? " [Frozen]"
@@ -134,14 +135,14 @@ EditorStatusBarSnapshot BuildEditorStatusBarSnapshot(const EditorContext& contex
     if (context.assetThumbnails != nullptr) {
         const EditorAssetPreviewJobQueue& previews = context.assetThumbnails->PreviewJobs();
         value.backgroundTaskCount =
-            previews.Count(EditorAssetPreviewJobStatus::Queued) +
-            previews.Count(EditorAssetPreviewJobStatus::Running) +
-            context.assetThumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::Queued) +
-            context.assetThumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::Rendering);
+            previews.Count(EditorAssetPreviewJobStatus::kQueued) +
+            previews.Count(EditorAssetPreviewJobStatus::kRunning) +
+            context.assetThumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::kQueued) +
+            context.assetThumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::kRendering);
         value.gpu = "Ready " + std::to_string(
-            context.assetThumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::Ready));
+            context.assetThumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::kReady));
         const std::size_t failed =
-            context.assetThumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::Failed);
+            context.assetThumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::kFailed);
         if (failed > 0) value.gpu += " Failed " + std::to_string(failed);
     }
 
@@ -182,7 +183,7 @@ void DrawEditorStatusBar(EditorContext& context) {
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     const ImVec2 workPos = viewport ? viewport->WorkPos : ImVec2(0.0f, 0.0f);
     const ImVec2 workSize = viewport ? viewport->WorkSize : ImGui::GetIO().DisplaySize;
-    constexpr ImGuiWindowFlags flags =
+    constexpr ImGuiWindowFlags kFlags =
         ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoScrollbar |
         ImGuiWindowFlags_NoScrollWithMouse;
@@ -194,7 +195,7 @@ void DrawEditorStatusBar(EditorContext& context) {
     ImGui::SetNextWindowPos(
         ImVec2(workPos.x, workPos.y + workSize.y - statusHeight), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(workSize.x, statusHeight), ImGuiCond_Always);
-    if (!ImGui::Begin("Editor Status Bar", nullptr, flags)) {
+    if (!ImGui::Begin("Editor Status Bar", nullptr, kFlags)) {
         ImGui::End();
         return;
     }
@@ -202,17 +203,10 @@ void DrawEditorStatusBar(EditorContext& context) {
     const EditorStatusBarSnapshot snapshot = BuildEditorStatusBarSnapshot(context);
     const std::vector<StatusItem> items{
         {"validation", ValidationLabel(snapshot.errorCount, snapshot.warningCount),
-            "Validation error and warning totals.", 100},
-        {"dirty", CountLabel("Dirty", snapshot.dirtyDocumentCount),
-            "Documents with unsaved changes.", 90},
-        {"autosave", CountLabel("Autosave", snapshot.autosavePendingCount),
-            "Dirty document revisions not covered by autosave.", 80},
-        {"tasks", CountLabel("Tasks", snapshot.backgroundTaskCount),
-            "Queued/running preview and GPU thumbnail tasks.", 70},
-        {"session", snapshot.session, "Current Play/Simulate session.", 60},
-        {"tool", snapshot.interactiveTool, "Active editor mode and interactive tool.", 55},
-        {"document", snapshot.activeDocument, "Active editor document.", 50},
-        {"command", snapshot.command, "Latest command execution result.", 40},
+            "Validation error and warning totals.", 100}, {"dirty", CountLabel("Dirty", snapshot.dirtyDocumentCount),
+            "Documents with unsaved changes.", 90}, {"autosave", CountLabel("Autosave", snapshot.autosavePendingCount),
+            "Dirty document revisions not covered by autosave.", 80}, {"tasks", CountLabel("Tasks", snapshot.backgroundTaskCount),
+            "Queued/running preview and GPU thumbnail tasks.", 70}, {"session", snapshot.session, "Current Play/Simulate session.", 60}, {"tool", snapshot.interactiveTool, "Active editor mode and interactive tool.", 55}, {"document", snapshot.activeDocument, "Active editor document.", 50}, {"command", snapshot.command, "Latest command execution result.", 40},
     };
 
     bool drew = false;

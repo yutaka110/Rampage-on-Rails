@@ -14,7 +14,7 @@ struct CourseOverviewMapPickSettings final {
 
 struct CourseOverviewMapPickResult final {
     bool hit = false;
-    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
+    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::kNone;
     EditorObjectHandle handle{};
     std::string guid;
     ge3::Vector2 mapPosition{};

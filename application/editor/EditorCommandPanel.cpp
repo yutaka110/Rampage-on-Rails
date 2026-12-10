@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorCommandPanel.h"
 
 #include "EditorToolRegistration.h"
@@ -16,13 +17,13 @@ void DrawEditorCommandPanel(EditorContext& context) {
     if (context.tools != nullptr && !context.tools->Diagnostics().empty()) {
         ImGui::Text(
             "Tool Registration  Errors %u  Warnings %u",
-            static_cast<unsigned int>(context.tools->ErrorCount()),
-            static_cast<unsigned int>(context.tools->WarningCount()));
+            static_cast<std::uint32_t>(context.tools->ErrorCount()),
+            static_cast<std::uint32_t>(context.tools->WarningCount()));
         for (const EditorToolRegistrationDiagnostic& diagnostic : context.tools->Diagnostics()) {
             const ImVec4 color =
-                diagnostic.severity == EditorToolDiagnosticSeverity::Error
+                diagnostic.severity == EditorToolDiagnosticSeverity::kError
                     ? ImVec4(1.0f, 0.35f, 0.30f, 1.0f)
-                    : (diagnostic.severity == EditorToolDiagnosticSeverity::Warning
+                    : (diagnostic.severity == EditorToolDiagnosticSeverity::kWarning
                            ? ImVec4(1.0f, 0.75f, 0.25f, 1.0f)
                            : ImVec4(0.65f, 0.80f, 1.0f, 1.0f));
             ImGui::TextColored(
@@ -45,11 +46,11 @@ void DrawEditorCommandPanel(
     EditorCommandRegistry& registry,
     const EditorCommandInputRouter* inputRouter,
     const EditorCommandContext* commandContext) {
-    static std::string lastResult;
+    static std::string sLastResult;
 
     ImGui::Text(
         "Commands  Count %u  Revision %u",
-        static_cast<unsigned int>(registry.Count()),
+        static_cast<std::uint32_t>(registry.Count()),
         registry.Revision());
     if (inputRouter != nullptr && inputRouter->LastDispatch().handled) {
         const EditorCommandInputDispatch& dispatch = inputRouter->LastDispatch();
@@ -58,8 +59,8 @@ void DrawEditorCommandPanel(
             dispatch.commandId.c_str(),
             dispatch.result.succeeded ? "ok" : "failed");
     }
-    if (!lastResult.empty()) {
-        ImGui::TextUnformatted(lastResult.c_str());
+    if (!sLastResult.empty()) {
+        ImGui::TextUnformatted(sLastResult.c_str());
     }
     if (commandContext != nullptr) {
         ImGui::Text(
@@ -101,9 +102,9 @@ void DrawEditorCommandPanel(
         }
         if (ImGui::SmallButton("Run")) {
             const EditorCommandResult result = registry.Execute(command.id);
-            lastResult = command.id + ": " + (result.succeeded ? "ok" : "failed");
+            sLastResult = command.id + ": " + (result.succeeded ? "ok" : "failed");
             if (!result.message.empty()) {
-                lastResult += " - " + result.message;
+                sLastResult += " - " + result.message;
             }
         }
         if (!enabled) {

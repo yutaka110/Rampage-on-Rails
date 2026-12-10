@@ -10,31 +10,31 @@ struct CourseEnemyActor;
 struct CourseEnemyActorDesc;
 
 enum class EnemyBehaviorArchetype : uint8_t {
-    Assault,
-    Flanker,
-    Sniper,
-    Interceptor,
-    Turret,
-    Support,
-    Boss,
+    kAssault,
+    kFlanker,
+    kSniper,
+    kInterceptor,
+    kTurret,
+    kSupport,
+    kBoss,
 };
 
 enum class EnemyBehaviorState : uint8_t {
-    Dormant,
-    Entering,
-    Positioning,
-    Aiming,
-    RequestingAttack,
-    Evading,
-    Repositioning,
-    Retreating,
-    Disabled,
+    kDormant,
+    kEntering,
+    kPositioning,
+    kAiming,
+    kRequestingAttack,
+    kEvading,
+    kRepositioning,
+    kRetreating,
+    kDisabled,
 };
 
 // Immutable behavior contract resolved from an ActorAsset before gameplay.
 struct EnemyBehaviorDefinition final {
     std::string definitionId;
-    EnemyBehaviorArchetype archetype = EnemyBehaviorArchetype::Assault;
+    EnemyBehaviorArchetype archetype = EnemyBehaviorArchetype::kAssault;
     float entryDurationSeconds = 0.34f;
     float positioningDurationSeconds = 0.30f;
     float aimingDurationSeconds = 0.24f;
@@ -73,7 +73,7 @@ struct EnemyBehaviorDefinition final {
 };
 
 struct EnemyBehaviorRuntimeState final {
-    EnemyBehaviorState state = EnemyBehaviorState::Dormant;
+    EnemyBehaviorState state = EnemyBehaviorState::kDormant;
     float stateElapsedSeconds = 0.0f;
     float attackCooldownRemaining = 0.0f;
     float attackTimeRemaining = 0.0f;
@@ -110,7 +110,7 @@ struct EnemyBehaviorRuntimeState final {
 struct EnemyAttackIntent final {
     uint32_t actorId = 0;
     uint64_t sequence = 0;
-    EnemyBehaviorArchetype archetype = EnemyBehaviorArchetype::Assault;
+    EnemyBehaviorArchetype archetype = EnemyBehaviorArchetype::kAssault;
     float timeToCommit = 0.0f;
     float severity = 0.0f;
     std::string waveId;
@@ -120,17 +120,17 @@ struct EnemyAttackIntent final {
 };
 
 enum class EnemyBehaviorEventKind : uint8_t {
-    StateChanged,
-    AttackRequested,
-    AttackCommitted,
-    Disabled,
+    kStateChanged,
+    kAttackRequested,
+    kAttackCommitted,
+    kDisabled,
 };
 
 struct EnemyBehaviorEvent final {
-    EnemyBehaviorEventKind kind = EnemyBehaviorEventKind::StateChanged;
+    EnemyBehaviorEventKind kind = EnemyBehaviorEventKind::kStateChanged;
     uint32_t actorId = 0;
     uint64_t attackIntentSequence = 0;
-    EnemyBehaviorState state = EnemyBehaviorState::Dormant;
+    EnemyBehaviorState state = EnemyBehaviorState::kDormant;
     std::string waveId;
     std::string placementGuid;
 };
@@ -195,7 +195,7 @@ private:
     void EnterState(
         CourseEnemyActor& actor,
         EnemyBehaviorState state,
-        EnemyBehaviorEventKind eventKind = EnemyBehaviorEventKind::StateChanged);
+        EnemyBehaviorEventKind eventKind = EnemyBehaviorEventKind::kStateChanged);
     void BeginAttackIntent(CourseEnemyActor& actor);
     void ApplyMovement(
         CourseEnemyActor& actor,

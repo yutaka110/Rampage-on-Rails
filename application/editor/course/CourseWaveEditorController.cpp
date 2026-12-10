@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseWaveEditorController.h"
 
 #include <cstring>
@@ -58,7 +59,7 @@ void CourseWaveEditorController::Unbind() {
     modelCache_.reset();
     ownedTransactions_.Clear();
     binding_ = {};
-    state_.status = CourseWaveEditorControllerStatus::Unbound;
+    state_.status = CourseWaveEditorControllerStatus::kUnbound;
     state_.courseIdentity.clear();
     state_.message.clear();
     state_.mutationRevision = 0;
@@ -99,10 +100,10 @@ bool CourseWaveEditorController::SynchronizeExternalChanges(
 void CourseWaveEditorController::SetAuthoringAllowed(bool allowed) {
     binding_.authoringAllowed = allowed;
     state_.authoringAllowed = allowed && state_.bound;
-    if (!state_.bound || state_.status == CourseWaveEditorControllerStatus::Invalid) return;
+    if (!state_.bound || state_.status == CourseWaveEditorControllerStatus::kInvalid) return;
     state_.status = allowed
-        ? CourseWaveEditorControllerStatus::Ready
-        : CourseWaveEditorControllerStatus::ReadOnly;
+        ? CourseWaveEditorControllerStatus::kReady
+        : CourseWaveEditorControllerStatus::kReadOnly;
     state_.message = allowed
         ? "Course wave editor ready."
         : "Course wave authoring is read-only.";
@@ -131,7 +132,7 @@ CourseWaveMutationResult CourseWaveEditorController::MutateInternal(
     bool markDirty) {
     CourseWaveMutationResult unavailable{};
     unavailable.revision = state_.mutationRevision;
-    if (mutations_ == nullptr || state_.status == CourseWaveEditorControllerStatus::Invalid) {
+    if (mutations_ == nullptr || state_.status == CourseWaveEditorControllerStatus::kInvalid) {
         unavailable.message = state_.message.empty()
             ? "Course wave editor is unavailable." : state_.message;
         return unavailable;
@@ -212,8 +213,8 @@ bool CourseWaveEditorController::CreateMutationService(
     }
     state_.mutationRevision = mutations_->Revision();
     state_.status = binding_.authoringAllowed
-        ? CourseWaveEditorControllerStatus::Ready
-        : CourseWaveEditorControllerStatus::ReadOnly;
+        ? CourseWaveEditorControllerStatus::kReady
+        : CourseWaveEditorControllerStatus::kReadOnly;
     state_.message = binding_.authoringAllowed
         ? "Course wave editor ready."
         : "Course wave authoring is read-only.";
@@ -280,7 +281,7 @@ void CourseWaveEditorController::MarkDirty(std::string reason) {
     state_.dirty = true;
     if (binding_.dirtyState != nullptr) {
         binding_.dirtyState->MarkDirty(
-            EditorDirtyDomain::CourseAuthoring,
+            EditorDirtyDomain::kCourseAuthoring,
             "course-waves:" + state_.courseIdentity,
             "Course Waves",
             std::move(reason),
@@ -289,17 +290,17 @@ void CourseWaveEditorController::MarkDirty(std::string reason) {
 }
 
 void CourseWaveEditorController::SetInvalid(std::string message) {
-    state_.status = CourseWaveEditorControllerStatus::Invalid;
+    state_.status = CourseWaveEditorControllerStatus::kInvalid;
     state_.message = std::move(message);
     state_.authoringAllowed = false;
 }
 
 const char* ToString(CourseWaveEditorControllerStatus status) {
     switch (status) {
-    case CourseWaveEditorControllerStatus::Unbound: return "Unbound";
-    case CourseWaveEditorControllerStatus::Ready: return "Ready";
-    case CourseWaveEditorControllerStatus::ReadOnly: return "ReadOnly";
-    case CourseWaveEditorControllerStatus::Invalid: return "Invalid";
+    case CourseWaveEditorControllerStatus::kUnbound: return "Unbound";
+    case CourseWaveEditorControllerStatus::kReady: return "Ready";
+    case CourseWaveEditorControllerStatus::kReadOnly: return "ReadOnly";
+    case CourseWaveEditorControllerStatus::kInvalid: return "Invalid";
     }
     return "Unknown";
 }

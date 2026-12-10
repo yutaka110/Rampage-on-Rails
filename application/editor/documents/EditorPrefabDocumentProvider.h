@@ -9,7 +9,7 @@ namespace editor {
 
 class EditorPrefabDocumentProvider final : public IEditorDocumentProvider {
 public:
-    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::Prefab; }
+    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::kPrefab; }
     std::string_view DisplayName() const noexcept override { return "Prefab"; }
     uint32_t CurrentSchemaVersion() const noexcept override { return kEditorPrefabSchemaVersion; }
     bool SupportsPath(const std::filesystem::path& path) const override;

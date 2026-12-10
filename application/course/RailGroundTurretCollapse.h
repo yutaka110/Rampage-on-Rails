@@ -5,7 +5,7 @@
 #include <string>
 
 namespace RailGroundTurretCollapse {
-inline constexpr float HingeRelease=.09f, Slam=.48f, Lifetime=3.8f;
+inline constexpr float kHingeRelease=.09f, kSlam=.48f, kLifetime=3.8f;
 
 inline float Smooth(float time,float from,float to) {
     const float u=(std::clamp)((time-from)/(to-from),0.0f,1.0f);
@@ -32,9 +32,9 @@ inline ge3::Vector3 Point(ge3::Vector3 p,const ge3::Matrix4x4& m) {
 }
 
 inline Pose Evaluate(const Wreck& wreck,float age) {
-    const float t=(std::clamp)((age-HingeRelease)/(Slam-HingeRelease),0.0f,1.0f);
+    const float t=(std::clamp)((age-kHingeRelease)/(kSlam-kHingeRelease),0.0f,1.0f);
     const float fall=t*t;
-    const float after=(std::max)(0.0f,age-Slam);
+    const float after=(std::max)(0.0f,age-kSlam);
     const float bounce=.12f*std::sin(after*28)*std::exp(-after*12);
     const auto& rotation=wreck.headRotation;
     const float yaw=rotation.y;
@@ -48,11 +48,11 @@ inline Pose Evaluate(const Wreck& wreck,float age) {
     pose.head=ge3::MakeAffineMatrix(size,ge3::Vector3{std::lerp(rotation.x,-.98f,fall)+bounce,yaw,
         rotation.z+wreck.side*.24f*fall},headCenter);
     pose.barrel=ge3::Multiply(ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},
-        ge3::Vector3{-.11f*fall,0,wreck.rotor*(1-Smooth(age,HingeRelease,Slam))},
+        ge3::Vector3{-.11f*fall,0,wreck.rotor*(1-Smooth(age,kHingeRelease,kSlam))},
         ge3::Vector3{0,RailTurret::IsSiege(wreck.meshId)?0.0f:geometry.muzzleHeight,
             std::lerp(wreck.recoil,-.18f,fall)}),pose.head);
     pose.strike=Point({wreck.side*.36f,-.60f,-.65f},pose.base);
-    pose.opacity=1-Smooth(age,Lifetime-.65f,Lifetime);
+    pose.opacity=1-Smooth(age,kLifetime-.65f,kLifetime);
     return pose;
 }
 }

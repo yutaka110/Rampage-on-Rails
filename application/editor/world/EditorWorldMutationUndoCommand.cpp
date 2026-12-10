@@ -21,11 +21,11 @@ EditorUndoResult EditorWorldMutationUndoCommand::Apply(
     auto* service = dynamic_cast<IEditorWorldMutationExecutionService*>(untyped);
     if (service == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Editor World mutation execution service is unavailable.");
     }
     return service->ApplyWorldMutationState(
-        mode == EditorTransactionApplyMode::Undo ? before_ : after_);
+        mode == EditorTransactionApplyMode::kUndo ? before_ : after_);
 }
 
 std::size_t EditorWorldMutationUndoCommand::EstimatedBytes() const noexcept {

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -10,11 +12,11 @@
 #include "RailGameOverScene.h"
 
 struct RailGameOverDioramaModel { std::string_view mesh;const ge3::ModelData* model=nullptr; };
-enum class RailGameOverDioramaLayer { Ground,Shadow,Model,Smoke };
+enum class RailGameOverDioramaLayer { kGround,kShadow,kModel,kSmoke };
 struct RailGameOverDioramaVertex { ge3::Vector2 position{};ge3::Vector4 color{}; };
 struct RailGameOverDioramaTriangle {
     std::array<RailGameOverDioramaVertex,3> vertices{};
-    RailGameOverDioramaLayer layer=RailGameOverDioramaLayer::Model;
+    RailGameOverDioramaLayer layer=RailGameOverDioramaLayer::kModel;
 };
 struct RailGameOverDioramaFrame {
     std::vector<RailGameOverDioramaTriangle> triangles;
@@ -27,7 +29,7 @@ struct RailGameOverDioramaFrame {
 // No gameplay camera, world transforms, depth target or checkpoint is changed.
 class RailGameOverDiorama final {
 public:
-    static constexpr size_t MaxTriangles=3000;
+    static constexpr size_t kMaxTriangles=3000;
     bool Ready() const { return !geometry_.empty(); }
     void Reset() { geometry_.clear();shadows_.clear();pieces_=wheels_=panels_=0; }
     void Initialize(std::span<const RailGameOverDioramaModel> models) {
@@ -37,7 +39,7 @@ public:
             for(const auto& model:models) if(model.mesh==name) return model.model;
             return nullptr;
         };
-        const auto add=[&](std::string_view name,const ge3::Matrix4x4& world,int group,bool wheel=false,bool panel=false) {
+        const auto add=[&](std::string_view name,const ge3::Matrix4x4& world,std::int32_t group,bool wheel=false,bool panel=false) {
             if(const auto* model=find(name);model && !model->indices.empty()) parts.push_back({model,world,group,wheel,panel});
         };
         const auto about=[](ge3::Vector3 pivot,ge3::Vector3 angles,ge3::Vector3 offset) {
@@ -45,8 +47,8 @@ public:
                 ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},angles,ge3::Vector3{})),ge3::MakeTranslateMatrix(Add(pivot,offset)));
         };
         const auto body=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{0.10f,0.24f,0.46f},ge3::Vector3{});
-        for(size_t i=0;i<RailVehicleBreakaway::FractureParts.size();++i) {
-            const auto& shape=RailVehicleBreakaway::FractureParts[i];
+        for(size_t i=0;i<RailVehicleBreakaway::kFractureParts.size();++i) {
+            const auto& shape=RailVehicleBreakaway::kFractureParts[i];
             const auto centre=Mul(Add(shape.minimum,shape.maximum),0.5f);
             ge3::Vector3 angle{},offset{};
             if(i<2) {angle={i?0.13f:-0.10f,i?0.025f:-0.025f,0};offset={i?0.12f:-0.12f,0,i?0.14f:-0.14f};}
@@ -61,11 +63,11 @@ public:
             add("course_rail.wheel_proxy",ge3::Multiply(wheel,body),0,true);
         }
         add("course_rail.wheel_proxy",ge3::MakeAffineMatrix(ge3::Vector3{0.42f,1.24f,1.24f},ge3::Vector3{0.18f,-0.35f,0.24f},ge3::Vector3{-3.50f,0,-2.50f}),1,true);
-        auto panel=ge3::Multiply(ge3::MakeTranslateMatrix(Mul(RailVehicleBreakaway::PanelCentre,-1)),
+        auto panel=ge3::Multiply(ge3::MakeTranslateMatrix(Mul(RailVehicleBreakaway::kPanelCentre,-1)),
             ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{0,-0.42f,1.48f},ge3::Vector3{-3.25f,0,1.65f}));
-        add(RailVehicleBreakaway::PanelMesh,panel,2,false,true);
+        add(RailVehicleBreakaway::kPanelMesh,panel,2,false,true);
         // Each independent object rests on the same y=0 ground plane.
-        for(int group=0;group<3;++group) {
+        for(std::int32_t group=0;group<3;++group) {
             float minimum=std::numeric_limits<float>::infinity();
             for(const auto& part:parts) if(part.group==group) for(const auto& v:part.model->vertices)
                 minimum=(std::min)(minimum,Point({v.position.x,v.position.y,v.position.z},part.world).y);
@@ -95,7 +97,7 @@ public:
                 if(part.wheel || material.name=="iron_running_gear") albedo={0.105f,0.115f,0.125f};
                 for(size_t i=sub.indexStart;i+2<sub.indexStart+sub.indexCount;i+=3) {
                     WorldTriangle triangle;
-                    for(int j=0;j<3;++j) {
+                    for(std::int32_t j=0;j<3;++j) {
                         const auto& v=part.model->vertices[part.model->indices[i+j]];
                         const auto p=Point({v.position.x,v.position.y,v.position.z},part.world);
                         auto n=Point(v.normal,normalMatrix);n=Unit(Add(n,Mul(Origin(normalMatrix),-1)),{0,1,0});
@@ -139,12 +141,12 @@ public:
         const auto screen=[&](ge3::Vector3 p) {const auto q=Project(p);return ge3::Vector2{layout.preview.x+layout.preview.width*0.5f+(q.x-midpoint.x)*scale,
             layout.preview.y+layout.preview.height*0.5f-(q.y-midpoint.y)*scale};};
         const auto emit=[&](const WorldTriangle& world,RailGameOverDioramaLayer layer) {
-            if(frame.triangles.size()>=MaxTriangles) return;
+            if(frame.triangles.size()>=kMaxTriangles) return;
             RailGameOverDioramaTriangle triangle;triangle.layer=layer;
-            for(int i=0;i<3;++i) {
+            for(std::int32_t i=0;i<3;++i) {
                 const auto p=screen(world.position[i]);auto color=world.color[i];color.w*=opacity;
                 // Feather the ground into black before the text column.
-                if(layer==RailGameOverDioramaLayer::Ground || layer==RailGameOverDioramaLayer::Shadow)
+                if(layer==RailGameOverDioramaLayer::kGround || layer==RailGameOverDioramaLayer::kShadow)
                     color.w*=Ramp(p.x,0,width*0.06f)*(1-Ramp(p.x,width*0.44f,width*0.50f));
                 triangle.vertices[i]={p,color};
             }
@@ -152,9 +154,9 @@ public:
             if(std::abs((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x))>0.0001f) frame.triangles.push_back(triangle);
         };
         const auto ellipse=[&](ge3::Vector3 centre,float xRadius,float zRadius,ge3::Vector3 color,float alpha,RailGameOverDioramaLayer layer) {
-            constexpr int segments=24;
-            for(int ring=0;ring<2;++ring) for(int i=0;i<segments;++i) {
-                const float a=float(i)*6.2831853f/segments,b=float(i+1)*6.2831853f/segments;
+            constexpr std::int32_t kSegments=24;
+            for(std::int32_t ring=0;ring<2;++ring) for(std::int32_t i=0;i<kSegments;++i) {
+                const float a=float(i)*6.2831853f/kSegments,b=float(i+1)*6.2831853f/kSegments;
                 const float inner=ring?0.55f:0,outer=ring?1:0.55f;
                 const auto p=[&](float angle,float r){return Add(centre,{std::cos(angle)*xRadius*r,0,std::sin(angle)*zRadius*r});};
                 const auto c=[&](float r){return ge3::Vector4{color.x,color.y,color.z,alpha*(1-r*r)};};
@@ -163,14 +165,14 @@ public:
                 emit(first,layer);emit(second,layer);
             }
         };
-        ellipse({centre_.x,-0.04f,centre_.z},8.5f,7.5f,{0.095f,0.085f,0.069f},0.95f,RailGameOverDioramaLayer::Ground);
-        for(const auto& shadow:shadows_) ellipse(shadow.centre,shadow.x,shadow.z,{0.002f,0.002f,0.002f},0.38f,RailGameOverDioramaLayer::Shadow);
+        ellipse({centre_.x,-0.04f,centre_.z},8.5f,7.5f,{0.095f,0.085f,0.069f},0.95f,RailGameOverDioramaLayer::kGround);
+        for(const auto& shadow:shadows_) ellipse(shadow.centre,shadow.x,shadow.z,{0.002f,0.002f,0.002f},0.38f,RailGameOverDioramaLayer::kShadow);
         std::vector<WorldTriangle> sorted=geometry_;
-        for(int i=0;i<5;++i) {
+        for(std::int32_t i=0;i<5;++i) {
             const float age=std::fmod((std::max)(0.0f,time)+float(i)*0.61f,3.2f);
             const ge3::Vector3 center{centre_.x-0.6f-0.12f*age,smokeHeight_+age*0.65f,centre_.z-0.4f+float(i%2)*0.45f};
             const float radius=0.32f+age*0.18f,alpha=0.12f*Ramp(age,0,0.45f)*(1-Ramp(age,2.1f,3.2f));
-            for(int j=0;j<24;++j) {
+            for(std::int32_t j=0;j<24;++j) {
                 const float a=float(j)*6.2831853f/24,b=float(j+1)*6.2831853f/24;
                 const auto at=[&](float angle){return Add(center,Add(Mul(right_,std::cos(angle)*radius),Mul(up_,std::sin(angle)*radius*1.35f)));};
                 WorldTriangle smoke{{center,at(a),at(b)},{{{0.36f,0.37f,0.38f,alpha},{0.36f,0.37f,0.38f,0},{0.36f,0.37f,0.38f,0}}}};
@@ -179,11 +181,11 @@ public:
         }
         const auto depth=[&](const WorldTriangle& t){return Dot(Mul(Add(Add(t.position[0],t.position[1]),t.position[2]),1.0f/3),forward_);};
         std::stable_sort(sorted.begin(),sorted.end(),[&](const auto& a,const auto& b){return depth(a)>depth(b);});
-        for(const auto& t:sorted) {emit(t,t.smoke?RailGameOverDioramaLayer::Smoke:RailGameOverDioramaLayer::Model);if(!t.smoke) ++frame.modelTriangles;}
+        for(const auto& t:sorted) {emit(t,t.smoke?RailGameOverDioramaLayer::kSmoke:RailGameOverDioramaLayer::kModel);if(!t.smoke) ++frame.modelTriangles;}
         return frame;
     }
 private:
-    struct Piece {const ge3::ModelData* model;ge3::Matrix4x4 world;int group;bool wheel,panel;};
+    struct Piece {const ge3::ModelData* model;ge3::Matrix4x4 world;std::int32_t group;bool wheel,panel;};
     struct WorldTriangle {std::array<ge3::Vector3,3> position{};std::array<ge3::Vector4,3> color{};bool smoke=false;};
     struct Shadow {ge3::Vector3 centre;float x,z;};
     ge3::Vector2 Project(ge3::Vector3 p) const {

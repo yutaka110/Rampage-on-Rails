@@ -7,11 +7,11 @@ namespace {
 
 ImVec4 StatusColor(ExistingFeatureStatus status) {
     switch (status) {
-    case ExistingFeatureStatus::Ok:
+    case ExistingFeatureStatus::kOk:
         return ImVec4(0.35f, 0.85f, 0.55f, 1.0f);
-    case ExistingFeatureStatus::Attention:
+    case ExistingFeatureStatus::kAttention:
         return ImVec4(1.0f, 0.78f, 0.30f, 1.0f);
-    case ExistingFeatureStatus::Blocked:
+    case ExistingFeatureStatus::kBlocked:
         return ImVec4(1.0f, 0.35f, 0.35f, 1.0f);
     }
     return ImVec4(0.8f, 0.8f, 0.8f, 1.0f);
@@ -29,7 +29,7 @@ void DrawExistingFeatureProtectionPanel(
 
     ImGui::SameLine();
     ImGui::TextColored(
-        report.Healthy() ? StatusColor(ExistingFeatureStatus::Ok) : StatusColor(ExistingFeatureStatus::Blocked),
+        report.Healthy() ? StatusColor(ExistingFeatureStatus::kOk) : StatusColor(ExistingFeatureStatus::kBlocked),
         report.Healthy() ? "Protected" : "Blocked");
 
     ImGui::Separator();

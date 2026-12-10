@@ -1,5 +1,5 @@
 void TestEliteFirePresentation(RegressionRunner& runner) {
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         RailEliteFirePresentation fx;const float dt=1.0f/fps;
         fx.Begin(dt,true);
         runner.Expect(!fx.Visible() && fx.Shake()==0,"no elite emission means no extra effect or camera kick");
@@ -12,17 +12,17 @@ void TestEliteFirePresentation(RegressionRunner& runner) {
         fx.FangContact(99,1,true);runner.Expect(fx.Shake()==0,"another enemy cannot create Fang contact feedback");
         fx.FangContact(8,1,false);runner.Expect(fx.Shake()>.018f,"a close pass is stronger than a distant launch");
         fx.Begin(dt,true);fx.FangContact(8,1,true);runner.Expect(fx.Shake()==0,"one projectile cannot replay camera feedback on both near pass and contact");
-        for(int i=0;i<fps;++i)fx.Begin(dt,true);
+        for(std::int32_t i=0;i<fps;++i)fx.Begin(dt,true);
         runner.Expect(!fx.Visible() && fx.FangRecoil(10)==0,"burst flashes and recoil settle without persistent animation");
         runner.Expect(fx.VeilLaunch(1,20,{3,2,1},{0,0,1},{0,0,10},1) && !fx.VeilLaunch(1,20,{},{},{},1),"one beam emission produces one heavy launch");
         runner.Expect(fx.LensPulse() && fx.Shake()==.035f,"Veil receives only a small source kick and a local lens pulse");
         bool shock=false;
-        for(int i=0;i<int(std::ceil(.10f/dt));++i) {fx.Begin(dt,true);if(fx.ShockSound()){shock=true;runner.Expect(fx.Shake()>.10f && fx.Shake()<=.16f,"close beam shock is delayed, stronger and capped");}}
+        for(std::int32_t i=0;i<std::int32_t(std::ceil(.10f/dt));++i) {fx.Begin(dt,true);if(fx.ShockSound()){shock=true;runner.Expect(fx.Shake()>.10f && fx.Shake()<=.16f,"close beam shock is delayed, stronger and capped");}}
         runner.Expect(shock,"beam pressure reaches the player after the source flash");
-        for(int i=0;i<fps;++i)fx.Begin(dt,true);
+        for(std::int32_t i=0;i<fps;++i)fx.Begin(dt,true);
         runner.Expect(!fx.Visible() && !fx.LensPulse() && fx.Shake()==0,"the lens and all pressure rings end promptly");
         fx.Reset();fx.Begin(dt,true);fx.VeilLaunch(1,20,{},{},{},0);
-        for(int i=0;i<fps/3;++i){fx.Begin(dt,true);runner.Expect(!fx.ShockSound() && fx.Shake()==0,"a distant beam does not shake the player with an invented nearby impact");}
+        for(std::int32_t i=0;i<fps/3;++i){fx.Begin(dt,true);runner.Expect(!fx.ShockSound() && fx.Shake()==0,"a distant beam does not shake the player with an invented nearby impact");}
         fx.Begin(dt,false);runner.Expect(!fx.Visible(),"scene change cancels pending effects");
         fx.Begin(dt,true);runner.Expect(fx.Shake()==0 && !fx.ShockSound(),"reactivation cannot replay an old beam shock");
     }
@@ -31,7 +31,7 @@ void TestEliteFirePresentation(RegressionRunner& runner) {
 void TestFangRigidParts(RegressionRunner& runner) {
     using Key=std::array<long long,9>;
     const auto triangles=[](const ge3::ModelData& mesh,const ge3::Matrix4x4& matrix) {
-        std::map<Key,unsigned> result;
+        std::map<Key,std::uint32_t> result;
         for(size_t i=0;i<mesh.indices.size();i+=3) {
             std::array<std::array<long long,3>,3> points{};
             for(size_t j=0;j<3;++j) {
@@ -44,27 +44,27 @@ void TestFangRigidParts(RegressionRunner& runner) {
         }
         return result;
     };
-    for(int state=0;state<3;++state) {
+    for(std::int32_t state=0;state<3;++state) {
         const bool exposed=state==1,damaged=state==2;
         const std::string suffix=exposed?"Exposed":damaged?"Damaged":"";
-        const auto whole=LoadModelWithAssimp(RailFangModel::Directory,"Fang"+suffix+".obj");
-        std::map<Key,unsigned> assembled;
-        for(size_t i=0;i<RailFangModel::Parts.size();++i) {
+        const auto whole=LoadModelWithAssimp(RailFangModel::kDirectory,"Fang"+suffix+".obj");
+        std::map<Key,std::uint32_t> assembled;
+        for(size_t i=0;i<RailFangModel::kParts.size();++i) {
             const auto pose=RailFangModel::EvaluatePart(i,{},damaged);if(!pose.visible)continue;
-            const std::string file=i==0?"FangBody"+suffix+".obj":RailFangModel::Parts[i].file;
-            const auto part=LoadModelWithAssimp(RailFangModel::Directory,file);
+            const std::string file=i==0?"FangBody"+suffix+".obj":RailFangModel::kParts[i].file;
+            const auto part=LoadModelWithAssimp(RailFangModel::kDirectory,file);
             runner.Expect(!part.indices.empty() && ValidateModelGeometryOrientation(part) && AuditModelClosedSurface(part).IsValid(),"Fang rigid part is closed and correctly wound: "+file);
             for(const auto& [key,count]:triangles(part,ge3::Multiply(part.rootNode.localMatrix,pose.local)))assembled[key]+=count;
         }
         runner.Expect(assembled==triangles(whole,whole.rootNode.localMatrix),"eight pivot-local Fang parts exactly reconstruct every original triangle in fitted, exposed and damaged states");
     }
-    RailFangModel::Pose pose;pose.nodes[size_t(RailFangModel::Node::LeftBarrel)].translation.z=.16f;
+    RailFangModel::Pose pose;pose.nodes[size_t(RailFangModel::Node::kLeftBarrel)].translation.z=.16f;
     const auto left=RailFangModel::EvaluatePart(3,pose),right=RailFangModel::EvaluatePart(4,pose);
-    runner.Expect(std::abs(left.local.m[3][2]-RailFangModel::Parts[3].pivot.z-.16f)<.0001f &&
-        right.local.m[3][2]==RailFangModel::Parts[4].pivot.z,"each cannon can recoil independently around its own base");
+    runner.Expect(std::abs(left.local.m[3][2]-RailFangModel::kParts[3].pivot.z-.16f)<.0001f &&
+        right.local.m[3][2]==RailFangModel::kParts[4].pivot.z,"each cannon can recoil independently around its own base");
     for(size_t i:{size_t{1},size_t{2},size_t{5},size_t{6},size_t{7}}) {
         pose={};pose.nodes[i].rotation={.2f,.3f,-.1f};const auto part=RailFangModel::EvaluatePart(i,pose);
-        const auto pivot=RailFangModel::Parts[i].pivot;
+        const auto pivot=RailFangModel::kParts[i].pivot;
         runner.Expect(part.local.m[3][0]==pivot.x && part.local.m[3][1]==pivot.y && part.local.m[3][2]==pivot.z,
             "wing, engine and sensor rotations keep their authored mounting pivot fixed");
     }
@@ -86,13 +86,13 @@ void TestEliteFireAssets(RegressionRunner& runner) {
     RailVeilModelPresentation model;model.Update(.016f,true,true,0);
     runner.Expect(model.Frame().recoil>=.10f && model.Frame().flash>0,"beam firing edge has an immediate heavy recoil and flash");
     model.Update(.04f,true,true,0);runner.Expect(std::abs(model.Frame().wingKick)>0,"wings react after the cannon rather than at the same instant");
-    for(int i=0;i<60;++i)model.Update(1.0f/60,false,false,0);
+    for(std::int32_t i=0;i<60;++i)model.Update(1.0f/60,false,false,0);
     runner.Expect(model.Frame().recoil==0 && model.Frame().wingKick==0 && model.Frame().flash==0,"heavy firing pose settles after recovery");
     for(const auto* asset:{"rear_fang","rear_veil","drone_scout"}) {
         CourseSpawnRuntime runtime;CourseEnemyActorDesc actor;actor.actorAssetId=asset;actor.hitPoints=100;
         actor.spawnDistance=20;runtime.SpawnEnemyActor(actor);
         RailPath rail;rail.SetControlPoints({{{0,0,0}},{{0,0,100}}});
-        EnemyCombatEvent event;event.kind=EnemyCombatEventKind::AttackCommitted;event.actorId=runtime.Enemies().front().actorId;
+        EnemyCombatEvent event;event.kind=EnemyCombatEventKind::kAttackCommitted;event.actorId=runtime.Enemies().front().actorId;
         std::array<EnemyCombatEvent,1> events{event};
         EnemyCombatPresentationInput input;input.runtime=&runtime;input.railPath=&rail;input.events=events;input.deltaTime=.016f;
         EnemyCombatPresentationBridge bridge;bridge.Update(input);
@@ -112,16 +112,14 @@ void TestEliteFirePostGraph(RegressionRunner& runner) {
         graph.DeclareTransientRenderTarget("SceneColor",1,DXGI_FORMAT_R8G8B8A8_UNORM);
         graph.DeclareTransientRenderTarget("VfxAccumulation",1,DXGI_FORMAT_R8G8B8A8_UNORM);
         graph.DeclarePersistentDepthTarget("SceneDepth",DXGI_FORMAT_D24_UNORM_S8_UINT);
-        graph.AddPass({"World",RenderPassLayer::Geometry,
-            {{"SceneColor",RenderResourceAccessType::WriteRtv},{"VfxAccumulation",RenderResourceAccessType::WriteRtv},
-             {"SceneDepth",RenderResourceAccessType::WriteDepth}},"SceneDepth",{}});
-        graph.AddPass({"HUD",RenderPassLayer::Ui,{{editor?output:"BackBuffer",RenderResourceAccessType::WriteRtv}},"",{}});
+        graph.AddPass({"World",RenderPassLayer::kGeometry, {{"SceneColor",RenderResourceAccessType::kWriteRtv},{"VfxAccumulation",RenderResourceAccessType::kWriteRtv}, {"SceneDepth",RenderResourceAccessType::kWriteDepth}},"SceneDepth",{}});
+        graph.AddPass({"HUD",RenderPassLayer::kUi,{{editor?output:"BackBuffer",RenderResourceAccessType::kWriteRtv}},"",{}});
         AppFrameGraphBuildContext ctx;ctx.renderGraph=&graph;ctx.postProcessStack=&stack;ctx.imguiLayer=gui.get();
         ctx.railFilmBurnInEditorViewport=editor;ctx.railBoostBlurStrength=boost?.5f:0;
         ctx.railEliteLens={.55f,.4f,.07f,active?.8f:0};ctx.railEliteLensAge=.05f;
         AppSceneRenderPipeline{}.RegisterRailBoostProtectionPass(ctx);
         AppPostProcessPipeline{}.RegisterPasses(ctx);
-        if(editor)graph.AddPass({"EditorUI",RenderPassLayer::Ui,{{output,RenderResourceAccessType::ReadSrv},{"BackBuffer",RenderResourceAccessType::WriteRtv}},"",{}});
+        if(editor)graph.AddPass({"EditorUI",RenderPassLayer::kUi,{{output,RenderResourceAccessType::kReadSrv},{"BackBuffer",RenderResourceAccessType::kWriteRtv}},"",{}});
         std::string error;runner.Expect(graph.Validate(&error),"elite lens graph validates: "+error);
         const auto plan=graph.BuildPassDebugInfo();
         const auto find=[&](const char* name){return std::find_if(plan.begin(),plan.end(),[&](const auto& p){return p.name==name;});};

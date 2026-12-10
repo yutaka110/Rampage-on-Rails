@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorNavigationAuthoringTypes.h"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAssetPreviewProvider.h"
 #include "mesh/EditorProductionMeshAsset.h"
 
@@ -378,7 +379,7 @@ MeshPreviewSourceSummary ParseObjMeshPreviewSummary(const std::filesystem::path&
 MeshPreviewSourceSummary ParseAssimpMeshPreviewSummary(const std::filesystem::path& path) {
     MeshPreviewSourceSummary summary{};
     Assimp::Importer importer;
-    const unsigned flags =
+    const std::uint32_t flags =
         aiProcess_Triangulate |
         aiProcess_JoinIdenticalVertices |
         aiProcess_GenSmoothNormals |
@@ -390,8 +391,8 @@ MeshPreviewSourceSummary ParseAssimpMeshPreviewSummary(const std::filesystem::pa
         return summary;
     }
 
-    std::unordered_set<unsigned> materialIndices;
-    for (unsigned meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
+    std::unordered_set<std::uint32_t> materialIndices;
+    for (std::uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
         const aiMesh* mesh = scene->mMeshes[meshIndex];
         if (mesh == nullptr || mesh->mNumVertices == 0) {
             continue;
@@ -399,14 +400,14 @@ MeshPreviewSourceSummary ParseAssimpMeshPreviewSummary(const std::filesystem::pa
         summary.vertices += mesh->mNumVertices;
         summary.faces += mesh->mNumFaces;
         materialIndices.insert(mesh->mMaterialIndex);
-        for (unsigned vertexIndex = 0; vertexIndex < mesh->mNumVertices; ++vertexIndex) {
+        for (std::uint32_t vertexIndex = 0; vertexIndex < mesh->mNumVertices; ++vertexIndex) {
             const aiVector3D& p = mesh->mVertices[vertexIndex];
             AccumulateBounds(summary, p.x, p.y, p.z);
         }
     }
 
     if (scene->HasMaterials()) {
-        for (unsigned materialIndex : materialIndices) {
+        for (std::uint32_t materialIndex : materialIndices) {
             if (materialIndex >= scene->mNumMaterials) {
                 continue;
             }
@@ -454,8 +455,8 @@ uint32_t CountTokenOccurrences(const std::string& text, std::string_view token) 
 
 EditorAssetPreviewInfo MakeMissingPreview(const EditorAssetRecord& record) {
     EditorAssetPreviewInfo info{};
-    info.kind = EditorAssetPreviewKind::Icon;
-    info.readiness = EditorAssetPreviewReadiness::Missing;
+    info.kind = EditorAssetPreviewKind::kIcon;
+    info.readiness = EditorAssetPreviewReadiness::kMissing;
     info.label = ToString(record.kind);
     info.detail = "Source file is missing; using missing-asset fallback.";
     info.fallbackIcon = true;
@@ -464,8 +465,8 @@ EditorAssetPreviewInfo MakeMissingPreview(const EditorAssetRecord& record) {
 
 EditorAssetPreviewInfo MakeUnsupportedPreview(const EditorAssetRecord& record, const std::string& reason) {
     EditorAssetPreviewInfo info{};
-    info.kind = EditorAssetPreviewKind::Icon;
-    info.readiness = EditorAssetPreviewReadiness::Unsupported;
+    info.kind = EditorAssetPreviewKind::kIcon;
+    info.readiness = EditorAssetPreviewReadiness::kUnsupported;
     info.label = ToString(record.kind);
     info.detail = reason.empty()
         ? std::string(ToString(record.kind)) + " uses the kind icon fallback."
@@ -476,12 +477,12 @@ EditorAssetPreviewInfo MakeUnsupportedPreview(const EditorAssetRecord& record, c
 
 EditorAssetPreviewInfo BuildTexturePreview(const EditorAssetRecord& record, const std::string& extension) {
     EditorAssetPreviewInfo info{};
-    info.kind = EditorAssetPreviewKind::Texture;
+    info.kind = EditorAssetPreviewKind::kTexture;
     info.label = "TEX";
     info.format = UpperFormat(extension);
     info.fallbackIcon = true;
     if (!IsSupportedTextureExtension(extension)) {
-        info.readiness = EditorAssetPreviewReadiness::Failed;
+        info.readiness = EditorAssetPreviewReadiness::kFailed;
         info.detail = extension.empty()
             ? "Texture preview cannot be generated without a source extension."
             : "Texture preview does not support source extension " + extension + ".";
@@ -490,7 +491,7 @@ EditorAssetPreviewInfo BuildTexturePreview(const EditorAssetRecord& record, cons
 
     const std::filesystem::path source(record.sourcePath);
     if (!FileExists(source)) {
-        info.readiness = EditorAssetPreviewReadiness::Ready;
+        info.readiness = EditorAssetPreviewReadiness::kReady;
         info.fallbackIcon = false;
         info.detail = info.format + " texture preview metadata inferred from source extension.";
         return info;
@@ -498,12 +499,12 @@ EditorAssetPreviewInfo BuildTexturePreview(const EditorAssetRecord& record, cons
 
     info.byteSize = TryFileSize(source);
     if (!ParseTextureSize(source, extension, info.width, info.height)) {
-        info.readiness = EditorAssetPreviewReadiness::Failed;
+        info.readiness = EditorAssetPreviewReadiness::kFailed;
         info.detail = info.format + " texture preview metadata could not be read from source file.";
         return info;
     }
 
-    info.readiness = EditorAssetPreviewReadiness::Ready;
+    info.readiness = EditorAssetPreviewReadiness::kReady;
     info.fallbackIcon = false;
     info.label = info.format + " " + std::to_string(info.width) + "x" + std::to_string(info.height);
     info.detail =
@@ -528,8 +529,8 @@ EditorAssetPreviewInfo BuildMeshPreview(const EditorAssetRecord& record, const s
     }
 
     EditorAssetPreviewInfo info{};
-    info.kind = EditorAssetPreviewKind::Mesh;
-    info.readiness = EditorAssetPreviewReadiness::Ready;
+    info.kind = EditorAssetPreviewKind::kMesh;
+    info.readiness = EditorAssetPreviewReadiness::kReady;
     info.label = "MESH";
     info.format = UpperFormat(extension);
     info.fallbackIcon = true;
@@ -541,13 +542,13 @@ EditorAssetPreviewInfo BuildMeshPreview(const EditorAssetRecord& record, const s
         const std::string bakedText = extension == ".mesh" ? ReadSmallTextFile(source) : std::string{};
         if (!bakedText.empty() && EditorProductionMeshAssetDocument::Deserialize(
                 bakedText, bakedSource, nullptr)) {
-            info.vertexCount = static_cast<uint32_t>(bakedSource.geometry.vertices.size());
-            info.faceCount = static_cast<uint32_t>(bakedSource.geometry.triangles.size());
+            info.vertexCount = static_cast<uint32_t>(bakedSource.geometry.Vertices().size());
+            info.faceCount = static_cast<uint32_t>(bakedSource.geometry.Triangles().size());
             uint32_t maxMaterialSlot = 0;
-            const ge3::Vector3 first = bakedSource.geometry.vertices.front().position;
+            const ge3::Vector3 first = bakedSource.geometry.Vertices().front().position;
             ge3::Vector3 minimum = first;
             ge3::Vector3 maximum = first;
-            for (const EditorGeometryVertex& vertex : bakedSource.geometry.vertices) {
+            for (const EditorGeometryVertex& vertex : bakedSource.geometry.Vertices()) {
                 minimum.x = (std::min)(minimum.x, vertex.position.x);
                 minimum.y = (std::min)(minimum.y, vertex.position.y);
                 minimum.z = (std::min)(minimum.z, vertex.position.z);
@@ -555,7 +556,7 @@ EditorAssetPreviewInfo BuildMeshPreview(const EditorAssetRecord& record, const s
                 maximum.y = (std::max)(maximum.y, vertex.position.y);
                 maximum.z = (std::max)(maximum.z, vertex.position.z);
             }
-            for (const EditorGeometryTriangle& triangle : bakedSource.geometry.triangles) {
+            for (const EditorGeometryTriangle& triangle : bakedSource.geometry.Triangles()) {
                 maxMaterialSlot = (std::max)(maxMaterialSlot, triangle.materialSlot);
             }
             info.materialSlotCount = maxMaterialSlot + 1;
@@ -672,7 +673,7 @@ EditorAssetPreviewInfo BuildTextPreview(
 
     EditorAssetPreviewInfo info{};
     info.kind = kind;
-    info.readiness = EditorAssetPreviewReadiness::Ready;
+    info.readiness = EditorAssetPreviewReadiness::kReady;
     info.label = label;
     info.format = UpperFormat(extension);
     info.fallbackIcon = true;
@@ -706,8 +707,8 @@ EditorAssetPreviewInfo BuildAudioPreview(const EditorAssetRecord& record, const 
     }
 
     EditorAssetPreviewInfo info{};
-    info.kind = EditorAssetPreviewKind::Audio;
-    info.readiness = EditorAssetPreviewReadiness::Ready;
+    info.kind = EditorAssetPreviewKind::kAudio;
+    info.readiness = EditorAssetPreviewReadiness::kReady;
     info.label = "AUD";
     info.format = UpperFormat(extension);
     info.fallbackIcon = true;
@@ -732,35 +733,35 @@ EditorAssetPreviewInfo EditorAssetPreviewProvider::BuildPreview(const EditorAsse
 
     const std::string extension = ExtensionOf(record.sourcePath);
     switch (record.kind) {
-    case EditorAssetKind::Texture:
+    case EditorAssetKind::kTexture:
         return BuildTexturePreview(record, extension);
-    case EditorAssetKind::Mesh:
+    case EditorAssetKind::kMesh:
         return BuildMeshPreview(record, extension);
-    case EditorAssetKind::Course:
-        return BuildTextPreview(record, extension, EditorAssetPreviewKind::Text, "CRS");
-    case EditorAssetKind::Prefab:
-        return BuildTextPreview(record, extension, EditorAssetPreviewKind::Text, "PFB");
-    case EditorAssetKind::MaterialGraph:
-        return BuildTextPreview(record, extension, EditorAssetPreviewKind::Text, "MAT");
-    case EditorAssetKind::MaterialInstance:
-        return BuildTextPreview(record, extension, EditorAssetPreviewKind::Text, "MI");
-    case EditorAssetKind::VfxGraph:
-        return BuildTextPreview(record, extension, EditorAssetPreviewKind::Text, "VFXG");
-    case EditorAssetKind::AnimationStateMachine:
-        return BuildTextPreview(record, extension, EditorAssetPreviewKind::Text, "ASM");
-    case EditorAssetKind::GameplayVisualScript:
-        return BuildTextPreview(record, extension, EditorAssetPreviewKind::Text, "GVS");
-    case EditorAssetKind::BehaviorTree:
-        return BuildTextPreview(record, extension, EditorAssetPreviewKind::Text, "BT");
-    case EditorAssetKind::EnvironmentQuery:
-        return BuildTextPreview(record, extension, EditorAssetPreviewKind::Text, "EQS");
-    case EditorAssetKind::NavigationData:
-        return BuildTextPreview(record, extension, EditorAssetPreviewKind::Text, "NAV");
-    case EditorAssetKind::Effect:
-        return BuildTextPreview(record, extension, EditorAssetPreviewKind::Text, "FX");
-    case EditorAssetKind::Audio:
+    case EditorAssetKind::kCourse:
+        return BuildTextPreview(record, extension, EditorAssetPreviewKind::kText, "CRS");
+    case EditorAssetKind::kPrefab:
+        return BuildTextPreview(record, extension, EditorAssetPreviewKind::kText, "PFB");
+    case EditorAssetKind::kMaterialGraph:
+        return BuildTextPreview(record, extension, EditorAssetPreviewKind::kText, "MAT");
+    case EditorAssetKind::kMaterialInstance:
+        return BuildTextPreview(record, extension, EditorAssetPreviewKind::kText, "MI");
+    case EditorAssetKind::kVfxGraph:
+        return BuildTextPreview(record, extension, EditorAssetPreviewKind::kText, "VFXG");
+    case EditorAssetKind::kAnimationStateMachine:
+        return BuildTextPreview(record, extension, EditorAssetPreviewKind::kText, "ASM");
+    case EditorAssetKind::kGameplayVisualScript:
+        return BuildTextPreview(record, extension, EditorAssetPreviewKind::kText, "GVS");
+    case EditorAssetKind::kBehaviorTree:
+        return BuildTextPreview(record, extension, EditorAssetPreviewKind::kText, "BT");
+    case EditorAssetKind::kEnvironmentQuery:
+        return BuildTextPreview(record, extension, EditorAssetPreviewKind::kText, "EQS");
+    case EditorAssetKind::kNavigationData:
+        return BuildTextPreview(record, extension, EditorAssetPreviewKind::kText, "NAV");
+    case EditorAssetKind::kEffect:
+        return BuildTextPreview(record, extension, EditorAssetPreviewKind::kText, "FX");
+    case EditorAssetKind::kAudio:
         return BuildAudioPreview(record, extension);
-    case EditorAssetKind::Unknown:
+    case EditorAssetKind::kUnknown:
         break;
     }
     return MakeUnsupportedPreview(record, {});
@@ -768,17 +769,17 @@ EditorAssetPreviewInfo EditorAssetPreviewProvider::BuildPreview(const EditorAsse
 
 const char* ToString(EditorAssetPreviewKind kind) {
     switch (kind) {
-    case EditorAssetPreviewKind::Unknown:
+    case EditorAssetPreviewKind::kUnknown:
         return "Unknown";
-    case EditorAssetPreviewKind::Icon:
+    case EditorAssetPreviewKind::kIcon:
         return "Icon";
-    case EditorAssetPreviewKind::Texture:
+    case EditorAssetPreviewKind::kTexture:
         return "Texture";
-    case EditorAssetPreviewKind::Mesh:
+    case EditorAssetPreviewKind::kMesh:
         return "Mesh";
-    case EditorAssetPreviewKind::Text:
+    case EditorAssetPreviewKind::kText:
         return "Text";
-    case EditorAssetPreviewKind::Audio:
+    case EditorAssetPreviewKind::kAudio:
         return "Audio";
     }
     return "Unknown";
@@ -786,13 +787,13 @@ const char* ToString(EditorAssetPreviewKind kind) {
 
 const char* ToString(EditorAssetPreviewReadiness readiness) {
     switch (readiness) {
-    case EditorAssetPreviewReadiness::Missing:
+    case EditorAssetPreviewReadiness::kMissing:
         return "Missing";
-    case EditorAssetPreviewReadiness::Unsupported:
+    case EditorAssetPreviewReadiness::kUnsupported:
         return "Unsupported";
-    case EditorAssetPreviewReadiness::Ready:
+    case EditorAssetPreviewReadiness::kReady:
         return "Ready";
-    case EditorAssetPreviewReadiness::Failed:
+    case EditorAssetPreviewReadiness::kFailed:
         return "Failed";
     }
     return "Unknown";

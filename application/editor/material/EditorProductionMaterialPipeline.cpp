@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorProductionMaterialPipeline.h"
 
 #include "../documents/EditorMaterialGraphDocumentProvider.h"
@@ -109,12 +110,12 @@ bool ParseSlot(std::string_view property, uint32_t& slot) {
         slot = 0;
         return true;
     }
-    constexpr std::string_view prefix = "material:";
-    if (!property.starts_with(prefix)) return false;
+    constexpr std::string_view kPrefix = "material:";
+    if (!property.starts_with(kPrefix)) return false;
     try {
         std::size_t consumed = 0;
-        const unsigned long value = std::stoul(std::string(property.substr(prefix.size())), &consumed);
-        if (consumed != property.size() - prefix.size() || value > 255) return false;
+        const unsigned long value = std::stoul(std::string(property.substr(kPrefix.size())), &consumed);
+        if (consumed != property.size() - kPrefix.size() || value > 255) return false;
         slot = static_cast<uint32_t>(value);
         return true;
     } catch (...) {
@@ -350,7 +351,7 @@ bool EditorProductionMaterialPipeline::ResolveMaterial(
         return false;
     }
     const EditorAssetRecord* parent = registry.FindByGuid(asset.parentMaterialGuid);
-    if (parent == nullptr || parent->kind != EditorAssetKind::MaterialGraph || parent->missing) {
+    if (parent == nullptr || parent->kind != EditorAssetKind::kMaterialGraph || parent->missing) {
         SetError(errorMessage, "Material Instance parent Material Graph is unavailable.");
         return false;
     }
@@ -400,7 +401,7 @@ bool EditorProductionMaterialPipeline::ResolveMaterial(
         if (!CreateUploadBuffer(device_.Get(), sizeof(ge3::Material), built.resource, errorMessage) ||
             !MapResource(built.resource.Get(), built.mapped, errorMessage)) return false;
         built.mapped->color = built.asset.baseColor;
-        built.mapped->enableLighting = graph.shadingModel == EditorMaterialShadingModel::Lit;
+        built.mapped->enableLighting = graph.shadingModel == EditorMaterialShadingModel::kLit;
         built.mapped->uvTransform = ge3::MakeIdentity4x4();
         built.mapped->shininess = 1.0f + (1.0f - built.asset.roughness) * 127.0f;
         built.mapped->environmentCoefficient = Clamp(
@@ -455,7 +456,7 @@ bool EditorProductionMaterialPipeline::Sync(
             const EditorAssetRecord* record = registry.FindByGuid(reference.assetGuid);
             ResidentMaterial* material = nullptr;
             std::string materialError;
-            if (record != nullptr && record->kind == EditorAssetKind::MaterialInstance &&
+            if (record != nullptr && record->kind == EditorAssetKind::kMaterialInstance &&
                 !record->missing && ResolveMaterial(*record, registry, scheduledFenceValue,
                     material, &materialError) && material != nullptr) {
                 binding.parentMaterialGuid = material->asset.parentMaterialGuid;
@@ -523,8 +524,7 @@ bool EditorProductionMaterialPipeline::Sync(
         if (!entity.visible) continue;
         const auto append = [&](std::string_view type, std::vector<LightCandidate>& output) {
             const EditorSceneComponent* component = scene.FindComponent(entity, type);
-            if (component != nullptr && component->enabled) output.push_back(
-                {&entity, component, resolveWorld(resolveWorld, entity),
+            if (component != nullptr && component->enabled) output.push_back( {&entity, component, resolveWorld(resolveWorld, entity),
                     FloatProperty(*component, "priority", 0.0f)});
         };
         append(kEditorDirectionalLightComponentType, directional);

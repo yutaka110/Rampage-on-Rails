@@ -92,15 +92,15 @@ bool SameTarget(const RailLockTargetHandle& left, const RailLockTargetHandle& ri
 }
 
 RailAimHitKind ExpectedHitKind(RailLockTargetKind kind) {
-    return kind == RailLockTargetKind::Enemy || kind == RailLockTargetKind::VeilSensor
-        ? RailAimHitKind::Enemy
-        : RailAimHitKind::Obstacle;
+    return kind == RailLockTargetKind::kEnemy || kind == RailLockTargetKind::kVeilSensor
+        ? RailAimHitKind::kEnemy
+        : RailAimHitKind::kObstacle;
 }
 
 float AcquireAngle(
     RailAimAssistInputDevice device,
     const RailAimAssistSettings& settings) {
-    return device == RailAimAssistInputDevice::Gamepad
+    return device == RailAimAssistInputDevice::kGamepad
         ? settings.gamepadAcquireAngleDegrees
         : settings.mouseAcquireAngleDegrees;
 }
@@ -108,7 +108,7 @@ float AcquireAngle(
 float MagnetismStrength(
     RailAimAssistInputDevice device,
     const RailAimAssistSettings& settings) {
-    return device == RailAimAssistInputDevice::Gamepad
+    return device == RailAimAssistInputDevice::kGamepad
         ? settings.gamepadMagnetismStrength
         : settings.mouseMagnetismStrength;
 }
@@ -116,7 +116,7 @@ float MagnetismStrength(
 float MaximumCorrection(
     RailAimAssistInputDevice device,
     const RailAimAssistSettings& settings) {
-    return device == RailAimAssistInputDevice::Gamepad
+    return device == RailAimAssistInputDevice::kGamepad
         ? settings.gamepadMaximumCorrectionDegrees
         : settings.mouseMaximumCorrectionDegrees;
 }
@@ -124,7 +124,7 @@ float MaximumCorrection(
 bool DeviceEnabled(
     RailAimAssistInputDevice device,
     const RailAimAssistSettings& settings) {
-    return device == RailAimAssistInputDevice::Gamepad
+    return device == RailAimAssistInputDevice::kGamepad
         ? settings.gamepadEnabled
         : settings.mouseKeyboardEnabled;
 }
@@ -133,7 +133,7 @@ void ResetResolvedHit(RailAimState& aim) {
     aim.worldAimPoint = Add(aim.worldRayOrigin, Scale(aim.worldRayDirection, aim.maxDistance));
     aim.worldAimNormal = {};
     aim.aimDistance = aim.maxDistance;
-    aim.hitKind = RailAimHitKind::None;
+    aim.hitKind = RailAimHitKind::kNone;
     aim.hitActorId = 0;
     aim.hitSourceIndex = UINT32_MAX;
     aim.hasWorldHit = false;
@@ -183,7 +183,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
     // 照準レイとの角度や距離から、補助対象になり得る候補を評価する。
     frame_.candidates.reserve(input.anchors->size());
     for (const RailLockAnchor& anchor : *input.anchors) {
-        if(anchor.target.kind==RailLockTargetKind::RearPanel) continue;
+        if(anchor.target.kind==RailLockTargetKind::kRearPanel) continue;
         RailAimAssistCandidate candidate{};
         candidate.target = anchor.target;
         candidate.worldPosition = anchor.worldPosition;
@@ -194,18 +194,18 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
         candidate.distance = distanceSquared > 0.0f ? std::sqrt(distanceSquared) : 0.0f;
         if (anchor.target.actorId == 0 || !Finite(anchor.worldPosition) ||
             !Finite(candidate.distance) || candidate.distance <= 0.001f) {
-            candidate.rejectReason = RailAimAssistRejectReason::InvalidTarget;
+            candidate.rejectReason = RailAimAssistRejectReason::kInvalidTarget;
             frame_.candidates.push_back(candidate);
             continue;
         }
         if (candidate.distance < settings.minimumDistance ||
             candidate.distance > (std::min)(settings.maximumDistance, input.rawAim->maxDistance)) {
-            candidate.rejectReason = RailAimAssistRejectReason::OutOfRange;
+            candidate.rejectReason = RailAimAssistRejectReason::kOutOfRange;
             frame_.candidates.push_back(candidate);
             continue;
         }
         if (anchor.lineOfSightBlocked) {
-            candidate.rejectReason = RailAimAssistRejectReason::RegistryOccluded;
+            candidate.rejectReason = RailAimAssistRejectReason::kRegistryOccluded;
             frame_.candidates.push_back(candidate);
             continue;
         }
@@ -217,7 +217,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
             : baseAcquireAngle;
         if (!Finite(candidate.angularErrorDegrees) ||
             candidate.angularErrorDegrees > candidateAcquireAngle) {
-            candidate.rejectReason = RailAimAssistRejectReason::OutsideAssistCone;
+            candidate.rejectReason = RailAimAssistRejectReason::kOutsideAssistCone;
             frame_.candidates.push_back(candidate);
             continue;
         }
@@ -231,7 +231,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
             candidate.angleScore * settings.angleWeight +
             candidate.forwardScore * settings.forwardWeight +
             candidate.priorityScore * settings.anchorPriorityWeight +
-            (anchor.target.kind == RailLockTargetKind::Enemy ? settings.enemyPriorityBonus : 0.0f) +
+            (anchor.target.kind == RailLockTargetKind::kEnemy ? settings.enemyPriorityBonus : 0.0f) +
             (candidate.retainedTarget ? settings.retainedTargetBonus : 0.0f);
         candidate.eligible = true;
         frame_.candidates.push_back(candidate);
@@ -264,7 +264,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
             RailAimAssistCandidate& candidate = frame_.candidates[index];
             if (queryBudget == 0 || input.visibilityQuery == nullptr) {
                 candidate.eligible = false;
-                candidate.rejectReason = RailAimAssistRejectReason::VisibilityBudget;
+                candidate.rejectReason = RailAimAssistRejectReason::kVisibilityBudget;
                 continue;
             }
             --queryBudget;
@@ -282,12 +282,12 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
             RailWorldRaycastInput query = *input.visibilityQuery;
             query.aim = &visibilityAim;
             const RailAimHit hit = RailWorldRaycast::Query(query);
-            const bool blocked=candidate.target.kind==RailLockTargetKind::Projectile ?
+            const bool blocked=candidate.target.kind==RailLockTargetKind::kProjectile ?
                 (hit.hit && hit.distance<candidate.distance-.02f) :
                 (!hit.hit || hit.actorId!=candidate.target.actorId || hit.kind!=ExpectedHitKind(candidate.target.kind));
             if (blocked) {
                 candidate.eligible = false;
-                candidate.rejectReason = RailAimAssistRejectReason::WorldOccluded;
+                candidate.rejectReason = RailAimAssistRejectReason::kWorldOccluded;
             }
         }
     }
@@ -339,7 +339,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
     const float intentScale = 1.0f - intent *
         (1.0f - Clamp01(settings.minimumHighIntentStrength));
     const float proximity = 1.0f - Clamp01(best->angularErrorDegrees / baseAcquireAngle);
-    const float distanceFade = input.inputDevice==RailAimAssistInputDevice::Gamepad
+    const float distanceFade = input.inputDevice==RailAimAssistInputDevice::kGamepad
         ? 1.0f-Clamp01((best->distance-0.55f*settings.maximumDistance)/(0.45f*settings.maximumDistance))
         : 1.0f;
     const float strength = Clamp01(
@@ -370,24 +370,24 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
 
 const char* ToRailAimAssistInputDeviceString(RailAimAssistInputDevice device) {
     switch (device) {
-    case RailAimAssistInputDevice::MouseKeyboard: return "Mouse/Keyboard";
-    case RailAimAssistInputDevice::Gamepad: return "Gamepad";
+    case RailAimAssistInputDevice::kMouseKeyboard: return "Mouse/Keyboard";
+    case RailAimAssistInputDevice::kGamepad: return "Gamepad";
     }
     return "Unknown";
 }
 
 const char* ToRailAimAssistRejectReasonString(RailAimAssistRejectReason reason) {
     switch (reason) {
-    case RailAimAssistRejectReason::None: return "None";
-    case RailAimAssistRejectReason::Disabled: return "Disabled";
-    case RailAimAssistRejectReason::LockModeActive: return "Lock Mode Active";
-    case RailAimAssistRejectReason::InvalidAim: return "Invalid Aim";
-    case RailAimAssistRejectReason::InvalidTarget: return "Invalid Target";
-    case RailAimAssistRejectReason::OutOfRange: return "Out Of Range";
-    case RailAimAssistRejectReason::OutsideAssistCone: return "Outside Assist Cone";
-    case RailAimAssistRejectReason::RegistryOccluded: return "Registry Occluded";
-    case RailAimAssistRejectReason::WorldOccluded: return "World Occluded";
-    case RailAimAssistRejectReason::VisibilityBudget: return "Visibility Budget";
+    case RailAimAssistRejectReason::kNone: return "None";
+    case RailAimAssistRejectReason::kDisabled: return "Disabled";
+    case RailAimAssistRejectReason::kLockModeActive: return "Lock Mode Active";
+    case RailAimAssistRejectReason::kInvalidAim: return "Invalid Aim";
+    case RailAimAssistRejectReason::kInvalidTarget: return "Invalid Target";
+    case RailAimAssistRejectReason::kOutOfRange: return "Out Of Range";
+    case RailAimAssistRejectReason::kOutsideAssistCone: return "Outside Assist Cone";
+    case RailAimAssistRejectReason::kRegistryOccluded: return "Registry Occluded";
+    case RailAimAssistRejectReason::kWorldOccluded: return "World Occluded";
+    case RailAimAssistRejectReason::kVisibilityBudget: return "Visibility Budget";
     }
     return "Unknown";
 }

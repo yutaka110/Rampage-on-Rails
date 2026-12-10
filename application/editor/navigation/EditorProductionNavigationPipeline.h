@@ -80,23 +80,23 @@ struct EditorNavigationProjectionResult {
 };
 
 enum class EditorNavigationPathStatus : uint8_t {
-    Succeeded,
-    InvalidSnapshot,
-    StartOutsideNavigation,
-    GoalOutsideNavigation,
-    Unreachable,
-    QueryBudgetExceeded,
+    kSucceeded,
+    kInvalidSnapshot,
+    kStartOutsideNavigation,
+    kGoalOutsideNavigation,
+    kUnreachable,
+    kQueryBudgetExceeded,
 };
 
 struct EditorNavigationPathResult {
-    EditorNavigationPathStatus status = EditorNavigationPathStatus::InvalidSnapshot;
+    EditorNavigationPathStatus status = EditorNavigationPathStatus::kInvalidSnapshot;
     std::vector<ge3::Vector3> points;
     uint32_t visitedNodes = 0;
     float totalCost = 0.0f;
     uint64_t snapshotGeneration = 0;
     std::string agentProfileId = "Default";
     std::vector<std::string> traversedOffMeshLinks;
-    bool Succeeded() const noexcept { return status == EditorNavigationPathStatus::Succeeded; }
+    bool Succeeded() const noexcept { return status == EditorNavigationPathStatus::kSucceeded; }
 };
 
 struct EditorNavigationRaycastResult {

@@ -33,8 +33,8 @@ struct EditorPatrolRuntimeInstance {
     float speed = 5.0f;
     float distance = 0.0f;
     EditorPatrolTraversalMode traversalMode =
-        EditorPatrolTraversalMode::Loop;
-    int direction = 1;
+        EditorPatrolTraversalMode::kLoop;
+    std::int32_t direction = 1;
     bool completed = false;
 };
 

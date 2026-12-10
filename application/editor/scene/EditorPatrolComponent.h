@@ -14,9 +14,9 @@ inline constexpr std::string_view kEditorPatrolRouteReferenceProperty =
     "route";
 
 enum class EditorPatrolTraversalMode : uint32_t {
-    Loop = 0,
-    PingPong,
-    Once,
+    kLoop = 0,
+    kPingPong,
+    kOnce,
 };
 
 struct EditorPatrolComponent {
@@ -26,7 +26,7 @@ struct EditorPatrolComponent {
     float speed = 5.0f;
     float startDistance = 0.0f;
     EditorPatrolTraversalMode traversalMode =
-        EditorPatrolTraversalMode::Loop;
+        EditorPatrolTraversalMode::kLoop;
     bool reverse = false;
 
     bool Validate(std::string* errorMessage = nullptr) const;
@@ -51,7 +51,7 @@ struct EditorPatrolSetupMutation {
     float speed = 5.0f;
     float startDistance = 0.0f;
     EditorPatrolTraversalMode traversalMode =
-        EditorPatrolTraversalMode::Loop;
+        EditorPatrolTraversalMode::kLoop;
     bool reverse = false;
 };
 

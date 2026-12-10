@@ -14,7 +14,7 @@ struct EditorAssetDependencyRewrite {
 };
 
 struct EditorAssetMutationChange {
-    EditorAssetMutationKind kind = EditorAssetMutationKind::Rename;
+    EditorAssetMutationKind kind = EditorAssetMutationKind::kRename;
     EditorAssetRecord beforeRecord;
     EditorAssetRecord afterRecord;
     std::vector<EditorAssetDependencyRewrite> dependencyRewrites;

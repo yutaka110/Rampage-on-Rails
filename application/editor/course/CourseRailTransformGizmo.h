@@ -14,17 +14,17 @@
 namespace editor {
 
 enum class CourseRailGizmoHandle {
-    None,
-    X,
-    Y,
-    Z,
-    XY,
-    YZ,
-    ZX,
+    kNone,
+    kX,
+    kY,
+    kZ,
+    kXy,
+    kYz,
+    kZx,
 };
 
 struct CourseRailTransformGizmoSettings final {
-    EditorTransformGizmoSpace space = EditorTransformGizmoSpace::World;
+    EditorTransformGizmoSpace space = EditorTransformGizmoSpace::kWorld;
     bool snapEnabled = false;
     float gridSize = 1.0f;
     float handleLengthScale = 0.65f;
@@ -52,8 +52,8 @@ struct CourseRailTransformGizmoState final {
     bool previewValid = false;
     bool canMutate = false;
     uint32_t selectedPointCount = 0;
-    CourseRailGizmoHandle hovered = CourseRailGizmoHandle::None;
-    CourseRailGizmoHandle active = CourseRailGizmoHandle::None;
+    CourseRailGizmoHandle hovered = CourseRailGizmoHandle::kNone;
+    CourseRailGizmoHandle active = CourseRailGizmoHandle::kNone;
     ge3::Vector3 pivot{};
     std::string message;
     uint64_t editRevision = 0;
@@ -70,7 +70,7 @@ public:
     const CourseRailTransformGizmoSettings& Settings() const noexcept { return settings_; }
     const CourseRailTransformGizmoState& State() const noexcept { return state_; }
     bool WantsPointer() const noexcept {
-        return state_.dragging || state_.hovered != CourseRailGizmoHandle::None;
+        return state_.dragging || state_.hovered != CourseRailGizmoHandle::kNone;
     }
     const CourseRailAuthoringModel* PreviewModel() const noexcept {
         return previewModel_.has_value() ? &*previewModel_ : nullptr;

@@ -83,19 +83,19 @@ class ReleaseFirePolicy final : public WeaponFirePolicy {
 };
 
 const WeaponFirePolicy& FirePolicyFor(WeaponFireMode mode) noexcept {
-    static const PressFirePolicy press;
-    static const AutomaticFirePolicy automatic;
-    static const BurstFirePolicy burst;
-    static const ReleaseFirePolicy release;
+    static const PressFirePolicy sPress;
+    static const AutomaticFirePolicy sAutomatic;
+    static const BurstFirePolicy sBurst;
+    static const ReleaseFirePolicy sRelease;
     switch (mode) {
-    case WeaponFireMode::SemiAutomatic: return press;
-    case WeaponFireMode::Automatic: return automatic;
-    case WeaponFireMode::Burst: return burst;
-    case WeaponFireMode::ChargeRelease:
-    case WeaponFireMode::ReleaseVolley: return release;
+    case WeaponFireMode::kSemiAutomatic: return sPress;
+    case WeaponFireMode::kAutomatic: return sAutomatic;
+    case WeaponFireMode::kBurst: return sBurst;
+    case WeaponFireMode::kChargeRelease:
+    case WeaponFireMode::kReleaseVolley: return sRelease;
     }
     // Only modes accepted by ValidateDefinitionInternal enter the registry.
-    return press;
+    return sPress;
 }
 
 bool FiniteNonNegative(float value) {
@@ -117,8 +117,8 @@ bool ValidateDefinitionInternal(const WeaponDefinition& definition, std::string*
     if (definition.weaponId.empty()) {
         return reject("weaponId must not be empty");
     }
-    if (definition.fireMode < WeaponFireMode::SemiAutomatic || definition.fireMode > WeaponFireMode::ReleaseVolley ||
-        definition.damageType < WeaponDamageType::Kinetic || definition.damageType > WeaponDamageType::Ice) {
+    if (definition.fireMode < WeaponFireMode::kSemiAutomatic || definition.fireMode > WeaponFireMode::kReleaseVolley ||
+        definition.damageType < WeaponDamageType::kKinetic || definition.damageType > WeaponDamageType::kIce) {
         return reject("weapon fire mode and damage type must be recognized");
     }
     if (!FiniteNonNegative(definition.baseDamage) ||
@@ -128,7 +128,7 @@ bool ValidateDefinitionInternal(const WeaponDefinition& definition, std::string*
         definition.maxProjectilesPerTrigger == 0 || definition.maxProjectilesPerTrigger > 4096) {
         return reject("damage, range, cadence, and projectile counts must be valid");
     }
-    if (definition.fireMode == WeaponFireMode::Burst &&
+    if (definition.fireMode == WeaponFireMode::kBurst &&
         (definition.burstCount == 0 || definition.burstCount > 4096 || !std::isfinite(definition.burstInterval) ||
          definition.burstInterval <= 0.0f)) {
         return reject("burst weapons require a positive burst count and interval");
@@ -149,7 +149,7 @@ bool ValidateDefinitionInternal(const WeaponDefinition& definition, std::string*
         definition.minimumChargeSeconds > definition.maximumChargeSeconds) {
         return reject("charge values must define a valid range and multiplier");
     }
-    if (definition.fireMode == WeaponFireMode::ChargeRelease &&
+    if (definition.fireMode == WeaponFireMode::kChargeRelease &&
         definition.maximumChargeSeconds <= 0.0f) {
         return reject("charge-release weapons require a positive maximum charge time");
     }
@@ -263,9 +263,9 @@ bool WeaponFireSystem::RegisterDefinition(
         state.burstShotsRemaining = 0;
         state.triggerWasHeld = false;
     }
-    state.chargeSeconds = definition.fireMode == WeaponFireMode::ChargeRelease
+    state.chargeSeconds = definition.fireMode == WeaponFireMode::kChargeRelease
         ? (std::min)(state.chargeSeconds, definition.maximumChargeSeconds) : 0.0f;
-    state.burstShotsRemaining = definition.fireMode == WeaponFireMode::Burst
+    state.burstShotsRemaining = definition.fireMode == WeaponFireMode::kBurst
         ? (std::min)(state.burstShotsRemaining, definition.burstCount) : 0;
     if (definition.heatCapacity == 0.0f ||
         state.heat <= definition.heatCapacity * definition.overheatRecoveryFraction) {
@@ -370,19 +370,19 @@ WeaponFireResult WeaponFireSystem::Update(const WeaponFireInput& input) {
     const auto definitionIt = definitions_.find(input.weaponId);
     const auto stateIt = runtimeStates_.find(input.weaponId);
     if (definitionIt == definitions_.end() || stateIt == runtimeStates_.end()) {
-        result.rejectReason = WeaponFireRejectReason::UnknownWeapon;
+        result.rejectReason = WeaponFireRejectReason::kUnknownWeapon;
         lastResult_ = result;
         return result;
     }
     const WeaponDefinition& definition = definitionIt->second;
     WeaponRuntimeState& state = stateIt->second;
-    const double chargeMultiplier = definition.fireMode == WeaponFireMode::ChargeRelease
+    const double chargeMultiplier = definition.fireMode == WeaponFireMode::kChargeRelease
         ? definition.maximumChargeDamageMultiplier : 1.0;
     const double maximumShotDamage = static_cast<double>(definition.baseDamage) *
         input.damageMultiplier * chargeMultiplier;
     if (!FiniteNonNegative(input.deltaTime) || !FiniteNonNegative(input.damageMultiplier) ||
         !std::isfinite(maximumShotDamage) || maximumShotDamage > (std::numeric_limits<float>::max)()) {
-        result.rejectReason = WeaponFireRejectReason::InvalidInput;
+        result.rejectReason = WeaponFireRejectReason::kInvalidInput;
         CopyRuntimeToResult(state, result);
         lastResult_ = result;
         return result;
@@ -392,7 +392,7 @@ WeaponFireResult WeaponFireSystem::Update(const WeaponFireInput& input) {
     const bool pressed = input.triggerPressed || (input.triggerHeld && !state.triggerWasHeld);
     const bool released = input.triggerReleased || (!input.triggerHeld && state.triggerWasHeld);
     const float previousCharge = state.chargeSeconds;
-    if (definition.fireMode == WeaponFireMode::ChargeRelease && input.triggerHeld) {
+    if (definition.fireMode == WeaponFireMode::kChargeRelease && input.triggerHeld) {
         state.chargeSeconds = (std::min)(
             definition.maximumChargeSeconds,
             state.chargeSeconds + (std::max)(0.0f, input.deltaTime));
@@ -410,40 +410,40 @@ WeaponFireResult WeaponFireSystem::Update(const WeaponFireInput& input) {
     };
 
     if (!input.enabled) {
-        if (released && definition.fireMode == WeaponFireMode::ChargeRelease) {
+        if (released && definition.fireMode == WeaponFireMode::kChargeRelease) {
             state.chargeSeconds = 0.0f;
         }
-        return finish(WeaponFireRejectReason::Disabled);
+        return finish(WeaponFireRejectReason::kDisabled);
     }
     if (!activated) {
-        if (!input.triggerHeld && definition.fireMode == WeaponFireMode::ChargeRelease) {
+        if (!input.triggerHeld && definition.fireMode == WeaponFireMode::kChargeRelease) {
             state.chargeSeconds = 0.0f;
         }
-        return finish(WeaponFireRejectReason::TriggerNotActivated);
+        return finish(WeaponFireRejectReason::kTriggerNotActivated);
     }
-    if (definition.fireMode == WeaponFireMode::ReleaseVolley &&
+    if (definition.fireMode == WeaponFireMode::kReleaseVolley &&
         input.requestedProjectileCount == 0) {
-        return finish(WeaponFireRejectReason::NoProjectiles);
+        return finish(WeaponFireRejectReason::kNoProjectiles);
     }
-    if (definition.fireMode == WeaponFireMode::ChargeRelease &&
+    if (definition.fireMode == WeaponFireMode::kChargeRelease &&
         previousCharge + kTimerEpsilon < definition.minimumChargeSeconds) {
         state.chargeSeconds = 0.0f;
-        return finish(WeaponFireRejectReason::ChargeInsufficient);
+        return finish(WeaponFireRejectReason::kChargeInsufficient);
     }
     if (state.reloading) {
-        return finish(WeaponFireRejectReason::Reloading);
+        return finish(WeaponFireRejectReason::kReloading);
     }
     if (state.overheated) {
-        return finish(WeaponFireRejectReason::Overheated);
+        return finish(WeaponFireRejectReason::kOverheated);
     }
     if (state.cooldownRemaining > kTimerEpsilon) {
-        return finish(WeaponFireRejectReason::Cooldown);
+        return finish(WeaponFireRejectReason::kCooldown);
     }
 
     const auto [salvos, cadence] = firePolicy.Schedule(definition, state);
 
     // 解除で発射する一斉射撃は、要求された弾数を武器定義の上限に収める。
-    uint32_t projectileCount = definition.fireMode == WeaponFireMode::ReleaseVolley
+    uint32_t projectileCount = definition.fireMode == WeaponFireMode::kReleaseVolley
         ? (std::min)(input.requestedProjectileCount, definition.maxProjectilesPerTrigger)
         : definition.projectilesPerShot * salvos;
     projectileCount = (std::min)(projectileCount, definition.maxProjectilesPerTrigger * salvos);
@@ -454,8 +454,8 @@ WeaponFireResult WeaponFireSystem::Update(const WeaponFireInput& input) {
                 BeginReload(definition.weaponId);
             }
             return finish(state.reloading
-                ? WeaponFireRejectReason::Reloading
-                : WeaponFireRejectReason::OutOfAmmo);
+                ? WeaponFireRejectReason::kReloading
+                : WeaponFireRejectReason::kOutOfAmmo);
         }
     }
     if (definition.heatCapacity > 0.0f && definition.heatPerProjectile > 0.0f) {
@@ -466,13 +466,13 @@ WeaponFireResult WeaponFireSystem::Update(const WeaponFireInput& input) {
         projectileCount = (std::min)(projectileCount, heatLimitedCount);
         if (projectileCount == 0) {
             state.overheated = true;
-            return finish(WeaponFireRejectReason::Overheated);
+            return finish(WeaponFireRejectReason::kOverheated);
         }
     }
 
     float chargeRatio = 0.0f;
     float chargeDamageMultiplier = 1.0f;
-    if (definition.fireMode == WeaponFireMode::ChargeRelease) {
+    if (definition.fireMode == WeaponFireMode::kChargeRelease) {
         chargeRatio = definition.maximumChargeSeconds > 0.0f
             ? (std::clamp)(previousCharge / definition.maximumChargeSeconds, 0.0f, 1.0f)
             : 0.0f;
@@ -504,7 +504,7 @@ WeaponFireResult WeaponFireSystem::Update(const WeaponFireInput& input) {
         state.heat = (std::min)(state.heat, definition.heatCapacity);
         state.overheated = true;
     }
-    if (definition.fireMode == WeaponFireMode::Burst) {
+    if (definition.fireMode == WeaponFireMode::kBurst) {
         state.burstShotsRemaining -= (std::min)(salvos, state.burstShotsRemaining);
         state.cooldownRemaining = SaturatedFinite(static_cast<double>(state.cooldownRemaining) +
             (state.burstShotsRemaining > 0 ? static_cast<double>(cadence) * salvos : definition.shotInterval));
@@ -522,29 +522,29 @@ WeaponFireResult WeaponFireSystem::Update(const WeaponFireInput& input) {
 
 const char* ToWeaponFireModeString(WeaponFireMode mode) {
     switch (mode) {
-    case WeaponFireMode::SemiAutomatic: return "Semi Automatic";
-    case WeaponFireMode::Automatic: return "Automatic";
-    case WeaponFireMode::Burst: return "Burst";
-    case WeaponFireMode::ChargeRelease: return "Charge Release";
-    case WeaponFireMode::ReleaseVolley: return "Release Volley";
+    case WeaponFireMode::kSemiAutomatic: return "Semi Automatic";
+    case WeaponFireMode::kAutomatic: return "Automatic";
+    case WeaponFireMode::kBurst: return "Burst";
+    case WeaponFireMode::kChargeRelease: return "Charge Release";
+    case WeaponFireMode::kReleaseVolley: return "Release Volley";
     }
     return "Unknown";
 }
 
 const char* ToWeaponFireRejectReasonString(WeaponFireRejectReason reason) {
     switch (reason) {
-    case WeaponFireRejectReason::None: return "None";
-    case WeaponFireRejectReason::Disabled: return "Disabled";
-    case WeaponFireRejectReason::UnknownWeapon: return "Unknown Weapon";
-    case WeaponFireRejectReason::InvalidDefinition: return "Invalid Definition";
-    case WeaponFireRejectReason::TriggerNotActivated: return "Trigger Not Activated";
-    case WeaponFireRejectReason::Cooldown: return "Cooldown";
-    case WeaponFireRejectReason::Reloading: return "Reloading";
-    case WeaponFireRejectReason::OutOfAmmo: return "Out Of Ammo";
-    case WeaponFireRejectReason::Overheated: return "Overheated";
-    case WeaponFireRejectReason::ChargeInsufficient: return "Charge Insufficient";
-    case WeaponFireRejectReason::NoProjectiles: return "No Projectiles";
-    case WeaponFireRejectReason::InvalidInput: return "Invalid Input";
+    case WeaponFireRejectReason::kNone: return "None";
+    case WeaponFireRejectReason::kDisabled: return "Disabled";
+    case WeaponFireRejectReason::kUnknownWeapon: return "Unknown Weapon";
+    case WeaponFireRejectReason::kInvalidDefinition: return "Invalid Definition";
+    case WeaponFireRejectReason::kTriggerNotActivated: return "Trigger Not Activated";
+    case WeaponFireRejectReason::kCooldown: return "Cooldown";
+    case WeaponFireRejectReason::kReloading: return "Reloading";
+    case WeaponFireRejectReason::kOutOfAmmo: return "Out Of Ammo";
+    case WeaponFireRejectReason::kOverheated: return "Overheated";
+    case WeaponFireRejectReason::kChargeInsufficient: return "Charge Insufficient";
+    case WeaponFireRejectReason::kNoProjectiles: return "No Projectiles";
+    case WeaponFireRejectReason::kInvalidInput: return "Invalid Input";
     }
     return "Unknown";
 }

@@ -52,7 +52,7 @@ public:
 
     std::string_view Id() const override { return "editor.course.rail-viewport"; }
     EditorViewportOverlayLayerId Layer() const override {
-        return EditorViewportOverlayLayerId::CourseNavigation;
+        return EditorViewportOverlayLayerId::kCourseNavigation;
     }
     void Build(
         const EditorViewportOverlayFrameContext& context,

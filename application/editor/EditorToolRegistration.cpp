@@ -35,12 +35,12 @@ bool IsSupportedVersionValue(EditorToolDescriptorVersion version) {
 }
 
 bool FeatureAllowsRegistration(const EditorToolFeatureGate& feature) {
-    return feature.enabled && feature.state != EditorToolFeatureState::Disabled;
+    return feature.enabled && feature.state != EditorToolFeatureState::kDisabled;
 }
 
 bool FeatureAllowsPresentation(const EditorToolFeatureGate& feature) {
     return FeatureAllowsRegistration(feature) &&
-        feature.state != EditorToolFeatureState::Hidden;
+        feature.state != EditorToolFeatureState::kHidden;
 }
 
 } // namespace
@@ -63,8 +63,8 @@ bool EditorToolbarRegistry::Register(
     if (!IsSupportedVersionValue(descriptor.version)) {
         AddDiagnosticTo(
             diagnostics,
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::ToolbarItem,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kToolbarItem,
             descriptor.id,
             "Unsupported toolbar descriptor version.");
         return false;
@@ -72,8 +72,8 @@ bool EditorToolbarRegistry::Register(
     if (descriptor.id.empty()) {
         AddDiagnosticTo(
             diagnostics,
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::ToolbarItem,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kToolbarItem,
             descriptor.commandId,
             "Toolbar descriptor id is empty.");
         return false;
@@ -81,8 +81,8 @@ bool EditorToolbarRegistry::Register(
     if (descriptor.commandId.empty()) {
         AddDiagnosticTo(
             diagnostics,
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::ToolbarItem,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kToolbarItem,
             descriptor.id,
             "Toolbar descriptor command id is empty.");
         return false;
@@ -101,8 +101,8 @@ bool EditorToolbarRegistry::Register(
         if (!descriptor.allowReplace) {
             AddDiagnosticTo(
                 diagnostics,
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::ToolbarItem,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kToolbarItem,
                 descriptor.id,
                 "Duplicate toolbar descriptor id.");
             return false;
@@ -162,8 +162,8 @@ bool EditorMenuRegistry::RegisterSection(
     if (!IsSupportedVersionValue(descriptor.version)) {
         AddDiagnosticTo(
             diagnostics,
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::MenuSection,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kMenuSection,
             descriptor.id,
             "Unsupported menu section descriptor version.");
         return false;
@@ -171,8 +171,8 @@ bool EditorMenuRegistry::RegisterSection(
     if (descriptor.id.empty() || descriptor.label.empty()) {
         AddDiagnosticTo(
             diagnostics,
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::MenuSection,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kMenuSection,
             descriptor.id,
             "Menu section descriptor requires an id and label.");
         return false;
@@ -188,8 +188,8 @@ bool EditorMenuRegistry::RegisterSection(
         if (!descriptor.allowReplace) {
             AddDiagnosticTo(
                 diagnostics,
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::MenuSection,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kMenuSection,
                 descriptor.id,
                 "Duplicate menu section descriptor id.");
             return false;
@@ -226,8 +226,8 @@ bool EditorMenuRegistry::RegisterItem(
     if (!IsSupportedVersionValue(descriptor.version)) {
         AddDiagnosticTo(
             diagnostics,
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::MenuItem,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kMenuItem,
             descriptor.id,
             "Unsupported menu item descriptor version.");
         return false;
@@ -235,8 +235,8 @@ bool EditorMenuRegistry::RegisterItem(
     if (descriptor.id.empty() || descriptor.sectionId.empty() || descriptor.commandId.empty()) {
         AddDiagnosticTo(
             diagnostics,
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::MenuItem,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kMenuItem,
             descriptor.id,
             "Menu item descriptor requires an id, section id, and command id.");
         return false;
@@ -255,8 +255,8 @@ bool EditorMenuRegistry::RegisterItem(
         if (!descriptor.allowReplace) {
             AddDiagnosticTo(
                 diagnostics,
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::MenuItem,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kMenuItem,
                 descriptor.id,
                 "Duplicate menu item descriptor id.");
             return false;
@@ -326,8 +326,8 @@ bool EditorToolModuleRegistry::Register(
     }
     if (!IsSupportedVersionValue(registration.descriptor.version)) {
         AddDiagnostic(
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::Module,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kModule,
             registration.descriptor.id,
             "Unsupported editor tool module descriptor version.",
             diagnostics);
@@ -335,8 +335,8 @@ bool EditorToolModuleRegistry::Register(
     }
     if (registration.descriptor.id.empty() || registration.descriptor.label.empty()) {
         AddDiagnostic(
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::Module,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kModule,
             registration.descriptor.id,
             "Tool module descriptor requires an id and label.",
             diagnostics);
@@ -344,8 +344,8 @@ bool EditorToolModuleRegistry::Register(
     }
     if (!registration.registerFrame) {
         AddDiagnostic(
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::Module,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kModule,
             registration.descriptor.id,
             "Tool module descriptor requires a frame registration callback.",
             diagnostics);
@@ -361,8 +361,8 @@ bool EditorToolModuleRegistry::Register(
     if (found != modules_.end()) {
         if (!registration.descriptor.allowReplace) {
             AddDiagnostic(
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::Module,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kModule,
                 registration.descriptor.id,
                 "Duplicate editor tool module id.",
                 diagnostics);
@@ -394,15 +394,15 @@ void EditorToolModuleRegistry::RunFrameRegistrations(EditorToolModuleRegistratio
             registration.registerFrame(context);
         } catch (const std::exception& exception) {
             AddDiagnostic(
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::Module,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kModule,
                 registration.descriptor.id,
                 std::string("Tool module registration failed: ") + exception.what(),
                 context.tools);
         } catch (...) {
             AddDiagnostic(
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::Module,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kModule,
                 registration.descriptor.id,
                 "Tool module registration failed with an unknown exception.",
                 context.tools);
@@ -413,7 +413,7 @@ void EditorToolModuleRegistry::RunFrameRegistrations(EditorToolModuleRegistratio
 uint32_t EditorToolModuleRegistry::ErrorCount() const {
     uint32_t count = 0;
     for (const EditorToolRegistrationDiagnostic& diagnostic : diagnostics_) {
-        if (diagnostic.severity == EditorToolDiagnosticSeverity::Error) {
+        if (diagnostic.severity == EditorToolDiagnosticSeverity::kError) {
             ++count;
         }
     }
@@ -423,7 +423,7 @@ uint32_t EditorToolModuleRegistry::ErrorCount() const {
 uint32_t EditorToolModuleRegistry::WarningCount() const {
     uint32_t count = 0;
     for (const EditorToolRegistrationDiagnostic& diagnostic : diagnostics_) {
-        if (diagnostic.severity == EditorToolDiagnosticSeverity::Warning) {
+        if (diagnostic.severity == EditorToolDiagnosticSeverity::kWarning) {
             ++count;
         }
     }
@@ -464,21 +464,21 @@ bool EditorToolRegistry::RegisterCommand(
     if (!FeatureAllowsRegistration(descriptor.feature)) {
         return true;
     }
-    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::Command, id)) {
+    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::kCommand, id)) {
         return false;
     }
     if (descriptor.command.id.empty() || descriptor.command.displayName.empty()) {
         AddDiagnostic(
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::Command,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kCommand,
             id,
             "Command descriptor requires a command id and display name.");
         return false;
     }
     if (!descriptor.allowReplace && registry.Find(descriptor.command.id) != nullptr) {
         AddDiagnostic(
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::Command,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kCommand,
             descriptor.command.id,
             "Duplicate command descriptor id.");
         return false;
@@ -488,8 +488,8 @@ bool EditorToolRegistry::RegisterCommand(
             if (current.id != descriptor.command.id &&
                 current.shortcut == descriptor.command.shortcut) {
                 AddDiagnostic(
-                    EditorToolDiagnosticSeverity::Warning,
-                    EditorToolDescriptorKind::Command,
+                    EditorToolDiagnosticSeverity::kWarning,
+                    EditorToolDescriptorKind::kCommand,
                     descriptor.command.id,
                     "Command shortcut conflicts with " + current.id + ".");
             }
@@ -506,13 +506,13 @@ bool EditorToolRegistry::RegisterPanel(
         return true;
     }
     descriptor.panel.visible = descriptor.panel.visible && FeatureAllowsPresentation(descriptor.feature);
-    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::Panel, id)) {
+    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::kPanel, id)) {
         return false;
     }
     if (descriptor.panel.id.empty() || descriptor.panel.label.empty() || !descriptor.panel.draw) {
         AddDiagnostic(
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::Panel,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kPanel,
             id,
             "Panel descriptor requires an id, label, and draw callback.");
         return false;
@@ -521,8 +521,8 @@ bool EditorToolRegistry::RegisterPanel(
         for (const EditorPanelDescriptor& current : registry.AllPanels()) {
             if (current.id == descriptor.panel.id) {
                 AddDiagnostic(
-                    EditorToolDiagnosticSeverity::Error,
-                    EditorToolDescriptorKind::Panel,
+                    EditorToolDiagnosticSeverity::kError,
+                    EditorToolDescriptorKind::kPanel,
                     descriptor.panel.id,
                     "Duplicate panel descriptor id.");
                 return false;
@@ -549,13 +549,13 @@ bool EditorToolRegistry::RegisterAssetProvider(EditorAssetProviderDescriptor des
     if (!FeatureAllowsRegistration(descriptor.feature)) {
         return true;
     }
-    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::AssetProvider, id)) {
+    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::kAssetProvider, id)) {
         return false;
     }
     if (descriptor.id.empty() || descriptor.label.empty()) {
         AddDiagnostic(
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::AssetProvider,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kAssetProvider,
             id,
             "Asset provider descriptor requires an id and label.");
         return false;
@@ -569,8 +569,8 @@ bool EditorToolRegistry::RegisterAssetProvider(EditorAssetProviderDescriptor des
     if (found != assetProviders_.end()) {
         if (!descriptor.allowReplace) {
             AddDiagnostic(
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::AssetProvider,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kAssetProvider,
                 descriptor.id,
                 "Duplicate asset provider descriptor id.");
             return false;
@@ -589,13 +589,13 @@ bool EditorToolRegistry::RegisterPropertyAccessor(
     if (!FeatureAllowsRegistration(descriptor.feature)) {
         return true;
     }
-    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::PropertyAccessor, id)) {
+    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::kPropertyAccessor, id)) {
         return false;
     }
     if (descriptor.id.empty() || descriptor.accessor == nullptr) {
         AddDiagnostic(
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::PropertyAccessor,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kPropertyAccessor,
             id,
             "Property accessor descriptor requires an id and accessor.");
         return false;
@@ -609,8 +609,8 @@ bool EditorToolRegistry::RegisterPropertyAccessor(
     if (found != propertyAccessors_.end()) {
         if (!descriptor.allowReplace) {
             AddDiagnostic(
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::PropertyAccessor,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kPropertyAccessor,
                 descriptor.id,
                 "Duplicate property accessor descriptor id.");
             return false;
@@ -638,13 +638,13 @@ bool EditorToolRegistry::RegisterValidationAdapter(
     if (!FeatureAllowsRegistration(descriptor.feature)) {
         return true;
     }
-    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::ValidationAdapter, id)) {
+    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::kValidationAdapter, id)) {
         return false;
     }
     if (descriptor.id.empty() || descriptor.adapter == nullptr) {
         AddDiagnostic(
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::ValidationAdapter,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kValidationAdapter,
             id,
             "Validation adapter descriptor requires an id and adapter.");
         return false;
@@ -658,8 +658,8 @@ bool EditorToolRegistry::RegisterValidationAdapter(
     if (found != validationAdapters_.end()) {
         if (!descriptor.allowReplace) {
             AddDiagnostic(
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::ValidationAdapter,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kValidationAdapter,
                 descriptor.id,
                 "Duplicate validation adapter descriptor id.");
             return false;
@@ -685,13 +685,13 @@ bool EditorToolRegistry::RegisterRuntimeWatchProvider(EditorRuntimeWatchProvider
     if (!FeatureAllowsRegistration(descriptor.feature)) {
         return true;
     }
-    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::RuntimeWatchProvider, id)) {
+    if (!IsSupportedVersion(descriptor.version, EditorToolDescriptorKind::kRuntimeWatchProvider, id)) {
         return false;
     }
     if (descriptor.id.empty() || !descriptor.build) {
         AddDiagnostic(
-            EditorToolDiagnosticSeverity::Error,
-            EditorToolDescriptorKind::RuntimeWatchProvider,
+            EditorToolDiagnosticSeverity::kError,
+            EditorToolDescriptorKind::kRuntimeWatchProvider,
             id,
             "Runtime Watch provider descriptor requires an id and build callback.");
         return false;
@@ -705,8 +705,8 @@ bool EditorToolRegistry::RegisterRuntimeWatchProvider(EditorRuntimeWatchProvider
     if (found != runtimeWatchProviders_.end()) {
         if (!descriptor.allowReplace) {
             AddDiagnostic(
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::RuntimeWatchProvider,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kRuntimeWatchProvider,
                 descriptor.id,
                 "Duplicate Runtime Watch provider descriptor id.");
             return false;
@@ -733,8 +733,8 @@ bool EditorToolRegistry::ValidateToolbarCommands(const EditorCommandRegistry& re
         }
         if (registry.Find(item.commandId) == nullptr) {
             AddDiagnostic(
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::ToolbarItem,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kToolbarItem,
                 item.id,
                 "Toolbar item references an unknown command: " + item.commandId + ".");
             valid = false;
@@ -751,8 +751,8 @@ bool EditorToolRegistry::ValidateMenuCommands(const EditorCommandRegistry& regis
         }
         if (registry.Find(item.commandId) == nullptr) {
             AddDiagnostic(
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::MenuItem,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kMenuItem,
                 item.id,
                 "Menu item references an unknown command: " + item.commandId + ".");
             valid = false;
@@ -770,8 +770,8 @@ bool EditorToolRegistry::ValidateMenuCommands(const EditorCommandRegistry& regis
             });
         if (found == menu_.Sections().end()) {
             AddDiagnostic(
-                EditorToolDiagnosticSeverity::Error,
-                EditorToolDescriptorKind::MenuItem,
+                EditorToolDiagnosticSeverity::kError,
+                EditorToolDescriptorKind::kMenuItem,
                 item.id,
                 "Menu item references an unknown or hidden section: " + item.sectionId + ".");
             valid = false;
@@ -803,7 +803,7 @@ void EditorToolRegistry::RecordDiagnostic(
 uint32_t EditorToolRegistry::ErrorCount() const {
     uint32_t count = 0;
     for (const EditorToolRegistrationDiagnostic& diagnostic : diagnostics_) {
-        if (diagnostic.severity == EditorToolDiagnosticSeverity::Error) {
+        if (diagnostic.severity == EditorToolDiagnosticSeverity::kError) {
             ++count;
         }
     }
@@ -813,7 +813,7 @@ uint32_t EditorToolRegistry::ErrorCount() const {
 uint32_t EditorToolRegistry::WarningCount() const {
     uint32_t count = 0;
     for (const EditorToolRegistrationDiagnostic& diagnostic : diagnostics_) {
-        if (diagnostic.severity == EditorToolDiagnosticSeverity::Warning) {
+        if (diagnostic.severity == EditorToolDiagnosticSeverity::kWarning) {
             ++count;
         }
     }
@@ -828,7 +828,7 @@ bool EditorToolRegistry::IsSupportedVersion(
         return true;
     }
     AddDiagnostic(
-        EditorToolDiagnosticSeverity::Error,
+        EditorToolDiagnosticSeverity::kError,
         kind,
         id,
         "Unsupported editor tool descriptor version.");
@@ -858,8 +858,7 @@ bool RegisterEditorToolCommand(EditorContext& context, EditorCommand command, st
                 {},
                 DescriptorId(toolId, command.id),
                 std::move(command),
-                true,
-                {}},
+                true, {}},
             *context.commands);
     }
     return context.commands->Register(std::move(command));
@@ -867,25 +866,25 @@ bool RegisterEditorToolCommand(EditorContext& context, EditorCommand command, st
 
 const char* ToString(EditorToolDescriptorKind kind) {
     switch (kind) {
-    case EditorToolDescriptorKind::Command:
+    case EditorToolDescriptorKind::kCommand:
         return "Command";
-    case EditorToolDescriptorKind::Panel:
+    case EditorToolDescriptorKind::kPanel:
         return "Panel";
-    case EditorToolDescriptorKind::ToolbarItem:
+    case EditorToolDescriptorKind::kToolbarItem:
         return "ToolbarItem";
-    case EditorToolDescriptorKind::MenuSection:
+    case EditorToolDescriptorKind::kMenuSection:
         return "MenuSection";
-    case EditorToolDescriptorKind::MenuItem:
+    case EditorToolDescriptorKind::kMenuItem:
         return "MenuItem";
-    case EditorToolDescriptorKind::AssetProvider:
+    case EditorToolDescriptorKind::kAssetProvider:
         return "AssetProvider";
-    case EditorToolDescriptorKind::PropertyAccessor:
+    case EditorToolDescriptorKind::kPropertyAccessor:
         return "PropertyAccessor";
-    case EditorToolDescriptorKind::ValidationAdapter:
+    case EditorToolDescriptorKind::kValidationAdapter:
         return "ValidationAdapter";
-    case EditorToolDescriptorKind::RuntimeWatchProvider:
+    case EditorToolDescriptorKind::kRuntimeWatchProvider:
         return "RuntimeWatchProvider";
-    case EditorToolDescriptorKind::Module:
+    case EditorToolDescriptorKind::kModule:
         return "Module";
     }
     return "Unknown";
@@ -893,11 +892,11 @@ const char* ToString(EditorToolDescriptorKind kind) {
 
 const char* ToString(EditorToolDiagnosticSeverity severity) {
     switch (severity) {
-    case EditorToolDiagnosticSeverity::Info:
+    case EditorToolDiagnosticSeverity::kInfo:
         return "Info";
-    case EditorToolDiagnosticSeverity::Warning:
+    case EditorToolDiagnosticSeverity::kWarning:
         return "Warning";
-    case EditorToolDiagnosticSeverity::Error:
+    case EditorToolDiagnosticSeverity::kError:
         return "Error";
     }
     return "Unknown";
@@ -905,13 +904,13 @@ const char* ToString(EditorToolDiagnosticSeverity severity) {
 
 const char* ToString(EditorToolFeatureState state) {
     switch (state) {
-    case EditorToolFeatureState::Production:
+    case EditorToolFeatureState::kProduction:
         return "Production";
-    case EditorToolFeatureState::Experimental:
+    case EditorToolFeatureState::kExperimental:
         return "Experimental";
-    case EditorToolFeatureState::Hidden:
+    case EditorToolFeatureState::kHidden:
         return "Hidden";
-    case EditorToolFeatureState::Disabled:
+    case EditorToolFeatureState::kDisabled:
         return "Disabled";
     }
     return "Unknown";
@@ -927,8 +926,7 @@ void RegisterDefaultEditorRuntimeWatchProvider(EditorToolRegistry& registry) {
             [](const EditorRuntimeWatchBuildInput& input) {
                 AppendDefaultEditorRuntimeWatch(input);
             },
-            true,
-            {}});
+            true, {}});
 }
 
 } // namespace editor

@@ -54,7 +54,7 @@ public:
         return "editor.course.enemy-viewport";
     }
     EditorViewportOverlayLayerId Layer() const override {
-        return EditorViewportOverlayLayerId::CourseNavigation;
+        return EditorViewportOverlayLayerId::kCourseNavigation;
     }
     void Build(
         const EditorViewportOverlayFrameContext& context,

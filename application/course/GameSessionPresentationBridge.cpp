@@ -79,8 +79,8 @@ void GameSessionPresentationBridge::Update(
     const GameSessionRuntimeState& state = *input.state;
     GameSessionHudView hud{};
     hud.visible = input.settings.showPlayingHud &&
-        state.phase != GameSessionPhase::Uninitialized &&
-        state.phase != GameSessionPhase::Ready;
+        state.phase != GameSessionPhase::kUninitialized &&
+        state.phase != GameSessionPhase::kReady;
     hud.phase = state.phase;
     hud.healthNormalized = state.maximumPlayerHealth > 0.0f
         ? Clamp01(state.playerHealth / state.maximumPlayerHealth)
@@ -101,17 +101,17 @@ void GameSessionPresentationBridge::Update(
         hud.bannerColor = bannerColor_;
         hud.headline = bannerHeadline_;
         hud.detail = bannerDetail_;
-    } else if (state.phase == GameSessionPhase::Paused) {
+    } else if (state.phase == GameSessionPhase::kPaused) {
         hud.showBanner = true;
         hud.bannerAlpha = 1.0f;
         hud.bannerColor = White();
         hud.headline = Utf8(u8"\u4e00\u6642\u505c\u6b62");
         hud.detail = Utf8(u8"P\u3067\u518d\u958b");
-    } else if (state.phase == GameSessionPhase::Result) {
+    } else if (state.phase == GameSessionPhase::kResult) {
         hud.showBanner = true;
         hud.bannerAlpha = 1.0f;
-        hud.bannerColor = state.outcome == GameSessionOutcome::Victory ? Green() : Red();
-        hud.headline = state.outcome == GameSessionOutcome::Victory
+        hud.bannerColor = state.outcome == GameSessionOutcome::kVictory ? Green() : Red();
+        hud.headline = state.outcome == GameSessionOutcome::kVictory
             ? Utf8(u8"\u4efb\u52d9\u5b8c\u4e86")
             : Utf8(u8"\u4efb\u52d9\u5931\u6557");
         hud.detail = state.canRetry
@@ -147,39 +147,39 @@ void GameSessionPresentationBridge::ConsumeEvent(
     cue.sourceEventSequence = event.sequence;
     bool emit = true;
     switch (event.type) {
-    case GameSessionEventType::Initialized:
+    case GameSessionEventType::kInitialized:
         emit = false;
         break;
-    case GameSessionEventType::Started:
-        cue.kind = GameSessionPresentationCueKind::SessionStarted;
+    case GameSessionEventType::kStarted:
+        cue.kind = GameSessionPresentationCueKind::kSessionStarted;
         cue.audioVolume = 0.55f;
         cue.audioPitch = 1.0f;
         SetBanner("MISSION START", "ENGAGE", Cyan(), settings.bannerDurationSeconds);
         break;
-    case GameSessionEventType::IntroCompleted:
-        cue.kind = GameSessionPresentationCueKind::IntroCompleted;
+    case GameSessionEventType::kIntroCompleted:
+        cue.kind = GameSessionPresentationCueKind::kIntroCompleted;
         cue.audioVolume = 0.42f;
         cue.audioPitch = 1.12f;
         break;
-    case GameSessionEventType::Paused:
-        cue.kind = GameSessionPresentationCueKind::Paused;
+    case GameSessionEventType::kPaused:
+        cue.kind = GameSessionPresentationCueKind::kPaused;
         cue.audioVolume = 0.35f;
         cue.audioPitch = 0.78f;
         SetBanner("PAUSED", "PRESS P TO RESUME", White(), settings.bannerDurationSeconds);
         break;
-    case GameSessionEventType::Resumed:
-        cue.kind = GameSessionPresentationCueKind::Resumed;
+    case GameSessionEventType::kResumed:
+        cue.kind = GameSessionPresentationCueKind::kResumed;
         cue.audioVolume = 0.40f;
         cue.audioPitch = 1.08f;
         SetBanner("RESUME", "", Cyan(), settings.bannerDurationSeconds * 0.55f);
         break;
-    case GameSessionEventType::CheckpointReached:
+    case GameSessionEventType::kCheckpointReached:
         if (event.subjectId == "course_start" ||
             event.subjectId == "authoring_teleport") {
             emit = false;
             break;
         }
-        cue.kind = GameSessionPresentationCueKind::Checkpoint;
+        cue.kind = GameSessionPresentationCueKind::kCheckpoint;
         cue.audioVolume = 0.58f;
         cue.audioPitch = 1.18f;
         cue.cameraShake = 0.08f;
@@ -196,8 +196,8 @@ void GameSessionPresentationBridge::ConsumeEvent(
                 settings.bannerDurationSeconds * 0.72f);
         }
         break;
-    case GameSessionEventType::PlayerDamaged:
-        cue.kind = GameSessionPresentationCueKind::PlayerDamaged;
+    case GameSessionEventType::kPlayerDamaged:
+        cue.kind = GameSessionPresentationCueKind::kPlayerDamaged;
         cue.audioVolume = 0.42f;
         cue.audioPitch = 0.82f;
         cue.cameraShake = (std::clamp)(0.35f + event.value * 0.018f, 0.35f, 1.0f);
@@ -210,15 +210,15 @@ void GameSessionPresentationBridge::ConsumeEvent(
         flashDuration_ = (std::max)(0.01f, settings.damageFlashDurationSeconds);
         flashRemaining_ = flashDuration_;
         break;
-    case GameSessionEventType::PlayerRecovered:
-        cue.kind = GameSessionPresentationCueKind::PlayerRecovered;
+    case GameSessionEventType::kPlayerRecovered:
+        cue.kind = GameSessionPresentationCueKind::kPlayerRecovered;
         cue.audioVolume = 0.40f;
         cue.audioPitch = 1.24f;
         flashColor_ = Green();
         flashDuration_ = 0.18f;
         flashRemaining_ = flashDuration_;
         break;
-    case GameSessionEventType::ScoreChanged: {
+    case GameSessionEventType::kScoreChanged: {
         const std::string scoreText = "+" + std::to_string(
             static_cast<uint32_t>((std::max)(0.0f, std::round(event.value))));
         if (event.subjectId.starts_with("encounter_clean_clear")) {
@@ -243,11 +243,11 @@ void GameSessionPresentationBridge::ConsumeEvent(
         emit = false;
         break;
     }
-    case GameSessionEventType::ComboChanged:
+    case GameSessionEventType::kComboChanged:
         emit = false;
         break;
-    case GameSessionEventType::VictoryConfirmed:
-        cue.kind = GameSessionPresentationCueKind::Victory;
+    case GameSessionEventType::kVictoryConfirmed:
+        cue.kind = GameSessionPresentationCueKind::kVictory;
         cue.audioVolume = 0.90f;
         cue.audioPitch = 1.30f;
         cue.cameraShake = 0.32f;
@@ -260,8 +260,8 @@ void GameSessionPresentationBridge::ConsumeEvent(
         flashRemaining_ = flashDuration_;
         SetBanner(Utf8(u8"\u4efb\u52d9\u5b8c\u4e86"), Utf8(u8"\u7a81\u7834"), Green(), settings.bannerDurationSeconds * 2.0f);
         break;
-    case GameSessionEventType::DefeatConfirmed:
-        cue.kind = GameSessionPresentationCueKind::Defeat;
+    case GameSessionEventType::kDefeatConfirmed:
+        cue.kind = GameSessionPresentationCueKind::kDefeat;
         cue.audioVolume = 0.88f;
         cue.audioPitch = 0.62f;
         cue.cameraShake = 0.90f;
@@ -275,13 +275,13 @@ void GameSessionPresentationBridge::ConsumeEvent(
         flashRemaining_ = flashDuration_;
         SetBanner(Utf8(u8"\u4efb\u52d9\u5931\u6557"), Utf8(u8"\u7d50\u679c"), Red(), settings.bannerDurationSeconds * 2.0f);
         break;
-    case GameSessionEventType::ResultEntered:
-        cue.kind = GameSessionPresentationCueKind::Result;
+    case GameSessionEventType::kResultEntered:
+        cue.kind = GameSessionPresentationCueKind::kResult;
         cue.audioVolume = 0.32f;
         cue.audioPitch = 0.90f;
         break;
-    case GameSessionEventType::RetryStarted:
-        cue.kind = GameSessionPresentationCueKind::Retry;
+    case GameSessionEventType::kRetryStarted:
+        cue.kind = GameSessionPresentationCueKind::kRetry;
         cue.audioVolume = 0.72f;
         cue.audioPitch = 1.16f;
         cue.cameraShake = 0.12f;
@@ -289,8 +289,8 @@ void GameSessionPresentationBridge::ConsumeEvent(
         cue.hapticDurationSeconds = 0.10f;
         SetBanner(Utf8(u8"\u518d\u6311\u6226"), event.subjectId, Cyan(), settings.bannerDurationSeconds);
         break;
-    case GameSessionEventType::RunRestarted:
-        cue.kind = GameSessionPresentationCueKind::Restart;
+    case GameSessionEventType::kRunRestarted:
+        cue.kind = GameSessionPresentationCueKind::kRestart;
         cue.audioVolume = 0.62f;
         cue.audioPitch = 1.08f;
         SetBanner(Utf8(u8"\u518d\u958b"), "", Cyan(), settings.bannerDurationSeconds);
@@ -331,18 +331,18 @@ void GameSessionPresentationBridge::SetBanner(
 
 const char* ToString(GameSessionPresentationCueKind kind) {
     switch (kind) {
-    case GameSessionPresentationCueKind::SessionStarted: return "SessionStarted";
-    case GameSessionPresentationCueKind::IntroCompleted: return "IntroCompleted";
-    case GameSessionPresentationCueKind::Paused: return "Paused";
-    case GameSessionPresentationCueKind::Resumed: return "Resumed";
-    case GameSessionPresentationCueKind::Checkpoint: return "Checkpoint";
-    case GameSessionPresentationCueKind::PlayerDamaged: return "PlayerDamaged";
-    case GameSessionPresentationCueKind::PlayerRecovered: return "PlayerRecovered";
-    case GameSessionPresentationCueKind::Victory: return "Victory";
-    case GameSessionPresentationCueKind::Defeat: return "Defeat";
-    case GameSessionPresentationCueKind::Result: return "Result";
-    case GameSessionPresentationCueKind::Retry: return "Retry";
-    case GameSessionPresentationCueKind::Restart: return "Restart";
+    case GameSessionPresentationCueKind::kSessionStarted: return "SessionStarted";
+    case GameSessionPresentationCueKind::kIntroCompleted: return "IntroCompleted";
+    case GameSessionPresentationCueKind::kPaused: return "Paused";
+    case GameSessionPresentationCueKind::kResumed: return "Resumed";
+    case GameSessionPresentationCueKind::kCheckpoint: return "Checkpoint";
+    case GameSessionPresentationCueKind::kPlayerDamaged: return "PlayerDamaged";
+    case GameSessionPresentationCueKind::kPlayerRecovered: return "PlayerRecovered";
+    case GameSessionPresentationCueKind::kVictory: return "Victory";
+    case GameSessionPresentationCueKind::kDefeat: return "Defeat";
+    case GameSessionPresentationCueKind::kResult: return "Result";
+    case GameSessionPresentationCueKind::kRetry: return "Retry";
+    case GameSessionPresentationCueKind::kRestart: return "Restart";
     }
     return "Unknown";
 }

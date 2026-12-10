@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "core/Device.h"
 #include <wrl/client.h>
 #include <cassert>
@@ -12,8 +13,7 @@ namespace ge3::core {
 
 namespace {
 #if defined(_DEBUG)
-    void EnableD3D12DebugLayerIfAvailable(bool enable)
-    {
+    void EnableD3D12DebugLayerIfAvailable(bool enable) {
         if (!enable) return;
         ComPtr<ID3D12Debug> dbg;
         if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&dbg)))) {
@@ -21,8 +21,7 @@ namespace {
         }
     }
 
-    void EnableDredIfAvailable()
-    {
+    void EnableDredIfAvailable() {
         ComPtr<ID3D12DeviceRemovedExtendedDataSettings1> dredSettings;
         if (SUCCEEDED(D3D12GetDebugInterface(IID_PPV_ARGS(&dredSettings)))) {
             dredSettings->SetAutoBreadcrumbsEnablement(D3D12_DRED_ENABLEMENT_FORCED_ON);
@@ -36,8 +35,7 @@ namespace {
 #endif
 
     // 簡易ログ（必要なら utils::Logger に置き換えてOK）
-    void Log(const char* fmt, ...)
-    {
+    void Log(const char* fmt, ...) {
 #if defined(_DEBUG)
         char buf[1024];
         va_list ap;
@@ -49,8 +47,7 @@ namespace {
     }
 } // namespace
 
-bool Device::Initialize(bool enableDebugLayer)
-{
+bool Device::Initialize(bool enableDebugLayer) {
     Shutdown();
 
     EnableD3D12DebugLayerIfAvailable(enableDebugLayer);
@@ -121,12 +118,11 @@ bool Device::Initialize(bool enableDebugLayer)
     CheckTearingSupport();
 
     Log("[Device] Initialize OK. FL=%#x, RTVInc=%u, CBVSRVUAVInc=%u, Tearing=%d\n",
-        (unsigned)featureLevel_, rtvDescriptorIncrementSize_, cbvSrvUavDescriptorIncrementSize_, allowTearing_);
+        (std::uint32_t)featureLevel_, rtvDescriptorIncrementSize_, cbvSrvUavDescriptorIncrementSize_, allowTearing_);
     return true;
 }
 
-void Device::Shutdown()
-{
+void Device::Shutdown() {
     fence_.Reset();
     queue_.Reset();
     device_.Reset();
@@ -136,8 +132,7 @@ void Device::Shutdown()
     allowTearing_ = false;
 }
 
-bool Device::CreateFactory(bool enableDebugLayer)
-{
+bool Device::CreateFactory(bool enableDebugLayer) {
     UINT flags = 0;
 #if defined(_DEBUG)
     if (enableDebugLayer) flags |= DXGI_CREATE_FACTORY_DEBUG;
@@ -145,8 +140,7 @@ bool Device::CreateFactory(bool enableDebugLayer)
     return SUCCEEDED(CreateDXGIFactory2(flags, IID_PPV_ARGS(&factory_)));
 }
 
-bool Device::PickAdapter(ComPtr<IDXGIAdapter4>& outAdapter)
-{
+bool Device::PickAdapter(ComPtr<IDXGIAdapter4>& outAdapter) {
     // ハイパフォーマンス順で列挙、ソフトウェアは除外
     ComPtr<IDXGIFactory6> fac = factory_;
     ComPtr<IDXGIAdapter1> ad1;
@@ -154,8 +148,7 @@ bool Device::PickAdapter(ComPtr<IDXGIAdapter4>& outAdapter)
         fac->EnumAdapterByGpuPreference(i,
             DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE,
             IID_PPV_ARGS(&ad1)) != DXGI_ERROR_NOT_FOUND;
-        ++i)
-    {
+        ++i) {
         DXGI_ADAPTER_DESC1 desc{};
         ad1->GetDesc1(&desc);
         if (desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) {
@@ -163,8 +156,7 @@ bool Device::PickAdapter(ComPtr<IDXGIAdapter4>& outAdapter)
         }
         // D3D12 が作れるか軽く確認
         if (SUCCEEDED(D3D12CreateDevice(ad1.Get(), D3D_FEATURE_LEVEL_12_1, __uuidof(ID3D12Device), nullptr)) ||
-            SUCCEEDED(D3D12CreateDevice(ad1.Get(), D3D_FEATURE_LEVEL_12_0, __uuidof(ID3D12Device), nullptr)))
-        {
+            SUCCEEDED(D3D12CreateDevice(ad1.Get(), D3D_FEATURE_LEVEL_12_0, __uuidof(ID3D12Device), nullptr))) {
             ad1.As(&outAdapter);
             return true;
         }
@@ -172,8 +164,7 @@ bool Device::PickAdapter(ComPtr<IDXGIAdapter4>& outAdapter)
     return false; // 見つからなかった（WARPへフォールバックさせる）
 }
 
-bool Device::CreateDeviceAndQueue(IDXGIAdapter4* adapter, bool /*enableDebugLayer*/)
-{
+bool Device::CreateDeviceAndQueue(IDXGIAdapter4* adapter, bool /*enableDebugLayer*/) {
     // まず 12_1 を試し、だめなら 12_0
     HRESULT hr = D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_12_1, IID_PPV_ARGS(&device_));
     featureLevel_ = SUCCEEDED(hr) ? D3D_FEATURE_LEVEL_12_1 : D3D_FEATURE_LEVEL_12_0;
@@ -193,19 +184,16 @@ bool Device::CreateDeviceAndQueue(IDXGIAdapter4* adapter, bool /*enableDebugLaye
     return true;
 }
 
-bool Device::CreateFence()
-{
+bool Device::CreateFence() {
     return SUCCEEDED(device_->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence_)));
 }
 
-void Device::CacheDescriptorIncrements()
-{
+void Device::CacheDescriptorIncrements() {
     rtvDescriptorIncrementSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
     cbvSrvUavDescriptorIncrementSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 }
 
-void Device::CheckTearingSupport()
-{
+void Device::CheckTearingSupport() {
     allowTearing_ = false;
     ComPtr<IDXGIFactory5> fac5;
     if (SUCCEEDED(factory_.As(&fac5))) {

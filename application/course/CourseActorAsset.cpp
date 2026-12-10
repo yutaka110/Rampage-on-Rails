@@ -71,7 +71,7 @@ bool CourseActorAsset::LoadFromFile(const std::string& path, std::string* errorM
         } else if (parts[0] == "movement") {
             loaded.forwardSpeed = ParseFloatOr(parts, 1, loaded.forwardSpeed);
         } else if (parts[0] == "behavior") {
-            EnemyBehaviorArchetype archetype = EnemyBehaviorArchetype::Assault;
+            EnemyBehaviorArchetype archetype = EnemyBehaviorArchetype::kAssault;
             if (parts.size() < 2 ||
                 !TryParseEnemyBehaviorArchetype(parts[1], archetype)) {
                 if (errorMessage != nullptr) {

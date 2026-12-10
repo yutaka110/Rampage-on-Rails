@@ -10,19 +10,19 @@
 namespace editor {
 
 enum class EditorPanelHostArea {
-    Viewport,
-    LeftSidebar,
-    RightInspector,
-    BottomDock,
-    ContentBrowser,
-    Diagnostics,
+    kViewport,
+    kLeftSidebar,
+    kRightInspector,
+    kBottomDock,
+    kContentBrowser,
+    kDiagnostics,
 };
 
 enum class EditorBottomDockGroup {
-    Output,
-    Profiling,
-    Authoring,
-    Developer,
+    kOutput,
+    kProfiling,
+    kAuthoring,
+    kDeveloper,
 };
 
 struct EditorPanelBadge {
@@ -36,10 +36,10 @@ struct EditorPanelDescriptor {
     std::string id;
     std::string label;
     std::string category;
-    EditorPanelHostArea area = EditorPanelHostArea::Diagnostics;
+    EditorPanelHostArea area = EditorPanelHostArea::kDiagnostics;
     bool visible = true;
     std::function<void()> draw;
-    EditorBottomDockGroup bottomDockGroup = EditorBottomDockGroup::Output;
+    EditorBottomDockGroup bottomDockGroup = EditorBottomDockGroup::kOutput;
     bool closeable = true;
     bool pinnable = true;
     std::function<EditorPanelBadge()> badge;

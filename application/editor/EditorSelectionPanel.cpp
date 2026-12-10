@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorSelectionPanel.h"
 
 #include "../../externals/imgui/imgui.h"
@@ -9,7 +10,7 @@ void DrawEditorSelectionPanel(
     const std::vector<EditorSelectionPanelTarget>& targets) {
     ImGui::Text(
         "Selected %u  Revision %u",
-        static_cast<unsigned int>(selection.Count()),
+        static_cast<std::uint32_t>(selection.Count()),
         selection.Revision());
 
     if (const EditorObjectHandle* primary = selection.Primary()) {

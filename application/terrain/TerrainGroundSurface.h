@@ -29,9 +29,9 @@ public:
             const float minZ=(std::min)({t.a.z,t.b.z,t.c.z}),maxZ=(std::max)({t.a.z,t.b.z,t.c.z});
             if(!std::isfinite(minX) || !std::isfinite(maxX) || !std::isfinite(minZ) || !std::isfinite(maxZ)) continue;
             const size_t id=triangles_.size();triangles_.push_back({t,normal});
-            const int x0=Cell(minX),x1=Cell(maxX),z0=Cell(minZ),z1=Cell(maxZ);
+            const std::int32_t x0=Cell(minX),x1=Cell(maxX),z0=Cell(minZ),z1=Cell(maxZ);
             if(int64_t(x1-x0+1)*(z1-z0+1)>4096) {large_.push_back(id);continue;}
-            for(int x=x0;x<=x1;++x) for(int z=z0;z<=z1;++z) cells_[Key(x,z)].push_back(id);
+            for(std::int32_t x=x0;x<=x1;++x) for(std::int32_t z=z0;z<=z1;++z) cells_[Key(x,z)].push_back(id);
         }
     }
     bool Sample(ge3::Vector3 point,TerrainGroundSurfaceHit& hit,float maximumHeight=(std::numeric_limits<float>::max)()) const {
@@ -56,8 +56,8 @@ public:
     }
     size_t TriangleCount() const { return triangles_.size(); }
 private:
-    static int Cell(float p) { return int(std::floor(p/8.0f)); }
-    static uint64_t Key(int x,int z) { return (uint64_t(uint32_t(x))<<32)|uint32_t(z); }
+    static std::int32_t Cell(float p) { return std::int32_t(std::floor(p/8.0f)); }
+    static uint64_t Key(std::int32_t x,std::int32_t z) { return (uint64_t(uint32_t(x))<<32)|uint32_t(z); }
     struct Triangle { TerrainGroundTriangle triangle;ge3::Vector3 normal; };
     std::vector<Triangle> triangles_;
     std::unordered_map<uint64_t,std::vector<size_t>> cells_;

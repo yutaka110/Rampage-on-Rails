@@ -7,10 +7,10 @@
 #include "../terrain/RailPath.h"
 
 enum class EnemyProjectileShootDownRejectReason : uint8_t {
-    None,
-    InvalidShot,
-    NoTarget,
-    ProjectileNotShootable,
+    kNone,
+    kInvalidShot,
+    kNoTarget,
+    kProjectileNotShootable,
 };
 
 struct EnemyProjectileShootDownRequest final {
@@ -33,7 +33,7 @@ struct EnemyProjectileShootDownResult final {
     uint64_t projectileId = 0;
     uint32_t ownerActorId = 0;
     EnemyProjectileShootDownRejectReason rejectReason =
-        EnemyProjectileShootDownRejectReason::None;
+        EnemyProjectileShootDownRejectReason::kNone;
     ge3::Vector3 worldHitPoint{};
     ge3::Vector3 worldHitNormal{};
     float hitDistance = 0.0f;

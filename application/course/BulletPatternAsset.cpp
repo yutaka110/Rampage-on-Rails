@@ -11,15 +11,15 @@ using namespace course_asset_parsing;
 namespace {
 CourseEnemyFirePattern ParseFirePattern(const std::string& value) {
     if (value == "boss_arc") {
-        return CourseEnemyFirePattern::BossArc;
+        return CourseEnemyFirePattern::kBossArc;
     }
     if (value == "spread") {
-        return CourseEnemyFirePattern::Spread;
+        return CourseEnemyFirePattern::kSpread;
     }
     if (value == "twin") {
-        return CourseEnemyFirePattern::Twin;
+        return CourseEnemyFirePattern::kTwin;
     }
-    return CourseEnemyFirePattern::Single;
+    return CourseEnemyFirePattern::kSingle;
 }
 } // namespace
 
@@ -57,7 +57,7 @@ bool BulletPatternAsset::LoadFromFile(const std::string& path, std::string* erro
             loaded.id = parts[1];
             loaded.displayName = parts[2];
             loaded.firePattern = ParseFirePattern(parts[3]);
-            loaded.bulletCount = static_cast<int>(ParseFloatOr(parts, 4, static_cast<float>(loaded.bulletCount)));
+            loaded.bulletCount = static_cast<std::int32_t>(ParseFloatOr(parts, 4, static_cast<float>(loaded.bulletCount)));
             loaded.lateralSpreadSpeed = ParseFloatOr(parts, 5, loaded.lateralSpreadSpeed);
             loaded.verticalSpreadSpeed = ParseFloatOr(parts, 6, loaded.verticalSpreadSpeed);
             loaded.bulletRadius = ParseFloatOr(parts, 7, loaded.bulletRadius);

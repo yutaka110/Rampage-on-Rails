@@ -8,9 +8,9 @@
 #include "RailVehicleCombatMountBridge.h"
 
 enum class RailVehicleEvasionAudioCueKind : uint8_t {
-    Start,
-    Recover,
-    Ready,
+    kStart,
+    kRecover,
+    kReady,
 };
 
 struct RailVehicleEvasionFeedbackSettings final {
@@ -28,7 +28,7 @@ struct RailVehicleEvasionFeedbackSettings final {
 
 struct RailVehicleEvasionAudioCue final {
     RailVehicleEvasionAudioCueKind kind =
-        RailVehicleEvasionAudioCueKind::Start;
+        RailVehicleEvasionAudioCueKind::kStart;
     float volume = 0.0f;
     float pitch = 1.0f;
     float pan = 0.0f;

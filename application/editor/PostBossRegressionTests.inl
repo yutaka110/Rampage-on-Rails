@@ -4,7 +4,7 @@ void TestBridgeEscapeInteraction(RegressionRunner& runner) {
     runner.Expect(session.SetCourseLength(5400) && session.RegisterCheckpoint(5138,"BRIDGE ESCAPE") && session.State().checkpointDistance==5138,
         "runtime-authored escape checkpoints retain their actual distance beyond the former short-run finish");
     runner.Expect(!session.SetCourseLength(3800),"resolving a new finish cannot invalidate an existing checkpoint");
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         const float dt=1.0f/fps;
         CourseSpawnRuntime runtime;RailBridgeEscape escape;escape.Begin(1000,{});
         bool sawRecoilBeforeImpact=false;
@@ -12,15 +12,15 @@ void TestBridgeEscapeInteraction(RegressionRunner& runner) {
         RailVeilModelPresentation gun;
         TwinShieldDronePose pose;pose.visible=true;pose.position={-10,10,990};pose.scale={3,3,3};
         const ge3::Vector3 impact{0,0,1160};
-        for(int i=0;i<fps*3 && !escape.GapOpen();++i) {
+        for(std::int32_t i=0;i<fps*3 && !escape.GapOpen();++i) {
             escape.Tick(dt,1048,runtime);
-            gun.UpdateBridge(pose,impact,escape.Age(),RailBridgeEscape::FireSeconds);
+            gun.UpdateBridge(pose,impact,escape.Age(),RailBridgeEscape::kFireSeconds);
             if(gun.Frame().recoil>.30f && !escape.GapOpen() && escape.RearWeight()>0)
                 sawRecoilBeforeImpact=true;
             if(escape.GapOpen())sawImpactAfterRecoil=sawRecoilBeforeImpact && escape.RearWeight()==0 && escape.ImpactCutFlash()>.3f;
         }
         runner.Expect(sawImpactAfterRecoil,"bridge shot holds on the visible recoil before the flash cut opens the gap");
-        for(int i=0;i<fps*6 && !escape.Aiming();++i)escape.Tick(dt,1048,runtime);
+        for(std::int32_t i=0;i<fps*6 && !escape.Aiming();++i)escape.Tick(dt,1048,runtime);
         runner.Expect(escape.Aiming() && escape.Target()!=0 && runtime.Obstacles().size()==1,"escape presents one real release clamp after the camera turn");
         runner.Expect(escape.TimeScale()==.22f && !escape.OwnsControls(),"slow world time leaves aiming under player control");
         const auto frozen=escape;escape.Tick(0,1100,runtime);
@@ -29,7 +29,7 @@ void TestBridgeEscapeInteraction(RegressionRunner& runner) {
         runner.Expect(!attached.attached && attached.height<-15,"the main span sinks, tears, and falls before aiming begins");
         runner.Expect(escape.Age()==frozen.Age(),"paused escape freezes its authored clock");
         CourseActorDamageReceiver damage;WeaponHitRequest request;
-        request.shotId=1;request.targetActorId=escape.Target();request.hitKind=RailAimHitKind::Obstacle;
+        request.shotId=1;request.targetActorId=escape.Target();request.hitKind=RailAimHitKind::kObstacle;
         request.rayOrigin={0,0,0};request.rayDirection={0,0,1};request.hitPoint={0,0,10};
         request.hitNormal={0,0,-1};request.hitDistance=10;request.baseDamage=34;
         runner.Expect(!damage.Apply(runtime,nullptr,request).damageApplied,"primary fire cannot accidentally open the lock-only clamp");
@@ -39,7 +39,7 @@ void TestBridgeEscapeInteraction(RegressionRunner& runner) {
         runner.Expect(hit.destroyed && escape.AcceptLockHit(hit.targetActorId,hit.destroyed),"a real confirmed lock impact opens the route");
         runner.Expect(escape.TimeScale()==.55f,"clamp impact starts from the current time scale");
         auto beforeLaunch=escape.View();
-        while(escape.Current()==RailBridgeEscape::Phase::Release) {
+        while(escape.Current()==RailBridgeEscape::Phase::kRelease) {
             beforeLaunch=escape.View();
             escape.Tick(dt,1050,runtime);
         }
@@ -50,7 +50,7 @@ void TestBridgeEscapeInteraction(RegressionRunner& runner) {
         runner.Expect(escape.LaunchPresentation().IgnitionPulse()==1 && escape.RequestedSpeed()<20,
             "ignition starts at ramp handoff as the requested speed begins to ramp");
         float furthestTurn=0;
-        for(int i=0;i<fps;++i) {
+        for(std::int32_t i=0;i<fps;++i) {
             escape.Tick(dt,1050,runtime);
             furthestTurn=(std::max)(furthestTurn,escape.LaunchPresentation().SpinDegrees());
         }
@@ -60,17 +60,17 @@ void TestBridgeEscapeInteraction(RegressionRunner& runner) {
         runner.Expect(escape.Arc().enabled && escape.RequestedSpeed()>68 && !escape.Complete(),"the opened ramp enables actual acceleration without an early clear");
         auto combinedStep = escape;
         combinedStep.Tick(dt, combinedStep.Arc().Landing()+1, runtime);
-        runner.Expect(combinedStep.Current()==RailBridgeEscape::Phase::Landing &&
+        runner.Expect(combinedStep.Current()==RailBridgeEscape::Phase::kLanding &&
             combinedStep.PhaseAge()==0 && combinedStep.TakeLanding() && !combinedStep.TakeLanding(),
             "a distance step crossing both markers enters Landing once in the same tick");
         escape.Tick(dt,escape.Arc().Launch()+1,runtime);
-        runner.Expect(escape.Current()==RailBridgeEscape::Phase::Flight && !escape.Complete(),"takeoff waits for real traveled distance");
+        runner.Expect(escape.Current()==RailBridgeEscape::Phase::kFlight && !escape.Complete(),"takeoff waits for real traveled distance");
         escape.Tick(dt,escape.Arc().Landing()+1,runtime);
-        for(int i=0;i<fps*2;++i)escape.Tick(dt,escape.Arc().Landing()+1,runtime);
+        for(std::int32_t i=0;i<fps*2;++i)escape.Tick(dt,escape.Arc().Landing()+1,runtime);
         runner.Expect(escape.Complete(),"only landing and settling confirm the escape");
-        auto missed=frozen;for(int i=0;i<fps*6;++i)missed.Tick(dt,1050,runtime);
+        auto missed=frozen;for(std::int32_t i=0;i<fps*6;++i)missed.Tick(dt,1050,runtime);
         runner.Expect(missed.TakeRetry() && !missed.Complete(),"missed release requests a short checkpoint retry");
-        missed=frozen;missed.ObserveRelease(missed.Target());for(int i=0;i<fps*5;++i)missed.Tick(dt,1050,runtime);
+        missed=frozen;missed.ObserveRelease(missed.Target());for(std::int32_t i=0;i<fps*5;++i)missed.Tick(dt,1050,runtime);
         runner.Expect(missed.TakeRetry(),"a failed laser flight cannot stall the cinematic forever");
     }
     RailPath rail;rail.SetControlPoints({{{0,0,0},18,32},{{0,0,1000},18,32}});
@@ -91,12 +91,12 @@ void TestBridgeEscapeInteraction(RegressionRunner& runner) {
         const auto mesh=LoadModelWithAssimp("Resources/enemies/ElitePursuers",name);
         runner.Expect(!mesh.indices.empty() && ValidateModelGeometryOrientation(mesh) && AuditModelClosedSurface(mesh).IsValid(),std::string("escape mesh imports closed and consistently wound: ")+name);
     }
-    for(int fps:{30,60,120})for(float entry:{0.0f,36.0f,78.0f}) {
+    for(std::int32_t fps:{30,60,120})for(float entry:{0.0f,36.0f,78.0f}) {
         RailBridgeEscape escape;CourseSpawnRuntime actors;escape.Begin(400,{},350,entry);
         auto definition=RailVehicleDefinition::MineCartDefaults();definition.maximumSpeed=100;
         RailVehicleMovementSystem cart;cart.Initialize(definition);cart.Reset(400,entry,&rail);runtime.Reset(400);
         float highest=0;bool safe=true,reachable=true,hit=false;
-        for(int i=0;i<fps*18 && !escape.Complete();++i) {
+        for(std::int32_t i=0;i<fps*18 && !escape.Complete();++i) {
             RailVehicleMovementInput input;input.deltaTime=escape.TimeScale()/fps;input.requestedSpeed=escape.RequestedSpeed();
             input.manualBoostMultiplier=2;input.motionEnvelopeActive=true;input.accelerationLimit=50;input.brakingLimit=42;input.jerkLimit=240;
             input.courseRuntime=&runtime;input.railPath=&rail;input.rideArc=&escape.Arc();
@@ -111,27 +111,27 @@ void TestBridgeEscapeInteraction(RegressionRunner& runner) {
 }
 
 void TestPostBossTiming(RegressionRunner& runner) {
-    for(int fps:{30,60,120})for(float speed:{21.87f,36.45f,43.74f,51.03f})for(float clear:{3500.0f,6200.0f}) {
+    for(std::int32_t fps:{30,60,120})for(float speed:{21.87f,36.45f,43.74f,51.03f})for(float clear:{3500.0f,6200.0f}) {
         RailPostBossSequence sequence;CourseSpawnRuntime runtime;CourseEventDispatcher dispatcher;
         float d=clear;
-        for(int i=0;i<fps*4;++i){sequence.Update(1.0f/fps,d,false,runtime,dispatcher);d+=speed/fps;}
+        for(std::int32_t i=0;i<fps*4;++i){sequence.Update(1.0f/fps,d,false,runtime,dispatcher);d+=speed/fps;}
         runner.Expect(!sequence.Started() && runtime.Enemies().empty(),"a living miniboss never starts the bridge or rear pair");
         sequence.Update(1.0f/fps,d,true,runtime,dispatcher);const float anchor=sequence.Anchor();
-        runner.Expect(std::abs(sequence.Scenery().front().distance-anchor-RailPostBossSequence::BridgeStart)<.01f,"the bridge is placed relative to the actual early/late clear");
+        runner.Expect(std::abs(sequence.Scenery().front().distance-anchor-RailPostBossSequence::kBridgeStart)<.01f,"the bridge is placed relative to the actual early/late clear");
         const auto floor=sequence.TerrainPreview(TerrainEditLayer{}).Evaluate(anchor+600,4.712389f).radialOffset;
         runner.Expect(floor>8 && floor<32 && sequence.TerrainPreview(TerrainEditLayer{}).Evaluate(anchor+600,0).radialOffset>16,
             "the derived valley opens laterally with a bounded gentle floor, without editing the source course");
         const auto frozen=sequence;sequence.Update(0,d+1000,true,runtime,dispatcher);
         runner.Expect(sequence.Age()==frozen.Age() && sequence.ActorIds()==frozen.ActorIds(),"pause advances neither the sequence nor its actors");
-        bool notice=false;for(int i=0;i<fps*25;++i) {
+        bool notice=false;for(std::int32_t i=0;i<fps*25;++i) {
             d+=speed/fps;sequence.Update(1.0f/fps,d,true,runtime,dispatcher);
-            if(sequence.CurrentPhase()==RailPostBossSequence::Phase::Notice && !notice) {
+            if(sequence.CurrentPhase()==RailPostBossSequence::Phase::kNotice && !notice) {
                 notice=true;
-                runner.Expect(sequence.Age()>=RailPostBossSequence::MinimumBreather &&
-                    d-anchor>=RailPostBossSequence::BridgeStart && sequence.CheckpointPending(),
+                runner.Expect(sequence.Age()>=RailPostBossSequence::kMinimumBreather &&
+                    d-anchor>=RailPostBossSequence::kBridgeStart && sequence.CheckpointPending(),
                     "the rear checkpoint is captured on the bridge ahead of the camera turn");
             }
-            if(sequence.CurrentPhase()==RailPostBossSequence::Phase::Combat)break;
+            if(sequence.CurrentPhase()==RailPostBossSequence::Phase::kCombat)break;
         }
         runner.Expect(notice && runtime.Enemies().size()==2 && sequence.CameraWeight()==1,"exactly two real pursuers enter after the vista, bridge and camera turn");
         runner.Expect(sequence.Age()>=7 && sequence.Age()<=9,"brake, cruise and boost reach rear combat in seven to nine seconds");
@@ -164,12 +164,12 @@ void TestPostBossTiming(RegressionRunner& runner) {
         runner.Expect(!sequence.EscapeActive() && sequence.HullSmoke(0).Stage()==3 &&
             sequence.HullSmoke(0).since.front()==firstVent,
             "deeper damage opens the darker vents and keeps the original trail clock");
-        for(int i=0;i<fps*40 && !sequence.EscapeActive();++i) {
+        for(std::int32_t i=0;i<fps*40 && !sequence.EscapeActive();++i) {
             d+=speed*dt;sequence.Update(dt,d,true,runtime,dispatcher);
         }
-        runner.Expect(sequence.EscapeActive() && sequence.SurvivalSeconds()>=RailPostBossSequence::SurvivalGoalSeconds &&
-            sequence.SurvivalSeconds()<RailPostBossSequence::SurvivalGoalSeconds+dt+.01f &&
-            sequence.Escape().Arc().Landing()<anchor+RailPostBossSequence::BridgeStart+RailPostBossSequence::BridgeLength,
+        runner.Expect(sequence.EscapeActive() && sequence.SurvivalSeconds()>=RailPostBossSequence::kSurvivalGoalSeconds &&
+            sequence.SurvivalSeconds()<RailPostBossSequence::kSurvivalGoalSeconds+dt+.01f &&
+            sequence.Escape().Arc().Landing()<anchor+RailPostBossSequence::kBridgeStart+RailPostBossSequence::kBridgeLength,
             "the longer survival clock still leaves bridge runway for the jump");
     }
 }
@@ -178,7 +178,7 @@ void TestRearWarningPreview(RegressionRunner& runner) {
     using Phase = RailPostBossSequence::Phase;
     CourseAsset course;
     std::string error;
-    runner.Expect(course.LoadFromFile(RailShortCoursePath, &error), "rear preview loads the full production course");
+    runner.Expect(course.LoadFromFile(kRailShortCoursePath, &error), "rear preview loads the full production course");
     const auto cooked = CourseWaveRuntimeCompiler{}.Compile(course, {});
     runner.Expect(cooked.succeeded, "rear preview compiles the production waves");
     CourseSpawnRuntime runtime;
@@ -186,7 +186,7 @@ void TestRearWarningPreview(RegressionRunner& runner) {
     runner.Expect(waves.Bind(&cooked.program, &runtime, 0.0f, &error), "rear preview binds the production waves");
     float distance = ShortRunFinishDistance(cooked.program.railLength);
     waves.Reset(distance, true);
-    runner.Expect(waves.Phase(RailPostBossSequence::MinibossWaveId) == CourseGameplayWavePhase::Completed &&
+    runner.Expect(waves.Phase(RailPostBossSequence::kMinibossWaveId) == CourseGameplayWavePhase::kCompleted &&
         waves.Stats().completedWaves == cooked.program.waves.size() && runtime.Enemies().empty(),
         "skipping earlier waves includes the carrier and spawns no earlier enemies");
     runner.Expect(waves.RestoreCheckpoint(waves.CaptureCheckpoint(), &error) && runtime.Enemies().empty(),
@@ -195,17 +195,17 @@ void TestRearWarningPreview(RegressionRunner& runner) {
     RailPostBossSequence sequence;
     CourseEventDispatcher dispatcher;
     sequence.StartBeforeWarning(distance, &course.terrainEditLayer);
-    runner.Expect(sequence.CurrentPhase() == Phase::Aftermath && !sequence.Scenery().empty() && sequence.CameraWeight() == 0,
+    runner.Expect(sequence.CurrentPhase() == Phase::kAftermath && !sequence.Scenery().empty() && sequence.CameraWeight() == 0,
         "preview starts before the warning with the forward camera and normal bridge scenery");
     bool sawWarning = false;
     bool sawTurn = false;
-    for (int frame = 0; frame < 60 * 12 && sequence.CurrentPhase() != Phase::Combat; ++frame) {
+    for (std::int32_t frame = 0; frame < 60 * 12 && sequence.CurrentPhase() != Phase::kCombat; ++frame) {
         distance += 27.0f / 60.0f;
         sequence.Update(1.0f / 60.0f, distance, false, runtime, dispatcher);
-        if (frame == 44) runner.Expect(sequence.CurrentPhase() == Phase::Aftermath, "the warning has a short lead-in");
-        if (frame == 62) runner.Expect(sequence.CurrentPhase() == Phase::Vista, "the warning starts after about one second");
-        sawWarning = sawWarning || sequence.CurrentPhase() == Phase::Notice;
-        sawTurn = sawTurn || (sequence.CurrentPhase() == Phase::Turning && sequence.CameraWeight() > 0);
+        if (frame == 44) runner.Expect(sequence.CurrentPhase() == Phase::kAftermath, "the warning has a short lead-in");
+        if (frame == 62) runner.Expect(sequence.CurrentPhase() == Phase::kVista, "the warning starts after about one second");
+        sawWarning = sawWarning || sequence.CurrentPhase() == Phase::kNotice;
+        sawTurn = sawTurn || (sequence.CurrentPhase() == Phase::kTurning && sequence.CameraWeight() > 0);
     }
     runner.Expect(sawWarning && sawTurn && sequence.CameraWeight() == 1 && runtime.Enemies().size() == 2,
         "the normal warning and camera turn lead to both live pursuers without fighting the carrier");
@@ -213,8 +213,8 @@ void TestRearWarningPreview(RegressionRunner& runner) {
 
 void TestVeilModularModel(RegressionRunner& runner) {
     size_t triangles=0;
-    for(const auto& part:RailVeilModel::Parts) {
-        const auto model=LoadModelWithAssimp(RailVeilModel::Directory,part.file);
+    for(const auto& part:RailVeilModel::kParts) {
+        const auto model=LoadModelWithAssimp(RailVeilModel::kDirectory,part.file);
         runner.Expect(!model.vertices.empty() && model.indices.size()>0 && ValidateModelGeometryOrientation(model),
             std::string("Veil rigid part imports with consistent normals: ")+part.id);
         runner.Expect(AuditModelClosedSurface(model).IsValid(),std::string("Veil rigid part has a closed surface: ")+part.id);
@@ -222,7 +222,7 @@ void TestVeilModularModel(RegressionRunner& runner) {
     }
     runner.Expect(triangles<12000,"the complete ten-part Veil remains within a modest gameplay mesh budget");
     for(size_t index:{size_t{4},size_t{5}}) {
-        const auto model=LoadModelWithAssimp(RailVeilModel::Directory,RailVeilModel::Parts[index].file);
+        const auto model=LoadModelWithAssimp(RailVeilModel::kDirectory,RailVeilModel::kParts[index].file);
         RailVeilAttackFrame deployed;deployed.opening=1;
         const auto closed=RailVeilModel::EvaluatePart(index,{},false,false).local;
         const auto open=RailVeilModel::EvaluatePart(index,deployed,false,false).local;
@@ -232,13 +232,13 @@ void TestVeilModularModel(RegressionRunner& runner) {
             const auto depth=[&](const auto& m){return p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+m.m[3][2];};
             closedFront=(std::min)(closedFront,depth(closed));openFront=(std::min)(openFront,depth(open));
         }
-        runner.Expect(closedFront<RailVeilModel::Muzzle.z-.04f && openFront>RailVeilModel::Muzzle.z+.15f,
+        runner.Expect(closedFront<RailVeilModel::kMuzzle.z-.04f && openFront>RailVeilModel::kMuzzle.z+.15f,
             "closed jaw protects the nose; deployed armour retracts behind the beam's real muzzle");
     }
-    const auto panel=LoadModelWithAssimp(RailVeilModel::Directory,"VeilBoostPanel.obj");
+    const auto panel=LoadModelWithAssimp(RailVeilModel::kDirectory,"VeilBoostPanel.obj");
     runner.Expect(!panel.indices.empty() && ValidateModelGeometryOrientation(panel) && AuditModelClosedSurface(panel).IsValid(),
         "Veil's breakable panel keeps a closed readable badge in the fighter's own material palette");
-    const auto sensorPart=RailVeilModel::Parts[6].pivot;
+    const auto sensorPart=RailVeilModel::kParts[6].pivot;
     TwinShieldDronePose pose;pose.position={7,12,-25};pose.rotation={.2f,.7f,-.1f};pose.flightBank=.65f;pose.scale={3,3,3};
     const auto sensorWorld=RearSubsystemWorldCenter(pose,sensorPart);
     const auto hitWorld=VeilSensorWorldCenter(pose);
@@ -247,14 +247,14 @@ void TestVeilModularModel(RegressionRunner& runner) {
     RailVeilModelPresentation lastShot;
     pose.visible=true;
     const ge3::Vector3 storedMuzzle{-22,12,990};
-    lastShot.UpdateBridge(pose,{0,0,1160},RailBridgeEscape::FireSeconds,RailBridgeEscape::FireSeconds,&storedMuzzle);
+    lastShot.UpdateBridge(pose,{0,0,1160},RailBridgeEscape::kFireSeconds,RailBridgeEscape::kFireSeconds,&storedMuzzle);
     const auto& wreck=lastShot.Frame();
     const auto wreckMuzzle=RailVeilModel::MuzzleWorld(wreck.bridgePose,wreck);
     runner.Expect(wreck.bridgeWreck && std::abs(wreckMuzzle.x-storedMuzzle.x)+std::abs(wreckMuzzle.y-storedMuzzle.y)+
         std::abs(wreckMuzzle.z-storedMuzzle.z)<.001f,"the wreck reaches the stored muzzle at the first instant of fire");
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         RailVeilModelPresentation visual;const float dt=1.0f/fps;
-        for(int i=0;i<fps;++i)visual.Update(dt,true,false,1.8f-float(i)*dt);
+        for(std::int32_t i=0;i<fps;++i)visual.Update(dt,true,false,1.8f-float(i)*dt);
         runner.Expect(visual.Frame().opening==1 && visual.Frame().charge>0,"the beam clock opens the armour and charges the optical core");
         const auto before=visual.Frame();visual.Update(0,false,true,0);
         runner.Expect(visual.Frame().opening==before.opening && visual.Frame().charge==before.charge,"pause freezes the model's charging pose");
@@ -269,7 +269,7 @@ void TestVeilModularModel(RegressionRunner& runner) {
         const auto parent=BuildTwinShieldDroneWorldMatrix(pose);
         const auto cannonWorld=ge3::Multiply(cannon.local,parent);
         const ge3::Vector3 lipLocal{0,0,-.92f}; // muzzle - cannon pivot
-        ge3::Vector3 lip{};for(int i=0;i<3;++i) {
+        ge3::Vector3 lip{};for(std::int32_t i=0;i<3;++i) {
             const float value=lipLocal.x*cannonWorld.m[0][i]+lipLocal.y*cannonWorld.m[1][i]+lipLocal.z*cannonWorld.m[2][i]+cannonWorld.m[3][i];
             if(i==0)lip.x=value;else if(i==1)lip.y=value;else lip.z=value;
         }
@@ -278,20 +278,20 @@ void TestVeilModularModel(RegressionRunner& runner) {
             "beam origin follows the actual moving gun lip under bank, heading and scale");
         runner.Expect(!RailVeilModel::EvaluatePart(6,visual.Frame(),true,true).visible &&
             !RailVeilModel::EvaluatePart(7,visual.Frame(),true,true).visible,"broken sensor removes only the independent lens and its cover");
-        for(int i=0;i<fps;++i)visual.Update(dt,false,false,0);
+        for(std::int32_t i=0;i<fps;++i)visual.Update(dt,false,false,0);
         runner.Expect(visual.Frame().opening==0 && visual.Frame().recoil<.001f,"interruption or recovery closes the shroud and settles recoil without another fire event");
     }
 }
 
 void TestVeilSensorAim(RegressionRunner& runner) {
-    for(const int mode:{0,1,2}) {
+    for(const std::int32_t mode:{0,1,2}) {
         const bool damaged=mode!=0;
         CourseSpawnRuntime runtime;
         CourseEnemyActorDesc desc;
         desc.actorAssetId="rear_veil";
         desc.spawnDistance=80;
         desc.bulletCount=1;
-        desc.behaviorDefinition=EnemyBehaviorDefinition::Commercial(EnemyBehaviorArchetype::Assault);
+        desc.behaviorDefinition=EnemyBehaviorDefinition::Commercial(EnemyBehaviorArchetype::kAssault);
         std::string error;
         runner.Expect(desc.projectileDefinition.LoadFromFile(
             "Resources/courses/projectiles/enemy_rear_pursuit.projectile",&error),
@@ -319,17 +319,17 @@ void TestVeilSensorAim(RegressionRunner& runner) {
             for(uint64_t shot=1;shot<=2;++shot) {
                 WeaponHitRequest hit;
                 hit.shotId=shot;
-                hit.hitKind=RailAimHitKind::Enemy;
+                hit.hitKind=RailAimHitKind::kEnemy;
                 hit.targetActorId=id;
                 hit.sourceIndex=kVeilSensorHitSource;
                 hit.hitNormal={0,0,-1};
-                hit.damageType=WeaponDamageType::Energy;
+                hit.damageType=WeaponDamageType::kEnergy;
                 hit.baseDamage=12;
                 hit.lockOnContact=mode==2;
                 const auto result=collision.ApplyWeaponHit(runtime,nullptr,hit);
                 runner.Expect(result.damageApplied && result.weakPointHit,
                     "an aimed primary or lock contact removes exposed sensor HP, reject="+
-                    std::to_string(int(result.rejectReason)));
+                    std::to_string(std::int32_t(result.rejectReason)));
             }
         }
 
@@ -407,9 +407,9 @@ void TestFangArmourImpact(RegressionRunner& runner) {
     const ge3::Vector3 rearPlate = {
         hull.position.x + 1.9f, hull.position.y + vehicle.bodyVerticalOffset,
         hull.position.z - vehicle.collisionHalfExtents.z};
-    unsigned impacts = 0;
+    std::uint32_t impacts = 0;
     for (const auto& event : frame.events) {
-        if (event.kind != EnemyProjectilePresentationEventKind::Impacted) continue;
+        if (event.kind != EnemyProjectilePresentationEventKind::kImpacted) continue;
         ++impacts;
         runner.Expect(event.projectileId >= 1 && event.projectileId <= 3 &&
             !event.surfaceImpact && event.impactNormal.z < -.99f &&
@@ -429,7 +429,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
     TestVeilSensorAim(runner);
     {
         RailVeilLightning::Chain aim;
-        aim.Begin(100.0f, RailVeilLightning::CruiseSpeed);
+        aim.Begin(100.0f, RailVeilLightning::kCruiseSpeed);
         const auto initial = aim.Bounds(2);
         aim.Advance(.20f, 110.0f, 50.0f);
         runner.Expect(!aim.Locked() && aim.ShowsFootprint(2) && aim.Bounds(2).nearDistance > initial.nearDistance + 5.0f,
@@ -437,30 +437,30 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         aim.Advance(.30f, 125.0f, 50.0f);
         const auto committed = aim.positions;
         const auto band = aim.Bounds(2);
-        runner.Expect(aim.Locked() && std::abs(band.farDistance-band.nearDistance-2*RailVeilLightning::HalfDepth)<.001f,
+        runner.Expect(aim.Locked() && std::abs(band.farDistance-band.nearDistance-2*RailVeilLightning::kHalfDepth)<.001f,
             "the committed band exposes the exact longitudinal damage width");
         auto warning = aim;
-        warning.Advance(RailVeilLightning::FirstStrikeSeconds - .01f - warning.age, band.nearDistance, 0.0f);
+        warning.Advance(RailVeilLightning::kFirstStrikeSeconds - .01f - warning.age, band.nearDistance, 0.0f);
         runner.Expect(warning.Locked() && warning.BeforeFirstStrike() && warning.ShowsFootprint(2) &&
             warning.positions == committed && warning.hits == 0,
             "the fixed red bands remain visible without striking during the extended reaction window");
         for (const float position : {band.nearDistance - .02f, band.nearDistance, band.farDistance, band.farDistance + .02f}) {
             auto strike = aim;
             strike.Advance(.25f, position, 74.0f);
-            strike.Advance(RailVeilLightning::StrikeTimes.back()+.12f-strike.age, position, 0.0f);
+            strike.Advance(RailVeilLightning::kStrikeTimes.back()+.12f-strike.age, position, 0.0f);
             runner.Expect(strike.positions == committed &&
                 ((strike.hitNow & 4u) != 0) == band.Intersects(position,position),
                 "standing inside either marked edge takes the strike, and standing just outside avoids it");
-            strike.Advance(RailVeilLightning::Clearance+.02f-strike.age, position, 0.0f);
+            strike.Advance(RailVeilLightning::kClearance+.02f-strike.age, position, 0.0f);
             runner.Expect(!strike.ShowsFootprint(2) && !strike.hitNow,"the third band clears when the core expires");
         }
     }
-    for(int fps:{20,30,60,120}) for(float brakeDelay:{-1.0f,
-        RailVeilLightning::FirstStrikeSeconds-.13f, RailVeilLightning::FirstStrikeSeconds-.08f}) {
+    for(std::int32_t fps:{20,30,60,120}) for(float brakeDelay:{-1.0f,
+        RailVeilLightning::kFirstStrikeSeconds-.13f, RailVeilLightning::kFirstStrikeSeconds-.08f}) {
         const bool brake=brakeDelay>=0;
         const float dt=1.0f/fps;
         RailVeilLightning::Chain chain;
-        chain.Begin(100.0f,RailVeilLightning::CruiseSpeed);
+        chain.Begin(100.0f,RailVeilLightning::kCruiseSpeed);
         const auto initialPositions=chain.positions;
         auto lockedPositions=initialPositions;
         bool wasLocked=false;
@@ -468,9 +468,9 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         RailManualBrake input;
         float distance=100;
         uint8_t order=0;
-        for(int frame=0;frame*dt<RailVeilLightning::Clearance+.25f;++frame) {
+        for(std::int32_t frame=0;frame*dt<RailVeilLightning::kClearance+.25f;++frame) {
             input.SetInput(brake && frame*dt>=brakeDelay-.0001f,true);input.Update(dt);
-            const float speed=RailVeilLightning::CruiseSpeed*std::lerp(1.0f,RailManualBrake::MinimumMultiplier,input.Blend());
+            const float speed=RailVeilLightning::kCruiseSpeed*std::lerp(1.0f,RailManualBrake::kMinimumMultiplier,input.Blend());
             distance+=dt*speed;
             chain.Advance(dt,distance,speed);
             if(chain.Locked() && !wasLocked) {
@@ -489,7 +489,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
             std::abs(lockedPositions.back()-initialPositions.back())<.01f && chain.hits==(brake?0u:4u) &&
             chain.CounterOpen()==brake,"cruise hits the nearest column, while late braking clears all three");
     }
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         using Phase=RailPursuerCoordination::CrossfirePhase;
         RailPursuerCoordination planner;
         RailPursuerCoordination::Input input;
@@ -497,23 +497,23 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         input.aircraft[0].gap=32;input.aircraft[0].lateral=6;input.aircraft[0].height=6;
         input.fangNearPanel=2;input.playerLane=.17f;input.playerHeight=3;
         const float dt=1.0f/fps;
-        for(int i=0;i<fps*3 && !planner.FangCanFire();++i)planner.Tick(dt,input);
+        for(std::int32_t i=0;i<fps*3 && !planner.FangCanFire();++i)planner.Tick(dt,input);
         runner.Expect(planner.FangCanFire(),"Fang opens with its ordinary burst");
         input.aircraft[0].shots=1;
-        for(int i=0;i<fps*7 && planner.FangCrossfire().phase!=Phase::Warning;++i)planner.Tick(dt,input);
-        runner.Expect(planner.FangCrossfire().phase==Phase::Warning && !planner.FangCanFire(),
+        for(std::int32_t i=0;i<fps*7 && planner.FangCrossfire().phase!=Phase::kWarning;++i)planner.Tick(dt,input);
+        runner.Expect(planner.FangCrossfire().phase==Phase::kWarning && !planner.FangCanFire(),
             "the second Fang reservation begins a dedicated crossfire warning");
         auto interrupted=planner;
         runner.Expect(!interrupted.InterruptCrossfire(0) && interrupted.InterruptCrossfire(2) &&
-            interrupted.FangCrossfire().phase==Phase::Stagger && !interrupted.CrossfireRoundDue(),
+            interrupted.FangCrossfire().phase==Phase::kStagger && !interrupted.CrossfireRoundDue(),
             "only the marked wing can stop a crossfire before the first round");
         input.fangNearPanel=0;
-        for(int i=0;i<fps*5 && !interrupted.FangCanFire();++i)interrupted.Tick(dt,input);
+        for(std::int32_t i=0;i<fps*5 && !interrupted.FangCanFire();++i)interrupted.Tick(dt,input);
         runner.Expect(interrupted.FangCanFire(),
             "the next attack is an ordinary burst even if the other wing is intact");
         input.fangNearPanel=2;
         input.playerLane=-.83f;
-        for(int i=0;i<fps && !planner.CrossfireRoundDue();++i)planner.Tick(dt,input);
+        for(std::int32_t i=0;i<fps && !planner.CrossfireRoundDue();++i)planner.Tick(dt,input);
         const auto& attack=planner.FangCrossfire();
         runner.Expect(attack.age>=.80f && attack.age<=.80f+dt+.001f && attack.lane==.17f &&
             planner.AircraftState(0).formation.y<0 && std::abs(planner.AircraftState(0).bank)>.85f,
@@ -521,32 +521,32 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         planner.CrossfireRoundEmitted(3);
         runner.Expect(!planner.InterruptCrossfire(2) && planner.FangCrossfire().rounds==1,
             "a late panel break cannot recall committed fire");
-        for(int i=0;i<2;++i) {
-            for(int frame=0;frame<fps && !planner.CrossfireRoundDue();++frame)planner.Tick(dt,input);
+        for(std::int32_t i=0;i<2;++i) {
+            for(std::int32_t frame=0;frame<fps && !planner.CrossfireRoundDue();++frame)planner.Tick(dt,input);
             planner.CrossfireRoundEmitted(3);
         }
-        for(int frame=0;frame<fps*6 && !planner.FangCrossfire().aimVolley;++frame)planner.Tick(dt,input);
-        runner.Expect(planner.FangCrossfire().aimVolley && planner.FangCrossfire().phase==Phase::Warning &&
+        for(std::int32_t frame=0;frame<fps*6 && !planner.FangCrossfire().aimVolley;++frame)planner.Tick(dt,input);
+        runner.Expect(planner.FangCrossfire().aimVolley && planner.FangCrossfire().phase==Phase::kWarning &&
             !planner.InterruptCrossfire(2) && !planner.CrossfireRoundDue(),
             "Fang warns before the alternating volleys");
-        for(int frame=0;frame<fps*2 && !planner.CrossfireRoundDue();++frame)planner.Tick(dt,input);
-        const float warning=RailPursuerCoordination::AimVolleyWarningSeconds;
+        for(std::int32_t frame=0;frame<fps*2 && !planner.CrossfireRoundDue();++frame)planner.Tick(dt,input);
+        const float warning=RailPursuerCoordination::kAimVolleyWarningSeconds;
         runner.Expect(planner.CrossfireRoundDue() && planner.FangCrossfire().age>=warning &&
             planner.FangCrossfire().age<=warning+dt+.001f,"Fang's turning volley gives a full warning");
-        std::array<ge3::Vector3,RailPursuerCoordination::AimSalvoCount> formations{};
-        constexpr auto count=RailPursuerCoordination::AimVolleyRoundCount;
-        for(unsigned round=0;round<count;++round) {
+        std::array<ge3::Vector3,RailPursuerCoordination::kAimSalvoCount> formations{};
+        constexpr auto kCount=RailPursuerCoordination::kAimVolleyRoundCount;
+        for(std::uint32_t round=0;round<kCount;++round) {
             if(round>0) {
                 const float release=RailPursuerCoordination::AimRoundTime(round);
                 runner.Expect(!planner.CrossfireRoundDue() && planner.FangCrossfire().AimVolleyPreparing(),
                     "the next round is delayed while Fang keeps turning");
-                for(int frame=0;frame<fps && !planner.CrossfireRoundDue();++frame)planner.Tick(dt,input);
+                for(std::int32_t frame=0;frame<fps && !planner.CrossfireRoundDue();++frame)planner.Tick(dt,input);
                 runner.Expect(planner.CrossfireRoundDue() && planner.FangCrossfire().age>=release &&
                     planner.FangCrossfire().age<=release+dt+.001f,"the rounds retain their authored spacing");
             }
-            if(round%RailPursuerCoordination::AimSalvoRounds==0)
-                formations[round/RailPursuerCoordination::AimSalvoRounds]=planner.AircraftState(0).formation;
-            planner.CrossfireRoundEmitted(count);
+            if(round%RailPursuerCoordination::kAimSalvoRounds==0)
+                formations[round/RailPursuerCoordination::kAimSalvoRounds]=planner.AircraftState(0).formation;
+            planner.CrossfireRoundEmitted(kCount);
         }
         runner.Expect(!planner.CrossfireRoundDue() && !planner.FangCrossfire().AimVolleyPreparing(),
             "the turning volley fires exactly six rounds");
@@ -560,11 +560,11 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
             arcing.sourceRole=kFangAimVolleyRoles[salvo];
             arcing.forwardSpeed=60;
             arcing.lockedTargetDistance=60;
-            for(int frame=0;frame<fps/2;++frame)AdvanceEnemyProjectileTrajectory(arcing,dt);
+            for(std::int32_t frame=0;frame<fps/2;++frame)AdvanceEnemyProjectileTrajectory(arcing,dt);
             const auto extent=kFangAimVolleyExtents[salvo];
             runner.Expect(std::abs(arcing.lateralOffset-extent.x)<.01f &&
                 std::abs(arcing.verticalOffset-extent.y)<.01f,"each salvo has a distinct lane and height");
-            for(int frame=0;frame<fps/2+1;++frame)AdvanceEnemyProjectileTrajectory(arcing,dt);
+            for(std::int32_t frame=0;frame<fps/2+1;++frame)AdvanceEnemyProjectileTrajectory(arcing,dt);
             runner.Expect(std::abs(arcing.lateralOffset)<.001f && std::abs(arcing.verticalOffset)<.001f,
                 "all three flight paths converge on the cart after their aiming window");
         }
@@ -573,15 +573,15 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         round.forwardSpeed=160;round.lateralOffset=-2.0f;round.verticalOffset=5.0f;
         round.lockedTargetDistance=12;round.lockedTargetLateralOffset=.17f;round.lockedTargetVerticalOffset=3;
         round.lateralSpeed=(.17f+2.0f)/.075f;round.verticalSpeed=-2.0f/.075f;
-        for(int i=0;i<fps/4;++i)AdvanceEnemyProjectileTrajectory(round,dt);
+        for(std::int32_t i=0;i<fps/4;++i)AdvanceEnemyProjectileTrajectory(round,dt);
         runner.Expect(round.distanceOffset>35 && round.lateralOffset==.17f && round.verticalOffset==3 &&
             round.lateralSpeed==0 && round.verticalSpeed==0,"Fang rounds keep to the warned lane after entry");
     }
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         CourseAsset course;course.railPoints={{{0,24,0},70,36.45f},{{0,24,12000},70,36.45f}};
         RailPath rail;course.ApplyToRailPath(rail);CourseSpawnRuntime runtime;CourseEventDispatcher dispatcher;
         RailPostBossSequence sequence;float distance=4000;const float dt=1.0f/fps;
-        for(int i=0;i<fps*22;++i) {
+        for(std::int32_t i=0;i<fps*22;++i) {
             const float speed=i<fps*18?36.45f:51.03f;distance+=speed*dt;
             sequence.Update(dt,distance,true,runtime,dispatcher);
             CourseEnemyFireSafetyFrameInput input;input.playerDistance=distance;input.playerSpeed=speed;
@@ -599,7 +599,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         registry.Build(query);
         const auto anchors=registry.Anchors();
         const auto sensors=std::count_if(anchors.begin(),anchors.end(),[](const auto& anchor){
-            return anchor.target.kind==RailLockTargetKind::VeilSensor;
+            return anchor.target.kind==RailLockTargetKind::kVeilSensor;
         });
         runner.Expect(anchors.size()==8+size_t(sensors) && sensors<=1,
             "rear camera registers two hulls, six independent panels and at most one exposed sensor");
@@ -629,7 +629,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
                 counterSequence.FangFollowupTarget()==ids[0] && counterRuntime.Enemies().front().desc.bulletCount==3,
                 "the final intercepted round opens the hull counter and provides its physical contact");
             const float counterLane=counterSequence.Coordination().AircraftState(0).formation.y;
-            for(int i=0;i<5;++i)counterSequence.Update(.21f,distance,true,counterRuntime,dispatcher);
+            for(std::int32_t i=0;i<5;++i)counterSequence.Update(.21f,distance,true,counterRuntime,dispatcher);
             runner.Expect(std::abs(counterSequence.Coordination().AircraftState(0).formation.y-counterLane)<.001f &&
                 std::abs(counterSequence.FangInterceptCounterRemaining()-.15f)<.001f,
                 "Fang holds its lane while the counter uses the remaining gameplay time");
@@ -640,7 +640,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         RailLockVolley panelVolley;
         std::vector<RailLockToken> panelTokens;
         for(const auto& anchor:registry.Anchors()) {
-            if(anchor.target.kind!=RailLockTargetKind::RearPanel || anchor.target.actorId!=ids[0]) continue;
+            if(anchor.target.kind!=RailLockTargetKind::kRearPanel || anchor.target.actorId!=ids[0]) continue;
             RailLockToken token;
             token.target=anchor.target;
             panelTokens.push_back(token);
@@ -649,7 +649,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
             std::array<WeaponShot,3> shots;
             for(size_t i=0;i<shots.size();++i) {
                 shots[i].shotId=1000+i;
-                shots[i].damageType=WeaponDamageType::Ice;
+                shots[i].damageType=WeaponDamageType::kIce;
                 shots[i].damage=34;
                 shots[i].range=120;
             }
@@ -657,8 +657,8 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
             runner.Expect(panelVolley.Enqueue(panelTokens,shots,muzzle,rail,runtime,{})==3,
                 "three independent panel locks launch together");
             auto boostSequence=sequence;
-            unsigned breaks=0;
-            for(int i=0;i<fps*2;++i) {
+            std::uint32_t breaks=0;
+            for(std::int32_t i=0;i<fps*2;++i) {
                 panelVolley.Update(dt,muzzle,rail,runtime,panelCollision,&course);
                 if(boostSequence.OnPanelBreaks(panelVolley.Hits())) {
                     for(const auto& hit:panelVolley.Hits()) breaks+=hit.rearPanelBroken?1:0;
@@ -672,7 +672,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
             WeaponHitRequest body;
             body.shotId=1100;
             body.targetActorId=ids[0];
-            body.hitKind=RailAimHitKind::Enemy;
+            body.hitKind=RailAimHitKind::kEnemy;
             body.hitNormal={0,0,-1};
             body.baseDamage=10;
             const auto exposed=panelCollision.ApplyWeaponHit(runtime,&course,body);
@@ -692,7 +692,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
                 "rearm restores three panels but rejects the previous generation");
             registry.Build(query);
             const auto replacement=std::find_if(registry.Anchors().begin(),registry.Anchors().end(),[&](const auto& anchor){
-                return anchor.target.kind==RailLockTargetKind::RearPanel && anchor.target.actorId==ids[0];
+                return anchor.target.kind==RailLockTargetKind::kRearPanel && anchor.target.actorId==ids[0];
             });
             if(replacement!=registry.Anchors().end()) {
                 RailLockToken token;
@@ -700,7 +700,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
                 shots[0].shotId=1200;
                 runner.Expect(panelVolley.Enqueue(std::span(&token,1),std::span(&shots[0],1),muzzle,rail,runtime,{})==1,
                     "a rebuilt panel accepts a new lock");
-                for(int i=0;i<fps*2;++i)panelVolley.Update(dt,muzzle,rail,runtime,panelCollision,&course);
+                for(std::int32_t i=0;i<fps*2;++i)panelVolley.Update(dt,muzzle,rail,runtime,panelCollision,&course);
                 runner.Expect(runtime.Enemies().front().rearArmor.intact!=7,"the rebuilt panel breaks again");
                 runtime.UpdateRearArmor(9.01f);
                 runner.Expect(runtime.Enemies().front().rearArmor.intact==7,"repeat break rearms again");
@@ -708,27 +708,27 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         } else runner.Expect(false,"Fang registers three panel locks");
         auto warningCheckpoint=armorCheckpoint;
         auto& warningActor=warningCheckpoint.enemies.front();
-        warningActor.combatState.phase=EnemyCombatPhase::Telegraphing;
+        warningActor.combatState.phase=EnemyCombatPhase::kTelegraphing;
         warningActor.combatState.canFire=true;
         warningActor.combatState.phaseElapsedSeconds=.27f;
         warningActor.behaviorState.attackIntentActive=true;
         warningActor.behaviorState.telegraphPresented=true;
         warningActor.behaviorState.attackTimeRemaining=.4f;
-        warningActor.attackState.phase=EnemyAttackRuntimePhase::Telegraphing;
+        warningActor.attackState.phase=EnemyAttackRuntimePhase::kTelegraphing;
         warningActor.attackState.tokenReserved=true;
         warningActor.attackState.tokenId=1;
         warningActor.attackState.emittedVolleys=0;
         runner.Expect(runtime.RestoreCheckpoint(warningCheckpoint,true,&error),"restore a live Fang warning");
         CourseCollisionSystem warningCollision;
         WeaponHitRequest warningHit;
-        warningHit.hitKind=RailAimHitKind::Enemy;warningHit.targetActorId=ids[0];
-        warningHit.baseDamage=12;warningHit.damageType=WeaponDamageType::Energy;
+        warningHit.hitKind=RailAimHitKind::kEnemy;warningHit.targetActorId=ids[0];
+        warningHit.baseDamage=12;warningHit.damageType=WeaponDamageType::kEnergy;
         warningHit.shotId=1;warningHit.hitDistance=60;warningHit.hitNormal={0,0,1};
         warningHit.rayDirection={0,0,-1};warningHit.hitPoint={0,0,-60};
         const auto warningDamage=warningCollision.ApplyWeaponHit(runtime,&course,warningHit);
         const auto& afterHit=runtime.Enemies().front();
         runner.Expect(warningDamage.damageApplied && afterHit.combatState.hitFlash>0 &&
-            afterHit.combatState.phase==EnemyCombatPhase::Telegraphing && afterHit.combatState.canFire &&
+            afterHit.combatState.phase==EnemyCombatPhase::kTelegraphing && afterHit.combatState.canFire &&
             afterHit.combatState.phaseElapsedSeconds==.27f && afterHit.attackState.tokenReserved &&
             afterHit.behaviorState.telegraphPresented && afterHit.behaviorState.attackTimeRemaining==.4f,
             "a primary hull hit publishes impact feedback and preserves the active warning");
@@ -738,9 +738,9 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
             CourseEnemyFireSafetyFrameInput settle;settle.playerDistance=distance;settle.playerSpeed=0;
             settle.railPath=&rail;settle.hasCameraPosition=true;settle.cameraPosition={cart.x,cart.y+7.8f,cart.z+17};
             settle.cameraAllowsEnemyFire=false;
-            for(int frame=0;frame<fps/4;++frame)runtime.Update(dt,settle);
-            WeaponHitRequest hit;hit.shotId=i;hit.hitKind=RailAimHitKind::Enemy;hit.targetActorId=ids[0];
-            hit.baseDamage=12;hit.damageType=WeaponDamageType::Energy;hit.rayOrigin=muzzle;
+            for(std::int32_t frame=0;frame<fps/4;++frame)runtime.Update(dt,settle);
+            WeaponHitRequest hit;hit.shotId=i;hit.hitKind=RailAimHitKind::kEnemy;hit.targetActorId=ids[0];
+            hit.baseDamage=12;hit.damageType=WeaponDamageType::kEnergy;hit.rayOrigin=muzzle;
             const auto& actor=runtime.Enemies().front();
             const auto sample=rail.Evaluate(actor.desc.spawnDistance+actor.desc.distanceOffset);
             const ge3::Vector3 center{sample.position.x+actor.desc.lateralOffset,sample.position.y+actor.desc.verticalOffset,sample.position.z};
@@ -762,40 +762,40 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         }
         sequence.Notify(runtime.ConsumeEnemyCombatEvents());
         RailLockVolley volley;RailLockToken token;token.target.actorId=ids[1];
-        WeaponShot shot;shot.damageType=WeaponDamageType::Ice;shot.damage=34;shot.range=120;
-        const int lockShots=int(std::ceil(runtime.Enemies()[1].desc.hitPoints/shot.damage));
-        for(int burst=0;burst<lockShots;++burst) {
+        WeaponShot shot;shot.damageType=WeaponDamageType::kIce;shot.damage=34;shot.range=120;
+        const std::int32_t lockShots=std::int32_t(std::ceil(runtime.Enemies()[1].desc.hitPoints/shot.damage));
+        for(std::int32_t burst=0;burst<lockShots;++burst) {
             shot.shotId=primaryShots+1+burst;
             runner.Expect(volley.Enqueue(std::span(&token,1),std::span(&shot,1),muzzle,rail,runtime,{})==1,"a real travelling volley launches behind the moving cart");
-            for(int i=0;i<fps*2;++i)volley.Update(dt,muzzle,rail,runtime,collision,&course);
+            for(std::int32_t i=0;i<fps*2;++i)volley.Update(dt,muzzle,rail,runtime,collision,&course);
             if(burst==5)runner.Expect(runtime.Enemies()[1].desc.hitPoints>0,
                 "the former full-hull lock count no longer defeats Veil");
         }
         sequence.Notify(runtime.ConsumeEnemyCombatEvents());
-        for(int i=0;i<fps*4;++i)sequence.Update(dt,distance,true,runtime,dispatcher);
+        for(std::int32_t i=0;i<fps*4;++i)sequence.Update(dt,distance,true,runtime,dispatcher);
         runner.Expect(sequence.EscapeActive() && !sequence.Complete(),"actual primary and lock defeats qualify escape without claiming a clear before the bridge jump");
     }
 }
 
 void TestVeilLightningWarningFraming(RegressionRunner& runner) {
     using namespace RailVeilLightning;
-    constexpr float start = 4370.0f;
-    for (float speed : {CruiseSpeed, 74.0f}) {
+    constexpr float kStart = 4370.0f;
+    for (float speed : {kCruiseSpeed, 74.0f}) {
         Chain attack;
-        attack.Begin(start, speed);
+        attack.Begin(kStart, speed);
         runner.Expect(attack.CameraBlend()==0 && attack.BeforeFirstStrike(),
             "the warning starts from the ordinary rear camera");
-        attack.Advance(LockSeconds, start + speed * LockSeconds, speed);
+        attack.Advance(kLockSeconds, kStart + speed * kLockSeconds, speed);
         const auto lockedPositions = attack.positions;
         const float cartAtLock = attack.previousDistance;
         const float eye = attack.CameraRailDistance(cartAtLock);
         runner.Expect(attack.Locked() && attack.CameraBlend()==1.0f &&
-            eye >= attack.Bounds(0).farDistance + CameraWarningClearance,
+            eye >= attack.Bounds(0).farDistance + kCameraWarningClearance,
             "the settled camera is ahead of all three rail bands when the warning locks");
 
         float distance = cartAtLock;
-        attack.Advance(LockedWarningSeconds-.01f,
-            distance += speed * (LockedWarningSeconds-.01f), speed);
+        attack.Advance(kLockedWarningSeconds-.01f,
+            distance += speed * (kLockedWarningSeconds-.01f), speed);
         runner.Expect(attack.fired==0 && attack.positions==lockedPositions,
             "the complete locked warning interval precedes the first strike");
         const float warningTravel = attack.CameraRailDistance(distance) - eye;
@@ -806,34 +806,34 @@ void TestVeilLightningWarningFraming(RegressionRunner& runner) {
             "the first strike fires once at its locked footprint");
 
         const float pastBands = attack.Bounds(0).farDistance+20.0f;
-        runner.Expect(attack.CameraRailDistance(pastBands) >= pastBands + CameraFollowLead,
+        runner.Expect(attack.CameraRailDistance(pastBands) >= pastBands + kCameraFollowLead,
             "a fast cart can pass the strike footprints while the camera stays ahead");
-        while (attack.age < Clearance) attack.Advance(.01f, distance += speed * .01f, speed);
+        while (attack.age < kClearance) attack.Advance(.01f, distance += speed * .01f, speed);
         runner.Expect(attack.fired==7 && (attack.hits&4)!=0,
             "the intended last column still hits a cart that cruises through its footprint");
     }
 
     Chain cancelled;
-    cancelled.Begin(start, CruiseSpeed);
-    cancelled.Advance(LockSeconds*.5f, start + CruiseSpeed * LockSeconds*.5f, CruiseSpeed);
+    cancelled.Begin(kStart, kCruiseSpeed);
+    cancelled.Advance(kLockSeconds*.5f, kStart + kCruiseSpeed * kLockSeconds*.5f, kCruiseSpeed);
     const float weight = cancelled.CameraBlend();
     cancelled.Cancel();
     runner.Expect(!cancelled.Visible() && cancelled.CameraBlend()==weight,
         "a cancelled charge clears the warning without snapping the camera");
-    cancelled.Advance(CameraCancelSeconds*2.0f, start, 0);
+    cancelled.Advance(kCameraCancelSeconds*2.0f, kStart, 0);
     runner.Expect(cancelled.CameraBlend()<.0001f && cancelled.fired==0 && cancelled.hits==0,
         "a cancelled charge returns smoothly and cannot emit a strike");
 }
 
 void TestPostBossCameraAndRetry(RegressionRunner& runner) {
     CourseAsset course;std::string error;
-    runner.Expect(course.LoadFromFile(RailShortCoursePath,&error) && RailPostBossSequence::Enabled(course),"the production short course opts into the boss-relative extension");
+    runner.Expect(course.LoadFromFile(kRailShortCoursePath,&error) && RailPostBossSequence::Enabled(course),"the production short course opts into the boss-relative extension");
     auto fixture=course;fixture.waveDefinitions.clear();
     runner.Expect(!RailPostBossSequence::Enabled(fixture),"isolated shield and combat fixtures do not wait for a nonexistent boss");
     RailPath rail;course.ApplyToRailPath(rail);RailCameraDirector director;RailCameraDirectorFrameInput input;
     input.course=&course;input.railPath=&rail;input.distance=4400;input.deltaTime=1.0f/60;
     input.viewportWidth=1600;input.viewportHeight=900;input.sequenceView=RailPostBossSequence::RearView();
-    for(int i=0;i<=120;++i) {
+    for(std::int32_t i=0;i<=120;++i) {
         input.sequenceViewWeight=float(i)/120;
         const auto frame=director.Evaluate(input);
         const float length=frame.gameplayForward.x*frame.gameplayForward.x+frame.gameplayForward.y*frame.gameplayForward.y+frame.gameplayForward.z*frame.gameplayForward.z;
@@ -845,14 +845,14 @@ void TestPostBossCameraAndRetry(RegressionRunner& runner) {
     runner.Expect(director.Evaluate(input).shakeAmount==0,"precision escape aiming suppresses residual impact and authored camera shake");
     RailRetryFollowState live;CourseSpawnRuntime runtime;CourseEventDispatcher dispatcher;
     live.postBoss.Update(.1f,4400,true,runtime,dispatcher);
-    for(int i=1;i<=40 && live.postBoss.CurrentPhase()!=RailPostBossSequence::Phase::Bridge;++i)
+    for(std::int32_t i=1;i<=40 && live.postBoss.CurrentPhase()!=RailPostBossSequence::Phase::kBridge;++i)
         live.postBoss.Update(.1f,4400+3.645f*i,true,runtime,dispatcher);
     runner.Expect(live.postBoss.CheckpointPending(),"bridge entry creates a dedicated checkpoint before the rear battle");
     live.postBoss.MarkCheckpointCaptured(true);
     RailRetryPresentationCheckpoint checkpoint;checkpoint.Capture(1,1,BindRailRetryFollowState(live));
     live.postBoss.Reset();runner.Expect(checkpoint.Restore(1,1,BindRailRetryFollowState(live)) && live.postBoss.Started() && live.postBoss.Anchor()==4400 && !live.postBoss.CheckpointPending(),
         "the ordinary retry follower transaction restores post-boss timing and relative scenery");
-    for(int i=0;i<150 && live.postBoss.CurrentPhase()!=RailPostBossSequence::Phase::Notice;++i)
+    for(std::int32_t i=0;i<150 && live.postBoss.CurrentPhase()!=RailPostBossSequence::Phase::kNotice;++i)
         live.postBoss.Update(.1f,4891,true,runtime,dispatcher);
     runner.Expect(live.postBoss.PendingCheckpointId() &&
         std::string_view(live.postBoss.PendingCheckpointId())=="REAR PURSUIT" &&
@@ -862,7 +862,7 @@ void TestPostBossCameraAndRetry(RegressionRunner& runner) {
     checkpoint.Capture(1,2,BindRailRetryFollowState(live));
     live.postBoss.Reset();
     runner.Expect(checkpoint.Restore(1,2,BindRailRetryFollowState(live)) &&
-        live.postBoss.CurrentPhase()==RailPostBossSequence::Phase::Notice &&
+        live.postBoss.CurrentPhase()==RailPostBossSequence::Phase::kNotice &&
         live.postBoss.CameraWeight()==0 && !live.postBoss.CheckpointPending(),
         "retry restores the notice and captured checkpoint without replaying the miniboss");
 }

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppRailAirframeReview.h"
 
 #include <algorithm>
@@ -10,7 +11,7 @@
 namespace app {
 
 std::optional<RailAirframeReviewAim> EvaluateRailAirframeReviewAim(
-    unsigned reviewMode,
+    std::uint32_t reviewMode,
     float reviewAge,
     const std::vector<CourseMeshRenderItem>& meshItems,
     const std::vector<CourseEnemyActor>& enemies,
@@ -30,7 +31,7 @@ std::optional<RailAirframeReviewAim> EvaluateRailAirframeReviewAim(
         }
 
         const ge3::Vector3 localPoint = reviewMode == 4 ? ge3::Vector3{1.70f, 0.1404f, -0.68f} : ge3::Vector3{};
-        const ge3::Vector3 worldPoint = RailSceneryImpact::TransformPoint(localPoint, item.transformData->World, 1);
+        const ge3::Vector3 worldPoint = RailSceneryImpact::TransformPoint(localPoint, item.transformData->world, 1);
         editor::EditorViewportCoordinateService coordinates;
         coordinates.Update({
             {0.0f, 0.0f, static_cast<float>(viewportWidth), static_cast<float>(viewportHeight)},

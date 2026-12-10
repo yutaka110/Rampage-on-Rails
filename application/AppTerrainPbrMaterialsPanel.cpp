@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppTerrainPbrMaterialsPanel.h"
 
 #include "AppSceneResources.h"
@@ -27,8 +28,8 @@ namespace {
 constexpr size_t kPathBufferSize = 768;
 
 enum class TerrainPbrFileDialogKind {
-    MaterialInstance,
-    Texture,
+    kMaterialInstance,
+    kTexture,
 };
 
 std::optional<std::filesystem::path> OpenTerrainPbrFileDialog(
@@ -59,7 +60,7 @@ std::optional<std::filesystem::path> OpenTerrainPbrFileDialog(
     dialog.nMaxFile = static_cast<DWORD>(buffer.size());
     dialog.lpstrInitialDir =
         initialDirectory.empty() ? nullptr : initialDirectory.c_str();
-    if (kind == TerrainPbrFileDialogKind::MaterialInstance) {
+    if (kind == TerrainPbrFileDialogKind::kMaterialInstance) {
         dialog.lpstrFilter =
             L"Terrain Material Instance (*.terrainmaterial)\0*.terrainmaterial\0"
             L"All Files\0*.*\0";
@@ -136,7 +137,7 @@ void SyncFromRuntime(
     state.selectedLayer = std::clamp(
         state.selectedLayer,
         0,
-        static_cast<int>(TerrainMaterialLibrary::kLayerCount) - 1);
+        static_cast<std::int32_t>(TerrainMaterialLibrary::kLayerCount) - 1);
 }
 
 bool InputStringValue(
@@ -202,7 +203,7 @@ bool InputTexturePath(
         const std::optional<std::filesystem::path> selected =
             OpenTerrainPbrFileDialog(
                 owner,
-                TerrainPbrFileDialogKind::Texture,
+                TerrainPbrFileDialogKind::kTexture,
                 path);
         if (selected.has_value()) {
             std::filesystem::path projectPath;
@@ -220,7 +221,7 @@ bool InputTexturePath(
                 lastAction = error;
                 Notify(
                     notifications,
-                    editor::EditorNotificationSeverity::Error,
+                    editor::EditorNotificationSeverity::kError,
                     error);
             }
         }
@@ -306,8 +307,7 @@ bool SaveDefinitions(
         }
         if (!transaction.StageTextWrite(
                 definition.sourcePath,
-                SerializeTerrainMaterialDefinition(definition),
-                {},
+                SerializeTerrainMaterialDefinition(definition), {},
                 &error)) {
             return false;
         }
@@ -373,11 +373,11 @@ void DrawTerrainPbrMaterialsPanel(
         "##TerrainPbrLayer",
         &state.selectedLayer,
         layerLabels,
-        static_cast<int>(TerrainMaterialLibrary::kLayerCount));
+        static_cast<std::int32_t>(TerrainMaterialLibrary::kLayerCount));
     const size_t selected = static_cast<size_t>(std::clamp(
         state.selectedLayer,
         0,
-        static_cast<int>(TerrainMaterialLibrary::kLayerCount) - 1));
+        static_cast<std::int32_t>(TerrainMaterialLibrary::kLayerCount) - 1));
     TerrainPbrMaterialDefinition& material = state.drafts[selected];
 
     if (!context.canEdit) {
@@ -396,7 +396,7 @@ void DrawTerrainPbrMaterialsPanel(
             const std::optional<std::filesystem::path> selectedFile =
                 OpenTerrainPbrFileDialog(
                     context.ownerWindow,
-                    TerrainPbrFileDialogKind::MaterialInstance,
+                    TerrainPbrFileDialogKind::kMaterialInstance,
                     material.sourcePath);
             if (selectedFile.has_value()) {
                 std::filesystem::path projectPath;
@@ -408,7 +408,7 @@ void DrawTerrainPbrMaterialsPanel(
                     state.lastAction = error;
                     Notify(
                         context.notifications,
-                        editor::EditorNotificationSeverity::Error,
+                        editor::EditorNotificationSeverity::kError,
                         error);
                 } else {
                     TerrainPbrMaterialDefinition loaded;
@@ -432,7 +432,7 @@ void DrawTerrainPbrMaterialsPanel(
                         state.lastAction = "Load failed: " + error;
                         Notify(
                             context.notifications,
-                            editor::EditorNotificationSeverity::Error,
+                            editor::EditorNotificationSeverity::kError,
                             state.lastAction);
                     }
                 }
@@ -461,7 +461,7 @@ void DrawTerrainPbrMaterialsPanel(
                     folder.generic_string();
                 Notify(
                     context.notifications,
-                    editor::EditorNotificationSeverity::Error,
+                    editor::EditorNotificationSeverity::kError,
                     state.lastAction);
             }
         }
@@ -485,8 +485,8 @@ void DrawTerrainPbrMaterialsPanel(
             context.notifications,
             state.lastAction);
 
-        int ormInputMode =
-            material.ormInputMode == TerrainPbrOrmInputMode::Separate
+        std::int32_t ormInputMode =
+            material.ormInputMode == TerrainPbrOrmInputMode::kSeparate
                 ? 1
                 : 0;
         constexpr const char* kOrmInputModes[] = {
@@ -497,14 +497,14 @@ void DrawTerrainPbrMaterialsPanel(
                 "Surface Input",
                 &ormInputMode,
                 kOrmInputModes,
-                static_cast<int>(std::size(kOrmInputModes)))) {
+                static_cast<std::int32_t>(std::size(kOrmInputModes)))) {
             material.ormInputMode =
                 ormInputMode == 1
-                    ? TerrainPbrOrmInputMode::Separate
-                    : TerrainPbrOrmInputMode::Packed;
+                    ? TerrainPbrOrmInputMode::kSeparate
+                    : TerrainPbrOrmInputMode::kPacked;
             changed = true;
         }
-        if (material.ormInputMode == TerrainPbrOrmInputMode::Packed) {
+        if (material.ormInputMode == TerrainPbrOrmInputMode::kPacked) {
             ImGui::TextDisabled(
                 "Packed channels: R=AO, G=Roughness, B=Metallic.");
             changed |= InputTexturePath(
@@ -682,13 +682,13 @@ void DrawTerrainPbrMaterialsPanel(
                 "Saved " + material.id + "; GPU hot reload is queued.";
             Notify(
                 context.notifications,
-                editor::EditorNotificationSeverity::Info,
+                editor::EditorNotificationSeverity::kInfo,
                 state.lastAction);
         } else {
             state.lastAction = "Save failed: " + error;
             Notify(
                 context.notifications,
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 state.lastAction);
         }
     }
@@ -714,13 +714,13 @@ void DrawTerrainPbrMaterialsPanel(
                 "Saved all modified layers; GPU hot reload is queued.";
             Notify(
                 context.notifications,
-                editor::EditorNotificationSeverity::Info,
+                editor::EditorNotificationSeverity::kInfo,
                 state.lastAction);
         } else {
             state.lastAction = "Save failed: " + error;
             Notify(
                 context.notifications,
-                editor::EditorNotificationSeverity::Error,
+                editor::EditorNotificationSeverity::kError,
                 state.lastAction);
         }
     }

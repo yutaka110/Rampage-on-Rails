@@ -10,11 +10,11 @@ void RegisterMesh(EditorAssetRegistry& registry, const char* id, const char* sou
     // Folder indexing owns durable Asset identity. Course defaults are only a
     // compatibility fallback and must never replace indexed .meta data with an
     // auto GUID.
-    if (registry.Find(EditorAssetKind::Mesh, id) != nullptr) {
+    if (registry.Find(EditorAssetKind::kMesh, id) != nullptr) {
         return;
     }
     EditorAssetRecord record{};
-    record.kind = EditorAssetKind::Mesh;
+    record.kind = EditorAssetKind::kMesh;
     record.id = id;
     record.displayName = id;
     record.sourcePath = sourcePath;

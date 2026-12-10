@@ -183,8 +183,8 @@ bool IsAuthoringSampleEffectAsset(const LoadedEffectAsset& loaded) {
 }
 
 bool ShouldLoadAuthoringSamples() {
-    static const bool enabled = ReadEnvFlag(L"GE3_LOAD_AUTHORING_SAMPLES");
-    return enabled;
+    static const bool sEnabled = ReadEnvFlag(L"GE3_LOAD_AUTHORING_SAMPLES");
+    return sEnabled;
 }
 
 void ApplyLiveTuningToComponent(
@@ -381,9 +381,7 @@ void UpdateIceProjectilePreview(
         if (projectile == nullptr && localTimer <= (std::max)(0.0f, deltaTime)) {
             shot.instanceId = effectRuntime.PlayEffectWithParams(
                 "ice_projectile",
-                start,
-                {0.82f, 0.95f, 1.0f, 1.0f},
-                {1.0f, 1.0f, 1.0f});
+                start, {0.82f, 0.95f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
             projectile = effectRuntime.FindInstance(shot.instanceId);
         }
 
@@ -418,9 +416,7 @@ void UpdateIceProjectilePreview(
             impactPosition.z -= 0.28f;
             effectRuntime.PlayEffectWithParams(
                 "ice_impact",
-                impactPosition,
-                {0.72f, 0.92f, 1.0f, 1.0f},
-                {
+                impactPosition, {0.72f, 0.92f, 1.0f, 1.0f}, {
                     (std::max)(0.1f, shot.impactScale),
                     (std::max)(0.1f, shot.impactScale),
                     (std::max)(0.1f, shot.impactScale),
@@ -627,9 +623,9 @@ void VfxEngine::RegisterBuiltInAssets() {
     additiveParticle.name = "particle_additive";
     additiveParticle.shader = "Particle";
     additiveParticle.texture = "default";
-    additiveParticle.passState.blend = ge3::graphics::BlendMode::Additive;
-    additiveParticle.passState.depth = ge3::graphics::DepthMode::ReadOnly;
-    additiveParticle.layer = EffectLayer::AdditiveFx;
+    additiveParticle.passState.blend = ge3::graphics::BlendMode::kAdditive;
+    additiveParticle.passState.depth = ge3::graphics::DepthMode::kReadOnly;
+    additiveParticle.layer = EffectLayer::kAdditiveFx;
     additiveParticle.lifetime = 2.0f;
     additiveParticle.defaultParticle.emissive = 1.5f;
     additiveParticle.defaultBeam.emissive = additiveParticle.defaultParticle.emissive;
@@ -725,9 +721,7 @@ void VfxEngine::Update(AppVfxRuntimeState& runtimeState, float deltaTime) {
             };
             effectRuntime_.PlayEffectWithParams(
                 "warp_core",
-                effectPosition,
-                {1.0f, 0.8f, 0.45f, 1.0f},
-                {1.15f, 1.15f, 1.15f});
+                effectPosition, {1.0f, 0.8f, 0.45f, 1.0f}, {1.15f, 1.15f, 1.15f});
             runtimeState.autoPlayVfxTimer = (std::max)(0.1f, runtimeState.autoPlayVfxInterval);
         }
     }
@@ -736,12 +730,12 @@ void VfxEngine::Update(AppVfxRuntimeState& runtimeState, float deltaTime) {
     if (runtimeState.electricOrbStrikeActive) {
         const bool showcaseElectric =
             runtimeState.showcaseMode &&
-            runtimeState.showcaseEffect == AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike;
+            runtimeState.showcaseEffect == AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike;
         const float electricSpeed = showcaseElectric
             ? (std::max)(
                 0.25f,
                 runtimeState.showcaseTuning[
-                    ShowcaseIndex(AppVfxRuntimeState::ShowcaseEffect::ElectricOrbStrike)].param2)
+                    ShowcaseIndex(AppVfxRuntimeState::ShowcaseEffect::kElectricOrbStrike)].param2)
             : 1.0f;
         runtimeState.electricOrbStrikeTimer += (std::max)(0.0f, deltaTime) * electricSpeed;
         const float duration = (std::max)(
@@ -840,11 +834,11 @@ void VfxEngine::ReloadChangedEffectAssets() {
 }
 
 void VfxEngine::RegisterDefaultTextures(const AppSceneResources& scene) {
-    effectResourceCache_.RegisterTexture({"default", scene.textureSrvHandleCPU, scene.textureSrvHandleGPU, 1, 1, 1});
-    effectResourceCache_.RegisterTexture({"monsterBall", scene.textureSrvHandleCPU2, scene.textureSrvHandleGPU2, 2, 1, 1});
-    effectResourceCache_.RegisterTexture({"streakNoise", scene.textureSrvHandleCPU, scene.textureSrvHandleGPU, 1, 1, 1});
-    effectResourceCache_.RegisterTexture({"circle2", scene.circle2TextureSrvHandleCPU, scene.circle2TextureSrvHandleGPU, 5, 1, 1});
-    effectResourceCache_.RegisterTexture({"gradationLine", scene.gradationLineTextureSrvHandleCPU, scene.gradationLineTextureSrvHandleGPU, 6, 1, 1});
+    effectResourceCache_.RegisterTexture({"default", scene.Bindings().textureSrvHandleCPU, scene.Bindings().textureSrvHandleGPU, 1, 1, 1});
+    effectResourceCache_.RegisterTexture({"monsterBall", scene.Bindings().textureSrvHandleCPU2, scene.Bindings().textureSrvHandleGPU2, 2, 1, 1});
+    effectResourceCache_.RegisterTexture({"streakNoise", scene.Bindings().textureSrvHandleCPU, scene.Bindings().textureSrvHandleGPU, 1, 1, 1});
+    effectResourceCache_.RegisterTexture({"circle2", scene.Bindings().circle2TextureSrvHandleCPU, scene.Bindings().circle2TextureSrvHandleGPU, 5, 1, 1});
+    effectResourceCache_.RegisterTexture({"gradationLine", scene.Bindings().gradationLineTextureSrvHandleCPU, scene.Bindings().gradationLineTextureSrvHandleGPU, 6, 1, 1});
     for (const AppManagedTextureResource& texture : scene.ManagedTextures()) {
         effectResourceCache_.RegisterTexture({
             texture.name,

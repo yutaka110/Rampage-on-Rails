@@ -9,7 +9,7 @@ namespace editor {
 
 class EditorMaterialGraphDocumentProvider final : public IEditorDocumentProvider {
 public:
-    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::MaterialGraph; }
+    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::kMaterialGraph; }
     std::string_view DisplayName() const noexcept override { return "Material Graph"; }
     uint32_t CurrentSchemaVersion() const noexcept override { return kEditorMaterialGraphSchemaVersion; }
     bool SupportsPath(const std::filesystem::path& path) const override;

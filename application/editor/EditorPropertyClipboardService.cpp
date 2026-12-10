@@ -35,8 +35,8 @@ bool ContainsEnumOption(
 
 void EditorPropertyClipboardService::Clear() {
     hasValue_ = false;
-    kind_ = EditorPropertyKind::String;
-    assetKind_ = EditorAssetKind::Unknown;
+    kind_ = EditorPropertyKind::kString;
+    assetKind_ = EditorAssetKind::kUnknown;
     valueType_.clear();
     propertyPath_.clear();
     displayName_.clear();
@@ -59,8 +59,7 @@ EditorPropertyClipboardResult EditorPropertyClipboardService::Copy(
         Clear();
         return EditorPropertyClipboardResult{
             false,
-            "Property value is unavailable for clipboard copy.",
-            {}};
+            "Property value is unavailable for clipboard copy.", {}};
     }
 
     hasValue_ = true;
@@ -78,7 +77,7 @@ EditorPropertyClipboardResult EditorPropertyClipboardService::Copy(
     if (request.notify) {
         PushClipboardNotification(
             request.notifications,
-            EditorNotificationSeverity::Info,
+            EditorNotificationSeverity::kInfo,
             request.source,
             message);
     }
@@ -113,11 +112,11 @@ bool EditorPropertyClipboardService::CanPasteTo(
         descriptor.valueType != valueType_) {
         return setReason("Clipboard property value type is incompatible.");
     }
-    if (descriptor.kind == EditorPropertyKind::AssetRef &&
+    if (descriptor.kind == EditorPropertyKind::kAssetRef &&
         descriptor.assetKind != assetKind_) {
         return setReason("Clipboard asset reference kind is incompatible.");
     }
-    if (descriptor.kind == EditorPropertyKind::Enum &&
+    if (descriptor.kind == EditorPropertyKind::kEnum &&
         !descriptor.enumOptions.empty() &&
         !ContainsEnumOption(descriptor, valueSummary_)) {
         return setReason("Clipboard enum value is not valid for this property.");
@@ -143,8 +142,7 @@ EditorPropertyClipboardResult EditorPropertyClipboardService::BuildPasteValue(
     if (request.descriptor == nullptr) {
         return EditorPropertyClipboardResult{
             false,
-            "Property descriptor is unavailable.",
-            {}};
+            "Property descriptor is unavailable.", {}};
     }
     std::string reason;
     if (!CanPasteTo(*request.descriptor, &reason)) {

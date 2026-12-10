@@ -24,7 +24,7 @@ public:
         uint64_t authoringFingerprint,
         EditorError* error = nullptr) {
         if (providerId.empty()) {
-            SetEditorError(error, EditorErrorCode::InvalidArgument, "Play snapshot provider id is empty.");
+            SetEditorError(error, EditorErrorCode::kInvalidArgument, "Play snapshot provider id is empty.");
             return false;
         }
         entries_[std::move(providerId)] = EditorPlaySnapshotEntry{value, authoringFingerprint};
@@ -38,7 +38,7 @@ public:
         if (found == entries_.end()) {
             SetEditorError(
                 error,
-                EditorErrorCode::NotAvailable,
+                EditorErrorCode::kNotAvailable,
                 "Play snapshot entry is missing for provider: " + std::string(providerId));
             return nullptr;
         }
@@ -46,7 +46,7 @@ public:
         if (value == nullptr) {
             SetEditorError(
                 error,
-                EditorErrorCode::ApplyFailed,
+                EditorErrorCode::kApplyFailed,
                 "Play snapshot payload type mismatch for provider: " + std::string(providerId));
             return nullptr;
         }

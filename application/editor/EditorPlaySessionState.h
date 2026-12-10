@@ -5,18 +5,18 @@
 namespace editor {
 
 enum class EditorPlaySessionMode {
-    Stopped,
-    Simulating,
-    Playing,
+    kStopped,
+    kSimulating,
+    kPlaying,
 };
 
 // Viewport control is deliberately independent from runtime advancement.
 // A paused runtime may remain possessed for an exact gameplay-camera capture,
 // or may be ejected so the editor camera can inspect the frozen world.
 enum class EditorPlaySessionViewportMode {
-    EditorFree,
-    GameCamera,
-    EjectedFree,
+    kEditorFree,
+    kGameCamera,
+    kEjectedFree,
 };
 
 class EditorPlaySessionState {
@@ -34,21 +34,21 @@ public:
     bool PossessViewport();
 
     EditorPlaySessionMode Mode() const { return mode_; }
-    bool IsStopped() const { return mode_ == EditorPlaySessionMode::Stopped; }
-    bool IsSimulating() const { return mode_ == EditorPlaySessionMode::Simulating; }
-    bool IsPlaying() const { return mode_ == EditorPlaySessionMode::Playing; }
+    bool IsStopped() const { return mode_ == EditorPlaySessionMode::kStopped; }
+    bool IsSimulating() const { return mode_ == EditorPlaySessionMode::kSimulating; }
+    bool IsPlaying() const { return mode_ == EditorPlaySessionMode::kPlaying; }
     bool IsActive() const { return !IsStopped(); }
     bool RuntimePaused() const { return runtimePaused_; }
     bool RuntimeStepRequested() const { return runtimeStepRequested_; }
     EditorPlaySessionViewportMode ViewportMode() const { return viewportMode_; }
     bool ViewportPossessed() const {
-        return viewportMode_ == EditorPlaySessionViewportMode::GameCamera;
+        return viewportMode_ == EditorPlaySessionViewportMode::kGameCamera;
     }
     bool ViewportEjected() const {
-        return viewportMode_ == EditorPlaySessionViewportMode::EjectedFree;
+        return viewportMode_ == EditorPlaySessionViewportMode::kEjectedFree;
     }
     bool UsesEditorFreeCamera() const {
-        return viewportMode_ != EditorPlaySessionViewportMode::GameCamera;
+        return viewportMode_ != EditorPlaySessionViewportMode::kGameCamera;
     }
     bool ShouldAdvanceRuntimeFrame() const;
     bool RuntimeIsolationPending() const { return runtimeIsolationPending_; }
@@ -71,9 +71,9 @@ private:
     void Begin(EditorPlaySessionMode mode);
     void Touch();
 
-    EditorPlaySessionMode mode_ = EditorPlaySessionMode::Stopped;
+    EditorPlaySessionMode mode_ = EditorPlaySessionMode::kStopped;
     EditorPlaySessionViewportMode viewportMode_ =
-        EditorPlaySessionViewportMode::EditorFree;
+        EditorPlaySessionViewportMode::kEditorFree;
     bool runtimeIsolationPending_ = false;
     bool runtimeIsolationSnapshotActive_ = false;
     bool runtimeIsolationRestored_ = false;

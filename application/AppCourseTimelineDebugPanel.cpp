@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppCourseTimelineDebugPanel.h"
 
 #if defined(GE3_ENABLE_IMGUI) && GE3_ENABLE_IMGUI
@@ -45,7 +46,7 @@ void MarkCourseAuthoringDirty(
         return;
     }
     input.dirtyState->MarkDirty(
-        editor::EditorDirtyDomain::CourseAuthoring,
+        editor::EditorDirtyDomain::kCourseAuthoring,
         kCourseAuthoringDirtyId,
         "Course Authoring",
         reason != nullptr ? reason : "Course authoring changed.",
@@ -56,7 +57,7 @@ void ClearCourseAuthoringDirty(const CourseTimelineDebugPanelInput& input) {
     if (input.dirtyState == nullptr) {
         return;
     }
-    input.dirtyState->ClearDomain(editor::EditorDirtyDomain::CourseAuthoring);
+    input.dirtyState->ClearDomain(editor::EditorDirtyDomain::kCourseAuthoring);
 }
 
 void RequestCourseReloadConfirmation(
@@ -74,14 +75,14 @@ void RequestCourseReloadConfirmation(
 void RequestTerrainPlacementDeleteConfirmation(
     const CourseTimelineDebugPanelInput& input,
     CourseAsset& course,
-    int terrainIndex) {
+    std::int32_t terrainIndex) {
     if (input.confirmService == nullptr) {
         return;
     }
 
     CourseAsset* coursePtr = &course;
     editor::EditorModalConfirmRequest request{};
-    request.severity = editor::EditorModalConfirmSeverity::Warning;
+    request.severity = editor::EditorModalConfirmSeverity::kWarning;
     request.source = "Course Object";
     request.title = "Delete Terrain Placement";
     request.message = "Delete the selected course terrain placement? This cannot be undone after the confirmation is accepted.";
@@ -93,7 +94,7 @@ void RequestTerrainPlacementDeleteConfirmation(
         }
         TerrainAuthoringState& editor = input.runtimeState->terrain;
         if (terrainIndex < 0 ||
-            terrainIndex >= static_cast<int>(coursePtr->terrainPlacements.size())) {
+            terrainIndex >= static_cast<std::int32_t>(coursePtr->terrainPlacements.size())) {
             return;
         }
         coursePtr->terrainPlacements.erase(
@@ -108,14 +109,14 @@ void RequestTerrainPlacementDeleteConfirmation(
 void RequestRockClusterDeleteConfirmation(
     const CourseTimelineDebugPanelInput& input,
     CourseAsset& course,
-    int clusterIndex) {
+    std::int32_t clusterIndex) {
     if (input.confirmService == nullptr) {
         return;
     }
 
     CourseAsset* coursePtr = &course;
     editor::EditorModalConfirmRequest request{};
-    request.severity = editor::EditorModalConfirmSeverity::Warning;
+    request.severity = editor::EditorModalConfirmSeverity::kWarning;
     request.source = "Course Object";
     request.title = "Delete Rock Cluster";
     request.message = "Delete the selected course rock cluster? This cannot be undone after the confirmation is accepted.";
@@ -127,7 +128,7 @@ void RequestRockClusterDeleteConfirmation(
         }
         TerrainAuthoringState& editor = input.runtimeState->terrain;
         if (clusterIndex < 0 ||
-            clusterIndex >= static_cast<int>(coursePtr->rockClusters.size())) {
+            clusterIndex >= static_cast<std::int32_t>(coursePtr->rockClusters.size())) {
             return;
         }
         coursePtr->rockClusters.erase(
@@ -159,13 +160,13 @@ ImU32 ColorForEventType(const std::string& type) {
 }
 
 ImU32 SectionColor(size_t index) {
-    constexpr ImU32 colors[] = {
+    constexpr ImU32 kColors[] = {
         IM_COL32(55, 86, 115, 140),
         IM_COL32(82, 72, 118, 140),
         IM_COL32(92, 96, 66, 140),
         IM_COL32(110, 72, 66, 140),
     };
-    return colors[index % (sizeof(colors) / sizeof(colors[0]))];
+    return kColors[index % (sizeof(kColors) / sizeof(kColors[0]))];
 }
 
 float NormalizeDistance(float distance, float length) {
@@ -240,8 +241,8 @@ bool DrawAuthoringTimeline(
     const float railLength = (std::max)(input.railLength, 0.0f);
     const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
     const float canvasWidth = (std::max)(ImGui::GetContentRegionAvail().x, 320.0f);
-    constexpr float canvasHeight = 126.0f;
-    const ImVec2 canvasSize(canvasWidth, canvasHeight);
+    constexpr float kCanvasHeight = 126.0f;
+    const ImVec2 canvasSize(canvasWidth, kCanvasHeight);
     ImDrawList* drawList = ImGui::GetWindowDrawList();
     bool changed = false;
 
@@ -283,7 +284,7 @@ bool DrawAuthoringTimeline(
 
     for (size_t index = 0; index < course.sections.size(); ++index) {
         CourseSection& section = course.sections[index];
-        ImGui::PushID(static_cast<int>(index));
+        ImGui::PushID(static_cast<std::int32_t>(index));
         changed |= DrawTimelineDragHandle(
             "##sectionStart",
             section.startDistance,
@@ -313,7 +314,7 @@ bool DrawAuthoringTimeline(
 
     for (size_t index = 0; index < course.cameraKeys.size(); ++index) {
         CourseCameraKey& key = course.cameraKeys[index];
-        ImGui::PushID(static_cast<int>(index));
+        ImGui::PushID(static_cast<std::int32_t>(index));
         changed |= DrawTimelineDragHandle(
             "##cameraKey",
             key.distance,
@@ -329,7 +330,7 @@ bool DrawAuthoringTimeline(
 
     for (size_t index = 0; index < course.events.size(); ++index) {
         CourseEventMarker& event = course.events[index];
-        ImGui::PushID(static_cast<int>(index));
+        ImGui::PushID(static_cast<std::int32_t>(index));
         changed |= DrawTimelineDragHandle(
             "##event",
             event.distance,
@@ -412,19 +413,19 @@ bool DrawProviderSequencer(
     ImGui::SameLine();
     ImGui::TextDisabled(
         "Selected %u | Clipboard %u | Ctrl/Shift-click multi-select",
-        static_cast<unsigned int>(sequencer->Selection().size()),
-        static_cast<unsigned int>(sequencer->ClipboardCount()));
+        static_cast<std::uint32_t>(sequencer->Selection().size()),
+        static_cast<std::uint32_t>(sequencer->ClipboardCount()));
 
     const std::vector<editor::EditorSequencerTrack> tracks = sequencer->BuildTracks();
     const float railLength = (std::max)(1.0f, input.railLength);
     const ImVec2 canvasPos = ImGui::GetCursorScreenPos();
     const float canvasWidth = (std::max)(ImGui::GetContentRegionAvail().x, 420.0f);
-    constexpr float headerWidth = 138.0f;
-    constexpr float rulerHeight = 24.0f;
-    constexpr float rowHeight = 28.0f;
-    const float canvasHeight = rulerHeight + rowHeight * static_cast<float>(tracks.size());
-    const float trackLeft = canvasPos.x + headerWidth;
-    const float trackWidth = (std::max)(1.0f, canvasWidth - headerWidth);
+    constexpr float kHeaderWidth = 138.0f;
+    constexpr float kRulerHeight = 24.0f;
+    constexpr float kRowHeight = 28.0f;
+    const float canvasHeight = kRulerHeight + kRowHeight * static_cast<float>(tracks.size());
+    const float trackLeft = canvasPos.x + kHeaderWidth;
+    const float trackWidth = (std::max)(1.0f, canvasWidth - kHeaderWidth);
     ImDrawList* drawList = ImGui::GetWindowDrawList();
     drawList->AddRectFilled(
         canvasPos,
@@ -438,10 +439,10 @@ bool DrawProviderSequencer(
         ImVec2(trackLeft, canvasPos.y),
         ImVec2(trackLeft, canvasPos.y + canvasHeight),
         IM_COL32(62, 72, 86, 255));
-    for (int tick = 0; tick <= 10; ++tick) {
+    for (std::int32_t tick = 0; tick <= 10; ++tick) {
         const float x = trackLeft + trackWidth * static_cast<float>(tick) / 10.0f;
         drawList->AddLine(
-            ImVec2(x, canvasPos.y + rulerHeight),
+            ImVec2(x, canvasPos.y + kRulerHeight),
             ImVec2(x, canvasPos.y + canvasHeight),
             IM_COL32(43, 50, 61, 180));
         char text[32]{};
@@ -450,11 +451,11 @@ bool DrawProviderSequencer(
     }
     for (std::size_t trackIndex = 0; trackIndex < tracks.size(); ++trackIndex) {
         const editor::EditorSequencerTrack& track = tracks[trackIndex];
-        const float rowTop = canvasPos.y + rulerHeight + rowHeight * static_cast<float>(trackIndex);
+        const float rowTop = canvasPos.y + kRulerHeight + kRowHeight * static_cast<float>(trackIndex);
         if ((trackIndex & 1u) != 0u) {
             drawList->AddRectFilled(
                 ImVec2(canvasPos.x, rowTop),
-                ImVec2(canvasPos.x + canvasWidth, rowTop + rowHeight),
+                ImVec2(canvasPos.x + canvasWidth, rowTop + kRowHeight),
                 IM_COL32(24, 28, 35, 160));
         }
         drawList->AddText(
@@ -471,24 +472,24 @@ bool DrawProviderSequencer(
 
     ImGui::Dummy(ImVec2(canvasWidth, canvasHeight));
     bool keyHovered = false;
-    static float dragStartX = 0.0f;
+    static float sDragStartX = 0.0f;
     for (std::size_t trackIndex = 0; trackIndex < tracks.size(); ++trackIndex) {
         const editor::EditorSequencerTrack& track = tracks[trackIndex];
-        const float rowTop = canvasPos.y + rulerHeight + rowHeight * static_cast<float>(trackIndex);
+        const float rowTop = canvasPos.y + kRulerHeight + kRowHeight * static_cast<float>(trackIndex);
         for (std::size_t keyIndex = 0; keyIndex < track.keys.size(); ++keyIndex) {
             const editor::EditorSequencerKeyState& key = track.keys[keyIndex];
             const float x = trackLeft +
                 static_cast<float>((std::clamp)(key.time / railLength, 0.0, 1.0)) * trackWidth;
             const bool selected = sequencer->IsSelected(key.handle);
             const ImU32 color = static_cast<ImU32>(track.colorRgba);
-            drawList->AddCircleFilled(ImVec2(x, rowTop + rowHeight * 0.5f), selected ? 6.5f : 5.0f, color);
+            drawList->AddCircleFilled(ImVec2(x, rowTop + kRowHeight * 0.5f), selected ? 6.5f : 5.0f, color);
             if (selected) {
-                drawList->AddCircle(ImVec2(x, rowTop + rowHeight * 0.5f), 8.0f, IM_COL32(255, 255, 255, 255), 0, 2.0f);
+                drawList->AddCircle(ImVec2(x, rowTop + kRowHeight * 0.5f), 8.0f, IM_COL32(255, 255, 255, 255), 0, 2.0f);
             }
             ImGui::SetCursorScreenPos(ImVec2(x - 9.0f, rowTop + 3.0f));
             ImGui::PushID(track.id.c_str());
-            ImGui::PushID(static_cast<int>(keyIndex));
-            ImGui::InvisibleButton("##SequencerKey", ImVec2(18.0f, rowHeight - 6.0f));
+            ImGui::PushID(static_cast<std::int32_t>(keyIndex));
+            ImGui::InvisibleButton("##SequencerKey", ImVec2(18.0f, kRowHeight - 6.0f));
             if (ImGui::IsItemHovered()) {
                 keyHovered = true;
                 ImGui::SetTooltip("%s\n%s  %.2fm%s",
@@ -502,7 +503,7 @@ bool DrawProviderSequencer(
             if (canMutate && !key.locked && ImGui::IsItemActivated()) {
                 std::string error;
                 if (sequencer->BeginInteractiveEdit(error)) {
-                    dragStartX = ImGui::GetIO().MousePos.x;
+                    sDragStartX = ImGui::GetIO().MousePos.x;
                 } else {
                     authoringStatus = error;
                 }
@@ -510,7 +511,7 @@ bool DrawProviderSequencer(
             if (canMutate && sequencer->InteractiveEditActive() && ImGui::IsItemActive() &&
                 ImGui::IsMouseDragging(ImGuiMouseButton_Left, 1.0f)) {
                 const double delta =
-                    (ImGui::GetIO().MousePos.x - dragStartX) / trackWidth * railLength;
+                    (ImGui::GetIO().MousePos.x - sDragStartX) / trackWidth * railLength;
                 std::string error;
                 if (!sequencer->PreviewInteractiveMove(delta, error)) authoringStatus = error;
             }
@@ -564,7 +565,7 @@ void DrawCoursePreviewSimulation(const CourseTimelineDebugPanelInput& input) {
         if (!error.empty()) {
             ImGui::TextColored(ImVec4(1.0f, 0.30f, 0.25f, 1.0f), "%s", error.c_str());
         }
-        if (simulation->Frame().playback == editor::CoursePreviewPlaybackState::Error) {
+        if (simulation->Frame().playback == editor::CoursePreviewPlaybackState::kError) {
             ImGui::TextColored(
                 ImVec4(1.0f, 0.30f, 0.25f, 1.0f),
                 "%s",
@@ -699,10 +700,10 @@ void DrawCoursePreviewSimulation(const CourseTimelineDebugPanelInput& input) {
                     compile.diagnostics) {
                 const ImVec4 color =
                     diagnostic.severity ==
-                        editor::CourseWaveRuntimeDiagnosticSeverity::Error
+                        editor::CourseWaveRuntimeDiagnosticSeverity::kError
                     ? ImVec4(1.0f, 0.30f, 0.25f, 1.0f)
                     : diagnostic.severity ==
-                        editor::CourseWaveRuntimeDiagnosticSeverity::Warning
+                        editor::CourseWaveRuntimeDiagnosticSeverity::kWarning
                     ? ImVec4(1.0f, 0.72f, 0.22f, 1.0f)
                     : ImVec4(0.48f, 0.78f, 1.0f, 1.0f);
                 ImGui::TextColored(
@@ -716,13 +717,13 @@ void DrawCoursePreviewSimulation(const CourseTimelineDebugPanelInput& input) {
         }
     }
 
-    static std::array<char, 128> scriptedEvent{};
+    static std::array<char, 128> sScriptedEvent{};
     ImGui::SetNextItemWidth(240.0f);
-    ImGui::InputText("Scripted Event", scriptedEvent.data(), scriptedEvent.size());
+    ImGui::InputText("Scripted Event", sScriptedEvent.data(), sScriptedEvent.size());
     ImGui::SameLine();
-    ImGui::BeginDisabled(scriptedEvent[0] == '\0');
+    ImGui::BeginDisabled(sScriptedEvent[0] == '\0');
     if (ImGui::Button("Signal Event")) {
-        simulation->SignalEvent(scriptedEvent.data());
+        simulation->SignalEvent(sScriptedEvent.data());
     }
     ImGui::EndDisabled();
 
@@ -769,11 +770,11 @@ void DrawCoursePreviewSimulation(const CourseTimelineDebugPanelInput& input) {
 
 ImVec4 SeverityColor(CourseValidationSeverity severity) {
     switch (severity) {
-    case CourseValidationSeverity::Error:
+    case CourseValidationSeverity::kError:
         return ImVec4(1.0f, 0.25f, 0.22f, 1.0f);
-    case CourseValidationSeverity::Warning:
+    case CourseValidationSeverity::kWarning:
         return ImVec4(1.0f, 0.72f, 0.22f, 1.0f);
-    case CourseValidationSeverity::Info:
+    case CourseValidationSeverity::kInfo:
         return ImVec4(0.48f, 0.78f, 1.0f, 1.0f);
     }
     return ImVec4(0.48f, 0.78f, 1.0f, 1.0f);
@@ -809,24 +810,24 @@ bool ColorEditVector4(const char* label, ge3::Vector4& value) {
 }
 
 bool ComboTerrainLayer(const char* label, CourseTerrainLayer& layer) {
-    constexpr CourseTerrainLayer values[] = {
-        CourseTerrainLayer::GameplayCollision,
-        CourseTerrainLayer::HeroLandmark,
-        CourseTerrainLayer::VistaBackground,
+    constexpr CourseTerrainLayer kValues[] = {
+        CourseTerrainLayer::kGameplayCollision,
+        CourseTerrainLayer::kHeroLandmark,
+        CourseTerrainLayer::kVistaBackground,
     };
-    int current = 0;
-    for (int index = 0; index < static_cast<int>(sizeof(values) / sizeof(values[0])); ++index) {
-        if (values[index] == layer) {
+    std::int32_t current = 0;
+    for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(kValues) / sizeof(kValues[0])); ++index) {
+        if (kValues[index] == layer) {
             current = index;
             break;
         }
     }
     bool changed = false;
     if (ImGui::BeginCombo(label, ToCourseTerrainLayerString(layer))) {
-        for (int index = 0; index < static_cast<int>(sizeof(values) / sizeof(values[0])); ++index) {
+        for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(kValues) / sizeof(kValues[0])); ++index) {
             const bool selected = index == current;
-            if (ImGui::Selectable(ToCourseTerrainLayerString(values[index]), selected)) {
-                layer = values[index];
+            if (ImGui::Selectable(ToCourseTerrainLayerString(kValues[index]), selected)) {
+                layer = kValues[index];
                 changed = true;
             }
             if (selected) {
@@ -839,24 +840,24 @@ bool ComboTerrainLayer(const char* label, CourseTerrainLayer& layer) {
 }
 
 bool ComboCollisionMode(const char* label, CourseTerrainCollisionMode& mode) {
-    constexpr CourseTerrainCollisionMode values[] = {
-        CourseTerrainCollisionMode::None,
-        CourseTerrainCollisionMode::Proxy,
-        CourseTerrainCollisionMode::Solid,
+    constexpr CourseTerrainCollisionMode kValues[] = {
+        CourseTerrainCollisionMode::kNone,
+        CourseTerrainCollisionMode::kProxy,
+        CourseTerrainCollisionMode::kSolid,
     };
-    int current = 0;
-    for (int index = 0; index < static_cast<int>(sizeof(values) / sizeof(values[0])); ++index) {
-        if (values[index] == mode) {
+    std::int32_t current = 0;
+    for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(kValues) / sizeof(kValues[0])); ++index) {
+        if (kValues[index] == mode) {
             current = index;
             break;
         }
     }
     bool changed = false;
     if (ImGui::BeginCombo(label, ToCourseTerrainCollisionModeString(mode))) {
-        for (int index = 0; index < static_cast<int>(sizeof(values) / sizeof(values[0])); ++index) {
+        for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(kValues) / sizeof(kValues[0])); ++index) {
             const bool selected = index == current;
-            if (ImGui::Selectable(ToCourseTerrainCollisionModeString(values[index]), selected)) {
-                mode = values[index];
+            if (ImGui::Selectable(ToCourseTerrainCollisionModeString(kValues[index]), selected)) {
+                mode = kValues[index];
                 changed = true;
             }
             if (selected) {
@@ -869,26 +870,26 @@ bool ComboCollisionMode(const char* label, CourseTerrainCollisionMode& mode) {
 }
 
 bool ComboRockAnchor(const char* label, CourseRockClusterAnchor& anchor) {
-    constexpr CourseRockClusterAnchor values[] = {
-        CourseRockClusterAnchor::LeftWall,
-        CourseRockClusterAnchor::RightWall,
-        CourseRockClusterAnchor::Floor,
-        CourseRockClusterAnchor::CeilingBreak,
-        CourseRockClusterAnchor::VistaWall,
+    constexpr CourseRockClusterAnchor kValues[] = {
+        CourseRockClusterAnchor::kLeftWall,
+        CourseRockClusterAnchor::kRightWall,
+        CourseRockClusterAnchor::kFloor,
+        CourseRockClusterAnchor::kCeilingBreak,
+        CourseRockClusterAnchor::kVistaWall,
     };
-    int current = 0;
-    for (int index = 0; index < static_cast<int>(sizeof(values) / sizeof(values[0])); ++index) {
-        if (values[index] == anchor) {
+    std::int32_t current = 0;
+    for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(kValues) / sizeof(kValues[0])); ++index) {
+        if (kValues[index] == anchor) {
             current = index;
             break;
         }
     }
     bool changed = false;
     if (ImGui::BeginCombo(label, ToCourseRockClusterAnchorString(anchor))) {
-        for (int index = 0; index < static_cast<int>(sizeof(values) / sizeof(values[0])); ++index) {
+        for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(kValues) / sizeof(kValues[0])); ++index) {
             const bool selected = index == current;
-            if (ImGui::Selectable(ToCourseRockClusterAnchorString(values[index]), selected)) {
-                anchor = values[index];
+            if (ImGui::Selectable(ToCourseRockClusterAnchorString(kValues[index]), selected)) {
+                anchor = kValues[index];
                 changed = true;
             }
             if (selected) {
@@ -901,25 +902,25 @@ bool ComboRockAnchor(const char* label, CourseRockClusterAnchor& anchor) {
 }
 
 bool ComboRockType(const char* label, CourseRockClusterType& type) {
-    constexpr CourseRockClusterType values[] = {
-        CourseRockClusterType::AttachedDebris,
-        CourseRockClusterType::HeroFracture,
-        CourseRockClusterType::FallingDebris,
-        CourseRockClusterType::VistaSilhouette,
+    constexpr CourseRockClusterType kValues[] = {
+        CourseRockClusterType::kAttachedDebris,
+        CourseRockClusterType::kHeroFracture,
+        CourseRockClusterType::kFallingDebris,
+        CourseRockClusterType::kVistaSilhouette,
     };
-    int current = 0;
-    for (int index = 0; index < static_cast<int>(sizeof(values) / sizeof(values[0])); ++index) {
-        if (values[index] == type) {
+    std::int32_t current = 0;
+    for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(kValues) / sizeof(kValues[0])); ++index) {
+        if (kValues[index] == type) {
             current = index;
             break;
         }
     }
     bool changed = false;
     if (ImGui::BeginCombo(label, ToCourseRockClusterTypeString(type))) {
-        for (int index = 0; index < static_cast<int>(sizeof(values) / sizeof(values[0])); ++index) {
+        for (std::int32_t index = 0; index < static_cast<std::int32_t>(sizeof(kValues) / sizeof(kValues[0])); ++index) {
             const bool selected = index == current;
-            if (ImGui::Selectable(ToCourseRockClusterTypeString(values[index]), selected)) {
-                type = values[index];
+            if (ImGui::Selectable(ToCourseRockClusterTypeString(kValues[index]), selected)) {
+                type = kValues[index];
                 changed = true;
             }
             if (selected) {
@@ -937,7 +938,7 @@ std::string FormatPropertyFloat(float value) {
     return buffer;
 }
 
-std::string FormatPropertyInt(int value) {
+std::string FormatPropertyInt(std::int32_t value) {
     char buffer[32]{};
     std::snprintf(buffer, sizeof(buffer), "%d", value);
     return buffer;
@@ -1047,11 +1048,11 @@ bool TrackedDragInt(
     const editor::EditorObjectHandle& target,
     const char* label,
     const char* propertyPath,
-    int& value,
+    std::int32_t& value,
     float speed,
-    int minValue,
-    int maxValue) {
-    const int before = value;
+    std::int32_t minValue,
+    std::int32_t maxValue) {
+    const std::int32_t before = value;
     if (!ImGui::DragInt(label, &value, speed, minValue, maxValue)) {
         return false;
     }
@@ -1090,14 +1091,14 @@ bool TrackedDragVector3(
     return true;
 }
 
-int FindNearestTerrainMaterialPresetIndex(const CourseAsset& course, float distance) {
-    int bestIndex = -1;
+std::int32_t FindNearestTerrainMaterialPresetIndex(const CourseAsset& course, float distance) {
+    std::int32_t bestIndex = -1;
     float bestDistance = FLT_MAX;
     for (size_t index = 0; index < course.terrainMaterialPresets.size(); ++index) {
         const float delta = std::abs(course.terrainMaterialPresets[index].distance - distance);
         if (delta < bestDistance) {
             bestDistance = delta;
-            bestIndex = static_cast<int>(index);
+            bestIndex = static_cast<std::int32_t>(index);
         }
     }
     return bestIndex;
@@ -1105,29 +1106,29 @@ int FindNearestTerrainMaterialPresetIndex(const CourseAsset& course, float dista
 
 bool DrawTerrainMaterialPresetDetails(CourseAsset& course, float selectedDistance) {
     bool changed = false;
-    static int selectedMaterialPreset = -1;
+    static std::int32_t sSelectedMaterialPreset = -1;
     if (course.terrainMaterialPresets.empty()) {
         if (ImGui::Button("Add Material Preset")) {
             course.terrainMaterialPresets.push_back({selectedDistance, "new_material"});
-            selectedMaterialPreset = 0;
+            sSelectedMaterialPreset = 0;
             changed = true;
         }
         return changed;
     }
 
-    if (selectedMaterialPreset < 0 ||
-        selectedMaterialPreset >= static_cast<int>(course.terrainMaterialPresets.size())) {
-        selectedMaterialPreset = FindNearestTerrainMaterialPresetIndex(course, selectedDistance);
+    if (sSelectedMaterialPreset < 0 ||
+        sSelectedMaterialPreset >= static_cast<std::int32_t>(course.terrainMaterialPresets.size())) {
+        sSelectedMaterialPreset = FindNearestTerrainMaterialPresetIndex(course, selectedDistance);
     }
 
-    const char* preview = selectedMaterialPreset >= 0
-        ? course.terrainMaterialPresets[static_cast<size_t>(selectedMaterialPreset)].id.c_str()
+    const char* preview = sSelectedMaterialPreset >= 0
+        ? course.terrainMaterialPresets[static_cast<size_t>(sSelectedMaterialPreset)].id.c_str()
         : "-";
     if (ImGui::BeginCombo("Material Preset", preview)) {
         for (size_t index = 0; index < course.terrainMaterialPresets.size(); ++index) {
-            const bool selected = static_cast<int>(index) == selectedMaterialPreset;
+            const bool selected = static_cast<std::int32_t>(index) == sSelectedMaterialPreset;
             if (ImGui::Selectable(course.terrainMaterialPresets[index].id.c_str(), selected)) {
-                selectedMaterialPreset = static_cast<int>(index);
+                sSelectedMaterialPreset = static_cast<std::int32_t>(index);
             }
             if (selected) {
                 ImGui::SetItemDefaultFocus();
@@ -1141,17 +1142,17 @@ bool DrawTerrainMaterialPresetDetails(CourseAsset& course, float selectedDistanc
         preset.distance = selectedDistance;
         preset.id = "object_material";
         course.terrainMaterialPresets.push_back(preset);
-        selectedMaterialPreset = static_cast<int>(course.terrainMaterialPresets.size() - 1);
+        sSelectedMaterialPreset = static_cast<std::int32_t>(course.terrainMaterialPresets.size() - 1);
         changed = true;
     }
 
-    if (selectedMaterialPreset < 0 ||
-        selectedMaterialPreset >= static_cast<int>(course.terrainMaterialPresets.size())) {
+    if (sSelectedMaterialPreset < 0 ||
+        sSelectedMaterialPreset >= static_cast<std::int32_t>(course.terrainMaterialPresets.size())) {
         return changed;
     }
 
     CourseTerrainMaterialPreset& preset =
-        course.terrainMaterialPresets[static_cast<size_t>(selectedMaterialPreset)];
+        course.terrainMaterialPresets[static_cast<size_t>(sSelectedMaterialPreset)];
     ImGui::PushID("MaterialPresetDetails");
     changed |= InputString<96>("Material Id", preset.id);
     changed |= ImGui::DragFloat("Material Distance", &preset.distance, 1.0f, 0.0f, 10000.0f, "%.1f");
@@ -1678,7 +1679,7 @@ void DrawValidationReportTable(const CourseValidationReport& report) {
 
 bool DrawSectionAuthoringTable(const CourseTimelineDebugPanelInput& input, CourseAsset& course) {
     bool changed = false;
-    int removeIndex = -1;
+    std::int32_t removeIndex = -1;
 
     if (!ImGui::BeginTable(
             "CourseSectionAuthoring",
@@ -1702,11 +1703,11 @@ bool DrawSectionAuthoringTable(const CourseTimelineDebugPanelInput& input, Cours
 
     for (size_t index = 0; index < course.sections.size(); ++index) {
         CourseSection& section = course.sections[index];
-        ImGui::PushID(static_cast<int>(index));
+        ImGui::PushID(static_cast<std::int32_t>(index));
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
         if (ImGui::SmallButton("X")) {
-            removeIndex = static_cast<int>(index);
+            removeIndex = static_cast<std::int32_t>(index);
         }
         ImGui::TableNextColumn();
         if (ImGui::SmallButton(">") && input.onTeleportToDistance) {
@@ -1740,8 +1741,8 @@ bool DrawSectionAuthoringTable(const CourseTimelineDebugPanelInput& input, Cours
 
 bool DrawEventAuthoringTable(CourseAsset& course) {
     bool changed = false;
-    int removeIndex = -1;
-    constexpr const char* eventTypes[] = {
+    std::int32_t removeIndex = -1;
+    constexpr const char* kEventTypes[] = {
         "enemy_wave",
         "obstacle",
         "boss",
@@ -1772,30 +1773,30 @@ bool DrawEventAuthoringTable(CourseAsset& course) {
 
     for (size_t index = 0; index < course.events.size(); ++index) {
         CourseEventMarker& event = course.events[index];
-        ImGui::PushID(static_cast<int>(index));
+        ImGui::PushID(static_cast<std::int32_t>(index));
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
         if (ImGui::SmallButton("X")) {
-            removeIndex = static_cast<int>(index);
+            removeIndex = static_cast<std::int32_t>(index);
         }
         ImGui::TableNextColumn();
         ImGui::SetNextItemWidth(-FLT_MIN);
         changed |= ImGui::InputFloat("##distance", &event.distance, 5.0f, 25.0f, "%.1f");
         ImGui::TableNextColumn();
-        int selectedType = -1;
-        for (int typeIndex = 0; typeIndex < static_cast<int>(sizeof(eventTypes) / sizeof(eventTypes[0])); ++typeIndex) {
-            if (event.type == eventTypes[typeIndex]) {
+        std::int32_t selectedType = -1;
+        for (std::int32_t typeIndex = 0; typeIndex < static_cast<std::int32_t>(sizeof(kEventTypes) / sizeof(kEventTypes[0])); ++typeIndex) {
+            if (event.type == kEventTypes[typeIndex]) {
                 selectedType = typeIndex;
                 break;
             }
         }
-        const char* preview = selectedType >= 0 ? eventTypes[selectedType] : event.type.c_str();
+        const char* preview = selectedType >= 0 ? kEventTypes[selectedType] : event.type.c_str();
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ImGui::BeginCombo("##type", preview)) {
-            for (int typeIndex = 0; typeIndex < static_cast<int>(sizeof(eventTypes) / sizeof(eventTypes[0])); ++typeIndex) {
+            for (std::int32_t typeIndex = 0; typeIndex < static_cast<std::int32_t>(sizeof(kEventTypes) / sizeof(kEventTypes[0])); ++typeIndex) {
                 const bool selected = typeIndex == selectedType;
-                if (ImGui::Selectable(eventTypes[typeIndex], selected)) {
-                    event.type = eventTypes[typeIndex];
+                if (ImGui::Selectable(kEventTypes[typeIndex], selected)) {
+                    event.type = kEventTypes[typeIndex];
                     changed = true;
                 }
                 if (selected) {
@@ -1830,7 +1831,7 @@ bool DrawEventAuthoringTable(CourseAsset& course) {
 
 bool DrawCameraAuthoringTable(CourseAsset& course) {
     bool changed = false;
-    int removeIndex = -1;
+    std::int32_t removeIndex = -1;
 
     if (!ImGui::BeginTable(
             "CourseCameraAuthoring",
@@ -1855,11 +1856,11 @@ bool DrawCameraAuthoringTable(CourseAsset& course) {
     for (size_t index = 0; index < course.cameraKeys.size(); ++index) {
         CourseCameraKey& key = course.cameraKeys[index];
         float fovDegrees = key.fovY * 180.0f / 3.14159265358979323846f;
-        ImGui::PushID(static_cast<int>(index));
+        ImGui::PushID(static_cast<std::int32_t>(index));
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
         if (ImGui::SmallButton("X")) {
-            removeIndex = static_cast<int>(index);
+            removeIndex = static_cast<std::int32_t>(index);
         }
         ImGui::TableNextColumn();
         ImGui::SetNextItemWidth(-FLT_MIN);
@@ -1962,13 +1963,13 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
         placement.distance = input.currentDistance;
         placement.id = "new_terrain";
         placement.meshId = "curved_canyon_wall";
-        placement.layer = CourseTerrainLayer::HeroLandmark;
+        placement.layer = CourseTerrainLayer::kHeroLandmark;
         placement.scale = {4.0f, 8.0f, 8.0f};
         placement.cullBehindDistance = 160.0f;
         placement.cullAheadDistance = 320.0f;
         course.terrainPlacements.push_back(placement);
         editor.courseObjectSelectionType = 0;
-        editor.selectedCourseTerrainPlacement = static_cast<int>(course.terrainPlacements.size() - 1);
+        editor.selectedCourseTerrainPlacement = static_cast<std::int32_t>(course.terrainPlacements.size() - 1);
         editor.selectedCourseRockCluster = -1;
         changed = true;
     }
@@ -1978,8 +1979,8 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
         cluster.distance = input.currentDistance;
         cluster.id = "new_rock_cluster";
         cluster.meshId = "curved_canyon_wall";
-        cluster.anchor = CourseRockClusterAnchor::LeftWall;
-        cluster.type = CourseRockClusterType::AttachedDebris;
+        cluster.anchor = CourseRockClusterAnchor::kLeftWall;
+        cluster.type = CourseRockClusterType::kAttachedDebris;
         cluster.count = 3;
         cluster.minScale = 0.18f;
         cluster.maxScale = 0.36f;
@@ -1988,7 +1989,7 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
         cluster.cullAheadDistance = 150.0f;
         course.rockClusters.push_back(cluster);
         editor.courseObjectSelectionType = 1;
-        editor.selectedCourseRockCluster = static_cast<int>(course.rockClusters.size() - 1);
+        editor.selectedCourseRockCluster = static_cast<std::int32_t>(course.rockClusters.size() - 1);
         editor.selectedCourseTerrainPlacement = -1;
         changed = true;
     }
@@ -2014,13 +2015,13 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
             const CourseTerrainPlacement& placement = course.terrainPlacements[index];
             const bool selected =
                 editor.courseObjectSelectionType == 0 &&
-                editor.selectedCourseTerrainPlacement == static_cast<int>(index);
-            ImGui::PushID(static_cast<int>(index));
+                editor.selectedCourseTerrainPlacement == static_cast<std::int32_t>(index);
+            ImGui::PushID(static_cast<std::int32_t>(index));
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             if (ImGui::Selectable("Terrain", selected, ImGuiSelectableFlags_SpanAllColumns)) {
                 editor.courseObjectSelectionType = 0;
-                editor.selectedCourseTerrainPlacement = static_cast<int>(index);
+                editor.selectedCourseTerrainPlacement = static_cast<std::int32_t>(index);
                 editor.selectedCourseRockCluster = -1;
             }
             ImGui::TableNextColumn();
@@ -2038,13 +2039,13 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
             const CourseRockCluster& cluster = course.rockClusters[index];
             const bool selected =
                 editor.courseObjectSelectionType == 1 &&
-                editor.selectedCourseRockCluster == static_cast<int>(index);
-            ImGui::PushID(10000 + static_cast<int>(index));
+                editor.selectedCourseRockCluster == static_cast<std::int32_t>(index);
+            ImGui::PushID(10000 + static_cast<std::int32_t>(index));
             ImGui::TableNextRow();
             ImGui::TableNextColumn();
             if (ImGui::Selectable("Rock", selected, ImGuiSelectableFlags_SpanAllColumns)) {
                 editor.courseObjectSelectionType = 1;
-                editor.selectedCourseRockCluster = static_cast<int>(index);
+                editor.selectedCourseRockCluster = static_cast<std::int32_t>(index);
                 editor.selectedCourseTerrainPlacement = -1;
             }
             ImGui::TableNextColumn();
@@ -2061,17 +2062,17 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
     }
     ImGui::EndChild();
 
-    int removeTerrain = -1;
-    int removeRock = -1;
+    std::int32_t removeTerrain = -1;
+    std::int32_t removeRock = -1;
     ImGui::SeparatorText("Details");
     if (editor.courseObjectSelectionType == 0 &&
         editor.selectedCourseTerrainPlacement >= 0 &&
-        editor.selectedCourseTerrainPlacement < static_cast<int>(course.terrainPlacements.size())) {
+        editor.selectedCourseTerrainPlacement < static_cast<std::int32_t>(course.terrainPlacements.size())) {
         CourseTerrainPlacement& placement =
             course.terrainPlacements[static_cast<size_t>(editor.selectedCourseTerrainPlacement)];
         const size_t placementIndex = static_cast<size_t>(editor.selectedCourseTerrainPlacement);
         const editor::EditorObjectHandle propertyTarget = MakeCourseObjectPropertyTarget(
-            editor::EditorDomainId::CourseTerrainPlacement,
+            editor::EditorDomainId::kCourseTerrainPlacement,
             "course-terrain",
             placementIndex,
             editor.courseObjectEditRevision,
@@ -2154,12 +2155,12 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
         ImGui::PopID();
     } else if (editor.courseObjectSelectionType == 1 &&
         editor.selectedCourseRockCluster >= 0 &&
-        editor.selectedCourseRockCluster < static_cast<int>(course.rockClusters.size())) {
+        editor.selectedCourseRockCluster < static_cast<std::int32_t>(course.rockClusters.size())) {
         CourseRockCluster& cluster =
             course.rockClusters[static_cast<size_t>(editor.selectedCourseRockCluster)];
         const size_t clusterIndex = static_cast<size_t>(editor.selectedCourseRockCluster);
         const editor::EditorObjectHandle propertyTarget = MakeCourseObjectPropertyTarget(
-            editor::EditorDomainId::CourseRockCluster,
+            editor::EditorDomainId::kCourseRockCluster,
             "course-rock",
             clusterIndex,
             editor.courseObjectEditRevision,
@@ -2215,7 +2216,7 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
             changed = true;
         }
         changed |= TrackedDragFloat(input, propertyTarget, "Distance", "CourseRockCluster.distance", cluster.distance, 1.0f, 0.0f, input.railLength, "%.1f");
-        int count = static_cast<int>(cluster.count);
+        std::int32_t count = static_cast<std::int32_t>(cluster.count);
         if (ImGui::DragInt("Count", &count, 1.0f, 0, 32)) {
             const uint32_t beforeCount = cluster.count;
             cluster.count = static_cast<uint32_t>((std::clamp)(count, 0, 32));
@@ -2261,7 +2262,7 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
             cluster.instanceOverrides.push_back(transformOverride);
             changed = true;
         }
-        int removeOverride = -1;
+        std::int32_t removeOverride = -1;
         if (ImGui::BeginTable(
                 "RockInstanceOverrideTable",
                 5,
@@ -2277,10 +2278,10 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
             for (size_t overrideIndex = 0; overrideIndex < cluster.instanceOverrides.size(); ++overrideIndex) {
                 CourseRockCluster::InstanceTransformOverride& transformOverride =
                     cluster.instanceOverrides[overrideIndex];
-                ImGui::PushID(static_cast<int>(overrideIndex));
+                ImGui::PushID(static_cast<std::int32_t>(overrideIndex));
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                int instanceIndex = static_cast<int>(transformOverride.index);
+                std::int32_t instanceIndex = static_cast<std::int32_t>(transformOverride.index);
                 if (ImGui::DragInt("##Index", &instanceIndex, 1.0f, 0, 31)) {
                     const uint32_t beforeIndex = transformOverride.index;
                     transformOverride.index = static_cast<uint32_t>((std::clamp)(instanceIndex, 0, 31));
@@ -2343,14 +2344,14 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
                 }
                 ImGui::TableNextColumn();
                 if (ImGui::Button("Remove")) {
-                    removeOverride = static_cast<int>(overrideIndex);
+                    removeOverride = static_cast<std::int32_t>(overrideIndex);
                 }
                 ImGui::PopID();
             }
             ImGui::EndTable();
         }
         if (removeOverride >= 0 &&
-            removeOverride < static_cast<int>(cluster.instanceOverrides.size())) {
+            removeOverride < static_cast<std::int32_t>(cluster.instanceOverrides.size())) {
             cluster.instanceOverrides.erase(cluster.instanceOverrides.begin() + removeOverride);
             changed = true;
         }
@@ -2364,14 +2365,14 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
 
     if (canMutate &&
         removeTerrain >= 0 &&
-        removeTerrain < static_cast<int>(course.terrainPlacements.size())) {
+        removeTerrain < static_cast<std::int32_t>(course.terrainPlacements.size())) {
         course.terrainPlacements.erase(course.terrainPlacements.begin() + removeTerrain);
         editor.selectedCourseTerrainPlacement = -1;
         changed = true;
     }
     if (canMutate &&
         removeRock >= 0 &&
-        removeRock < static_cast<int>(course.rockClusters.size())) {
+        removeRock < static_cast<std::int32_t>(course.rockClusters.size())) {
         course.rockClusters.erase(course.rockClusters.begin() + removeRock);
         editor.selectedCourseRockCluster = -1;
         changed = true;
@@ -2399,7 +2400,7 @@ void DrawCourseAuthoring(
         ImGui::TextDisabled("%s", inputGuard.DisabledReason());
     }
     if (input.dirtyState != nullptr) {
-        dirty = input.dirtyState->HasDirtyDomain(editor::EditorDirtyDomain::CourseAuthoring);
+        dirty = input.dirtyState->HasDirtyDomain(editor::EditorDirtyDomain::kCourseAuthoring);
     }
     bool changed = false;
     ImGui::BeginDisabled(!canMutate);
@@ -2445,7 +2446,7 @@ void DrawCourseAuthoring(
         if (input.documentLifecycle != nullptr && input.onReloadCourse) {
             RequestCourseReloadConfirmation(input, authoringStatus);
             if (input.dirtyState != nullptr) {
-                dirty = input.dirtyState->HasDirtyDomain(editor::EditorDirtyDomain::CourseAuthoring);
+                dirty = input.dirtyState->HasDirtyDomain(editor::EditorDirtyDomain::kCourseAuthoring);
             }
         } else if (input.onReloadCourse) {
             input.onReloadCourse();
@@ -2549,23 +2550,23 @@ void DrawCourseTimelineDebugPanel(const CourseTimelineDebugPanelInput& input) {
     const CourseSection* section = course.FindSection(input.currentDistance);
     const CourseCinematicShotSet* shotSet = course.FindCinematicShotSet(input.currentDistance);
     const CourseEventMarker* nextEvent = FindNextEvent(course, input.currentDistance);
-    static CourseValidationReport validationReport{};
-    static bool validationReady = false;
-    static bool dirty = false;
-    static uint32_t seenCourseObjectEditRevision = 0;
-    static std::string authoringStatus;
+    static CourseValidationReport sValidationReport{};
+    static bool sValidationReady = false;
+    static bool sDirty = false;
+    static uint32_t sSeenCourseObjectEditRevision = 0;
+    static std::string sAuthoringStatus;
 
     if (input.dirtyState != nullptr &&
-        input.dirtyState->HasDirtyDomain(editor::EditorDirtyDomain::CourseAuthoring)) {
-        dirty = true;
+        input.dirtyState->HasDirtyDomain(editor::EditorDirtyDomain::kCourseAuthoring)) {
+        sDirty = true;
     }
     if (input.runtimeState != nullptr &&
-        input.runtimeState->terrain.courseObjectEditRevision != seenCourseObjectEditRevision) {
-        seenCourseObjectEditRevision = input.runtimeState->terrain.courseObjectEditRevision;
-        dirty = true;
-        validationReady = false;
+        input.runtimeState->terrain.courseObjectEditRevision != sSeenCourseObjectEditRevision) {
+        sSeenCourseObjectEditRevision = input.runtimeState->terrain.courseObjectEditRevision;
+        sDirty = true;
+        sValidationReady = false;
         MarkCourseAuthoringDirty(input, "Course object edit revision changed.");
-        authoringStatus = "Viewport object edit pending.";
+        sAuthoringStatus = "Viewport object edit pending.";
     }
 
     const float summaryHeight =
@@ -2692,16 +2693,16 @@ void DrawCourseTimelineDebugPanel(const CourseTimelineDebugPanelInput& input) {
             DrawCourseAuthoring(
                 input,
                 course,
-                validationReport,
-                validationReady,
-                dirty,
-                authoringStatus);
+                sValidationReport,
+                sValidationReady,
+                sDirty,
+                sAuthoringStatus);
             ImGui::EndTabItem();
         }
         if (ImGui::BeginTabItem("Object Editor")) {
             if (DrawCourseObjectEditor(input, course)) {
-                dirty = true;
-                validationReady = false;
+                sDirty = true;
+                sValidationReady = false;
                 MarkCourseAuthoringDirty(input, "Course object editor changed.");
             }
             ImGui::EndTabItem();

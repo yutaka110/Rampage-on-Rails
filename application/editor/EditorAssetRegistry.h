@@ -10,25 +10,25 @@
 namespace editor {
 
 enum class EditorAssetKind {
-    Unknown,
-    Mesh,
-    Effect,
-    Course,
-    Texture,
-    Audio,
-    Prefab,
-    MaterialGraph,
-    VfxGraph,
-    AnimationStateMachine,
-    GameplayVisualScript,
-    MaterialInstance,
-    BehaviorTree,
-    EnvironmentQuery,
-    NavigationData,
+    kUnknown,
+    kMesh,
+    kEffect,
+    kCourse,
+    kTexture,
+    kAudio,
+    kPrefab,
+    kMaterialGraph,
+    kVfxGraph,
+    kAnimationStateMachine,
+    kGameplayVisualScript,
+    kMaterialInstance,
+    kBehaviorTree,
+    kEnvironmentQuery,
+    kNavigationData,
 };
 
 struct EditorAssetRecord {
-    EditorAssetKind kind = EditorAssetKind::Unknown;
+    EditorAssetKind kind = EditorAssetKind::kUnknown;
     std::string id;
     std::string guid;
     std::string logicalPath;
@@ -49,7 +49,7 @@ struct EditorAssetRecord {
 };
 
 struct EditorAssetRedirect {
-    EditorAssetKind kind = EditorAssetKind::Unknown;
+    EditorAssetKind kind = EditorAssetKind::kUnknown;
     std::string guid;
     std::string oldId;
     std::string oldLogicalPath;
@@ -60,24 +60,24 @@ struct EditorAssetRedirect {
 };
 
 enum class EditorAssetReferenceResolutionSource {
-    None,
-    Id,
-    Guid,
-    LogicalPath,
-    SourcePath,
-    Redirect,
+    kNone,
+    kId,
+    kGuid,
+    kLogicalPath,
+    kSourcePath,
+    kRedirect,
 };
 
 struct EditorAssetReferenceResolution {
     const EditorAssetRecord* record = nullptr;
-    EditorAssetReferenceResolutionSource source = EditorAssetReferenceResolutionSource::None;
+    EditorAssetReferenceResolutionSource source = EditorAssetReferenceResolutionSource::kNone;
     std::string canonicalReference;
     bool resolved = false;
     bool requiresRepair = false;
 };
 
 struct EditorAssetDependencyToken {
-    EditorAssetKind kind = EditorAssetKind::Unknown;
+    EditorAssetKind kind = EditorAssetKind::kUnknown;
     std::string id;
 };
 

@@ -40,8 +40,8 @@ ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback) noexcept {
 
 bool IsVehicleContact(const PlayerDamageResult& result) noexcept {
     return result.accepted && result.appliedDamage > 0.0f &&
-        (result.request.kind == PlayerHitKind::ObstacleContact ||
-         result.request.kind == PlayerHitKind::TerrainContact);
+        (result.request.kind == PlayerHitKind::kObstacleContact ||
+         result.request.kind == PlayerHitKind::kTerrainContact);
 }
 
 float SmoothStep(float t) noexcept {
@@ -124,7 +124,7 @@ void RailVehicleCollisionFeedbackBridge::Update(
     }
     if (input.gameplayActive) {
         for (auto& response : responses_) {
-            const float responseDt=response.kind==RailVehicleImpactKind::Projectile &&
+            const float responseDt=response.kind==RailVehicleImpactKind::kProjectile &&
                 Finite(input.ordinaryProjectileDeltaTime) && input.ordinaryProjectileDeltaTime>=0.0f
                 ? (std::clamp)(input.ordinaryProjectileDeltaTime,0.0f,.25f) : dt;
             response.elapsed += responseDt;
@@ -137,30 +137,30 @@ void RailVehicleCollisionFeedbackBridge::Update(
         vehicle->initialized) {
         for (const PlayerDamageResult& result : input.damageResults) {
             const bool contact = IsVehicleContact(result);
-            const bool projectile = result.request.kind == PlayerHitKind::EnemyProjectile;
+            const bool projectile = result.request.kind == PlayerHitKind::kEnemyProjectile;
             const bool heavy = projectile && RailHeavy::IsProjectile(result.request.sourceId);
             const bool gatling = projectile && RailGatling::IsProjectile(result.request.sourceId);
             const auto rear = RailRearCartImpact::FromSource(result.request.sourceId);
-            const bool wing = projectile && rear==RailRearCartImpact::Type::Wing;
+            const bool wing = projectile && rear==RailRearCartImpact::Type::kWing;
             const bool ordinaryProjectile=projectile && !heavy && !gatling && !wing;
-            const bool lightning = result.request.kind==PlayerHitKind::ScriptedHazard &&
-                rear==RailRearCartImpact::Type::Lightning;
-            const bool beam = result.request.kind==PlayerHitKind::ScriptedHazard &&
-                rear==RailRearCartImpact::Type::Beam;
+            const bool lightning = result.request.kind==PlayerHitKind::kScriptedHazard &&
+                rear==RailRearCartImpact::Type::kLightning;
+            const bool beam = result.request.kind==PlayerHitKind::kScriptedHazard &&
+                rear==RailRearCartImpact::Type::kBeam;
             const bool accepted = result.accepted && result.appliedDamage > 0.0f;
             // The damage cooldown can reject a round that still reached the cart.
             // Reuse its swept contact for the local rattle and metal tick.
             const bool protectedContact = input.presentProtectedProjectileContacts &&
-                (gatling || wing) && result.rejectReason == PlayerDamageRejectReason::Invulnerable &&
+                (gatling || wing) && result.rejectReason == PlayerDamageRejectReason::kInvulnerable &&
                 result.request.hasWorldImpact && result.request.sourceProjectileId != 0;
             if ((!accepted && !protectedContact) || (!contact && !projectile && !lightning && !beam) ||
                 result.sequence <= lastConsumedResultSequence_) {
                 continue;
             }
             lastConsumedResultSequence_ = result.sequence;
-            const auto kind = lightning ? RailVehicleImpactKind::VeilLightning : beam ? RailVehicleImpactKind::VeilBeam
-                : wing ? RailVehicleImpactKind::Wing : heavy ? RailVehicleImpactKind::Heavy : gatling ? RailVehicleImpactKind::Gatling
-                : projectile ? RailVehicleImpactKind::Projectile : RailVehicleImpactKind::Contact;
+            const auto kind = lightning ? RailVehicleImpactKind::kVeilLightning : beam ? RailVehicleImpactKind::kVeilBeam
+                : wing ? RailVehicleImpactKind::kWing : heavy ? RailVehicleImpactKind::kHeavy : gatling ? RailVehicleImpactKind::kGatling
+                : projectile ? RailVehicleImpactKind::kProjectile : RailVehicleImpactKind::kContact;
             const ge3::Vector3 normalWorld = NormalizeOr(
                 result.request.impactNormalWorld,
                 Scale(vehicle->forward, -1.0f));
@@ -213,8 +213,8 @@ void RailVehicleCollisionFeedbackBridge::Update(
                     1.0f + .22f * HashSigned(result.request.sourceProjectileId, 11) :
                     (std::clamp)(.55f+result.appliedDamage/85.0f,.55f,.78f)):
                     (std::clamp)(.38f+result.appliedDamage/60.0f,.38f,1.0f);
-                const float duration = lightning ? RailRearCartImpact::LightningSettle : beam ? RailRearCartImpact::BeamSettle
-                    : wing ? RailRearCartImpact::WingSettle : heavy ? RailCartImpactEnergy::HeavySettleSeconds : gatling ? kGatlingSettleSeconds
+                const float duration = lightning ? RailRearCartImpact::kLightningSettle : beam ? RailRearCartImpact::kBeamSettle
+                    : wing ? RailRearCartImpact::kWingSettle : heavy ? RailCartImpactEnergy::kHeavySettleSeconds : gatling ? kGatlingSettleSeconds
                     : input.settings.responseDurationSeconds;
                 *slot = {direction, 0.0f, duration, strength, kind};
             }
@@ -305,28 +305,28 @@ void RailVehicleCollisionFeedbackBridge::Update(
             response.duration-response.elapsed);
         const float age = response.elapsed;
         using RailRearCartImpact::Pulse;
-        if (response.kind==RailVehicleImpactKind::VeilLightning) {
+        if (response.kind==RailVehicleImpactKind::kVeilLightning) {
             rearHeave+=2.7f*Pulse(age,0,.033f,.193f)-.21f*Pulse(age,.151f,.197f,response.duration);
             frame_.heavyCameraOffset.y-=.10f*Pulse(age,0,.021f,.091f);
             continue;
         }
-        if (response.kind==RailVehicleImpactKind::VeilBeam) {
+        if (response.kind==RailVehicleImpactKind::kVeilBeam) {
             const float pitchPulse=Pulse(age,0,.057f,response.duration);
             rearHeave+=.46f*pitchPulse;
             rearPitch+=2.05f*pitchPulse;
             continue;
         }
-        if (response.kind==RailVehicleImpactKind::Wing) {
+        if (response.kind==RailVehicleImpactKind::kWing) {
             const float hop=Pulse(age,0,.047f,.107f)-.16f*Pulse(age,.065f,.103f,response.duration);
             rearHeave-=.34f*hop;
             rearBank-=.48f*response.directionLocal.x*hop;
             continue;
         }
-        if (response.kind == RailVehicleImpactKind::Heavy) {
+        if (response.kind == RailVehicleImpactKind::kHeavy) {
             using namespace RailCartImpactEnergy;
             const float compression = Smooth(age,0.0f,.035f) * (1.0f-Smooth(age,.035f,.176f));
-            const float rebound = .20f * Smooth(age,HeavyCoverArrival,HeavyReboundPeak) *
-                (1.0f-Smooth(age,HeavyReboundPeak,HeavySettleSeconds));
+            const float rebound = .20f * Smooth(age,kHeavyCoverArrival,kHeavyReboundPeak) *
+                (1.0f-Smooth(age,kHeavyReboundPeak,kHeavySettleSeconds));
             const float spring = compression - rebound;
             heavyHeave += spring;
             heavyBank += response.directionLocal.x * spring;
@@ -342,7 +342,7 @@ void RailVehicleCollisionFeedbackBridge::Update(
             // The axles stay on the rail while the chassis compresses.
             continue;
         }
-        if (response.kind == RailVehicleImpactKind::Gatling) {
+        if (response.kind == RailVehicleImpactKind::kGatling) {
             const float tap = SmoothStep(age/.016f) * (1.0f-SmoothStep((age-.016f)/.022f));
             const float hop = RailCartImpactEnergy::GatlingFlash(age) * SmoothStep(age/.018f);
             const float rattle = std::sin(kTau * 13.0f * age) *
@@ -353,7 +353,7 @@ void RailVehicleCollisionFeedbackBridge::Update(
             gatlingPitch += response.directionLocal.z * spring;
             continue;
         }
-        if(response.kind==RailVehicleImpactKind::Projectile) {
+        if(response.kind==RailVehicleImpactKind::kProjectile) {
             const float time=age/response.duration*.40f;
             const float compression=Pulse(time,0,.036f,.142f);
             const float rebound=.34f*Pulse(time,.103f,.190f,.302f);

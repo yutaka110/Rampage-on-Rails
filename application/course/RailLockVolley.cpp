@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailLockVolley.h"
 #include "CourseSpawnRuntime.h"
 #include "CourseCollisionSystem.h"
@@ -81,16 +82,16 @@ RailLockScoutBlast RailLockContact::ScoutBlast() const {
     const auto smooth=TwinShieldDestructionSmooth;
     RailLockScoutBlast blast;
     blast.origin=position;
-    blast.phase=(std::min)(age/RailLockScoutBlast::Lifetime,1.0f);
+    blast.phase=(std::min)(age/RailLockScoutBlast::kLifetime,1.0f);
     blast.expansion=1-std::exp(-age*14.5f);
-    blast.opacity=1-smooth(age,.135f,(std::min)(Duration(),RailLockScoutBlast::Lifetime));
+    blast.opacity=1-smooth(age,.135f,(std::min)(Duration(),RailLockScoutBlast::kLifetime));
     blast.flash=1-smooth(age,.025f,.092f);
     blast.lighting=(.40f+.60f*smooth(age,0,.085f))*(1-smooth(age,.105f,(std::min)(Duration(),.29f)));
-    const float recovery=1-(std::clamp)(age/RailLockScoutBlast::CameraDuration,0.0f,1.0f);
+    const float recovery=1-(std::clamp)(age/RailLockScoutBlast::kCameraDuration,0.0f,1.0f);
     blast.camera=recovery*recovery;
     if(destroyed) {
         blast.fire=smooth(age,.135f,.245f)*(1-smooth(age,.34f,.65f));
-        blast.smoke=smooth(age,.19f,.32f)*(1-smooth(age,.64f,DestroyedLifetime));
+        blast.smoke=smooth(age,.19f,.32f)*(1-smooth(age,.64f,kDestroyedLifetime));
     }
     return blast;
 }
@@ -103,7 +104,7 @@ RailLockDebrisFrame RailLockContact::Debris() const {
             ge3::Vector3{0, -normal.z, normal.y});
         const ge3::Vector3 up{normal.y*tangent.z-normal.z*tangent.y, normal.z*tangent.x-normal.x*tangent.z,
             normal.x*tangent.y-normal.y*tangent.x};
-        for (unsigned i = 0; i < 10; ++i) {
+        for (std::uint32_t i = 0; i < 10; ++i) {
             const float t = age - .005f * float(i % 5);
             const float life = .27f + .035f * float(i % 5);
             if (t < 0 || t >= life) continue;
@@ -215,7 +216,7 @@ bool RailLockVolley::Visible() const {
 bool RailLockVolley::TargetPosition(const RailLockTargetHandle& target,const RailPath& rail,
         const CourseSpawnRuntime& runtime,ge3::Vector3& position) {
     // 大型弾は個別の弾IDを使い、飛行中で迎撃可能な弾だけを追う。
-    if(target.kind==RailLockTargetKind::Projectile) {
+    if(target.kind==RailLockTargetKind::kProjectile) {
         const auto found=std::find_if(runtime.Bullets().begin(),runtime.Bullets().end(),
             [&](const auto& bullet){return bullet.projectileId==target.projectileId;});
         const auto* p=found==runtime.Bullets().end()?nullptr:&*found;
@@ -223,19 +224,19 @@ bool RailLockVolley::TargetPosition(const RailLockTargetHandle& target,const Rai
             p->age>=p->lifetime || !p->shootDownEnabled || p->shootDownHitPoints<=0 || !RailHeavy::IsProjectile(p->definitionId))return false;
         position=Point(rail,p->spawnDistance+p->distanceOffset,p->lateralOffset,p->verticalOffset);return true;
     }
-    if(target.kind==RailLockTargetKind::Enemy || target.kind==RailLockTargetKind::RearPanel ||
-        target.kind==RailLockTargetKind::VeilSensor)
+    if(target.kind==RailLockTargetKind::kEnemy || target.kind==RailLockTargetKind::kRearPanel ||
+        target.kind==RailLockTargetKind::kVeilSensor)
         for(const auto& e:runtime.Enemies()) {
         if(e.actorId!=target.actorId) continue;
         if(e.desc.hitPoints<=0 || (e.combatState.initialized && !e.combatState.canReceiveDamage)) return false;
-        if(target.kind==RailLockTargetKind::VeilSensor) {
+        if(target.kind==RailLockTargetKind::kVeilSensor) {
             if(e.desc.actorAssetId!="rear_veil" || !e.weaponMount.ready || !e.veilSensorExposed ||
                 e.veilSensorHitPoints<=0 || target.generationId!=e.actorId)return false;
             position=VeilSensorWorldCenter(e.weaponMount.dronePose);
             return true;
         }
         // 背面パネルの世代を照合し、更新された部位に古いロックが当たるのを防ぐ。
-        if(target.kind==RailLockTargetKind::RearPanel) {
+        if(target.kind==RailLockTargetKind::kRearPanel) {
             const auto index=target.panelIndex;
             if(!e.weaponMount.ready || !e.rearArmor.HasPanel(index) ||
                 e.rearArmor.generation[index]!=target.generationId) return false;
@@ -250,7 +251,7 @@ bool RailLockVolley::TargetPosition(const RailLockTargetHandle& target,const Rai
         } else position=Point(rail,e.desc.spawnDistance+e.desc.distanceOffset,e.desc.lateralOffset,e.desc.verticalOffset);
         return true;
     }
-    if(target.kind==RailLockTargetKind::Obstacle) for(const auto& o:runtime.Obstacles()) {
+    if(target.kind==RailLockTargetKind::kObstacle) for(const auto& o:runtime.Obstacles()) {
         if(o.actorId!=target.actorId) continue;
         if(!o.desc.breakable || o.desc.hitPoints<=0) return false;
         position=Point(rail,o.desc.spawnDistance+o.desc.distanceOffset,o.desc.lateralOffset,o.desc.verticalOffset);return true;
@@ -264,7 +265,7 @@ size_t RailLockVolley::Enqueue(std::span<const RailLockToken> tokens,std::span<c
         !std::isfinite(muzzle.x) || !std::isfinite(muzzle.y) || !std::isfinite(muzzle.z)) return 0;
     Batch batch; batch.id=nextId_++;batch.tokens=static_cast<uint32_t>(tokens.size());batch.maxLocks=settings.maxLocks;
     const size_t count=(std::min)(tokens.size(),weapons.size());
-    const size_t limit=(std::min)(Capacity,static_cast<size_t>(settings.lockVfxMaxConcurrentShots));
+    const size_t limit=(std::min)(kCapacity,static_cast<size_t>(settings.lockVfxMaxConcurrentShots));
     // 飛行中と直近の発射履歴のIDを照合し、同じ弾の重複登録を防ぐ。
     for(size_t i=0;i<count && lasers_.size()<limit;++i) {
         if(seenShots_.contains(weapons[i].shotId))continue;
@@ -303,7 +304,7 @@ void RailLockVolley::Update(float dt,ge3::Vector3 muzzle,const RailPath& rail,Co
         const bool valid=TargetPosition(laser.target,rail,runtime,target);
         if(valid) {
             laser.end=ResolveEnemyShieldLockEndpoint(laser.target,muzzle,target,runtime);
-            if(laser.target.kind==RailLockTargetKind::Enemy && Length(Add(laser.end,Scale(target,-1)))<.001f) {
+            if(laser.target.kind==RailLockTargetKind::kEnemy && Length(Add(laser.end,Scale(target,-1)))<.001f) {
                 const auto towardMuzzle=Add(muzzle,Scale(target,-1));
                 const float distance=Length(towardMuzzle);
                 if(distance>.001f)for(const auto& enemy:runtime.Enemies()) {
@@ -322,7 +323,7 @@ void RailLockVolley::Update(float dt,ge3::Vector3 muzzle,const RailPath& rail,Co
         if(valid && laser.Progress()<1) continue;
         // 到達または対象の消失で飛行を終え、有効な対象にだけ着弾を処理する。
         laser.resolved=true;laser.endedAge=laser.age;
-        if(valid && laser.target.kind==RailLockTargetKind::Projectile) {
+        if(valid && laser.target.kind==RailLockTargetKind::kProjectile) {
             const auto result=collision.ApplyProjectileLockHit(runtime,rail,laser.target.projectileId,laser.weapon,
                 laser.start,course,terrainSettings,terrainPreview);
             laser.hit=result.accepted && result.appliedDamage>0;
@@ -331,7 +332,7 @@ void RailLockVolley::Update(float dt,ge3::Vector3 muzzle,const RailPath& rail,Co
                 RailLockContact contact;contact.shotId=laser.weapon.shotId;contact.actorId=result.ownerActorId;
                 contact.position=result.worldHitPoint;contact.normal=result.worldHitNormal;contact.size=.8f;
                 contact.destroyed=result.destroyed;
-                if(contacts_.size()>=ContactCapacity)contacts_.erase(contacts_.begin());contacts_.push_back(contact);
+                if(contacts_.size()>=kContactCapacity)contacts_.erase(contacts_.begin());contacts_.push_back(contact);
             }
         } else if(valid) {
             // シールドの表裏は、銃口から着弾点への直線で判定する。
@@ -342,10 +343,10 @@ void RailLockVolley::Update(float dt,ge3::Vector3 muzzle,const RailPath& rail,Co
             if(distance<0.001f){origin=laser.start;delta=Add(laser.end,Scale(origin,-1));distance=Length(delta);}
             if(distance>0.001f) {
                 WeaponHitRequest request;request.shotId=laser.weapon.shotId;request.targetActorId=laser.target.actorId;
-                request.hitKind=laser.target.kind==RailLockTargetKind::Obstacle?RailAimHitKind::Obstacle:RailAimHitKind::Enemy;
-                if(laser.target.kind==RailLockTargetKind::RearPanel)
+                request.hitKind=laser.target.kind==RailLockTargetKind::kObstacle?RailAimHitKind::kObstacle:RailAimHitKind::kEnemy;
+                if(laser.target.kind==RailLockTargetKind::kRearPanel)
                     request.sourceIndex=kRearPanelSourceBase+laser.target.panelIndex;
-                const bool sensor=laser.target.kind==RailLockTargetKind::VeilSensor;
+                const bool sensor=laser.target.kind==RailLockTargetKind::kVeilSensor;
                 if(sensor)request.sourceIndex=kVeilSensorHitSource;
                 request.damageType=laser.weapon.damageType;request.rayOrigin=origin;
                 request.rayDirection=Scale(delta,1/distance);request.hitPoint=laser.end;
@@ -354,7 +355,7 @@ void RailLockVolley::Update(float dt,ge3::Vector3 muzzle,const RailPath& rail,Co
                 request.counterTargetActorId=laser.weapon.counterTargetActorId;
                 RailLockContact contact;contact.shotId=request.shotId;contact.actorId=request.targetActorId;
                 contact.position=request.hitPoint;contact.normal=request.hitNormal;
-                contact.enemyHull=laser.target.kind==RailLockTargetKind::Enemy || sensor;
+                contact.enemyHull=laser.target.kind==RailLockTargetKind::kEnemy || sensor;
                 contact.incoming=Add(laser.end,Scale(laser.Curve(.94f),-1));
                 // 撃破で武器マウントが無効になる前に、着弾演出に使う姿勢と速度を控える。
                 for(const auto& actor:runtime.Enemies()) if(actor.actorId==contact.actorId) {
@@ -367,7 +368,7 @@ void RailLockVolley::Update(float dt,ge3::Vector3 muzzle,const RailPath& rail,Co
                     break;
                 }
                 const auto damage=collision.ApplyWeaponHit(runtime,course,request);
-                if(damage.destroyed && damage.hitKind==RailAimHitKind::Enemy)
+                if(damage.destroyed && damage.hitKind==RailAimHitKind::kEnemy)
                     for(auto& batch:batches_) if(batch.id==laser.volley) {++batch.defeats;break;}
                 laser.hit=damage.damageApplied;
                 if(laser.hit) {
@@ -386,7 +387,7 @@ void RailLockVolley::Update(float dt,ge3::Vector3 muzzle,const RailPath& rail,Co
                         contact.hasWreckPose=contact.wreckPose.visible;
                         break;
                     }
-                    if(contacts_.size()>=ContactCapacity) contacts_.erase(contacts_.begin());
+                    if(contacts_.size()>=kContactCapacity) contacts_.erase(contacts_.begin());
                     contacts_.push_back(contact);
                 }
             }

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorNotificationsPanel.h"
 
 #include "EditorNotificationCenter.h"
@@ -11,11 +12,11 @@ namespace {
 
 ImVec4 ColorForSeverity(EditorNotificationSeverity severity) {
     switch (severity) {
-    case EditorNotificationSeverity::Info:
+    case EditorNotificationSeverity::kInfo:
         return ImVec4(0.48f, 0.78f, 1.0f, 1.0f);
-    case EditorNotificationSeverity::Warning:
+    case EditorNotificationSeverity::kWarning:
         return ImVec4(1.0f, 0.72f, 0.22f, 1.0f);
-    case EditorNotificationSeverity::Error:
+    case EditorNotificationSeverity::kError:
         return ImVec4(1.0f, 0.25f, 0.22f, 1.0f);
     }
     return ImVec4(0.48f, 0.78f, 1.0f, 1.0f);
@@ -45,7 +46,7 @@ bool UpdateEditorNotificationToastState(
 void DrawEditorNotificationsPanel(EditorNotificationCenter& notifications) {
     ImGui::Text(
         "Notifications: %u  Revision: %u",
-        static_cast<unsigned int>(notifications.Count()),
+        static_cast<std::uint32_t>(notifications.Count()),
         notifications.Revision());
     ImGui::SameLine();
     if (ImGui::Button("Clear")) {
@@ -112,7 +113,7 @@ void DrawEditorNotificationToast(
         ImVec2(1.0f, 0.0f));
     ImGui::SetNextWindowSizeConstraints(ImVec2(300.0f, 0.0f), ImVec2(480.0f, 180.0f));
     ImGui::SetNextWindowBgAlpha(0.94f);
-    constexpr ImGuiWindowFlags flags =
+    constexpr ImGuiWindowFlags kFlags =
         ImGuiWindowFlags_NoDecoration |
         ImGuiWindowFlags_AlwaysAutoResize |
         ImGuiWindowFlags_NoSavedSettings |
@@ -121,7 +122,7 @@ void DrawEditorNotificationToast(
         ImGuiWindowFlags_NoInputs;
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 6.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(14.0f, 11.0f));
-    if (ImGui::Begin("##EditorNotificationToast", nullptr, flags)) {
+    if (ImGui::Begin("##EditorNotificationToast", nullptr, kFlags)) {
         ImGui::TextColored(
             ColorForSeverity(latest->severity),
             "%s  |  %s",

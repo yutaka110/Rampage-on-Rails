@@ -9,7 +9,7 @@
 namespace {
 bool ActorArrivalReady(const CourseRuntimeWaveNode& wave,
     const CourseRuntimeActorRecord& actor, float playerDistance) {
-    return wave.waveGuid != RailMothership::BridgeEscortWave ||
+    return wave.waveGuid != RailMothership::kBridgeEscortWave ||
         RailMothership::BridgeEscortLeadSlot(actor.placementGuid) >= 0 ||
         playerDistance >= RailMothership::BridgeEscortArrivalDistance(actor.placementGuid);
 }
@@ -83,9 +83,9 @@ void CourseGameplayWaveRuntimeBridge::Reset(float startDistance, bool skipEarlie
         for (std::size_t index = 0; index < program_->waves.size(); ++index) {
             const auto& wave = program_->waves[index];
             if (!wave.enabled || wave.triggerRailDistance >= playerDistance_) continue;
-            wavePhases_[index] = CourseGameplayWavePhase::Completed;
+            wavePhases_[index] = CourseGameplayWavePhase::kCompleted;
             for (const uint32_t actorIndex : wave.actorIndices) {
-                actorPhases_[actorIndex] = CourseGameplayActorPhase::Retired;
+                actorPhases_[actorIndex] = CourseGameplayActorPhase::kRetired;
             }
         }
     }
@@ -131,18 +131,18 @@ bool CourseGameplayWaveRuntimeBridge::NotifyEnemyDefeated(
     const CourseRuntimeActorRecord* record = program_->FindActor(placementGuid);
     if (record == nullptr) return false;
     const std::size_t actorIndex = static_cast<std::size_t>(record - program_->actors.data());
-    if (actorPhases_[actorIndex] == CourseGameplayActorPhase::Defeated ||
-        actorPhases_[actorIndex] == CourseGameplayActorPhase::Retired) {
+    if (actorPhases_[actorIndex] == CourseGameplayActorPhase::kDefeated ||
+        actorPhases_[actorIndex] == CourseGameplayActorPhase::kRetired) {
         return false;
     }
-    actorPhases_[actorIndex] = CourseGameplayActorPhase::Defeated;
+    actorPhases_[actorIndex] = CourseGameplayActorPhase::kDefeated;
     for (const CourseEnemyActor& actor : runtime_->Enemies()) {
         if (actor.desc.sourcePlacementGuid == placementGuid) {
             runtime_->DefeatEnemy(actor.actorId);
         }
     }
     runtime_->PruneDestroyedActors();
-    PushEvent(CourseGameplayWaveEventType::ActorDefeated,
+    PushEvent(CourseGameplayWaveEventType::kActorDefeated,
         std::string(placementGuid), "Cooked Wave Actor was defeated.");
     return true;
 }
@@ -165,8 +165,8 @@ CourseGameplayWaveRuntimeBridge::CaptureCheckpoint() const {
         signaledEventIds_.begin(), signaledEventIds_.end());
     std::sort(checkpoint.signaledEventIds.begin(), checkpoint.signaledEventIds.end());
     for (std::size_t index = 0; index < actorPhases_.size(); ++index) {
-        if (actorPhases_[index] == CourseGameplayActorPhase::Defeated ||
-            actorPhases_[index] == CourseGameplayActorPhase::Retired) {
+        if (actorPhases_[index] == CourseGameplayActorPhase::kDefeated ||
+            actorPhases_[index] == CourseGameplayActorPhase::kRetired) {
             checkpoint.defeatedPlacementGuids.push_back(
                 program_->actors[index].placementGuid);
         }
@@ -199,7 +199,7 @@ bool CourseGameplayWaveRuntimeBridge::RestoreCheckpoint(
     waveDistanceOffsets_ = checkpoint.waveDistanceOffsets.empty()
         ? std::vector<float>(program_->waves.size(), 0.0f) : checkpoint.waveDistanceOffsets;
     clearRecoverySeconds_ = checkpoint.clearRecoverySeconds;
-    actorPhases_.assign(program_->actors.size(), CourseGameplayActorPhase::Dormant);
+    actorPhases_.assign(program_->actors.size(), CourseGameplayActorPhase::kDormant);
     signaledEventIds_.clear();
     signaledEventIds_.insert(
         checkpoint.signaledEventIds.begin(), checkpoint.signaledEventIds.end());
@@ -212,25 +212,25 @@ bool CourseGameplayWaveRuntimeBridge::RestoreCheckpoint(
     for (std::size_t index = 0; index < program_->actors.size(); ++index) {
         const CourseRuntimeActorRecord& actor = program_->actors[index];
         if (defeated.contains(actor.placementGuid)) {
-            actorPhases_[index] = CourseGameplayActorPhase::Defeated;
+            actorPhases_[index] = CourseGameplayActorPhase::kDefeated;
             continue;
         }
         const CourseGameplayWavePhase wavePhase = wavePhases_[actor.waveIndex];
-        if (wavePhase == CourseGameplayWavePhase::Active &&
+        if (wavePhase == CourseGameplayWavePhase::kActive &&
             ActorArrivalReady(program_->waves[actor.waveIndex], actor, playerDistance_)) {
             SpawnActor(static_cast<uint32_t>(index));
-        } else if (wavePhase == CourseGameplayWavePhase::Active ||
-                   wavePhase == CourseGameplayWavePhase::Prewarming ||
-                   wavePhase == CourseGameplayWavePhase::Blocked) {
-            actorPhases_[index] = CourseGameplayActorPhase::Prewarmed;
-        } else if (wavePhase == CourseGameplayWavePhase::Completed) {
+        } else if (wavePhase == CourseGameplayWavePhase::kActive ||
+                   wavePhase == CourseGameplayWavePhase::kPrewarming ||
+                   wavePhase == CourseGameplayWavePhase::kBlocked) {
+            actorPhases_[index] = CourseGameplayActorPhase::kPrewarmed;
+        } else if (wavePhase == CourseGameplayWavePhase::kCompleted) {
             CourseEnemyActor candidate{};
             candidate.desc = actor.actor;
             candidate.behaviorDefinition = actor.actor.behaviorDefinition;
             if (candidate.HoldsCombatPositionUntilResolved()) {
                 SpawnActor(static_cast<uint32_t>(index));
             } else {
-                actorPhases_[index] = CourseGameplayActorPhase::Retired;
+                actorPhases_[index] = CourseGameplayActorPhase::kRetired;
             }
         }
     }
@@ -244,10 +244,10 @@ void CourseGameplayWaveRuntimeBridge::InitializeState(float startDistance) {
     wavePhases_.reserve(program_->waves.size());
     for (const CourseRuntimeWaveNode& wave : program_->waves) {
         wavePhases_.push_back(wave.enabled
-            ? CourseGameplayWavePhase::Pending
-            : CourseGameplayWavePhase::Disabled);
+            ? CourseGameplayWavePhase::kPending
+            : CourseGameplayWavePhase::kDisabled);
     }
-    actorPhases_.assign(program_->actors.size(), CourseGameplayActorPhase::Dormant);
+    actorPhases_.assign(program_->actors.size(), CourseGameplayActorPhase::kDormant);
     waveActiveSeconds_.assign(program_->waves.size(), 0.0f);
     waveDistanceOffsets_.assign(program_->waves.size(), 0.0f);
     clearRecoverySeconds_ = 0.0f;
@@ -263,7 +263,7 @@ void CourseGameplayWaveRuntimeBridge::InitializeState(float startDistance) {
 
 void CourseGameplayWaveRuntimeBridge::ReconcileDefeatedActors() {
     for (std::size_t index = 0; index < actorPhases_.size(); ++index) {
-        if (actorPhases_[index] != CourseGameplayActorPhase::Active) continue;
+        if (actorPhases_[index] != CourseGameplayActorPhase::kActive) continue;
         const CourseRuntimeActorRecord& record = program_->actors[index];
         const auto found = std::find_if(
             runtime_->Enemies().begin(), runtime_->Enemies().end(),
@@ -273,17 +273,17 @@ void CourseGameplayWaveRuntimeBridge::ReconcileDefeatedActors() {
         const bool defeated = found != runtime_->Enemies().end() &&
             (found->desc.hitPoints <= 0.0f ||
              (found->combatState.initialized &&
-              (found->combatState.phase == EnemyCombatPhase::Dying ||
-               found->combatState.phase == EnemyCombatPhase::Retired)));
+              (found->combatState.phase == EnemyCombatPhase::kDying ||
+               found->combatState.phase == EnemyCombatPhase::kRetired)));
         const bool missing = found == runtime_->Enemies().end() &&
             settings_.detectMissingActiveActorsAsDefeated;
         if (!defeated && found != runtime_->Enemies().end() &&
-            found->desc.waveId == RailMothership::BridgeEscortWave &&
+            found->desc.waveId == RailMothership::kBridgeEscortWave &&
             found->carrierDeployment.finished && found->entranceExitState.exitRequested) {
-            actorPhases_[index] = CourseGameplayActorPhase::Retired;
+            actorPhases_[index] = CourseGameplayActorPhase::kRetired;
         } else if (defeated || missing) {
-            actorPhases_[index] = CourseGameplayActorPhase::Defeated;
-            PushEvent(CourseGameplayWaveEventType::ActorDefeated,
+            actorPhases_[index] = CourseGameplayActorPhase::kDefeated;
+            PushEvent(CourseGameplayWaveEventType::kActorDefeated,
                 record.placementGuid,
                 defeated ? "Cooked Wave Actor reached zero HP."
                          : "Cooked Wave Actor left the SpawnRuntime.");
@@ -294,12 +294,12 @@ void CourseGameplayWaveRuntimeBridge::ReconcileDefeatedActors() {
 void CourseGameplayWaveRuntimeBridge::UpdateActiveWaves(float deltaTime) {
     std::vector<std::size_t> completed;
     for (std::size_t index = 0; index < wavePhases_.size(); ++index) {
-        if (wavePhases_[index] != CourseGameplayWavePhase::Active) continue;
+        if (wavePhases_[index] != CourseGameplayWavePhase::kActive) continue;
         const CourseRuntimeWaveNode& wave = program_->waves[index];
         waveActiveSeconds_[index] += deltaTime;
-        if (wave.waveGuid == RailMothership::BridgeEscortWave) {
+        if (wave.waveGuid == RailMothership::kBridgeEscortWave) {
             for (const uint32_t actorIndex : wave.actorIndices) {
-                if (actorPhases_[actorIndex] == CourseGameplayActorPhase::Prewarmed &&
+                if (actorPhases_[actorIndex] == CourseGameplayActorPhase::kPrewarmed &&
                     ActorArrivalReady(wave, program_->actors[actorIndex], playerDistance_)) {
                     SpawnActor(actorIndex);
                 }
@@ -307,18 +307,18 @@ void CourseGameplayWaveRuntimeBridge::UpdateActiveWaves(float deltaTime) {
         }
         bool isComplete = false;
         switch (wave.completionCondition) {
-        case CourseWaveCompletionCondition::AllEnemiesDefeated:
+        case CourseWaveCompletionCondition::kAllEnemiesDefeated:
             isComplete = std::all_of(
                 wave.actorIndices.begin(), wave.actorIndices.end(),
                 [&](uint32_t actorIndex) {
-                    return actorPhases_[actorIndex] == CourseGameplayActorPhase::Defeated ||
-                        actorPhases_[actorIndex] == CourseGameplayActorPhase::Retired;
+                    return actorPhases_[actorIndex] == CourseGameplayActorPhase::kDefeated ||
+                        actorPhases_[actorIndex] == CourseGameplayActorPhase::kRetired;
                 });
             break;
-        case CourseWaveCompletionCondition::Timeout:
+        case CourseWaveCompletionCondition::kTimeout:
             isComplete = waveActiveSeconds_[index] >= wave.timeoutSeconds;
             break;
-        case CourseWaveCompletionCondition::ReachRailDistance: {
+        case CourseWaveCompletionCondition::kReachRailDistance: {
             float completionDistance = wave.triggerRailDistance +
                 (std::max)(wave.prewarmDistance, 1.0f);
             if (wave.nextWaveIndex >= 0) {
@@ -332,7 +332,7 @@ void CourseGameplayWaveRuntimeBridge::UpdateActiveWaves(float deltaTime) {
             isComplete = playerDistance_ >= completionDistance;
             break;
         }
-        case CourseWaveCompletionCondition::ScriptedEvent:
+        case CourseWaveCompletionCondition::kScriptedEvent:
             isComplete = !wave.triggerEventId.empty() &&
                 signaledEventIds_.contains(wave.triggerEventId);
             break;
@@ -350,7 +350,7 @@ float CourseGameplayWaveRuntimeBridge::EffectiveTriggerDistance(std::string_view
 
 CourseGameplayWavePhase CourseGameplayWaveRuntimeBridge::Phase(std::string_view guid) const {
     const auto* wave = program_ ? program_->FindWave(guid) : nullptr;
-    return wave ? wavePhases_[wave - program_->waves.data()] : CourseGameplayWavePhase::Disabled;
+    return wave ? wavePhases_[wave - program_->waves.data()] : CourseGameplayWavePhase::kDisabled;
 }
 
 void CourseGameplayWaveRuntimeBridge::UpdateEarlyClearAdvance(const CourseGameplayWaveFrameInput& input) {
@@ -360,9 +360,9 @@ void CourseGameplayWaveRuntimeBridge::UpdateEarlyClearAdvance(const CourseGamepl
     if (!settings_.earlyClearAdvanceEnabled ||
         !input.combatClearConfirmed ||
         std::any_of(wavePhases_.begin(), wavePhases_.end(),
-            [](auto phase) { return phase == CourseGameplayWavePhase::Active; }) ||
+            [](auto phase) { return phase == CourseGameplayWavePhase::kActive; }) ||
         std::none_of(wavePhases_.begin(), wavePhases_.end(),
-            [](auto phase) { return phase == CourseGameplayWavePhase::Completed; })) {
+            [](auto phase) { return phase == CourseGameplayWavePhase::kCompleted; })) {
         clearRecoverySeconds_ = 0.0f;
         return;
     }
@@ -374,15 +374,15 @@ void CourseGameplayWaveRuntimeBridge::UpdateEarlyClearAdvance(const CourseGamepl
     std::size_t candidate = program_->waves.size();
     for (std::size_t i = 0; i < wavePhases_.size(); ++i) {
         const auto phase = wavePhases_[i];
-        if (phase != CourseGameplayWavePhase::Pending && phase != CourseGameplayWavePhase::Prewarming &&
-            phase != CourseGameplayWavePhase::Blocked) continue;
+        if (phase != CourseGameplayWavePhase::kPending && phase != CourseGameplayWavePhase::kPrewarming &&
+            phase != CourseGameplayWavePhase::kBlocked) continue;
         const auto& wave = program_->waves[i];
         if (candidate == program_->waves.size() ||
             wave.triggerRailDistance < program_->waves[candidate].triggerRailDistance) candidate = i;
     }
     if (candidate == program_->waves.size()) return;
     const auto& wave = program_->waves[candidate];
-    if (wave.completionCondition != CourseWaveCompletionCondition::AllEnemiesDefeated) return;
+    if (wave.completionCondition != CourseWaveCompletionCondition::kAllEnemiesDefeated) return;
     const float authoredDistance = wave.triggerRailDistance;
     if (playerDistance_ >= authoredDistance ||
         playerDistance_ < authoredDistance - settings_.maximumEarlyAdvanceDistance) return;
@@ -394,27 +394,27 @@ void CourseGameplayWaveRuntimeBridge::UpdateEarlyClearAdvance(const CourseGamepl
 void CourseGameplayWaveRuntimeBridge::UpdatePrewarmAndActivation(bool allowActivation, bool allowBridgeEscortActivation) {
     for (std::size_t index = 0; index < wavePhases_.size(); ++index) {
         CourseGameplayWavePhase& phase = wavePhases_[index];
-        if (phase == CourseGameplayWavePhase::Disabled ||
-            phase == CourseGameplayWavePhase::Active ||
-            phase == CourseGameplayWavePhase::Completed) {
+        if (phase == CourseGameplayWavePhase::kDisabled ||
+            phase == CourseGameplayWavePhase::kActive ||
+            phase == CourseGameplayWavePhase::kCompleted) {
             continue;
         }
         const CourseRuntimeWaveNode& wave = program_->waves[index];
         const bool forced = forcedWaveIndices_.contains(index);
-        if (phase == CourseGameplayWavePhase::Pending &&
+        if (phase == CourseGameplayWavePhase::kPending &&
             (forced || playerDistance_ >=
                 (std::max)(0.0f, wave.triggerRailDistance - wave.prewarmDistance))) {
             PrewarmWave(index);
         }
         const bool scheduledBridgeLaunch = allowBridgeEscortActivation &&
-            wave.waveGuid == RailMothership::BridgeEscortWave && playerDistance_ >= wave.triggerRailDistance;
+            wave.waveGuid == RailMothership::kBridgeEscortWave && playerDistance_ >= wave.triggerRailDistance;
         if ((allowActivation || scheduledBridgeLaunch) && (forced || playerDistance_ >= wave.triggerRailDistance) &&
-            phase != CourseGameplayWavePhase::Active) {
+            phase != CourseGameplayWavePhase::kActive) {
             if (scheduledBridgeLaunch || CanActivateWave(index)) {
                 ActivateWave(index);
                 forcedWaveIndices_.erase(index);
             } else {
-                phase = CourseGameplayWavePhase::Blocked;
+                phase = CourseGameplayWavePhase::kBlocked;
             }
         }
     }
@@ -422,78 +422,78 @@ void CourseGameplayWaveRuntimeBridge::UpdatePrewarmAndActivation(bool allowActiv
 
 bool CourseGameplayWaveRuntimeBridge::CanActivateWave(std::size_t index) const {
     const CourseRuntimeWaveNode& wave = program_->waves[index];
-    if (settings_.earlyClearAdvanceEnabled && wave.executionPolicy == CourseWaveExecutionPolicy::Exclusive) {
+    if (settings_.earlyClearAdvanceEnabled && wave.executionPolicy == CourseWaveExecutionPolicy::kExclusive) {
         bool previousBattle = false;
         for (std::size_t previous = 0; previous < index; ++previous) {
-            if (wavePhases_[previous] == CourseGameplayWavePhase::Disabled) continue;
-            if (wavePhases_[previous] != CourseGameplayWavePhase::Completed) return false;
+            if (wavePhases_[previous] == CourseGameplayWavePhase::kDisabled) continue;
+            if (wavePhases_[previous] != CourseGameplayWavePhase::kCompleted) return false;
             previousBattle = true;
         }
         if (previousBattle && clearRecoverySeconds_ < settings_.earlyClearRecoverySeconds) return false;
     }
-    if (wave.executionPolicy == CourseWaveExecutionPolicy::Parallel) return true;
-    if (wave.executionPolicy == CourseWaveExecutionPolicy::Sequential) {
+    if (wave.executionPolicy == CourseWaveExecutionPolicy::kParallel) return true;
+    if (wave.executionPolicy == CourseWaveExecutionPolicy::kSequential) {
         for (std::size_t previous = index; previous > 0; --previous) {
-            if (wavePhases_[previous - 1] == CourseGameplayWavePhase::Disabled) continue;
-            return wavePhases_[previous - 1] == CourseGameplayWavePhase::Completed;
+            if (wavePhases_[previous - 1] == CourseGameplayWavePhase::kDisabled) continue;
+            return wavePhases_[previous - 1] == CourseGameplayWavePhase::kCompleted;
         }
         return true;
     }
     return std::none_of(
         wavePhases_.begin(), wavePhases_.end(),
         [](CourseGameplayWavePhase phase) {
-            return phase == CourseGameplayWavePhase::Active;
+            return phase == CourseGameplayWavePhase::kActive;
         });
 }
 
 void CourseGameplayWaveRuntimeBridge::PrewarmWave(std::size_t index) {
-    if (wavePhases_[index] != CourseGameplayWavePhase::Pending) return;
-    wavePhases_[index] = CourseGameplayWavePhase::Prewarming;
+    if (wavePhases_[index] != CourseGameplayWavePhase::kPending) return;
+    wavePhases_[index] = CourseGameplayWavePhase::kPrewarming;
     for (const uint32_t actorIndex : program_->waves[index].actorIndices) {
-        if (actorPhases_[actorIndex] == CourseGameplayActorPhase::Dormant) {
-            actorPhases_[actorIndex] = CourseGameplayActorPhase::Prewarmed;
+        if (actorPhases_[actorIndex] == CourseGameplayActorPhase::kDormant) {
+            actorPhases_[actorIndex] = CourseGameplayActorPhase::kPrewarmed;
         }
     }
-    PushEvent(CourseGameplayWaveEventType::WavePrewarmed,
+    PushEvent(CourseGameplayWaveEventType::kWavePrewarmed,
         program_->waves[index].waveGuid,
         program_->waves[index].displayName + " entered gameplay prewarm range.");
 }
 
 void CourseGameplayWaveRuntimeBridge::ActivateWave(std::size_t index) {
-    if (wavePhases_[index] == CourseGameplayWavePhase::Active ||
-        wavePhases_[index] == CourseGameplayWavePhase::Completed ||
-        wavePhases_[index] == CourseGameplayWavePhase::Disabled) {
+    if (wavePhases_[index] == CourseGameplayWavePhase::kActive ||
+        wavePhases_[index] == CourseGameplayWavePhase::kCompleted ||
+        wavePhases_[index] == CourseGameplayWavePhase::kDisabled) {
         return;
     }
-    wavePhases_[index] = CourseGameplayWavePhase::Active;
+    wavePhases_[index] = CourseGameplayWavePhase::kActive;
     waveActiveSeconds_[index] = 0.0f;
     if (settings_.earlyClearAdvanceEnabled) {
         waveDistanceOffsets_[index] = playerDistance_ - program_->waves[index].triggerRailDistance;
         clearRecoverySeconds_ = 0.0f;
     }
     for (const uint32_t actorIndex : program_->waves[index].actorIndices) {
-        if (actorPhases_[actorIndex] != CourseGameplayActorPhase::Defeated &&
-            actorPhases_[actorIndex] != CourseGameplayActorPhase::Retired) {
+        if (actorPhases_[actorIndex] != CourseGameplayActorPhase::kDefeated &&
+            actorPhases_[actorIndex] != CourseGameplayActorPhase::kRetired) {
             if (ActorArrivalReady(program_->waves[index], program_->actors[actorIndex], playerDistance_)) {
                 SpawnActor(actorIndex);
             } else {
-                actorPhases_[actorIndex] = CourseGameplayActorPhase::Prewarmed;
+                actorPhases_[actorIndex] = CourseGameplayActorPhase::kPrewarmed;
             }
         }
     }
-    PushEvent(CourseGameplayWaveEventType::WaveActivated,
+    PushEvent(CourseGameplayWaveEventType::kWaveActivated,
         program_->waves[index].waveGuid,
         program_->waves[index].displayName + " activated in gameplay.");
 }
 
 void CourseGameplayWaveRuntimeBridge::CompleteWave(std::size_t index) {
-    if (wavePhases_[index] != CourseGameplayWavePhase::Active) return;
-    wavePhases_[index] = CourseGameplayWavePhase::Completed;
+    if (wavePhases_[index] != CourseGameplayWavePhase::kActive) return;
+    wavePhases_[index] = CourseGameplayWavePhase::kCompleted;
     ++stats_.completedThisFrame;
     if (settings_.retireActorsWhenWaveCompletes) RemoveActorsForWave(index);
     const int32_t next = program_->waves[index].nextWaveIndex;
     if (next >= 0) forcedWaveIndices_.insert(static_cast<std::size_t>(next));
-    PushEvent(CourseGameplayWaveEventType::WaveCompleted,
+    PushEvent(CourseGameplayWaveEventType::kWaveCompleted,
         program_->waves[index].waveGuid,
         program_->waves[index].displayName + " completed in gameplay.");
 }
@@ -505,7 +505,7 @@ void CourseGameplayWaveRuntimeBridge::SpawnActor(uint32_t actorIndex) {
         CourseEnemyActorDesc desc = record.actor;
         desc.spawnDistance = (std::clamp)(desc.spawnDistance + waveDistanceOffsets_[record.waveIndex],
             0.0f, program_->railLength);
-        if (desc.waveId == RailMothership::BridgeEscortWave &&
+        if (desc.waveId == RailMothership::kBridgeEscortWave &&
             RailMothership::BridgeEscortLeadSlot(record.placementGuid) < 0) {
             // Preserve each reinforcement's spacing in front of its own entrance marker.
             const auto& wave = program_->waves[record.waveIndex];
@@ -517,10 +517,10 @@ void CourseGameplayWaveRuntimeBridge::SpawnActor(uint32_t actorIndex) {
         desc.suppressFire = false;
         runtime_->SpawnEnemyActor(std::move(desc));
         ++stats_.spawnedThisFrame;
-        PushEvent(CourseGameplayWaveEventType::ActorSpawned,
+        PushEvent(CourseGameplayWaveEventType::kActorSpawned,
             record.placementGuid, record.actor.actorAssetId + " spawned from cooked Wave.");
     }
-    actorPhases_[actorIndex] = CourseGameplayActorPhase::Active;
+    actorPhases_[actorIndex] = CourseGameplayActorPhase::kActive;
 }
 
 void CourseGameplayWaveRuntimeBridge::RemoveActorsForWave(std::size_t waveIndex) {
@@ -537,8 +537,8 @@ void CourseGameplayWaveRuntimeBridge::RemoveActorsForWave(std::size_t waveIndex)
                 actor.HoldsCombatPositionUntilResolved() && actor.desc.hitPoints > 0.0f;
         });
         if (retained != runtime_->Enemies().end()) continue;
-        if (actorPhases_[actorIndex] != CourseGameplayActorPhase::Defeated) {
-            actorPhases_[actorIndex] = CourseGameplayActorPhase::Retired;
+        if (actorPhases_[actorIndex] != CourseGameplayActorPhase::kDefeated) {
+            actorPhases_[actorIndex] = CourseGameplayActorPhase::kRetired;
         }
     }
 }
@@ -571,17 +571,17 @@ void CourseGameplayWaveRuntimeBridge::RefreshStats() {
     stats_.completedThisFrame = completed;
     for (const CourseGameplayWavePhase phase : wavePhases_) {
         switch (phase) {
-        case CourseGameplayWavePhase::Pending: ++stats_.pendingWaves; break;
-        case CourseGameplayWavePhase::Prewarming:
-        case CourseGameplayWavePhase::Blocked: ++stats_.prewarmingWaves; break;
-        case CourseGameplayWavePhase::Active: ++stats_.activeWaves; break;
-        case CourseGameplayWavePhase::Completed: ++stats_.completedWaves; break;
-        case CourseGameplayWavePhase::Disabled: break;
+        case CourseGameplayWavePhase::kPending: ++stats_.pendingWaves; break;
+        case CourseGameplayWavePhase::kPrewarming:
+        case CourseGameplayWavePhase::kBlocked: ++stats_.prewarmingWaves; break;
+        case CourseGameplayWavePhase::kActive: ++stats_.activeWaves; break;
+        case CourseGameplayWavePhase::kCompleted: ++stats_.completedWaves; break;
+        case CourseGameplayWavePhase::kDisabled: break;
         }
     }
     for (const CourseGameplayActorPhase phase : actorPhases_) {
-        if (phase == CourseGameplayActorPhase::Active) ++stats_.activeActors;
-        if (phase == CourseGameplayActorPhase::Defeated) ++stats_.defeatedActors;
+        if (phase == CourseGameplayActorPhase::kActive) ++stats_.activeActors;
+        if (phase == CourseGameplayActorPhase::kDefeated) ++stats_.defeatedActors;
     }
     stats_.message = "Gameplay Wave runtime synchronized from cooked ProgramAsset.";
 }
@@ -595,34 +595,34 @@ void CourseGameplayWaveRuntimeBridge::PushEvent(
 
 const char* ToString(CourseGameplayWavePhase phase) {
     switch (phase) {
-    case CourseGameplayWavePhase::Disabled: return "Disabled";
-    case CourseGameplayWavePhase::Pending: return "Pending";
-    case CourseGameplayWavePhase::Prewarming: return "Prewarming";
-    case CourseGameplayWavePhase::Blocked: return "Blocked";
-    case CourseGameplayWavePhase::Active: return "Active";
-    case CourseGameplayWavePhase::Completed: return "Completed";
+    case CourseGameplayWavePhase::kDisabled: return "Disabled";
+    case CourseGameplayWavePhase::kPending: return "Pending";
+    case CourseGameplayWavePhase::kPrewarming: return "Prewarming";
+    case CourseGameplayWavePhase::kBlocked: return "Blocked";
+    case CourseGameplayWavePhase::kActive: return "Active";
+    case CourseGameplayWavePhase::kCompleted: return "Completed";
     }
     return "Unknown";
 }
 
 const char* ToString(CourseGameplayActorPhase phase) {
     switch (phase) {
-    case CourseGameplayActorPhase::Dormant: return "Dormant";
-    case CourseGameplayActorPhase::Prewarmed: return "Prewarmed";
-    case CourseGameplayActorPhase::Active: return "Active";
-    case CourseGameplayActorPhase::Defeated: return "Defeated";
-    case CourseGameplayActorPhase::Retired: return "Retired";
+    case CourseGameplayActorPhase::kDormant: return "Dormant";
+    case CourseGameplayActorPhase::kPrewarmed: return "Prewarmed";
+    case CourseGameplayActorPhase::kActive: return "Active";
+    case CourseGameplayActorPhase::kDefeated: return "Defeated";
+    case CourseGameplayActorPhase::kRetired: return "Retired";
     }
     return "Unknown";
 }
 
 const char* ToString(CourseGameplayWaveEventType type) {
     switch (type) {
-    case CourseGameplayWaveEventType::WavePrewarmed: return "WavePrewarmed";
-    case CourseGameplayWaveEventType::WaveActivated: return "WaveActivated";
-    case CourseGameplayWaveEventType::WaveCompleted: return "WaveCompleted";
-    case CourseGameplayWaveEventType::ActorSpawned: return "ActorSpawned";
-    case CourseGameplayWaveEventType::ActorDefeated: return "ActorDefeated";
+    case CourseGameplayWaveEventType::kWavePrewarmed: return "WavePrewarmed";
+    case CourseGameplayWaveEventType::kWaveActivated: return "WaveActivated";
+    case CourseGameplayWaveEventType::kWaveCompleted: return "WaveCompleted";
+    case CourseGameplayWaveEventType::kActorSpawned: return "ActorSpawned";
+    case CourseGameplayWaveEventType::kActorDefeated: return "ActorDefeated";
     }
     return "Unknown";
 }

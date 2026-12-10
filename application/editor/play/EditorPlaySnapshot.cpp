@@ -19,7 +19,7 @@ bool EditorPlaySnapshot::ReplaceFrom(
     if (entry == nullptr) {
         SetEditorError(
             error,
-            EditorErrorCode::NotAvailable,
+            EditorErrorCode::kNotAvailable,
             "Replacement Play snapshot entry is missing for provider: " + std::string(providerId));
         return false;
     }

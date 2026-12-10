@@ -59,17 +59,17 @@ bool EditorAssetPreviewJobQueue::Enqueue(const EditorAssetRecord& record, std::s
             existing->record.sourcePath == record.sourcePath &&
             existing->record.kind == record.kind &&
             existing->record.id == record.id;
-        if (sameSource && existing->status != EditorAssetPreviewJobStatus::Stale) {
+        if (sameSource && existing->status != EditorAssetPreviewJobStatus::kStale) {
             return false;
         }
-        existing->status = EditorAssetPreviewJobStatus::Stale;
+        existing->status = EditorAssetPreviewJobStatus::kStale;
     }
 
     EditorAssetPreviewJob job{};
     job.key = std::move(key);
     job.record = record;
     job.sourceTimestamp = record.sourceTimestamp;
-    job.status = EditorAssetPreviewJobStatus::Queued;
+    job.status = EditorAssetPreviewJobStatus::kQueued;
     jobs_.push_back(std::move(job));
     Touch();
     return true;
@@ -77,10 +77,10 @@ bool EditorAssetPreviewJobQueue::Enqueue(const EditorAssetRecord& record, std::s
 
 bool EditorAssetPreviewJobQueue::Retry(std::string_view key) {
     EditorAssetPreviewJob* job = FindMutable(key);
-    if (job == nullptr || job->status != EditorAssetPreviewJobStatus::Failed) {
+    if (job == nullptr || job->status != EditorAssetPreviewJobStatus::kFailed) {
         return false;
     }
-    job->status = EditorAssetPreviewJobStatus::Queued;
+    job->status = EditorAssetPreviewJobStatus::kQueued;
     job->runId = 0;
     job->message.clear();
     Touch();
@@ -98,18 +98,18 @@ uint32_t EditorAssetPreviewJobQueue::ProcessBudgeted(uint32_t maxJobs) {
         if (processed >= maxJobs) {
             break;
         }
-        if (job.status != EditorAssetPreviewJobStatus::Queued) {
+        if (job.status != EditorAssetPreviewJobStatus::kQueued) {
             continue;
         }
 
-        job.status = EditorAssetPreviewJobStatus::Running;
+        job.status = EditorAssetPreviewJobStatus::kRunning;
         ++job.attempts;
         job.preview = provider.BuildPreview(job.record);
         job.message = job.preview.detail;
         job.status =
-            job.preview.readiness == EditorAssetPreviewReadiness::Failed
-                ? EditorAssetPreviewJobStatus::Failed
-                : EditorAssetPreviewJobStatus::Ready;
+            job.preview.readiness == EditorAssetPreviewReadiness::kFailed
+                ? EditorAssetPreviewJobStatus::kFailed
+                : EditorAssetPreviewJobStatus::kReady;
         ++processed;
     }
     if (processed > 0) {
@@ -132,7 +132,7 @@ uint32_t EditorAssetPreviewJobQueue::ProcessTimeBudgeted(
             jobs_.begin(),
             jobs_.end(),
             [](const EditorAssetPreviewJob& job) {
-                return job.status == EditorAssetPreviewJobStatus::Queued;
+                return job.status == EditorAssetPreviewJobStatus::kQueued;
             });
         if (it == jobs_.end()) {
             break;
@@ -156,7 +156,7 @@ const EditorAssetPreviewJob* EditorAssetPreviewJobQueue::Find(std::string_view k
         jobs_.begin(),
         jobs_.end(),
         [&](const EditorAssetPreviewJob& job) {
-            return job.key == key && job.status != EditorAssetPreviewJobStatus::Stale;
+            return job.key == key && job.status != EditorAssetPreviewJobStatus::kStale;
         });
     return it != jobs_.end() ? &*it : nullptr;
 }
@@ -166,7 +166,7 @@ EditorAssetPreviewJob* EditorAssetPreviewJobQueue::FindMutable(std::string_view 
         jobs_.begin(),
         jobs_.end(),
         [&](const EditorAssetPreviewJob& job) {
-            return job.key == key && job.status != EditorAssetPreviewJobStatus::Stale;
+            return job.key == key && job.status != EditorAssetPreviewJobStatus::kStale;
         });
     return it != jobs_.end() ? &*it : nullptr;
 }
@@ -196,7 +196,7 @@ uint32_t EditorAssetPreviewJobQueue::CompleteReadyJobs() {
 
         EditorAssetPreviewJob* job = FindMutable(result.key);
         if (job == nullptr ||
-            job->status != EditorAssetPreviewJobStatus::Running ||
+            job->status != EditorAssetPreviewJobStatus::kRunning ||
             job->runId != result.runId ||
             job->sourceTimestamp != result.sourceTimestamp ||
             job->attempts != result.attempt) {
@@ -206,9 +206,9 @@ uint32_t EditorAssetPreviewJobQueue::CompleteReadyJobs() {
         job->preview = std::move(result.preview);
         job->message = job->preview.detail;
         job->status =
-            job->preview.readiness == EditorAssetPreviewReadiness::Failed
-                ? EditorAssetPreviewJobStatus::Failed
-                : EditorAssetPreviewJobStatus::Ready;
+            job->preview.readiness == EditorAssetPreviewReadiness::kFailed
+                ? EditorAssetPreviewJobStatus::kFailed
+                : EditorAssetPreviewJobStatus::kReady;
         ++applied;
     }
     if (applied > 0 || !completed.empty()) {
@@ -218,12 +218,12 @@ uint32_t EditorAssetPreviewJobQueue::CompleteReadyJobs() {
 }
 
 bool EditorAssetPreviewJobQueue::LaunchQueuedJob(EditorAssetPreviewJob& job) {
-    if (job.status != EditorAssetPreviewJobStatus::Queued) {
+    if (job.status != EditorAssetPreviewJobStatus::kQueued) {
         return false;
     }
     EnsureWorkersStarted();
 
-    job.status = EditorAssetPreviewJobStatus::Running;
+    job.status = EditorAssetPreviewJobStatus::kRunning;
     ++job.attempts;
     job.runId = nextRunId_++;
     job.message = "Preview job is processing asynchronously.";
@@ -314,17 +314,17 @@ void EditorAssetPreviewJobQueue::Touch() {
 
 const char* ToString(EditorAssetPreviewJobStatus status) {
     switch (status) {
-    case EditorAssetPreviewJobStatus::Queued:
+    case EditorAssetPreviewJobStatus::kQueued:
         return "Queued";
-    case EditorAssetPreviewJobStatus::Running:
+    case EditorAssetPreviewJobStatus::kRunning:
         return "Running";
-    case EditorAssetPreviewJobStatus::Ready:
+    case EditorAssetPreviewJobStatus::kReady:
         return "Ready";
-    case EditorAssetPreviewJobStatus::Failed:
+    case EditorAssetPreviewJobStatus::kFailed:
         return "Failed";
-    case EditorAssetPreviewJobStatus::Stale:
+    case EditorAssetPreviewJobStatus::kStale:
         return "Stale";
-    case EditorAssetPreviewJobStatus::Cancelled:
+    case EditorAssetPreviewJobStatus::kCancelled:
         return "Cancelled";
     }
     return "Unknown";

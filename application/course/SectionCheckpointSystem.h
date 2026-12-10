@@ -8,7 +8,7 @@ struct CourseAsset;
 struct CourseSection;
 
 struct SectionCheckpointStats {
-    int currentSectionIndex = -1;
+    std::int32_t currentSectionIndex = -1;
     std::string currentSectionName;
     std::string currentSectionCategory;
     float checkpointDistance = 0.0f;
@@ -28,8 +28,8 @@ public:
     const SectionCheckpointStats& LastStats() const { return stats_; }
 
 private:
-    int FindSectionIndex(const CourseAsset* course, float distance) const;
-    void SetCurrentSection(const CourseAsset* course, int sectionIndex, bool countTransition);
+    std::int32_t FindSectionIndex(const CourseAsset* course, float distance) const;
+    void SetCurrentSection(const CourseAsset* course, std::int32_t sectionIndex, bool countTransition);
 
     SectionCheckpointStats stats_{};
 };

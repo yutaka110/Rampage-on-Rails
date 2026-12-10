@@ -2,13 +2,11 @@
 
 namespace ge3::particlecpu {
 
-uint32_t UpdateInstanceMatrices_List(const ge3::Matrix4x4& viewProj, float deltaTime)
-{
+uint32_t UpdateInstanceMatricesList(const ge3::Matrix4x4& viewProj, float deltaTime) {
 	uint32_t numInstance = 0;
 	static constexpr uint32_t kNumInstance = 1024; // ※ main側のインスタンシングバッファ容量と同じにする
 
-	for (auto it = particles.begin(); it != particles.end(); )
-	{
+	for (auto it = particles.begin(); it != particles.end(); ) {
 		// 寿命切れはリストから消す（ここがポイント）
 		if (it->currentTime >= it->lifeTime) {
 			it = particles.erase(it);
@@ -38,8 +36,8 @@ uint32_t UpdateInstanceMatrices_List(const ge3::Matrix4x4& viewProj, float delta
 
 		// 行列
 		ge3::Matrix4x4 world = ge3::MakeAffineMatrix(it->transform.scale, it->transform.rotate, it->transform.translate);
-		gInstancingData[numInstance].World = world;
-		gInstancingData[numInstance].WVP = ge3::Multiply(world, viewProj);
+		sInstancingData[numInstance].world = world;
+		sInstancingData[numInstance].wvp = ge3::Multiply(world, viewProj);
 
 		// フェード（α）
 		float alpha = 1.0f - (it->currentTime / it->lifeTime);
@@ -48,7 +46,7 @@ uint32_t UpdateInstanceMatrices_List(const ge3::Matrix4x4& viewProj, float delta
 		c.y *= alpha;
 		c.z *= alpha;
 		c.w = alpha;
-		gInstancingData[numInstance].color = c;
+		sInstancingData[numInstance].color = c;
 
 		++numInstance;
 		++it;
@@ -56,6 +54,6 @@ uint32_t UpdateInstanceMatrices_List(const ge3::Matrix4x4& viewProj, float delta
 
 	return numInstance;
 }
- // UpdateInstanceMatrices_List
+ // UpdateInstanceMatricesList
 
 } // namespace ge3::particlecpu

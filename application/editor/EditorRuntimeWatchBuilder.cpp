@@ -26,7 +26,7 @@ void AddRecord(
     std::string displayName,
     std::string state,
     std::string detail,
-    EditorRuntimeWatchSeverity severity = EditorRuntimeWatchSeverity::Info,
+    EditorRuntimeWatchSeverity severity = EditorRuntimeWatchSeverity::kInfo,
     uint64_t frameIndex = 0) {
     inspector.AddRecord(
         EditorRuntimeWatchRecord{
@@ -54,7 +54,7 @@ void AppendVfxRuntime(
             "Effect Runtime",
             "Missing",
             "EffectRuntime is unavailable to Runtime Watch.",
-            EditorRuntimeWatchSeverity::Warning);
+            EditorRuntimeWatchSeverity::kWarning);
         return;
     }
 
@@ -72,8 +72,8 @@ void AppendVfxRuntime(
         effectRuntime->IsAttached() ? "Attached" : "Detached",
         runtimeDetail.str(),
         effectRuntime->IsAttached()
-            ? EditorRuntimeWatchSeverity::Info
-            : EditorRuntimeWatchSeverity::Warning);
+            ? EditorRuntimeWatchSeverity::kInfo
+            : EditorRuntimeWatchSeverity::kWarning);
 
     AddRecord(
         inspector,
@@ -84,8 +84,8 @@ void AppendVfxRuntime(
             ? "Loaded assets " + std::to_string(loadedEffectAssets->size())
             : std::string("LoadedEffectAsset list is unavailable."),
         loadedEffectAssets != nullptr
-            ? EditorRuntimeWatchSeverity::Info
-            : EditorRuntimeWatchSeverity::Warning);
+            ? EditorRuntimeWatchSeverity::kInfo
+            : EditorRuntimeWatchSeverity::kWarning);
 
     if (selectedEffectInstanceId == 0) {
         AddRecord(
@@ -105,7 +105,7 @@ void AppendVfxRuntime(
             "Selected Effect Instance",
             "Missing",
             "Selected id " + std::to_string(selectedEffectInstanceId) + " is not active.",
-            EditorRuntimeWatchSeverity::Warning);
+            EditorRuntimeWatchSeverity::kWarning);
         return;
     }
 
@@ -134,17 +134,17 @@ void AppendPlaySession(
             "Play Session",
             "Missing",
             "Play session state is unavailable.",
-            EditorRuntimeWatchSeverity::Warning);
+            EditorRuntimeWatchSeverity::kWarning);
         return;
     }
 
     std::string detail;
-    EditorRuntimeWatchSeverity severity = EditorRuntimeWatchSeverity::Info;
+    EditorRuntimeWatchSeverity severity = EditorRuntimeWatchSeverity::kInfo;
     if (playSession->RuntimeIsolationSnapshotActive()) {
         detail = "Snapshot active; authoring will be restored on Stop";
     } else if (playSession->RuntimeIsolationPending()) {
         detail = "Boundary active; runtime clone/isolation pending";
-        severity = EditorRuntimeWatchSeverity::Warning;
+        severity = EditorRuntimeWatchSeverity::kWarning;
     } else if (playSession->RuntimeIsolationRestored()) {
         detail = "Authoring/runtime boundary restored from snapshot";
     } else {
@@ -175,7 +175,7 @@ void AppendPlaySession(
         "Play Session",
         ToString(playSession->Mode()),
         detail,
-        playSession->RuntimePaused() ? EditorRuntimeWatchSeverity::Warning : severity,
+        playSession->RuntimePaused() ? EditorRuntimeWatchSeverity::kWarning : severity,
         playSession->FrameCount());
 
     AddRecord(
@@ -190,7 +190,7 @@ void AppendPlaySession(
                 ? "Viewport follows the Runtime Game Camera; Eject (F10) "
                   "switches to an isolated Editor Free Camera."
                 : "Authoring uses the Editor Free Camera.",
-        EditorRuntimeWatchSeverity::Info,
+        EditorRuntimeWatchSeverity::kInfo,
         playSession->ViewportControlRevision());
 }
 
@@ -202,7 +202,7 @@ void AppendSelection(EditorRuntimeInspector& inspector, const EditorSelection* s
             "Selection",
             "Missing",
             "Editor selection service is unavailable.",
-            EditorRuntimeWatchSeverity::Warning);
+            EditorRuntimeWatchSeverity::kWarning);
         return;
     }
 
@@ -229,7 +229,7 @@ void AppendSelection(EditorRuntimeInspector& inspector, const EditorSelection* s
         "Selection",
         ToString(primary->domain),
         detail.str(),
-        EditorRuntimeWatchSeverity::Info,
+        EditorRuntimeWatchSeverity::kInfo,
         primary->generation);
 }
 
@@ -241,7 +241,7 @@ void AppendRailPause(EditorRuntimeInspector& inspector, const EditorRailRuntimeP
             "Preview Freeze",
             "Missing",
             "Rail runtime pause state is unavailable.",
-            EditorRuntimeWatchSeverity::Warning);
+            EditorRuntimeWatchSeverity::kWarning);
         return;
     }
 
@@ -257,7 +257,7 @@ void AppendRailPause(EditorRuntimeInspector& inspector, const EditorRailRuntimeP
         "Preview Freeze",
         railPause->StatusLabel(),
         detail.str(),
-        state.frozen ? EditorRuntimeWatchSeverity::Warning : EditorRuntimeWatchSeverity::Info,
+        state.frozen ? EditorRuntimeWatchSeverity::kWarning : EditorRuntimeWatchSeverity::kInfo,
         state.frozenFrames);
 }
 
@@ -269,7 +269,7 @@ void AppendCourseRuntime(EditorRuntimeInspector& inspector, const EditorRuntimeW
             "Course Director",
             "Missing",
             "Course or runtime terrain state is unavailable.",
-            EditorRuntimeWatchSeverity::Warning);
+            EditorRuntimeWatchSeverity::kWarning);
         return;
     }
 
@@ -290,7 +290,7 @@ void AppendCourseRuntime(EditorRuntimeInspector& inspector, const EditorRuntimeW
         "Course Director",
         input.courseRailLength > 0.0f ? "Loaded" : "NoRail",
         detail.str(),
-        input.courseRailLength > 0.0f ? EditorRuntimeWatchSeverity::Info : EditorRuntimeWatchSeverity::Warning);
+        input.courseRailLength > 0.0f ? EditorRuntimeWatchSeverity::kInfo : EditorRuntimeWatchSeverity::kWarning);
 
     if (input.courseCheckpointSystem != nullptr) {
         const SectionCheckpointStats& stats = input.courseCheckpointSystem->LastStats();
@@ -307,7 +307,7 @@ void AppendCourseRuntime(EditorRuntimeInspector& inspector, const EditorRuntimeW
             "Section Checkpoint",
             stats.currentSectionIndex >= 0 ? "Active" : "None",
             sectionDetail.str(),
-            stats.currentSectionIndex >= 0 ? EditorRuntimeWatchSeverity::Info : EditorRuntimeWatchSeverity::Warning,
+            stats.currentSectionIndex >= 0 ? EditorRuntimeWatchSeverity::kInfo : EditorRuntimeWatchSeverity::kWarning,
             stats.sectionTransitions);
     }
 }
@@ -381,7 +381,7 @@ void AppendGameplaySystems(EditorRuntimeInspector& inspector, const EditorRuntim
             "Collision System",
             stats.playerDamage > 0.0f ? "Damage" : "Tracking",
             detail.str(),
-            stats.playerDamage > 0.0f ? EditorRuntimeWatchSeverity::Warning : EditorRuntimeWatchSeverity::Info,
+            stats.playerDamage > 0.0f ? EditorRuntimeWatchSeverity::kWarning : EditorRuntimeWatchSeverity::kInfo,
             stats.playerShotsFired);
     }
 
@@ -403,7 +403,7 @@ void AppendGameplaySystems(EditorRuntimeInspector& inspector, const EditorRuntim
             "Combat Feel",
             stats.lockOnActive ? "LockOn" : "Normal",
             detail.str(),
-            stats.combo > 0 ? EditorRuntimeWatchSeverity::Info : EditorRuntimeWatchSeverity::Info,
+            stats.combo > 0 ? EditorRuntimeWatchSeverity::kInfo : EditorRuntimeWatchSeverity::kInfo,
             stats.score);
     }
 }
@@ -416,7 +416,7 @@ void AppendRenderGraph(EditorRuntimeInspector& inspector, const EditorRuntimeWat
             "Pass Summary",
             "Missing",
             "RenderGraph debug info is unavailable.",
-            EditorRuntimeWatchSeverity::Warning);
+            EditorRuntimeWatchSeverity::kWarning);
         return;
     }
 
@@ -443,8 +443,8 @@ void AppendRenderGraph(EditorRuntimeInspector& inspector, const EditorRuntimeWat
         input.renderGraphError != nullptr && !input.renderGraphError->empty() ? "Error" : "Ready",
         detail.str(),
         input.renderGraphError != nullptr && !input.renderGraphError->empty()
-            ? EditorRuntimeWatchSeverity::Error
-            : EditorRuntimeWatchSeverity::Info,
+            ? EditorRuntimeWatchSeverity::kError
+            : EditorRuntimeWatchSeverity::kInfo,
         executedCount);
 
     for (const ge3::graphics::RenderPassDebugInfo& pass : passes) {
@@ -462,7 +462,7 @@ void AppendRenderGraph(EditorRuntimeInspector& inspector, const EditorRuntimeWat
             pass.name,
             pass.executed ? "Executed" : "Forced",
             passDetail.str(),
-            pass.executed ? EditorRuntimeWatchSeverity::Info : EditorRuntimeWatchSeverity::Warning,
+            pass.executed ? EditorRuntimeWatchSeverity::kInfo : EditorRuntimeWatchSeverity::kWarning,
             static_cast<uint64_t>((std::max)(pass.executionIndex, 0)));
     }
 }

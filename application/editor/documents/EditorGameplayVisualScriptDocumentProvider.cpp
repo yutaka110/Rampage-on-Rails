@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorGameplayVisualScriptDocumentProvider.h"
 
 #include <algorithm>
@@ -38,10 +39,10 @@ std::string EncodeValue(const GameplayValue& value) {
     std::ostringstream out;
     out << std::setprecision(9);
     switch (value.type) {
-    case GameplayValueType::Bool: out << (value.boolValue ? "true" : "false"); break;
-    case GameplayValueType::Float: out << value.floatValue; break;
-    case GameplayValueType::Int: out << value.intValue; break;
-    case GameplayValueType::String: return value.stringValue;
+    case GameplayValueType::kBool: out << (value.boolValue ? "true" : "false"); break;
+    case GameplayValueType::kFloat: out << value.floatValue; break;
+    case GameplayValueType::kInt: out << value.intValue; break;
+    case GameplayValueType::kString: return value.stringValue;
     }
     return out.str();
 }
@@ -50,22 +51,22 @@ bool DecodeValue(GameplayValueType type, std::string_view text, GameplayValue& v
     std::istringstream input{std::string(text)};
     std::string extra;
     switch (type) {
-    case GameplayValueType::Bool:
+    case GameplayValueType::kBool:
         if (text == "true" || text == "1") value = GameplayValue::Bool(true);
         else if (text == "false" || text == "0") value = GameplayValue::Bool(false);
         else return false;
         return true;
-    case GameplayValueType::Float: {
+    case GameplayValueType::kFloat: {
         float parsed = 0.0f;
         if (!(input >> parsed) || !std::isfinite(parsed) || (input >> extra)) return false;
         value = GameplayValue::Float(parsed); return true;
     }
-    case GameplayValueType::Int: {
+    case GameplayValueType::kInt: {
         int32_t parsed = 0;
         if (!(input >> parsed) || (input >> extra)) return false;
         value = GameplayValue::Int(parsed); return true;
     }
-    case GameplayValueType::String:
+    case GameplayValueType::kString:
         value = GameplayValue::String(std::string(text)); return true;
     }
     return false;
@@ -88,7 +89,7 @@ bool EditorGameplayVisualScriptDocumentProvider::ReadSource(const std::filesyste
         std::error_code error;
         if (std::filesystem::exists(path, error)) return false;
         return Encode(MakeDefaultEditorGameplayVisualScript(
-            MakeEditorDocumentGuid(EditorDocumentTypes::GameplayVisualScript, path),
+            MakeEditorDocumentGuid(EditorDocumentTypes::kGameplayVisualScript, path),
             path.stem().string()), content, errorMessage);
     }
     content->bytes.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
@@ -119,12 +120,12 @@ EditorDocumentValidationReport EditorGameplayVisualScriptDocumentProvider::Valid
     EditorDocumentValidationReport report;
     EditorGameplayVisualScriptAsset asset; std::string error;
     if (!Decode(content, &asset, &error)) {
-        report.issues.push_back({EditorDocumentIssueSeverity::Error, "gameplay.parse", std::move(error)});
+        report.issues.push_back({EditorDocumentIssueSeverity::kError, "gameplay.parse", std::move(error)});
         return report;
     }
     const auto artifact = CompileEditorGameplayVisualScript(asset, BuildEditorGameplayVisualScriptSchema());
     for (const auto& diagnostic : artifact.diagnostics) report.issues.push_back({
-        EditorDocumentIssueSeverity::Warning, diagnostic.code, diagnostic.message});
+        EditorDocumentIssueSeverity::kWarning, diagnostic.code, diagnostic.message});
     return report;
 }
 bool EditorGameplayVisualScriptDocumentProvider::Migrate(const EditorDocumentContent& source,
@@ -154,7 +155,7 @@ const EditorGameplayVisualScriptAsset* EditorGameplayVisualScriptDocumentProvide
 bool EditorGameplayVisualScriptDocumentProvider::Publish(
     const EditorDocumentId& id, EditorGameplayVisualScriptAsset asset) {
     std::string error;
-    if (!id.IsValid() || id.type != EditorDocumentTypes::GameplayVisualScript ||
+    if (!id.IsValid() || id.type != EditorDocumentTypes::kGameplayVisualScript ||
         !ValidateStructure(asset, &error)) return false;
     assets_[id.Key()] = std::move(asset); return true;
 }

@@ -39,16 +39,16 @@ struct EnemyProjectileVfxRendererSettings final {
 };
 
 enum class EnemyProjectileVisualState : unsigned char {
-    ProductionSpriteReady,
-    ProductionEffectReady,
-    ProductionFallbackReady,
-    Unavailable,
+    kProductionSpriteReady,
+    kProductionEffectReady,
+    kProductionFallbackReady,
+    kUnavailable,
 };
 
 struct EnemyProjectileVfxProxy final {
     uint64_t projectileId = 0;
     std::string visualDefinitionId;
-    EnemyProjectileVisualStyle style = EnemyProjectileVisualStyle::Bolt;
+    EnemyProjectileVisualStyle style = EnemyProjectileVisualStyle::kBolt;
     ge3::Vector3 worldPosition{};
     ge3::Vector3 trailStart{};
     ge3::Vector3 motionDirection{0.0f, 0.0f, -1.0f};
@@ -74,27 +74,27 @@ struct EnemyProjectileVfxProxy final {
     bool effectBacked = false;
     bool spriteBacked = false;
     EnemyProjectileVisualState visualState =
-        EnemyProjectileVisualState::Unavailable;
-    RailEnemyEnergy::BatteryKind batteryKind=RailEnemyEnergy::BatteryKind::None;
-    ge3::Vector4 bodyColor=RailEnemyEnergy::Body,hotColor=RailEnemyEnergy::Hot,surfaceColor=RailEnemyEnergy::Surface;
+        EnemyProjectileVisualState::kUnavailable;
+    RailEnemyEnergy::BatteryKind batteryKind=RailEnemyEnergy::BatteryKind::kNone;
+    ge3::Vector4 bodyColor=RailEnemyEnergy::kBody,hotColor=RailEnemyEnergy::kHot,surfaceColor=RailEnemyEnergy::kSurface;
     float bodyUvBase=2000,energyPulse=1,shellIntegrity=1;
 };
 
 enum class EnemyProjectileLifecycleVisualKind : unsigned char {
-    Launch,
-    PlayerImpact,
-    Intercepted,
-    ShellCracked,
-    RoadBatteryIntercept,
-    RoadBatteryLaunch,
-    OrdinaryIntercept,
-    CavernLightningImpact,
+    kLaunch,
+    kPlayerImpact,
+    kIntercepted,
+    kShellCracked,
+    kRoadBatteryIntercept,
+    kRoadBatteryLaunch,
+    kOrdinaryIntercept,
+    kCavernLightningImpact,
 };
 
 struct EnemyProjectileLifecycleVfxProxy final {
     uint64_t projectileId = 0;
     EnemyProjectileLifecycleVisualKind kind =
-        EnemyProjectileLifecycleVisualKind::Launch;
+        EnemyProjectileLifecycleVisualKind::kLaunch;
     ge3::Vector3 worldPosition{};
     ge3::Vector3 motionDirection{0.0f, 0.0f, -1.0f};
     ge3::Vector3 cameraRight{1.0f, 0.0f, 0.0f};
@@ -106,7 +106,7 @@ struct EnemyProjectileLifecycleVfxProxy final {
     ge3::Vector3 clashCenter{};
     float clashRadius = 0.0f;
     bool secondaryClash = false;
-    RailEnemyEnergy::BatteryKind batteryKind=RailEnemyEnergy::BatteryKind::None;
+    RailEnemyEnergy::BatteryKind batteryKind=RailEnemyEnergy::BatteryKind::kNone;
     bool spriteBacked=false;
     bool fangImpact=false;
     bool surfaceImpact=false;
@@ -200,7 +200,7 @@ private:
     struct LifecycleBurst final {
         uint64_t projectileId = 0;
         EnemyProjectileLifecycleVisualKind kind =
-            EnemyProjectileLifecycleVisualKind::Launch;
+            EnemyProjectileLifecycleVisualKind::kLaunch;
         ge3::Vector3 worldPosition{};
         ge3::Vector3 motionDirection{0.0f, 0.0f, -1.0f};
         ge3::Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};
@@ -209,7 +209,7 @@ private:
         ge3::Vector3 clashCenter{};
         float clashRadius = 0.0f;
         bool secondaryClash = false;
-        RailEnemyEnergy::BatteryKind batteryKind=RailEnemyEnergy::BatteryKind::None;
+        RailEnemyEnergy::BatteryKind batteryKind=RailEnemyEnergy::BatteryKind::kNone;
         float bodyRadius=0;
         bool fangImpact=false;
         bool surfaceImpact=false;

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorTerrainBrushTools.h"
 
 #include "EditorTerrainEditCommand.h"
@@ -32,12 +33,9 @@ constexpr uint32_t WithAlpha(uint32_t color, uint8_t alpha) {
 
 constexpr std::array<TerrainPaintLayerVisual, 4> kTerrainPaintLayerVisuals{{
     {0u, "Layer 0 - Cool Rock", PackOverlayColor(105, 145, 188, 255),
-        PackOverlayColor(105, 145, 188, 52)},
-    {1u, "Layer 1 - Neutral Rock", PackOverlayColor(174, 160, 139, 255),
-        PackOverlayColor(174, 160, 139, 52)},
-    {2u, "Layer 2 - Warm Rock", PackOverlayColor(221, 145, 68, 255),
-        PackOverlayColor(221, 145, 68, 52)},
-    {3u, "Layer 3 - Bright Accent", PackOverlayColor(246, 202, 94, 255),
+        PackOverlayColor(105, 145, 188, 52)}, {1u, "Layer 1 - Neutral Rock", PackOverlayColor(174, 160, 139, 255),
+        PackOverlayColor(174, 160, 139, 52)}, {2u, "Layer 2 - Warm Rock", PackOverlayColor(221, 145, 68, 255),
+        PackOverlayColor(221, 145, 68, 52)}, {3u, "Layer 3 - Bright Accent", PackOverlayColor(246, 202, 94, 255),
         PackOverlayColor(246, 202, 94, 52)},
 }};
 
@@ -245,9 +243,9 @@ public:
 
     void BuildViewportOverlay(EditorViewportOverlayService& overlay) const override {
         if (coordinates_ == nullptr) return;
-        auto sink = overlay.Sink(EditorViewportOverlayLayerId::AuthoringHelpers);
+        auto sink = overlay.Sink(EditorViewportOverlayLayerId::kAuthoringHelpers);
         const TerrainPaintLayerVisual& layer = GetTerrainPaintLayerVisual(materialLayer_);
-        const uint32_t color = operation_ == TerrainEditOperation::Paint
+        const uint32_t color = operation_ == TerrainEditOperation::kPaint
             ? layer.outlineColor : 0xff54e8ffu;
         const auto projectedBrushRadius = [&](const EditorTerrainSurfaceHit& hit) {
             const EditorViewportProjectedPoint center = coordinates_->ProjectWorld(hit.position);
@@ -276,7 +274,7 @@ public:
         if (hit_.valid) {
             const EditorViewportProjectedPoint center = coordinates_->ProjectWorld(hit_.position);
             const float footprintRadius = projectedBrushRadius(hit_);
-            if (operation_ == TerrainEditOperation::Paint &&
+            if (operation_ == TerrainEditOperation::kPaint &&
                 center.valid && center.render.valid && center.inDepth) {
                 sink.CircleFilled(
                     center.render.x, center.render.y, footprintRadius, layer.fillColor);
@@ -296,7 +294,7 @@ public:
             drawHit(hit_, footprintRadius, color);
         }
         for (const EditorTerrainSurfaceHit& sample : sampledHits_) {
-            if (operation_ == TerrainEditOperation::Paint) {
+            if (operation_ == TerrainEditOperation::kPaint) {
                 const EditorViewportProjectedPoint point = coordinates_->ProjectWorld(sample.position);
                 if (point.valid && point.render.valid && point.inDepth) {
                     sink.CircleFilled(
@@ -315,7 +313,7 @@ public:
                 " Terrain: " + ToString(hit_.failure);
         }
         std::string hint = std::string(ToString(operation_)) + " Terrain";
-        if (operation_ == TerrainEditOperation::Paint) {
+        if (operation_ == TerrainEditOperation::kPaint) {
             hint += " [";
             hint += GetTerrainPaintLayerVisual(materialLayer_).label;
             hint += "]";
@@ -326,22 +324,15 @@ public:
 
     std::vector<EditorInteractiveToolProperty> Properties() const override {
         std::vector<EditorInteractiveToolProperty> properties{
-            {"Operation", ToString(operation_), "Non-destructive Terrain Edit Layer operation."},
-            {"Radius", FormatFloat(radius_), "World-space brush radius.",
-                EditorInteractiveToolPropertyEditKind::Float, 0.5f, 128.0f},
-            {"Strength", FormatFloat(strength_), "Per-sample sculpt delta or paint weight.",
-                EditorInteractiveToolPropertyEditKind::Float, 0.01f, 16.0f},
-            {"Hardness", FormatFloat(hardness_), "Solid inner radius before smooth falloff.",
-                EditorInteractiveToolPropertyEditKind::Float, 0.0f, 0.95f},
-            {"Spacing", FormatFloat(spacing_), "Minimum world distance between samples.",
-                EditorInteractiveToolPropertyEditKind::Float, 0.05f, 64.0f},
-            {"Surface Hit", hit_.valid ? "Valid" : ToString(hit_.failure),
-                "Current procedural Terrain ray-query result."},
-            {"Stroke Active", brushSampler_.Active() ? "true" : "false",
-                "Primary pointer capture and stroke sampling state."},
-            {"Stroke Samples", std::to_string(stamps_.size()),
+            {"Operation", ToString(operation_), "Non-destructive Terrain Edit Layer operation."}, {"Radius", FormatFloat(radius_), "World-space brush radius.",
+                EditorInteractiveToolPropertyEditKind::kFloat, 0.5f, 128.0f}, {"Strength", FormatFloat(strength_), "Per-sample sculpt delta or paint weight.",
+                EditorInteractiveToolPropertyEditKind::kFloat, 0.01f, 16.0f}, {"Hardness", FormatFloat(hardness_), "Solid inner radius before smooth falloff.",
+                EditorInteractiveToolPropertyEditKind::kFloat, 0.0f, 0.95f}, {"Spacing", FormatFloat(spacing_), "Minimum world distance between samples.",
+                EditorInteractiveToolPropertyEditKind::kFloat, 0.05f, 64.0f}, {"Surface Hit", hit_.valid ? "Valid" : ToString(hit_.failure),
+                "Current procedural Terrain ray-query result."}, {"Stroke Active", brushSampler_.Active() ? "true" : "false",
+                "Primary pointer capture and stroke sampling state."}, {"Stroke Samples", std::to_string(stamps_.size()),
                 "One bounded stroke creates one Transaction."}};
-        if (operation_ == TerrainEditOperation::Smooth) {
+        if (operation_ == TerrainEditOperation::kSmooth) {
             properties.push_back({
                 "Smooth Apply Passes",
                 std::to_string(smoothApplyCount_),
@@ -351,18 +342,18 @@ public:
                 brushSampler_.Active() || !stamps_.empty() ? "Captured" : "Pending",
                 "The full stroke commits one Before/After Terrain snapshot Transaction."});
         }
-        if (operation_ == TerrainEditOperation::Sculpt) {
+        if (operation_ == TerrainEditOperation::kSculpt) {
             properties.push_back({"Invert", invert_ ? "true" : "false",
                 "Invert the signed radial sculpt direction.",
-                EditorInteractiveToolPropertyEditKind::Boolean});
+                EditorInteractiveToolPropertyEditKind::kBoolean});
         }
-        if (operation_ == TerrainEditOperation::Paint) {
+        if (operation_ == TerrainEditOperation::kPaint) {
             const TerrainPaintLayerVisual& layer = GetTerrainPaintLayerVisual(materialLayer_);
             EditorInteractiveToolProperty property{
                 "Material Layer",
                 std::to_string(materialLayer_),
                 "Procedural material variation layer. The color matches the viewport brush preview.",
-                EditorInteractiveToolPropertyEditKind::Choice,
+                EditorInteractiveToolPropertyEditKind::kChoice,
                 0.0f,
                 3.0f};
             for (const TerrainPaintLayerVisual& choice : kTerrainPaintLayerVisuals) {
@@ -379,7 +370,7 @@ private:
         std::ostringstream message;
         message << ToString(operation_) << " Terrain stroke committed: "
                 << stamps_.size() << " sample" << (stamps_.size() == 1 ? "" : "s");
-        if (operation_ == TerrainEditOperation::Paint) {
+        if (operation_ == TerrainEditOperation::kPaint) {
             message << ", " << GetTerrainPaintLayerVisual(materialLayer_).label;
         }
         message << ". Undo available.";
@@ -407,8 +398,8 @@ private:
             &binding_->runtimeTerrain->previewEditLayer);
 
         std::size_t index = 0;
-        for (int angleOffset = -1; angleOffset <= 1; ++angleOffset) {
-            for (int distanceOffset = -1; distanceOffset <= 1; ++distanceOffset) {
+        for (std::int32_t angleOffset = -1; angleOffset <= 1; ++angleOffset) {
+            for (std::int32_t distanceOffset = -1; distanceOffset <= 1; ++distanceOffset) {
                 const float sampleDistance = (std::max)(
                     0.0f,
                     hit.railDistance +
@@ -463,18 +454,18 @@ private:
             binding_->runtimeTerrain->previewEditLayer,
             hit.railDistance, hit.angle);
         switch (operation_) {
-        case TerrainEditOperation::Sculpt:
+        case TerrainEditOperation::kSculpt:
             stamp.strength = strength_ * (invert_ ? -1.0f : 1.0f);
             break;
-        case TerrainEditOperation::Smooth: {
+        case TerrainEditOperation::kSmooth: {
             stamp.strength = BuildSmoothCorrection(hit);
             break;
         }
-        case TerrainEditOperation::Flatten:
+        case TerrainEditOperation::kFlatten:
             stamp.strength = (flattenTarget_ - current.radialOffset) *
                 (std::clamp)(strength_, 0.0f, 1.0f);
             break;
-        case TerrainEditOperation::Paint:
+        case TerrainEditOperation::kPaint:
             stamp.strength = strength_;
             break;
         }
@@ -498,7 +489,7 @@ private:
     }
 
     EditorTerrainToolBinding* binding_ = nullptr;
-    TerrainEditOperation operation_ = TerrainEditOperation::Sculpt;
+    TerrainEditOperation operation_ = TerrainEditOperation::kSculpt;
     RailPath railPath_{};
     EditorBrushStrokeSampler brushSampler_{};
     EditorTerrainSurfaceHit hit_{};
@@ -523,12 +514,12 @@ EditorInteractiveToolDescriptor MakeDescriptor(
     std::string id,
     std::string label,
     std::string shortcut,
-    int sortOrder) {
+    std::int32_t sortOrder) {
     EditorInteractiveToolDescriptor descriptor{};
     descriptor.id = std::move(id);
     descriptor.modeId = "editor.mode.terrain";
     descriptor.label = std::move(label);
-    descriptor.category = operation == TerrainEditOperation::Paint ? "Paint" : "Sculpt";
+    descriptor.category = operation == TerrainEditOperation::kPaint ? "Paint" : "Sculpt";
     descriptor.description = "Edit the procedural Course Terrain through a bounded non-destructive stroke.";
     descriptor.shortcut = std::move(shortcut);
     descriptor.sortOrder = sortOrder;
@@ -536,7 +527,7 @@ EditorInteractiveToolDescriptor MakeDescriptor(
     descriptor.requiresViewport = true;
     descriptor.requiresAuthoring = true;
     descriptor.cancelOnSelectionChange = false;
-    descriptor.transactionPolicy = EditorInteractiveToolTransactionPolicy::SingleCommandOnAccept;
+    descriptor.transactionPolicy = EditorInteractiveToolTransactionPolicy::kSingleCommandOnAccept;
     descriptor.build = [binding, operation]() {
         return std::make_unique<EditorTerrainBrushTool>(binding, operation);
     };
@@ -558,13 +549,13 @@ void RegisterProductionTerrainBrushTools(
         "Sculpt and paint the procedural Course Terrain through non-destructive layers.",
         "Shift+4",
         160});
-    registry.RegisterTool(MakeDescriptor(binding, TerrainEditOperation::Sculpt,
+    registry.RegisterTool(MakeDescriptor(binding, TerrainEditOperation::kSculpt,
         "editor.tool.terrainSculpt", "Sculpt", "S", 100));
-    registry.RegisterTool(MakeDescriptor(binding, TerrainEditOperation::Smooth,
+    registry.RegisterTool(MakeDescriptor(binding, TerrainEditOperation::kSmooth,
         "editor.tool.terrainSmooth", "Smooth", "M", 110));
-    registry.RegisterTool(MakeDescriptor(binding, TerrainEditOperation::Flatten,
+    registry.RegisterTool(MakeDescriptor(binding, TerrainEditOperation::kFlatten,
         "editor.tool.terrainFlatten", "Flatten", "F", 120));
-    registry.RegisterTool(MakeDescriptor(binding, TerrainEditOperation::Paint,
+    registry.RegisterTool(MakeDescriptor(binding, TerrainEditOperation::kPaint,
         "editor.tool.terrainPaint", "Paint", "P", 200));
 }
 

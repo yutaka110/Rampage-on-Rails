@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppRunLoop.h"
 #include "AppLogFile.h"
 #include "course/RailShortCourse.h"
@@ -120,7 +121,7 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
         // Flush held gameplay buttons at entry, including a mouse shot that
         // happened on the fatal frame. Only new menu edges can retry.
         inputEdges_.Reset();
-        for(int key=0;key<256;++key) previousKeyDown_[key]=(GetAsyncKeyState(key)&0x8000)!=0;
+        for(std::int32_t key=0;key<256;++key) previousKeyDown_[key]=(GetAsyncKeyState(key)&0x8000)!=0;
         previousLeftMouseDown_=(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0;
     }
     RailGameOverInput input{};input.enabled=focused && !railTransitionDemo_.Returning();
@@ -147,13 +148,13 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
     const auto action=railGameOverScene_.Update(dt,railPath_,railShooterRetryCoordinator_.CanRetry(),input);
     const auto& frame=railGameOverScene_.Frame();
     if(focused && frame.wreck) for(size_t i=previousFaultBursts;i<frame.faultBurstCount;++i) {
-        const auto& burst=RailGameOverScene::FaultBursts[i];
+        const auto& burst=RailGameOverScene::kFaultBursts[i];
         (void)audio_.PlaySpatial(railEnemyProjectileImpactSound_,0.10f+0.12f*burst.strength,
             burst.side*0.55f,1.70f-0.25f*burst.strength);
     }
-    if(focused && frame.wreck && previous<RailGameOverScene::BrakeBegin && frame.elapsed>=RailGameOverScene::BrakeBegin)
+    if(focused && frame.wreck && previous<RailGameOverScene::kBrakeBegin && frame.elapsed>=RailGameOverScene::kBrakeBegin)
         (void)audio_.Play(railVehicleBrakeSound_,0.35f);
-    if(focused && frame.wreck && previous<RailGameOverScene::DerailBegin && frame.elapsed>=RailGameOverScene::DerailBegin)
+    if(focused && frame.wreck && previous<RailGameOverScene::kDerailBegin && frame.elapsed>=RailGameOverScene::kDerailBegin)
         (void)audio_.Play(railVehicleCollisionSound_,0.28f);
     if(focused && frame.groundContactTime>=0 && previous<frame.groundContactTime && frame.elapsed>=frame.groundContactTime) {
         (void)audio_.Play(railVehicleCollisionSound_,0.38f);
@@ -171,7 +172,7 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
         (void)audio_.Play(railVehicleStopSound_,0.30f);
     }
     UpdateRailRollingAudio((std::clamp)(deltaTime,0.0f,0.05f),
-        focused && frame.wreck && (frame.elapsed<RailGameOverScene::DetachBegin || frame.grounded)?0.28f*frame.speedRatio*(1-frame.blackout):0.0f,0.15f,0.8f+0.2f*frame.speedRatio);
+        focused && frame.wreck && (frame.elapsed<RailGameOverScene::kDetachBegin || frame.grounded)?0.28f*frame.speedRatio*(1-frame.blackout):0.0f,0.15f,0.8f+0.2f*frame.speedRatio);
     const float visibleDt=previous<railGameOverScene_.FadeEndTime()?dt:0.0f;
     frameState_.deltaTime=visibleDt;
     DirectX::XMFLOAT4X4 view;
@@ -179,7 +180,7 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
         DirectX::XMVectorSet(frame.cameraEye.x,frame.cameraEye.y,frame.cameraEye.z,1),
         DirectX::XMVectorSet(frame.cameraTarget.x,frame.cameraTarget.y,frame.cameraTarget.z,1),
         DirectX::XMVectorSet(frame.cameraUp.x,frame.cameraUp.y,frame.cameraUp.z,0)));
-    for(int row=0;row<4;++row) for(int column=0;column<4;++column) frameState_.viewMatrix.m[row][column]=view.m[row][column];
+    for(std::int32_t row=0;row<4;++row) for(std::int32_t column=0;column<4;++column) frameState_.viewMatrix.m[row][column]=view.m[row][column];
     if(frame.wreck) {
         const float aspect=frameState_.projMatrix.m[0][0]>0.001f?
             frameState_.projMatrix.m[1][1]/frameState_.projMatrix.m[0][0]:16.0f/9.0f;
@@ -188,8 +189,8 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
     frameState_.viewProjectionMatrix=ge3::Multiply(frameState_.viewMatrix,frameState_.projMatrix);
     frameState_.cameraWorldPosition=frame.cameraEye;runtimeState_.cameraWorldPosition=frame.cameraEye;
     scene_.UpdateCameraWorldPosition(frame.cameraEye);
-    scene_.debugDraw.BeginFrame();scene_.debugDraw.Upload(frameState_.viewProjectionMatrix);
-    scene_.enemyThreatVisualDraw.BeginFrame();scene_.enemyThreatVisualDraw.Upload(frameState_.viewProjectionMatrix);
+    scene_.Bindings().debugDraw.BeginFrame();scene_.Bindings().debugDraw.Upload(frameState_.viewProjectionMatrix);
+    scene_.Bindings().enemyThreatVisualDraw.BeginFrame();scene_.Bindings().enemyThreatVisualDraw.Upload(frameState_.viewProjectionMatrix);
     if(railGameOverWorld_ && visibleDt>0) {
         CourseEnemyFireSafetyFrameInput motion;
         motion.railPath=&railPath_;
@@ -210,7 +211,7 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
             railMothershipReveal_.Update(visibleDt,motion.playerDistance,
                 terrain.openCanyonStartDistance+terrain.openCanyonTransitionLength,railPath_,true);
             railMothershipBattle_.Update(railMothershipReveal_.Current(),*railGameOverWorld_,
-                railShooterGameplayWaveBridge_.Phase(RailMothership::BossWaveId),railPath_,motion.playerDistance,visibleDt);
+                railShooterGameplayWaveBridge_.Phase(RailMothership::kBossWaveId),railPath_,motion.playerDistance,visibleDt);
         }
         EnemyCombatPresentationInput combat;
         combat.runtime=railGameOverWorld_.get();combat.railPath=&railPath_;
@@ -227,9 +228,9 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
     vfxEngine_.Update(runtimeState_.vfx,visibleDt);
     GameSessionFrameInput tick{};tick.deltaTime=dt;tick.courseDistance=railShooterDistance_;
     railShooterGameSession_.Update(tick);
-    if(action==RailGameOverAction::Checkpoint) {
+    if(action==RailGameOverAction::kCheckpoint) {
         if(RetryRailCheckpoint()) (void)audio_.Play(railSessionRetrySound_,0.35f);
-    } else if(action==RailGameOverAction::Title) {
+    } else if(action==RailGameOverAction::kTitle) {
         railTransitionDemo_.BeginGameplay();
         if(railTransitionDemo_.RequestReturn(true)) {
             railResultReturnActive_=true;railTransitionDemoEnabled_=true;railTransitionDemoHasLastUpdate_=false;
@@ -249,7 +250,7 @@ bool AppRunLoop::RetryRailCheckpoint() {
         railGameOverScene_.Reset();railGameOverWorld_.reset();
         railGameOverHasLastUpdate_=false;
         railShooterHasLastUpdateTime_=false;
-        for(int key=0;key<256;++key) previousKeyDown_[key]=(GetAsyncKeyState(key)&0x8000)!=0;
+        for(std::int32_t key=0;key<256;++key) previousKeyDown_[key]=(GetAsyncKeyState(key)&0x8000)!=0;
         previousLeftMouseDown_=(GetAsyncKeyState(VK_LBUTTON)&0x8000)!=0;
         railShooterDistance_ = retry.restoredDistance;
         runtimeState_.terrain.previewDistance = retry.restoredDistance;

@@ -10,10 +10,10 @@
 #include "PlayerNearMissSystem.h"
 
 enum class EnemyProjectileAudioCueKind : uint8_t {
-    Launch,
-    FlyBy,
-    Impact,
-    OrdinaryIntercept,
+    kLaunch,
+    kFlyBy,
+    kImpact,
+    kOrdinaryIntercept,
 };
 
 struct EnemyProjectileAudioSettings final {
@@ -25,7 +25,7 @@ struct EnemyProjectileAudioSettings final {
 };
 
 struct EnemyProjectileAudioCue final {
-    EnemyProjectileAudioCueKind kind = EnemyProjectileAudioCueKind::Launch;
+    EnemyProjectileAudioCueKind kind = EnemyProjectileAudioCueKind::kLaunch;
     uint64_t projectileId = 0;
     ge3::Vector3 worldPosition{};
     float volume = 0.0f;

@@ -13,7 +13,7 @@
 namespace editor {
 
 struct CourseMapHologramPolygon final {
-    CourseMapVisualLayer layer = CourseMapVisualLayer::HeroLandmark;
+    CourseMapVisualLayer layer = CourseMapVisualLayer::kHeroLandmark;
     std::vector<ge3::Vector2> points;
     uint32_t fillColor = 0;
     uint32_t outlineColor = 0xffffffffu;
@@ -46,8 +46,8 @@ struct CourseMapHologramFrame final {
     bool valid = false;
     bool fallbackRequested = true;
     CourseOverviewMapRect rect{};
-    CourseMapVisualBakeStatus sourceStatus = CourseMapVisualBakeStatus::Missing;
-    CourseMapSemanticLODLevel semanticLod = CourseMapSemanticLODLevel::Course;
+    CourseMapVisualBakeStatus sourceStatus = CourseMapVisualBakeStatus::kMissing;
+    CourseMapSemanticLODLevel semanticLod = CourseMapSemanticLODLevel::kCourse;
     std::vector<CourseMapHologramPolygon> polygons;
     std::vector<CourseMapHologramLineBatch> contours;
     CourseMapHologramStats stats{};
@@ -91,7 +91,7 @@ private:
         uint64_t contentRevision = 0;
         uint64_t settingsRevision = 0;
         uint64_t semanticLodRevision = 0;
-        CourseMapVisualBakeStatus sourceStatus = CourseMapVisualBakeStatus::Missing;
+        CourseMapVisualBakeStatus sourceStatus = CourseMapVisualBakeStatus::kMissing;
         CourseOverviewMapProjectionSettings projection{};
         CourseOverviewMapRect rect{};
     };

@@ -27,7 +27,7 @@ CourseOverviewMapFrame CourseOverviewMapRenderer::Build(
     const CourseOverviewMapDynamicPlayheadOverlay overlay =
         BuildPlayheadOverlay(*input.projection, input.playheadDistance);
     if (overlay.visible) {
-        frame.markers.push_back({CourseOverviewMapItemKind::Playhead,
+        frame.markers.push_back({CourseOverviewMapItemKind::kPlayhead,
             overlay.position, overlay.worldPosition, overlay.color,
             overlay.radius, overlay.railDistance, {}, {}, false, false, true, false});
     }
@@ -51,7 +51,7 @@ CourseOverviewMapFrame CourseOverviewMapRenderer::BuildStatic(
     for (uint32_t segmentIndex = 0; segmentIndex < segments.size(); ++segmentIndex) {
         const CourseRailSegment& segment = segments[segmentIndex];
         const EditorObjectHandle handle = MakeHandle(
-            EditorDomainId::CourseRailSegment,
+            EditorDomainId::kCourseRailSegment,
             "course-rail-segment:" + segment.guid,
             segmentIndex,
             input.railGeneration,
@@ -67,7 +67,7 @@ CourseOverviewMapFrame CourseOverviewMapRenderer::BuildStatic(
             const auto pa = input.projection->ProjectWorldScreenOnly(a.position);
             const auto pb = input.projection->ProjectWorldScreenOnly(b.position);
             if (!pa.valid || !pb.valid) continue;
-            frame.lines.push_back({CourseOverviewMapItemKind::RailSegment,
+            frame.lines.push_back({CourseOverviewMapItemKind::kRailSegment,
                 pa.mapPosition, pb.mapPosition, a.position, b.position, color,
                 style_.railThickness, handle, segment.guid, true, selected});
         }
@@ -79,14 +79,14 @@ CourseOverviewMapFrame CourseOverviewMapRenderer::BuildStatic(
         const auto projected = input.projection->ProjectWorldScreenOnly(points[index].position);
         if (!projected.valid) continue;
         const EditorObjectHandle handle = MakeHandle(
-            EditorDomainId::CourseRailControlPoint,
+            EditorDomainId::kCourseRailControlPoint,
             "course-rail-point:" + points[index].editorGuid,
             index,
             input.railGeneration,
             "Rail Control Point");
         const float pointDistance = index < segments.size()
             ? segments[index].startDistance : input.rail->Length();
-        frame.markers.push_back({CourseOverviewMapItemKind::RailControlPoint,
+        frame.markers.push_back({CourseOverviewMapItemKind::kRailControlPoint,
             projected.mapPosition, points[index].position,
             IsSelected(input.selection, handle) ? style_.selectedColor : style_.railPointColor,
             style_.pointRadius, pointDistance, handle, points[index].editorGuid,
@@ -104,7 +104,7 @@ CourseOverviewMapFrame CourseOverviewMapRenderer::BuildStatic(
             const auto projected = input.projection->ProjectWorldScreenOnly(resolved.worldPosition);
             if (!projected.valid) continue;
             const EditorObjectHandle handle = MakeHandle(
-                EditorDomainId::CourseEnemyPlacement,
+                EditorDomainId::kCourseEnemyPlacement,
                 "course-enemy-placement:" + placement.editorGuid,
                 index,
                 input.enemyGeneration,
@@ -113,13 +113,13 @@ CourseOverviewMapFrame CourseOverviewMapRenderer::BuildStatic(
             uint32_t color = placement.enabled ? style_.enemyColor : style_.disabledColor;
             if (placement.editorLocked) color = style_.lockedColor;
             if (selected) color = style_.selectedColor;
-            frame.markers.push_back({CourseOverviewMapItemKind::EnemyPlacement,
+            frame.markers.push_back({CourseOverviewMapItemKind::kEnemyPlacement,
                 projected.mapPosition, resolved.worldPosition, color, style_.enemyRadius,
                 resolved.runtimeDistance, handle, placement.editorGuid, true, selected,
                 placement.enabled, placement.editorLocked});
             if (style_.showLabels) {
                 frame.labels.push_back({{projected.mapPosition.x + 8.0f, projected.mapPosition.y - 8.0f},
-                    color, handle.displayName, CourseOverviewMapItemKind::EnemyPlacement,
+                    color, handle.displayName, CourseOverviewMapItemKind::kEnemyPlacement,
                     handle, selected});
             }
             ++frame.stats.enemies;
@@ -134,7 +134,7 @@ CourseOverviewMapFrame CourseOverviewMapRenderer::BuildStatic(
             const auto projected = input.projection->ProjectRail(wave.triggerRailDistance);
             if (!projected.valid) continue;
             const EditorObjectHandle handle = MakeHandle(
-                EditorDomainId::CourseWaveDefinition,
+                EditorDomainId::kCourseWaveDefinition,
                 "course-wave:" + wave.editorGuid,
                 index,
                 input.waveGeneration,
@@ -143,19 +143,19 @@ CourseOverviewMapFrame CourseOverviewMapRenderer::BuildStatic(
             uint32_t color = wave.enabled ? style_.waveColor : style_.disabledColor;
             if (wave.editorLocked) color = style_.lockedColor;
             if (selected) color = style_.selectedColor;
-            frame.markers.push_back({CourseOverviewMapItemKind::Wave, projected.mapPosition,
+            frame.markers.push_back({CourseOverviewMapItemKind::kWave, projected.mapPosition,
                 projected.worldPosition, color, style_.waveRadius, projected.railDistance,
                 handle, wave.editorGuid, true, selected, wave.enabled, wave.editorLocked});
             if (style_.showLabels) {
                 frame.labels.push_back({{projected.mapPosition.x + 9.0f, projected.mapPosition.y + 5.0f},
-                    color, handle.displayName, CourseOverviewMapItemKind::Wave,
+                    color, handle.displayName, CourseOverviewMapItemKind::kWave,
                     handle, selected});
             }
             if (style_.showPrewarm && wave.prewarmDistance > 0.0f) {
                 const auto prewarm = input.projection->ProjectRail(
                     (std::max)(0.0f, wave.triggerRailDistance - wave.prewarmDistance));
                 if (prewarm.valid) {
-                    frame.lines.push_back({CourseOverviewMapItemKind::WavePrewarm,
+                    frame.lines.push_back({CourseOverviewMapItemKind::kWavePrewarm,
                         prewarm.mapPosition, projected.mapPosition, prewarm.worldPosition,
                         projected.worldPosition, style_.prewarmColor, 2.0f, {}, wave.editorGuid, false});
                 }
@@ -170,7 +170,7 @@ CourseOverviewMapFrame CourseOverviewMapRenderer::BuildStatic(
                 const auto a = input.projection->ProjectRail(wave.triggerRailDistance);
                 const auto b = input.projection->ProjectRail(next->triggerRailDistance);
                 if (!a.valid || !b.valid) continue;
-                frame.lines.push_back({CourseOverviewMapItemKind::WaveTransition,
+                frame.lines.push_back({CourseOverviewMapItemKind::kWaveTransition,
                     a.mapPosition, b.mapPosition, a.worldPosition, b.worldPosition,
                     style_.transitionColor, 1.5f, {}, wave.editorGuid, false});
                 ++frame.stats.transitions;
@@ -203,14 +203,14 @@ CourseOverviewMapRenderer::BuildPlayheadOverlay(
 
 const char* ToString(CourseOverviewMapItemKind kind) {
     switch (kind) {
-    case CourseOverviewMapItemKind::None: return "None";
-    case CourseOverviewMapItemKind::RailSegment: return "Rail Segment";
-    case CourseOverviewMapItemKind::RailControlPoint: return "Rail Control Point";
-    case CourseOverviewMapItemKind::EnemyPlacement: return "Enemy Placement";
-    case CourseOverviewMapItemKind::Wave: return "Wave";
-    case CourseOverviewMapItemKind::WavePrewarm: return "Wave Prewarm";
-    case CourseOverviewMapItemKind::WaveTransition: return "Wave Transition";
-    case CourseOverviewMapItemKind::Playhead: return "Playhead";
+    case CourseOverviewMapItemKind::kNone: return "None";
+    case CourseOverviewMapItemKind::kRailSegment: return "Rail Segment";
+    case CourseOverviewMapItemKind::kRailControlPoint: return "Rail Control Point";
+    case CourseOverviewMapItemKind::kEnemyPlacement: return "Enemy Placement";
+    case CourseOverviewMapItemKind::kWave: return "Wave";
+    case CourseOverviewMapItemKind::kWavePrewarm: return "Wave Prewarm";
+    case CourseOverviewMapItemKind::kWaveTransition: return "Wave Transition";
+    case CourseOverviewMapItemKind::kPlayhead: return "Playhead";
     }
     return "Unknown";
 }

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppVfxTelemetryPanel.h"
 
 #include "../../externals/imgui/imgui.h"
@@ -800,7 +801,7 @@ void DrawTrailMeshStreamVisualDebugPanel(
             const auto& point = preview.points[i];
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
-            ImGui::Text("%u", static_cast<unsigned int>(i));
+            ImGui::Text("%u", static_cast<std::uint32_t>(i));
             ImGui::TableSetColumnIndex(1);
             ImGui::Text("%.2f", point.normalized);
             ImGui::TableSetColumnIndex(2);
@@ -962,7 +963,7 @@ void DrawParticleDedicatedResourceProbePanel(
                 ImGui::TableSetColumnIndex(3);
                 ImGui::Text("%.2f %.2f %.2f", state.velocity.x, state.velocity.y, state.velocity.z);
                 ImGui::TableSetColumnIndex(4);
-                ImGui::Text("%.2f %.2f %.2f", render.World.m[3][0], render.World.m[3][1], render.World.m[3][2]);
+                ImGui::Text("%.2f %.2f %.2f", render.world.m[3][0], render.world.m[3][1], render.world.m[3][2]);
                 ImGui::TableSetColumnIndex(5);
                 ImGui::Text("%.2f %.2f %.2f %.2f", render.color.x, render.color.y, render.color.z, render.color.w);
                 ImGui::TableSetColumnIndex(6);

@@ -7,14 +7,14 @@
 #include "RailVehicleActor.h"
 
 enum class RailVehicleAudioCueKind {
-    RollingPulse,
-    RailJointImpact,
-    BrakeScrape,
-    StopImpact,
+    kRollingPulse,
+    kRailJointImpact,
+    kBrakeScrape,
+    kStopImpact,
 };
 
 struct RailVehicleAudioCue final {
-    RailVehicleAudioCueKind kind = RailVehicleAudioCueKind::RollingPulse;
+    RailVehicleAudioCueKind kind = RailVehicleAudioCueKind::kRollingPulse;
     float volume = 0.0f;
     float pitch = 1.0f;
     float pan = 0.0f;

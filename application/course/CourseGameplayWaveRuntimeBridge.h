@@ -10,32 +10,32 @@
 #include "CourseSpawnRuntime.h"
 
 enum class CourseGameplayWavePhase : uint8_t {
-    Disabled,
-    Pending,
-    Prewarming,
-    Blocked,
-    Active,
-    Completed,
+    kDisabled,
+    kPending,
+    kPrewarming,
+    kBlocked,
+    kActive,
+    kCompleted,
 };
 
 enum class CourseGameplayActorPhase : uint8_t {
-    Dormant,
-    Prewarmed,
-    Active,
-    Defeated,
-    Retired,
+    kDormant,
+    kPrewarmed,
+    kActive,
+    kDefeated,
+    kRetired,
 };
 
 enum class CourseGameplayWaveEventType : uint8_t {
-    WavePrewarmed,
-    WaveActivated,
-    WaveCompleted,
-    ActorSpawned,
-    ActorDefeated,
+    kWavePrewarmed,
+    kWaveActivated,
+    kWaveCompleted,
+    kActorSpawned,
+    kActorDefeated,
 };
 
 struct CourseGameplayWaveEvent final {
-    CourseGameplayWaveEventType type = CourseGameplayWaveEventType::WaveActivated;
+    CourseGameplayWaveEventType type = CourseGameplayWaveEventType::kWaveActivated;
     std::string subjectGuid;
     std::string message;
 };

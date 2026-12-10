@@ -255,16 +255,12 @@ void BuildPassParams(const PostProcessPass& postPass, float passParams[kPostProc
 void RegisterRailNearShadow(const AppFrameGraphBuildContext& ctx) {
     using Access=ge3::graphics::RenderResourceAccessType;
     ctx.renderGraph->DeclareTransientRenderTarget("RailNearShadowColor",1.0f,DXGI_FORMAT_R16G16B16A16_FLOAT);
-    ctx.renderGraph->AddPass({"Lighting.RailNearShadow",ge3::graphics::RenderPassLayer::Lighting,
-        {{"SceneColor",Access::ReadSrv},{"SceneDepth",Access::ReadDepth},{"RailCasterShadow",Access::ReadSrv},
-         {"RailNearShadowColor",Access::WriteRtv}},"",[ctx](ge3::graphics::RenderPassContext& pass) {
+    ctx.renderGraph->AddPass({"Lighting.RailNearShadow",ge3::graphics::RenderPassLayer::kLighting, {{"SceneColor",Access::kReadSrv},{"SceneDepth",Access::kReadDepth},{"RailCasterShadow",Access::kReadSrv}, {"RailNearShadowColor",Access::kWriteRtv}},"",[ctx](ge3::graphics::RenderPassContext& pass) {
         const auto acceleration=ctx.railShadowAcceleration?*ctx.railShadowAcceleration:0;
-        const auto* shadow=ctx.scene->mappedCascadeShadow;
+        const auto* shadow=ctx.scene->Bindings().mappedCascadeShadow;
         const auto eye=ctx.frameState->cameraWorldPosition;
         const auto sun=ctx.runtimeState->directionalLightData.direction;
-        const RailNearShadowConstants constants{ge3::Inverse(ctx.frameState->viewProjectionMatrix),shadow->lightViewProjection[1],
-            {eye.x,eye.y,eye.z,kRailNearShadowRange},{-sun.x,-sun.y,-sun.z,.83f},
-            {1.0f/AppSceneResources::kCascadeShadowMapSize,1.0f/kRailCasterShadowDepth,0,0}};
+        const RailNearShadowConstants constants{ge3::Inverse(ctx.frameState->viewProjectionMatrix),shadow->lightViewProjection[1], {eye.x,eye.y,eye.z,kRailNearShadowRange},{-sun.x,-sun.y,-sun.z,.83f}, {1.0f/AppSceneResources::kCascadeShadowMapSize,1.0f/kRailCasterShadowDepth,0,0}};
         auto* list=pass.commandList;
         ID3D12DescriptorHeap* heaps[]={ctx.srvDescriptorHeap};
         list->SetDescriptorHeaps(1,heaps);
@@ -272,7 +268,7 @@ void RegisterRailNearShadow(const AppFrameGraphBuildContext& ctx) {
         list->SetPipelineState(ctx.appPipelines->GetRailNearShadowPSO(acceleration!=0));
         list->SetGraphicsRootDescriptorTable(0,ctx.vfxRenderTargets->GetSrvHandle("SceneColor"));
         list->SetGraphicsRootDescriptorTable(1,ctx.depthTextureHandle);
-        list->SetGraphicsRootDescriptorTable(2,ctx.scene->cascadeShadowSrvGpuHandles[1]);
+        list->SetGraphicsRootDescriptorTable(2,ctx.scene->Bindings().cascadeShadowSrvGpuHandles[1]);
         list->SetGraphicsRoot32BitConstants(3,kRailNearShadowDwords,&constants,0);
         if(acceleration) list->SetGraphicsRootShaderResourceView(4,acceleration);
         list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -285,17 +281,14 @@ void RegisterSunfall(const AppFrameGraphBuildContext& ctx,const std::string& sce
     ctx.renderGraph->DeclareTransientRenderTarget("SunfallColor",1.0f,DXGI_FORMAT_R16G16B16A16_FLOAT);
     // All opaque depth is ready in Lighting. Complete the HDR sky here so
     // read-only-depth VFX can blend over it without being classified as sky.
-    ctx.renderGraph->AddPass({"Atmosphere.SunfallVolume",ge3::graphics::RenderPassLayer::Lighting,
-        {{"SceneDepth",ge3::graphics::RenderResourceAccessType::ReadDepth},
-         {"SunfallShadow",ge3::graphics::RenderResourceAccessType::ReadSrv},
-         {"SunfallVolume",ge3::graphics::RenderResourceAccessType::WriteRtv}},"",
+    ctx.renderGraph->AddPass({"Atmosphere.SunfallVolume",ge3::graphics::RenderPassLayer::kLighting, {{"SceneDepth",ge3::graphics::RenderResourceAccessType::kReadDepth}, {"SunfallShadow",ge3::graphics::RenderResourceAccessType::kReadSrv}, {"SunfallVolume",ge3::graphics::RenderResourceAccessType::kWriteRtv}},"",
         [ctx](ge3::graphics::RenderPassContext& pass) {
             const auto& settings=ctx.runtimeState->sunfall;
-            if(!ctx.scene->mappedCascadeShadow || !ctx.appPipelines->GetSunfallVolumePSO() ||
-                ctx.depthTextureHandle.ptr==0 || ctx.scene->cascadeShadowSrvGpuHandles[0].ptr==0) return;
+            if(!ctx.scene->Bindings().mappedCascadeShadow || !ctx.appPipelines->GetSunfallVolumePSO() ||
+                ctx.depthTextureHandle.ptr==0 || ctx.scene->Bindings().cascadeShadowSrvGpuHandles[0].ptr==0) return;
             SunfallFrameConstants constants;
             constants.inverseViewProjection=ge3::Inverse(ctx.frameState->viewProjectionMatrix);
-            constants.lightViewProjection=ctx.scene->mappedCascadeShadow->lightViewProjection[0];
+            constants.lightViewProjection=ctx.scene->Bindings().mappedCascadeShadow->lightViewProjection[0];
             const auto eye=ctx.frameState->cameraWorldPosition;
             constants.cameraAndTime={eye.x,eye.y,eye.z,ctx.beamTime};
             const auto& sun=ctx.runtimeState->directionalLightData;
@@ -306,7 +299,7 @@ void RegisterSunfall(const AppFrameGraphBuildContext& ctx,const std::string& sce
             constants.rangeHeightAndGround={(std::clamp)(settings.maxDistance,40.0f,240.0f),
                 (std::clamp)(settings.heightFalloff,4.0f,100.0f),ctx.sunfallGroundHeight,ctx.sunfallOutdoorBlend};
             constants.windAndShadow={settings.windSpeed*0.8f,settings.windSpeed*0.35f,
-                ctx.scene->mappedCascadeShadow->parameters.x,
+                ctx.scene->Bindings().mappedCascadeShadow->parameters.x,
                 ctx.terrainChunkManager && !ctx.terrainChunkManager->RenderChunks().empty() ? 1.0f : 0.0f};
             const auto& palette=ctx.runtimeState->clearColor;
             constants.skyPalette={palette[0],palette[1],palette[2],ctx.sunfallCanyonGrade.x};
@@ -315,16 +308,12 @@ void RegisterSunfall(const AppFrameGraphBuildContext& ctx,const std::string& sce
             pass.commandList->SetGraphicsRootSignature(ctx.appPipelines->GetSunfallRootSignature());
             pass.commandList->SetPipelineState(ctx.appPipelines->GetSunfallVolumePSO());
             pass.commandList->SetGraphicsRootDescriptorTable(0,ctx.depthTextureHandle);
-            pass.commandList->SetGraphicsRootDescriptorTable(1,ctx.scene->cascadeShadowSrvGpuHandles[0]);
+            pass.commandList->SetGraphicsRootDescriptorTable(1,ctx.scene->Bindings().cascadeShadowSrvGpuHandles[0]);
             pass.commandList->SetGraphicsRoot32BitConstants(2,kSunfallFrameDwords,&constants,0);
             pass.commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
             pass.commandList->DrawInstanced(3,1,0,0);
         }});
-    ctx.renderGraph->AddPass({"Atmosphere.SunfallComposite",ge3::graphics::RenderPassLayer::Lighting,
-        {{sceneInput,ge3::graphics::RenderResourceAccessType::ReadSrv},
-         {"SunfallVolume",ge3::graphics::RenderResourceAccessType::ReadSrv},
-         {"SceneDepth",ge3::graphics::RenderResourceAccessType::ReadDepth},
-         {"SunfallColor",ge3::graphics::RenderResourceAccessType::WriteRtv}},"",
+    ctx.renderGraph->AddPass({"Atmosphere.SunfallComposite",ge3::graphics::RenderPassLayer::kLighting, {{sceneInput,ge3::graphics::RenderResourceAccessType::kReadSrv}, {"SunfallVolume",ge3::graphics::RenderResourceAccessType::kReadSrv}, {"SceneDepth",ge3::graphics::RenderResourceAccessType::kReadDepth}, {"SunfallColor",ge3::graphics::RenderResourceAccessType::kWriteRtv}},"",
         [ctx,sceneInput](ge3::graphics::RenderPassContext& pass) {
             // Real projection planes, not a second hard-coded depth convention.
             const auto& p=ctx.frameState->projMatrix.m;
@@ -354,9 +343,7 @@ const char* AppPostProcessPipeline::WorldVfxTarget(const AppFrameGraphBuildConte
 void AppPostProcessPipeline::RegisterWorldVfxPass(const AppFrameGraphBuildContext& ctx,
     const std::string& name,
     std::function<void(ge3::graphics::RenderPassContext&)> draw) {
-    ctx.renderGraph->AddPass({name,ge3::graphics::RenderPassLayer::Vfx,
-        {{WorldVfxTarget(ctx),ge3::graphics::RenderResourceAccessType::WriteRtv},
-         {"SceneDepth",ge3::graphics::RenderResourceAccessType::ReadDepth}},
+    ctx.renderGraph->AddPass({name,ge3::graphics::RenderPassLayer::kVfx, {{WorldVfxTarget(ctx),ge3::graphics::RenderResourceAccessType::kWriteRtv}, {"SceneDepth",ge3::graphics::RenderResourceAccessType::kReadDepth}},
         "SceneDepth",std::move(draw)});
 }
 
@@ -412,20 +399,19 @@ void AppPostProcessPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
             postPass.resolutionScale,
             hdr ? DXGI_FORMAT_R16G16B16A16_FLOAT : DXGI_FORMAT_R8G8B8A8_UNORM);
         std::vector<ge3::graphics::RenderPassResourceAccess> accesses = {
-            {postPass.inputResource, ge3::graphics::RenderResourceAccessType::ReadSrv},
-            {postPass.outputResource, ge3::graphics::RenderResourceAccessType::WriteRtv},
+            {postPass.inputResource, ge3::graphics::RenderResourceAccessType::kReadSrv}, {postPass.outputResource, ge3::graphics::RenderResourceAccessType::kWriteRtv},
         };
         if (postPass.pipeline == "PrewittOutline" || postPass.pipeline == "DistanceFog" || postPass.pipeline == "ContactAO") {
-            accesses.push_back({"SceneDepth", ge3::graphics::RenderResourceAccessType::ReadDepth});
-            accesses.push_back({postPass.tertiaryInputResource, ge3::graphics::RenderResourceAccessType::ReadSrv});
+            accesses.push_back({"SceneDepth", ge3::graphics::RenderResourceAccessType::kReadDepth});
+            accesses.push_back({postPass.tertiaryInputResource, ge3::graphics::RenderResourceAccessType::kReadSrv});
         } else {
-            accesses.push_back({postPass.secondaryInputResource, ge3::graphics::RenderResourceAccessType::ReadSrv});
-            accesses.push_back({postPass.tertiaryInputResource, ge3::graphics::RenderResourceAccessType::ReadSrv});
+            accesses.push_back({postPass.secondaryInputResource, ge3::graphics::RenderResourceAccessType::kReadSrv});
+            accesses.push_back({postPass.tertiaryInputResource, ge3::graphics::RenderResourceAccessType::kReadSrv});
         }
 
         ctx.renderGraph->AddPass({
             std::string("PostProcess.") + postPass.name,
-            ge3::graphics::RenderPassLayer::PostProcess,
+            ge3::graphics::RenderPassLayer::kPostProcess,
             std::move(accesses),
             "",
             [ctx, postPass, hdr](ge3::graphics::RenderPassContext& passContext) {
@@ -522,10 +508,7 @@ void AppPostProcessPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
         // output. Both the fullscreen and editor viewport therefore see the
         // effect, with no simultaneous sampling/writing of the same texture.
         ctx.renderGraph->DeclareTransientRenderTarget("RailBoostBlurred",1.0f,DXGI_FORMAT_R8G8B8A8_UNORM);
-        ctx.renderGraph->AddPass({"PostProcess.RailBoostPeripheralBlur",ge3::graphics::RenderPassLayer::PostProcess,
-            {{finalOutputResource,ge3::graphics::RenderResourceAccessType::ReadSrv},
-             {"RailBoostProtection",ge3::graphics::RenderResourceAccessType::ReadSrv},
-             {"RailBoostBlurred",ge3::graphics::RenderResourceAccessType::WriteRtv}},"",
+        ctx.renderGraph->AddPass({"PostProcess.RailBoostPeripheralBlur",ge3::graphics::RenderPassLayer::kPostProcess, {{finalOutputResource,ge3::graphics::RenderResourceAccessType::kReadSrv}, {"RailBoostProtection",ge3::graphics::RenderResourceAccessType::kReadSrv}, {"RailBoostBlurred",ge3::graphics::RenderResourceAccessType::kWriteRtv}},"",
             [ctx,finalOutputResource](ge3::graphics::RenderPassContext& pass) {
                 // Mode -1 packs its optical pulse and two exhaust projections
                 // into the existing constants; no extra fullscreen pass.
@@ -538,9 +521,7 @@ void AppPostProcessPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                     ctx.appPipelines->GetCompositeRootSignature(),ctx.appPipelines->GetCompositePSO(),
                     finalOutputResource,"RailBoostProtection",finalOutputResource,params);
             }});
-        ctx.renderGraph->AddPass({"PostProcess.RailBoostResolve",ge3::graphics::RenderPassLayer::PostProcess,
-            {{"RailBoostBlurred",ge3::graphics::RenderResourceAccessType::ReadSrv},
-             {finalOutputResource,ge3::graphics::RenderResourceAccessType::WriteRtv}},"",
+        ctx.renderGraph->AddPass({"PostProcess.RailBoostResolve",ge3::graphics::RenderPassLayer::kPostProcess, {{"RailBoostBlurred",ge3::graphics::RenderResourceAccessType::kReadSrv}, {finalOutputResource,ge3::graphics::RenderResourceAccessType::kWriteRtv}},"",
             [ctx,finalOutputResource](ge3::graphics::RenderPassContext& pass) {
                 const float params[16]={0,0,0,1,0,-2};
                 ctx.vfxRenderTargets->ExecutePostProcessPass(pass.commandList,finalOutputResource,
@@ -551,9 +532,7 @@ void AppPostProcessPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
 
     if(ctx.railEliteLens.w>.002f) {
         ctx.renderGraph->DeclareTransientRenderTarget("RailEliteLens",1.0f,DXGI_FORMAT_R8G8B8A8_UNORM);
-        ctx.renderGraph->AddPass({"PostProcess.EliteMuzzleRefraction",ge3::graphics::RenderPassLayer::PostProcess,
-            {{finalOutputResource,ge3::graphics::RenderResourceAccessType::ReadSrv},
-             {"RailEliteLens",ge3::graphics::RenderResourceAccessType::WriteRtv}},"",
+        ctx.renderGraph->AddPass({"PostProcess.EliteMuzzleRefraction",ge3::graphics::RenderPassLayer::kPostProcess, {{finalOutputResource,ge3::graphics::RenderResourceAccessType::kReadSrv}, {"RailEliteLens",ge3::graphics::RenderResourceAccessType::kWriteRtv}},"",
             [ctx,finalOutputResource](ge3::graphics::RenderPassContext& pass) {
                 uint32_t w=1280,h=720;ctx.vfxRenderTargets->GetTargetSize(finalOutputResource,w,h);
                 const float lensMode = -3.0f - static_cast<float>(ctx.railLensMode);
@@ -563,9 +542,7 @@ void AppPostProcessPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                     ctx.appPipelines->GetCompositeRootSignature(),ctx.appPipelines->GetCompositePSO(),
                     finalOutputResource,finalOutputResource,finalOutputResource,params);
             }});
-        ctx.renderGraph->AddPass({"PostProcess.EliteLensResolve",ge3::graphics::RenderPassLayer::PostProcess,
-            {{"RailEliteLens",ge3::graphics::RenderResourceAccessType::ReadSrv},
-             {finalOutputResource,ge3::graphics::RenderResourceAccessType::WriteRtv}},"",
+        ctx.renderGraph->AddPass({"PostProcess.EliteLensResolve",ge3::graphics::RenderPassLayer::kPostProcess, {{"RailEliteLens",ge3::graphics::RenderResourceAccessType::kReadSrv}, {finalOutputResource,ge3::graphics::RenderResourceAccessType::kWriteRtv}},"",
             [ctx,finalOutputResource](ge3::graphics::RenderPassContext& pass) {
                 const float params[16]={0,0,0,1,0,-2};
                 ctx.vfxRenderTargets->ExecutePostProcessPass(pass.commandList,finalOutputResource,
@@ -575,9 +552,7 @@ void AppPostProcessPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
     }
     if(ctx.railFirstDefenseWeight>.002f) {
         ctx.renderGraph->DeclareTransientRenderTarget("RailFirstDefenseFocus",1.0f,DXGI_FORMAT_R8G8B8A8_UNORM);
-        ctx.renderGraph->AddPass({"PostProcess.RailFirstDefenseFocus",ge3::graphics::RenderPassLayer::PostProcess,
-            {{finalOutputResource,ge3::graphics::RenderResourceAccessType::ReadSrv},
-             {"RailFirstDefenseFocus",ge3::graphics::RenderResourceAccessType::WriteRtv}},"",
+        ctx.renderGraph->AddPass({"PostProcess.RailFirstDefenseFocus",ge3::graphics::RenderPassLayer::kPostProcess, {{finalOutputResource,ge3::graphics::RenderResourceAccessType::kReadSrv}, {"RailFirstDefenseFocus",ge3::graphics::RenderResourceAccessType::kWriteRtv}},"",
             [ctx,finalOutputResource](ge3::graphics::RenderPassContext& pass) {
                 uint32_t w=1280,h=720;
                 ctx.vfxRenderTargets->GetTargetSize(finalOutputResource,w,h);
@@ -589,9 +564,7 @@ void AppPostProcessPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                     ctx.appPipelines->GetCompositeRootSignature(),ctx.appPipelines->GetCompositePSO(),
                     finalOutputResource,finalOutputResource,finalOutputResource,params);
             }});
-        ctx.renderGraph->AddPass({"PostProcess.RailFirstDefenseResolve",ge3::graphics::RenderPassLayer::PostProcess,
-            {{"RailFirstDefenseFocus",ge3::graphics::RenderResourceAccessType::ReadSrv},
-             {finalOutputResource,ge3::graphics::RenderResourceAccessType::WriteRtv}},"",
+        ctx.renderGraph->AddPass({"PostProcess.RailFirstDefenseResolve",ge3::graphics::RenderPassLayer::kPostProcess, {{"RailFirstDefenseFocus",ge3::graphics::RenderResourceAccessType::kReadSrv}, {finalOutputResource,ge3::graphics::RenderResourceAccessType::kWriteRtv}},"",
             [ctx,finalOutputResource](ge3::graphics::RenderPassContext& pass) {
                 const float params[16]={0,0,0,1,0,-2};
                 ctx.vfxRenderTargets->ExecutePostProcessPass(pass.commandList,finalOutputResource,
@@ -614,12 +587,8 @@ void AppPostProcessPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
     }
     ctx.renderGraph->AddPass({
         "PostProcess.CompositeToBackBuffer",
-        ge3::graphics::RenderPassLayer::PostProcess,
-        {
-            {"SceneColor", ge3::graphics::RenderResourceAccessType::ReadSrv},
-            {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::ReadSrv},
-            {finalOutputResource, ge3::graphics::RenderResourceAccessType::ReadSrv},
-            {presentationTarget, ge3::graphics::RenderResourceAccessType::WriteRtv},
+        ge3::graphics::RenderPassLayer::kPostProcess, {
+            {"SceneColor", ge3::graphics::RenderResourceAccessType::kReadSrv}, {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::kReadSrv}, {finalOutputResource, ge3::graphics::RenderResourceAccessType::kReadSrv}, {presentationTarget, ge3::graphics::RenderResourceAccessType::kWriteRtv},
         },
         "",
         [ctx, finalOutputResource, filmBurnActive, presentationTarget](ge3::graphics::RenderPassContext& passContext) {
@@ -664,16 +633,15 @@ void AppPostProcessPipeline::RegisterFilmBurnPresentationPass(const AppFrameGrap
         ? (plan.finalOutputResource.empty() ? "SceneColor" : plan.finalOutputResource)
         : "BackBuffer";
     std::vector<ge3::graphics::RenderPassResourceAccess> accesses{
-        {"RailFilmBurnScene", ge3::graphics::RenderResourceAccessType::ReadSrv},
-        {output, ge3::graphics::RenderResourceAccessType::WriteRtv},
+        {"RailFilmBurnScene", ge3::graphics::RenderResourceAccessType::kReadSrv}, {output, ge3::graphics::RenderResourceAccessType::kWriteRtv},
     };
     if (!editorViewport) {
-        accesses.push_back({"SceneColor", ge3::graphics::RenderResourceAccessType::ReadSrv});
-        accesses.push_back({"VfxAccumulation", ge3::graphics::RenderResourceAccessType::ReadSrv});
+        accesses.push_back({"SceneColor", ge3::graphics::RenderResourceAccessType::kReadSrv});
+        accesses.push_back({"VfxAccumulation", ge3::graphics::RenderResourceAccessType::kReadSrv});
     }
     ctx.renderGraph->AddPass({
         "UI.RailFilmBurnPresentation",
-        ge3::graphics::RenderPassLayer::Ui,
+        ge3::graphics::RenderPassLayer::kUi,
         std::move(accesses), "",
         [ctx, editorViewport, output](ge3::graphics::RenderPassContext& passContext) {
             const float params[kPostProcessParamCount] = {

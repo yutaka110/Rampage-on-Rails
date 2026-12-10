@@ -112,7 +112,7 @@ void EncounterPerformanceScoreSystem::Update(
     // not expire during authored breathing room and always breaks on damage.
     for (const EnemyAttackDefenseResult& defense : input.defenseResults) {
         if (!defense.accepted ||
-            defense.outcome != EnemyAttackDefenseOutcome::Success) {
+            defense.outcome != EnemyAttackDefenseOutcome::kSuccess) {
             continue;
         }
         ++state_.chain;
@@ -128,7 +128,7 @@ void EncounterPerformanceScoreSystem::Update(
 
     if (input.pacing != nullptr) {
         for (const EnemyEncounterPacingEvent& event : input.pacing->events) {
-            if (event.kind == EnemyEncounterPacingEventKind::BeatStarted) {
+            if (event.kind == EnemyEncounterPacingEventKind::kBeatStarted) {
                 BeginBeat(*input.pacing, event);
             }
         }
@@ -143,7 +143,7 @@ void EncounterPerformanceScoreSystem::Update(
     const uint32_t concurrent = (std::max)(
         1u, state_.maximumConcurrentAttackers);
     for (const EnemyCombatEvent& event : input.combatEvents) {
-        if (event.kind != EnemyCombatEventKind::Defeated ||
+        if (event.kind != EnemyCombatEventKind::kDefeated ||
             state_.activeBeatGuid.empty() ||
             event.waveId != state_.activeWaveGuid ||
             Contains(state_.defeatedActorIds, event.actorId)) {
@@ -152,7 +152,7 @@ void EncounterPerformanceScoreSystem::Update(
         state_.defeatedActorIds.push_back(event.actorId);
         ++state_.activeDefeatedActors;
         EncounterPerformanceScoreResult result{};
-        result.kind = EncounterPerformanceScoreKind::EnemyDefeat;
+        result.kind = EncounterPerformanceScoreKind::kEnemyDefeat;
         result.actorId = event.actorId;
         result.beatGuid = state_.activeBeatGuid;
         result.encounterId = state_.activeEncounterId;
@@ -171,10 +171,10 @@ void EncounterPerformanceScoreSystem::Update(
     if (input.pacing == nullptr) return;
     for (const EnemyEncounterPacingEvent& event : input.pacing->events) {
         const bool recoveryReleased =
-            event.kind == EnemyEncounterPacingEventKind::PhaseChanged &&
-            event.phase == EnemyEncounterBeatPhase::ExitResolve;
+            event.kind == EnemyEncounterPacingEventKind::kPhaseChanged &&
+            event.phase == EnemyEncounterBeatPhase::kExitResolve;
         const bool completedFallback =
-            event.kind == EnemyEncounterPacingEventKind::BeatCompleted;
+            event.kind == EnemyEncounterPacingEventKind::kBeatCompleted;
         if ((!recoveryReleased && !completedFallback) ||
             event.beatGuid != state_.activeBeatGuid ||
             Contains(state_.completedBeatGuids, event.beatGuid)) {
@@ -192,8 +192,8 @@ void EncounterPerformanceScoreSystem::Update(
         }
         EncounterPerformanceScoreResult result{};
         result.kind = state_.activeBeatNoDamage
-            ? EncounterPerformanceScoreKind::CleanClear
-            : EncounterPerformanceScoreKind::EncounterClear;
+            ? EncounterPerformanceScoreKind::kCleanClear
+            : EncounterPerformanceScoreKind::kEncounterClear;
         result.beatGuid = event.beatGuid;
         result.encounterId = event.encounterId;
         result.scoreAwarded = SaturatedScore(clearScore);
@@ -236,17 +236,17 @@ void EncounterPerformanceScoreSystem::UpdateShowcases(const EncounterPerformance
     const auto wave=input.pacing?input.pacing->waveGuid:std::string{};
     if (wave=="short_lock" || wave=="short-exit-guard") {
         for (const auto& volley:input.lockVolleys) if (volley.defeats>=kLockSweepMinimumDefeats)
-            AwardShowcase(EncounterPerformanceScoreKind::LockSweep,"sweep:"+wave,volley.defeats,
+            AwardShowcase(EncounterPerformanceScoreKind::kLockSweep,"sweep:"+wave,volley.defeats,
                 settings.lockSweepScore,settings.maximumResultsPerFrame);
     }
     if (input.weaponFeedback) for (const auto& event:input.combatEvents) {
-        if (event.kind!=EnemyCombatEventKind::Defeated || !RailGroundBattery::IsBattery(event.actorAssetId)) continue;
+        if (event.kind!=EnemyCombatEventKind::kDefeated || !RailGroundBattery::IsBattery(event.actorAssetId)) continue;
         const auto& recent=input.weaponFeedback->RecentEvents();
         const auto hit=std::find_if(recent.begin(),recent.end(),[&](const auto& feedback) {
             return feedback.shotId==event.shotId && feedback.targetActorId==event.actorId &&
                 feedback.destroyed && !feedback.lockOnContact;
         });
-        if (hit!=recent.end()) AwardShowcase(EncounterPerformanceScoreKind::BatteryBreak,
+        if (hit!=recent.end()) AwardShowcase(EncounterPerformanceScoreKind::kBatteryBreak,
             "battery:"+std::to_string(event.actorId),1,settings.batteryBreakScore,settings.maximumResultsPerFrame);
     }
     if (input.runtime && wave=="short_intercept") {
@@ -261,7 +261,7 @@ void EncounterPerformanceScoreSystem::UpdateShowcases(const EncounterPerformance
             std::find(state_.interceptProjectileIds.begin(),state_.interceptProjectileIds.end(),shot.projectileId)!=state_.interceptProjectileIds.end()) continue;
         state_.interceptProjectileIds.push_back(shot.projectileId);
         if (!state_.interceptCount) state_.interceptWindowRemaining=kInterceptWindowSeconds;
-        if (++state_.interceptCount>=kShowcaseMinimumIntercepts) AwardShowcase(EncounterPerformanceScoreKind::ProjectileIntercept,
+        if (++state_.interceptCount>=kShowcaseMinimumIntercepts) AwardShowcase(EncounterPerformanceScoreKind::kProjectileIntercept,
             "intercept:short_intercept",state_.interceptCount,settings.projectileInterceptScore,settings.maximumResultsPerFrame);
     }
 }
@@ -293,12 +293,12 @@ bool EncounterPerformanceScoreSystem::RestoreState(
 
 const char* ToString(EncounterPerformanceScoreKind kind) noexcept {
     switch (kind) {
-    case EncounterPerformanceScoreKind::EnemyDefeat: return "EnemyDefeat";
-    case EncounterPerformanceScoreKind::EncounterClear: return "EncounterClear";
-    case EncounterPerformanceScoreKind::CleanClear: return "CleanClear";
-    case EncounterPerformanceScoreKind::LockSweep: return "LockSweep";
-    case EncounterPerformanceScoreKind::BatteryBreak: return "BatteryBreak";
-    case EncounterPerformanceScoreKind::ProjectileIntercept: return "ProjectileIntercept";
+    case EncounterPerformanceScoreKind::kEnemyDefeat: return "EnemyDefeat";
+    case EncounterPerformanceScoreKind::kEncounterClear: return "EncounterClear";
+    case EncounterPerformanceScoreKind::kCleanClear: return "CleanClear";
+    case EncounterPerformanceScoreKind::kLockSweep: return "LockSweep";
+    case EncounterPerformanceScoreKind::kBatteryBreak: return "BatteryBreak";
+    case EncounterPerformanceScoreKind::kProjectileIntercept: return "ProjectileIntercept";
     }
     return "Unknown";
 }

@@ -191,7 +191,7 @@ inline ge3::Vector3 TwinShieldDroneDestructionExhaust(const TwinShieldDronePose&
 }
 
 struct TwinShieldDroneSmokePuff final {
-    static constexpr float Interval=0.055f, Lifetime=0.95f, FallbackStop=1.02f;
+    static constexpr float kInterval=0.055f, kLifetime=0.95f, kFallbackStop=1.02f;
     ge3::Vector3 position{};
     float radius=0,opacity=0,heat=0,rotation=0;
 };
@@ -200,17 +200,17 @@ struct TwinShieldDroneSmokePuff final {
 inline TwinShieldDroneSmokePuff EvaluateTwinShieldDroneSmokePuff(const TwinShieldDronePose& pose,
         float age,uint32_t index) {
     TwinShieldDroneSmokePuff result;
-    const float born=0.10f+float(index)*TwinShieldDroneSmokePuff::Interval;
-    const float stop=pose.destructionImpactAge>=0?pose.destructionImpactAge:TwinShieldDroneSmokePuff::FallbackStop;
+    const float born=0.10f+float(index)*TwinShieldDroneSmokePuff::kInterval;
+    const float stop=pose.destructionImpactAge>=0?pose.destructionImpactAge:TwinShieldDroneSmokePuff::kFallbackStop;
     const float elapsed=age-born;
-    if(!std::isfinite(age) || born>stop || elapsed<0 || elapsed>=TwinShieldDroneSmokePuff::Lifetime) return result;
+    if(!std::isfinite(age) || born>stop || elapsed<0 || elapsed>=TwinShieldDroneSmokePuff::kLifetime) return result;
     const auto origin=TwinShieldDroneDestructionExhaust(pose,born);
     const float seed=float((pose.destructionSeed*17u+index*13u)%97u);
     const float size=(std::clamp)((pose.scale.x+pose.scale.y+pose.scale.z)/6.0f,0.6f,1.7f);
     result.position={origin.x+pose.destructionDrift.x*elapsed*0.10f+0.15f*std::sin(seed)*elapsed,
         origin.y+elapsed*0.75f,origin.z+pose.destructionDrift.z*elapsed*0.10f+0.15f*std::cos(seed)*elapsed};
     result.radius=size*(0.16f+0.72f*elapsed)*(0.88f+0.04f*float(index%5u));
-    result.opacity=(1-std::exp(-elapsed*45))*(1-TwinShieldDestructionSmooth(elapsed,0.40f,TwinShieldDroneSmokePuff::Lifetime))*0.54f;
+    result.opacity=(1-std::exp(-elapsed*45))*(1-TwinShieldDestructionSmooth(elapsed,0.40f,TwinShieldDroneSmokePuff::kLifetime))*0.54f;
     result.heat=std::exp(-elapsed*18)*0.18f;
     result.rotation=seed+elapsed*(index%2u?0.16f:-0.12f);
     return result;
@@ -224,7 +224,7 @@ inline ge3::Vector3 EvaluateTwinShieldDroneGroundProbe(const TwinShieldDronePose
 
 // Frozen world-space breakup, independent of camera direction and actor retirement.
 struct TwinShieldDroneBreakupFrame final {
-    static constexpr float Lifetime=1.45f;
+    static constexpr float kLifetime=1.45f;
     ge3::Matrix4x4 bodyWorld{}, leftWorld{}, rightWorld{};
     float opacity=1.0f, coreOpacity=1.0f, coreGain=1.8f, hullFlash=0.0f;
 };
@@ -232,7 +232,7 @@ struct TwinShieldDroneBreakupFrame final {
 inline float TwinShieldDroneWreckOpacity(const TwinShieldDronePose& pose,float age) {
     return pose.destructionImpactAge>=0
         ? 1-TwinShieldDestructionSmooth(age,pose.destructionImpactAge,pose.destructionImpactAge+0.18f)
-        : 1-TwinShieldDestructionSmooth(age,1.02f,TwinShieldDroneBreakupFrame::Lifetime);
+        : 1-TwinShieldDestructionSmooth(age,1.02f,TwinShieldDroneBreakupFrame::kLifetime);
 }
 
 inline TwinShieldDroneBreakupFrame EvaluateTwinShieldDroneBreakup(const TwinShieldDronePose& pose) {
@@ -255,9 +255,9 @@ inline TwinShieldDroneBreakupFrame EvaluateTwinShieldDroneBreakup(const TwinShie
         if(age<=detach) return ge3::Multiply(local,result.bodyWorld);
         const auto releaseBody=EvaluateTwinShieldDroneDestructionBody(pose,detach);
         const auto release=ge3::Multiply(local,releaseBody);
-        constexpr float h=0.001f;
-        const auto before=ge3::Multiply(local,EvaluateTwinShieldDroneDestructionBody(pose,detach-h));
-        const auto after=ge3::Multiply(local,EvaluateTwinShieldDroneDestructionBody(pose,detach+h));
+        constexpr float kH=0.001f;
+        const auto before=ge3::Multiply(local,EvaluateTwinShieldDroneDestructionBody(pose,detach-kH));
+        const auto after=ge3::Multiply(local,EvaluateTwinShieldDroneDestructionBody(pose,detach+kH));
         const auto sideAxis=ge3::Normalize(ge3::Vector3{releaseBody.m[0][0],releaseBody.m[0][1],releaseBody.m[0][2]});
         const bool first=side==TwinShieldDestructionSide(pose);
         const float spin=pose.primaryDestruction && first ? dt*5.8f+dt*dt*2.5f :
@@ -265,9 +265,9 @@ inline TwinShieldDroneBreakupFrame EvaluateTwinShieldDroneBreakup(const TwinShie
         auto world=ge3::Multiply(ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},
             ge3::Vector3{side*spin*0.72f,side*spin*0.95f,-side*spin*1.65f},ge3::Vector3{}),release);
         const float eject=side*(first?(pose.primaryDestruction?12.0f:2.4f):1.6f)*size;
-        world.m[3][0]+=((after.m[3][0]-before.m[3][0])/(2*h)+sideAxis.x*eject)*dt;
-        world.m[3][1]+=((after.m[3][1]-before.m[3][1])/(2*h)+sideAxis.y*eject+(first?0.55f:0.20f))*dt-4.9f*dt*dt;
-        world.m[3][2]+=((after.m[3][2]-before.m[3][2])/(2*h)+sideAxis.z*eject)*dt;
+        world.m[3][0]+=((after.m[3][0]-before.m[3][0])/(2*kH)+sideAxis.x*eject)*dt;
+        world.m[3][1]+=((after.m[3][1]-before.m[3][1])/(2*kH)+sideAxis.y*eject+(first?0.55f:0.20f))*dt-4.9f*dt*dt;
+        world.m[3][2]+=((after.m[3][2]-before.m[3][2])/(2*kH)+sideAxis.z*eject)*dt;
         return world;
     };
     result.leftWorld=panel(-1); result.rightWorld=panel(1);

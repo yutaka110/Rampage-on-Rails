@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EnemyProjectileVfxRenderer.h"
 #include "RailCavernLightning.h"
 #include "RailGatlingAttack.h"
@@ -46,8 +47,7 @@ ge3::Vector3 TransformDirection(ge3::Vector3 value, const ge3::Matrix4x4& matrix
         value.x * matrix.m[0][2] + value.y * matrix.m[1][2] + value.z * matrix.m[2][2]};
 }
 ge3::Vector3 TransformPosition(ge3::Vector3 value, const ge3::Matrix4x4& matrix) noexcept {
-    return Add(TransformDirection(value, matrix),
-        {matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]});
+    return Add(TransformDirection(value, matrix), {matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]});
 }
 
 bool FindVehicleSurface(const ge3::ModelData& model, ge3::Vector3 probe, ge3::Vector3& point, ge3::Vector3& normal) {
@@ -118,7 +118,7 @@ bool IsRenderableEffectInstance(
                     common.duration <= 0.0f) {
                     return;
                 }
-                if (common.type != EffectComponentType::Particle) {
+                if (common.type != EffectComponentType::kParticle) {
                     renderable = true;
                     return;
                 }
@@ -138,15 +138,15 @@ void AppendProjectilePrimitive(
     ge3::debug::DebugDrawSystem& draw) {
     const float coreRadius = proxy.coreRadius;
     const float haloRadius = proxy.haloRadius;
-    if(proxy.batteryKind!=RailEnemyEnergy::BatteryKind::None) {
+    if(proxy.batteryKind!=RailEnemyEnergy::BatteryKind::kNone) {
         // Tools without the shaded world backend retain the same color,
         // compact tail and armored-versus-rapid distinction.
         draw.AddLine(proxy.trailStart,proxy.worldPosition,WithAlphaScale(proxy.trailColor,.08f),proxy.trailColor);
         draw.AddPoint(proxy.worldPosition,coreRadius,proxy.bodyColor);
         draw.AddPoint(proxy.worldPosition,coreRadius*.32f,proxy.hotColor);
         draw.AddCircle(proxy.worldPosition,proxy.cameraRight,proxy.cameraUp,coreRadius,proxy.haloColor,24);
-        if(proxy.batteryKind==RailEnemyEnergy::BatteryKind::Heavy) {
-            for(int segment=0;segment<18;++segment) {
+        if(proxy.batteryKind==RailEnemyEnergy::BatteryKind::kHeavy) {
+            for(std::int32_t segment=0;segment<18;++segment) {
                 if(proxy.shellIntegrity<.999f && segment%3==0)continue;
                 const float a=float(segment)*6.2831853f/18,b=float(segment+1)*6.2831853f/18;
                 const auto point=[&](float angle){return Add(proxy.worldPosition,Add(Scale(proxy.cameraRight,std::cos(angle)*coreRadius*.80f),Scale(proxy.cameraUp,std::sin(angle)*coreRadius*.80f)));};
@@ -192,8 +192,7 @@ void AppendProjectilePrimitive(
         proxy.coreColor);
     draw.AddPoint(
         proxy.worldPosition,
-        coreRadius * 0.42f,
-        {1.0f, 1.0f, 1.0f, 1.0f});
+        coreRadius * 0.42f, {1.0f, 1.0f, 1.0f, 1.0f});
     draw.AddCircle(
         proxy.worldPosition,
         proxy.cameraRight,
@@ -211,7 +210,7 @@ void AppendProjectilePrimitive(
 
     // Repeated chevrons make travel direction readable even in a still frame.
     const ge3::Vector3 tailVector = Subtract(proxy.trailStart, proxy.worldPosition);
-    for (int marker = 1; marker <= 2; ++marker) {
+    for (std::int32_t marker = 1; marker <= 2; ++marker) {
         const float t = static_cast<float>(marker) * 0.32f;
         const ge3::Vector3 center = Add(proxy.worldPosition, Scale(tailVector, t));
         const float spread = coreRadius * (0.62f + 0.14f * marker);
@@ -260,7 +259,7 @@ void AppendProjectilePrimitive(
         draw.AddLine(Add(bottom, rightTick), Subtract(bottom, rightTick), bracket);
     }
 
-    if (proxy.style == EnemyProjectileVisualStyle::Missile) {
+    if (proxy.style == EnemyProjectileVisualStyle::kMissile) {
         const ge3::Vector3 finBase = Add(
             proxy.worldPosition,
             Scale(proxy.motionDirection, -coreRadius * 1.35f));
@@ -274,7 +273,7 @@ void AppendProjectilePrimitive(
             proxy.worldPosition,
             proxy.trailColor,
             proxy.coreColor);
-    } else if (proxy.style == EnemyProjectileVisualStyle::Orb) {
+    } else if (proxy.style == EnemyProjectileVisualStyle::kOrb) {
         const ge3::Vector3 right = Scale(proxy.cameraRight, haloRadius * 0.78f);
         const ge3::Vector3 up = Scale(proxy.cameraUp, haloRadius * 0.78f);
         draw.AddLine(Add(proxy.worldPosition, right),
@@ -285,7 +284,7 @@ void AppendProjectilePrimitive(
                      Subtract(proxy.worldPosition, up), proxy.haloColor);
         draw.AddLine(Subtract(proxy.worldPosition, up),
                      Add(proxy.worldPosition, right), proxy.haloColor);
-    } else if (proxy.style == EnemyProjectileVisualStyle::Arc) {
+    } else if (proxy.style == EnemyProjectileVisualStyle::kArc) {
         draw.AddCircle(
             proxy.worldPosition,
             proxy.cameraRight,
@@ -329,13 +328,13 @@ void AppendLifecyclePrimitive(
         }
     }
 
-    if (burst.kind == EnemyProjectileLifecycleVisualKind::RoadBatteryLaunch) {
+    if (burst.kind == EnemyProjectileLifecycleVisualKind::kRoadBatteryLaunch) {
         const auto span=NormalizeOr(Cross({0,1,0},burst.motionDirection),burst.cameraRight);
         const auto height=Cross(burst.motionDirection,span);
         draw.AddCircle(burst.worldPosition,span,height,radius*(.66f+1.85f*(1-fade*fade)),secondary,28);
         return;
     }
-    if (burst.kind == EnemyProjectileLifecycleVisualKind::Launch) {
+    if (burst.kind == EnemyProjectileLifecycleVisualKind::kLaunch) {
         draw.AddCircle(
             burst.worldPosition,
             burst.cameraRight,
@@ -354,10 +353,10 @@ void AppendLifecyclePrimitive(
         return;
     }
 
-    const bool intercepted = burst.kind == EnemyProjectileLifecycleVisualKind::Intercepted ||
-        burst.kind == EnemyProjectileLifecycleVisualKind::RoadBatteryIntercept ||
-        burst.kind == EnemyProjectileLifecycleVisualKind::OrdinaryIntercept;
-    const int rayCount = intercepted ? 12 : 10;
+    const bool intercepted = burst.kind == EnemyProjectileLifecycleVisualKind::kIntercepted ||
+        burst.kind == EnemyProjectileLifecycleVisualKind::kRoadBatteryIntercept ||
+        burst.kind == EnemyProjectileLifecycleVisualKind::kOrdinaryIntercept;
+    const std::int32_t rayCount = intercepted ? 12 : 10;
     const float expansion = intercepted
         ? 0.55f + age * 2.65f
         : 0.45f + age * 3.20f;
@@ -379,7 +378,7 @@ void AppendLifecyclePrimitive(
         radius * expansion * 0.58f,
         primary,
         28);
-    for (int ray = 0; ray < rayCount; ++ray) {
+    for (std::int32_t ray = 0; ray < rayCount; ++ray) {
         const float angle = kTau * static_cast<float>(ray) /
             static_cast<float>(rayCount);
         const ge3::Vector3 direction = Add(
@@ -399,13 +398,13 @@ void AppendLifecyclePrimitive(
 
 EnemyProjectileVfxRenderer::EnemyProjectileVfxRenderer()
     : fallbackDirect_(EnemyProjectileVisualDefinitionAsset::CommercialDefault(
-          EnemyProjectileTrajectory::Direct)),
+          EnemyProjectileTrajectory::kDirect)),
       fallbackPredictive_(EnemyProjectileVisualDefinitionAsset::CommercialDefault(
-          EnemyProjectileTrajectory::Predictive)),
+          EnemyProjectileTrajectory::kPredictive)),
       fallbackHoming_(EnemyProjectileVisualDefinitionAsset::CommercialDefault(
-          EnemyProjectileTrajectory::Homing)),
+          EnemyProjectileTrajectory::kHoming)),
       fallbackArc_(EnemyProjectileVisualDefinitionAsset::CommercialDefault(
-          EnemyProjectileTrajectory::Arc)) {}
+          EnemyProjectileTrajectory::kArc)) {}
 
 bool EnemyProjectileVfxRenderer::LoadDirectory(
     const std::filesystem::path& directory,
@@ -538,7 +537,7 @@ void EnemyProjectileVfxRenderer::Update(
         const EnemyProjectileVisualDefinitionAsset& visual =
             ResolveVisual(projectile);
         if (!visual.enabled) continue;
-        const bool shadedOrb = visual.style==EnemyProjectileVisualStyle::Orb && input.settings.orbSpritesEnabled;
+        const bool shadedOrb = visual.style==EnemyProjectileVisualStyle::kOrb && input.settings.orbSpritesEnabled;
         const float pulse = shadedOrb ? 1.0f : 1.0f + visual.pulseAmplitude * std::sin(
             input.elapsedTime * visual.pulseFrequencyHz * 6.28318530718f +
             static_cast<float>(projectile.projectileId % 29u) * 0.21f);
@@ -569,7 +568,7 @@ void EnemyProjectileVfxRenderer::Update(
         const EnemyProjectileScreenSpaceReadabilityResult readability =
             EnemyProjectileScreenSpaceReadabilityPolicy{}.Evaluate(
                 readabilityInput);
-        const bool boundedBody=visual.style==EnemyProjectileVisualStyle::Orb &&
+        const bool boundedBody=visual.style==EnemyProjectileVisualStyle::kOrb &&
             std::isfinite(projectile.interceptionRadius) && projectile.interceptionRadius>0;
         const float coreRadius = boundedBody ? projectile.interceptionRadius : readability.coreRadius;
         const float haloRadius = (std::max)(readability.haloRadius,coreRadius*visual.haloRadiusScale);
@@ -594,15 +593,15 @@ void EnemyProjectileVfxRenderer::Update(
             proxy.trailColor={3.0f,.075f,.11f,.72f};
         }
         proxy.batteryKind=RailEnemyEnergy::KindForProjectile(projectile.definitionId);
-        if(proxy.batteryKind!=RailEnemyEnergy::BatteryKind::None) {
+        if(proxy.batteryKind!=RailEnemyEnergy::BatteryKind::kNone) {
             const auto& palette=RailEnemyEnergy::For(proxy.batteryKind);
             proxy.bodyColor=palette.body;proxy.haloColor=palette.halo;proxy.trailColor=palette.trail;
             proxy.hotColor=palette.hot;proxy.surfaceColor=palette.surface;
             proxy.shellIntegrity=projectile.shootDownMaximumHitPoints>0?
                 (std::clamp)(projectile.shootDownHitPoints/projectile.shootDownMaximumHitPoints,0.0f,1.0f):1;
-            proxy.bodyUvBase=proxy.batteryKind==RailEnemyEnergy::BatteryKind::Gatling?2100.0f:proxy.shellIntegrity<.999f?2300.0f:2200.0f;
+            proxy.bodyUvBase=proxy.batteryKind==RailEnemyEnergy::BatteryKind::kGatling?2100.0f:proxy.shellIntegrity<.999f?2300.0f:2200.0f;
             // Only internal light breathes. The aimable body never expands.
-            proxy.energyPulse=proxy.batteryKind==RailEnemyEnergy::BatteryKind::Heavy?
+            proxy.energyPulse=proxy.batteryKind==RailEnemyEnergy::BatteryKind::kHeavy?
                 1+.09f*std::sin(clock*1.2f*6.2831853f+float(projectile.projectileId%13)):1;
         }
         proxy.coreRadius = coreRadius;
@@ -614,7 +613,7 @@ void EnemyProjectileVfxRenderer::Update(
         proxy.threat = projectile.threat;
         proxy.shootDownEligible = HasDefenseResponse(
             projectile.defenseResponses,
-            EnemyAttackDefenseResponse::ShootDown);
+            EnemyAttackDefenseResponse::kShootDown);
         const float approachDistance = (std::max)(
             1.0f, input.settings.threatApproachDistance);
         proxy.approachNormalized = projectile.threat
@@ -633,8 +632,8 @@ void EnemyProjectileVfxRenderer::Update(
         const ge3::Vector3 motionDirection = NormalizeOr(
             projectile.motionDirection, {0.0f, 0.0f, -1.0f});
         proxy.motionDirection = motionDirection;
-        const float maximumTail=proxy.batteryKind==RailEnemyEnergy::BatteryKind::Gatling?1.4f:
-            proxy.batteryKind==RailEnemyEnergy::BatteryKind::Heavy?2.1f:4.0f;
+        const float maximumTail=proxy.batteryKind==RailEnemyEnergy::BatteryKind::kGatling?1.4f:
+            proxy.batteryKind==RailEnemyEnergy::BatteryKind::kHeavy?2.1f:4.0f;
         proxy.trailStart = Add(
             projectile.worldPosition,
             Scale(motionDirection, -coreRadius * (std::clamp)(visual.trailLengthInRadii, 1.0f, maximumTail)));
@@ -651,8 +650,7 @@ void EnemyProjectileVfxRenderer::Update(
                 managed.coreInstanceId = input.effectRuntime->PlayEffectWithParams(
                     visual.coreEffectId,
                     projectile.worldPosition,
-                    visual.coreColor,
-                    {coreRadius, coreRadius, coreRadius});
+                    visual.coreColor, {coreRadius, coreRadius, coreRadius});
                 if (managed.coreInstanceId != 0) {
                     input.effectRuntime->SetEffectPreviewLoop(
                         managed.coreInstanceId, true);
@@ -662,8 +660,7 @@ void EnemyProjectileVfxRenderer::Update(
                 managed.haloInstanceId = input.effectRuntime->PlayEffectWithParams(
                     visual.haloEffectId,
                     projectile.worldPosition,
-                    visual.haloColor,
-                    {haloRadius, haloRadius, haloRadius});
+                    visual.haloColor, {haloRadius, haloRadius, haloRadius});
                 if (managed.haloInstanceId != 0) {
                     input.effectRuntime->SetEffectPreviewLoop(
                         managed.haloInstanceId, true);
@@ -688,17 +685,17 @@ void EnemyProjectileVfxRenderer::Update(
             IsRenderableEffectInstance(input.effectRuntime, managed.coreInstanceId) &&
             IsRenderableEffectInstance(input.effectRuntime, managed.haloInstanceId);
         if (shadedOrb) {
-            proxy.visualState = EnemyProjectileVisualState::ProductionSpriteReady;
+            proxy.visualState = EnemyProjectileVisualState::kProductionSpriteReady;
             ++frame_.spriteBackedProjectiles;
         } else if (proxy.effectBacked) {
-            proxy.visualState = EnemyProjectileVisualState::ProductionEffectReady;
+            proxy.visualState = EnemyProjectileVisualState::kProductionEffectReady;
             ++frame_.effectBackedProjectiles;
         } else if (input.settings.productionPrimitivesEnabled ||
                    input.settings.fallbackPrimitivesEnabled) {
-            proxy.visualState = EnemyProjectileVisualState::ProductionFallbackReady;
+            proxy.visualState = EnemyProjectileVisualState::kProductionFallbackReady;
             ++frame_.fallbackProjectiles;
         } else {
-            proxy.visualState = EnemyProjectileVisualState::Unavailable;
+            proxy.visualState = EnemyProjectileVisualState::kUnavailable;
             ++frame_.unavailableProjectiles;
         }
         if (shadedOrb || input.settings.productionPrimitivesEnabled ||
@@ -719,16 +716,16 @@ void EnemyProjectileVfxRenderer::Update(
     };
     for (const EnemyProjectilePresentationEvent& event :
          input.presentation->events) {
-        const bool cavernLightning = event.definitionId == RailCavernLightning::Projectile;
-        if(input.vehicleOwnsOrdinaryImpact && event.kind==EnemyProjectilePresentationEventKind::Impacted &&
+        const bool cavernLightning = event.definitionId == RailCavernLightning::kProjectile;
+        if(input.vehicleOwnsOrdinaryImpact && event.kind==EnemyProjectilePresentationEventKind::kImpacted &&
             !event.surfaceImpact && !cavernLightning && !IsFangChaseRound(event.definitionId) &&
-            RailEnemyEnergy::KindForProjectile(event.definitionId)==RailEnemyEnergy::BatteryKind::None)continue;
-        if (event.kind == EnemyProjectilePresentationEventKind::Expired) {
+            RailEnemyEnergy::KindForProjectile(event.definitionId)==RailEnemyEnergy::BatteryKind::kNone)continue;
+        if (event.kind == EnemyProjectilePresentationEventKind::kExpired) {
             continue;
         }
         if (input.localInterceptOwnerActorId != 0 &&
             event.ownerActorId == input.localInterceptOwnerActorId &&
-            event.kind == EnemyProjectilePresentationEventKind::Intercepted) {
+            event.kind == EnemyProjectilePresentationEventKind::kIntercepted) {
             continue;
         }
         if (lifecycleBursts_.size() >= lifecycleBudget) {
@@ -744,7 +741,7 @@ void EnemyProjectileVfxRenderer::Update(
         burst.motionDirection = NormalizeOr(
             event.motionDirection, {0.0f, 0.0f, -1.0f});
         burst.color = event.color;
-        burst.fangImpact=event.kind==EnemyProjectilePresentationEventKind::Impacted &&
+        burst.fangImpact=event.kind==EnemyProjectilePresentationEventKind::kImpacted &&
             IsFangChaseRound(event.definitionId);
         burst.surfaceImpact=event.surfaceImpact;
         burst.impactNormal=event.impactNormal;
@@ -757,46 +754,46 @@ void EnemyProjectileVfxRenderer::Update(
         }
         const auto source=std::find_if(frame_.proxies.begin(),frame_.proxies.end(),
             [&](const auto& p){return p.projectileId==event.projectileId;});
-        if(source!=frame_.proxies.end() && source->style==EnemyProjectileVisualStyle::Orb)
+        if(source!=frame_.proxies.end() && source->style==EnemyProjectileVisualStyle::kOrb)
             burst.color=source->haloColor;
         switch (event.kind) {
-        case EnemyProjectilePresentationEventKind::Spawned:
+        case EnemyProjectilePresentationEventKind::kSpawned:
             if (RailGroundBattery::IsProjectile(event.definitionId)) {
-                burst.kind = EnemyProjectileLifecycleVisualKind::RoadBatteryLaunch;
-                burst.durationSeconds = RailGroundBatteryCharge::LaunchBurstSeconds;
+                burst.kind = EnemyProjectileLifecycleVisualKind::kRoadBatteryLaunch;
+                burst.durationSeconds = RailGroundBatteryCharge::kLaunchBurstSeconds;
             } else {
-                burst.kind = EnemyProjectileLifecycleVisualKind::Launch;
-                burst.durationSeconds = burst.batteryKind==RailEnemyEnergy::BatteryKind::Heavy ?
-                    RailGroundBatteryCharge::HeavyLaunchBurstSeconds :
-                    burst.batteryKind==RailEnemyEnergy::BatteryKind::Gatling ? RailGatling::MuzzleFlashSeconds :
+                burst.kind = EnemyProjectileLifecycleVisualKind::kLaunch;
+                burst.durationSeconds = burst.batteryKind==RailEnemyEnergy::BatteryKind::kHeavy ?
+                    RailGroundBatteryCharge::kHeavyLaunchBurstSeconds :
+                    burst.batteryKind==RailEnemyEnergy::BatteryKind::kGatling ? RailGatling::kMuzzleFlashSeconds :
                     (std::max)(0.05f, input.settings.launchBurstDurationSeconds);
             }
             break;
-        case EnemyProjectilePresentationEventKind::Impacted:
-            burst.kind = cavernLightning ? EnemyProjectileLifecycleVisualKind::CavernLightningImpact :
-                EnemyProjectileLifecycleVisualKind::PlayerImpact;
-            burst.durationSeconds = cavernLightning ? RailCavernLightning::ImpactSeconds : (std::max)(
+        case EnemyProjectilePresentationEventKind::kImpacted:
+            burst.kind = cavernLightning ? EnemyProjectileLifecycleVisualKind::kCavernLightningImpact :
+                EnemyProjectileLifecycleVisualKind::kPlayerImpact;
+            burst.durationSeconds = cavernLightning ? RailCavernLightning::kImpactSeconds : (std::max)(
                 0.05f, input.settings.impactBurstDurationSeconds);
             break;
-        case EnemyProjectilePresentationEventKind::Intercepted:
+        case EnemyProjectilePresentationEventKind::kIntercepted:
             if (RailGroundBattery::IsProjectile(event.definitionId)) {
-                burst.kind = EnemyProjectileLifecycleVisualKind::RoadBatteryIntercept;
+                burst.kind = EnemyProjectileLifecycleVisualKind::kRoadBatteryIntercept;
                 burst.durationSeconds = 0.20f;
             } else if (IsOrdinaryProjectileIntercept(event.definitionId)) {
-                burst.kind = EnemyProjectileLifecycleVisualKind::OrdinaryIntercept;
+                burst.kind = EnemyProjectileLifecycleVisualKind::kOrdinaryIntercept;
                 burst.durationSeconds = 0.20f;
                 burst.interceptedBodyCenter = event.interceptedBodyCenter;
                 burst.interceptedBodyUvY = orbAnimationUvY(event.projectileId);
             } else {
-                burst.kind = EnemyProjectileLifecycleVisualKind::Intercepted;
+                burst.kind = EnemyProjectileLifecycleVisualKind::kIntercepted;
                 burst.durationSeconds = (std::max)(
                     0.05f, input.settings.interceptBurstDurationSeconds);
             }
             break;
-        case EnemyProjectilePresentationEventKind::Expired:
+        case EnemyProjectilePresentationEventKind::kExpired:
             continue;
-        case EnemyProjectilePresentationEventKind::ShellCracked:
-            burst.kind=EnemyProjectileLifecycleVisualKind::ShellCracked;burst.durationSeconds=.32f;break;
+        case EnemyProjectilePresentationEventKind::kShellCracked:
+            burst.kind=EnemyProjectileLifecycleVisualKind::kShellCracked;burst.durationSeconds=.32f;break;
         }
         lifecycleBursts_.push_back(std::move(burst));
     }
@@ -805,9 +802,9 @@ void EnemyProjectileVfxRenderer::Update(
     for (LifecycleBurst& burst : lifecycleBursts_) {
         // The initial flash rides the armour through suspension and recoil.
         // The fading arcs and sparks are left behind in world space.
-        constexpr float flashAttachmentSeconds = 0.11f;
+        constexpr float kFlashAttachmentSeconds = 0.11f;
         if (burst.armourAnchor && input.vehicleWorld &&
-            burst.ageSeconds - deltaTime < flashAttachmentSeconds) {
+            burst.ageSeconds - deltaTime < kFlashAttachmentSeconds) {
             burst.worldPosition = TransformPosition(burst.armourAnchor->position, *input.vehicleWorld);
             burst.impactNormal = NormalizeOr(
                 TransformDirection(burst.armourAnchor->normal, ge3::Transpose(vehicleInverse())),
@@ -842,43 +839,43 @@ void EnemyProjectileVfxRenderer::Update(
         proxy.surfaceImpact=burst.surfaceImpact;
         proxy.vehicleArmourImpact = burst.armourAnchor.has_value();
         proxy.impactNormal=burst.impactNormal;
-        const bool roadBattery = burst.kind == EnemyProjectileLifecycleVisualKind::RoadBatteryIntercept ||
-            burst.kind == EnemyProjectileLifecycleVisualKind::RoadBatteryLaunch;
+        const bool roadBattery = burst.kind == EnemyProjectileLifecycleVisualKind::kRoadBatteryIntercept ||
+            burst.kind == EnemyProjectileLifecycleVisualKind::kRoadBatteryLaunch;
         proxy.spriteBacked=input.settings.orbSpritesEnabled &&
-            (burst.fangImpact || roadBattery || burst.batteryKind!=RailEnemyEnergy::BatteryKind::None ||
-             burst.kind == EnemyProjectileLifecycleVisualKind::OrdinaryIntercept ||
-             burst.kind == EnemyProjectileLifecycleVisualKind::CavernLightningImpact);
+            (burst.fangImpact || roadBattery || burst.batteryKind!=RailEnemyEnergy::BatteryKind::kNone ||
+             burst.kind == EnemyProjectileLifecycleVisualKind::kOrdinaryIntercept ||
+             burst.kind == EnemyProjectileLifecycleVisualKind::kCavernLightningImpact);
         if (roadBattery) {
             proxy.radius = (std::max)(0.42f, burst.bodyRadius);
         }
-        if(burst.batteryKind!=RailEnemyEnergy::BatteryKind::None) {
-            const bool heavy=burst.batteryKind==RailEnemyEnergy::BatteryKind::Heavy;
-            proxy.radius=(std::max)(.28f,burst.bodyRadius*(burst.kind==EnemyProjectileLifecycleVisualKind::Launch?1.0f:
-                burst.kind==EnemyProjectileLifecycleVisualKind::ShellCracked?1.0f:heavy?1.5f:.75f));
+        if(burst.batteryKind!=RailEnemyEnergy::BatteryKind::kNone) {
+            const bool heavy=burst.batteryKind==RailEnemyEnergy::BatteryKind::kHeavy;
+            proxy.radius=(std::max)(.28f,burst.bodyRadius*(burst.kind==EnemyProjectileLifecycleVisualKind::kLaunch?1.0f:
+                burst.kind==EnemyProjectileLifecycleVisualKind::kShellCracked?1.0f:heavy?1.5f:.75f));
         }
         switch (burst.kind) {
-        case EnemyProjectileLifecycleVisualKind::RoadBatteryLaunch:
+        case EnemyProjectileLifecycleVisualKind::kRoadBatteryLaunch:
             proxy.primaryColor = {1.0f,.72f,.25f,1.0f};
             proxy.secondaryColor = {1.0f,.39f,.055f,.84f};
             ++frame_.launchBursts;
             break;
-        case EnemyProjectileLifecycleVisualKind::Launch:
+        case EnemyProjectileLifecycleVisualKind::kLaunch:
             proxy.primaryColor = {1.0f, 1.0f, 1.0f, 1.0f};
             proxy.secondaryColor = WithAlphaScale(burst.color, 0.88f);
             ++frame_.launchBursts;
             break;
-        case EnemyProjectileLifecycleVisualKind::PlayerImpact:
+        case EnemyProjectileLifecycleVisualKind::kPlayerImpact:
             proxy.primaryColor = {1.0f, 0.96f, 0.72f, 1.0f};
             proxy.secondaryColor = {1.0f, 0.12f, 0.02f, 0.92f};
             ++frame_.impactBursts;
             break;
-        case EnemyProjectileLifecycleVisualKind::CavernLightningImpact:
+        case EnemyProjectileLifecycleVisualKind::kCavernLightningImpact:
             proxy.radius = (std::max)(.68f, burst.bodyRadius);
             proxy.primaryColor = {0.83f, 0.96f, 1.0f, 1.0f};
             proxy.secondaryColor = {0.16f, 0.69f, 1.0f, 0.90f};
             ++frame_.impactBursts;
             break;
-        case EnemyProjectileLifecycleVisualKind::OrdinaryIntercept:
+        case EnemyProjectileLifecycleVisualKind::kOrdinaryIntercept:
             proxy.primaryColor = {0.08f, 1.32f, 4.00f, 1.0f};
             proxy.secondaryColor = {3.45f, 0.64f, 0.07f, 1.0f};
             proxy.interceptedBodyCenter = burst.interceptedBodyCenter;
@@ -886,20 +883,20 @@ void EnemyProjectileVfxRenderer::Update(
             proxy.interceptedBodyUvY = burst.interceptedBodyUvY;
             ++frame_.interceptBursts;
             break;
-        case EnemyProjectileLifecycleVisualKind::RoadBatteryIntercept:
+        case EnemyProjectileLifecycleVisualKind::kRoadBatteryIntercept:
             proxy.primaryColor = {0.10f, 1.72f, 4.35f, 1.0f};
-            proxy.secondaryColor = RailEnemyEnergy::Trail;
+            proxy.secondaryColor = RailEnemyEnergy::kTrail;
             ++frame_.interceptBursts;
             break;
-        case EnemyProjectileLifecycleVisualKind::Intercepted:
+        case EnemyProjectileLifecycleVisualKind::kIntercepted:
             proxy.primaryColor = {0.88f, 1.0f, 1.0f, 1.0f};
             proxy.secondaryColor = {0.08f, 0.92f, 1.0f, 0.94f};
             ++frame_.interceptBursts;
             break;
-        case EnemyProjectileLifecycleVisualKind::ShellCracked:
-            proxy.primaryColor=RailEnemyEnergy::Heavy.hot;proxy.secondaryColor=RailEnemyEnergy::Heavy.surface;break;
+        case EnemyProjectileLifecycleVisualKind::kShellCracked:
+            proxy.primaryColor=RailEnemyEnergy::kHeavy.hot;proxy.secondaryColor=RailEnemyEnergy::kHeavy.surface;break;
         }
-        if(burst.batteryKind!=RailEnemyEnergy::BatteryKind::None) {
+        if(burst.batteryKind!=RailEnemyEnergy::BatteryKind::kNone) {
             const auto& palette=RailEnemyEnergy::For(burst.batteryKind);
             proxy.primaryColor=palette.hot;proxy.secondaryColor=palette.trail;
         }
@@ -914,7 +911,7 @@ void EnemyProjectileVfxRenderer::Update(
 void EnemyProjectileVfxRenderer::AppendProductionWorldPrimitives(
     ge3::debug::DebugDrawSystem& productionDraw) const {
     for (const EnemyProjectileVfxProxy& proxy : frame_.proxies) {
-        if (proxy.visualState == EnemyProjectileVisualState::Unavailable) continue;
+        if (proxy.visualState == EnemyProjectileVisualState::kUnavailable) continue;
         if (proxy.spriteBacked) continue;
         AppendProjectilePrimitive(proxy, productionDraw);
     }
@@ -937,13 +934,13 @@ void EnemyProjectileVfxRenderer::AppendFallbackWorldPrimitives(
 
 const char* ToString(EnemyProjectileVisualState state) noexcept {
     switch (state) {
-    case EnemyProjectileVisualState::ProductionSpriteReady:
+    case EnemyProjectileVisualState::kProductionSpriteReady:
         return "ProductionSpriteReady";
-    case EnemyProjectileVisualState::ProductionEffectReady:
+    case EnemyProjectileVisualState::kProductionEffectReady:
         return "ProductionEffectReady";
-    case EnemyProjectileVisualState::ProductionFallbackReady:
+    case EnemyProjectileVisualState::kProductionFallbackReady:
         return "ProductionFallbackReady";
-    case EnemyProjectileVisualState::Unavailable:
+    case EnemyProjectileVisualState::kUnavailable:
         return "Unavailable";
     }
     return "Unknown";
@@ -970,10 +967,10 @@ EnemyProjectileVfxRenderer::ResolveVisual(
         return *resolved;
     }
     switch (projectile.trajectory) {
-    case EnemyProjectileTrajectory::Direct: return fallbackDirect_;
-    case EnemyProjectileTrajectory::Predictive: return fallbackPredictive_;
-    case EnemyProjectileTrajectory::Homing: return fallbackHoming_;
-    case EnemyProjectileTrajectory::Arc: return fallbackArc_;
+    case EnemyProjectileTrajectory::kDirect: return fallbackDirect_;
+    case EnemyProjectileTrajectory::kPredictive: return fallbackPredictive_;
+    case EnemyProjectileTrajectory::kHoming: return fallbackHoming_;
+    case EnemyProjectileTrajectory::kArc: return fallbackArc_;
     }
     return fallbackDirect_;
 }

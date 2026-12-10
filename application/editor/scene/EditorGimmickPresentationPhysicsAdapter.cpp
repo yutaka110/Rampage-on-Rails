@@ -303,8 +303,7 @@ bool EditorGimmickPresentationPhysicsAdapter::Reconcile(
             transform == nullptr ||
             !ParseVector(
                 transform,
-                "translation",
-                {},
+                "translation", {},
                 authoredTranslation)) {
             SetError(
                 errorMessage,

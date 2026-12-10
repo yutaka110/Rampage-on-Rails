@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorPatrolComponent.h"
 
 #include <algorithm>
@@ -40,8 +41,7 @@ void SetProperty(
             return property.name == name;
         });
     if (found == component.properties.end()) {
-        component.properties.push_back(
-            {std::move(name), std::move(value)});
+        component.properties.push_back( {std::move(name), std::move(value)});
     } else {
         found->value = std::move(value);
     }
@@ -228,8 +228,7 @@ bool EditorPatrolComponent::WriteToSceneComponent(
     } else if (reference == destination.references.end()) {
         destination.references.push_back({
             std::string(kEditorPatrolRouteReferenceProperty),
-            routeEntityGuid,
-            {}});
+            routeEntityGuid, {}});
     } else {
         reference->entityGuid = routeEntityGuid;
         reference->assetGuid.clear();
@@ -246,9 +245,9 @@ bool EditorPatrolComponent::WriteToSceneComponent(
 
 const char* ToString(EditorPatrolTraversalMode mode) noexcept {
     switch (mode) {
-    case EditorPatrolTraversalMode::Loop: return "LOOP";
-    case EditorPatrolTraversalMode::PingPong: return "PING_PONG";
-    case EditorPatrolTraversalMode::Once: return "ONCE";
+    case EditorPatrolTraversalMode::kLoop: return "LOOP";
+    case EditorPatrolTraversalMode::kPingPong: return "PING_PONG";
+    case EditorPatrolTraversalMode::kOnce: return "ONCE";
     }
     return "LOOP";
 }
@@ -257,15 +256,15 @@ bool ParseEditorPatrolTraversalMode(
     std::string_view text,
     EditorPatrolTraversalMode& output) noexcept {
     if (text == "LOOP") {
-        output = EditorPatrolTraversalMode::Loop;
+        output = EditorPatrolTraversalMode::kLoop;
         return true;
     }
     if (text == "PING_PONG") {
-        output = EditorPatrolTraversalMode::PingPong;
+        output = EditorPatrolTraversalMode::kPingPong;
         return true;
     }
     if (text == "ONCE") {
-        output = EditorPatrolTraversalMode::Once;
+        output = EditorPatrolTraversalMode::kOnce;
         return true;
     }
     return false;

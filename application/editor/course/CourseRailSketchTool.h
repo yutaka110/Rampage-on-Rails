@@ -10,9 +10,9 @@
 namespace editor {
 
 enum class CourseRailSketchMode : uint8_t {
-    Append,
-    Prepend,
-    ReplaceSegment,
+    kAppend,
+    kPrepend,
+    kReplaceSegment,
 };
 
 struct CourseRailSketchSettings final {
@@ -37,7 +37,7 @@ struct CourseRailSketchState final {
     bool drawing = false;
     bool previewValid = false;
     bool canMutate = false;
-    CourseRailSketchMode mode = CourseRailSketchMode::Append;
+    CourseRailSketchMode mode = CourseRailSketchMode::kAppend;
     uint32_t rawSamples = 0;
     uint32_t fittedControlPoints = 0;
     float fittedLength = 0.0f;

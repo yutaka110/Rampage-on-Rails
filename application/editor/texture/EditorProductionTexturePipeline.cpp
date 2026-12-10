@@ -196,7 +196,7 @@ std::string EditorProductionTexturePipeline::MakeKey(
     std::string_view guid,
     EditorProductionTextureUsage usage) {
     std::string key(guid);
-    key += usage == EditorProductionTextureUsage::Albedo ? "#color" : "#normal";
+    key += usage == EditorProductionTextureUsage::kAlbedo ? "#color" : "#normal";
     return key;
 }
 
@@ -230,7 +230,7 @@ bool EditorProductionTexturePipeline::Sync(
         const std::string key = MakeKey(guid, usage);
         if (!uniqueRequests.insert(key).second) return;
         const EditorAssetRecord* record = registry.FindByGuid(guid);
-        if (record == nullptr || record->kind != EditorAssetKind::Texture || record->missing) {
+        if (record == nullptr || record->kind != EditorAssetKind::kTexture || record->missing) {
             diagnostics_.push_back("Texture GUID '" + std::string(guid) + "' is missing or not a Texture Asset.");
             return;
         }
@@ -246,8 +246,8 @@ bool EditorProductionTexturePipeline::Sync(
         bindings_.push_back(std::move(binding));
         ++stats_.requestedBindings;
         if (!material.fallback) {
-            appendRequest(material.albedoTextureGuid, EditorProductionTextureUsage::Albedo);
-            appendRequest(material.normalTextureGuid, EditorProductionTextureUsage::Normal);
+            appendRequest(material.albedoTextureGuid, EditorProductionTextureUsage::kAlbedo);
+            appendRequest(material.normalTextureGuid, EditorProductionTextureUsage::kNormal);
         }
     }
     stats_.requestedTextures = static_cast<uint32_t>(requests.size());
@@ -292,10 +292,10 @@ bool EditorProductionTexturePipeline::Sync(
             mipCount = found->second.residentMipCount;
             fallback = handle.ptr == 0;
         };
-        apply(binding.albedoTextureGuid, EditorProductionTextureUsage::Albedo,
+        apply(binding.albedoTextureGuid, EditorProductionTextureUsage::kAlbedo,
             binding.albedoHandle, binding.albedoFirstResidentMip,
             binding.albedoResidentMipCount, binding.albedoFallback);
-        apply(binding.normalTextureGuid, EditorProductionTextureUsage::Normal,
+        apply(binding.normalTextureGuid, EditorProductionTextureUsage::kNormal,
             binding.normalHandle, binding.normalFirstResidentMip,
             binding.normalResidentMipCount, binding.normalFallback);
         if (binding.albedoTextureGuid.empty()) ++stats_.fallbackTextures;
@@ -467,7 +467,7 @@ bool EditorProductionTexturePipeline::EnsureResident(
     gpu.ptr += static_cast<UINT64>(descriptorSize_) * descriptorIndex;
     D3D12_SHADER_RESOURCE_VIEW_DESC srv{};
     srv.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
-    srv.Format = request.usage == EditorProductionTextureUsage::Albedo
+    srv.Format = request.usage == EditorProductionTextureUsage::kAlbedo
         ? ColorFormat(metadata.format) : LinearFormat(metadata.format);
     srv.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
     srv.Texture2D.MostDetailedMip = 0;

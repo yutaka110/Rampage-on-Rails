@@ -82,8 +82,8 @@ CourseRailPickResult CourseRailPickingService::PickDisplay(
                 bestDepth = projected.depth;
                 tangentPick.hit = true;
                 tangentPick.kind = incoming
-                    ? CourseRailPickKind::IncomingTangent
-                    : CourseRailPickKind::OutgoingTangent;
+                    ? CourseRailPickKind::kIncomingTangent
+                    : CourseRailPickKind::kOutgoingTangent;
                 tangentPick.guid = points[*tangentIndex].editorGuid;
                 tangentPick.pointIndex = *tangentIndex;
                 tangentPick.screenDistancePixels = std::sqrt(distanceSquared);
@@ -105,7 +105,7 @@ CourseRailPickResult CourseRailPickingService::PickDisplay(
         bestPointDistance = distanceSquared;
         bestPointDepth = projected.depth;
         pointPick.hit = true;
-        pointPick.kind = CourseRailPickKind::ControlPoint;
+        pointPick.kind = CourseRailPickKind::kControlPoint;
         pointPick.guid = points[index].editorGuid;
         pointPick.pointIndex = index;
         pointPick.screenDistancePixels = std::sqrt(distanceSquared);
@@ -141,7 +141,7 @@ CourseRailPickResult CourseRailPickingService::PickDisplay(
                     bestSegmentDistance = candidate.squaredDistance;
                     bestSegmentDepth = candidate.depth;
                     segmentPick.hit = true;
-                    segmentPick.kind = CourseRailPickKind::Segment;
+                    segmentPick.kind = CourseRailPickKind::kSegment;
                     segmentPick.guid = segment.guid;
                     segmentPick.segmentIndex = segmentIndex;
                     segmentPick.normalizedT = railT;
@@ -168,19 +168,19 @@ EditorViewportPickResult CourseRailPickingService::ToViewportPick(
     if (!pick.hit) return {};
     EditorViewportPickResult result{};
     result.hit = true;
-    result.source = EditorViewportPickSource::CourseViewport;
-    const bool pointLike = pick.kind == CourseRailPickKind::ControlPoint || pick.IsTangentHandle();
+    result.source = EditorViewportPickSource::kCourseViewport;
+    const bool pointLike = pick.kind == CourseRailPickKind::kControlPoint || pick.IsTangentHandle();
     result.domain = pointLike
-        ? EditorDomainId::CourseRailControlPoint
-        : EditorDomainId::CourseRailSegment;
+        ? EditorDomainId::kCourseRailControlPoint
+        : EditorDomainId::kCourseRailSegment;
     result.localIndex = pointLike
         ? pick.pointIndex : pick.segmentIndex;
     result.generation = generation;
-    result.displayName = pick.kind == CourseRailPickKind::IncomingTangent
+    result.displayName = pick.kind == CourseRailPickKind::kIncomingTangent
         ? "Rail Incoming Tangent"
-        : pick.kind == CourseRailPickKind::OutgoingTangent
+        : pick.kind == CourseRailPickKind::kOutgoingTangent
             ? "Rail Outgoing Tangent"
-            : pick.kind == CourseRailPickKind::ControlPoint
+            : pick.kind == CourseRailPickKind::kControlPoint
                 ? "Rail Control Point" : "Rail Segment";
     result.canonicalHandle.domain = result.domain;
     result.canonicalHandle.stableId = pointLike
@@ -194,11 +194,11 @@ EditorViewportPickResult CourseRailPickingService::ToViewportPick(
 
 const char* ToString(CourseRailPickKind kind) {
     switch (kind) {
-    case CourseRailPickKind::None: return "None";
-    case CourseRailPickKind::ControlPoint: return "ControlPoint";
-    case CourseRailPickKind::Segment: return "Segment";
-    case CourseRailPickKind::IncomingTangent: return "IncomingTangent";
-    case CourseRailPickKind::OutgoingTangent: return "OutgoingTangent";
+    case CourseRailPickKind::kNone: return "None";
+    case CourseRailPickKind::kControlPoint: return "ControlPoint";
+    case CourseRailPickKind::kSegment: return "Segment";
+    case CourseRailPickKind::kIncomingTangent: return "IncomingTangent";
+    case CourseRailPickKind::kOutgoingTangent: return "OutgoingTangent";
     }
     return "Unknown";
 }

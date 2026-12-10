@@ -107,8 +107,8 @@ std::size_t CourseEnemyAuthoringModel::EnsureStableIdentity(
 }
 
 const std::vector<CourseEnemyPlacement>& CourseEnemyAuthoringModel::Placements() const noexcept {
-    static const std::vector<CourseEnemyPlacement> empty;
-    return course_ != nullptr ? course_->enemyPlacements : empty;
+    static const std::vector<CourseEnemyPlacement> sEmpty;
+    return course_ != nullptr ? course_->enemyPlacements : sEmpty;
 }
 
 const CourseEnemyPlacement* CourseEnemyAuthoringModel::Find(

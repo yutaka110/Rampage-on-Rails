@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseEnemyDetailsPanel.h"
 
 #if defined(_MSC_VER)
@@ -24,13 +25,13 @@ void ApplyValidatedSettings(Owner& owner, const Settings& candidate) {
 constexpr std::string_view kPlacementPrefix = "course-enemy-placement:";
 
 const char* GizmoHandleLabel(CourseEnemyGizmoHandle handle) {
-    if (handle == CourseEnemyGizmoHandle::None) return "なし";
-    if (handle == CourseEnemyGizmoHandle::Uniform) return "全方向";
+    if (handle == CourseEnemyGizmoHandle::kNone) return "なし";
+    if (handle == CourseEnemyGizmoHandle::kUniform) return "全方向";
     return ToString(handle);
 }
 
 bool IsPlacementHandle(const EditorObjectHandle* handle) {
-    return handle != nullptr && handle->domain == EditorDomainId::CourseEnemyPlacement &&
+    return handle != nullptr && handle->domain == EditorDomainId::kCourseEnemyPlacement &&
         handle->stableId.starts_with(kPlacementPrefix);
 }
 
@@ -180,18 +181,18 @@ void CourseEnemyDetailsPanel::Draw(
     bool enabled = buffer_.enabled;
     ImGui::BeginDisabled(buffer_.editorLocked);
     if (ImGui::Checkbox("ゲーム内で有効", &enabled)) {
-        CommitBulkState(context, CourseEnemyMutationKind::SetEnabled,
+        CommitBulkState(context, CourseEnemyMutationKind::kSetEnabled,
             enabled, "Set Enemy Gameplay State");
     }
     ImGui::EndDisabled();
     bool visible = buffer_.editorVisible;
     if (ImGui::Checkbox("マップに表示", &visible)) {
-        CommitBulkState(context, CourseEnemyMutationKind::SetVisible,
+        CommitBulkState(context, CourseEnemyMutationKind::kSetVisible,
             visible, "Set Enemy Editor Visibility");
     }
     bool locked = buffer_.editorLocked;
     if (ImGui::Checkbox("編集をロック", &locked)) {
-        CommitBulkState(context, CourseEnemyMutationKind::SetLocked,
+        CommitBulkState(context, CourseEnemyMutationKind::kSetLocked,
             locked, "Set Enemy Editor Lock");
     }
 
@@ -358,7 +359,7 @@ void CourseEnemyDetailsPanel::SelectWave(
             context.controller->Model()->FindIndex(member->editorGuid);
         if (!index.has_value()) continue;
         EditorObjectHandle handle{};
-        handle.domain = EditorDomainId::CourseEnemyPlacement;
+        handle.domain = EditorDomainId::kCourseEnemyPlacement;
         handle.stableId = std::string(kPlacementPrefix) + member->editorGuid;
         handle.localIndex = *index;
         handle.generation = static_cast<uint32_t>(
@@ -388,7 +389,7 @@ bool CourseEnemyDetailsPanel::ApplyWaveEdit(
 void CourseEnemyDetailsPanel::DuplicateWave(
     const CourseEnemyDetailsPanelContext& context) {
     CourseEnemyMutationRequest request{};
-    request.kind = CourseEnemyMutationKind::DuplicatePlacements;
+    request.kind = CourseEnemyMutationKind::kDuplicatePlacements;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.allowLocked = waveIncludeLocked_;
     request.label = "Duplicate Enemy Wave";
@@ -409,7 +410,7 @@ void CourseEnemyDetailsPanel::DuplicateWave(
                 context.controller->Model()->FindIndex(guid);
             if (member == nullptr || !index.has_value()) continue;
             EditorObjectHandle handle{};
-            handle.domain = EditorDomainId::CourseEnemyPlacement;
+            handle.domain = EditorDomainId::kCourseEnemyPlacement;
             handle.stableId = std::string(kPlacementPrefix) + guid;
             handle.localIndex = *index;
             handle.generation = static_cast<uint32_t>(result.revision);
@@ -423,7 +424,7 @@ void CourseEnemyDetailsPanel::DuplicateWave(
 void CourseEnemyDetailsPanel::RemoveWave(
     const CourseEnemyDetailsPanelContext& context) {
     CourseEnemyMutationRequest request{};
-    request.kind = CourseEnemyMutationKind::RemovePlacements;
+    request.kind = CourseEnemyMutationKind::kRemovePlacements;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.allowLocked = waveIncludeLocked_;
     request.label = "Delete Enemy Wave";
@@ -504,7 +505,7 @@ void CourseEnemyDetailsPanel::CommitContinuousEdit(
     previewModel_.reset();
     previewCourse_ = {};
     CourseEnemyMutationRequest request{};
-    request.kind = CourseEnemyMutationKind::SetPlacements;
+    request.kind = CourseEnemyMutationKind::kSetPlacements;
     request.expectedRevision = editExpectedRevision_;
     request.placements.push_back(buffer_);
     request.label = std::move(label);
@@ -523,7 +524,7 @@ bool CourseEnemyDetailsPanel::CommitPlacement(
     const CourseEnemyPlacement& placement,
     std::string label) {
     CourseEnemyMutationRequest request{};
-    request.kind = CourseEnemyMutationKind::SetPlacements;
+    request.kind = CourseEnemyMutationKind::kSetPlacements;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.placements.push_back(placement);
     request.label = std::move(label);
@@ -558,7 +559,7 @@ bool CourseEnemyDetailsPanel::CommitBulkState(
 void CourseEnemyDetailsPanel::DuplicateSelection(
     const CourseEnemyDetailsPanelContext& context) {
     CourseEnemyMutationRequest request{};
-    request.kind = CourseEnemyMutationKind::DuplicatePlacements;
+    request.kind = CourseEnemyMutationKind::kDuplicatePlacements;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.placementGuids = SelectedGuids(context.selection);
     request.label = "Duplicate Enemy Placements";
@@ -575,7 +576,7 @@ void CourseEnemyDetailsPanel::DuplicateSelection(
 void CourseEnemyDetailsPanel::RemoveSelection(
     const CourseEnemyDetailsPanelContext& context) {
     CourseEnemyMutationRequest request{};
-    request.kind = CourseEnemyMutationKind::RemovePlacements;
+    request.kind = CourseEnemyMutationKind::kRemovePlacements;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.placementGuids = SelectedGuids(context.selection);
     request.label = "Delete Enemy Placements";
@@ -596,7 +597,7 @@ void CourseEnemyDetailsPanel::SelectPlacement(
     const CourseEnemyPlacement* placement = context.controller->Model()->Find(guid);
     if (!index.has_value() || placement == nullptr) return;
     EditorObjectHandle handle{};
-    handle.domain = EditorDomainId::CourseEnemyPlacement;
+    handle.domain = EditorDomainId::kCourseEnemyPlacement;
     handle.stableId = std::string(kPlacementPrefix) + std::string(guid);
     handle.localIndex = static_cast<uint32_t>(*index);
     handle.generation = static_cast<uint32_t>(
@@ -610,7 +611,7 @@ std::vector<std::string> CourseEnemyDetailsPanel::SelectedGuids(
     std::vector<std::string> result;
     if (selection == nullptr) return result;
     for (const EditorObjectHandle& handle : selection->Handles()) {
-        if (handle.domain == EditorDomainId::CourseEnemyPlacement &&
+        if (handle.domain == EditorDomainId::kCourseEnemyPlacement &&
             handle.stableId.starts_with(kPlacementPrefix)) {
             result.push_back(handle.stableId.substr(kPlacementPrefix.size()));
         }
@@ -650,22 +651,22 @@ void CourseEnemyDetailsPanel::DrawGizmoSettings(
         return;
     }
     CourseEnemyTransformGizmoSettings settings = context.transformGizmo->Settings();
-    int mode = static_cast<int>(settings.mode);
+    std::int32_t mode = static_cast<std::int32_t>(settings.mode);
     const char* modes[] = {"移動", "拡大・縮小", "回転"};
     if (ImGui::Combo("操作の種類", &mode, modes, 3)) {
         settings.mode = static_cast<EditorTransformGizmoMode>(mode);
     }
-    int space = settings.space == EditorTransformGizmoSpace::World ? 0 : 1;
+    std::int32_t space = settings.space == EditorTransformGizmoSpace::kWorld ? 0 : 1;
     const char* spaces[] = {"ワールド基準", "レール基準"};
     if (ImGui::Combo("座標の基準", &space, spaces, 2)) {
         settings.space = space == 0
-            ? EditorTransformGizmoSpace::World : EditorTransformGizmoSpace::Local;
+            ? EditorTransformGizmoSpace::kWorld : EditorTransformGizmoSpace::kLocal;
     }
     ImGui::Checkbox("一定の刻みに合わせる", &settings.snapEnabled);
-    if (settings.mode == EditorTransformGizmoMode::Translate) {
+    if (settings.mode == EditorTransformGizmoMode::kTranslate) {
         ImGui::DragFloat("移動の刻み幅", &settings.translationSnap,
             0.1f, 0.01f, 1000.0f, "%.3f");
-    } else if (settings.mode == EditorTransformGizmoMode::Rotate) {
+    } else if (settings.mode == EditorTransformGizmoMode::kRotate) {
         ImGui::DragFloat("回転の刻み角", &settings.rotationSnapDegrees,
             1.0f, 0.1f, 180.0f, "%.1f deg");
     } else {

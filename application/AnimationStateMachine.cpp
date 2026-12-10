@@ -31,14 +31,14 @@ void AnimationStateMachineInstance::Reset() {
 
 bool AnimationStateMachineInstance::SetBool(std::string_view name, bool value) {
     const auto found = parameters_.find(std::string(name));
-    if (found == parameters_.end() || found->second.type != AnimationParameterType::Bool) return false;
+    if (found == parameters_.end() || found->second.type != AnimationParameterType::kBool) return false;
     found->second.value = value ? 1.0f : 0.0f;
     return true;
 }
 
 bool AnimationStateMachineInstance::SetFloat(std::string_view name, float value) {
     const auto found = parameters_.find(std::string(name));
-    if (found == parameters_.end() || found->second.type != AnimationParameterType::Float ||
+    if (found == parameters_.end() || found->second.type != AnimationParameterType::kFloat ||
         !std::isfinite(value)) return false;
     found->second.value = value;
     return true;
@@ -46,14 +46,14 @@ bool AnimationStateMachineInstance::SetFloat(std::string_view name, float value)
 
 bool AnimationStateMachineInstance::SetInt(std::string_view name, int32_t value) {
     const auto found = parameters_.find(std::string(name));
-    if (found == parameters_.end() || found->second.type != AnimationParameterType::Int) return false;
+    if (found == parameters_.end() || found->second.type != AnimationParameterType::kInt) return false;
     found->second.value = static_cast<float>(value);
     return true;
 }
 
 bool AnimationStateMachineInstance::FireTrigger(std::string_view name) {
     const auto found = parameters_.find(std::string(name));
-    if (found == parameters_.end() || found->second.type != AnimationParameterType::Trigger) return false;
+    if (found == parameters_.end() || found->second.type != AnimationParameterType::kTrigger) return false;
     found->second.triggered = true;
     return true;
 }
@@ -83,34 +83,34 @@ void AnimationStateMachineInstance::AdvanceStateTime(uint32_t state, float delta
 bool AnimationStateMachineInstance::ConditionPassed(
     const AnimationStateMachineTransition& transition, float normalizedTime) const {
     if (normalizedTime + 0.00001f < transition.exitTimeNormalized) return false;
-    if (transition.condition == AnimationConditionOperator::Always) return true;
+    if (transition.condition == AnimationConditionOperator::kAlways) return true;
     const auto found = parameters_.find(transition.parameter);
     if (found == parameters_.end()) return false;
     const ParameterValue& value = found->second;
     switch (transition.condition) {
-    case AnimationConditionOperator::Always: return true;
-    case AnimationConditionOperator::BoolTrue:
-        return value.type == AnimationParameterType::Bool && value.value != 0.0f;
-    case AnimationConditionOperator::BoolFalse:
-        return value.type == AnimationParameterType::Bool && value.value == 0.0f;
-    case AnimationConditionOperator::Greater:
-        return (value.type == AnimationParameterType::Float || value.type == AnimationParameterType::Int) &&
+    case AnimationConditionOperator::kAlways: return true;
+    case AnimationConditionOperator::kBoolTrue:
+        return value.type == AnimationParameterType::kBool && value.value != 0.0f;
+    case AnimationConditionOperator::kBoolFalse:
+        return value.type == AnimationParameterType::kBool && value.value == 0.0f;
+    case AnimationConditionOperator::kGreater:
+        return (value.type == AnimationParameterType::kFloat || value.type == AnimationParameterType::kInt) &&
             value.value > transition.threshold;
-    case AnimationConditionOperator::Less:
-        return (value.type == AnimationParameterType::Float || value.type == AnimationParameterType::Int) &&
+    case AnimationConditionOperator::kLess:
+        return (value.type == AnimationParameterType::kFloat || value.type == AnimationParameterType::kInt) &&
             value.value < transition.threshold;
-    case AnimationConditionOperator::Equals:
-        return (value.type == AnimationParameterType::Float || value.type == AnimationParameterType::Int) &&
+    case AnimationConditionOperator::kEquals:
+        return (value.type == AnimationParameterType::kFloat || value.type == AnimationParameterType::kInt) &&
             std::fabs(value.value - transition.threshold) <= 0.0001f;
-    case AnimationConditionOperator::Triggered:
-        return value.type == AnimationParameterType::Trigger && value.triggered;
+    case AnimationConditionOperator::kTriggered:
+        return value.type == AnimationParameterType::kTrigger && value.triggered;
     }
     return false;
 }
 
 void AnimationStateMachineInstance::ConsumeTrigger(
     const AnimationStateMachineTransition& transition) {
-    if (transition.condition != AnimationConditionOperator::Triggered) return;
+    if (transition.condition != AnimationConditionOperator::kTriggered) return;
     const auto found = parameters_.find(transition.parameter);
     if (found != parameters_.end()) found->second.triggered = false;
 }
@@ -166,45 +166,45 @@ void AnimationStateMachineInstance::Update(float deltaTime,
 
 const char* ToString(AnimationParameterType value) {
     switch (value) {
-    case AnimationParameterType::Bool: return "Bool";
-    case AnimationParameterType::Float: return "Float";
-    case AnimationParameterType::Int: return "Int";
-    case AnimationParameterType::Trigger: return "Trigger";
+    case AnimationParameterType::kBool: return "Bool";
+    case AnimationParameterType::kFloat: return "Float";
+    case AnimationParameterType::kInt: return "Int";
+    case AnimationParameterType::kTrigger: return "Trigger";
     }
     return "Bool";
 }
 
 const char* ToString(AnimationConditionOperator value) {
     switch (value) {
-    case AnimationConditionOperator::Always: return "Always";
-    case AnimationConditionOperator::BoolTrue: return "BoolTrue";
-    case AnimationConditionOperator::BoolFalse: return "BoolFalse";
-    case AnimationConditionOperator::Greater: return "Greater";
-    case AnimationConditionOperator::Less: return "Less";
-    case AnimationConditionOperator::Equals: return "Equals";
-    case AnimationConditionOperator::Triggered: return "Triggered";
+    case AnimationConditionOperator::kAlways: return "Always";
+    case AnimationConditionOperator::kBoolTrue: return "BoolTrue";
+    case AnimationConditionOperator::kBoolFalse: return "BoolFalse";
+    case AnimationConditionOperator::kGreater: return "Greater";
+    case AnimationConditionOperator::kLess: return "Less";
+    case AnimationConditionOperator::kEquals: return "Equals";
+    case AnimationConditionOperator::kTriggered: return "Triggered";
     }
     return "Always";
 }
 
 bool AnimationParameterTypeFromString(std::string_view value, AnimationParameterType& output) {
-    if (value == "Bool") output = AnimationParameterType::Bool;
-    else if (value == "Float") output = AnimationParameterType::Float;
-    else if (value == "Int") output = AnimationParameterType::Int;
-    else if (value == "Trigger") output = AnimationParameterType::Trigger;
+    if (value == "Bool") output = AnimationParameterType::kBool;
+    else if (value == "Float") output = AnimationParameterType::kFloat;
+    else if (value == "Int") output = AnimationParameterType::kInt;
+    else if (value == "Trigger") output = AnimationParameterType::kTrigger;
     else return false;
     return true;
 }
 
 bool AnimationConditionOperatorFromString(
     std::string_view value, AnimationConditionOperator& output) {
-    if (value == "Always") output = AnimationConditionOperator::Always;
-    else if (value == "BoolTrue") output = AnimationConditionOperator::BoolTrue;
-    else if (value == "BoolFalse") output = AnimationConditionOperator::BoolFalse;
-    else if (value == "Greater") output = AnimationConditionOperator::Greater;
-    else if (value == "Less") output = AnimationConditionOperator::Less;
-    else if (value == "Equals") output = AnimationConditionOperator::Equals;
-    else if (value == "Triggered") output = AnimationConditionOperator::Triggered;
+    if (value == "Always") output = AnimationConditionOperator::kAlways;
+    else if (value == "BoolTrue") output = AnimationConditionOperator::kBoolTrue;
+    else if (value == "BoolFalse") output = AnimationConditionOperator::kBoolFalse;
+    else if (value == "Greater") output = AnimationConditionOperator::kGreater;
+    else if (value == "Less") output = AnimationConditionOperator::kLess;
+    else if (value == "Equals") output = AnimationConditionOperator::kEquals;
+    else if (value == "Triggered") output = AnimationConditionOperator::kTriggered;
     else return false;
     return true;
 }

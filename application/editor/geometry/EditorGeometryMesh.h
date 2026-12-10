@@ -38,9 +38,9 @@ struct EditorGeometryValidationReport {
 };
 
 struct EditorGeneratedCollision {
-    enum class Kind : uint32_t { None = 0, Box = 1 };
+    enum class Kind : uint32_t { kNone = 0, kBox = 1 };
 
-    Kind kind = Kind::None;
+    Kind kind = Kind::kNone;
     ge3::Vector3 center{};
     ge3::Vector3 extents{};
     uint64_t sourceHash = 0;
@@ -54,8 +54,13 @@ public:
     static constexpr std::size_t kMaxVertices = 65535;
     static constexpr std::size_t kMaxTriangles = 131072;
 
-    std::vector<EditorGeometryVertex> vertices;
-    std::vector<EditorGeometryTriangle> triangles;
+    EditorGeometryMesh() = default;
+    EditorGeometryMesh(
+        std::vector<EditorGeometryVertex> vertices,
+        std::vector<EditorGeometryTriangle> triangles) noexcept;
+
+    const std::vector<EditorGeometryVertex>& Vertices() const noexcept { return vertices_; }
+    const std::vector<EditorGeometryTriangle>& Triangles() const noexcept { return triangles_; }
 
     static EditorGeometryMesh MakeBox(const ge3::Vector3& extents = {0.5f, 0.5f, 0.5f});
 
@@ -76,6 +81,10 @@ public:
         std::string_view input,
         EditorGeometryMesh& output,
         std::string* errorMessage = nullptr);
+
+private:
+    std::vector<EditorGeometryVertex> vertices_;
+    std::vector<EditorGeometryTriangle> triangles_;
 };
 
 EditorGeneratedCollision GenerateEditorGeometryBoxCollision(

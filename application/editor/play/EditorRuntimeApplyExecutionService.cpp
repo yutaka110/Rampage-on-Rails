@@ -13,17 +13,17 @@ EditorUndoResult EditorRuntimeApplyExecutionService::ApplyRuntimeChange(
     EditorTransactionApplyMode mode) {
     if (targets_.course == nullptr || targets_.runtimeState == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Runtime Apply authoring targets are unavailable.");
     }
     if (change.includesVfxAuthoring && targets_.effectRuntime == nullptr) {
-        return EditorUndoResult::Failure(EditorErrorCode::MissingService, "VFX authoring target is unavailable.");
+        return EditorUndoResult::Failure(EditorErrorCode::kMissingService, "VFX authoring target is unavailable.");
     }
     if (change.includesPostProcess && targets_.postProcessStack == nullptr) {
-        return EditorUndoResult::Failure(EditorErrorCode::MissingService, "Post-process target is unavailable.");
+        return EditorUndoResult::Failure(EditorErrorCode::kMissingService, "Post-process target is unavailable.");
     }
 
-    const bool undo = mode == EditorTransactionApplyMode::Undo;
+    const bool undo = mode == EditorTransactionApplyMode::kUndo;
     CourseAsset desiredCourse = undo ? change.beforeCourse : change.afterCourse;
     TerrainAuthoringState desiredTerrain = undo ? change.beforeTerrain : change.afterTerrain;
     auto desiredVfx = change.includesVfxAuthoring
@@ -36,7 +36,7 @@ EditorUndoResult EditorRuntimeApplyExecutionService::ApplyRuntimeChange(
     std::string validationError;
     if ((change.includesVfxAuthoring && !targets_.effectRuntime->ValidateAssetReplacement(desiredVfx, &validationError)) ||
         (change.includesPostProcess && !PostProcessStack::ValidatePasses(desiredPost, &validationError))) {
-        return EditorUndoResult::Failure(EditorErrorCode::NotAvailable, validationError);
+        return EditorUndoResult::Failure(EditorErrorCode::kNotAvailable, validationError);
     }
 
     if (change.includesCourse) {
@@ -52,7 +52,7 @@ EditorUndoResult EditorRuntimeApplyExecutionService::ApplyRuntimeChange(
 
     if (targets_.dirtyState != nullptr) {
         targets_.dirtyState->MarkDirty(
-            EditorDirtyDomain::CourseAuthoring,
+            EditorDirtyDomain::kCourseAuthoring,
             "runtime-authoring-apply",
             "Runtime Apply",
             "Runtime changes explicitly applied to authoring.",
@@ -62,7 +62,7 @@ EditorUndoResult EditorRuntimeApplyExecutionService::ApplyRuntimeChange(
         ? "Undid runtime authoring apply."
         : "Redid runtime authoring apply.";
     if (targets_.notifications != nullptr) {
-        targets_.notifications->Push(EditorNotificationSeverity::Info, targets_.source, message);
+        targets_.notifications->Push(EditorNotificationSeverity::kInfo, targets_.source, message);
     }
     return EditorUndoResult::Success(message);
 }

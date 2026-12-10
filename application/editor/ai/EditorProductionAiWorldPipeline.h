@@ -15,22 +15,22 @@ inline constexpr uint32_t kEditorEqsMaximumTests = 64;
 inline constexpr uint32_t kEditorEqsMaximumCandidates = 512;
 
 enum class EditorEqsGeneratorType : uint8_t {
-    Ring,
-    Grid,
-    SmartObjects,
+    kRing,
+    kGrid,
+    kSmartObjects,
 };
 
 enum class EditorEqsTestType : uint8_t {
-    Distance,
-    PathCost,
-    Visibility,
-    Crowding,
-    SmartObjectAvailable,
+    kDistance,
+    kPathCost,
+    kVisibility,
+    kCrowding,
+    kSmartObjectAvailable,
 };
 
 struct EditorEqsTestDefinition {
     std::string id;
-    EditorEqsTestType type = EditorEqsTestType::Distance;
+    EditorEqsTestType type = EditorEqsTestType::kDistance;
     float weight = 1.0f;
     float minimum = 0.0f;
     float maximum = 1.0f;
@@ -42,7 +42,7 @@ struct EditorEqsAsset {
     uint32_t schemaVersion = kEditorEqsSchemaVersion;
     std::string assetGuid;
     std::string name;
-    EditorEqsGeneratorType generator = EditorEqsGeneratorType::Ring;
+    EditorEqsGeneratorType generator = EditorEqsGeneratorType::kRing;
     float radius = 12.0f;
     float spacing = 2.0f;
     uint32_t candidateCount = 16;
@@ -58,7 +58,7 @@ struct EditorEqsDiagnostic {
 
 struct EditorEqsProgram {
     uint64_t sourceFingerprint = 0;
-    EditorEqsGeneratorType generator = EditorEqsGeneratorType::Ring;
+    EditorEqsGeneratorType generator = EditorEqsGeneratorType::kRing;
     float radius = 12.0f;
     float spacing = 2.0f;
     uint32_t candidateCount = 16;
@@ -80,10 +80,10 @@ bool DecodeEditorEqs(std::string_view input, EditorEqsAsset& asset,
     std::string* errorMessage = nullptr);
 
 enum class EditorEqsQueryStatus : uint8_t {
-    Succeeded,
-    NoCandidates,
-    InvalidAsset,
-    BudgetExceeded,
+    kSucceeded,
+    kNoCandidates,
+    kInvalidAsset,
+    kBudgetExceeded,
 };
 
 struct EditorEqsQueryContext {
@@ -106,14 +106,14 @@ struct EditorEqsItem {
 };
 
 struct EditorEqsQueryResult {
-    EditorEqsQueryStatus status = EditorEqsQueryStatus::InvalidAsset;
+    EditorEqsQueryStatus status = EditorEqsQueryStatus::kInvalidAsset;
     uint64_t queryGeneration = 0;
     uint64_t navigationGeneration = 0;
     uint32_t generatedCandidates = 0;
     uint32_t testedCandidates = 0;
     uint32_t rejectedCandidates = 0;
     std::vector<EditorEqsItem> items;
-    bool Succeeded() const noexcept { return status == EditorEqsQueryStatus::Succeeded; }
+    bool Succeeded() const noexcept { return status == EditorEqsQueryStatus::kSucceeded; }
 };
 
 struct EditorSmartObjectSlot {

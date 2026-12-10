@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorBuiltinDetailsSectionProviders.h"
 #include "EditorAssetSelection.h"
 
@@ -112,7 +113,7 @@ bool ApplySectionBatch(
                 context.source});
     if (!result.applied && context.notifications != nullptr) {
         context.notifications->Push(
-            EditorNotificationSeverity::Error,
+            EditorNotificationSeverity::kError,
             context.source,
             result.message.empty() ? "Details section edit failed." : result.message);
     }
@@ -121,7 +122,7 @@ bool ApplySectionBatch(
 
 class VfxEffectAssetDetailsSection final : public EditorDetailsSectionProvider {
 public:
-    EditorDomainId Domain() const override { return EditorDomainId::VfxEffectAsset; }
+    EditorDomainId Domain() const override { return EditorDomainId::kVfxEffectAsset; }
     const char* SectionId() const override { return "details.vfxEffectAsset.production"; }
     const char* DisplayName() const override { return "Production VFX"; }
 
@@ -143,9 +144,9 @@ public:
         }
 
         const EditorPropertyDescriptor* spawnRate =
-            FindDescriptor(context, EditorDomainId::VfxEffectAsset, "VfxEffectAsset.spawnRate");
+            FindDescriptor(context, EditorDomainId::kVfxEffectAsset, "VfxEffectAsset.spawnRate");
         const EditorPropertyDescriptor* lifetime =
-            FindDescriptor(context, EditorDomainId::VfxEffectAsset, "VfxEffectAsset.lifetime");
+            FindDescriptor(context, EditorDomainId::kVfxEffectAsset, "VfxEffectAsset.lifetime");
         const bool canNormalize =
             context.canMutateAuthoring &&
             context.propertyAccessor != nullptr &&
@@ -163,8 +164,7 @@ public:
             lifetimeValue.floatValue = 1.0f;
             ApplySectionBatch(
                 context,
-                *target,
-                {
+                *target, {
                     EditorPropertyBatchEdit{*target, spawnRate, spawnValue},
                     EditorPropertyBatchEdit{*target, lifetime, lifetimeValue},
                 },
@@ -178,7 +178,7 @@ public:
 
 class PostProcessPassDetailsSection final : public EditorDetailsSectionProvider {
 public:
-    EditorDomainId Domain() const override { return EditorDomainId::PostProcessPass; }
+    EditorDomainId Domain() const override { return EditorDomainId::kPostProcessPass; }
     const char* SectionId() const override { return "details.postProcess.production"; }
     const char* DisplayName() const override { return "Production Post Process"; }
 
@@ -200,11 +200,11 @@ public:
         }
 
         const EditorPropertyDescriptor* intensity =
-            FindDescriptor(context, EditorDomainId::PostProcessPass, "PostProcessPass.intensity");
+            FindDescriptor(context, EditorDomainId::kPostProcessPass, "PostProcessPass.intensity");
         const EditorPropertyDescriptor* threshold =
-            FindDescriptor(context, EditorDomainId::PostProcessPass, "PostProcessPass.threshold");
+            FindDescriptor(context, EditorDomainId::kPostProcessPass, "PostProcessPass.threshold");
         const EditorPropertyDescriptor* radius =
-            FindDescriptor(context, EditorDomainId::PostProcessPass, "PostProcessPass.radius");
+            FindDescriptor(context, EditorDomainId::kPostProcessPass, "PostProcessPass.radius");
         const bool canReset =
             context.canMutateAuthoring &&
             context.propertyAccessor != nullptr &&
@@ -221,8 +221,7 @@ public:
             radiusValue.floatValue = 8.0f;
             ApplySectionBatch(
                 context,
-                *target,
-                {
+                *target, {
                     EditorPropertyBatchEdit{*target, intensity, one},
                     EditorPropertyBatchEdit{*target, threshold, one},
                     EditorPropertyBatchEdit{*target, radius, radiusValue},
@@ -237,7 +236,7 @@ public:
 
 class CourseEventDetailsSection final : public EditorDetailsSectionProvider {
 public:
-    EditorDomainId Domain() const override { return EditorDomainId::CourseEventMarker; }
+    EditorDomainId Domain() const override { return EditorDomainId::kCourseEventMarker; }
     const char* SectionId() const override { return "details.courseEvent.production"; }
     const char* DisplayName() const override { return "Course Event Dispatch"; }
 
@@ -261,7 +260,7 @@ public:
 
 class RenderPresetDetailsSection final : public EditorDetailsSectionProvider {
 public:
-    EditorDomainId Domain() const override { return EditorDomainId::RenderPreset; }
+    EditorDomainId Domain() const override { return EditorDomainId::kRenderPreset; }
     const char* SectionId() const override { return "details.renderPreset.production"; }
     const char* DisplayName() const override { return "Render Preset Authoring"; }
 
@@ -272,7 +271,7 @@ public:
 
 class SceneEntityDetailsSection final : public EditorDetailsSectionProvider {
 public:
-    EditorDomainId Domain() const override { return EditorDomainId::SceneEntity; }
+    EditorDomainId Domain() const override { return EditorDomainId::kSceneEntity; }
     const char* SectionId() const override { return "details.sceneEntity.components"; }
     const char* DisplayName() const override { return "Scene Components"; }
 
@@ -343,7 +342,7 @@ public:
                 ImGui::SameLine();
                 ImGui::BeginDisabled(!context.canMutateAuthoring);
                 if (ImGui::SmallButton("Remove")) {
-                    ExecuteMutation(context, *target, EditorWorldMutationKind::RemoveComponent,
+                    ExecuteMutation(context, *target, EditorWorldMutationKind::kRemoveComponent,
                         component.typeId);
                     ImGui::EndDisabled();
                     ImGui::PopID();
@@ -381,7 +380,7 @@ public:
                 for (const EditorSceneComponentPropertyDescriptor&
                      propertyDescriptor : descriptor->properties) {
                     if (propertyDescriptor.kind !=
-                            EditorScenePropertyKind::EntityReference ||
+                            EditorScenePropertyKind::kEntityReference ||
                         component.typeId ==
                             kEditorGimmickComponentType) {
                         continue;
@@ -433,14 +432,14 @@ public:
                 bool commit = false;
                 std::string committedValue;
                 if (propertyDescriptor != nullptr &&
-                    propertyDescriptor->kind == EditorScenePropertyKind::Boolean) {
+                    propertyDescriptor->kind == EditorScenePropertyKind::kBoolean) {
                     bool value = property.value == "true" || property.value == "1";
                     if (ImGui::Checkbox("##Value", &value)) {
                         commit = true;
                         committedValue = value ? "true" : "false";
                     }
                 } else if (propertyDescriptor != nullptr &&
-                    propertyDescriptor->kind == EditorScenePropertyKind::Enumeration) {
+                    propertyDescriptor->kind == EditorScenePropertyKind::kEnumeration) {
                     ImGui::SetNextItemWidth(-1.0f);
                     if (ImGui::BeginCombo("##Value", property.value.c_str())) {
                         for (const std::string& option : propertyDescriptor->enumValues) {
@@ -501,7 +500,7 @@ public:
                     : nullptr;
                 if (referenceDescriptor != nullptr &&
                     referenceDescriptor->kind ==
-                        EditorScenePropertyKind::EntityReference) {
+                        EditorScenePropertyKind::kEntityReference) {
                     continue;
                 }
                 ImGui::BulletText("%s -> %s", reference.property.c_str(),
@@ -581,7 +580,7 @@ private:
         float speed = 5.0f;
         float startDistance = 0.0f;
         EditorPatrolTraversalMode traversalMode =
-            EditorPatrolTraversalMode::Loop;
+            EditorPatrolTraversalMode::kLoop;
         bool reverse = false;
         std::array<char, 128> routeFilter{};
         std::string error;
@@ -728,9 +727,9 @@ private:
             patrolSetup_.traversalMode);
         if (ImGui::BeginCombo("Traversal Mode", traversalPreview)) {
             const EditorPatrolTraversalMode modes[] = {
-                EditorPatrolTraversalMode::Loop,
-                EditorPatrolTraversalMode::PingPong,
-                EditorPatrolTraversalMode::Once,
+                EditorPatrolTraversalMode::kLoop,
+                EditorPatrolTraversalMode::kPingPong,
+                EditorPatrolTraversalMode::kOnce,
             };
             for (EditorPatrolTraversalMode mode : modes) {
                 const bool selected =
@@ -764,7 +763,7 @@ private:
         ImGui::BeginDisabled(!canCommit);
         if (ImGui::Button("Create Patrol Setup")) {
             EditorWorldMutationRequest request{};
-            request.kind = EditorWorldMutationKind::SetupPatrol;
+            request.kind = EditorWorldMutationKind::kSetupPatrol;
             request.targets = {patrolSetup_.target};
             request.patrolSetup.routeEntityGuid =
                 patrolSetup_.routeEntityGuid;
@@ -795,8 +794,8 @@ private:
             if (context.notifications != nullptr) {
                 context.notifications->Push(
                     result.succeeded
-                        ? EditorNotificationSeverity::Info
-                        : EditorNotificationSeverity::Error,
+                        ? EditorNotificationSeverity::kInfo
+                        : EditorNotificationSeverity::kError,
                     "Patrol Setup",
                     result.succeeded
                         ? "Spawn Point, Patrol, and Route reference were committed."
@@ -867,11 +866,11 @@ private:
                 "Draw Mode",
                 EditorProductionMeshDrawModeLabel(drawMode))) {
             constexpr std::array<EditorProductionMeshDrawMode, 3>
-                modes{
-                    EditorProductionMeshDrawMode::Auto,
-                    EditorProductionMeshDrawMode::ForceDirect,
-                    EditorProductionMeshDrawMode::ForceGpuDriven};
-            for (const EditorProductionMeshDrawMode candidate : modes) {
+                kModes{
+                    EditorProductionMeshDrawMode::kAuto,
+                    EditorProductionMeshDrawMode::kForceDirect,
+                    EditorProductionMeshDrawMode::kForceGpuDriven};
+            for (const EditorProductionMeshDrawMode candidate : kModes) {
                 const bool selected = candidate == drawMode;
                 if (ImGui::Selectable(
                         EditorProductionMeshDrawModeLabel(candidate),
@@ -943,7 +942,7 @@ private:
             };
             const bool directPresentation =
                 diagnostic->resolvedPath ==
-                EditorProductionMeshPresentationPath::Direct;
+                EditorProductionMeshPresentationPath::kDirect;
             drawBool("Asset Resolved", diagnostic->assetResolved);
             drawBool(
                 "Runtime Cache",
@@ -1547,7 +1546,7 @@ private:
                 gimmick,
                 registry,
                 &error,
-                EditorGimmickValidationPolicy::Authoring)) {
+                EditorGimmickValidationPolicy::kAuthoring)) {
             ImGui::TextColored(
                 ImVec4(1.0f, 0.35f, 0.3f, 1.0f),
                 "Gimmick decode failed: %s",
@@ -1614,7 +1613,7 @@ private:
                 gimmick,
                 registry,
                 &error,
-                EditorGimmickValidationPolicy::Authoring)) {
+                EditorGimmickValidationPolicy::kAuthoring)) {
             return false;
         }
         const EditorGimmickDefinition* definition =
@@ -1626,12 +1625,12 @@ private:
              definition->parameters) {
             ImGui::PushID(parameter.id.c_str());
             if (parameter.kind ==
-                EditorGimmickParameterKind::EntityReference) {
+                EditorGimmickParameterKind::kEntityReference) {
                 EditorSceneComponentPropertyDescriptor descriptor{};
                 descriptor.name = parameter.id;
                 descriptor.displayName = parameter.displayName;
                 descriptor.kind =
-                    EditorScenePropertyKind::EntityReference;
+                    EditorScenePropertyKind::kEntityReference;
                 descriptor.required = parameter.required;
                 descriptor.entityReferenceTargetComponentType =
                     parameter.entityReferenceTargetComponentType;
@@ -1680,7 +1679,7 @@ private:
             ImGui::BeginDisabled(
                 !context.canMutateAuthoring || !component.enabled);
             if (parameter.kind ==
-                EditorGimmickParameterKind::Boolean) {
+                EditorGimmickParameterKind::kBoolean) {
                 bool value =
                     authored->value == "true" ||
                     authored->value == "1";
@@ -1689,7 +1688,7 @@ private:
                     committedValue = value ? "true" : "false";
                 }
             } else if (parameter.kind ==
-                EditorGimmickParameterKind::Enumeration) {
+                EditorGimmickParameterKind::kEnumeration) {
                 ImGui::SetNextItemWidth(-1.0f);
                 if (ImGui::BeginCombo(
                         "##Value",
@@ -1788,14 +1787,14 @@ private:
         ImGui::SetNextItemWidth(-1.0f);
         if (ImGui::BeginCombo(
                 "##EventSequenceTarget", preview.c_str())) {
-            static std::array<char, 128> filter{};
-            if (ImGui::IsWindowAppearing()) filter.fill('\0');
+            static std::array<char, 128> sFilter{};
+            if (ImGui::IsWindowAppearing()) sFilter.fill('\0');
             ImGui::SetNextItemWidth(-1.0f);
             ImGui::InputTextWithHint(
                 "##EventSequenceTargetFilter",
                 "Search Gimmick Entity...",
-                filter.data(),
-                filter.size());
+                sFilter.data(),
+                sFilter.size());
             for (const EditorSceneEntity& candidate :
                  scene->entities) {
                 if (scene->FindComponent(
@@ -1809,8 +1808,8 @@ private:
                         std::min<std::size_t>(
                             8, candidate.guid.size())) +
                     "]";
-                if (filter[0] != '\0' &&
-                    label.find(filter.data()) ==
+                if (sFilter[0] != '\0' &&
+                    label.find(sFilter.data()) ==
                         std::string::npos) {
                     continue;
                 }
@@ -1835,7 +1834,7 @@ private:
                     static_cast<const char*>(payload->Data);
                 EditorObjectHandle droppedHandle{};
                 droppedHandle.domain =
-                    EditorDomainId::SceneEntity;
+                    EditorDomainId::kSceneEntity;
                 droppedHandle.stableId =
                     stableId != nullptr ? stableId : "";
                 const EditorSceneEntity* candidate =
@@ -1849,7 +1848,7 @@ private:
                     commit = true;
                 } else if (context.notifications != nullptr) {
                     context.notifications->Push(
-                        EditorNotificationSeverity::Warning,
+                        EditorNotificationSeverity::kWarning,
                         "Event Sequence",
                         "Dropped Entity must contain a Gimmick "
                         "Component.");
@@ -1867,7 +1866,7 @@ private:
         updated.targetEntityGuid = std::move(selectedGuid);
         EditorGimmickEventSequenceMutation mutation{};
         mutation.kind =
-            EditorGimmickEventSequenceMutationKind::Replace;
+            EditorGimmickEventSequenceMutationKind::kReplace;
         mutation.stepId = step.id;
         mutation.value = std::move(updated);
         return ExecuteEventSequenceMutation(
@@ -1914,22 +1913,22 @@ private:
                 "##SequenceSourceEvent",
                 ToString(sourceEvent))) {
             for (EditorGimmickRuntimeEventKind candidate : {
-                     EditorGimmickRuntimeEventKind::Automatic,
+                     EditorGimmickRuntimeEventKind::kAutomatic,
                      EditorGimmickRuntimeEventKind::
-                         InteractionPressed,
-                     EditorGimmickRuntimeEventKind::TriggerEntered,
-                     EditorGimmickRuntimeEventKind::TriggerStayed,
-                     EditorGimmickRuntimeEventKind::TriggerExited,
+                         kInteractionPressed,
+                     EditorGimmickRuntimeEventKind::kTriggerEntered,
+                     EditorGimmickRuntimeEventKind::kTriggerStayed,
+                     EditorGimmickRuntimeEventKind::kTriggerExited,
                      EditorGimmickRuntimeEventKind::
-                         ActivateRequested,
+                         kActivateRequested,
                      EditorGimmickRuntimeEventKind::
-                         DeactivateRequested,
+                         kDeactivateRequested,
                      EditorGimmickRuntimeEventKind::
-                         ToggleRequested,
-                     EditorGimmickRuntimeEventKind::ResetRequested,
-                     EditorGimmickRuntimeEventKind::EnableRequested,
+                         kToggleRequested,
+                     EditorGimmickRuntimeEventKind::kResetRequested,
+                     EditorGimmickRuntimeEventKind::kEnableRequested,
                      EditorGimmickRuntimeEventKind::
-                         DisableRequested}) {
+                         kDisableRequested}) {
                 const bool selected = candidate == sourceEvent;
                 if (ImGui::Selectable(
                         ToString(candidate), selected) &&
@@ -1948,11 +1947,11 @@ private:
                 "##SequencePlayback", ToString(playback))) {
             for (EditorGimmickEventSequencePlaybackPolicy candidate : {
                      EditorGimmickEventSequencePlaybackPolicy::
-                         Restart,
+                         kRestart,
                      EditorGimmickEventSequencePlaybackPolicy::
-                         IgnoreWhilePlaying,
+                         kIgnoreWhilePlaying,
                      EditorGimmickEventSequencePlaybackPolicy::
-                         AllowParallel}) {
+                         kAllowParallel}) {
                 const bool selected = candidate == playback;
                 if (ImGui::Selectable(
                         ToString(candidate), selected) &&
@@ -1968,7 +1967,7 @@ private:
         if (settingsChanged) {
             EditorGimmickEventSequenceMutation mutation{};
             mutation.kind =
-                EditorGimmickEventSequenceMutationKind::SetSettings;
+                EditorGimmickEventSequenceMutationKind::kSetSettings;
             mutation.sourceEvent = sourceEvent;
             mutation.playbackPolicy = playback;
             if (ExecuteEventSequenceMutation(
@@ -2033,7 +2032,7 @@ private:
                 EditorGimmickEventSequenceMutation mutation{};
                 mutation.kind =
                     EditorGimmickEventSequenceMutationKind::
-                        MoveEarlier;
+                        kMoveEarlier;
                 mutation.stepId = step.id;
                 if (ExecuteEventSequenceMutation(
                         context, target, std::move(mutation))) {
@@ -2052,7 +2051,7 @@ private:
                 EditorGimmickEventSequenceMutation mutation{};
                 mutation.kind =
                     EditorGimmickEventSequenceMutationKind::
-                        MoveLater;
+                        kMoveLater;
                 mutation.stepId = step.id;
                 if (ExecuteEventSequenceMutation(
                         context, target, std::move(mutation))) {
@@ -2068,7 +2067,7 @@ private:
             if (ImGui::SmallButton("Duplicate")) {
                 EditorGimmickEventSequenceMutation mutation{};
                 mutation.kind =
-                    EditorGimmickEventSequenceMutationKind::Add;
+                    EditorGimmickEventSequenceMutationKind::kAdd;
                 mutation.value = step;
                 mutation.value.id =
                     MakeEventSequenceStepId(authored);
@@ -2089,7 +2088,7 @@ private:
             if (ImGui::SmallButton("Remove")) {
                 EditorGimmickEventSequenceMutation mutation{};
                 mutation.kind =
-                    EditorGimmickEventSequenceMutationKind::Remove;
+                    EditorGimmickEventSequenceMutationKind::kRemove;
                 mutation.stepId = step.id;
                 if (ExecuteEventSequenceMutation(
                         context, target, std::move(mutation))) {
@@ -2140,13 +2139,13 @@ private:
                     "##SequenceCommand",
                     ToString(step.command))) {
                 for (EditorGimmickRuntimeCommandKind candidate : {
-                         EditorGimmickRuntimeCommandKind::Activate,
+                         EditorGimmickRuntimeCommandKind::kActivate,
                          EditorGimmickRuntimeCommandKind::
-                             Deactivate,
-                         EditorGimmickRuntimeCommandKind::Toggle,
-                         EditorGimmickRuntimeCommandKind::Reset,
-                         EditorGimmickRuntimeCommandKind::Enable,
-                         EditorGimmickRuntimeCommandKind::Disable}) {
+                             kDeactivate,
+                         EditorGimmickRuntimeCommandKind::kToggle,
+                         EditorGimmickRuntimeCommandKind::kReset,
+                         EditorGimmickRuntimeCommandKind::kEnable,
+                         EditorGimmickRuntimeCommandKind::kDisable}) {
                     const bool selected =
                         candidate == step.command;
                     if (ImGui::Selectable(
@@ -2159,7 +2158,7 @@ private:
                 }
                 ImGui::EndCombo();
             }
-            int priority = step.priority;
+            std::int32_t priority = step.priority;
             ImGui::TextUnformatted("Priority");
             ImGui::SameLine(120.0f);
             ImGui::SetNextItemWidth(-1.0f);
@@ -2194,7 +2193,7 @@ private:
             if (replace) {
                 EditorGimmickEventSequenceMutation mutation{};
                 mutation.kind =
-                    EditorGimmickEventSequenceMutationKind::Replace;
+                    EditorGimmickEventSequenceMutationKind::kReplace;
                 mutation.stepId = step.id;
                 mutation.value = std::move(updated);
                 if (ExecuteEventSequenceMutation(
@@ -2244,7 +2243,7 @@ private:
         if (ImGui::Button("Add Timeline Step")) {
             EditorGimmickEventSequenceMutation mutation{};
             mutation.kind =
-                EditorGimmickEventSequenceMutationKind::Add;
+                EditorGimmickEventSequenceMutationKind::kAdd;
             mutation.value.id =
                 MakeEventSequenceStepId(authored);
             mutation.value.targetEntityGuid = defaultTarget->guid;
@@ -2334,14 +2333,14 @@ private:
         ImGui::SetNextItemWidth(-1.0f);
         if (ImGui::BeginCombo(
                 "##EventBindingTarget", preview.c_str())) {
-            static std::array<char, 128> filter{};
-            if (ImGui::IsWindowAppearing()) filter.fill('\0');
+            static std::array<char, 128> sFilter{};
+            if (ImGui::IsWindowAppearing()) sFilter.fill('\0');
             ImGui::SetNextItemWidth(-1.0f);
             ImGui::InputTextWithHint(
                 "##EventBindingTargetFilter",
                 "Search Gimmick Entity...",
-                filter.data(),
-                filter.size());
+                sFilter.data(),
+                sFilter.size());
             for (const EditorSceneEntity& candidate :
                  scene->entities) {
                 if (scene->FindComponent(
@@ -2355,8 +2354,8 @@ private:
                         std::min<std::size_t>(
                             8, candidate.guid.size())) +
                     "]";
-                if (filter[0] != '\0' &&
-                    label.find(filter.data()) ==
+                if (sFilter[0] != '\0' &&
+                    label.find(sFilter.data()) ==
                         std::string::npos) {
                     continue;
                 }
@@ -2382,7 +2381,7 @@ private:
                     static_cast<const char*>(payload->Data);
                 EditorObjectHandle droppedHandle{};
                 droppedHandle.domain =
-                    EditorDomainId::SceneEntity;
+                    EditorDomainId::kSceneEntity;
                 droppedHandle.stableId =
                     stableId != nullptr ? stableId : "";
                 const EditorSceneEntity* candidate =
@@ -2396,7 +2395,7 @@ private:
                     selectedGuid = candidate->guid;
                 } else if (context.notifications != nullptr) {
                     context.notifications->Push(
-                        EditorNotificationSeverity::Warning,
+                        EditorNotificationSeverity::kWarning,
                         "Event Binding",
                         "Dropped Entity must contain a Gimmick "
                         "Component.");
@@ -2420,7 +2419,7 @@ private:
         updated.targetEntityGuid = std::move(selectedGuid);
         EditorGimmickEventBindingMutation mutation{};
         mutation.kind =
-            EditorGimmickEventBindingMutationKind::Replace;
+            EditorGimmickEventBindingMutationKind::kReplace;
         mutation.bindingId = binding.id;
         mutation.value = std::move(updated);
         return ExecuteEventBindingMutation(
@@ -2470,7 +2469,7 @@ private:
             if (ImGui::SmallButton("Duplicate")) {
                 EditorGimmickEventBindingMutation mutation{};
                 mutation.kind =
-                    EditorGimmickEventBindingMutationKind::Add;
+                    EditorGimmickEventBindingMutationKind::kAdd;
                 mutation.value = binding;
                 mutation.value.id = MakeEventBindingId(authored);
                 if (ExecuteEventBindingMutation(
@@ -2485,7 +2484,7 @@ private:
             if (ImGui::SmallButton("Remove")) {
                 EditorGimmickEventBindingMutation mutation{};
                 mutation.kind =
-                    EditorGimmickEventBindingMutationKind::Remove;
+                    EditorGimmickEventBindingMutationKind::kRemove;
                 mutation.bindingId = binding.id;
                 if (ExecuteEventBindingMutation(
                         context, target, std::move(mutation))) {
@@ -2528,22 +2527,22 @@ private:
                     "##SourceEvent",
                     ToString(binding.sourceEvent))) {
                 for (EditorGimmickRuntimeEventKind candidate : {
-                         EditorGimmickRuntimeEventKind::Automatic,
+                         EditorGimmickRuntimeEventKind::kAutomatic,
                          EditorGimmickRuntimeEventKind::
-                             InteractionPressed,
-                         EditorGimmickRuntimeEventKind::TriggerEntered,
-                         EditorGimmickRuntimeEventKind::TriggerStayed,
-                         EditorGimmickRuntimeEventKind::TriggerExited,
+                             kInteractionPressed,
+                         EditorGimmickRuntimeEventKind::kTriggerEntered,
+                         EditorGimmickRuntimeEventKind::kTriggerStayed,
+                         EditorGimmickRuntimeEventKind::kTriggerExited,
                          EditorGimmickRuntimeEventKind::
-                             ActivateRequested,
+                             kActivateRequested,
                          EditorGimmickRuntimeEventKind::
-                             DeactivateRequested,
+                             kDeactivateRequested,
                          EditorGimmickRuntimeEventKind::
-                             ToggleRequested,
-                         EditorGimmickRuntimeEventKind::ResetRequested,
-                         EditorGimmickRuntimeEventKind::EnableRequested,
+                             kToggleRequested,
+                         EditorGimmickRuntimeEventKind::kResetRequested,
+                         EditorGimmickRuntimeEventKind::kEnableRequested,
                          EditorGimmickRuntimeEventKind::
-                             DisableRequested}) {
+                             kDisableRequested}) {
                     const bool selected =
                         candidate == binding.sourceEvent;
                     if (ImGui::Selectable(
@@ -2564,12 +2563,12 @@ private:
                     "##TargetCommand",
                     ToString(binding.targetCommand))) {
                 for (EditorGimmickRuntimeCommandKind candidate : {
-                         EditorGimmickRuntimeCommandKind::Activate,
-                         EditorGimmickRuntimeCommandKind::Deactivate,
-                         EditorGimmickRuntimeCommandKind::Toggle,
-                         EditorGimmickRuntimeCommandKind::Reset,
-                         EditorGimmickRuntimeCommandKind::Enable,
-                         EditorGimmickRuntimeCommandKind::Disable}) {
+                         EditorGimmickRuntimeCommandKind::kActivate,
+                         EditorGimmickRuntimeCommandKind::kDeactivate,
+                         EditorGimmickRuntimeCommandKind::kToggle,
+                         EditorGimmickRuntimeCommandKind::kReset,
+                         EditorGimmickRuntimeCommandKind::kEnable,
+                         EditorGimmickRuntimeCommandKind::kDisable}) {
                     const bool selected =
                         candidate == binding.targetCommand;
                     if (ImGui::Selectable(
@@ -2583,7 +2582,7 @@ private:
                 ImGui::EndCombo();
             }
 
-            int priority = binding.priority;
+            std::int32_t priority = binding.priority;
             ImGui::TextUnformatted("Priority");
             ImGui::SameLine(120.0f);
             ImGui::SetNextItemWidth(-1.0f);
@@ -2634,8 +2633,8 @@ private:
                 replace = true;
             }
 
-            int repeatCount =
-                static_cast<int>(binding.repeatCount);
+            std::int32_t repeatCount =
+                static_cast<std::int32_t>(binding.repeatCount);
             ImGui::TextUnformatted("Repeat");
             ImGui::SameLine(120.0f);
             ImGui::SetNextItemWidth(-1.0f);
@@ -2682,7 +2681,7 @@ private:
             if (replace) {
                 EditorGimmickEventBindingMutation mutation{};
                 mutation.kind =
-                    EditorGimmickEventBindingMutationKind::Replace;
+                    EditorGimmickEventBindingMutationKind::kReplace;
                 mutation.bindingId = binding.id;
                 mutation.value = std::move(updated);
                 if (ExecuteEventBindingMutation(
@@ -2718,7 +2717,7 @@ private:
         if (ImGui::Button("Add Event Binding")) {
             EditorGimmickEventBindingMutation mutation{};
             mutation.kind =
-                EditorGimmickEventBindingMutationKind::Add;
+                EditorGimmickEventBindingMutationKind::kAdd;
             mutation.value.id = MakeEventBindingId(authored);
             mutation.value.targetEntityGuid =
                 defaultTarget->guid;
@@ -2777,14 +2776,14 @@ private:
             !context.canMutateAuthoring || !component.enabled);
         ImGui::SetNextItemWidth(-1.0f);
         if (ImGui::BeginCombo("##EntityReference", preview.c_str())) {
-            static std::array<char, 128> filter{};
-            if (ImGui::IsWindowAppearing()) filter.fill('\0');
+            static std::array<char, 128> sFilter{};
+            if (ImGui::IsWindowAppearing()) sFilter.fill('\0');
             ImGui::SetNextItemWidth(-1.0f);
             ImGui::InputTextWithHint(
                 "##EntityReferenceFilter",
                 "Search Entity...",
-                filter.data(),
-                filter.size());
+                sFilter.data(),
+                sFilter.size());
 
             if (descriptor.entityReferenceDefaultsToSelf ||
                 !descriptor.required) {
@@ -2816,8 +2815,8 @@ private:
                         std::min<std::size_t>(
                             8, candidate.guid.size())) +
                     "]";
-                if (filter[0] != '\0' &&
-                    label.find(filter.data()) ==
+                if (sFilter[0] != '\0' &&
+                    label.find(sFilter.data()) ==
                         std::string::npos) {
                     continue;
                 }
@@ -2846,7 +2845,7 @@ private:
                     static_cast<const char*>(payload->Data);
                 EditorObjectHandle droppedHandle{};
                 droppedHandle.domain =
-                    EditorDomainId::SceneEntity;
+                    EditorDomainId::kSceneEntity;
                 droppedHandle.stableId =
                     stableId != nullptr ? stableId : "";
                 const EditorSceneEntity* candidate =
@@ -2859,7 +2858,7 @@ private:
                     droppedGuid = candidate->guid;
                 } else if (context.notifications != nullptr) {
                     context.notifications->Push(
-                        EditorNotificationSeverity::Warning,
+                        EditorNotificationSeverity::kWarning,
                         "Entity Reference",
                         "Dropped Entity does not contain the required "
                         "Component type.");
@@ -2895,7 +2894,7 @@ private:
             return false;
         }
         EditorWorldMutationRequest request{};
-        request.kind = EditorWorldMutationKind::SetRuntimeEnabled;
+        request.kind = EditorWorldMutationKind::kSetRuntimeEnabled;
         request.targets = {target};
         request.value = enabled;
         const EditorWorldMutationResult result =
@@ -2909,8 +2908,8 @@ private:
         if (context.notifications != nullptr) {
             context.notifications->Push(
                 result.succeeded
-                    ? EditorNotificationSeverity::Info
-                    : EditorNotificationSeverity::Error,
+                    ? EditorNotificationSeverity::kInfo
+                    : EditorNotificationSeverity::kError,
                 "Runtime Activation",
                 result.message);
         }
@@ -2927,13 +2926,13 @@ private:
         if (const ImGuiPayload* raw = ImGui::AcceptDragDropPayload(kEditorAssetDragDropPayloadId)) {
             if (raw->Data != nullptr && raw->DataSize == sizeof(EditorAssetDragDropPayload)) {
                 const auto& payload = *static_cast<const EditorAssetDragDropPayload*>(raw->Data);
-                if (payload.kind == EditorAssetKind::MaterialInstance && payload.guid[0] != '\0') {
+                if (payload.kind == EditorAssetKind::kMaterialInstance && payload.guid[0] != '\0') {
                     changed = ExecuteAssetReferenceMutation(
                         context, target, std::string(componentType), std::string(property),
                         payload.guid.data());
                 } else if (context.notifications != nullptr) {
                     context.notifications->Push(
-                        EditorNotificationSeverity::Warning, "Material Slot",
+                        EditorNotificationSeverity::kWarning, "Material Slot",
                         "Material slots accept only durable Material Instance Assets.");
                 }
             }
@@ -2950,7 +2949,7 @@ private:
         std::string assetGuid) {
         if (context.worldMutations == nullptr || context.transactions == nullptr) return false;
         EditorWorldMutationRequest request{};
-        request.kind = EditorWorldMutationKind::SetComponentAssetReference;
+        request.kind = EditorWorldMutationKind::kSetComponentAssetReference;
         request.targets = {target};
         request.componentType = std::move(componentType);
         request.property = std::move(property);
@@ -2960,7 +2959,7 @@ private:
         if (result.succeeded && context.onWorldMutated) context.onWorldMutated(result);
         if (context.notifications != nullptr) {
             context.notifications->Push(
-                result.succeeded ? EditorNotificationSeverity::Info : EditorNotificationSeverity::Error,
+                result.succeeded ? EditorNotificationSeverity::kInfo : EditorNotificationSeverity::kError,
                 "Material Slot", result.message);
         }
         return result.succeeded;
@@ -2974,7 +2973,7 @@ private:
         std::string value) {
         if (context.worldMutations == nullptr || context.transactions == nullptr) return false;
         EditorWorldMutationRequest request{};
-        request.kind = EditorWorldMutationKind::SetComponentProperty;
+        request.kind = EditorWorldMutationKind::kSetComponentProperty;
         request.targets = {target};
         request.componentType = std::move(componentType);
         request.property = std::move(property);
@@ -2984,7 +2983,7 @@ private:
         if (result.succeeded && context.onWorldMutated) context.onWorldMutated(result);
         if (!result.succeeded && context.notifications != nullptr) {
             context.notifications->Push(
-                EditorNotificationSeverity::Error, "Scene Components", result.message);
+                EditorNotificationSeverity::kError, "Scene Components", result.message);
         }
         return result.succeeded;
     }
@@ -3001,7 +3000,7 @@ private:
         }
         EditorWorldMutationRequest request{};
         request.kind =
-            EditorWorldMutationKind::SetComponentEntityReference;
+            EditorWorldMutationKind::kSetComponentEntityReference;
         request.targets = {target};
         request.componentType = std::move(componentType);
         request.property = std::move(property);
@@ -3017,8 +3016,8 @@ private:
         if (context.notifications != nullptr) {
             context.notifications->Push(
                 result.succeeded
-                    ? EditorNotificationSeverity::Info
-                    : EditorNotificationSeverity::Error,
+                    ? EditorNotificationSeverity::kInfo
+                    : EditorNotificationSeverity::kError,
                 "Entity Reference",
                 result.message);
         }
@@ -3035,7 +3034,7 @@ private:
         }
         EditorWorldMutationRequest request{};
         request.kind =
-            EditorWorldMutationKind::SetGimmickDefinition;
+            EditorWorldMutationKind::kSetGimmickDefinition;
         request.targets = {target};
         request.propertyValue = std::move(definitionTypeId);
         const EditorWorldMutationResult result =
@@ -3049,8 +3048,8 @@ private:
         if (context.notifications != nullptr) {
             context.notifications->Push(
                 result.succeeded
-                    ? EditorNotificationSeverity::Info
-                    : EditorNotificationSeverity::Error,
+                    ? EditorNotificationSeverity::kInfo
+                    : EditorNotificationSeverity::kError,
                 "Gimmick Definition",
                 result.message);
         }
@@ -3068,7 +3067,7 @@ private:
         }
         EditorWorldMutationRequest request{};
         request.kind =
-            EditorWorldMutationKind::SetGimmickParameter;
+            EditorWorldMutationKind::kSetGimmickParameter;
         request.targets = {target};
         request.property = std::move(parameterId);
         request.propertyValue = std::move(value);
@@ -3083,7 +3082,7 @@ private:
         if (!result.succeeded &&
             context.notifications != nullptr) {
             context.notifications->Push(
-                EditorNotificationSeverity::Error,
+                EditorNotificationSeverity::kError,
                 "Gimmick Parameter",
                 result.message);
         }
@@ -3100,7 +3099,7 @@ private:
         }
         EditorWorldMutationRequest request{};
         request.kind =
-            EditorWorldMutationKind::MutateGimmickEventBinding;
+            EditorWorldMutationKind::kMutateGimmickEventBinding;
         request.targets = {target};
         request.componentType =
             std::string(kEditorGimmickEventBindingComponentType);
@@ -3116,8 +3115,8 @@ private:
         if (context.notifications != nullptr) {
             context.notifications->Push(
                 result.succeeded
-                    ? EditorNotificationSeverity::Info
-                    : EditorNotificationSeverity::Error,
+                    ? EditorNotificationSeverity::kInfo
+                    : EditorNotificationSeverity::kError,
                 "Event Binding",
                 result.message);
         }
@@ -3134,7 +3133,7 @@ private:
         }
         EditorWorldMutationRequest request{};
         request.kind =
-            EditorWorldMutationKind::MutateGimmickEventSequence;
+            EditorWorldMutationKind::kMutateGimmickEventSequence;
         request.targets = {target};
         request.componentType =
             std::string(kEditorGimmickEventSequenceComponentType);
@@ -3150,8 +3149,8 @@ private:
         if (context.notifications != nullptr) {
             context.notifications->Push(
                 result.succeeded
-                    ? EditorNotificationSeverity::Info
-                    : EditorNotificationSeverity::Error,
+                    ? EditorNotificationSeverity::kInfo
+                    : EditorNotificationSeverity::kError,
                 "Event Sequence",
                 result.message);
         }
@@ -3167,7 +3166,7 @@ private:
             return false;
         }
         EditorWorldMutationRequest request{};
-        request.kind = EditorWorldMutationKind::SetComponentEnabled;
+        request.kind = EditorWorldMutationKind::kSetComponentEnabled;
         request.targets = {target};
         request.componentType = std::move(componentType);
         request.value = enabled;
@@ -3177,8 +3176,8 @@ private:
         if (context.notifications != nullptr) {
             context.notifications->Push(
                 result.succeeded
-                    ? EditorNotificationSeverity::Info
-                    : EditorNotificationSeverity::Error,
+                    ? EditorNotificationSeverity::kInfo
+                    : EditorNotificationSeverity::kError,
                 "Scene Components",
                 result.message);
         }
@@ -3200,7 +3199,7 @@ private:
         if (result.succeeded && context.onWorldMutated) context.onWorldMutated(result);
         if (context.notifications != nullptr) {
             context.notifications->Push(
-                result.succeeded ? EditorNotificationSeverity::Info : EditorNotificationSeverity::Error,
+                result.succeeded ? EditorNotificationSeverity::kInfo : EditorNotificationSeverity::kError,
                 "Scene Components", result.message);
         }
         return result.succeeded;
@@ -3222,7 +3221,7 @@ private:
                 ExecuteMutation(
                     context,
                     target,
-                    EditorWorldMutationKind::AddComponent,
+                    EditorWorldMutationKind::kAddComponent,
                     descriptor.typeId);
             }
         }

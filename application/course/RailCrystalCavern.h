@@ -7,13 +7,13 @@
 #include <utility>
 
 namespace RailCrystalCavern {
-inline constexpr const char* CoursePath = "Resources/courses/CrystalCavern.course";
-inline constexpr const char* CrystalMesh = "crystal_cavern_cluster";
-inline constexpr const char* CrystalLandmarkMesh = "crystal_cavern_landmark";
-inline constexpr float TimeBudgetSeconds = 160.0f;
+inline constexpr const char* kCoursePath = "Resources/courses/CrystalCavern.course";
+inline constexpr const char* kCrystalMesh = "crystal_cavern_cluster";
+inline constexpr const char* kCrystalLandmarkMesh = "crystal_cavern_landmark";
+inline constexpr float kTimeBudgetSeconds = 160.0f;
 
 inline bool IsCrystalMesh(std::string_view mesh) {
-    return mesh == CrystalMesh || mesh == CrystalLandmarkMesh;
+    return mesh == kCrystalMesh || mesh == kCrystalLandmarkMesh;
 }
 
 // Keep the original cubic up to the branch, including the bridge landing.
@@ -48,7 +48,7 @@ inline bool Append(CourseAsset& course, const RailPath& incoming,
 
     course.railPoints.assign(prefix.begin(), prefix.begin() + index + 1);
     auto& last = course.railPoints.back();
-    last.tangentMode = RailPathTangentMode::Broken;
+    last.tangentMode = RailPathTangentMode::kBroken;
     last.incomingTangent = offset(last.position, incoming.TangentHandlePosition(index, true));
     last.outgoingTangent = offset(last.position, leftHandle);
 
@@ -68,7 +68,7 @@ inline bool Append(CourseAsset& course, const RailPath& incoming,
         course.railPoints.push_back(std::move(point));
     }
     auto& entry = course.railPoints[index + 1];
-    entry.tangentMode = RailPathTangentMode::Broken;
+    entry.tangentMode = RailPathTangentMode::kBroken;
     entry.incomingTangent = offset(splicePosition, spliceIncoming);
     entry.outgoingTangent = orient(offset(origin, localPath.TangentHandlePosition(0, false)));
     entry.corridorRadius = splice.corridorRadius;

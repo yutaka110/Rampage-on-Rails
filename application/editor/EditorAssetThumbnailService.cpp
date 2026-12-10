@@ -8,16 +8,16 @@ namespace {
 
 EditorAssetThumbnailStatus ToThumbnailStatus(EditorAssetPreviewReadiness readiness) {
     switch (readiness) {
-    case EditorAssetPreviewReadiness::Missing:
-        return EditorAssetThumbnailStatus::Missing;
-    case EditorAssetPreviewReadiness::Unsupported:
-        return EditorAssetThumbnailStatus::Unsupported;
-    case EditorAssetPreviewReadiness::Ready:
-        return EditorAssetThumbnailStatus::Ready;
-    case EditorAssetPreviewReadiness::Failed:
-        return EditorAssetThumbnailStatus::Failed;
+    case EditorAssetPreviewReadiness::kMissing:
+        return EditorAssetThumbnailStatus::kMissing;
+    case EditorAssetPreviewReadiness::kUnsupported:
+        return EditorAssetThumbnailStatus::kUnsupported;
+    case EditorAssetPreviewReadiness::kReady:
+        return EditorAssetThumbnailStatus::kReady;
+    case EditorAssetPreviewReadiness::kFailed:
+        return EditorAssetThumbnailStatus::kFailed;
     }
-    return EditorAssetThumbnailStatus::Unsupported;
+    return EditorAssetThumbnailStatus::kUnsupported;
 }
 
 bool PreviewContentDiffers(
@@ -102,10 +102,10 @@ EditorAssetGpuThumbnailRequest BuildGpuThumbnailRequest(const EditorAssetThumbna
 void ApplyGpuState(
     EditorAssetThumbnailEntry& entry,
     const EditorAssetGpuThumbnailEntry* gpuEntry) {
-    if (entry.status != EditorAssetThumbnailStatus::Ready) {
-        entry.gpuStatus = entry.status == EditorAssetThumbnailStatus::Pending
-            ? EditorAssetGpuThumbnailStatus::NotRequested
-            : EditorAssetGpuThumbnailStatus::Cancelled;
+    if (entry.status != EditorAssetThumbnailStatus::kReady) {
+        entry.gpuStatus = entry.status == EditorAssetThumbnailStatus::kPending
+            ? EditorAssetGpuThumbnailStatus::kNotRequested
+            : EditorAssetGpuThumbnailStatus::kCancelled;
         entry.gpuRenderRevision = 0;
         entry.gpuWidth = 0;
         entry.gpuHeight = 0;
@@ -118,7 +118,7 @@ void ApplyGpuState(
     }
 
     if (gpuEntry == nullptr) {
-        entry.gpuStatus = EditorAssetGpuThumbnailStatus::Queued;
+        entry.gpuStatus = EditorAssetGpuThumbnailStatus::kQueued;
         entry.gpuRenderRevision = 0;
         entry.gpuWidth = 0;
         entry.gpuHeight = 0;
@@ -157,14 +157,14 @@ EditorAssetThumbnailEntry BuildEntry(
     if (record.missing) {
         entry.label = ToString(record.kind);
         entry.detail = "Source file is missing; using missing-asset fallback.";
-        entry.previewKind = EditorAssetPreviewKind::Icon;
-        entry.status = EditorAssetThumbnailStatus::Missing;
-        entry.jobStatus = EditorAssetPreviewJobStatus::Cancelled;
+        entry.previewKind = EditorAssetPreviewKind::kIcon;
+        entry.status = EditorAssetThumbnailStatus::kMissing;
+        entry.jobStatus = EditorAssetPreviewJobStatus::kCancelled;
         entry.fallbackIcon = true;
     } else if (job != nullptr &&
         job->sourceTimestamp == record.sourceTimestamp &&
-        (job->status == EditorAssetPreviewJobStatus::Ready ||
-            job->status == EditorAssetPreviewJobStatus::Failed)) {
+        (job->status == EditorAssetPreviewJobStatus::kReady ||
+            job->status == EditorAssetPreviewJobStatus::kFailed)) {
         const EditorAssetPreviewInfo& preview = job->preview;
         entry.label = preview.label.empty() ? ToString(record.kind) : preview.label;
         entry.detail = preview.detail;
@@ -192,20 +192,20 @@ EditorAssetThumbnailEntry BuildEntry(
         entry.fallbackIcon = preview.fallbackIcon;
     } else if (EditorAssetKindSupportsThumbnailPreview(record.kind)) {
         entry.label = ToString(record.kind);
-        entry.detail = job != nullptr && job->status == EditorAssetPreviewJobStatus::Running
+        entry.detail = job != nullptr && job->status == EditorAssetPreviewJobStatus::kRunning
             ? "Preview job is processing."
             : "Preview job is queued.";
-        entry.previewKind = EditorAssetPreviewKind::Icon;
-        entry.status = EditorAssetThumbnailStatus::Pending;
-        entry.jobStatus = job != nullptr ? job->status : EditorAssetPreviewJobStatus::Queued;
+        entry.previewKind = EditorAssetPreviewKind::kIcon;
+        entry.status = EditorAssetThumbnailStatus::kPending;
+        entry.jobStatus = job != nullptr ? job->status : EditorAssetPreviewJobStatus::kQueued;
         entry.jobAttempts = job != nullptr ? job->attempts : 0;
         entry.fallbackIcon = true;
     } else {
         entry.label = ToString(record.kind);
         entry.detail = std::string(ToString(record.kind)) + " uses the kind icon fallback.";
-        entry.previewKind = EditorAssetPreviewKind::Icon;
-        entry.status = EditorAssetThumbnailStatus::Unsupported;
-        entry.jobStatus = EditorAssetPreviewJobStatus::Cancelled;
+        entry.previewKind = EditorAssetPreviewKind::kIcon;
+        entry.status = EditorAssetThumbnailStatus::kUnsupported;
+        entry.jobStatus = EditorAssetPreviewJobStatus::kCancelled;
         entry.fallbackIcon = true;
     }
 
@@ -425,7 +425,7 @@ void EditorAssetThumbnailService::Touch() {
 void EditorAssetThumbnailService::RefreshGpuRequestsFromEntries() {
     bool changed = false;
     for (EditorAssetThumbnailEntry& entry : entries_) {
-        if (entry.status != EditorAssetThumbnailStatus::Ready) {
+        if (entry.status != EditorAssetThumbnailStatus::kReady) {
             continue;
         }
         if (gpuThumbnails_.Enqueue(BuildGpuThumbnailRequest(entry))) {
@@ -454,15 +454,15 @@ bool EditorAssetThumbnailService::UpdateEntryGpuState(EditorAssetThumbnailEntry&
 
 const char* ToString(EditorAssetThumbnailStatus status) {
     switch (status) {
-    case EditorAssetThumbnailStatus::Missing:
+    case EditorAssetThumbnailStatus::kMissing:
         return "Missing";
-    case EditorAssetThumbnailStatus::Unsupported:
+    case EditorAssetThumbnailStatus::kUnsupported:
         return "Unsupported";
-    case EditorAssetThumbnailStatus::Pending:
+    case EditorAssetThumbnailStatus::kPending:
         return "Pending";
-    case EditorAssetThumbnailStatus::Ready:
+    case EditorAssetThumbnailStatus::kReady:
         return "Ready";
-    case EditorAssetThumbnailStatus::Failed:
+    case EditorAssetThumbnailStatus::kFailed:
         return "Failed";
     }
     return "Unknown";
@@ -488,20 +488,20 @@ std::string BuildEditorAssetThumbnailKey(const EditorAssetRecord& record) {
 }
 
 bool EditorAssetKindSupportsThumbnailPreview(EditorAssetKind kind) {
-    return kind == EditorAssetKind::Texture ||
-        kind == EditorAssetKind::Mesh ||
-        kind == EditorAssetKind::Effect ||
-        kind == EditorAssetKind::Course ||
-        kind == EditorAssetKind::Prefab ||
-        kind == EditorAssetKind::MaterialGraph ||
-        kind == EditorAssetKind::MaterialInstance ||
-        kind == EditorAssetKind::VfxGraph ||
-        kind == EditorAssetKind::AnimationStateMachine ||
-        kind == EditorAssetKind::GameplayVisualScript ||
-        kind == EditorAssetKind::BehaviorTree ||
-        kind == EditorAssetKind::EnvironmentQuery ||
-        kind == EditorAssetKind::NavigationData ||
-        kind == EditorAssetKind::Audio;
+    return kind == EditorAssetKind::kTexture ||
+        kind == EditorAssetKind::kMesh ||
+        kind == EditorAssetKind::kEffect ||
+        kind == EditorAssetKind::kCourse ||
+        kind == EditorAssetKind::kPrefab ||
+        kind == EditorAssetKind::kMaterialGraph ||
+        kind == EditorAssetKind::kMaterialInstance ||
+        kind == EditorAssetKind::kVfxGraph ||
+        kind == EditorAssetKind::kAnimationStateMachine ||
+        kind == EditorAssetKind::kGameplayVisualScript ||
+        kind == EditorAssetKind::kBehaviorTree ||
+        kind == EditorAssetKind::kEnvironmentQuery ||
+        kind == EditorAssetKind::kNavigationData ||
+        kind == EditorAssetKind::kAudio;
 }
 
 } // namespace editor

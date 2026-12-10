@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailTravelPrediction.h"
 
 #include "RailVehicleMovementSystem.h"
@@ -43,9 +44,9 @@ std::shared_ptr<const RailTravelPrediction> BuildRailTravelPrediction(
     const float horizon = (std::min)(60.0f, horizonSeconds);
     const float step = (std::max)(horizon / 1800.0f,
         (std::clamp)(input.simulationStepSeconds, 1.0f / 120.0f, 1.0f / 30.0f));
-    const int count = static_cast<int>(std::ceil(horizon / step));
+    const std::int32_t count = static_cast<std::int32_t>(std::ceil(horizon / step));
     result->samples.reserve(count + 1);
-    for (int index = 1; index <= count; ++index) {
+    for (std::int32_t index = 1; index <= count; ++index) {
         const float time = index == count ? horizon : step * index;
         const float dt = time - result->samples.back().seconds;
         RailSpeedDirectorFrameInput speedInput;

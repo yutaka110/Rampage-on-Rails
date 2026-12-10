@@ -80,7 +80,7 @@ RailVehicleDamageCoordinator::Update(
     }
     const bool damagingContact = input.gameplayActive && body != nullptr &&
         body->valid && body->contact && body->blocking &&
-        body->kind != RailVehicleBodyContactKind::QueryBudgetExceeded &&
+        body->kind != RailVehicleBodyContactKind::kQueryBudgetExceeded &&
         body->impactSpeed >= profile_.minimumDamageImpactSpeed &&
         DamageFor(body->kind) > 0.0f;
     const bool newContact = damagingContact &&
@@ -89,9 +89,9 @@ RailVehicleDamageCoordinator::Update(
         state_.repeatedContactCooldownSeconds <= 0.0f;
     if (damagingContact && (newContact || repeatReady)) {
         PlayerHitRequest request{};
-        request.kind = body->kind == RailVehicleBodyContactKind::DynamicObstacle
-            ? PlayerHitKind::ObstacleContact
-            : PlayerHitKind::TerrainContact;
+        request.kind = body->kind == RailVehicleBodyContactKind::kDynamicObstacle
+            ? PlayerHitKind::kObstacleContact
+            : PlayerHitKind::kTerrainContact;
         request.sourceActorId = body->hitActorId;
         request.sourceId = body->hitStableId;
         request.impactEffectId = "hit_ring";
@@ -143,14 +143,14 @@ RailVehicleDamageCoordinator::Update(
 float RailVehicleDamageCoordinator::DamageFor(
     RailVehicleBodyContactKind kind) const noexcept {
     switch (kind) {
-    case RailVehicleBodyContactKind::DynamicObstacle:
+    case RailVehicleBodyContactKind::kDynamicObstacle:
         return profile_.obstacleContactDamage;
-    case RailVehicleBodyContactKind::TerrainPlacement:
+    case RailVehicleBodyContactKind::kTerrainPlacement:
         return profile_.terrainContactDamage;
-    case RailVehicleBodyContactKind::ProceduralTerrain:
+    case RailVehicleBodyContactKind::kProceduralTerrain:
         return profile_.proceduralTerrainContactDamage;
-    case RailVehicleBodyContactKind::None:
-    case RailVehicleBodyContactKind::QueryBudgetExceeded:
+    case RailVehicleBodyContactKind::kNone:
+    case RailVehicleBodyContactKind::kQueryBudgetExceeded:
         return 0.0f;
     }
     return 0.0f;

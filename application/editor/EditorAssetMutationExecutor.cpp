@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAssetMutationExecutor.h"
 #include "asset/EditorAssetMutationUndoCommand.h"
 #include "io/EditorFileTransaction.h"
@@ -48,7 +49,7 @@ std::string BuildAssetIdForPath(EditorAssetKind kind, const std::filesystem::pat
         relative = std::filesystem::path(normalized.substr(std::string("Resources/").size()));
     }
     relative.replace_extension();
-    if (kind == EditorAssetKind::Mesh) {
+    if (kind == EditorAssetKind::kMesh) {
         return relative.filename().generic_string();
     }
     return relative.generic_string();
@@ -172,7 +173,7 @@ EditorAssetMutationResult Success(
 
 EditorObjectHandle MakeAssetTransactionTarget(const EditorAssetRecord& record) {
     EditorObjectHandle target{};
-    target.domain = EditorDomainId::Asset;
+    target.domain = EditorDomainId::kAsset;
     target.stableId = std::string(ToString(record.kind)) + ":" + record.id;
     target.displayName = record.displayName.empty() ? target.stableId : record.displayName;
     return target;
@@ -293,9 +294,9 @@ bool ApplyRegistryRecordMutation(
     *targetApplied = true;
     for (const EditorAssetDependencyRewrite& rewrite : rewrites) {
         const EditorAssetRecord& dependencyFrom =
-            mode == EditorTransactionApplyMode::Undo ? rewrite.afterRecord : rewrite.beforeRecord;
+            mode == EditorTransactionApplyMode::kUndo ? rewrite.afterRecord : rewrite.beforeRecord;
         const EditorAssetRecord& dependencyTo =
-            mode == EditorTransactionApplyMode::Undo ? rewrite.beforeRecord : rewrite.afterRecord;
+            mode == EditorTransactionApplyMode::kUndo ? rewrite.beforeRecord : rewrite.afterRecord;
         if (!registry.Replace(dependencyFrom.kind, dependencyFrom.id, dependencyTo)) {
             if (errorMessage != nullptr) {
                 *errorMessage = "Failed to apply asset dependency registry rewrite.";
@@ -318,9 +319,9 @@ void RollbackRegistryRecordMutation(
     for (std::size_t index = appliedRewriteCount; index > 0; --index) {
         const EditorAssetDependencyRewrite& rewrite = rewrites[index - 1];
         const EditorAssetRecord& dependencyFrom =
-            mode == EditorTransactionApplyMode::Undo ? rewrite.beforeRecord : rewrite.afterRecord;
+            mode == EditorTransactionApplyMode::kUndo ? rewrite.beforeRecord : rewrite.afterRecord;
         const EditorAssetRecord& dependencyTo =
-            mode == EditorTransactionApplyMode::Undo ? rewrite.afterRecord : rewrite.beforeRecord;
+            mode == EditorTransactionApplyMode::kUndo ? rewrite.afterRecord : rewrite.beforeRecord;
         registry.Replace(dependencyFrom.kind, dependencyFrom.id, dependencyTo);
     }
     if (targetApplied) {
@@ -351,7 +352,7 @@ bool ApplyAssetRecordMove(
     }
     for (const EditorAssetDependencyRewrite& rewrite : dependencyRewrites) {
         const EditorAssetRecord& dependencyTo =
-            mode == EditorTransactionApplyMode::Undo ? rewrite.beforeRecord : rewrite.afterRecord;
+            mode == EditorTransactionApplyMode::kUndo ? rewrite.beforeRecord : rewrite.afterRecord;
         if (!StageMetadataWrite(fileTransaction, dependencyTo, errorMessage)) {
             return false;
         }
@@ -383,7 +384,7 @@ bool ApplyAssetRecordMove(
         fileTransaction.RollbackPrepared(&receipt, nullptr);
         return false;
     }
-    const bool redirectApplied = mode == EditorTransactionApplyMode::Undo
+    const bool redirectApplied = mode == EditorTransactionApplyMode::kUndo
         ? registry.RemoveRedirect(to, to, errorMessage)
         : registry.RecordRedirect(from, to, errorMessage);
     if (!redirectApplied) {
@@ -393,7 +394,7 @@ bool ApplyAssetRecordMove(
         return false;
     }
     if (!fileTransaction.CommitPrepared(&receipt, errorMessage)) {
-        if (mode == EditorTransactionApplyMode::Undo) {
+        if (mode == EditorTransactionApplyMode::kUndo) {
             registry.RecordRedirect(to, from, nullptr);
         } else {
             registry.RemoveRedirect(from, from, nullptr);
@@ -442,7 +443,7 @@ bool ApplyAssetDuplicate(
     std::string* errorMessage) {
     const EditorAssetRecord& duplicate = change.afterRecord;
     EditorFileTransaction transaction(projectRoot);
-    if (mode == EditorTransactionApplyMode::Undo) {
+    if (mode == EditorTransactionApplyMode::kUndo) {
         if (!transaction.StageDelete(duplicate.sourcePath, errorMessage) ||
             (!duplicate.metadataPath.empty() &&
                 !transaction.StageDelete(duplicate.metadataPath, errorMessage))) return false;
@@ -604,19 +605,19 @@ EditorAssetMutationResult EditorAssetMutationExecutor::Execute(
         return Fail(FormatEditorAssetMutationSafetyReport(safety));
     }
 
-    if (request.kind == EditorAssetMutationKind::Duplicate) {
+    if (request.kind == EditorAssetMutationKind::kDuplicate) {
         return DuplicateAsset(targetSnapshot, request, safety);
     }
-    if (request.kind == EditorAssetMutationKind::Rename) {
+    if (request.kind == EditorAssetMutationKind::kRename) {
         return RenameAsset(targetSnapshot, request, safety);
     }
-    if (request.kind == EditorAssetMutationKind::Move) {
+    if (request.kind == EditorAssetMutationKind::kMove) {
         return MoveAsset(targetSnapshot, request, safety);
     }
-    if (request.kind == EditorAssetMutationKind::Delete) {
+    if (request.kind == EditorAssetMutationKind::kDelete) {
         return DeleteAsset(targetSnapshot, safety, request);
     }
-    if (request.kind == EditorAssetMutationKind::RepairReferences) {
+    if (request.kind == EditorAssetMutationKind::kRepairReferences) {
         return RepairReferences(targetSnapshot, safety, request);
     }
     return Fail("Unknown asset mutation kind.");
@@ -660,7 +661,7 @@ EditorAssetMutationResult EditorAssetMutationExecutor::DuplicateAsset(
     duplicate.provisionalGuid = false;
 
     EditorAssetMutationChange change{};
-    change.kind = EditorAssetMutationKind::Duplicate;
+    change.kind = EditorAssetMutationKind::kDuplicate;
     change.beforeRecord = target;
     change.afterRecord = duplicate;
     change.sourceSnapshotValid = true;
@@ -670,7 +671,7 @@ EditorAssetMutationResult EditorAssetMutationExecutor::DuplicateAsset(
     const std::string metadata = SerializeMetadata(duplicate);
     change.metadataBytes.assign(metadata.begin(), metadata.end());
     if (!ApplyAssetDuplicate(
-            projectRoot_, registry_, change, EditorTransactionApplyMode::Redo, &error)) return Fail(error);
+            projectRoot_, registry_, change, EditorTransactionApplyMode::kRedo, &error)) return Fail(error);
 
     std::shared_ptr<EditorAssetMutationUndoCommand> command;
     if (!PushAssetMutationTransaction(
@@ -682,7 +683,7 @@ EditorAssetMutationResult EditorAssetMutationExecutor::DuplicateAsset(
             &error)) {
         std::string rollbackError;
         const bool rolledBack = ApplyAssetDuplicate(
-            projectRoot_, registry_, change, EditorTransactionApplyMode::Undo, &rollbackError);
+            projectRoot_, registry_, change, EditorTransactionApplyMode::kUndo, &rollbackError);
         return Fail(rolledBack
             ? "Failed to register Duplicate Asset command; duplicate was rolled back: " + error
             : "Failed to register Duplicate Asset command and rollback failed: " + error +
@@ -735,13 +736,13 @@ EditorAssetMutationResult EditorAssetMutationExecutor::RenameAsset(
             target,
             updated,
             dependencyRewrites,
-            EditorTransactionApplyMode::Redo,
+            EditorTransactionApplyMode::kRedo,
             &error)) {
         return Fail(error);
     }
 
     EditorAssetMutationChange transactionChange{};
-    transactionChange.kind = EditorAssetMutationKind::Rename;
+    transactionChange.kind = EditorAssetMutationKind::kRename;
     transactionChange.beforeRecord = target;
     transactionChange.afterRecord = updated;
     transactionChange.dependencyRewrites = std::move(dependencyRewrites);
@@ -756,7 +757,7 @@ EditorAssetMutationResult EditorAssetMutationExecutor::RenameAsset(
         std::string rollbackError;
         const bool rolledBack = ApplyAssetRecordMove(
             projectRoot_, registry_, updated, target, transactionChange.dependencyRewrites,
-            EditorTransactionApplyMode::Undo, &rollbackError);
+            EditorTransactionApplyMode::kUndo, &rollbackError);
         return Fail(rolledBack
             ? "Failed to register Rename Asset command; mutation was rolled back: " + error
             : "Failed to register Rename Asset command and rollback failed: " + error +
@@ -818,13 +819,13 @@ EditorAssetMutationResult EditorAssetMutationExecutor::MoveAsset(
             target,
             updated,
             dependencyRewrites,
-            EditorTransactionApplyMode::Redo,
+            EditorTransactionApplyMode::kRedo,
             &error)) {
         return Fail(error);
     }
 
     EditorAssetMutationChange transactionChange{};
-    transactionChange.kind = EditorAssetMutationKind::Move;
+    transactionChange.kind = EditorAssetMutationKind::kMove;
     transactionChange.beforeRecord = target;
     transactionChange.afterRecord = updated;
     transactionChange.dependencyRewrites = std::move(dependencyRewrites);
@@ -839,7 +840,7 @@ EditorAssetMutationResult EditorAssetMutationExecutor::MoveAsset(
         std::string rollbackError;
         const bool rolledBack = ApplyAssetRecordMove(
             projectRoot_, registry_, updated, target, transactionChange.dependencyRewrites,
-            EditorTransactionApplyMode::Undo, &rollbackError);
+            EditorTransactionApplyMode::kUndo, &rollbackError);
         return Fail(rolledBack
             ? "Failed to register Move Asset command; mutation was rolled back: " + error
             : "Failed to register Move Asset command and rollback failed: " + error +
@@ -864,7 +865,7 @@ EditorAssetMutationResult EditorAssetMutationExecutor::DeleteAsset(
     const EditorAssetMutationRequest& request) {
     std::string error;
     EditorAssetMutationChange transactionChange{};
-    transactionChange.kind = EditorAssetMutationKind::Delete;
+    transactionChange.kind = EditorAssetMutationKind::kDelete;
     transactionChange.beforeRecord = target;
     transactionChange.afterRecord = target;
     transactionChange.afterRecord.missing = true;
@@ -948,7 +949,7 @@ EditorAssetMutationResult EditorAssetMutationExecutor::RepairReferences(
     std::size_t repairedCount = 0;
     for (const std::string& reference : target.pathOnlyReferences) {
         const EditorAssetReferenceResolution resolution = registry_.ResolveReference(
-            EditorAssetKind::Unknown, reference);
+            EditorAssetKind::kUnknown, reference);
         if (!resolution.resolved || resolution.record == nullptr ||
             !IsDurableEditorAssetGuid(resolution.record->guid)) {
             unresolved.push_back(reference);
@@ -966,7 +967,7 @@ EditorAssetMutationResult EditorAssetMutationExecutor::RepairReferences(
     std::string error;
     if (!ApplyAssetRecordRepair(projectRoot_, registry_, target, updated, &error)) return Fail(error);
     EditorAssetMutationChange change{};
-    change.kind = EditorAssetMutationKind::RepairReferences;
+    change.kind = EditorAssetMutationKind::kRepairReferences;
     change.beforeRecord = target;
     change.afterRecord = updated;
     std::shared_ptr<EditorAssetMutationUndoCommand> command;
@@ -993,23 +994,23 @@ EditorUndoResult EditorAssetMutationExecutor::ApplyAssetMutation(
     EditorTransactionApplyMode mode) {
     std::string error;
     bool applied = false;
-    if (change.kind == EditorAssetMutationKind::Duplicate) {
+    if (change.kind == EditorAssetMutationKind::kDuplicate) {
         applied = ApplyAssetDuplicate(projectRoot_, registry_, change, mode, &error);
-    } else if (change.kind == EditorAssetMutationKind::Delete) {
-        applied = mode == EditorTransactionApplyMode::Undo
+    } else if (change.kind == EditorAssetMutationKind::kDelete) {
+        applied = mode == EditorTransactionApplyMode::kUndo
             ? ApplyAssetDeleteUndo(projectRoot_, registry_, change, &error)
             : ApplyAssetDeleteRedo(projectRoot_, registry_, change, &error);
-    } else if (change.kind == EditorAssetMutationKind::RepairReferences) {
+    } else if (change.kind == EditorAssetMutationKind::kRepairReferences) {
         const EditorAssetRecord& from =
-            mode == EditorTransactionApplyMode::Undo ? change.afterRecord : change.beforeRecord;
+            mode == EditorTransactionApplyMode::kUndo ? change.afterRecord : change.beforeRecord;
         const EditorAssetRecord& to =
-            mode == EditorTransactionApplyMode::Undo ? change.beforeRecord : change.afterRecord;
+            mode == EditorTransactionApplyMode::kUndo ? change.beforeRecord : change.afterRecord;
         applied = ApplyAssetRecordRepair(projectRoot_, registry_, from, to, &error);
     } else {
         const EditorAssetRecord& from =
-            mode == EditorTransactionApplyMode::Undo ? change.afterRecord : change.beforeRecord;
+            mode == EditorTransactionApplyMode::kUndo ? change.afterRecord : change.beforeRecord;
         const EditorAssetRecord& to =
-            mode == EditorTransactionApplyMode::Undo ? change.beforeRecord : change.afterRecord;
+            mode == EditorTransactionApplyMode::kUndo ? change.beforeRecord : change.afterRecord;
         applied = ApplyAssetRecordMove(
             projectRoot_,
             registry_,
@@ -1022,11 +1023,11 @@ EditorUndoResult EditorAssetMutationExecutor::ApplyAssetMutation(
 
     if (!applied) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::ApplyFailed,
+            EditorErrorCode::kApplyFailed,
             error.empty() ? std::string("Failed to apply asset transaction.") : error);
     }
     return EditorUndoResult::Success(
-        mode == EditorTransactionApplyMode::Undo
+        mode == EditorTransactionApplyMode::kUndo
             ? "Undid asset mutation."
             : "Redid asset mutation.");
 }

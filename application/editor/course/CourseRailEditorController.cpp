@@ -32,7 +32,7 @@ void CourseRailEditorController::Unbind() {
     modelCache_.reset();
     ownedTransactions_.Clear();
     binding_ = {};
-    state_.status = CourseRailEditorControllerStatus::Unbound;
+    state_.status = CourseRailEditorControllerStatus::kUnbound;
     state_.courseIdentity.clear();
     state_.message.clear();
     state_.mutationRevision = 0;
@@ -58,10 +58,10 @@ bool CourseRailEditorController::RefreshAfterExternalReload(
 void CourseRailEditorController::SetAuthoringAllowed(bool allowed) {
     binding_.authoringAllowed = allowed;
     state_.authoringAllowed = allowed && state_.bound;
-    if (!state_.bound || state_.status == CourseRailEditorControllerStatus::Invalid) return;
+    if (!state_.bound || state_.status == CourseRailEditorControllerStatus::kInvalid) return;
     state_.status = allowed
-        ? CourseRailEditorControllerStatus::Ready
-        : CourseRailEditorControllerStatus::ReadOnly;
+        ? CourseRailEditorControllerStatus::kReady
+        : CourseRailEditorControllerStatus::kReadOnly;
     state_.message = allowed ? "Course rail editor ready." : "Course rail authoring is read-only.";
 }
 
@@ -74,7 +74,7 @@ void CourseRailEditorController::MarkSaved() {
 
 CourseRailMutationResult CourseRailEditorController::Mutate(
     const CourseRailMutationRequest& request) {
-    if (mutations_ == nullptr || state_.status == CourseRailEditorControllerStatus::Invalid) {
+    if (mutations_ == nullptr || state_.status == CourseRailEditorControllerStatus::kInvalid) {
         return {false, false, state_.mutationRevision,
             state_.message.empty() ? "Course rail editor is unavailable." : state_.message};
     }
@@ -155,8 +155,8 @@ bool CourseRailEditorController::CreateMutationService(
     }
     state_.mutationRevision = mutations_->Revision();
     state_.status = binding_.authoringAllowed
-        ? CourseRailEditorControllerStatus::Ready
-        : CourseRailEditorControllerStatus::ReadOnly;
+        ? CourseRailEditorControllerStatus::kReady
+        : CourseRailEditorControllerStatus::kReadOnly;
     state_.message = binding_.authoringAllowed
         ? "Course rail editor ready."
         : "Course rail authoring is read-only.";
@@ -170,7 +170,7 @@ void CourseRailEditorController::MarkDirty(std::string reason) {
     state_.dirty = true;
     if (binding_.dirtyState != nullptr) {
         binding_.dirtyState->MarkDirty(
-            EditorDirtyDomain::CourseAuthoring,
+            EditorDirtyDomain::kCourseAuthoring,
             "course-rail:" + state_.courseIdentity,
             "Course Rail",
             std::move(reason),
@@ -179,7 +179,7 @@ void CourseRailEditorController::MarkDirty(std::string reason) {
 }
 
 void CourseRailEditorController::SetInvalid(std::string message) {
-    state_.status = CourseRailEditorControllerStatus::Invalid;
+    state_.status = CourseRailEditorControllerStatus::kInvalid;
     state_.message = std::move(message);
     state_.authoringAllowed = false;
 }
@@ -202,10 +202,10 @@ bool CourseRailEditorController::RebuildModel(std::string* errorMessage) {
 
 const char* ToString(CourseRailEditorControllerStatus status) {
     switch (status) {
-    case CourseRailEditorControllerStatus::Unbound: return "Unbound";
-    case CourseRailEditorControllerStatus::Ready: return "Ready";
-    case CourseRailEditorControllerStatus::ReadOnly: return "ReadOnly";
-    case CourseRailEditorControllerStatus::Invalid: return "Invalid";
+    case CourseRailEditorControllerStatus::kUnbound: return "Unbound";
+    case CourseRailEditorControllerStatus::kReady: return "Ready";
+    case CourseRailEditorControllerStatus::kReadOnly: return "ReadOnly";
+    case CourseRailEditorControllerStatus::kInvalid: return "Invalid";
     }
     return "Unknown";
 }

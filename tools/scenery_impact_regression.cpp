@@ -9,12 +9,12 @@ using namespace RailSceneryImpact;
 static void Require(bool condition,const char* reason) {
     if(!condition) {std::fprintf(stderr,"FAIL: %s\n",reason);std::exit(1);}
 }
-static ModelData LoadGeometry(const char* path) {
-    ModelData model;std::ifstream file(path);Require(bool(file),"reference OBJ must exist");
+static ge3::ModelData LoadGeometry(const char* path) {
+    ge3::ModelData model;std::ifstream file(path);Require(bool(file),"reference OBJ must exist");
     std::string line;
     while(std::getline(file,line)) {
         std::istringstream input(line);std::string tag;input>>tag;
-        if(tag=="v") {VertexData vertex{};input>>vertex.position.x>>vertex.position.y>>vertex.position.z;vertex.position.w=1;model.vertices.push_back(vertex);}
+        if(tag=="v") {ge3::VertexData vertex{};input>>vertex.position.x>>vertex.position.y>>vertex.position.z;vertex.position.w=1;model.vertices.push_back(vertex);}
         if(tag=="f") {
             std::string index;std::vector<uint32_t> face;
             while(input>>index)face.push_back(uint32_t(std::stoul(index.substr(0,index.find('/')))-1));
@@ -25,7 +25,7 @@ static ModelData LoadGeometry(const char* path) {
 }
 int main() {
     const auto arch=LoadGeometry("Resources/course_meshes/OrganicArchLarge/OrganicArchLarge.obj");
-    Mesh mesh(arch);float distance=20;Vector3 normal{};
+    Mesh mesh(arch);float distance=20;ge3::Vector3 normal{};
     Require(!mesh.Trace({0,-.50f,-5},{0,0,1},distance,normal),"actual arch aperture must remain open");
     Require(mesh.Trace({0,.40f,-5},{0,0,1},distance,normal) && distance>3 && distance<6,"actual lintel must receive primary contact");
     Require(normal.z<0 && std::abs(Dot(normal,normal)-1)<.001f,"contact normal faces incoming shot");
@@ -48,10 +48,10 @@ int main() {
     distance = 20;
     Require(previewArch.Trace({0,.40f,-5},{0,0,1},distance,normal), "clearing gameplay collision meshes leaves preview intact");
     Require(IsStone("organic_arch_large") && IsStone("root_spire_column") && !IsStone("title_stake"),"only authored stone opts in");
-    const RailVisualOcclusion visibility([&](Vector3 eye, Vector3 target) {
+    const RailVisualOcclusion visibility([&](ge3::Vector3 eye, ge3::Vector3 target) {
         auto direction = Sub(target, eye);
         float range = std::sqrt(Dot(direction, direction));
-        Vector3 normal{};
+        ge3::Vector3 normal{};
         return mesh.Trace(eye, Unit(direction), range, normal);
     }, {0,.4f,-5});
     const RailVisualOcclusion clear;

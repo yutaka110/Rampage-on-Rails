@@ -21,9 +21,9 @@ bool CourseRailTrackRenderer::Initialize(
         item.materialResource->Map(
             0, nullptr, reinterpret_cast<void**>(&item.materialData));
         if (item.transformData == nullptr || item.materialData == nullptr) return false;
-        item.transformData->WVP = ge3::MakeIdentity4x4();
-        item.transformData->World = ge3::MakeIdentity4x4();
-        item.transformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
+        item.transformData->wvp = ge3::MakeIdentity4x4();
+        item.transformData->world = ge3::MakeIdentity4x4();
+        item.transformData->worldInverseTranspose = ge3::MakeIdentity4x4();
         *item.materialData = {};
         item.materialData->color = {1.0f, 1.0f, 1.0f, 1.0f};
         item.materialData->enableLighting = true;
@@ -79,9 +79,9 @@ void CourseRailTrackRenderer::Sync(
             if(gap && found->endDistance>gap->start && found->startDistance<gap->Landing())continue;
             const float delta = std::abs(found->startDistance-currentDistance);
             const bool detailedPart =
-                found->part == CourseRailTrackMeshPart::Sleeper ||
-                found->part == CourseRailTrackMeshPart::LeftSupport ||
-                found->part == CourseRailTrackMeshPart::RightSupport;
+                found->part == CourseRailTrackMeshPart::kSleeper ||
+                found->part == CourseRailTrackMeshPart::kLeftSupport ||
+                found->part == CourseRailTrackMeshPart::kRightSupport;
             if (detailedPart && delta > baked.definition.nearDetailDistance &&
                 found->detailOrdinal % baked.definition.farDetailStride != 0) {
                 ++stats_.lodCulledInstances;
@@ -101,12 +101,12 @@ void CourseRailTrackRenderer::Sync(
                 ++stats_.capacityCulledInstances;
                 continue;
             }
-            item->kind = found->part == CourseRailTrackMeshPart::Sleeper
-                ? CourseMeshRenderKind::TrackSleeper
-                : (found->part == CourseRailTrackMeshPart::LeftSupport ||
-                   found->part == CourseRailTrackMeshPart::RightSupport)
-                    ? CourseMeshRenderKind::TrackSupport
-                    : CourseMeshRenderKind::TrackRail;
+            item->kind = found->part == CourseRailTrackMeshPart::kSleeper
+                ? CourseMeshRenderKind::kTrackSleeper
+                : (found->part == CourseRailTrackMeshPart::kLeftSupport ||
+                   found->part == CourseRailTrackMeshPart::kRightSupport)
+                    ? CourseMeshRenderKind::kTrackSupport
+                    : CourseMeshRenderKind::kTrackRail;
             item->name = "course_track";
             item->meshId = found->meshId;
             item->modelIndex = modelIndex;
@@ -115,9 +115,9 @@ void CourseRailTrackRenderer::Sync(
             WriteItem(*item, model, found->worldMatrix, viewProjection, found->color);
             *item->materialData = WithContinuousRailLighting(*item->materialData,
                 found->worldMatrix, found->startDistance, found->endDistance);
-            if (item->kind == CourseMeshRenderKind::TrackRail)
+            if (item->kind == CourseMeshRenderKind::kTrackRail)
                 ++stats_.visibleRailInstances;
-            else if (item->kind == CourseMeshRenderKind::TrackSleeper)
+            else if (item->kind == CourseMeshRenderKind::kTrackSleeper)
                 ++stats_.visibleSleeperInstances;
             else
                 ++stats_.visibleSupportInstances;
@@ -135,7 +135,7 @@ void CourseRailTrackRenderer::Sync(
             if (!model.loaded) continue;
             CourseMeshRenderItem* item = AllocateItem();
             if (item == nullptr) break;
-            item->kind = CourseMeshRenderKind::VehicleWheel;
+            item->kind = CourseMeshRenderKind::kVehicleWheel;
             item->name = "rail_vehicle_wheel";
             item->meshId = wheel.meshId;
             item->modelIndex = modelIndex;
@@ -167,7 +167,7 @@ void CourseRailTrackRenderer::AppendVehiclePart(const RailVehicleRenderFrame& fr
     const auto found=std::find_if(models.begin(),models.end(),[&](const auto& model){return model.loaded && model.name==frame.meshId;});
     if(found==models.end()) return;
     auto* item=AllocateItem();if(!item) return;
-    item->kind=wheel?CourseMeshRenderKind::VehicleWheel:CourseMeshRenderKind::Obstacle;
+    item->kind=wheel?CourseMeshRenderKind::kVehicleWheel:CourseMeshRenderKind::kObstacle;
     item->name="rail_vehicle_fragment";item->meshId=frame.meshId;
     item->modelIndex=static_cast<uint32_t>(found-models.begin());item->visible=true;
     WriteItem(*item,*found,frame.worldMatrix,ge3::Multiply(view,projection),wheel?wheel->color:ge3::Vector4{1,1,1,1});
@@ -196,9 +196,9 @@ void CourseRailTrackRenderer::WriteItem(
     const ge3::Matrix4x4& viewProjection,
     const ge3::Vector4& color) {
     ge3::Matrix4x4 world = ge3::Multiply(model.rootLocal, authoredWorld);
-    item.transformData->World = world;
-    item.transformData->WVP = ge3::Multiply(world, viewProjection);
-    item.transformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
+    item.transformData->world = world;
+    item.transformData->wvp = ge3::Multiply(world, viewProjection);
+    item.transformData->worldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
     // Reused slots may have held title-only shadow/iron material modes.
     // Restore the gameplay defaults before applying any per-frame overrides.
     *item.materialData = {};
@@ -207,13 +207,13 @@ void CourseRailTrackRenderer::WriteItem(
     item.materialData->uvTransform = ge3::MakeIdentity4x4();
     item.materialData->environmentCoefficient = 0.24f;
     item.materialData->specularMode = 1;
-    item.materialData->shininess = item.kind == CourseMeshRenderKind::VehicleWheel ? 10.0f : 22.0f;
-    const bool iron = item.kind == CourseMeshRenderKind::TrackRail || item.kind == CourseMeshRenderKind::VehicleWheel;
-    const bool wheel = item.kind == CourseMeshRenderKind::VehicleWheel;
+    item.materialData->shininess = item.kind == CourseMeshRenderKind::kVehicleWheel ? 10.0f : 22.0f;
+    const bool iron = item.kind == CourseMeshRenderKind::kTrackRail || item.kind == CourseMeshRenderKind::kVehicleWheel;
+    const bool wheel = item.kind == CourseMeshRenderKind::kVehicleWheel;
     *item.materialData = WithCaveSurfaceLighting(*item.materialData, {color.x, color.y, color.z},
         iron ? 0.56f : 0.82f, iron ? 0.70f : 0.0f, wheel ? 0.62f : 0.90f);
-    const auto profile = wheel ? CourseSurfaceProfile::Wheel :
-        iron ? CourseSurfaceProfile::Rail : CourseSurfaceProfile::Sleeper;
+    const auto profile = wheel ? CourseSurfaceProfile::kWheel :
+        iron ? CourseSurfaceProfile::kRail : CourseSurfaceProfile::kSleeper;
     *item.materialData = WithCourseSurfaceProfile(*item.materialData,profile);
     if(wheel) {
         const auto axle=ge3::Normalize(ge3::Vector3{world.m[0][0],world.m[0][1],world.m[0][2]});

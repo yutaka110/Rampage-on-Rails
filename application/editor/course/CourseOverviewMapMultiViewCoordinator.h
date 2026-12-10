@@ -15,9 +15,9 @@
 namespace editor {
 
 enum class CourseOverviewMapViewId : uint8_t {
-    None,
-    Top,
-    Side,
+    kNone,
+    kTop,
+    kSide,
 };
 
 struct CourseOverviewMapMultiViewBinding final {
@@ -40,7 +40,7 @@ struct CourseOverviewMapMultiViewState final {
     bool enabled = false;
     bool bound = false;
     bool valid = false;
-    CourseOverviewMapViewId hoveredView = CourseOverviewMapViewId::None;
+    CourseOverviewMapViewId hoveredView = CourseOverviewMapViewId::kNone;
     CourseOverviewMapPickResult hovered{};
     CourseOverviewMapMultiViewCrosshair crosshair{};
     uint64_t frameRevision = 0;
@@ -103,7 +103,7 @@ public:
     const CourseOverviewMapProjection& TopProjection() const noexcept { return topProjection_; }
     const CourseOverviewMapProjection& SideProjection() const noexcept { return sideProjection_; }
     bool InteractivePanActive() const noexcept {
-        return interactivePanView_ != CourseOverviewMapViewId::None;
+        return interactivePanView_ != CourseOverviewMapViewId::kNone;
     }
     CourseOverviewMapViewId InteractivePanView() const noexcept {
         return interactivePanView_;
@@ -181,7 +181,7 @@ private:
     std::optional<PlayheadOverlayKey> playheadOverlayKey_;
     uint64_t previewRevision_ = 0;
     uint64_t viewportRevision_ = 0;
-    CourseOverviewMapViewId interactivePanView_ = CourseOverviewMapViewId::None;
+    CourseOverviewMapViewId interactivePanView_ = CourseOverviewMapViewId::kNone;
     ge3::Vector2 presentationOffset_{};
     CourseAsset previewCourse_{};
     std::optional<CourseRailAuthoringModel> previewRail_;

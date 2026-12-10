@@ -45,13 +45,13 @@ void AddCheck(
     std::string name,
     std::string detail) {
     switch (status) {
-    case ExistingFeatureStatus::Ok:
+    case ExistingFeatureStatus::kOk:
         ++report.okCount;
         break;
-    case ExistingFeatureStatus::Attention:
+    case ExistingFeatureStatus::kAttention:
         ++report.attentionCount;
         break;
-    case ExistingFeatureStatus::Blocked:
+    case ExistingFeatureStatus::kBlocked:
         ++report.blockedCount;
         break;
     }
@@ -79,7 +79,7 @@ void AddBooleanCheck(
     std::string blockedDetail) {
     AddCheck(
         report,
-        ok ? ExistingFeatureStatus::Ok : ExistingFeatureStatus::Blocked,
+        ok ? ExistingFeatureStatus::kOk : ExistingFeatureStatus::kBlocked,
         std::move(area),
         std::move(name),
         ok ? std::move(okDetail) : std::move(blockedDetail));
@@ -89,11 +89,11 @@ void AddBooleanCheck(
 
 const char* ToString(ExistingFeatureStatus status) {
     switch (status) {
-    case ExistingFeatureStatus::Ok:
+    case ExistingFeatureStatus::kOk:
         return "Ok";
-    case ExistingFeatureStatus::Attention:
+    case ExistingFeatureStatus::kAttention:
         return "Attention";
-    case ExistingFeatureStatus::Blocked:
+    case ExistingFeatureStatus::kBlocked:
         return "Blocked";
     }
     return "Unknown";
@@ -116,14 +116,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         detail << input.selection->Count() << " selected, revision " << input.selection->Revision();
         AddCheck(
             report,
-            ExistingFeatureStatus::Ok,
+            ExistingFeatureStatus::kOk,
             "Editor Core",
             "Selection service",
             detail.str());
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Blocked,
+            ExistingFeatureStatus::kBlocked,
             "Editor Core",
             "Selection service",
             "EditorSelection is missing; shared editor selection cannot protect migration work.");
@@ -133,7 +133,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         uint32_t enumCount = 0;
         uint32_t enumMissingOptions = 0;
         for (const EditorPropertyDescriptor& descriptor : input.propertyRegistry->Descriptors()) {
-            if (descriptor.kind == EditorPropertyKind::Enum) {
+            if (descriptor.kind == EditorPropertyKind::kEnum) {
                 ++enumCount;
                 if (descriptor.enumOptions.empty()) {
                     ++enumMissingOptions;
@@ -149,7 +149,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
                << "/" << enumCount;
         AddCheck(
             report,
-            enumMissingOptions == 0 ? ExistingFeatureStatus::Ok : ExistingFeatureStatus::Attention,
+            enumMissingOptions == 0 ? ExistingFeatureStatus::kOk : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Property registry",
             enumMissingOptions == 0
@@ -158,7 +158,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            input.propertyRegistry != nullptr ? ExistingFeatureStatus::Attention : ExistingFeatureStatus::Blocked,
+            input.propertyRegistry != nullptr ? ExistingFeatureStatus::kAttention : ExistingFeatureStatus::kBlocked,
             "Editor Core",
             "Property registry",
             input.propertyRegistry != nullptr
@@ -167,7 +167,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     }
 
     if (input.propertyAccessor != nullptr) {
-        ExistingFeatureStatus accessorStatus = ExistingFeatureStatus::Ok;
+        ExistingFeatureStatus accessorStatus = ExistingFeatureStatus::kOk;
         std::ostringstream detail;
         detail << "EditorPropertyAccessor connected";
         const EditorObjectHandle* primary =
@@ -185,7 +185,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
                    << " accessible " << accessibleCount
                    << "/" << descriptors.size();
             if (!descriptors.empty() && accessibleCount == 0) {
-                accessorStatus = ExistingFeatureStatus::Attention;
+                accessorStatus = ExistingFeatureStatus::kAttention;
             }
         }
         AddCheck(
@@ -197,7 +197,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Property accessor",
             "EditorPropertyAccessor is missing; Editor Details can only show descriptors.");
@@ -207,7 +207,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         std::ostringstream detail;
         detail << input.assetRegistry->Count()
                << " assets, mesh "
-               << input.assetRegistry->Count(EditorAssetKind::Mesh)
+               << input.assetRegistry->Count(EditorAssetKind::kMesh)
                << ", meta "
                << input.assetRegistry->CountWithMetadata()
                << ", autoGuid "
@@ -220,12 +220,12 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
                << input.assetRegistry->Revision();
         AddCheck(
             report,
-            input.assetRegistry->Count(EditorAssetKind::Mesh) > 0
-                ? ExistingFeatureStatus::Ok
-                : ExistingFeatureStatus::Attention,
+            input.assetRegistry->Count(EditorAssetKind::kMesh) > 0
+                ? ExistingFeatureStatus::kOk
+                : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Asset registry",
-            input.assetRegistry->Count(EditorAssetKind::Mesh) > 0
+            input.assetRegistry->Count(EditorAssetKind::kMesh) > 0
                 ? detail.str()
                 : detail.str() + " / mesh asset candidates are empty");
         std::size_t migrationDebt = 0;
@@ -238,8 +238,8 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         AddCheck(
             report,
             identityReady
-                ? ExistingFeatureStatus::Ok
-                : ExistingFeatureStatus::Attention,
+                ? ExistingFeatureStatus::kOk
+                : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Asset identity metadata",
             identityReady
@@ -248,7 +248,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         if (input.assetRegistry->CountMissing() > 0) {
             AddCheck(
                 report,
-                ExistingFeatureStatus::Attention,
+                ExistingFeatureStatus::kAttention,
                 "Editor Core",
                 "Missing assets",
                 "One or more indexed assets are marked missing.");
@@ -256,7 +256,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Asset registry",
             "EditorAssetRegistry is missing; AssetRef properties cannot be resolved safely.");
@@ -266,27 +266,27 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         std::ostringstream detail;
         detail << input.assetThumbnails->Count()
                << " thumbnails, ready "
-               << input.assetThumbnails->Count(EditorAssetThumbnailStatus::Ready)
+               << input.assetThumbnails->Count(EditorAssetThumbnailStatus::kReady)
                << ", icon "
-               << input.assetThumbnails->Count(EditorAssetThumbnailStatus::Unsupported)
+               << input.assetThumbnails->Count(EditorAssetThumbnailStatus::kUnsupported)
                << ", failed "
-               << input.assetThumbnails->Count(EditorAssetThumbnailStatus::Failed)
+               << input.assetThumbnails->Count(EditorAssetThumbnailStatus::kFailed)
                << ", missing "
-               << input.assetThumbnails->Count(EditorAssetThumbnailStatus::Missing)
+               << input.assetThumbnails->Count(EditorAssetThumbnailStatus::kMissing)
                << ", revision "
                << input.assetThumbnails->Revision();
         AddCheck(
             report,
-            input.assetThumbnails->Count(EditorAssetThumbnailStatus::Failed) == 0
-                ? ExistingFeatureStatus::Ok
-                : ExistingFeatureStatus::Attention,
+            input.assetThumbnails->Count(EditorAssetThumbnailStatus::kFailed) == 0
+                ? ExistingFeatureStatus::kOk
+                : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Asset thumbnail cache",
             detail.str());
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Asset thumbnail cache",
             "EditorAssetThumbnailService is missing; Content Browser can only show text rows.");
@@ -295,7 +295,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     if (input.assetSelection != nullptr) {
         std::ostringstream detail;
         detail << "Revision " << input.assetSelection->Revision();
-        ExistingFeatureStatus assetSelectionStatus = ExistingFeatureStatus::Ok;
+        ExistingFeatureStatus assetSelectionStatus = ExistingFeatureStatus::kOk;
         if (const EditorAssetHandle* selected = input.assetSelection->Primary()) {
             detail << " / selected " << ToString(selected->kind) << ":" << selected->id;
             if (input.assetRegistry != nullptr) {
@@ -304,7 +304,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
                 detail << " / handle "
                        << (resolved.Current() ? "current" : (resolved.found ? "stale" : "missing"));
                 if (!resolved.Current()) {
-                    assetSelectionStatus = ExistingFeatureStatus::Attention;
+                    assetSelectionStatus = ExistingFeatureStatus::kAttention;
                 }
             }
         } else {
@@ -319,7 +319,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Asset selection",
             "EditorAssetSelection is missing; AssetBrowser cannot drive Details AssetRef edits.");
@@ -341,14 +341,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         }
         AddCheck(
             report,
-            state.open ? ExistingFeatureStatus::Ok : ExistingFeatureStatus::Attention,
+            state.open ? ExistingFeatureStatus::kOk : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Course document adapter",
             detail.str());
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Course document adapter",
             "CourseDocumentAdapter is missing; Course document open/close state is not visible to Editor Core.");
@@ -363,8 +363,8 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         AddCheck(
             report,
             input.validationReport->errorCount == 0
-                ? ExistingFeatureStatus::Ok
-                : ExistingFeatureStatus::Attention,
+                ? ExistingFeatureStatus::kOk
+                : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Validation service",
             input.validationReport->errorCount == 0
@@ -373,7 +373,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Validation service",
             "EditorValidationService report is missing; Details edits are not being validated.");
@@ -382,8 +382,8 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     AddCheck(
         report,
         input.propertyEditService != nullptr
-            ? ExistingFeatureStatus::Ok
-            : ExistingFeatureStatus::Attention,
+            ? ExistingFeatureStatus::kOk
+            : ExistingFeatureStatus::kAttention,
         "Editor Core",
         "Property edit service",
         input.propertyEditService != nullptr
@@ -399,14 +399,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
                << input.dirtyState->Summary();
         AddCheck(
             report,
-            ExistingFeatureStatus::Ok,
+            ExistingFeatureStatus::kOk,
             "Editor Core",
             "Dirty state service",
             detail.str());
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Dirty state service",
             "EditorDirtyStateService is missing; save/apply state cannot be shared.");
@@ -424,14 +424,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         }
         AddCheck(
             report,
-            ExistingFeatureStatus::Ok,
+            ExistingFeatureStatus::kOk,
             "Editor Core",
             "Document lifecycle",
             detail.str());
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Document lifecycle",
             "EditorDocumentLifecycleService is missing; dirty document operations are not centralized.");
@@ -451,14 +451,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
                << (input.layout->StatusBarVisible() ? "visible" : "hidden");
         AddCheck(
             report,
-            ExistingFeatureStatus::Ok,
+            ExistingFeatureStatus::kOk,
             "Editor Core",
             "Layout service",
             detail.str());
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Layout service",
             "EditorLayoutService is missing; editor chrome reservation is not centralized.");
@@ -481,16 +481,16 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
             report,
             input.layoutPersistence->Loaded()
                 ? (input.layoutPersistence->LastLoadValid()
-                    ? ExistingFeatureStatus::Ok
-                    : ExistingFeatureStatus::Attention)
-                : ExistingFeatureStatus::Attention,
+                    ? ExistingFeatureStatus::kOk
+                    : ExistingFeatureStatus::kAttention)
+                : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Layout persistence service",
             detail.str());
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Layout persistence service",
             "EditorLayoutPersistenceService is missing; editor workspace layout cannot be restored.");
@@ -531,8 +531,8 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         AddCheck(
             report,
             content.Valid() && viewport.Valid()
-                ? ExistingFeatureStatus::Ok
-                : ExistingFeatureStatus::Attention,
+                ? ExistingFeatureStatus::kOk
+                : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Panel layout service",
             content.Valid() && viewport.Valid()
@@ -541,7 +541,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Panel layout service",
             "EditorPanelLayoutService is missing; inspector and diagnostics layout is not centralized.");
@@ -549,15 +549,15 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
 
     if (input.panelRegistry != nullptr) {
         const std::size_t viewportCount =
-            input.panelRegistry->Count(EditorPanelHostArea::Viewport);
+            input.panelRegistry->Count(EditorPanelHostArea::kViewport);
         const std::size_t leftCount =
-            input.panelRegistry->Count(EditorPanelHostArea::LeftSidebar);
+            input.panelRegistry->Count(EditorPanelHostArea::kLeftSidebar);
         const std::size_t inspectorCount =
-            input.panelRegistry->Count(EditorPanelHostArea::RightInspector);
+            input.panelRegistry->Count(EditorPanelHostArea::kRightInspector);
         const std::size_t contentCount =
-            input.panelRegistry->Count(EditorPanelHostArea::ContentBrowser);
+            input.panelRegistry->Count(EditorPanelHostArea::kContentBrowser);
         const std::size_t bottomCount =
-            input.panelRegistry->Count(EditorPanelHostArea::BottomDock);
+            input.panelRegistry->Count(EditorPanelHostArea::kBottomDock);
         std::ostringstream detail;
         detail << "viewport "
                << viewportCount
@@ -576,8 +576,8 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         AddCheck(
             report,
             viewportCount > 0 && leftCount > 0 && inspectorCount > 0 && contentCount > 0 && bottomCount > 0
-                ? ExistingFeatureStatus::Ok
-                : ExistingFeatureStatus::Attention,
+                ? ExistingFeatureStatus::kOk
+                : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Panel host multi-area registry",
             viewportCount > 0 && leftCount > 0 && inspectorCount > 0 && contentCount > 0 && bottomCount > 0
@@ -586,7 +586,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Panel host multi-area registry",
             "EditorPanelRegistry is missing; multi-area editor panel hosting cannot be guarded.");
@@ -605,14 +605,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         }
         AddCheck(
             report,
-            ExistingFeatureStatus::Ok,
+            ExistingFeatureStatus::kOk,
             "Editor Core",
             "Notification center",
             detail.str());
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Notification center",
             "EditorNotificationCenter is missing; command and policy results are not retained.");
@@ -632,14 +632,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         }
         AddCheck(
             report,
-            ExistingFeatureStatus::Ok,
+            ExistingFeatureStatus::kOk,
             "Editor Core",
             "Modal confirmation service",
             detail.str());
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Modal confirmation service",
             "EditorModalConfirmService is missing; destructive editor operations cannot be gated.");
@@ -648,14 +648,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     if (input.saveApplyPolicy != nullptr) {
         AddCheck(
             report,
-            ExistingFeatureStatus::Ok,
+            ExistingFeatureStatus::kOk,
             "Editor Core",
             "Save/apply policy",
             BuildEditorSaveApplyPolicySummary(*input.saveApplyPolicy));
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Save/apply policy",
             "EditorSaveApplyPolicy input is missing; commands may diverge from status/guard display.");
@@ -670,7 +670,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
                << (input.runtimeInspector->ReadOnly() ? "read-only" : "editable");
         AddCheck(
             report,
-            input.runtimeInspector->ReadOnly() ? ExistingFeatureStatus::Ok : ExistingFeatureStatus::Blocked,
+            input.runtimeInspector->ReadOnly() ? ExistingFeatureStatus::kOk : ExistingFeatureStatus::kBlocked,
             "Editor Core",
             "Runtime inspector",
             input.runtimeInspector->ReadOnly()
@@ -679,7 +679,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Runtime inspector",
             "EditorRuntimeInspector is missing; runtime watch data is not unified.");
@@ -705,14 +705,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
                << (mutationGuard.CanMutate() ? "open" : "locked");
         AddCheck(
             report,
-            ExistingFeatureStatus::Ok,
+            ExistingFeatureStatus::kOk,
             "Editor Core",
             "Play session boundary",
             detail.str());
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Play session boundary",
             "EditorPlaySessionState is missing; PIE/SIM boundary is not visible to editor services.");
@@ -733,7 +733,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
                << (playActive ? "yes" : "no");
         AddCheck(
             report,
-            protectedState ? ExistingFeatureStatus::Ok : ExistingFeatureStatus::Attention,
+            protectedState ? ExistingFeatureStatus::kOk : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Viewport authoring input",
             protectedState
@@ -742,7 +742,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Viewport authoring input",
             "Runtime state is missing; viewport authoring input guard cannot be observed.");
@@ -769,8 +769,8 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         AddCheck(
             report,
             input.viewportInteraction->ViewportAvailable() && lockMatchesRuntime
-                ? ExistingFeatureStatus::Ok
-                : ExistingFeatureStatus::Attention,
+                ? ExistingFeatureStatus::kOk
+                : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Viewport interaction service",
             input.viewportInteraction->ViewportAvailable() && lockMatchesRuntime
@@ -779,7 +779,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Viewport interaction service",
             "EditorViewportInteractionService is missing; viewport input boundary is not centralized.");
@@ -805,8 +805,8 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         AddCheck(
             report,
             state.selectionConnected && state.viewportBoundaryConnected
-                ? ExistingFeatureStatus::Ok
-                : ExistingFeatureStatus::Attention,
+                ? ExistingFeatureStatus::kOk
+                : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Viewport selection bridge",
             state.selectionConnected && state.viewportBoundaryConnected
@@ -815,7 +815,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Viewport selection bridge",
             "EditorViewportSelectionBridge is missing; viewport picks are not routed through EditorSelection.");
@@ -849,8 +849,8 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         AddCheck(
             report,
             connected
-                ? ExistingFeatureStatus::Ok
-                : ExistingFeatureStatus::Attention,
+                ? ExistingFeatureStatus::kOk
+                : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Transform gizmo service",
             connected
@@ -859,7 +859,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Transform gizmo service",
             "EditorTransformGizmoService is missing; transform gizmo state is not centralized.");
@@ -892,14 +892,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         }
         if (const EditorTransactionRecord* last = input.transactions->LastTransaction()) {
             detail << " / last " << ToString(last->payload.kind);
-            if (last->payload.kind == EditorTransactionPayloadKind::PropertyDelta) {
+            if (last->payload.kind == EditorTransactionPayloadKind::kPropertyDelta) {
                 detail << " " << last->payload.propertyPath;
                 const bool resolved =
                     input.propertyRegistry != nullptr &&
                     input.propertyRegistry->Find(last->target.domain, last->payload.propertyPath) != nullptr;
                 detail << (resolved ? " resolved" : " descriptor-missing");
                 propertyLookupOk = propertyLookupOk && resolved;
-            } else if (last->payload.kind == EditorTransactionPayloadKind::MultiPropertyDelta) {
+            } else if (last->payload.kind == EditorTransactionPayloadKind::kMultiPropertyDelta) {
                 detail << " changes " << last->payload.propertyChanges.size();
                 for (const EditorPropertyChange& change : last->payload.propertyChanges) {
                     const bool resolved =
@@ -922,7 +922,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         }
         AddCheck(
             report,
-            (bridgeDepthMatches && propertyLookupOk) ? ExistingFeatureStatus::Ok : ExistingFeatureStatus::Attention,
+            (bridgeDepthMatches && propertyLookupOk) ? ExistingFeatureStatus::kOk : ExistingFeatureStatus::kAttention,
             "Editor Core",
             "Transaction service",
             bridgeDepthMatches && propertyLookupOk
@@ -931,7 +931,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Blocked,
+            ExistingFeatureStatus::kBlocked,
             "Editor Core",
             "Transaction service",
             "EditorTransactionStack is missing; edits cannot be safely bridged to shared Undo/Redo.");
@@ -940,7 +940,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     if (input.loadedEffectAssets == nullptr) {
         AddCheck(
             report,
-            ExistingFeatureStatus::Blocked,
+            ExistingFeatureStatus::kBlocked,
             "VFX",
             "Loaded effect assets",
             "LoadedEffectAsset list is missing.");
@@ -950,19 +950,19 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
         uint32_t errorCount = 0;
         for (const LoadedEffectAsset& loaded : *input.loadedEffectAssets) {
             for (const EffectAssetDiagnostic& diagnostic : loaded.diagnostics) {
-                if (diagnostic.severity == EffectAssetDiagnosticSeverity::Error) {
+                if (diagnostic.severity == EffectAssetDiagnosticSeverity::kError) {
                     ++errorCount;
-                } else if (diagnostic.severity == EffectAssetDiagnosticSeverity::Warning) {
+                } else if (diagnostic.severity == EffectAssetDiagnosticSeverity::kWarning) {
                     ++warningCount;
                 }
             }
         }
 
-        ExistingFeatureStatus status = ExistingFeatureStatus::Ok;
+        ExistingFeatureStatus status = ExistingFeatureStatus::kOk;
         if (assetCount == 0 || errorCount > 0) {
-            status = ExistingFeatureStatus::Attention;
+            status = ExistingFeatureStatus::kAttention;
         } else if (warningCount > 0) {
-            status = ExistingFeatureStatus::Attention;
+            status = ExistingFeatureStatus::kAttention;
         }
 
         std::ostringstream detail;
@@ -977,7 +977,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
 
     AddCheck(
         report,
-        ExistingFeatureStatus::Ok,
+        ExistingFeatureStatus::kOk,
         "VFX",
         "Runtime/render boundary",
         "Guard is read-only and does not mutate EffectAsset storage, runtime queues, or renderer inputs.");
@@ -995,14 +995,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     if (input.renderGraphError != nullptr && !input.renderGraphError->empty()) {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "RenderGraph",
             "Validation error",
             *input.renderGraphError);
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Ok,
+            ExistingFeatureStatus::kOk,
             "RenderGraph",
             "Validation error",
             "No RenderGraph error reported.");
@@ -1019,7 +1019,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
     if (input.course != nullptr) {
         AddCheck(
             report,
-            input.course->IsValid() ? ExistingFeatureStatus::Ok : ExistingFeatureStatus::Attention,
+            input.course->IsValid() ? ExistingFeatureStatus::kOk : ExistingFeatureStatus::kAttention,
             "Course",
             "Rail validity",
             input.course->IsValid()
@@ -1028,7 +1028,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
 
         AddCheck(
             report,
-            input.courseRailLength > 0.0f ? ExistingFeatureStatus::Ok : ExistingFeatureStatus::Attention,
+            input.courseRailLength > 0.0f ? ExistingFeatureStatus::kOk : ExistingFeatureStatus::kAttention,
             "Course",
             "Rail length",
             input.courseRailLength > 0.0f
@@ -1071,7 +1071,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
                << ", Revision " << input.runtimeState->terrain.courseObjectEditRevision;
         AddCheck(
             report,
-            ExistingFeatureStatus::Ok,
+            ExistingFeatureStatus::kOk,
             "Course",
             "Object edit history",
             detail.str());
@@ -1087,14 +1087,14 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
                << ", revision " << state.revision;
         AddCheck(
             report,
-            ExistingFeatureStatus::Ok,
+            ExistingFeatureStatus::kOk,
             "Course",
             "Preview freeze",
             detail.str());
     } else {
         AddCheck(
             report,
-            ExistingFeatureStatus::Attention,
+            ExistingFeatureStatus::kAttention,
             "Course",
             "Preview freeze",
             "EditorRailRuntimePause is missing; rail preview freeze state is not visible to Editor Core.");
@@ -1102,7 +1102,7 @@ ExistingFeatureProtectionReport BuildExistingFeatureProtectionReport(
 
     AddCheck(
         report,
-        ExistingFeatureStatus::Ok,
+        ExistingFeatureStatus::kOk,
         "Editor Core",
         "Migration mode",
         "Existing panels stay authoritative; guard only observes until shared Selection/Transaction are bridged.");

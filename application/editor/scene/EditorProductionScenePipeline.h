@@ -20,18 +20,18 @@
 namespace editor {
 
 enum class EditorProductionMeshDrawMode {
-    Auto,
-    ForceDirect,
-    ForceGpuDriven,
+    kAuto,
+    kForceDirect,
+    kForceGpuDriven,
 };
 
 const char* EditorProductionMeshDrawModeLabel(
     EditorProductionMeshDrawMode mode) noexcept;
 
 enum class EditorProductionMeshPresentationPath {
-    None,
-    Direct,
-    GpuDriven,
+    kNone,
+    kDirect,
+    kGpuDriven,
 };
 
 const char* EditorProductionMeshPresentationPathLabel(
@@ -102,9 +102,9 @@ struct EditorProductionMeshPresentationDiagnostic {
     std::string entityGuid;
     std::string assetGuid;
     EditorProductionMeshDrawMode drawMode =
-        EditorProductionMeshDrawMode::Auto;
+        EditorProductionMeshDrawMode::kAuto;
     EditorProductionMeshPresentationPath resolvedPath =
-        EditorProductionMeshPresentationPath::None;
+        EditorProductionMeshPresentationPath::kNone;
     uint32_t selectedLod = 0;
     uint32_t renderPacketCount = 0;
     bool assetResolved = false;
@@ -279,7 +279,7 @@ private:
     std::vector<EditorProductionMeshPresentationDiagnostic>
         presentationDiagnostics_;
     EditorProductionMeshDrawMode drawMode_ =
-        EditorProductionMeshDrawMode::Auto;
+        EditorProductionMeshDrawMode::kAuto;
 };
 
 } // namespace editor

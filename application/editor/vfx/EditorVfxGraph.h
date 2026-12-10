@@ -22,21 +22,21 @@ inline constexpr uint32_t kEditorVfxGraphSchemaVersion = 2;
 inline constexpr uint32_t kEditorVfxGraphMaxEmitters = 64;
 
 enum class EditorVfxSimulationTarget {
-    CPU,
-    GPU,
+    kCpu,
+    kGpu,
 };
 
 enum class EditorVfxRendererKind {
-    Sprite,
-    Ribbon,
-    Beam,
+    kSprite,
+    kRibbon,
+    kBeam,
 };
 
 struct EditorVfxGraphAsset {
     uint32_t schemaVersion = kEditorVfxGraphSchemaVersion;
     std::string assetGuid;
     std::string name;
-    EditorVfxSimulationTarget simulationTarget = EditorVfxSimulationTarget::GPU;
+    EditorVfxSimulationTarget simulationTarget = EditorVfxSimulationTarget::kGpu;
     uint32_t maxParticles = 65536;
     float fixedTimeStep = 1.0f / 60.0f;
     EditorGraph graph;
@@ -44,7 +44,7 @@ struct EditorVfxGraphAsset {
 };
 
 struct EditorVfxCompileDiagnostic {
-    EditorGraphIssueSeverity severity = EditorGraphIssueSeverity::Error;
+    EditorGraphIssueSeverity severity = EditorGraphIssueSeverity::kError;
     std::string code;
     std::string nodeId;
     std::string message;
@@ -61,7 +61,7 @@ struct EditorVfxEmitterProgram {
     float drag = 0.0f;
     float size = 0.1f;
     float color[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-    EditorVfxRendererKind renderer = EditorVfxRendererKind::Sprite;
+    EditorVfxRendererKind renderer = EditorVfxRendererKind::kSprite;
     std::string materialAssetGuid;
     std::string textureAssetGuid;
 };

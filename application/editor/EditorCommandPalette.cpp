@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorCommandPalette.h"
 
 #include "EditorContext.h"

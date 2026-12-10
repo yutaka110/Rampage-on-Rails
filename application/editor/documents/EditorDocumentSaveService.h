@@ -9,13 +9,13 @@
 namespace editor {
 
 enum class EditorDocumentSaveFailure {
-    None,
-    MissingDocument,
-    ClosedDocument,
-    ExternalConflict,
-    Serialization,
-    Validation,
-    FileTransaction,
+    kNone,
+    kMissingDocument,
+    kClosedDocument,
+    kExternalConflict,
+    kSerialization,
+    kValidation,
+    kFileTransaction,
 };
 
 struct EditorDocumentSaveItemResult {
@@ -27,7 +27,7 @@ struct EditorDocumentSaveItemResult {
 
 struct EditorDocumentSaveResult {
     bool succeeded = false;
-    EditorDocumentSaveFailure failure = EditorDocumentSaveFailure::None;
+    EditorDocumentSaveFailure failure = EditorDocumentSaveFailure::kNone;
     std::string transactionId;
     std::vector<EditorDocumentSaveItemResult> items;
     std::string message;

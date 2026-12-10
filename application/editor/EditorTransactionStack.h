@@ -14,10 +14,10 @@
 namespace editor {
 
 enum class EditorTransactionPayloadKind {
-    Snapshot,
-    PropertyDelta,
-    MultiPropertyDelta,
-    Command,
+    kSnapshot,
+    kPropertyDelta,
+    kMultiPropertyDelta,
+    kCommand,
 };
 
 struct EditorPropertyChange {
@@ -31,7 +31,7 @@ struct EditorPropertyChange {
 };
 
 struct EditorTransactionPayload {
-    EditorTransactionPayloadKind kind = EditorTransactionPayloadKind::Snapshot;
+    EditorTransactionPayloadKind kind = EditorTransactionPayloadKind::kSnapshot;
     std::string propertyPath;
     std::string valueType;
     std::string beforeSummary;

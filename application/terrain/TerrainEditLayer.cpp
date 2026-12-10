@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "TerrainEditLayer.h"
 
 #include <algorithm>
@@ -69,7 +70,7 @@ bool ValidateStamp(const TerrainBrushStamp& stamp, std::string* errorMessage) {
         !Finite(stamp.hardness) || stamp.hardness < 0.0f || stamp.hardness > 0.95f) {
         return fail("Terrain stamp contains an invalid bounded numeric value.");
     }
-    if (stamp.operation == TerrainEditOperation::Paint && stamp.materialLayer >= 4u) {
+    if (stamp.operation == TerrainEditOperation::kPaint && stamp.materialLayer >= 4u) {
         return fail("Terrain paint material layer must be in [0, 3].");
     }
     return true;
@@ -159,11 +160,11 @@ TerrainEditEvaluation TerrainEditLayer::Evaluate(float distance, float angle) co
     TerrainEditEvaluation result{};
     for (std::size_t index = 0; index < stamps_.size();) {
         const TerrainBrushStamp& stamp = stamps_[index];
-        if (stamp.operation == TerrainEditOperation::CloseCeiling) {
+        if (stamp.operation == TerrainEditOperation::kCloseCeiling) {
             ++index;
             continue;
         }
-        if (stamp.operation == TerrainEditOperation::Smooth) {
+        if (stamp.operation == TerrainEditOperation::kSmooth) {
             const std::string& strokeGuid = stamp.strokeGuid;
             float weightedCorrection = 0.0f;
             float accumulatedWeight = 0.0f;
@@ -176,7 +177,7 @@ TerrainEditEvaluation TerrainEditLayer::Evaluate(float distance, float angle) co
                 }
                 ++index;
             } while (index < stamps_.size() &&
-                stamps_[index].operation == TerrainEditOperation::Smooth &&
+                stamps_[index].operation == TerrainEditOperation::kSmooth &&
                 stamps_[index].strokeGuid == strokeGuid);
 
             if (accumulatedWeight > 0.0f) {
@@ -191,7 +192,7 @@ TerrainEditEvaluation TerrainEditLayer::Evaluate(float distance, float angle) co
         }
 
         const float weight = StampWeight(stamp, distance, angle);
-        if (weight > 0.0f && stamp.operation == TerrainEditOperation::Paint) {
+        if (weight > 0.0f && stamp.operation == TerrainEditOperation::kPaint) {
             result.paintWeights[stamp.materialLayer] +=
                 (std::max)(0.0f, stamp.strength) * weight;
         } else if (weight > 0.0f) {
@@ -206,7 +207,7 @@ TerrainEditEvaluation TerrainEditLayer::Evaluate(float distance, float angle) co
 float TerrainEditLayer::CeilingClosure(float distance) const noexcept {
     float closure = 0.0f;
     for (const auto& stamp : stamps_) {
-        if (stamp.operation != TerrainEditOperation::CloseCeiling) continue;
+        if (stamp.operation != TerrainEditOperation::kCloseCeiling) continue;
         const float weight = StampWeight(stamp, distance, stamp.angle);
         closure = (std::max)(closure, weight * std::clamp(stamp.strength, 0.0f, 1.0f));
     }
@@ -303,11 +304,11 @@ bool TerrainEditLayer::Validate(std::string* errorMessage) const {
 
 const char* ToString(TerrainEditOperation operation) noexcept {
     switch (operation) {
-    case TerrainEditOperation::Sculpt: return "Sculpt";
-    case TerrainEditOperation::Smooth: return "Smooth";
-    case TerrainEditOperation::Flatten: return "Flatten";
-    case TerrainEditOperation::Paint: return "Paint";
-    case TerrainEditOperation::CloseCeiling: return "CloseCeiling";
+    case TerrainEditOperation::kSculpt: return "Sculpt";
+    case TerrainEditOperation::kSmooth: return "Smooth";
+    case TerrainEditOperation::kFlatten: return "Flatten";
+    case TerrainEditOperation::kPaint: return "Paint";
+    case TerrainEditOperation::kCloseCeiling: return "CloseCeiling";
     }
     return "Sculpt";
 }
@@ -315,11 +316,11 @@ const char* ToString(TerrainEditOperation operation) noexcept {
 bool ParseTerrainEditOperation(
     std::string_view text,
     TerrainEditOperation& operation) noexcept {
-    if (text == "Sculpt") operation = TerrainEditOperation::Sculpt;
-    else if (text == "Smooth") operation = TerrainEditOperation::Smooth;
-    else if (text == "Flatten") operation = TerrainEditOperation::Flatten;
-    else if (text == "Paint") operation = TerrainEditOperation::Paint;
-    else if (text == "CloseCeiling") operation = TerrainEditOperation::CloseCeiling;
+    if (text == "Sculpt") operation = TerrainEditOperation::kSculpt;
+    else if (text == "Smooth") operation = TerrainEditOperation::kSmooth;
+    else if (text == "Flatten") operation = TerrainEditOperation::kFlatten;
+    else if (text == "Paint") operation = TerrainEditOperation::kPaint;
+    else if (text == "CloseCeiling") operation = TerrainEditOperation::kCloseCeiling;
     else return false;
     return true;
 }

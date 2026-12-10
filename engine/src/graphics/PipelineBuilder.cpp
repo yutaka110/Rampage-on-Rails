@@ -11,8 +11,7 @@ static void DebugPrintA(const char* s) {
 
 Microsoft::WRL::ComPtr<ID3D12RootSignature> PipelineBuilder::CreateRootSignature(
     ID3D12Device* device,
-    const D3D12_ROOT_SIGNATURE_DESC& desc)
-{
+    const D3D12_ROOT_SIGNATURE_DESC& desc) {
     ComPtr<ID3D12RootSignature> rootSig;
     if (!device) {
         DebugPrintA("[PipelineBuilder] CreateRootSignature: device is null\n");
@@ -52,8 +51,7 @@ Microsoft::WRL::ComPtr<ID3D12RootSignature> PipelineBuilder::CreateRootSignature
 
 Microsoft::WRL::ComPtr<ID3D12PipelineState> PipelineBuilder::CreateGraphicsPipelineState(
     ID3D12Device* device,
-    const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc)
-{
+    const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc) {
     ComPtr<ID3D12PipelineState> pso;
     if (!device) {
         DebugPrintA("[PipelineBuilder] CreateGraphicsPipelineState: device is null\n");

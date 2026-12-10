@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAssetD3D12ThumbnailGpuBackend.h"
 
 #include "EditorAssetFallbackIconAtlas.h"
@@ -32,14 +33,14 @@ constexpr uint32_t kMaxPreviewMaterialTextures = kMaxPreviewMaterialSlots * kPre
 constexpr size_t kMaxPreviewMaterialTexturePixelCacheEntries = 128;
 
 enum class PreviewMaterialTextureRole : uint32_t {
-    Albedo = 0,
-    Normal = 1,
-    Roughness = 2,
-    Metallic = 3,
+    kAlbedo = 0,
+    kNormal = 1,
+    kRoughness = 2,
+    kMetallic = 3,
 };
 
 bool SupportsDirectPreviewSceneSvr(const EditorAssetGpuThumbnailAllocationRequest& request) {
-    return request.previewKind == EditorAssetPreviewKind::Mesh || request.kind == EditorAssetKind::Mesh;
+    return request.previewKind == EditorAssetPreviewKind::kMesh || request.kind == EditorAssetKind::kMesh;
 }
 
 void FillPreviewClearColor(uint32_t swatchRgba, float (&outColor)[4]) {
@@ -318,7 +319,7 @@ PreviewMaterialInfo MaterialInfoFromAssimp(
         aiTextureType_DIFFUSE,
         aiTextureType_BASE_COLOR,
         payload,
-        PreviewMaterialTextureRole::Albedo,
+        PreviewMaterialTextureRole::kAlbedo,
         slot,
         info.texturePath,
         info.textureIndex);
@@ -328,7 +329,7 @@ PreviewMaterialInfo MaterialInfoFromAssimp(
         aiTextureType_NORMALS,
         aiTextureType_NORMAL_CAMERA,
         payload,
-        PreviewMaterialTextureRole::Normal,
+        PreviewMaterialTextureRole::kNormal,
         slot,
         info.normalTexturePath,
         info.normalTextureIndex);
@@ -341,7 +342,7 @@ PreviewMaterialInfo MaterialInfoFromAssimp(
         aiTextureType_DIFFUSE_ROUGHNESS,
         aiTextureType_DIFFUSE_ROUGHNESS,
         payload,
-        PreviewMaterialTextureRole::Roughness,
+        PreviewMaterialTextureRole::kRoughness,
         slot,
         info.roughnessTexturePath,
         info.roughnessTextureIndex);
@@ -354,7 +355,7 @@ PreviewMaterialInfo MaterialInfoFromAssimp(
         aiTextureType_METALNESS,
         aiTextureType_METALNESS,
         payload,
-        PreviewMaterialTextureRole::Metallic,
+        PreviewMaterialTextureRole::kMetallic,
         slot,
         info.metallicTexturePath,
         info.metallicTextureIndex);
@@ -364,7 +365,7 @@ PreviewMaterialInfo MaterialInfoFromAssimp(
     return info;
 }
 
-int ParseObjPositionIndex(std::string_view token, size_t positionCount) {
+std::int32_t ParseObjPositionIndex(std::string_view token, size_t positionCount) {
     if (token.empty()) {
         return -1;
     }
@@ -373,7 +374,7 @@ int ParseObjPositionIndex(std::string_view token, size_t positionCount) {
     if (indexText.empty()) {
         return -1;
     }
-    int index = 0;
+    std::int32_t index = 0;
     try {
         index = std::stoi(indexText);
     } catch (...) {
@@ -382,7 +383,7 @@ int ParseObjPositionIndex(std::string_view token, size_t positionCount) {
     if (index > 0) {
         --index;
     } else if (index < 0) {
-        index = static_cast<int>(positionCount) + index;
+        index = static_cast<std::int32_t>(positionCount) + index;
     } else {
         return -1;
     }
@@ -480,8 +481,8 @@ bool BuildProductionPreviewMeshPayload(
             bool hasBounds = false;
             Vec3 minimum{};
             Vec3 maximum{};
-            outPayload.vertices.reserve(document.geometry.vertices.size());
-            for (const EditorGeometryVertex& sourceVertex : document.geometry.vertices) {
+            outPayload.vertices.reserve(document.geometry.Vertices().size());
+            for (const EditorGeometryVertex& sourceVertex : document.geometry.Vertices()) {
                 PreviewMeshVertex vertex{};
                 vertex.position[0] = sourceVertex.position.x;
                 vertex.position[1] = sourceVertex.position.y;
@@ -497,18 +498,16 @@ bool BuildProductionPreviewMeshPayload(
                 vertex.color[2] = color[2];
                 vertex.roughness = 0.58f;
                 outPayload.vertices.push_back(vertex);
-                AccumulateBounds(
-                    {sourceVertex.position.x, sourceVertex.position.y, sourceVertex.position.z},
+                AccumulateBounds( {sourceVertex.position.x, sourceVertex.position.y, sourceVertex.position.z},
                     minimum, maximum, hasBounds);
             }
             const std::size_t triangleCount = (std::min)(
-                document.geometry.triangles.size(), kMaxBakedPreviewTriangles);
+                document.geometry.Triangles().size(), kMaxBakedPreviewTriangles);
             uint32_t maxSlot = 0;
             outPayload.indices.reserve(triangleCount * 3);
             for (std::size_t index = 0; index < triangleCount; ++index) {
-                const EditorGeometryTriangle& triangle = document.geometry.triangles[index];
-                outPayload.indices.insert(outPayload.indices.end(),
-                    {triangle.vertices[0], triangle.vertices[1], triangle.vertices[2]});
+                const EditorGeometryTriangle& triangle = document.geometry.Triangles()[index];
+                outPayload.indices.insert(outPayload.indices.end(), {triangle.vertices[0], triangle.vertices[1], triangle.vertices[2]});
                 maxSlot = (std::max)(maxSlot, triangle.materialSlot);
             }
             outPayload.materialSlotCount = maxSlot + 1;
@@ -519,7 +518,7 @@ bool BuildProductionPreviewMeshPayload(
     }
 
     Assimp::Importer importer;
-    const unsigned flags =
+    const std::uint32_t flags =
         aiProcess_Triangulate |
         aiProcess_JoinIdenticalVertices |
         aiProcess_GenSmoothNormals |
@@ -532,8 +531,8 @@ bool BuildProductionPreviewMeshPayload(
     }
 
     constexpr size_t kMaxPreviewTriangles = 4096;
-    std::unordered_map<unsigned, uint32_t> materialSlotByIndex;
-    std::unordered_map<unsigned, PreviewMaterialInfo> materialInfoByIndex;
+    std::unordered_map<std::uint32_t, uint32_t> materialSlotByIndex;
+    std::unordered_map<std::uint32_t, PreviewMaterialInfo> materialInfoByIndex;
     const uint32_t swatch = request.swatchRgba == 0 ? 0xff88a766u : request.swatchRgba;
     bool hasBounds = false;
     Vec3 minPoint{};
@@ -541,13 +540,13 @@ bool BuildProductionPreviewMeshPayload(
 
     outPayload = {};
     outPayload.productionLoader = true;
-    for (unsigned meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
+    for (std::uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
         const aiMesh* mesh = scene->mMeshes[meshIndex];
         if (mesh == nullptr || mesh->mNumVertices == 0 || mesh->mNumFaces == 0) {
             continue;
         }
 
-        const unsigned materialIndex = mesh->mMaterialIndex;
+        const std::uint32_t materialIndex = mesh->mMaterialIndex;
         const uint32_t slot = [&]() {
             const auto existing = materialSlotByIndex.find(materialIndex);
             if (existing != materialSlotByIndex.end()) {
@@ -583,7 +582,7 @@ bool BuildProductionPreviewMeshPayload(
         const uint32_t materialTextureSlot =
             slot < kMaxPreviewMaterialSlots ? slot : 0u;
 
-        for (unsigned faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex) {
+        for (std::uint32_t faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex) {
             if (outPayload.indices.size() / 3u >= kMaxPreviewTriangles) {
                 break;
             }
@@ -591,11 +590,11 @@ bool BuildProductionPreviewMeshPayload(
             if (face.mNumIndices != 3) {
                 continue;
             }
-            const auto pointAt = [&](unsigned index) {
+            const auto pointAt = [&](std::uint32_t index) {
                 const aiVector3D& p = mesh->mVertices[index];
                 return Vec3{p.x, p.y, p.z};
             };
-            const auto uvAt = [&](unsigned index) {
+            const auto uvAt = [&](std::uint32_t index) {
                 if (mesh->HasTextureCoords(0) && mesh->mTextureCoords[0] != nullptr) {
                     const aiVector3D& uv = mesh->mTextureCoords[0][index];
                     return Vec2{uv.x, 1.0f - uv.y};
@@ -683,10 +682,10 @@ bool BuildObjPreviewMeshPayload(
             (void)inserted;
         } else if (line.rfind("f ", 0) == 0) {
             std::istringstream stream(line.substr(2));
-            std::vector<int> faceIndices;
+            std::vector<std::int32_t> faceIndices;
             std::string token;
             while (stream >> token) {
-                const int index = ParseObjPositionIndex(token, positions.size());
+                const std::int32_t index = ParseObjPositionIndex(token, positions.size());
                 if (index >= 0) {
                     faceIndices.push_back(index);
                 }
@@ -1000,7 +999,7 @@ bool BuildThumbnailPixelPayload(
     bool& outFallbackUsed,
     std::string& outError) {
     outFallbackUsed = false;
-    if (request.previewKind == EditorAssetPreviewKind::Texture && !request.sourcePath.empty()) {
+    if (request.previewKind == EditorAssetPreviewKind::kTexture && !request.sourcePath.empty()) {
         std::string decodeError;
         if (LoadEditorAssetTextureThumbnailPixels(request.sourcePath, 96, outPixels, decodeError)) {
             outDetail = "Texture thumbnail pixels decoded and uploaded to GPU SRV.";
@@ -1019,7 +1018,7 @@ bool BuildThumbnailPixelPayload(
         return true;
     }
 
-    if (request.previewKind == EditorAssetPreviewKind::Mesh || request.kind == EditorAssetKind::Mesh) {
+    if (request.previewKind == EditorAssetPreviewKind::kMesh || request.kind == EditorAssetKind::kMesh) {
         if (!RenderEditorAssetPreviewScenePass(request, outPixels, outDetail, outError)) {
             return false;
         }
@@ -1605,17 +1604,7 @@ bool EditorAssetD3D12ThumbnailGpuBackend::EnsurePreviewMeshPipeline(std::string&
     }
 
     D3D12_INPUT_ELEMENT_DESC inputElements[] = {
-        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"COLOR", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"TEXWEIGHT", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"TEXINDEX", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"ROUGHNESS", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"METALLIC", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"NORMALTEXWEIGHT", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"ROUGHTEXWEIGHT", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        {"METALTEXWEIGHT", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+        {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"COLOR", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"TEXWEIGHT", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"TEXINDEX", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"ROUGHNESS", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"METALLIC", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"NORMALTEXWEIGHT", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"ROUGHTEXWEIGHT", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}, {"METALTEXWEIGHT", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D12_APPEND_ALIGNED_ELEMENT, D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
     };
 
     D3D12_RASTERIZER_DESC rasterDesc{};
@@ -1704,10 +1693,10 @@ bool EditorAssetD3D12ThumbnailGpuBackend::TryDrawRendererBackedMeshPreview(
         payload.materialTextureFallback = payload.materialTextureFallback || materialTextureTable.fallbackCount > 0;
         for (PreviewMeshVertex& vertex : payload.vertices) {
             const uint32_t textureIndex = static_cast<uint32_t>((std::max)(0.0f, vertex.textureIndex));
-            const uint32_t albedoIndex = PreviewMaterialTextureDescriptorIndex(PreviewMaterialTextureRole::Albedo, textureIndex);
-            const uint32_t normalIndex = PreviewMaterialTextureDescriptorIndex(PreviewMaterialTextureRole::Normal, textureIndex);
-            const uint32_t roughnessIndex = PreviewMaterialTextureDescriptorIndex(PreviewMaterialTextureRole::Roughness, textureIndex);
-            const uint32_t metallicIndex = PreviewMaterialTextureDescriptorIndex(PreviewMaterialTextureRole::Metallic, textureIndex);
+            const uint32_t albedoIndex = PreviewMaterialTextureDescriptorIndex(PreviewMaterialTextureRole::kAlbedo, textureIndex);
+            const uint32_t normalIndex = PreviewMaterialTextureDescriptorIndex(PreviewMaterialTextureRole::kNormal, textureIndex);
+            const uint32_t roughnessIndex = PreviewMaterialTextureDescriptorIndex(PreviewMaterialTextureRole::kRoughness, textureIndex);
+            const uint32_t metallicIndex = PreviewMaterialTextureDescriptorIndex(PreviewMaterialTextureRole::kMetallic, textureIndex);
             if (albedoIndex == UINT32_MAX ||
                 albedoIndex >= materialTextureTable.boundSlots.size() ||
                 !materialTextureTable.boundSlots[albedoIndex]) {
@@ -1904,9 +1893,9 @@ bool EditorAssetD3D12ThumbnailGpuBackend::TryDrawRendererBackedMeshPreview(
             }
             return count;
         };
-        const uint32_t boundNormalMaps = countBoundRole(PreviewMaterialTextureRole::Normal);
-        const uint32_t boundRoughnessMaps = countBoundRole(PreviewMaterialTextureRole::Roughness);
-        const uint32_t boundMetallicMaps = countBoundRole(PreviewMaterialTextureRole::Metallic);
+        const uint32_t boundNormalMaps = countBoundRole(PreviewMaterialTextureRole::kNormal);
+        const uint32_t boundRoughnessMaps = countBoundRole(PreviewMaterialTextureRole::kRoughness);
+        const uint32_t boundMetallicMaps = countBoundRole(PreviewMaterialTextureRole::kMetallic);
         if (boundNormalMaps > 0) {
             outDetail += ", normal map bound " + std::to_string(boundNormalMaps);
         }

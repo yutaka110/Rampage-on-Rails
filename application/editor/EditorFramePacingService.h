@@ -6,14 +6,14 @@
 namespace editor {
 
 enum class EditorFramePacingMode : uint8_t {
-    Disabled,
-    ProfilingUncapped,
-    Minimized,
-    Background,
-    PlaySession,
-    ViewportInteraction,
-    RealtimeViewport,
-    IdleEditor,
+    kDisabled,
+    kProfilingUncapped,
+    kMinimized,
+    kBackground,
+    kPlaySession,
+    kViewportInteraction,
+    kRealtimeViewport,
+    kIdleEditor,
 };
 
 struct EditorFramePacingSettings {
@@ -36,7 +36,7 @@ struct EditorFramePacingInput {
 };
 
 struct EditorFramePacingDecision {
-    EditorFramePacingMode mode = EditorFramePacingMode::RealtimeViewport;
+    EditorFramePacingMode mode = EditorFramePacingMode::kRealtimeViewport;
     uint32_t targetFps = 60;
     double targetFrameMilliseconds = 1000.0 / 60.0;
 };

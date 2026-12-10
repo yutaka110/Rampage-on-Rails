@@ -120,31 +120,31 @@ inline std::ofstream OpenRotatingLog(
     const std::filesystem::path& path,
     bool truncate,
     const RotatingLogPolicy& policy = {}) {
-    static std::mutex mutex;
-    static std::unordered_map<std::string, std::chrono::steady_clock::time_point> lastSizeChecks;
-    static std::chrono::steady_clock::time_point lastDirectoryCheck{};
+    static std::mutex sMutex;
+    static std::unordered_map<std::string, std::chrono::steady_clock::time_point> sLastSizeChecks;
+    static std::chrono::steady_clock::time_point sLastDirectoryCheck{};
     const auto now = std::chrono::steady_clock::now();
     {
-        std::scoped_lock lock(mutex);
+        std::scoped_lock lock(sMutex);
         std::error_code error;
         if (!path.parent_path().empty()) {
             std::filesystem::create_directories(path.parent_path(), error);
         }
         const std::string key = path.lexically_normal().generic_string();
-        const auto found = lastSizeChecks.find(key);
+        const auto found = sLastSizeChecks.find(key);
         if (truncate) {
-            lastSizeChecks[key] = now;
-        } else if (found == lastSizeChecks.end() ||
+            sLastSizeChecks[key] = now;
+        } else if (found == sLastSizeChecks.end() ||
             now - found->second >= policy.sizeCheckInterval) {
             detail::RotateLogFile(path, policy);
-            lastSizeChecks[key] = now;
+            sLastSizeChecks[key] = now;
         }
-        if (truncate || lastDirectoryCheck.time_since_epoch().count() == 0 ||
-            now - lastDirectoryCheck >= policy.directoryCheckInterval) {
+        if (truncate || sLastDirectoryCheck.time_since_epoch().count() == 0 ||
+            now - sLastDirectoryCheck >= policy.directoryCheckInterval) {
             const std::filesystem::path directory =
                 path.parent_path().empty() ? std::filesystem::current_path() : path.parent_path();
             detail::EnforceDirectoryBudget(directory, path, policy.maxDirectoryBytes);
-            lastDirectoryCheck = now;
+            sLastDirectoryCheck = now;
         }
     }
     return std::ofstream(path, std::ios::out | (truncate ? std::ios::trunc : std::ios::app));

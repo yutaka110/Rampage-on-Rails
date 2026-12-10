@@ -12,31 +12,31 @@ class EditorViewportSelectionBridge;
 class EditorTransactionStack;
 
 enum class EditorTransformGizmoMode {
-    Translate,
-    Scale,
-    Rotate,
+    kTranslate,
+    kScale,
+    kRotate,
 };
 
 enum class EditorTransformGizmoAxis {
-    None = -1,
-    X = 0,
-    Y = 1,
-    Z = 2,
-    XY = 3,
-    YZ = 4,
-    ZX = 5,
-    Uniform = 6,
+    kNone = -1,
+    kX = 0,
+    kY = 1,
+    kZ = 2,
+    kXy = 3,
+    kYz = 4,
+    kZx = 5,
+    kUniform = 6,
 };
 
 enum class EditorTransformGizmoSpace {
-    World,
-    Local,
+    kWorld,
+    kLocal,
 };
 
 enum class EditorTransformGizmoPivotMode {
-    Active,
-    Median,
-    Individual,
+    kActive,
+    kMedian,
+    kIndividual,
 };
 
 struct EditorTransformGizmoInput {
@@ -45,10 +45,10 @@ struct EditorTransformGizmoInput {
     const EditorViewportCoordinateService* viewportCoordinates = nullptr;
     const EditorViewportSelectionBridge* selectionBridge = nullptr;
     const EditorTransactionStack* transactions = nullptr;
-    EditorTransformGizmoMode requestedMode = EditorTransformGizmoMode::Translate;
-    EditorTransformGizmoAxis activeAxis = EditorTransformGizmoAxis::None;
-    EditorTransformGizmoSpace space = EditorTransformGizmoSpace::Local;
-    EditorTransformGizmoPivotMode pivotMode = EditorTransformGizmoPivotMode::Active;
+    EditorTransformGizmoMode requestedMode = EditorTransformGizmoMode::kTranslate;
+    EditorTransformGizmoAxis activeAxis = EditorTransformGizmoAxis::kNone;
+    EditorTransformGizmoSpace space = EditorTransformGizmoSpace::kLocal;
+    EditorTransformGizmoPivotMode pivotMode = EditorTransformGizmoPivotMode::kActive;
     bool snapEnabled = false;
     bool authoringEnabled = true;
 };
@@ -67,10 +67,10 @@ struct EditorTransformGizmoState {
     uint32_t targetCount = 0;
     uint32_t undoDepth = 0;
     uint32_t redoDepth = 0;
-    EditorTransformGizmoMode mode = EditorTransformGizmoMode::Translate;
-    EditorTransformGizmoAxis activeAxis = EditorTransformGizmoAxis::None;
-    EditorTransformGizmoSpace space = EditorTransformGizmoSpace::Local;
-    EditorTransformGizmoPivotMode pivotMode = EditorTransformGizmoPivotMode::Active;
+    EditorTransformGizmoMode mode = EditorTransformGizmoMode::kTranslate;
+    EditorTransformGizmoAxis activeAxis = EditorTransformGizmoAxis::kNone;
+    EditorTransformGizmoSpace space = EditorTransformGizmoSpace::kLocal;
+    EditorTransformGizmoPivotMode pivotMode = EditorTransformGizmoPivotMode::kActive;
     EditorObjectHandle target{};
     uint32_t revision = 0;
 };
@@ -94,11 +94,11 @@ private:
     EditorTransformGizmoState state_{};
 };
 
-EditorTransformGizmoMode EditorTransformGizmoModeFromIndex(int mode);
-EditorTransformGizmoAxis EditorTransformGizmoAxisFromIndex(int axis);
-EditorTransformGizmoSpace EditorTransformGizmoSpaceFromIndex(int space);
-EditorTransformGizmoPivotMode EditorTransformGizmoPivotModeFromIndex(int mode);
-int ToCourseGizmoMode(EditorTransformGizmoMode mode);
+EditorTransformGizmoMode EditorTransformGizmoModeFromIndex(std::int32_t mode);
+EditorTransformGizmoAxis EditorTransformGizmoAxisFromIndex(std::int32_t axis);
+EditorTransformGizmoSpace EditorTransformGizmoSpaceFromIndex(std::int32_t space);
+EditorTransformGizmoPivotMode EditorTransformGizmoPivotModeFromIndex(std::int32_t mode);
+std::int32_t ToCourseGizmoMode(EditorTransformGizmoMode mode);
 const char* ToString(EditorTransformGizmoMode mode);
 const char* ToString(EditorTransformGizmoAxis axis);
 const char* ToString(EditorTransformGizmoSpace space);

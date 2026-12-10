@@ -27,7 +27,7 @@ void RailVehicleCombatMountBridge::Update(
     if (!input.settings.enabled || input.vehicleDefinition == nullptr ||
         input.vehicleState == nullptr || !input.vehicleState->initialized ||
         input.vehicleDefinition->mountedMovementMode !=
-            RailVehicleMountedMovementMode::VehicleMounted) {
+            RailVehicleMountedMovementMode::kVehicleMounted) {
         return;
     }
     const RailVehicleDefinition& definition = *input.vehicleDefinition;

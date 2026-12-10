@@ -27,11 +27,11 @@ public:
         auto* service = dynamic_cast<CourseEnemyMutationService*>(untyped);
         if (service == nullptr) {
             return EditorUndoResult::Failure(
-                EditorErrorCode::MissingService,
+                EditorErrorCode::kMissingService,
                 "Course enemy mutation service is not registered.");
         }
         return service->RestoreSnapshot(
-            mode == EditorTransactionApplyMode::Undo ? before_ : after_, mode);
+            mode == EditorTransactionApplyMode::kUndo ? before_ : after_, mode);
     }
 
     std::size_t EstimatedBytes() const noexcept override {
@@ -117,15 +117,15 @@ const CourseEnemyPlacement* FindConst(
 
 std::string DefaultLabel(CourseEnemyMutationKind kind) {
     switch (kind) {
-    case CourseEnemyMutationKind::AddPlacements: return "Add Enemy Placement";
-    case CourseEnemyMutationKind::SetPlacements: return "Edit Enemy Placement";
-    case CourseEnemyMutationKind::SetAnchors: return "Move Enemy Placement";
-    case CourseEnemyMutationKind::RemovePlacements: return "Delete Enemy Placement";
-    case CourseEnemyMutationKind::DuplicatePlacements: return "Duplicate Enemy Placement";
-    case CourseEnemyMutationKind::ReplacePlacements: return "Replace Enemy Placements";
-    case CourseEnemyMutationKind::SetEnabled: return "Set Enemy Enabled";
-    case CourseEnemyMutationKind::SetVisible: return "Set Enemy Visibility";
-    case CourseEnemyMutationKind::SetLocked: return "Set Enemy Lock";
+    case CourseEnemyMutationKind::kAddPlacements: return "Add Enemy Placement";
+    case CourseEnemyMutationKind::kSetPlacements: return "Edit Enemy Placement";
+    case CourseEnemyMutationKind::kSetAnchors: return "Move Enemy Placement";
+    case CourseEnemyMutationKind::kRemovePlacements: return "Delete Enemy Placement";
+    case CourseEnemyMutationKind::kDuplicatePlacements: return "Duplicate Enemy Placement";
+    case CourseEnemyMutationKind::kReplacePlacements: return "Replace Enemy Placements";
+    case CourseEnemyMutationKind::kSetEnabled: return "Set Enemy Enabled";
+    case CourseEnemyMutationKind::kSetVisible: return "Set Enemy Visibility";
+    case CourseEnemyMutationKind::kSetLocked: return "Set Enemy Lock";
     }
     return "Course Enemy Edit";
 }
@@ -191,7 +191,7 @@ CourseEnemyMutationResult CourseEnemyMutationService::Mutate(
     CourseAsset working = course_;
 
     switch (request.kind) {
-    case CourseEnemyMutationKind::AddPlacements: {
+    case CourseEnemyMutationKind::kAddPlacements: {
         if (request.placements.empty()) {
             result.message = "Add requires at least one enemy placement.";
             return result;
@@ -207,8 +207,8 @@ CourseEnemyMutationResult CourseEnemyMutationService::Mutate(
         }
         break;
     }
-    case CourseEnemyMutationKind::SetPlacements:
-    case CourseEnemyMutationKind::SetAnchors: {
+    case CourseEnemyMutationKind::kSetPlacements:
+    case CourseEnemyMutationKind::kSetAnchors: {
         if (request.placements.empty()) {
             result.message = "Edit requires at least one enemy placement payload.";
             return result;
@@ -230,7 +230,7 @@ CourseEnemyMutationResult CourseEnemyMutationService::Mutate(
                 result.message = "Locked enemy placement cannot be edited.";
                 return result;
             }
-            if (request.kind == CourseEnemyMutationKind::SetAnchors) {
+            if (request.kind == CourseEnemyMutationKind::kSetAnchors) {
                 target->railAnchor = replacement.railAnchor;
             } else {
                 const std::string stableGuid = target->editorGuid;
@@ -241,7 +241,7 @@ CourseEnemyMutationResult CourseEnemyMutationService::Mutate(
         }
         break;
     }
-    case CourseEnemyMutationKind::RemovePlacements: {
+    case CourseEnemyMutationKind::kRemovePlacements: {
         if (!RequireTargets(request, result)) return result;
         std::unordered_set<std::string> targets(
             request.placementGuids.begin(), request.placementGuids.end());
@@ -266,7 +266,7 @@ CourseEnemyMutationResult CourseEnemyMutationService::Mutate(
         result.affectedPlacementGuids.assign(targets.begin(), targets.end());
         break;
     }
-    case CourseEnemyMutationKind::DuplicatePlacements: {
+    case CourseEnemyMutationKind::kDuplicatePlacements: {
         if (!RequireTargets(request, result)) return result;
         std::vector<CourseEnemyPlacement> duplicates;
         duplicates.reserve(request.placementGuids.size());
@@ -293,7 +293,7 @@ CourseEnemyMutationResult CourseEnemyMutationService::Mutate(
             working.enemyPlacements.end(), duplicates.begin(), duplicates.end());
         break;
     }
-    case CourseEnemyMutationKind::ReplacePlacements:
+    case CourseEnemyMutationKind::kReplacePlacements:
         if (!request.allowLocked && !LockedPlacementsPreserved(
                 working.enemyPlacements, request.placements)) {
             result.message = "Replacement would modify a locked enemy placement.";
@@ -305,9 +305,9 @@ CourseEnemyMutationResult CourseEnemyMutationService::Mutate(
             result.affectedPlacementGuids.push_back(value.editorGuid);
         }
         break;
-    case CourseEnemyMutationKind::SetEnabled:
-    case CourseEnemyMutationKind::SetVisible:
-    case CourseEnemyMutationKind::SetLocked: {
+    case CourseEnemyMutationKind::kSetEnabled:
+    case CourseEnemyMutationKind::kSetVisible:
+    case CourseEnemyMutationKind::kSetLocked: {
         if (!RequireTargets(request, result)) return result;
         for (const std::string& guid : request.placementGuids) {
             CourseEnemyPlacement* target = FindMutable(working.enemyPlacements, guid);
@@ -316,13 +316,13 @@ CourseEnemyMutationResult CourseEnemyMutationService::Mutate(
                 return result;
             }
             if (target->editorLocked && !request.allowLocked &&
-                request.kind == CourseEnemyMutationKind::SetEnabled) {
+                request.kind == CourseEnemyMutationKind::kSetEnabled) {
                 result.message = "Locked enemy placement cannot change gameplay state.";
                 return result;
             }
-            if (request.kind == CourseEnemyMutationKind::SetEnabled) {
+            if (request.kind == CourseEnemyMutationKind::kSetEnabled) {
                 target->enabled = request.stateValue;
-            } else if (request.kind == CourseEnemyMutationKind::SetVisible) {
+            } else if (request.kind == CourseEnemyMutationKind::kSetVisible) {
                 target->editorVisible = request.stateValue;
             } else {
                 target->editorLocked = request.stateValue;
@@ -393,10 +393,10 @@ EditorUndoResult CourseEnemyMutationService::RestoreSnapshot(
     EditorTransactionApplyMode mode) {
     std::string error;
     if (!ApplyCommittedSnapshot(snapshot, &error)) {
-        return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, std::move(error));
+        return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, std::move(error));
     }
     return EditorUndoResult::Success(
-        mode == EditorTransactionApplyMode::Undo
+        mode == EditorTransactionApplyMode::kUndo
             ? "Course enemy mutation undone."
             : "Course enemy mutation redone.");
 }

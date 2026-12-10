@@ -29,7 +29,7 @@ bool HasArgument(std::wstring_view target) {
         return false;
     }
     bool found = false;
-    for (int index = 1; index < argumentCount; ++index) {
+    for (std::int32_t index = 1; index < argumentCount; ++index) {
         if (target == arguments[index]) {
             found = true;
             break;
@@ -46,9 +46,9 @@ bool HasEditorOnlyArgument() {
         return false;
     }
     bool found = false;
-    constexpr std::wstring_view prefix = L"--editor-";
-    for (int index = 1; index < argumentCount; ++index) {
-        if (std::wstring_view(arguments[index]).starts_with(prefix)) {
+    constexpr std::wstring_view kPrefix = L"--editor-";
+    for (std::int32_t index = 1; index < argumentCount; ++index) {
+        if (std::wstring_view(arguments[index]).starts_with(kPrefix)) {
             found = true;
             break;
         }

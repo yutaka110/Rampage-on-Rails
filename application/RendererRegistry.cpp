@@ -9,55 +9,55 @@ RendererRegistry BuildDefaultRendererRegistry() {
     registry.Register(
         EffectRendererDescriptor{
             "ParticleRenderer",
-            EffectRendererType::ParticleRenderer,
-            EffectComponentType::Particle});
+            EffectRendererType::kParticleRenderer,
+            EffectComponentType::kParticle});
     registry.Register(
         EffectRendererDescriptor{
             "AuthoringParticleRenderer",
-            EffectRendererType::ParticleRenderer,
-            EffectComponentType::Particle});
+            EffectRendererType::kParticleRenderer,
+            EffectComponentType::kParticle});
     registry.Register(
         EffectRendererDescriptor{
             "TrailRenderer",
-            EffectRendererType::TrailRenderer,
-            EffectComponentType::Trail});
+            EffectRendererType::kTrailRenderer,
+            EffectComponentType::kTrail});
     registry.Register(
         EffectRendererDescriptor{
             "BeamRenderer",
-            EffectRendererType::BeamRenderer,
-            EffectComponentType::Beam});
+            EffectRendererType::kBeamRenderer,
+            EffectComponentType::kBeam});
     registry.Register(
         EffectRendererDescriptor{
             "DistortionRenderer",
-            EffectRendererType::DistortionRenderer,
-            EffectComponentType::Distortion});
+            EffectRendererType::kDistortionRenderer,
+            EffectComponentType::kDistortion});
     registry.Register(
         EffectRendererDescriptor{
             "RingRenderer",
-            EffectRendererType::RingRenderer,
-            EffectComponentType::Ring});
+            EffectRendererType::kRingRenderer,
+            EffectComponentType::kRing});
     registry.Register(
         EffectRendererDescriptor{
             "CylinderRenderer",
-            EffectRendererType::CylinderRenderer,
-            EffectComponentType::Cylinder});
+            EffectRendererType::kCylinderRenderer,
+            EffectComponentType::kCylinder});
     registry.Register(
         EffectRendererDescriptor{
             "SpearRenderer",
-            EffectRendererType::CylinderRenderer,
-            EffectComponentType::Cylinder});
+            EffectRendererType::kCylinderRenderer,
+            EffectComponentType::kCylinder});
     registry.Register(
         EffectRendererDescriptor{
             "OrbitRibbonRenderer",
-            EffectRendererType::CylinderRenderer,
-            EffectComponentType::Cylinder});
+            EffectRendererType::kCylinderRenderer,
+            EffectComponentType::kCylinder});
     return registry;
 }
 } // namespace
 
 const RendererRegistry& RendererRegistry::Default() {
-    static const RendererRegistry registry = BuildDefaultRendererRegistry();
-    return registry;
+    static const RendererRegistry sRegistry = BuildDefaultRendererRegistry();
+    return sRegistry;
 }
 
 void RendererRegistry::Register(EffectRendererDescriptor descriptor) {

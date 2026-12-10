@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAssetGpuThumbnailRenderer.h"
 
 #include <algorithm>
@@ -8,7 +9,7 @@ namespace {
 
 uint64_t HashCombine(uint64_t hash, uint64_t value) {
     constexpr uint64_t kPrime = 1099511628211ull;
-    for (int shift = 0; shift < 64; shift += 8) {
+    for (std::int32_t shift = 0; shift < 64; shift += 8) {
         hash ^= (value >> shift) & 0xffull;
         hash *= kPrime;
     }
@@ -151,8 +152,8 @@ void EditorAssetGpuThumbnailRenderer::SetBackend(EditorAssetGpuThumbnailBackend*
     }
     for (EditorAssetGpuThumbnailEntry& entry : entries_) {
         ReleaseEntry(entry);
-        if (entry.status == EditorAssetGpuThumbnailStatus::Ready) {
-            entry.status = EditorAssetGpuThumbnailStatus::Queued;
+        if (entry.status == EditorAssetGpuThumbnailStatus::kReady) {
+            entry.status = EditorAssetGpuThumbnailStatus::kQueued;
             entry.detail = "GPU thumbnail backend changed; render request is queued.";
         }
     }
@@ -183,13 +184,13 @@ bool EditorAssetGpuThumbnailRenderer::Enqueue(const EditorAssetGpuThumbnailReque
             return false;
         }
         ReleaseEntry(*existing);
-        if (existing->status == EditorAssetGpuThumbnailStatus::Queued ||
-            existing->status == EditorAssetGpuThumbnailStatus::Rendering) {
+        if (existing->status == EditorAssetGpuThumbnailStatus::kQueued ||
+            existing->status == EditorAssetGpuThumbnailStatus::kRendering) {
             *existing = MakeEntry(request);
             Touch();
             return true;
         }
-        existing->status = EditorAssetGpuThumbnailStatus::Stale;
+        existing->status = EditorAssetGpuThumbnailStatus::kStale;
     }
 
     entries_.push_back(MakeEntry(request));
@@ -199,10 +200,10 @@ bool EditorAssetGpuThumbnailRenderer::Enqueue(const EditorAssetGpuThumbnailReque
 
 bool EditorAssetGpuThumbnailRenderer::Retry(std::string_view key) {
     EditorAssetGpuThumbnailEntry* entry = FindMutable(key);
-    if (entry == nullptr || entry->status != EditorAssetGpuThumbnailStatus::Failed) {
+    if (entry == nullptr || entry->status != EditorAssetGpuThumbnailStatus::kFailed) {
         return false;
     }
-    entry->status = EditorAssetGpuThumbnailStatus::Queued;
+    entry->status = EditorAssetGpuThumbnailStatus::kQueued;
     entry->detail = "GPU thumbnail render request is queued.";
     ReleaseEntry(*entry);
     entry->swatchRgba = 0;
@@ -216,17 +217,17 @@ uint32_t EditorAssetGpuThumbnailRenderer::ProcessBudgeted(uint32_t maxJobs) {
         if (processed >= maxJobs) {
             break;
         }
-        if (entry.status != EditorAssetGpuThumbnailStatus::Queued) {
+        if (entry.status != EditorAssetGpuThumbnailStatus::kQueued) {
             continue;
         }
 
-        entry.status = EditorAssetGpuThumbnailStatus::Rendering;
+        entry.status = EditorAssetGpuThumbnailStatus::kRendering;
         entry.detail = "GPU thumbnail render target is being prepared.";
         ++entry.attempts;
         Touch();
 
         if (!EditorAssetPreviewKindSupportsGpuThumbnail(entry.previewKind)) {
-            entry.status = EditorAssetGpuThumbnailStatus::Failed;
+            entry.status = EditorAssetGpuThumbnailStatus::kFailed;
             entry.detail = "Preview kind cannot be represented by a GPU thumbnail.";
             ++processed;
             Touch();
@@ -242,7 +243,7 @@ uint32_t EditorAssetGpuThumbnailRenderer::ProcessBudgeted(uint32_t maxJobs) {
             EditorAssetGpuThumbnailAllocation allocation{};
             std::string error;
             if (!backend_->AllocateThumbnail(BuildAllocationRequest(entry), allocation, error)) {
-                entry.status = EditorAssetGpuThumbnailStatus::Failed;
+                entry.status = EditorAssetGpuThumbnailStatus::kFailed;
                 entry.detail = error.empty() ? "GPU thumbnail SRV allocation failed." : error;
                 entry.gpuHandleToken = 0;
                 entry.displayTextureId = 0;
@@ -268,7 +269,7 @@ uint32_t EditorAssetGpuThumbnailRenderer::ProcessBudgeted(uint32_t maxJobs) {
             entry.descriptorIndex = UINT32_MAX;
             entry.shaderResourceView = false;
         }
-        entry.status = EditorAssetGpuThumbnailStatus::Ready;
+        entry.status = EditorAssetGpuThumbnailStatus::kReady;
         if (entry.detail.empty() || entry.detail == "GPU thumbnail render target is being prepared.") {
             entry.detail = "GPU thumbnail render target is ready.";
         }
@@ -283,7 +284,7 @@ const EditorAssetGpuThumbnailEntry* EditorAssetGpuThumbnailRenderer::Find(std::s
         entries_.begin(),
         entries_.end(),
         [&](const EditorAssetGpuThumbnailEntry& entry) {
-            return entry.key == key && entry.status != EditorAssetGpuThumbnailStatus::Stale;
+            return entry.key == key && entry.status != EditorAssetGpuThumbnailStatus::kStale;
         });
     return it != entries_.end() ? &*it : nullptr;
 }
@@ -293,7 +294,7 @@ EditorAssetGpuThumbnailEntry* EditorAssetGpuThumbnailRenderer::FindMutable(std::
         entries_.begin(),
         entries_.end(),
         [&](const EditorAssetGpuThumbnailEntry& entry) {
-            return entry.key == key && entry.status != EditorAssetGpuThumbnailStatus::Stale;
+            return entry.key == key && entry.status != EditorAssetGpuThumbnailStatus::kStale;
         });
     return it != entries_.end() ? &*it : nullptr;
 }
@@ -327,30 +328,30 @@ void EditorAssetGpuThumbnailRenderer::ReleaseEntry(EditorAssetGpuThumbnailEntry&
 
 const char* ToString(EditorAssetGpuThumbnailStatus status) {
     switch (status) {
-    case EditorAssetGpuThumbnailStatus::NotRequested:
+    case EditorAssetGpuThumbnailStatus::kNotRequested:
         return "NotRequested";
-    case EditorAssetGpuThumbnailStatus::Queued:
+    case EditorAssetGpuThumbnailStatus::kQueued:
         return "Queued";
-    case EditorAssetGpuThumbnailStatus::Rendering:
+    case EditorAssetGpuThumbnailStatus::kRendering:
         return "Rendering";
-    case EditorAssetGpuThumbnailStatus::Ready:
+    case EditorAssetGpuThumbnailStatus::kReady:
         return "Ready";
-    case EditorAssetGpuThumbnailStatus::Failed:
+    case EditorAssetGpuThumbnailStatus::kFailed:
         return "Failed";
-    case EditorAssetGpuThumbnailStatus::Stale:
+    case EditorAssetGpuThumbnailStatus::kStale:
         return "Stale";
-    case EditorAssetGpuThumbnailStatus::Cancelled:
+    case EditorAssetGpuThumbnailStatus::kCancelled:
         return "Cancelled";
     }
     return "Unknown";
 }
 
 bool EditorAssetPreviewKindSupportsGpuThumbnail(EditorAssetPreviewKind kind) {
-    return kind == EditorAssetPreviewKind::Texture ||
-        kind == EditorAssetPreviewKind::Mesh ||
-        kind == EditorAssetPreviewKind::Text ||
-        kind == EditorAssetPreviewKind::Audio ||
-        kind == EditorAssetPreviewKind::Icon;
+    return kind == EditorAssetPreviewKind::kTexture ||
+        kind == EditorAssetPreviewKind::kMesh ||
+        kind == EditorAssetPreviewKind::kText ||
+        kind == EditorAssetPreviewKind::kAudio ||
+        kind == EditorAssetPreviewKind::kIcon;
 }
 
 } // namespace editor

@@ -45,12 +45,9 @@ CourseMap3DCameraBasis BuildCourseMap3DCameraBasis(
     CourseMap3DCameraBasis basis{};
     const float cp = std::cos(camera.pitchRadians);
     basis.forward = Normalize({std::sin(camera.yawRadians) * cp,
-        std::sin(camera.pitchRadians), std::cos(camera.yawRadians) * cp},
-        {0.0f, 0.0f, 1.0f});
-    basis.right = Normalize(Cross({0.0f, 1.0f, 0.0f}, basis.forward),
-        {1.0f, 0.0f, 0.0f});
-    basis.up = Normalize(Cross(basis.forward, basis.right),
-        {0.0f, 1.0f, 0.0f});
+        std::sin(camera.pitchRadians), std::cos(camera.yawRadians) * cp}, {0.0f, 0.0f, 1.0f});
+    basis.right = Normalize(Cross({0.0f, 1.0f, 0.0f}, basis.forward), {1.0f, 0.0f, 0.0f});
+    basis.up = Normalize(Cross(basis.forward, basis.right), {0.0f, 1.0f, 0.0f});
     basis.position = Sub(camera.target, Scale(basis.forward, camera.distance));
     return basis;
 }
@@ -122,7 +119,7 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
                 const auto pa = ProjectCourseMap3DPoint(pair.first, input.camera, input.viewport);
                 const auto pb = ProjectCourseMap3DPoint(pair.second, input.camera, input.viewport);
                 if (pa.valid && pb.valid) {
-                    frame.gridLines.push_back({CourseOverviewMapItemKind::None,
+                    frame.gridLines.push_back({CourseOverviewMapItemKind::kNone,
                         pa.screen, pb.screen, pair.first, pair.second, pa.depth, pb.depth,
                         0x28387278u, 1.0f});
                 }
@@ -174,7 +171,7 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
                 proxy.stableId, proxy.localIndex, 0u, proxy.displayName);
             const float radius = proxy.selected ? 9.0f : 7.0f;
             CourseMap3DMarker marker{};
-            marker.kind = CourseOverviewMapItemKind::None;
+            marker.kind = CourseOverviewMapItemKind::kNone;
             marker.screen = projected.screen;
             marker.world = proxy.worldPosition;
             marker.depth = projected.depth;
@@ -184,7 +181,7 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
             marker.color = proxy.fillColor;
             marker.handle = handle;
             marker.guid = proxy.stableId;
-            marker.selectable = proxy.domain != EditorDomainId::Unknown;
+            marker.selectable = proxy.domain != EditorDomainId::kUnknown;
             marker.selected = proxy.selected;
             marker.locked = proxy.locked;
             marker.visualKind = proxy.kind;
@@ -200,13 +197,13 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
             input.sceneVisualization->actors) {
             // Authored placements already have canonical handles below. The
             // semantic scene frame contributes legacy/encounter preview craft.
-            if (actor.kind != CourseMapSceneVisualKind::EncounterEnemy) continue;
+            if (actor.kind != CourseMapSceneVisualKind::kEncounterEnemy) continue;
             const auto projected = ProjectCourseMap3DPoint(
                 actor.worldPosition, input.camera, input.viewport);
             if (!projected.valid) continue;
             const float radius = (std::clamp)(actor.radiusPixels, 7.0f, 16.0f);
             CourseMap3DMarker marker{};
-            marker.kind = CourseOverviewMapItemKind::EnemyPlacement;
+            marker.kind = CourseOverviewMapItemKind::kEnemyPlacement;
             marker.screen = projected.screen;
             marker.world = actor.worldPosition;
             marker.depth = projected.depth;
@@ -249,7 +246,7 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
     const uint32_t samples = (std::max)(2u, settings_.samplesPerRailSegment);
     for (uint32_t segmentIndex = 0; segmentIndex < segments.size(); ++segmentIndex) {
         const CourseRailSegment& segment = segments[segmentIndex];
-        const EditorObjectHandle handle = MakeHandle(EditorDomainId::CourseRailSegment,
+        const EditorObjectHandle handle = MakeHandle(EditorDomainId::kCourseRailSegment,
             "course-rail-segment:" + segment.guid, segmentIndex,
             input.railGeneration, "Rail Segment");
         const bool selected = Selected(input.selection, handle);
@@ -261,7 +258,7 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
             const auto pa = ProjectCourseMap3DPoint(a.position, input.camera, input.viewport);
             const auto pb = ProjectCourseMap3DPoint(b.position, input.camera, input.viewport);
             if (!pa.valid || !pb.valid) continue;
-            frame.lines.push_back({CourseOverviewMapItemKind::RailSegment,
+            frame.lines.push_back({CourseOverviewMapItemKind::kRailSegment,
                 pa.screen, pb.screen, a.position, b.position, pa.depth, pb.depth,
                 selected ? 0xff52ff8au : 0xffd89b44u, selected ? 4.0f : 2.8f,
                 7.0f, handle, segment.guid, true, selected});
@@ -275,12 +272,12 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
             points[index].position, input.camera, input.viewport);
         if (!projected.valid) continue;
         const EditorObjectHandle handle = MakeHandle(
-            EditorDomainId::CourseRailControlPoint,
+            EditorDomainId::kCourseRailControlPoint,
             "course-rail-point:" + points[index].editorGuid, index,
             input.railGeneration, "Rail Control Point");
         const bool selected = Selected(input.selection, handle);
         const float radius = selected ? 7.0f : 5.0f;
-        frame.markers.push_back({CourseOverviewMapItemKind::RailControlPoint,
+        frame.markers.push_back({CourseOverviewMapItemKind::kRailControlPoint,
             projected.screen, points[index].position, projected.depth, radius,
             PixelsToWorld(radius + 3.0f, projected.depth, input.camera, input.viewport),
             index + 1u < points.size() ? segments[index].startDistance : input.rail->Length(),
@@ -299,7 +296,7 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
             const auto projected = ProjectCourseMap3DPoint(
                 resolved.worldPosition, input.camera, input.viewport);
             if (!projected.valid) continue;
-            const EditorObjectHandle handle = MakeHandle(EditorDomainId::CourseEnemyPlacement,
+            const EditorObjectHandle handle = MakeHandle(EditorDomainId::kCourseEnemyPlacement,
                 "course-enemy-placement:" + placement.editorGuid, index,
                 input.enemyGeneration, placement.actorAssetId.empty()
                     ? "Enemy Placement" : placement.actorAssetId);
@@ -308,7 +305,7 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
             uint32_t color = placement.enabled ? 0xff55dfffu : 0xff6a6a6au;
             if (placement.editorLocked) color = 0xffb36cffu;
             if (selected) color = 0xff52ff8au;
-            frame.markers.push_back({CourseOverviewMapItemKind::EnemyPlacement,
+            frame.markers.push_back({CourseOverviewMapItemKind::kEnemyPlacement,
                 projected.screen, resolved.worldPosition, projected.depth, radius,
                 PixelsToWorld(radius + 4.0f, projected.depth, input.camera, input.viewport),
                 resolved.runtimeDistance, color, handle, placement.editorGuid,
@@ -331,12 +328,12 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
             const auto projected = ProjectCourseMap3DPoint(
                 sample.position, input.camera, input.viewport);
             if (!projected.valid) continue;
-            const EditorObjectHandle handle = MakeHandle(EditorDomainId::CourseWaveDefinition,
+            const EditorObjectHandle handle = MakeHandle(EditorDomainId::kCourseWaveDefinition,
                 "course-wave:" + wave.editorGuid, index, input.waveGeneration,
                 wave.displayName.empty() ? "Course Wave" : wave.displayName);
             const bool selected = Selected(input.selection, handle);
             const float radius = selected ? 10.0f : 8.0f;
-            frame.markers.push_back({CourseOverviewMapItemKind::Wave,
+            frame.markers.push_back({CourseOverviewMapItemKind::kWave,
                 projected.screen, sample.position, projected.depth, radius,
                 PixelsToWorld(radius + 4.0f, projected.depth, input.camera, input.viewport),
                 sample.distance, selected ? 0xff52ff8au : 0xffffb84fu,

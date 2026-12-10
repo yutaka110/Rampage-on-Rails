@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorPanelHost.h"
 
 #include "../../externals/imgui/imgui.h"
@@ -46,10 +47,10 @@ bool PanelMatchesSearch(
 }
 
 constexpr std::array<EditorBottomDockGroup, 4> kBottomDockGroups{
-    EditorBottomDockGroup::Output,
-    EditorBottomDockGroup::Profiling,
-    EditorBottomDockGroup::Authoring,
-    EditorBottomDockGroup::Developer};
+    EditorBottomDockGroup::kOutput,
+    EditorBottomDockGroup::kProfiling,
+    EditorBottomDockGroup::kAuthoring,
+    EditorBottomDockGroup::kDeveloper};
 
 constexpr const char* kBottomDockPanelPayload = "EDITOR_BOTTOM_DOCK_PANEL";
 
@@ -129,7 +130,7 @@ void EditorPanelHost::DrawArea(
     }
     ImGui::PopStyleColor();
 
-    if (area == EditorPanelHostArea::Viewport) {
+    if (area == EditorPanelHostArea::kViewport) {
         const std::vector<const EditorPanelDescriptor*> panels = registry.Panels(area);
         if (!panels.empty() && panels.front() != nullptr && panels.front()->draw) {
             if (persistence != nullptr) {
@@ -141,7 +142,7 @@ void EditorPanelHost::DrawArea(
         return;
     }
 
-    if (area == EditorPanelHostArea::BottomDock && persistence != nullptr) {
+    if (area == EditorPanelHostArea::kBottomDock && persistence != nullptr) {
         DrawBottomDock(registry, *persistence, windowId);
         ImGui::End();
         return;
@@ -197,8 +198,8 @@ void EditorPanelHost::DrawBottomDock(
     const char* windowId) {
     EditorBottomDockGroup activeGroup = persistence.ActiveBottomDockGroup();
     if (!persistence.BottomDockDeveloperPanelsVisible() &&
-        activeGroup == EditorBottomDockGroup::Developer) {
-        activeGroup = EditorBottomDockGroup::Output;
+        activeGroup == EditorBottomDockGroup::kDeveloper) {
+        activeGroup = EditorBottomDockGroup::kOutput;
         persistence.SetActiveBottomDockGroup(activeGroup);
     }
 
@@ -209,7 +210,7 @@ void EditorPanelHost::DrawBottomDock(
         if (ImGui::Button(areaLabel.c_str())) ImGui::OpenPopup("BottomDockAreas");
         if (ImGui::BeginPopup("BottomDockAreas")) {
             for (const EditorBottomDockGroup group : kBottomDockGroups) {
-                if (group == EditorBottomDockGroup::Developer &&
+                if (group == EditorBottomDockGroup::kDeveloper &&
                     !persistence.BottomDockDeveloperPanelsVisible()) {
                     continue;
                 }
@@ -223,7 +224,7 @@ void EditorPanelHost::DrawBottomDock(
     } else {
         bool firstGroup = true;
         for (const EditorBottomDockGroup group : kBottomDockGroups) {
-            if (group == EditorBottomDockGroup::Developer &&
+            if (group == EditorBottomDockGroup::kDeveloper &&
                 !persistence.BottomDockDeveloperPanelsVisible()) {
                 continue;
             }
@@ -248,7 +249,7 @@ void EditorPanelHost::DrawBottomDock(
                         persistence.SetBottomDockGroup(panelId, group);
                         persistence.SetActiveBottomDockGroup(group);
                         persistence.SetActivePanelFromUser(
-                            EditorPanelHostArea::BottomDock, panelId);
+                            EditorPanelHostArea::kBottomDock, panelId);
                         activeGroup = group;
                     }
                 }
@@ -286,13 +287,13 @@ void EditorPanelHost::DrawBottomDock(
     if (ImGui::Button("Tabs")) ImGui::OpenPopup("BottomDockOverflow");
     if (ImGui::BeginPopup("BottomDockOverflow")) {
         for (const EditorBottomDockGroup group : kBottomDockGroups) {
-            if (group == EditorBottomDockGroup::Developer &&
+            if (group == EditorBottomDockGroup::kDeveloper &&
                 !persistence.BottomDockDeveloperPanelsVisible()) {
                 continue;
             }
             if (!ImGui::BeginMenu(ToString(group))) continue;
             for (const EditorPanelDescriptor& panel : registry.AllPanels()) {
-                if (panel.area != EditorPanelHostArea::BottomDock || !panel.visible ||
+                if (panel.area != EditorPanelHostArea::kBottomDock || !panel.visible ||
                     persistence.BottomDockGroup(panel.id, panel.bottomDockGroup) != group ||
                     !PanelMatchesSearch(panel, persistence.BottomDockSearch())) {
                     continue;
@@ -300,9 +301,9 @@ void EditorPanelHost::DrawBottomDock(
                 if (ImGui::MenuItem(
                         panel.label.c_str(),
                         nullptr,
-                        persistence.ActivePanel(EditorPanelHostArea::BottomDock) == panel.id)) {
+                        persistence.ActivePanel(EditorPanelHostArea::kBottomDock) == panel.id)) {
                     persistence.SetActiveBottomDockGroup(group);
-                    persistence.SetActivePanelFromUser(EditorPanelHostArea::BottomDock, panel.id);
+                    persistence.SetActivePanelFromUser(EditorPanelHostArea::kBottomDock, panel.id);
                     activeGroup = group;
                 }
             }
@@ -316,7 +317,7 @@ void EditorPanelHost::DrawBottomDock(
     if (ImGui::BeginPopup("BottomDockReopen")) {
         bool anyClosed = false;
         for (const EditorPanelDescriptor& panel : registry.AllPanels()) {
-            if (panel.area != EditorPanelHostArea::BottomDock || panel.visible) continue;
+            if (panel.area != EditorPanelHostArea::kBottomDock || panel.visible) continue;
             anyClosed = true;
             const EditorBottomDockGroup group =
                 persistence.BottomDockGroup(panel.id, panel.bottomDockGroup);
@@ -325,7 +326,7 @@ void EditorPanelHost::DrawBottomDock(
             if (ImGui::MenuItem(label.c_str())) {
                 persistence.SetPanelVisible(panel.id, true);
                 persistence.SetActiveBottomDockGroup(group);
-                persistence.SetActivePanelFromUser(EditorPanelHostArea::BottomDock, panel.id);
+                persistence.SetActivePanelFromUser(EditorPanelHostArea::kBottomDock, panel.id);
                 activeGroup = group;
             }
         }
@@ -337,7 +338,7 @@ void EditorPanelHost::DrawBottomDock(
 
     std::vector<const EditorPanelDescriptor*> panels;
     for (const EditorPanelDescriptor& panel : registry.AllPanels()) {
-        if (panel.area != EditorPanelHostArea::BottomDock || !panel.visible ||
+        if (panel.area != EditorPanelHostArea::kBottomDock || !panel.visible ||
             persistence.BottomDockGroup(panel.id, panel.bottomDockGroup) != activeGroup ||
             !PanelMatchesSearch(panel, persistence.BottomDockSearch())) {
             continue;
@@ -359,13 +360,13 @@ void EditorPanelHost::DrawBottomDock(
         return;
     }
 
-    const std::string activePanel = persistence.ActivePanel(EditorPanelHostArea::BottomDock);
+    const std::string activePanel = persistence.ActivePanel(EditorPanelHostArea::kBottomDock);
     bool activeAvailable = false;
     for (const EditorPanelDescriptor* panel : panels) {
         if (panel != nullptr && panel->id == activePanel) activeAvailable = true;
     }
     if (!activeAvailable && persistence.BottomDockSearch().empty()) {
-        persistence.SetActivePanelFromUser(EditorPanelHostArea::BottomDock, panels.front()->id);
+        persistence.SetActivePanelFromUser(EditorPanelHostArea::kBottomDock, panels.front()->id);
     }
     const std::string selectedPanel =
         activeAvailable ? activePanel : panels.front()->id;
@@ -394,7 +395,7 @@ void EditorPanelHost::DrawBottomDock(
             const bool drawContents =
                 ImGui::BeginTabItem(displayLabel.c_str(), openPointer, tabFlags);
             if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
-                persistence.SetActivePanelFromUser(EditorPanelHostArea::BottomDock, panel->id);
+                persistence.SetActivePanelFromUser(EditorPanelHostArea::kBottomDock, panel->id);
             }
             if (ImGui::BeginDragDropSource()) {
                 ImGui::SetDragDropPayload(
@@ -410,7 +411,7 @@ void EditorPanelHost::DrawBottomDock(
                 }
                 if (ImGui::BeginMenu("Move To")) {
                     for (const EditorBottomDockGroup group : kBottomDockGroups) {
-                        if (group == EditorBottomDockGroup::Developer &&
+                        if (group == EditorBottomDockGroup::kDeveloper &&
                             !persistence.BottomDockDeveloperPanelsVisible()) {
                             continue;
                         }

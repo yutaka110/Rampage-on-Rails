@@ -16,23 +16,23 @@ namespace editor {
 class EditorTransactionStack;
 
 enum class CourseWaveMutationKind {
-    AddWaves,
-    SetWaves,
-    RemoveWaves,
-    DuplicateWaves,
-    ReplaceWaves,
-    SetEnabled,
-    SetVisible,
-    SetLocked,
+    kAddWaves,
+    kSetWaves,
+    kRemoveWaves,
+    kDuplicateWaves,
+    kReplaceWaves,
+    kSetEnabled,
+    kSetVisible,
+    kSetLocked,
 };
 
 enum class CourseWaveReferencePolicy {
-    Reject,
-    ClearReferences,
+    kReject,
+    kClearReferences,
 };
 
 struct CourseWaveMutationRequest final {
-    CourseWaveMutationKind kind = CourseWaveMutationKind::SetWaves;
+    CourseWaveMutationKind kind = CourseWaveMutationKind::kSetWaves;
     uint64_t expectedRevision = (std::numeric_limits<uint64_t>::max)();
     std::string label;
     std::vector<std::string> waveGuids;
@@ -40,7 +40,7 @@ struct CourseWaveMutationRequest final {
     float duplicateDistanceOffset = 50.0f;
     bool stateValue = true;
     bool allowLocked = false;
-    CourseWaveReferencePolicy referencePolicy = CourseWaveReferencePolicy::Reject;
+    CourseWaveReferencePolicy referencePolicy = CourseWaveReferencePolicy::kReject;
 };
 
 struct CourseWaveMutationSnapshot final {

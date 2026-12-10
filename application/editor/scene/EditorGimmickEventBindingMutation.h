@@ -8,16 +8,16 @@
 namespace editor {
 
 enum class EditorGimmickEventBindingMutationKind {
-    Add,
-    Remove,
-    Replace,
+    kAdd,
+    kRemove,
+    kReplace,
 };
 
 // A typed, atomic edit to one authored Event Binding. Replace deliberately
 // preserves the stable binding ID so runtime one-shot state can reconcile.
 struct EditorGimmickEventBindingMutation {
     EditorGimmickEventBindingMutationKind kind =
-        EditorGimmickEventBindingMutationKind::Replace;
+        EditorGimmickEventBindingMutationKind::kReplace;
     std::string bindingId;
     EditorGimmickEventBinding value;
 };

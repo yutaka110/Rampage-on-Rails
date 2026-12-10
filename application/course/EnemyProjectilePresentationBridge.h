@@ -19,11 +19,11 @@
 class CourseSpawnRuntime;
 
 enum class EnemyProjectilePresentationEventKind : uint8_t {
-    Spawned,
-    Impacted,
-    Intercepted,
-    Expired,
-    ShellCracked,
+    kSpawned,
+    kImpacted,
+    kIntercepted,
+    kExpired,
+    kShellCracked,
 };
 
 bool IsOrdinaryProjectileIntercept(std::string_view definitionId) noexcept;
@@ -43,12 +43,12 @@ struct EnemyProjectilePresentation final {
     uint32_t ownerActorId = 0;
     uint64_t attackIntentSequence = 0;
     uint64_t attackTokenId = 0;
-    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::Direct;
+    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::kDirect;
     std::string definitionId;
     std::string trailEffectId;
     std::string impactEffectId;
     EnemyAttackDefenseResponse defenseResponses =
-        EnemyAttackDefenseResponse::None;
+        EnemyAttackDefenseResponse::kNone;
     ge3::Vector3 worldPosition{};
     ge3::Vector3 previousWorldPosition{};
     ge3::Vector3 motionDirection{0.0f, 0.0f, -1.0f};
@@ -69,10 +69,10 @@ struct EnemyProjectilePresentation final {
 
 struct EnemyProjectilePresentationEvent final {
     EnemyProjectilePresentationEventKind kind =
-        EnemyProjectilePresentationEventKind::Spawned;
+        EnemyProjectilePresentationEventKind::kSpawned;
     uint64_t projectileId = 0;
     uint32_t ownerActorId = 0;
-    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::Direct;
+    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::kDirect;
     ge3::Vector3 worldPosition{};
     ge3::Vector3 motionDirection{0.0f, 0.0f, -1.0f};
     ge3::Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};

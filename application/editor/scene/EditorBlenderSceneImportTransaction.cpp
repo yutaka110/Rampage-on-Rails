@@ -72,7 +72,7 @@ void MarkSceneDirty(
     }
     if (dirtyState != nullptr) {
         dirtyState->MarkDirty(
-            EditorDirtyDomain::Unknown,
+            EditorDirtyDomain::kUnknown,
             "scene.blender-import:" + document.assetGuid,
             "Blender Scene Import",
             std::string(reason),
@@ -114,13 +114,13 @@ EditorUndoResult EditorBlenderSceneImportUndoCommand::Apply(
         dynamic_cast<IEditorBlenderSceneImportExecutionService*>(untyped);
     if (service == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Blender Scene Import execution service is unavailable.");
     }
     return service->ApplyBlenderSceneSnapshot(
         document_,
-        mode == EditorTransactionApplyMode::Undo ? before_ : after_,
-        mode == EditorTransactionApplyMode::Undo
+        mode == EditorTransactionApplyMode::kUndo ? before_ : after_,
+        mode == EditorTransactionApplyMode::kUndo
             ? "Blender Scene Import undo applied."
             : "Blender Scene Import redo applied.");
 }
@@ -153,14 +153,14 @@ EditorBlenderSceneImportExecutionService::ApplyBlenderSceneSnapshot(
     EditorScene* live = scenes_.Scene(document);
     if (live == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::NotAvailable,
+            EditorErrorCode::kNotAvailable,
             "Blender Scene Import target Scene document is unavailable.");
     }
     EditorScene replacement = snapshot;
     const EditorSceneValidationReport validation = replacement.Validate();
     if (!validation.Succeeded()) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::ApplyFailed,
+            EditorErrorCode::kApplyFailed,
             "Blender Scene Import transaction snapshot is invalid: " +
                 validation.errors.front());
     }
@@ -192,7 +192,7 @@ EditorBlenderSceneImportWorkflow::Execute(
     const std::filesystem::path& sourcePath,
     const EditorBlenderSceneImportOptions& options) {
     EditorBlenderSceneImportTransactionResult result{};
-    if (!document.IsValid() || document.type != EditorDocumentTypes::Scene) {
+    if (!document.IsValid() || document.type != EditorDocumentTypes::kScene) {
         result.message = "An active Scene document is required.";
         return result;
     }
@@ -213,15 +213,15 @@ EditorBlenderSceneImportWorkflow::Execute(
     EditorScene after = before;
     EditorBlenderSceneImportService importer(assets_);
     switch (mode) {
-    case EditorBlenderSceneImportMode::Import:
+    case EditorBlenderSceneImportMode::kImport:
         result.importResult =
             importer.ImportFile(sourcePath, after, options);
         break;
-    case EditorBlenderSceneImportMode::Reimport:
+    case EditorBlenderSceneImportMode::kReimport:
         result.importResult =
             importer.ReimportFile(sourcePath, after, options);
         break;
-    case EditorBlenderSceneImportMode::ImportOrReimport:
+    case EditorBlenderSceneImportMode::kImportOrReimport:
         result.importResult =
             importer.ImportOrReimportFile(sourcePath, after, options);
         break;
@@ -237,7 +237,7 @@ EditorBlenderSceneImportWorkflow::Execute(
     auto command = std::make_shared<EditorBlenderSceneImportUndoCommand>(
         document, before, after);
     EditorObjectHandle target{};
-    target.domain = EditorDomainId::SceneEntity;
+    target.domain = EditorDomainId::kSceneEntity;
     target.stableId = BuildEditorWorldStableId(
         document, "scene", result.importResult.rootEntityGuid);
     target.displayName = result.importResult.reimported

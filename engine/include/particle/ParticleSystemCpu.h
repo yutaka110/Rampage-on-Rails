@@ -17,8 +17,8 @@ struct Particle {
 };
 
 struct ParticleForGPU {
-	ge3::Matrix4x4 WVP;
-	ge3::Matrix4x4 World;
+	ge3::Matrix4x4 wvp;
+	ge3::Matrix4x4 world;
 	ge3::Vector4 color;
 };
 
@@ -39,8 +39,7 @@ struct AccelerationField {
 	AABB area;            // 影響範囲
 };
 
-bool IsCollision(const AABB& aabb, const ge3::Vector3& p)
-{
+bool IsCollision(const AABB& aabb, const ge3::Vector3& p) {
 	if (p.x < aabb.min.x || p.x > aabb.max.x) return false;
 	if (p.y < aabb.min.y || p.y > aabb.max.y) return false;
 	if (p.z < aabb.min.z || p.z > aabb.max.z) return false;
@@ -52,15 +51,14 @@ bool IsCollision(const AABB& aabb, const ge3::Vector3& p)
 
 //static Particle particle[kNumInstance];
 std::list<Particle> particles;
-static ParticleForGPU* gInstancingData = nullptr; // instancingResource->Map でセット
+static ParticleForGPU* sInstancingData = nullptr; // instancingResource->Map でセット
 
 std::random_device seedGenerator;
 std::mt19937 randomEngine(seedGenerator());
 
 AccelerationField accelerationField{};
 
-Particle MakeNewParticle(std::mt19937& randomEngine)
-{
+Particle MakeNewParticle(std::mt19937& randomEngine) {
 	std::uniform_real_distribution<float> distPos(-1.0f, 1.0f);
 	std::uniform_real_distribution<float> distVel(-1.0f, 1.0f);
 	std::uniform_real_distribution<float> distCol(0.0f, 1.0f);
@@ -79,8 +77,7 @@ Particle MakeNewParticle(std::mt19937& randomEngine)
 	return p;
 }
 
-Particle MakeNewParticle(std::mt19937& randomEngine, const ge3::Vector3& baseTranslate)
-{
+Particle MakeNewParticle(std::mt19937& randomEngine, const ge3::Vector3& baseTranslate) {
 	std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
 	std::uniform_real_distribution<float> distScale(0.1f, 0.5f);
 	Particle p{};
@@ -97,8 +94,7 @@ Particle MakeNewParticle(std::mt19937& randomEngine, const ge3::Vector3& baseTra
 	return p;
 }
 
-std::list<Particle> Emit(const Emitter& emitter, std::mt19937& randomEngine)
-{
+std::list<Particle> Emit(const Emitter& emitter, std::mt19937& randomEngine) {
 	std::list<Particle> out;
 	for (uint32_t i = 0; i < emitter.count; ++i) {
 		Particle p = MakeNewParticle(randomEngine);
@@ -195,8 +191,8 @@ std::list<Particle> Emit(const Emitter& emitter, std::mt19937& randomEngine)
 //	return numInstance; // ★描画数を返す
 //}
 
- // structs + globals + helpers up to before UpdateInstanceMatrices_List
+ // structs + globals + helpers up to before UpdateInstanceMatricesList
 
-uint32_t UpdateInstanceMatrices_List(const ge3::Matrix4x4& viewProj, float deltaTime);
+uint32_t UpdateInstanceMatricesList(const ge3::Matrix4x4& viewProj, float deltaTime);
 
 } // namespace ge3::particlecpu

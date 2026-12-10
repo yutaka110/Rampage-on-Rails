@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailRearPursuitRules.h"
 #include "RailWorldRaycast.h"
 #include "RailCavernResonance.h"
@@ -84,8 +85,7 @@ ge3::Vector3 RotationFromRailTangent(const ge3::Vector3& tangent) {
 }
 
 std::array<ge3::Vector3, 3> AxesFromEuler(const ge3::Vector3& rotation) {
-    const ge3::Matrix4x4 matrix = ge3::MakeAffineMatrix(
-        {1.0f, 1.0f, 1.0f}, rotation, {0.0f, 0.0f, 0.0f});
+    const ge3::Matrix4x4 matrix = ge3::MakeAffineMatrix( {1.0f, 1.0f, 1.0f}, rotation, {0.0f, 0.0f, 0.0f});
     return {
         NormalizeOr({matrix.m[0][0], matrix.m[0][1], matrix.m[0][2]}, {1.0f, 0.0f, 0.0f}),
         NormalizeOr({matrix.m[1][0], matrix.m[1][1], matrix.m[1][2]}, {0.0f, 1.0f, 0.0f}),
@@ -202,8 +202,7 @@ struct EditGeometryKey {
 };
 
 EditGeometryKey EditKey(const TerrainBrushStamp& stamp) {
-    return {stamp.operation, stamp.materialLayer,
-        {stamp.distance, stamp.angle, stamp.radius, stamp.surfaceRadius,
+    return {stamp.operation, stamp.materialLayer, {stamp.distance, stamp.angle, stamp.radius, stamp.surfaceRadius,
          stamp.strength, stamp.hardness}, stamp.strokeGuid};
 }
 
@@ -418,7 +417,7 @@ bool ComputeProceduralTerrain(
         input.railPath == nullptr || input.railPath->Length() <= 0.0f) {
         return false;
     }
-    const drone_perf::Scope profile(drone_perf::Stage::ProceduralRay);
+    const drone_perf::Scope profile(drone_perf::Stage::kProceduralRay);
 
     const float railEnd = (std::max)(input.railPath->Length() - 0.001f, 0.0f);
     const float searchMargin = maxDistance + 32.0f;
@@ -526,16 +525,16 @@ bool RayReferenceTerrain(
 }
 
 TerrainRaycastMode RuntimeTerrainMode(TerrainRaycastMode requested) {
-    static const TerrainRaycastMode overrideMode = [] {
+    static const TerrainRaycastMode sOverrideMode = [] {
         char value[32]{}; size_t size=0;
         if (getenv_s(&size,value,sizeof(value),"CG4_TERRAIN_RAY_MODE") == 0) {
-            if (std::strcmp(value,"reference")==0) return TerrainRaycastMode::Reference;
-            if (std::strcmp(value,"compare")==0) return TerrainRaycastMode::Compare;
+            if (std::strcmp(value,"reference")==0) return TerrainRaycastMode::kReference;
+            if (std::strcmp(value,"compare")==0) return TerrainRaycastMode::kCompare;
         }
-        return TerrainRaycastMode::Hybrid;
+        return TerrainRaycastMode::kHybrid;
     }();
     // An explicit reference/compare query remains deterministic in validation.
-    return requested==TerrainRaycastMode::Hybrid ? overrideMode : requested;
+    return requested==TerrainRaycastMode::kHybrid ? sOverrideMode : requested;
 }
 
 bool RayProceduralTerrain(
@@ -551,7 +550,7 @@ bool RayProceduralTerrain(
         drone_perf::FrameProfile::CountTerrainReferenceFallback();
         return RayReferenceTerrain(input,origin,direction,maxDistance,outDistance,outNormal);
     };
-    if (mode==TerrainRaycastMode::Reference || !world ||
+    if (mode==TerrainRaycastMode::kReference || !world ||
         !world->Matches(*input.railPath,*input.terrainSettings,input.terrainEdits,input.terrainPreview))
         return reference();
     if (gRayCache.scopeDepth>0) gRayCache.Prepare(input);
@@ -560,7 +559,7 @@ bool RayProceduralTerrain(
     const float finish=(std::clamp)(input.playerDistance+maxDistance+32.0f,start,end);
     TerrainCollisionWorld::Hit accelerated{};
     {
-        const drone_perf::Scope profile(drone_perf::Stage::TerrainBvh);
+        const drone_perf::Scope profile(drone_perf::Stage::kTerrainBvh);
         accelerated=world->Query(origin,direction,maxDistance,start,finish);
     }
     if (!accelerated.available) return reference();
@@ -605,7 +604,7 @@ bool RayProceduralTerrain(
     if (endpointOutside(originResult.local,origin) ||
         endpointOutside(targetLocal,Add(origin,Scale(direction,maxDistance)))) return reference();
 
-    if (mode==TerrainRaycastMode::Compare) {
+    if (mode==TerrainRaycastMode::kCompare) {
         const bool oldHit=RayReferenceTerrain(input,origin,direction,maxDistance,outDistance,outNormal);
         ++gRayCache.stats.comparisonQueries;
         if (oldHit!=accelerated.hit) ++gRayCache.stats.comparisonHitMismatches;
@@ -645,13 +644,13 @@ bool RayProceduralTerrain(
     return accelerated.hit;
 }
 
-int HitPriority(RailAimHitKind kind) {
+std::int32_t HitPriority(RailAimHitKind kind) {
     switch (kind) {
-    case RailAimHitKind::ProceduralTerrain: return 5;
-    case RailAimHitKind::TerrainPlacement: return 4;
-    case RailAimHitKind::Obstacle: return 3;
-    case RailAimHitKind::Enemy: return 2;
-    case RailAimHitKind::None: return 0;
+    case RailAimHitKind::kProceduralTerrain: return 5;
+    case RailAimHitKind::kTerrainPlacement: return 4;
+    case RailAimHitKind::kObstacle: return 3;
+    case RailAimHitKind::kEnemy: return 2;
+    case RailAimHitKind::kNone: return 0;
     }
     return 0;
 }
@@ -700,7 +699,7 @@ RailWorldRaycast::FrameCacheStats RailWorldRaycast::CacheStats() {
 }
 
 RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
-    const drone_perf::Scope profile(drone_perf::Stage::WorldRay);
+    const drone_perf::Scope profile(drone_perf::Stage::kWorldRay);
     RailAimHit best{};
     if (input.aim == nullptr || !input.aim->valid || input.railPath == nullptr ||
         input.railPath->Length() <= 0.0f || !Finite(input.aim->worldRayOrigin) ||
@@ -729,10 +728,10 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
             const float railDistance = enemy.desc.spawnDistance + enemy.desc.distanceOffset;
             if(enemy.energyShield.Active(enemy.desc.energyShield) && enemy.weaponMount.ready) {
                 const auto shield=EnemyEnergyShield::Intersect(enemy.weaponMount.dronePose,origin,direction,maxDistance);
-                if(shield.hit)ConsiderHit(best,RailAimHitKind::Enemy,shield.distance,origin,direction,
+                if(shield.hit)ConsiderHit(best,RailAimHitKind::kEnemy,shield.distance,origin,direction,
                     shield.normal,enemy.actorId,UINT32_MAX);
             }
-            const ge3::Vector3 center = enemy.desc.actorAssetId == RailCavernResonance::ActorAsset
+            const ge3::Vector3 center = enemy.desc.actorAssetId == RailCavernResonance::kActorAsset
                 ? RailCavernResonance::WeakPointCenter(enemy, *input.railPath)
                 : ResolveRailLocal(
                 *input.railPath,
@@ -747,7 +746,7 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
                 const float radius=.37f*(std::max)({pose.scale.x,pose.scale.y,pose.scale.z});
                 const auto subsystemCenter=VeilSensorWorldCenter(pose);
                 if (RaySphere(origin,direction,maxDistance,subsystemCenter,radius,distance,normal))
-                    ConsiderHit(best,RailAimHitKind::Enemy,distance,origin,direction,normal,
+                    ConsiderHit(best,RailAimHitKind::kEnemy,distance,origin,direction,normal,
                         enemy.actorId,kVeilSensorHitSource);
             }
             if (RaySphere(
@@ -760,7 +759,7 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
                     normal)) {
                 ConsiderHit(
                     best,
-                    RailAimHitKind::Enemy,
+                    RailAimHitKind::kEnemy,
                     distance,
                     origin,
                     direction,
@@ -772,7 +771,7 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
 
         for (const CourseObstacleActor& obstacle : input.spawnRuntime->Obstacles()) {
             const bool slab=RailRouteHazards::IsSlab(obstacle);
-            if (slab ? obstacle.age>=RailRouteHazards::GroundImpact : obstacle.desc.hitPoints<=0.0f) {
+            if (slab ? obstacle.age>=RailRouteHazards::kGroundImpact : obstacle.desc.hitPoints<=0.0f) {
                 continue;
             }
             auto rail=ge3::Vector3{obstacle.desc.lateralOffset,obstacle.desc.verticalOffset,
@@ -811,7 +810,7 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
                     normal)) {
                 ConsiderHit(
                     best,
-                    RailAimHitKind::Obstacle,
+                    RailAimHitKind::kObstacle,
                     distance,
                     origin,
                     direction,
@@ -828,10 +827,10 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
              ++index) {
             const CourseTerrainPlacement& placement =
                 input.course->terrainPlacements[index];
-            const float defaultBehind = placement.layer == CourseTerrainLayer::GameplayCollision
-                ? 70.0f : (placement.layer == CourseTerrainLayer::VistaBackground ? 420.0f : 180.0f);
-            const float defaultAhead = placement.layer == CourseTerrainLayer::GameplayCollision
-                ? 220.0f : (placement.layer == CourseTerrainLayer::VistaBackground ? 760.0f : 360.0f);
+            const float defaultBehind = placement.layer == CourseTerrainLayer::kGameplayCollision
+                ? 70.0f : (placement.layer == CourseTerrainLayer::kVistaBackground ? 420.0f : 180.0f);
+            const float defaultAhead = placement.layer == CourseTerrainLayer::kGameplayCollision
+                ? 220.0f : (placement.layer == CourseTerrainLayer::kVistaBackground ? 760.0f : 360.0f);
             const float behind = placement.cullBehindDistance >= 0.0f
                 ? placement.cullBehindDistance : defaultBehind;
             const float ahead = placement.cullAheadDistance >= 0.0f
@@ -841,8 +840,8 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
                 placement.meshId == "root_spire_column" &&
                 presentationDelta >= -behind && presentationDelta <= ahead;
             if (!visualColumn &&
-                (placement.layer != CourseTerrainLayer::GameplayCollision ||
-                 placement.collisionMode == CourseTerrainCollisionMode::None)) {
+                (placement.layer != CourseTerrainLayer::kGameplayCollision ||
+                 placement.collisionMode == CourseTerrainCollisionMode::kNone)) {
                 continue;
             }
             const float railDistance = placement.distance + placement.forwardOffset;
@@ -874,7 +873,7 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
                     normal)) {
                 ConsiderHit(
                     best,
-                    RailAimHitKind::TerrainPlacement,
+                    RailAimHitKind::kTerrainPlacement,
                     distance,
                     origin,
                     direction,
@@ -897,7 +896,7 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
             terrainNormal)) {
         ConsiderHit(
             best,
-            RailAimHitKind::ProceduralTerrain,
+            RailAimHitKind::kProceduralTerrain,
             terrainDistance,
             origin,
             direction,

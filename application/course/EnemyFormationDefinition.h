@@ -4,39 +4,39 @@
 #include <string>
 
 enum class EnemyFormationPattern : uint8_t {
-    Authored,
-    V,
-    LineAbreast,
-    Column,
-    EchelonLeft,
-    EchelonRight,
-    Ring,
+    kAuthored,
+    kV,
+    kLineAbreast,
+    kColumn,
+    kEchelonLeft,
+    kEchelonRight,
+    kRing,
 };
 
 enum class EnemyEntranceStyle : uint8_t {
-    FromAhead,
-    SweepLeft,
-    SweepRight,
-    Dive,
-    Rise,
-    RearChase,
+    kFromAhead,
+    kSweepLeft,
+    kSweepRight,
+    kDive,
+    kRise,
+    kRearChase,
 };
 
 enum class EnemyExitStyle : uint8_t {
-    ForwardBreak,
-    SplitSides,
-    Climb,
-    Dive,
-    RearRetreat,
+    kForwardBreak,
+    kSplitSides,
+    kClimb,
+    kDive,
+    kRearRetreat,
 };
 
 // Immutable contract shared by formation motion and entrance/exit staging.
 // Authored slots remain the default so existing Course assets do not move.
 struct EnemyFormationDefinition final {
     std::string definitionId;
-    EnemyFormationPattern pattern = EnemyFormationPattern::Authored;
-    EnemyEntranceStyle entranceStyle = EnemyEntranceStyle::FromAhead;
-    EnemyExitStyle exitStyle = EnemyExitStyle::SplitSides;
+    EnemyFormationPattern pattern = EnemyFormationPattern::kAuthored;
+    EnemyEntranceStyle entranceStyle = EnemyEntranceStyle::kFromAhead;
+    EnemyExitStyle exitStyle = EnemyExitStyle::kSplitSides;
     float slotSpacing = 5.5f;
     float verticalSpacing = 1.4f;
     float cohesionResponse = 7.5f;

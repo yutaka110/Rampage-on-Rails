@@ -5,8 +5,8 @@
 
 namespace RailBridgeCannon {
 
-inline constexpr float DischargeTailSeconds = .80f;
-inline constexpr float ImpactFlashSeconds = .10f;
+inline constexpr float kDischargeTailSeconds = .80f;
+inline constexpr float kImpactFlashSeconds = .10f;
 
 inline ge3::Vector3 LerpPoint(ge3::Vector3 a, ge3::Vector3 b, float t) {
     return {std::lerp(a.x,b.x,t),std::lerp(a.y,b.y,t),std::lerp(a.z,b.z,t)};
@@ -43,17 +43,17 @@ struct Frame {
 
 inline Frame Evaluate(const RailVeilAttackFrame& gun, ge3::Vector3 storedMuzzle, ge3::Vector3 impact, float age) {
     Frame frame;
-    const float sinceFire=age-RailBridgeEscape::FireSeconds;
-    const float sinceImpact=age-RailBridgeEscape::ImpactSeconds;
+    const float sinceFire=age-RailBridgeEscape::kFireSeconds;
+    const float sinceImpact=age-RailBridgeEscape::kImpactSeconds;
     if(sinceImpact>=0.0f)
-        frame.impactPower=1.0f-TwinShieldDestructionSmooth(sinceImpact,0.0f,ImpactFlashSeconds);
+        frame.impactPower=1.0f-TwinShieldDestructionSmooth(sinceImpact,0.0f,kImpactFlashSeconds);
     frame.mouth=gun.bridgePose.visible ? RailVeilModel::MuzzleWorld(gun.bridgePose,gun) : storedMuzzle;
     frame.head=frame.mouth;
-    if(sinceFire>=0.0f && sinceImpact<DischargeTailSeconds) {
-        constexpr float flightTime=RailBridgeEscape::ImpactSeconds-RailBridgeEscape::FireSeconds;
-        frame.travel=(std::clamp)(sinceFire/flightTime,.018f,1.0f);
+    if(sinceFire>=0.0f && sinceImpact<kDischargeTailSeconds) {
+        constexpr float kFlightTime=RailBridgeEscape::kImpactSeconds-RailBridgeEscape::kFireSeconds;
+        frame.travel=(std::clamp)(sinceFire/kFlightTime,.018f,1.0f);
         frame.head=LerpPoint(frame.mouth,impact,frame.travel);
-        const float taper=TwinShieldDestructionSmooth(sinceImpact,RailBridgeStructure::TearSeconds-.12f,DischargeTailSeconds);
+        const float taper=TwinShieldDestructionSmooth(sinceImpact,RailBridgeStructure::kTearSeconds-.12f,kDischargeTailSeconds);
         const float settle=TwinShieldDestructionSmooth(sinceImpact,0.0f,.13f);
         frame.power=std::lerp(1.0f,.70f,settle)*(1.0f-taper);
         frame.width=std::lerp(1.0f,.68f,settle)*std::lerp(1.0f,.08f,taper);

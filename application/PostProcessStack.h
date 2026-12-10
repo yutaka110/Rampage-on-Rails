@@ -137,17 +137,17 @@ struct PostProcessExecutionPlan {
 };
 
 enum class WarpTunnelPhase {
-    Idle,
-    Enter,
-    Cruise,
-    Exit,
+    kIdle,
+    kEnter,
+    kCruise,
+    kExit,
 };
 
 enum class DissolvePhase {
-    Idle,
-    DissolveOut,
-    Switch,
-    DissolveIn,
+    kIdle,
+    kDissolveOut,
+    kSwitch,
+    kDissolveIn,
 };
 
 class PostProcessStack {
@@ -189,17 +189,17 @@ public:
     static bool ValidatePasses(const std::vector<PostProcessPass>& passes, std::string* errorMessage = nullptr);
 
 private:
-    void SyncWarpTunnelPasses_();
-    void SyncDissolvePasses_();
+    void SyncWarpTunnelPasses();
+    void SyncDissolvePasses();
 
     std::vector<PostProcessPass> passes_;
-    WarpTunnelPhase warpTunnelPhase_ = WarpTunnelPhase::Idle;
+    WarpTunnelPhase warpTunnelPhase_ = WarpTunnelPhase::kIdle;
     float warpTunnelTransition_ = 0.0f;
     float warpTunnelFlash_ = 0.0f;
     float warpTunnelPhaseElapsed_ = 0.0f;
     float warpTunnelEnterDuration_ = 0.65f;
     float warpTunnelExitDuration_ = 0.55f;
-    DissolvePhase dissolvePhase_ = DissolvePhase::Idle;
+    DissolvePhase dissolvePhase_ = DissolvePhase::kIdle;
     float dissolveThreshold_ = 0.0f;
     float dissolvePhaseElapsed_ = 0.0f;
     float dissolveOutDuration_ = 0.80f;

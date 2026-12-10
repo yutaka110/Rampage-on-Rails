@@ -162,18 +162,18 @@ void CourseEnemyViewportEditTool::Tick(const CourseEnemyViewportEditInput& input
     }
     if (!input.primaryPressed) return;
 
-    if (state_.mode == CourseEnemyEditMode::Add) {
+    if (state_.mode == CourseEnemyEditMode::kAdd) {
         const CourseRailPickResult railPick = PickRail(input);
-        if (railPick.kind == CourseRailPickKind::Segment) AddAtRail(railPick);
+        if (railPick.kind == CourseRailPickKind::kSegment) AddAtRail(railPick);
         else state_.message = "Add mode requires clicking a visible rail segment.";
         return;
     }
-    if (state_.mode == CourseEnemyEditMode::Delete) {
+    if (state_.mode == CourseEnemyEditMode::kDelete) {
         if (state_.hovered.hit) RemoveSelected(state_.hovered.placementGuid);
         else state_.message = "Delete mode requires clicking an enemy placement.";
         return;
     }
-    if (state_.mode == CourseEnemyEditMode::Duplicate) {
+    if (state_.mode == CourseEnemyEditMode::kDuplicate) {
         if (state_.hovered.hit) DuplicateSelected(state_.hovered.placementGuid);
         else state_.message = "Duplicate mode requires clicking an enemy placement.";
         return;
@@ -220,7 +220,7 @@ void CourseEnemyViewportEditTool::BuildViewportOverlay(
     const float right = (std::max)(marqueeStartRenderX_, marqueeCurrentRenderX_);
     const float top = (std::min)(marqueeStartRenderY_, marqueeCurrentRenderY_);
     const float bottom = (std::max)(marqueeStartRenderY_, marqueeCurrentRenderY_);
-    auto sink = overlay.Sink(EditorViewportOverlayLayerId::SelectionOutline);
+    auto sink = overlay.Sink(EditorViewportOverlayLayerId::kSelectionOutline);
     sink.RectFilled(
         left, top, right, bottom,
         IM_COL32(48, 168, 230, 40), options);
@@ -255,7 +255,7 @@ CourseEnemyMutationResult CourseEnemyViewportEditTool::PlaceActorAssetAtDisplay(
     pickingSettings.segmentRadiusPixels = 64.0f;
     const CourseRailPickResult railPick = railPicking_->PickDisplay(
         model->RailModel(), coordinates, displayX, displayY, pickingSettings);
-    if (railPick.kind != CourseRailPickKind::Segment) {
+    if (railPick.kind != CourseRailPickKind::kSegment) {
         result.message = "Drop the ActorAsset within 64 px of a visible rail segment.";
         state_.message = result.message;
         return result;
@@ -292,13 +292,13 @@ std::string CourseEnemyViewportEditTool::ViewportHint() const {
         return "Course Enemy: RailAnchor preview - release commits one Undo transaction; Esc cancels";
     }
     switch (state_.mode) {
-    case CourseEnemyEditMode::SelectMove:
+    case CourseEnemyEditMode::kSelectMove:
         return "Course Enemy: click/drag empty space for marquee (Shift adds); drag marker to move; W/E/R gizmo";
-    case CourseEnemyEditMode::Add:
+    case CourseEnemyEditMode::kAdd:
         return "Course Enemy: click a rail segment to add the configured enemy";
-    case CourseEnemyEditMode::Duplicate:
+    case CourseEnemyEditMode::kDuplicate:
         return "Course Enemy: click a placement to duplicate with authored local offset";
-    case CourseEnemyEditMode::Delete:
+    case CourseEnemyEditMode::kDelete:
         return "Course Enemy: click a placement to delete it";
     }
     return {};
@@ -307,7 +307,7 @@ std::string CourseEnemyViewportEditTool::ViewportHint() const {
 bool CourseEnemyViewportEditTool::CanMutate() const {
     return controller_ != nullptr && controller_->State().bound &&
         controller_->State().authoringAllowed &&
-        controller_->State().status == CourseEnemyEditorControllerStatus::Ready;
+        controller_->State().status == CourseEnemyEditorControllerStatus::kReady;
 }
 
 CourseEnemyPickResult CourseEnemyViewportEditTool::PickEnemy(
@@ -415,7 +415,7 @@ void CourseEnemyViewportEditTool::CommitDrag() {
         return;
     }
     CourseEnemyMutationRequest request{};
-    request.kind = CourseEnemyMutationKind::SetAnchors;
+    request.kind = CourseEnemyMutationKind::kSetAnchors;
     request.expectedRevision = dragExpectedRevision_;
     request.placements.push_back(*changed);
     request.label = "Move Enemy Placement";
@@ -436,7 +436,7 @@ CourseEnemyMutationResult CourseEnemyViewportEditTool::AddAtRail(
     CourseEnemyMutationResult unavailable{};
     unavailable.revision = controller_ != nullptr
         ? controller_->State().mutationRevision : 0;
-    if (!CanMutate() || pick.kind != CourseRailPickKind::Segment) {
+    if (!CanMutate() || pick.kind != CourseRailPickKind::kSegment) {
         unavailable.message = "Enemy placement requires a writable course and rail segment.";
         state_.message = unavailable.message;
         return unavailable;
@@ -448,7 +448,7 @@ CourseEnemyMutationResult CourseEnemyViewportEditTool::AddAtRail(
     placement.railAnchor.segmentGuid = pick.guid;
     placement.railAnchor.normalizedT = (std::clamp)(pick.normalizedT, 0.0f, 1.0f);
     CourseEnemyMutationRequest request{};
-    request.kind = CourseEnemyMutationKind::AddPlacements;
+    request.kind = CourseEnemyMutationKind::kAddPlacements;
     request.expectedRevision = controller_->State().mutationRevision;
     request.placements.push_back(std::move(placement));
     request.label = std::move(label);
@@ -469,7 +469,7 @@ void CourseEnemyViewportEditTool::DuplicateSelected(std::string_view fallbackGui
         return;
     }
     CourseEnemyMutationRequest request{};
-    request.kind = CourseEnemyMutationKind::DuplicatePlacements;
+    request.kind = CourseEnemyMutationKind::kDuplicatePlacements;
     request.expectedRevision = controller_->State().mutationRevision;
     request.placementGuids = std::move(targets);
     request.duplicateOffset = settings_.duplicateOffset;
@@ -490,7 +490,7 @@ void CourseEnemyViewportEditTool::RemoveSelected(std::string_view fallbackGuid) 
         return;
     }
     CourseEnemyMutationRequest request{};
-    request.kind = CourseEnemyMutationKind::RemovePlacements;
+    request.kind = CourseEnemyMutationKind::kRemovePlacements;
     request.expectedRevision = controller_->State().mutationRevision;
     request.placementGuids = std::move(targets);
     request.label = "Delete Enemy Placements";
@@ -579,10 +579,10 @@ RailAnchor CourseEnemyViewportEditTool::SnapAnchor(RailAnchor anchor) const {
 
 const char* ToString(CourseEnemyEditMode mode) {
     switch (mode) {
-    case CourseEnemyEditMode::SelectMove: return "Select / Move";
-    case CourseEnemyEditMode::Add: return "Add";
-    case CourseEnemyEditMode::Duplicate: return "Duplicate";
-    case CourseEnemyEditMode::Delete: return "Delete";
+    case CourseEnemyEditMode::kSelectMove: return "Select / Move";
+    case CourseEnemyEditMode::kAdd: return "Add";
+    case CourseEnemyEditMode::kDuplicate: return "Duplicate";
+    case CourseEnemyEditMode::kDelete: return "Delete";
     }
     return "Unknown";
 }

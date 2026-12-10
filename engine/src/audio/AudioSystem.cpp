@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "audio/AudioSystem.h"
 
 #include <Windows.h>
@@ -89,11 +90,11 @@ std::wstring ToWidePath(const std::string& path) {
         return {};
     }
 
-    int size = MultiByteToWideChar(
+    std::int32_t size = MultiByteToWideChar(
         CP_UTF8,
         MB_ERR_INVALID_CHARS,
         path.data(),
-        static_cast<int>(path.size()),
+        static_cast<std::int32_t>(path.size()),
         nullptr,
         0);
     UINT codePage = CP_UTF8;
@@ -105,7 +106,7 @@ std::wstring ToWidePath(const std::string& path) {
             codePage,
             flags,
             path.data(),
-            static_cast<int>(path.size()),
+            static_cast<std::int32_t>(path.size()),
             nullptr,
             0);
     }
@@ -118,7 +119,7 @@ std::wstring ToWidePath(const std::string& path) {
         codePage,
         flags,
         path.data(),
-        static_cast<int>(path.size()),
+        static_cast<std::int32_t>(path.size()),
         widePath.data(),
         size);
     return widePath;

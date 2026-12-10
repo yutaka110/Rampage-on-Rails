@@ -23,9 +23,9 @@ RailPathSample EvaluateDistance(const CourseRailAuthoringModel& rail, float dist
 
 uint32_t ConstraintColor(CourseRailConstraintSeverity severity) {
     switch (severity) {
-    case CourseRailConstraintSeverity::Error: return 0xff5353ffu;
-    case CourseRailConstraintSeverity::Warning: return 0xff46b8ffu;
-    case CourseRailConstraintSeverity::Info: return 0xff73d5a0u;
+    case CourseRailConstraintSeverity::kError: return 0xff5353ffu;
+    case CourseRailConstraintSeverity::kWarning: return 0xff46b8ffu;
+    case CourseRailConstraintSeverity::kInfo: return 0xff73d5a0u;
     }
     return 0xffffffffu;
 }
@@ -213,15 +213,15 @@ bool CourseRailElevationProfileEditor::Rebuild(
     frame_.minimumHeight = fitMinimumHeight_;
     frame_.maximumHeight = fitMaximumHeight_;
 
-    constexpr uint32_t gridColor = 0xff273740u;
+    constexpr uint32_t kGridColor = 0xff273740u;
     for (uint32_t index = 0; index <= 4; ++index) {
         const float t = static_cast<float>(index) / 4.0f;
         const float distance = frame_.railLength * t;
         const float height = fitMinimumHeight_ + (fitMaximumHeight_ - fitMinimumHeight_) * t;
         frame_.gridLines.push_back({Project(distance, fitMinimumHeight_),
-            Project(distance, fitMaximumHeight_), gridColor, 1.0f});
+            Project(distance, fitMaximumHeight_), kGridColor, 1.0f});
         frame_.gridLines.push_back({Project(0.0f, height),
-            Project(frame_.railLength, height), gridColor, 1.0f});
+            Project(frame_.railLength, height), kGridColor, 1.0f});
     }
 
     const uint32_t samples = (std::max)(2u,
@@ -248,7 +248,7 @@ bool CourseRailElevationProfileEditor::Rebuild(
     frame_.markers.reserve(points.size());
     for (uint32_t index = 0; index < points.size(); ++index) {
         const auto& point = points[index];
-        EditorObjectHandle handle{EditorDomainId::CourseRailControlPoint,
+        EditorObjectHandle handle{EditorDomainId::kCourseRailControlPoint,
             "course-rail-point:" + point.editorGuid, index,
             rail_->State().bindingGeneration, "Rail Control Point"};
         frame_.markers.push_back({Project(PointDistance(index, *rail), point.position.y),
@@ -344,7 +344,7 @@ bool CourseRailElevationProfileEditor::Validate(std::string* errorMessage) const
 
 bool CourseRailElevationProfileEditor::CanMutate() const {
     return rail_ != nullptr && rail_->State().bound && rail_->State().authoringAllowed &&
-        rail_->State().status == CourseRailEditorControllerStatus::Ready;
+        rail_->State().status == CourseRailEditorControllerStatus::kReady;
 }
 
 const CourseRailAuthoringModel* CourseRailElevationProfileEditor::DisplayRail() const {
@@ -368,7 +368,7 @@ void CourseRailElevationProfileEditor::BeginDrag(uint32_t markerIndex) {
     InvalidateFrameCache();
     state_.dragging = true;
     state_.previewValid = previewRail_->IsValid();
-    selection_->SetPrimary({EditorDomainId::CourseRailControlPoint,
+    selection_->SetPrimary({EditorDomainId::kCourseRailControlPoint,
         "course-rail-point:" + marker.pointGuid, *pointIndex,
         rail_->State().bindingGeneration, "Rail Control Point"});
     state_.message = "Dragging rail elevation preview; release commits one Undo transaction.";
@@ -406,7 +406,7 @@ void CourseRailElevationProfileEditor::CommitDrag() {
         return;
     }
     CourseRailMutationRequest request{};
-    request.kind = CourseRailMutationKind::MovePoint;
+    request.kind = CourseRailMutationKind::kMovePoint;
     request.expectedRevision = dragExpectedRevision_;
     request.pointGuid = dragPointGuid_;
     request.point = *it;

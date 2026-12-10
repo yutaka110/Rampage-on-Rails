@@ -1,41 +1,42 @@
 #pragma once
+#include <cstdint>
 #include <string>
 
 struct AppVfxRuntimeState;
 struct AppRuntimeState;
 
 enum class AppStartupScene {
-    RailShooter,
-    VfxPreview,
-    MultiMaterialShowcase,
+    kRailShooter,
+    kVfxPreview,
+    kMultiMaterialShowcase,
 };
 
 enum class CombatLoopDefenseUiProofVariant {
-    Disabled,
-    Sequence,
-    Interrupt,
-    ShootDown,
-    Evade,
+    kDisabled,
+    kSequence,
+    kInterrupt,
+    kShootDown,
+    kEvade,
 };
 
 AppStartupScene ParseAppStartupSceneArguments(
-    int argumentCount,
+    std::int32_t argumentCount,
     const wchar_t* const* arguments);
 AppStartupScene ResolveAppStartupSceneFromCommandLine();
 bool ParseCombatLoop10SecondModeArguments(
-    int argumentCount,
+    std::int32_t argumentCount,
     const wchar_t* const* arguments) noexcept;
 bool ResolveCombatLoop10SecondModeFromCommandLine();
 bool ParseCombatLoopExpansionModeArguments(
-    int argumentCount,
+    std::int32_t argumentCount,
     const wchar_t* const* arguments) noexcept;
 bool ResolveCombatLoopExpansionModeFromCommandLine();
 bool ParseCombatLoopDefenseUiProofArguments(
-    int argumentCount,
+    std::int32_t argumentCount,
     const wchar_t* const* arguments) noexcept;
 bool ResolveCombatLoopDefenseUiProofFromCommandLine();
 CombatLoopDefenseUiProofVariant ParseCombatLoopDefenseUiProofVariantArguments(
-    int argumentCount,
+    std::int32_t argumentCount,
     const wchar_t* const* arguments) noexcept;
 CombatLoopDefenseUiProofVariant
 ResolveCombatLoopDefenseUiProofVariantFromCommandLine();
@@ -52,7 +53,7 @@ float AdvanceHumanoidMovementYaw(
 void ApplyMultiMaterialShowcasePresentationDefaults(AppRuntimeState& runtimeState);
 bool BeginSkinnedAnimationBlend(
     AppRuntimeState& runtimeState,
-    unsigned int targetModelIndex,
+    std::uint32_t targetModelIndex,
     float durationSeconds = 0.25f) noexcept;
 float AdvanceSkinnedAnimationBlend(
     AppRuntimeState& runtimeState,
@@ -66,7 +67,7 @@ bool ShouldAdvancePreviewRuntime(
 void ApplyEnvironmentRuntimeConfig(AppRuntimeState& runtimeState);
 void ApplyEnvironmentRuntimeConfig(AppVfxRuntimeState& runtimeState);
 
-std::string ParseRailCourseArguments(int count,const wchar_t* const* args);
+std::string ParseRailCourseArguments(std::int32_t count,const wchar_t* const* args);
 std::string ResolveRailCoursePathFromCommandLine();
 bool IsCrystalCavernDemoMode();
 bool IsCrystalCavernShieldPreviewMode();

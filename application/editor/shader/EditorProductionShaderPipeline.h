@@ -22,9 +22,9 @@ struct EditorProductionShaderVariantKey {
     uint64_t graphSourceFingerprint = 0;
     uint64_t materialVariantHash = 0;
     uint64_t pipelineContractHash = 0;
-    EditorMaterialDomain domain = EditorMaterialDomain::Surface;
-    EditorMaterialBlendMode blendMode = EditorMaterialBlendMode::Opaque;
-    EditorMaterialShadingModel shadingModel = EditorMaterialShadingModel::Lit;
+    EditorMaterialDomain domain = EditorMaterialDomain::kSurface;
+    EditorMaterialBlendMode blendMode = EditorMaterialBlendMode::kOpaque;
+    EditorMaterialShadingModel shadingModel = EditorMaterialShadingModel::kLit;
     bool normalMap = false;
 
     uint64_t Hash() const noexcept;

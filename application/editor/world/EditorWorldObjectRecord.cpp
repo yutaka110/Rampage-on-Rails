@@ -41,8 +41,8 @@ std::string MakeDeterministicEditorWorldGuid(
 }
 
 std::string GenerateEditorWorldGuid() {
-    static std::atomic<uint64_t> sequence{1};
-    const uint64_t counter = sequence.fetch_add(1, std::memory_order_relaxed);
+    static std::atomic<uint64_t> sSequence{1};
+    const uint64_t counter = sSequence.fetch_add(1, std::memory_order_relaxed);
     const uint64_t ticks = static_cast<uint64_t>(
         std::chrono::high_resolution_clock::now().time_since_epoch().count());
     const std::string identity = std::to_string(ticks) + "|" + std::to_string(counter);

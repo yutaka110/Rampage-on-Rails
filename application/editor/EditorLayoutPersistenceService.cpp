@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorLayoutPersistenceService.h"
 #include "io/EditorFileTransaction.h"
 
@@ -10,7 +11,7 @@
 namespace editor {
 namespace {
 
-constexpr int kLayoutPersistenceVersion = 3;
+constexpr std::int32_t kLayoutPersistenceVersion = 3;
 constexpr std::chrono::milliseconds kLayoutSaveDebounce(750);
 
 bool StartsWith(std::string_view value, std::string_view prefix) {
@@ -280,8 +281,8 @@ void EditorLayoutPersistenceService::SetBottomDockDeveloperPanelsVisible(
     bool visible) {
     if (bottomDockDeveloperPanelsVisible_ == visible) return;
     bottomDockDeveloperPanelsVisible_ = visible;
-    if (!visible && activeBottomDockGroup_ == EditorBottomDockGroup::Developer) {
-        activeBottomDockGroup_ = EditorBottomDockGroup::Output;
+    if (!visible && activeBottomDockGroup_ == EditorBottomDockGroup::kDeveloper) {
+        activeBottomDockGroup_ = EditorBottomDockGroup::kOutput;
     }
     MarkDirty();
 }
@@ -406,7 +407,7 @@ bool EditorLayoutPersistenceService::Load() {
             panelPinned_[key.substr(7)] = parsedBool;
             ++parsedLines;
         } else if (StartsWith(key, "dockGroup.")) {
-            EditorBottomDockGroup group = EditorBottomDockGroup::Output;
+            EditorBottomDockGroup group = EditorBottomDockGroup::kOutput;
             if (EditorBottomDockGroupFromString(value, group)) {
                 bottomDockGroups_[key.substr(10)] = group;
                 ++parsedLines;
@@ -440,7 +441,7 @@ bool EditorLayoutPersistenceService::Load() {
                 }
             }
         } else if (StartsWith(key, "active.")) {
-            EditorPanelHostArea area = EditorPanelHostArea::Diagnostics;
+            EditorPanelHostArea area = EditorPanelHostArea::kDiagnostics;
             if (AreaFromKey(std::string_view(key).substr(7), area)) {
                 activePanels_[area] = value;
                 ++parsedLines;
@@ -451,7 +452,7 @@ bool EditorLayoutPersistenceService::Load() {
             workspacePreset_ = value.empty() ? std::string("Authoring") : value;
             ++parsedLines;
         } else if (key == "bottomDockGroup") {
-            EditorBottomDockGroup group = EditorBottomDockGroup::Output;
+            EditorBottomDockGroup group = EditorBottomDockGroup::kOutput;
             if (EditorBottomDockGroupFromString(value, group)) {
                 activeBottomDockGroup_ = group;
                 ++parsedLines;
@@ -590,17 +591,17 @@ float EditorLayoutPersistenceService::ClampRatio(float value, float fallback) {
 
 const char* EditorLayoutPersistenceService::AreaKey(EditorPanelHostArea area) {
     switch (area) {
-    case EditorPanelHostArea::Viewport:
+    case EditorPanelHostArea::kViewport:
         return "Viewport";
-    case EditorPanelHostArea::LeftSidebar:
+    case EditorPanelHostArea::kLeftSidebar:
         return "LeftSidebar";
-    case EditorPanelHostArea::RightInspector:
+    case EditorPanelHostArea::kRightInspector:
         return "RightInspector";
-    case EditorPanelHostArea::BottomDock:
+    case EditorPanelHostArea::kBottomDock:
         return "BottomDock";
-    case EditorPanelHostArea::ContentBrowser:
+    case EditorPanelHostArea::kContentBrowser:
         return "ContentBrowser";
-    case EditorPanelHostArea::Diagnostics:
+    case EditorPanelHostArea::kDiagnostics:
         return "Diagnostics";
     }
     return "Unknown";
@@ -610,27 +611,27 @@ bool EditorLayoutPersistenceService::AreaFromKey(
     std::string_view key,
     EditorPanelHostArea& outArea) {
     if (key == "Viewport") {
-        outArea = EditorPanelHostArea::Viewport;
+        outArea = EditorPanelHostArea::kViewport;
         return true;
     }
     if (key == "LeftSidebar") {
-        outArea = EditorPanelHostArea::LeftSidebar;
+        outArea = EditorPanelHostArea::kLeftSidebar;
         return true;
     }
     if (key == "RightInspector") {
-        outArea = EditorPanelHostArea::RightInspector;
+        outArea = EditorPanelHostArea::kRightInspector;
         return true;
     }
     if (key == "BottomDock") {
-        outArea = EditorPanelHostArea::BottomDock;
+        outArea = EditorPanelHostArea::kBottomDock;
         return true;
     }
     if (key == "ContentBrowser") {
-        outArea = EditorPanelHostArea::ContentBrowser;
+        outArea = EditorPanelHostArea::kContentBrowser;
         return true;
     }
     if (key == "Diagnostics") {
-        outArea = EditorPanelHostArea::Diagnostics;
+        outArea = EditorPanelHostArea::kDiagnostics;
         return true;
     }
     return false;
@@ -676,7 +677,7 @@ void EditorLayoutPersistenceService::ResetToDefaults() {
     overlayOptions_.clear();
     majorWorkspaceLayouts_.clear();
     activePanels_.clear();
-    activeBottomDockGroup_ = EditorBottomDockGroup::Output;
+    activeBottomDockGroup_ = EditorBottomDockGroup::kOutput;
     bottomDockSearch_.clear();
     bottomDockDeveloperPanelsVisible_ = false;
 }

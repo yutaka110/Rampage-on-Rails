@@ -15,7 +15,7 @@ class EditorTransactionStack;
 
 struct EditorWorldOutlinerState {
     std::array<char, 128> search{};
-    EditorDomainId domainFilter = EditorDomainId::Unknown;
+    EditorDomainId domainFilter = EditorDomainId::kUnknown;
     bool showRuntimeObjects = true;
     bool showMissingObjects = true;
     uint32_t observedSelectionRevision = 0;

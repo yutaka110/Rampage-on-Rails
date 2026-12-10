@@ -26,10 +26,10 @@ bool EditorGimmickRuntimeLifecycle::Configure(
     cooldownRemaining_ = 0.0f;
     activationCount_ = 0;
     enabledStateBeforeDisable_ =
-        EditorGimmickRuntimeState::Ready;
+        EditorGimmickRuntimeState::kReady;
     state_ = enabled
-        ? EditorGimmickRuntimeState::Ready
-        : EditorGimmickRuntimeState::Disabled;
+        ? EditorGimmickRuntimeState::kReady
+        : EditorGimmickRuntimeState::kDisabled;
     ++revision_;
     return true;
 }
@@ -52,45 +52,45 @@ bool EditorGimmickRuntimeLifecycle::Reconcile(
             0.0f,
             cooldownSeconds_);
     if (!oneShot_ &&
-        state_ == EditorGimmickRuntimeState::Completed) {
-        state_ = EditorGimmickRuntimeState::Ready;
+        state_ == EditorGimmickRuntimeState::kCompleted) {
+        state_ = EditorGimmickRuntimeState::kReady;
     }
-    if (state_ == EditorGimmickRuntimeState::Cooldown &&
+    if (state_ == EditorGimmickRuntimeState::kCooldown &&
         cooldownRemaining_ <= kLifecycleEpsilon) {
-        state_ = EditorGimmickRuntimeState::Ready;
+        state_ = EditorGimmickRuntimeState::kReady;
     }
     if (changed) ++revision_;
     return true;
 }
 
 bool EditorGimmickRuntimeLifecycle::Activate() noexcept {
-    if (state_ != EditorGimmickRuntimeState::Ready) {
+    if (state_ != EditorGimmickRuntimeState::kReady) {
         return false;
     }
     ++activationCount_;
-    Transition(EditorGimmickRuntimeState::Active);
+    Transition(EditorGimmickRuntimeState::kActive);
     return true;
 }
 
 bool EditorGimmickRuntimeLifecycle::FinishActivation() noexcept {
-    if (state_ != EditorGimmickRuntimeState::Active) {
+    if (state_ != EditorGimmickRuntimeState::kActive) {
         return false;
     }
     if (oneShot_) {
         cooldownRemaining_ = 0.0f;
-        Transition(EditorGimmickRuntimeState::Completed);
+        Transition(EditorGimmickRuntimeState::kCompleted);
     } else if (cooldownSeconds_ > kLifecycleEpsilon) {
         cooldownRemaining_ = cooldownSeconds_;
-        Transition(EditorGimmickRuntimeState::Cooldown);
+        Transition(EditorGimmickRuntimeState::kCooldown);
     } else {
         cooldownRemaining_ = 0.0f;
-        Transition(EditorGimmickRuntimeState::Ready);
+        Transition(EditorGimmickRuntimeState::kReady);
     }
     return true;
 }
 
 bool EditorGimmickRuntimeLifecycle::Deactivate() noexcept {
-    if (state_ != EditorGimmickRuntimeState::Active) {
+    if (state_ != EditorGimmickRuntimeState::kActive) {
         return false;
     }
     return FinishActivation();
@@ -98,12 +98,12 @@ bool EditorGimmickRuntimeLifecycle::Deactivate() noexcept {
 
 bool EditorGimmickRuntimeLifecycle::Reset() noexcept {
     const bool changed =
-        state_ != EditorGimmickRuntimeState::Ready ||
+        state_ != EditorGimmickRuntimeState::kReady ||
         cooldownRemaining_ != 0.0f ||
         activationCount_ != 0;
-    state_ = EditorGimmickRuntimeState::Ready;
+    state_ = EditorGimmickRuntimeState::kReady;
     enabledStateBeforeDisable_ =
-        EditorGimmickRuntimeState::Ready;
+        EditorGimmickRuntimeState::kReady;
     cooldownRemaining_ = 0.0f;
     activationCount_ = 0;
     if (changed) ++revision_;
@@ -113,21 +113,21 @@ bool EditorGimmickRuntimeLifecycle::Reset() noexcept {
 bool EditorGimmickRuntimeLifecycle::SetEnabled(
     bool enabled) noexcept {
     if (!enabled) {
-        if (state_ == EditorGimmickRuntimeState::Disabled) {
+        if (state_ == EditorGimmickRuntimeState::kDisabled) {
             return false;
         }
         enabledStateBeforeDisable_ = state_;
-        Transition(EditorGimmickRuntimeState::Disabled);
+        Transition(EditorGimmickRuntimeState::kDisabled);
         return true;
     }
-    if (state_ != EditorGimmickRuntimeState::Disabled) {
+    if (state_ != EditorGimmickRuntimeState::kDisabled) {
         return false;
     }
     EditorGimmickRuntimeState restored =
         enabledStateBeforeDisable_;
-    if (restored == EditorGimmickRuntimeState::Disabled ||
-        restored == EditorGimmickRuntimeState::Dormant) {
-        restored = EditorGimmickRuntimeState::Ready;
+    if (restored == EditorGimmickRuntimeState::kDisabled ||
+        restored == EditorGimmickRuntimeState::kDormant) {
+        restored = EditorGimmickRuntimeState::kReady;
     }
     Transition(restored);
     return true;
@@ -136,14 +136,14 @@ bool EditorGimmickRuntimeLifecycle::SetEnabled(
 void EditorGimmickRuntimeLifecycle::Update(
     float deltaTime) noexcept {
     if (!std::isfinite(deltaTime) || deltaTime <= 0.0f ||
-        state_ != EditorGimmickRuntimeState::Cooldown) {
+        state_ != EditorGimmickRuntimeState::kCooldown) {
         return;
     }
     cooldownRemaining_ =
         (std::max)(0.0f, cooldownRemaining_ - deltaTime);
     if (cooldownRemaining_ <= kLifecycleEpsilon) {
         cooldownRemaining_ = 0.0f;
-        Transition(EditorGimmickRuntimeState::Ready);
+        Transition(EditorGimmickRuntimeState::kReady);
     }
 }
 
@@ -157,17 +157,17 @@ void EditorGimmickRuntimeLifecycle::Transition(
 const char* ToString(
     EditorGimmickRuntimeState state) noexcept {
     switch (state) {
-    case EditorGimmickRuntimeState::Dormant:
+    case EditorGimmickRuntimeState::kDormant:
         return "DORMANT";
-    case EditorGimmickRuntimeState::Ready:
+    case EditorGimmickRuntimeState::kReady:
         return "READY";
-    case EditorGimmickRuntimeState::Active:
+    case EditorGimmickRuntimeState::kActive:
         return "ACTIVE";
-    case EditorGimmickRuntimeState::Cooldown:
+    case EditorGimmickRuntimeState::kCooldown:
         return "COOLDOWN";
-    case EditorGimmickRuntimeState::Completed:
+    case EditorGimmickRuntimeState::kCompleted:
         return "COMPLETED";
-    case EditorGimmickRuntimeState::Disabled:
+    case EditorGimmickRuntimeState::kDisabled:
         return "DISABLED";
     }
     return "UNKNOWN";

@@ -11,11 +11,11 @@ namespace {
 
 bool WaitForGameplayDeadline(std::chrono::steady_clock::time_point deadline) {
     // Each render thread reuses its own one-shot timer.
-    thread_local const std::unique_ptr<void, decltype(&CloseHandle)> timer(
+    thread_local const std::unique_ptr<void, decltype(&CloseHandle)> sTimer(
         CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
             TIMER_MODIFY_STATE | SYNCHRONIZE),
         CloseHandle);
-    if (!timer) return false;
+    if (!sTimer) return false;
 
     const auto remaining = deadline - std::chrono::steady_clock::now();
     if (remaining <= std::chrono::steady_clock::duration::zero()) return true;
@@ -24,8 +24,8 @@ bool WaitForGameplayDeadline(std::chrono::steady_clock::time_point deadline) {
     using TimerInterval = std::chrono::duration<LONGLONG, std::ratio<1, 10'000'000>>;
     LARGE_INTEGER dueTime{};
     dueTime.QuadPart = -std::chrono::ceil<TimerInterval>(remaining).count();
-    return SetWaitableTimer(timer.get(), &dueTime, 0, nullptr, nullptr, FALSE) &&
-        WaitForSingleObject(timer.get(), INFINITE) == WAIT_OBJECT_0;
+    return SetWaitableTimer(sTimer.get(), &dueTime, 0, nullptr, nullptr, FALSE) &&
+        WaitForSingleObject(sTimer.get(), INFINITE) == WAIT_OBJECT_0;
 }
 
 uint32_t NormalizeFps(uint32_t value) {
@@ -62,38 +62,38 @@ EditorFramePacingDecision EditorFramePacingService::Resolve(
     const EditorFramePacingInput& input,
     const EditorFramePacingSettings& settings) {
     if (!settings.enabled) {
-        return MakeDecision(EditorFramePacingMode::Disabled, 0);
+        return MakeDecision(EditorFramePacingMode::kDisabled, 0);
     }
     if (input.profilingUncapped) {
-        return MakeDecision(EditorFramePacingMode::ProfilingUncapped, 0);
+        return MakeDecision(EditorFramePacingMode::kProfilingUncapped, 0);
     }
     if (input.minimized) {
         return MakeDecision(
-            EditorFramePacingMode::Minimized,
+            EditorFramePacingMode::kMinimized,
             NormalizeFps(settings.minimizedFps));
     }
     if (!input.applicationForeground) {
         return MakeDecision(
-            EditorFramePacingMode::Background,
+            EditorFramePacingMode::kBackground,
             NormalizeFps(settings.backgroundFps));
     }
     if (input.playSessionActive) {
         return MakeDecision(
-            EditorFramePacingMode::PlaySession,
+            EditorFramePacingMode::kPlaySession,
             NormalizeFps(settings.playFps));
     }
     if (input.viewportInteractionActive) {
         return MakeDecision(
-            EditorFramePacingMode::ViewportInteraction,
+            EditorFramePacingMode::kViewportInteraction,
             NormalizeFps(settings.interactionFps));
     }
     if (input.viewportContinuous) {
         return MakeDecision(
-            EditorFramePacingMode::RealtimeViewport,
+            EditorFramePacingMode::kRealtimeViewport,
             NormalizeFps(settings.realtimeViewportFps));
     }
     return MakeDecision(
-        EditorFramePacingMode::IdleEditor,
+        EditorFramePacingMode::kIdleEditor,
         NormalizeFps(settings.idleEditorFps));
 }
 
@@ -152,14 +152,14 @@ void EditorFramePacingService::Reset() {
 
 const char* ToString(EditorFramePacingMode mode) {
     switch (mode) {
-    case EditorFramePacingMode::Disabled: return "Disabled";
-    case EditorFramePacingMode::ProfilingUncapped: return "Profiling Uncapped";
-    case EditorFramePacingMode::Minimized: return "Minimized";
-    case EditorFramePacingMode::Background: return "Background";
-    case EditorFramePacingMode::PlaySession: return "Play / Sim";
-    case EditorFramePacingMode::ViewportInteraction: return "Viewport Interaction";
-    case EditorFramePacingMode::RealtimeViewport: return "Realtime Viewport";
-    case EditorFramePacingMode::IdleEditor: return "Idle Editor";
+    case EditorFramePacingMode::kDisabled: return "Disabled";
+    case EditorFramePacingMode::kProfilingUncapped: return "Profiling Uncapped";
+    case EditorFramePacingMode::kMinimized: return "Minimized";
+    case EditorFramePacingMode::kBackground: return "Background";
+    case EditorFramePacingMode::kPlaySession: return "Play / Sim";
+    case EditorFramePacingMode::kViewportInteraction: return "Viewport Interaction";
+    case EditorFramePacingMode::kRealtimeViewport: return "Realtime Viewport";
+    case EditorFramePacingMode::kIdleEditor: return "Idle Editor";
     default: return "Unknown";
     }
 }

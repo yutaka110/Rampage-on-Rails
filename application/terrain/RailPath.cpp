@@ -139,7 +139,7 @@ RailPathSample RailPath::EvaluateSegmentAt(uint32_t segmentIndex, float normaliz
 ge3::Vector3 RailPath::TangentHandlePosition(uint32_t pointIndex, bool incoming) const {
     if (pointIndex >= controlPoints_.size()) return {};
     const RailPathControlPoint& point = controlPoints_[pointIndex];
-    if (point.tangentMode == RailPathTangentMode::Auto) {
+    if (point.tangentMode == RailPathTangentMode::kAuto) {
         return AutoTangentHandlePosition(pointIndex, incoming);
     }
     return Add(point.position, incoming ? point.incomingTangent : point.outgoingTangent);
@@ -249,8 +249,8 @@ ge3::Vector3 RailPath::EvaluateSegment(uint32_t segmentIndex, float t) const {
     const uint32_t i0 = i1 > 0 ? i1 - 1 : i1;
     const uint32_t i3 = (std::min)(i2 + 1, count - 1);
     const float clampedT = (std::clamp)(t, 0.0f, 1.0f);
-    if (controlPoints_[i1].tangentMode == RailPathTangentMode::Auto &&
-        controlPoints_[i2].tangentMode == RailPathTangentMode::Auto) {
+    if (controlPoints_[i1].tangentMode == RailPathTangentMode::kAuto &&
+        controlPoints_[i2].tangentMode == RailPathTangentMode::kAuto) {
         return CatmullRom(
             controlPoints_[i0].position,
             controlPoints_[i1].position,

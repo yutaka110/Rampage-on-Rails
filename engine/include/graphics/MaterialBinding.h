@@ -8,21 +8,21 @@
 namespace ge3::graphics {
 
 enum class BlendMode {
-    Opaque,
-    Alpha,
-    Additive,
-    Distortion,
+    kOpaque,
+    kAlpha,
+    kAdditive,
+    kDistortion,
 };
 
 enum class DepthMode {
-    ReadWrite,
-    ReadOnly,
-    Disabled,
+    kReadWrite,
+    kReadOnly,
+    kDisabled,
 };
 
 struct PassState {
-    BlendMode blend = BlendMode::Opaque;
-    DepthMode depth = DepthMode::ReadWrite;
+    BlendMode blend = BlendMode::kOpaque;
+    DepthMode depth = DepthMode::kReadWrite;
     D3D12_CULL_MODE cullMode = D3D12_CULL_MODE_BACK;
     uint32_t renderQueue = 0;
 };

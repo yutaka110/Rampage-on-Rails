@@ -45,8 +45,8 @@ struct EnemyEnergyShieldState {
 };
 
 namespace EnemyEnergyShield {
-inline constexpr float HalfWidth=1.48f,HalfHeight=1.13f,EdgeZ=-1.02f,CenterZ=-1.19f;
-inline constexpr std::array<ge3::Vector2,6> Corners{{{-.72f,-1},{.72f,-1},{1,0},{.72f,1},{-.72f,1},{-1,0}}};
+inline constexpr float kHalfWidth=1.48f,kHalfHeight=1.13f,kEdgeZ=-1.02f,kCenterZ=-1.19f;
+inline constexpr std::array<ge3::Vector2,6> kCorners{{{-.72f,-1},{.72f,-1},{1,0},{.72f,1},{-.72f,1},{-1,0}}};
 inline ge3::Vector3 Add(ge3::Vector3 a,ge3::Vector3 b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
 inline ge3::Vector3 Sub(ge3::Vector3 a,ge3::Vector3 b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
 inline ge3::Vector3 Scale(ge3::Vector3 a,float s){return {a.x*s,a.y*s,a.z*s};}
@@ -57,7 +57,7 @@ inline ge3::Vector3 Point(const ge3::Matrix4x4& m,ge3::Vector3 p) {
         p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+m.m[3][1],
         p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+m.m[3][2]};
 }
-inline ge3::Vector3 Local(ge3::Vector2 uv,bool center=false){return {uv.x*HalfWidth,uv.y*HalfHeight,center?CenterZ:EdgeZ};}
+inline ge3::Vector3 Local(ge3::Vector2 uv,bool center=false){return {uv.x*kHalfWidth,uv.y*kHalfHeight,center?kCenterZ:kEdgeZ};}
 struct Contact {ge3::Vector3 position{},normal{};ge3::Vector2 uv{};float distance=0;bool hit=false;};
 // Exact same six shallow facets are submitted to the depth-tested world VFX
 // pass. Full 3D pose is retained through roll, banking, slopes and camera cuts.
@@ -71,8 +71,8 @@ inline Contact Intersect(const TwinShieldDronePose& pose,ge3::Vector3 origin,ge3
     if(Dot(direction,front)>=-.15f)return result;
     const auto center=Point(world,Local({},true));
     float nearest=maximumDistance+.05f;
-    for(size_t i=0;i<Corners.size();++i) {
-        const auto a=Point(world,Local(Corners[i])),b=Point(world,Local(Corners[(i+1)%Corners.size()]));
+    for(size_t i=0;i<kCorners.size();++i) {
+        const auto a=Point(world,Local(kCorners[i])),b=Point(world,Local(kCorners[(i+1)%kCorners.size()]));
         const auto edge1=Sub(a,center),edge2=Sub(b,center),p=Cross(direction,edge2);
         const float determinant=Dot(edge1,p);if(std::abs(determinant)<.000001f)continue;
         const float inverse=1/determinant;const auto t=Sub(origin,center);
@@ -82,8 +82,8 @@ inline Contact Intersect(const TwinShieldDronePose& pose,ge3::Vector3 origin,ge3
         const float distance=Dot(edge2,q)*inverse;if(distance<0 || distance>nearest)continue;
         nearest=distance;result.hit=true;result.distance=distance;
         result.position=Add(origin,Scale(direction,distance));result.normal=front;
-        result.uv={Corners[i].x*u+Corners[(i+1)%Corners.size()].x*v,
-            Corners[i].y*u+Corners[(i+1)%Corners.size()].y*v};
+        result.uv={kCorners[i].x*u+kCorners[(i+1)%kCorners.size()].x*v,
+            kCorners[i].y*u+kCorners[(i+1)%kCorners.size()].y*v};
     }
     return result;
 }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -26,7 +28,7 @@ inline ge3::Vector3 Unit(ge3::Vector3 v,ge3::Vector3 fallback={0,0,1}) {
 inline ge3::Vector3 Origin(const ge3::Matrix4x4& m) { return {m.m[3][0],m.m[3][1],m.m[3][2]}; }
 inline ge3::Matrix4x4 Basis(ge3::Vector3 right,ge3::Vector3 up,ge3::Vector3 forward,ge3::Vector3 position) {
     ge3::Matrix4x4 m=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]{right,up,forward,position};
-    for(int i=0;i<4;++i) {m.m[i][0]=rows[i].x;m.m[i][1]=rows[i].y;m.m[i][2]=rows[i].z;}
+    for(std::int32_t i=0;i<4;++i) {m.m[i][0]=rows[i].x;m.m[i][1]=rows[i].y;m.m[i][2]=rows[i].z;}
     return m;
 }
 inline ge3::Matrix4x4 RollAt(ge3::Vector3 pivot,ge3::Vector3 forward,ge3::Vector3 up,float radians) {
@@ -52,7 +54,7 @@ inline ge3::Vector3 Point(ge3::Vector3 p,const ge3::Matrix4x4& m) {
 }
 }
 
-enum class RailGameOverAction { None, Checkpoint, Title };
+enum class RailGameOverAction { kNone, kCheckpoint, kTitle };
 struct RailGameOverInput {
     bool enabled=false, up=false, down=false, confirm=false, retry=false, title=false;
     bool pointerValid=false, pointerPressed=false;
@@ -67,10 +69,9 @@ struct RailGameOverLayout {
     RailGameOverButton preview;
 };
 inline RailGameOverLayout GameOverLayout(float width,float height) {
-    return {(std::min)(width/1600.0f,height/900.0f),width*0.72f,height*0.5f,
-        {width*0.035f,height*0.235f,width*0.445f,height*0.61f}};
+    return {(std::min)(width/1600.0f,height/900.0f),width*0.72f,height*0.5f, {width*0.035f,height*0.235f,width*0.445f,height*0.61f}};
 }
-inline RailGameOverButton GameOverButton(float width,float height,int index) {
+inline RailGameOverButton GameOverButton(float width,float height,std::int32_t index) {
     const auto layout=GameOverLayout(width,height);const float s=layout.scale;
     return {layout.menuCenterX-240*s,layout.centerY+(62+index*76)*s,480*s,60*s};
 }
@@ -85,10 +86,10 @@ struct RailGameOverFrame {
     bool wheelDetached=false,sidePanelDetached=false,sidePanelPeeling=false,cornerContact=false,shattered=false;
     float elapsed=0,blackout=0,titleOpacity=0,menuOpacity=0,speedRatio=1;
     float cameraFovY=0.82f,impactFlash=0,blastLight=0,cameraBlend=0,hudOpacity=0,groundContactTime=0,secondaryContactTime=-1,recontactTime=-1,stopTime=-1,slideDistance=0,trackDistance=0,shatterTime=-1;
-    int selection=0;
+    std::int32_t selection=0;
     ge3::Vector3 cameraEye{},cameraTarget{},cameraUp{0,1,0},groundContactPoint{},blastOrigin{};
     RailVehicleRenderFrame vehicle{},sidePanel{};
-    std::array<RailVehicleRenderFrame,RailVehicleBreakaway::FinalPieceCount> fractures{};
+    std::array<RailVehicleRenderFrame,RailVehicleBreakaway::kFinalPieceCount> fractures{};
     size_t fractureCount=0,faultBurstCount=0;
     RailVehicleWheelContactPresentationFrame wheels{};
     RailVehicleOccupantActorFrame occupant{};
@@ -108,27 +109,26 @@ public:
     using GroundQuery=std::function<bool(ge3::Vector3,float,TerrainGroundSurfaceHit&)>;
     struct FaultBurst { float time,side,strength; };
     // Six short electrical/mechanical ruptures: left, right, then quicker.
-    static constexpr std::array<FaultBurst,6> FaultBursts{{
-        {0.28f,-1,0.65f},{0.52f,1,0.72f},{0.73f,-1,0.80f},
-        {0.91f,1,0.88f},{1.07f,-1,0.96f},{1.21f,1,1.05f}
+    static constexpr std::array<FaultBurst,6> kFaultBursts{{
+        {0.28f,-1,0.65f},{0.52f,1,0.72f},{0.73f,-1,0.80f}, {0.91f,1,0.88f},{1.07f,-1,0.96f},{1.21f,1,1.05f}
     }};
-    static constexpr float CameraMoveBegin=0.40f, CameraMoveEnd=1.10f;
-    static constexpr float UnstableBegin=0.16f, BrakeBegin=0.36f, WheelLiftBegin=1.18f, DerailBegin=1.48f, DetachBegin=1.63f;
-    static constexpr float PanelPeelBegin=DerailBegin+0.03f,PanelDetachTime=DetachBegin+0.28f,WheelDetachTime=DetachBegin+0.05f;
-    static constexpr float CornerFallDuration=0.18f,BounceDuration=0.70710678f,BounceEnd=CornerFallDuration+BounceDuration;
-    static constexpr float FadeBegin=2.67f, FadeEnd=3.17f, TitleBegin=3.27f, MenuBegin=3.67f;
+    static constexpr float kCameraMoveBegin=0.40f, kCameraMoveEnd=1.10f;
+    static constexpr float kUnstableBegin=0.16f, kBrakeBegin=0.36f, kWheelLiftBegin=1.18f, kDerailBegin=1.48f, kDetachBegin=1.63f;
+    static constexpr float kPanelPeelBegin=kDerailBegin+0.03f,kPanelDetachTime=kDetachBegin+0.28f,kWheelDetachTime=kDetachBegin+0.05f;
+    static constexpr float kCornerFallDuration=0.18f,kBounceDuration=0.70710678f,kBounceEnd=kCornerFallDuration+kBounceDuration;
+    static constexpr float kFadeBegin=2.67f, kFadeEnd=3.17f, kTitleBegin=3.27f, kMenuBegin=3.67f;
     void Reset() { *this=RailGameOverScene{}; }
     const RailGameOverFrame& Frame() const { return frame_; }
     bool Active() const { return frame_.active; }
-    float RecontactTime() const { return hasRecontact_?DetachBegin+impactFlight_+CornerFallDuration+hopContactAge_:-1.0f; }
+    float RecontactTime() const { return hasRecontact_?kDetachBegin+impactFlight_+kCornerFallDuration+hopContactAge_:-1.0f; }
     float StopTime() const { return hasRecontact_?RecontactTime()+slideDuration_:-1.0f; }
     float ShatterTime() const { return panelSupported_ && hasRecontact_?RecontactTime():-1.0f; }
     float FadeStartTime() const {
-        if(ShatterTime()>=0) return (std::max)({FadeBegin,StopTime()+0.18f,ShatterTime()+0.85f});
-        if(hasRecontact_) return (std::max)(FadeBegin,StopTime()+0.18f);
-        return hasImpact_?(std::max)(FadeBegin,DetachBegin+impactFlight_+CornerFallDuration+1.4f):FadeBegin;
+        if(ShatterTime()>=0) return (std::max)({kFadeBegin,StopTime()+0.18f,ShatterTime()+0.85f});
+        if(hasRecontact_) return (std::max)(kFadeBegin,StopTime()+0.18f);
+        return hasImpact_?(std::max)(kFadeBegin,kDetachBegin+impactFlight_+kCornerFallDuration+1.4f):kFadeBegin;
     }
-    float FadeEndTime() const { return FadeStartTime()+FadeEnd-FadeBegin; }
+    float FadeEndTime() const { return FadeStartTime()+kFadeEnd-kFadeBegin; }
     void Begin(const GameSessionRuntimeState& session,const RailVehicleRuntimeState& state,
         const RailVehicleActorFrame& actor,const RailVehicleRenderFrame& vehicle,
         const RailVehicleWheelContactPresentationFrame& wheels,
@@ -137,7 +137,7 @@ public:
         const CourseRailTrackMeshBakeResult* track=nullptr,const RailVehicleTrackContactPoseSettings* trackSettings=nullptr,
         GroundQuery groundQuery={}) {
         Reset(); frame_.active=true;
-        frame_.wreck=session.endReason==GameSessionEndReason::PlayerDestroyed;
+        frame_.wreck=session.endReason==GameSessionEndReason::kPlayerDestroyed;
         initialActor_=actor;initialVehicle_=vehicle;initialWheels_=wheels;initialOccupant_=occupant;
         groundQuery_=std::move(groundQuery);
         distance_=state.distance;speed_=(std::max)(0.0f,state.speed);
@@ -152,8 +152,8 @@ public:
         using namespace rail_game_over_detail;
         track_=track && track->valid?track:nullptr;
         if(track_) for(const auto& instance:track_->instances) {
-            if(instance.part==CourseRailTrackMeshPart::LeftRail) rails_[0].push_back(&instance);
-            if(instance.part==CourseRailTrackMeshPart::RightRail) rails_[1].push_back(&instance);
+            if(instance.part==CourseRailTrackMeshPart::kLeftRail) rails_[0].push_back(&instance);
+            if(instance.part==CourseRailTrackMeshPart::kRightRail) rails_[1].push_back(&instance);
         }
         for(size_t i=0;i<4;++i) {
             const auto local=Add(contacts_[i],Mul(base.position,-1));
@@ -173,36 +173,36 @@ public:
         Evaluate(path);
     }
     RailGameOverAction Update(float dt,const RailPath& path,bool canRetry,const RailGameOverInput& in={}) {
-        if(!Active()) return RailGameOverAction::None;
+        if(!Active()) return RailGameOverAction::kNone;
         const bool readyBefore=frame_.menuReady;
         if(std::isfinite(dt) && dt>0) frame_.elapsed+=(std::min)(dt,0.1f);
         Evaluate(path);
         if(!canRetry) frame_.selection=1;
         // Consume every edge during the reveal; opening input cannot activate
         // an action on the very frame that the menu becomes available.
-        if(!in.enabled || !readyBefore || !frame_.menuReady) { pointerKnown_=false;return RailGameOverAction::None; }
+        if(!in.enabled || !readyBefore || !frame_.menuReady) { pointerKnown_=false;return RailGameOverAction::kNone; }
         if(in.up || in.down) frame_.selection=canRetry?1-frame_.selection:1;
         if(in.pointerValid) {
             const bool moved=pointerKnown_ && (std::abs(in.pointerX-pointerX_)>1 || std::abs(in.pointerY-pointerY_)>1);
             pointerKnown_=true;pointerX_=in.pointerX;pointerY_=in.pointerY;
-            for(int i=0;i<2;++i) if((i!=0 || canRetry) && GameOverButton(in.width,in.height,i).Contains(pointerX_,pointerY_)) {
+            for(std::int32_t i=0;i<2;++i) if((i!=0 || canRetry) && GameOverButton(in.width,in.height,i).Contains(pointerX_,pointerY_)) {
                 if(moved || in.pointerPressed) frame_.selection=i;
-                if(in.pointerPressed) return i==0?RailGameOverAction::Checkpoint:RailGameOverAction::Title;
+                if(in.pointerPressed) return i==0?RailGameOverAction::kCheckpoint:RailGameOverAction::kTitle;
             }
         } else pointerKnown_=false;
-        if(in.title) return RailGameOverAction::Title;
-        if(in.retry && canRetry) return RailGameOverAction::Checkpoint;
-        if(in.confirm) return frame_.selection==0 && canRetry?RailGameOverAction::Checkpoint:RailGameOverAction::Title;
-        return RailGameOverAction::None;
+        if(in.title) return RailGameOverAction::kTitle;
+        if(in.retry && canRetry) return RailGameOverAction::kCheckpoint;
+        if(in.confirm) return frame_.selection==0 && canRetry?RailGameOverAction::kCheckpoint:RailGameOverAction::kTitle;
+        return RailGameOverAction::kNone;
     }
 private:
-    static constexpr float RailDrag=0.14f, ReleaseRoll=40.0f, GroundRetention=0.48f, GroundDrag=3.2f;
-    static constexpr float FallGravity=28.0f,ReboundGravity=52.0f,ReboundHeight=3.25f;
-    static constexpr float Radians=0.01745329252f;
-    float RailSpeedRatio(float t) const { return std::exp(-RailDrag*(std::max)(0.0f,t-BrakeBegin)); }
+    static constexpr float kRailDrag=0.14f, kReleaseRoll=40.0f, kGroundRetention=0.48f, kGroundDrag=3.2f;
+    static constexpr float kFallGravity=28.0f,kReboundGravity=52.0f,kReboundHeight=3.25f;
+    static constexpr float kRadians=0.01745329252f;
+    float RailSpeedRatio(float t) const { return std::exp(-kRailDrag*(std::max)(0.0f,t-kBrakeBegin)); }
     float Travel(float t) const {
-        const float coast=(std::min)(t,BrakeBegin),brake=(std::max)(0.0f,t-BrakeBegin);
-        return speed_*(coast+(1-std::exp(-RailDrag*brake))/RailDrag);
+        const float coast=(std::min)(t,kBrakeBegin),brake=(std::max)(0.0f,t-kBrakeBegin);
+        return speed_*(coast+(1-std::exp(-kRailDrag*brake))/kRailDrag);
     }
     struct WreckPose { ge3::Matrix4x4 delta=ge3::MakeIdentity4x4(),world=ge3::MakeIdentity4x4();bool grounded=false,bouncing=false;ge3::Vector3 contact{}; };
     struct RailAnchor { ge3::Vector3 point{},right{1,0,0},up{0,1,0},forward{0,0,1}; };
@@ -248,35 +248,35 @@ private:
     }
     float Lean(float t) const {
         using namespace rail_game_over_detail;
-        const float vibration=(1.1f+0.8f*std::sin(t*29)+0.3f*std::sin(t*47))*Ramp(t,UnstableBegin,0.42f)*
-            (1-Ramp(t,WheelLiftBegin-0.15f,WheelLiftBegin));
+        const float vibration=(1.1f+0.8f*std::sin(t*29)+0.3f*std::sin(t*47))*Ramp(t,kUnstableBegin,0.42f)*
+            (1-Ramp(t,kWheelLiftBegin-0.15f,kWheelLiftBegin));
         float rupture=0;
-        for(const auto& burst:FaultBursts) {
+        for(const auto& burst:kFaultBursts) {
             const float age=t-burst.time;
             if(age>=0 && age<0.15f) rupture-=burst.side*burst.strength*1.9f*std::sin(age*46)*std::exp(-age*28)*(1-Ramp(age,0.09f,0.15f));
         }
         return vibration+rupture+WheelLean(t);
     }
     float WheelLean(float t) const {
-        const float lift=(std::clamp)((t-WheelLiftBegin)/(DetachBegin-WheelLiftBegin),0.0f,1.0f);
-        return ReleaseRoll*lift*lift;
+        const float lift=(std::clamp)((t-kWheelLiftBegin)/(kDetachBegin-kWheelLiftBegin),0.0f,1.0f);
+        return kReleaseRoll*lift*lift;
     }
     WreckPose RailPose(float t,const RailPath& path) const {
         using namespace rail_game_over_detail;
-        const float railTime=(std::min)(t,DetachBegin);
+        const float railTime=(std::min)(t,kDetachBegin);
         const auto support=Support(railTime,path);
         const auto transport=ge3::Multiply(initialSupportInverse_,support.world);
         const auto rear=support.wheels[1].point,front=support.wheels[3].point;
         const auto pivot=Mul(Add(rear,front),0.5f);
         const auto sample=path.EvaluateExtended(distance_+Travel(railTime));
         const auto axis=Unit(Add(front,Mul(rear,-1)),sample.tangent);
-        const auto roll=RollAt(pivot,axis,support.up,Lean(railTime)*Radians);
+        const auto roll=RollAt(pivot,axis,support.up,Lean(railTime)*kRadians);
         WreckPose out;
         if(track_) {
             // Let the old cosmetic bank/suspension settle onto the running
             // gear before the actual one-sided lift, retaining the fatal pose.
             const float settle=CameraEase(railTime,0.12f,0.70f);
-            const auto row=[&](int i){return ge3::Vector3{initialBodyLocal_.m[i][0],initialBodyLocal_.m[i][1],initialBodyLocal_.m[i][2]};};
+            const auto row=[&](std::int32_t i){return ge3::Vector3{initialBodyLocal_.m[i][0],initialBodyLocal_.m[i][1],initialBodyLocal_.m[i][2]};};
             const auto localRight=Unit(Mix(Unit(row(0),{1,0,0}),{1,0,0},settle),{1,0,0});
             const auto upHint=Unit(Mix(Unit(row(1),{0,1,0}),{0,1,0},settle),{0,1,0});
             const auto localForward=Unit(Cross(localRight,upHint));
@@ -298,9 +298,9 @@ private:
         const auto support=Support(t,path);const auto& anchor=support.wheels[index];
         const auto pivot=Mul(Add(support.wheels[1].point,support.wheels[3].point),0.5f);
         const auto axis=Unit(Add(support.wheels[3].point,Mul(support.wheels[1].point,-1)),support.forward);
-        const auto roll=RollAt(pivot,axis,support.up,WheelLean(t)*Radians);
+        const auto roll=RollAt(pivot,axis,support.up,WheelLean(t)*kRadians);
         auto out=initialWheels_.wheels[index];
-        const auto length=[&](int row) {const auto& m=out.worldMatrix.m;return std::sqrt(m[row][0]*m[row][0]+m[row][1]*m[row][1]+m[row][2]*m[row][2]);};
+        const auto length=[&](std::int32_t row) {const auto& m=out.worldMatrix.m;return std::sqrt(m[row][0]*m[row][0]+m[row][1]*m[row][1]+m[row][2]*m[row][2]);};
         const float width=length(0),diameter=length(1),depth=length(2);
         const float radius=track_?diameter*0.5f:std::sqrt(Dot(Add(out.axleCenter,Mul(contacts_[index],-1)),Add(out.axleCenter,Mul(contacts_[index],-1))));
         const float angle=initialVehicle_.wheelRotationRadians+Travel(t)/(std::max)(0.05f,radius);
@@ -340,8 +340,8 @@ private:
         return minimum;
     }
     float AirRoll(float flight) const { return angularSpeed_*0.30f*(1-std::exp(-flight/0.23f)); }
-    float AirPitch(float flight) const { return -34*Radians*(1-std::exp(-flight/0.28f)); }
-    float AirYaw(float flight) const { return -30*Radians*(1-std::exp(-flight/0.50f)); }
+    float AirPitch(float flight) const { return -34*kRadians*(1-std::exp(-flight/0.28f)); }
+    float AirYaw(float flight) const { return -30*kRadians*(1-std::exp(-flight/0.50f)); }
     WreckPose AirPose(float flight) const {
         using namespace rail_game_over_detail;
         float roll=AirRoll(flight),pitch=AirPitch(flight),yaw=AirYaw(flight);
@@ -349,26 +349,26 @@ private:
         out.delta=ge3::Multiply(releaseDelta_,RollAt(releaseCentre_,releaseAxis_,releaseUp_,roll));
         out.delta=ge3::Multiply(out.delta,RollAt(releaseCentre_,releaseRight_,releaseUp_,pitch));
         out.delta=ge3::Multiply(out.delta,RollAt(releaseCentre_,ge3::Vector3{0,1,0},releaseForward_,yaw));
-        const auto shift=Add(Mul(releaseVelocity_,flight),ge3::Vector3{0,-0.5f*FallGravity*flight*flight,0});
+        const auto shift=Add(Mul(releaseVelocity_,flight),ge3::Vector3{0,-0.5f*kFallGravity*flight*flight,0});
         out.delta=ge3::Multiply(out.delta,ge3::MakeTranslateMatrix(shift));
         out.world=ge3::Multiply(initialVehicle_.worldMatrix,out.delta);
         return out;
     }
     void PrepareRelease(const RailPath& path) {
         using namespace rail_game_over_detail;
-        const auto support=Support(DetachBegin,path);
+        const auto support=Support(kDetachBegin,path);
         const auto rear=support.wheels[1].point,front=support.wheels[3].point;
         const auto pivot=Mul(Add(rear,front),0.5f);
-        const auto sample=path.EvaluateExtended(distance_+Travel(DetachBegin));
+        const auto sample=path.EvaluateExtended(distance_+Travel(kDetachBegin));
         releaseAxis_=Unit(Add(front,Mul(rear,-1)),sample.tangent);
         releaseUp_=support.up;releaseForward_=support.forward;releaseRight_=Unit(Cross(releaseUp_,releaseForward_),sample.right);
-        const auto release=RailPose(DetachBegin,path);
+        const auto release=RailPose(kDetachBegin,path);
         releaseDelta_=release.delta;releaseCentre_=Origin(release.world);
-        angularSpeed_=2*ReleaseRoll/(DetachBegin-WheelLiftBegin)*Radians;
+        angularSpeed_=2*kReleaseRoll/(kDetachBegin-kWheelLiftBegin)*kRadians;
         const auto tangentVelocity=Cross(Mul(releaseAxis_,-angularSpeed_),Add(releaseCentre_,Mul(pivot,-1)));
         // Leave the rail at running speed, with a sharp outward kick. The
         // roll still starts around the loaded wheels, then damps in flight.
-        releaseVelocity_=Add(Add(Mul(releaseForward_,speed_*(RailSpeedRatio(DetachBegin)+0.07f)),tangentVelocity),
+        releaseVelocity_=Add(Add(Mul(releaseForward_,speed_*(RailSpeedRatio(kDetachBegin)+0.07f)),tangentVelocity),
             Add(Mul(releaseRight_,5.2f),ge3::Vector3{0,-1.1f,0}));
         hasImpact_=false;
         if(!groundQuery_) return;
@@ -377,11 +377,11 @@ private:
         impactFlight_=0;hasImpact_=Clearance(release.world)<=0;
         if(!hasImpact_) {
             float previous=0;
-            for(int i=1;i<=4*240;++i) {
+            for(std::int32_t i=1;i<=4*240;++i) {
                 const float current=float(i)/240;
                 if(Clearance(AirPose(current).world)<=0) {
                     float lo=previous,hi=current;
-                    for(int j=0;j<16;++j) {const float mid=(lo+hi)*0.5f;if(Clearance(AirPose(mid).world)>0) lo=mid;else hi=mid;}
+                    for(std::int32_t j=0;j<16;++j) {const float mid=(lo+hi)*0.5f;if(Clearance(AirPose(mid).world)>0) lo=mid;else hi=mid;}
                     impactFlight_=hi;hasImpact_=true;break;
                 }
                 previous=current;
@@ -393,8 +393,8 @@ private:
         impactDelta_=ge3::Multiply(impact.delta,ge3::MakeTranslateMatrix({0,-depth,0}));
         const auto impactWorld=ge3::Multiply(initialVehicle_.worldMatrix,impactDelta_);
         impactCentre_=Origin(impactWorld);ge3::Vector3 groundNormal{0,1,0};Clearance(impactWorld,&impactContact_,&groundNormal,&impactLocalContact_);impactNormal_=groundNormal;
-        const auto impactVelocity=Add(releaseVelocity_,ge3::Vector3{0,-FallGravity*impactFlight_,0});
-        skidVelocity_=Mul(Add(impactVelocity,Mul(groundNormal,-Dot(impactVelocity,groundNormal))),GroundRetention);
+        const auto impactVelocity=Add(releaseVelocity_,ge3::Vector3{0,-kFallGravity*impactFlight_,0});
+        skidVelocity_=Mul(Add(impactVelocity,Mul(groundNormal,-Dot(impactVelocity,groundNormal))),kGroundRetention);
     }
     struct SkidMotion { float distance=0,speed=1; };
     SkidMotion SkidAt(float age) const {
@@ -406,20 +406,20 @@ private:
             out.distance+=out.speed*(1-std::exp(-drag*dt))/drag;
             out.speed*=std::exp(-drag*dt);remaining-=dt;
         };
-        advance(CornerFallDuration,2.0f);
-        if(age>=CornerFallDuration) out.speed*=0.72f;
-        advance(BounceDuration,0.30f);
-        advance(remaining,GroundDrag);
+        advance(kCornerFallDuration,2.0f);
+        if(age>=kCornerFallDuration) out.speed*=0.72f;
+        advance(kBounceDuration,0.30f);
+        advance(remaining,kGroundDrag);
         return out;
     }
     WreckPose CornerPose(float age) const {
         using namespace rail_game_over_detail;
         const auto skid=SkidAt(age);
         const auto initial=ge3::Multiply(initialVehicle_.worldMatrix,impactDelta_);
-        const auto row=[&](int i){return ge3::Vector3{initial.m[i][0],initial.m[i][1],initial.m[i][2]};};
+        const auto row=[&](std::int32_t i){return ge3::Vector3{initial.m[i][0],initial.m[i][1],initial.m[i][2]};};
         const auto finalRight=Mul(impactNormal_,-1);
         const auto forward=Unit(Add(row(2),Mul(impactNormal_,-Dot(row(2),impactNormal_))),releaseForward_);
-        const float u=(std::clamp)(age/CornerFallDuration,0.0f,1.0f),fall=u*u;
+        const float u=(std::clamp)(age/kCornerFallDuration,0.0f,1.0f),fall=u*u;
         const auto right=Unit(Mix(Unit(row(0)),finalRight,fall),finalRight);
         const auto up=Unit(Cross(Mix(Unit(row(2)),forward,fall),right),releaseRight_);
         const auto heading=Unit(Cross(right,up),forward);
@@ -438,26 +438,26 @@ private:
             Clearance(out.world,&out.contact);
         } else {
             out.grounded=false;
-            out.world=ge3::Multiply(out.world,ge3::MakeTranslateMatrix({0,-0.5f*FallGravity*age*age,0}));
+            out.world=ge3::Multiply(out.world,ge3::MakeTranslateMatrix({0,-0.5f*kFallGravity*age*age,0}));
         }
         out.delta=ge3::Multiply(initialBodyInverse_,out.world);return out;
     }
     WreckPose BlastAir(float age) const {
         using namespace rail_game_over_detail;
-        const float u=(std::clamp)(age/BounceDuration,0.0f,1.0f);
-        auto world=ge3::Multiply(blastWorld_,RollAt(blastCentre_,blastForward_,blastNormal_,40*Radians*(1-std::exp(-age/0.24f))));
-        world=ge3::Multiply(world,RollAt(blastCentre_,blastRight_,blastNormal_,-24*Radians*Ramp(u,0,1)));
-        world=ge3::Multiply(world,RollAt(blastCentre_,blastNormal_,blastForward_,-38*Radians*Ramp(u,0,1)));
-        const auto shift=Add(Mul(blastVelocity_,age),ge3::Vector3{0,-0.5f*ReboundGravity*age*age,0});
+        const float u=(std::clamp)(age/kBounceDuration,0.0f,1.0f);
+        auto world=ge3::Multiply(blastWorld_,RollAt(blastCentre_,blastForward_,blastNormal_,40*kRadians*(1-std::exp(-age/0.24f))));
+        world=ge3::Multiply(world,RollAt(blastCentre_,blastRight_,blastNormal_,-24*kRadians*Ramp(u,0,1)));
+        world=ge3::Multiply(world,RollAt(blastCentre_,blastNormal_,blastForward_,-38*kRadians*Ramp(u,0,1)));
+        const auto shift=Add(Mul(blastVelocity_,age),ge3::Vector3{0,-0.5f*kReboundGravity*age*age,0});
         WreckPose out;out.world=ge3::Multiply(world,ge3::MakeTranslateMatrix(shift));out.bouncing=true;out.contact=blastContact_;
         out.delta=ge3::Multiply(initialBodyInverse_,out.world);return out;
     }
     float HopLiftAt(float time) const {
         if(!hasBlast_) return 0;
-        const float age=time-(DetachBegin+impactFlight_+CornerFallDuration);
+        const float age=time-(kDetachBegin+impactFlight_+kCornerFallDuration);
         if(age<=0) return 0;
         const float air=hasRecontact_?(std::min)(age,hopContactAge_):age;
-        const float height=(std::max)(0.0f,std::sqrt(2*ReboundGravity*ReboundHeight)*air-0.5f*ReboundGravity*air*air);
+        const float height=(std::max)(0.0f,std::sqrt(2*kReboundGravity*kReboundHeight)*air-0.5f*kReboundGravity*air*air);
         return hasRecontact_ && age>hopContactAge_?height*(1-rail_game_over_detail::Ramp(age-hopContactAge_,0,0.18f)):height;
     }
     float SlideDistance(float age) const {
@@ -466,7 +466,7 @@ private:
     }
     WreckPose SlidePose(float age) const {
         using namespace rail_game_over_detail;
-        const auto row=[&](int i){return ge3::Vector3{landingWorld_.m[i][0],landingWorld_.m[i][1],landingWorld_.m[i][2]};};
+        const auto row=[&](std::int32_t i){return ge3::Vector3{landingWorld_.m[i][0],landingWorld_.m[i][1],landingWorld_.m[i][2]};};
         const auto rightGoal=Mul(landingNormal_,-1);
         const auto forward=Unit(Add(row(2),Mul(landingNormal_,-Dot(row(2),landingNormal_))),blastForward_);
         const float blend=CameraEase(age,0,0.14f);
@@ -481,35 +481,35 @@ private:
         const float depth=Clearance(world);
         if(std::isfinite(depth)) {
             out.world=ge3::Multiply(world,ge3::MakeTranslateMatrix({0,-depth,0}));Clearance(out.world,&out.contact);out.grounded=true;
-        } else out.world=ge3::Multiply(world,ge3::MakeTranslateMatrix({0,-0.5f*FallGravity*age*age,0}));
+        } else out.world=ge3::Multiply(world,ge3::MakeTranslateMatrix({0,-0.5f*kFallGravity*age*age,0}));
         out.delta=ge3::Multiply(initialBodyInverse_,out.world);return out;
     }
     void PrepareBlast() {
         using namespace rail_game_over_detail;
         if(!hasImpact_) return;
-        const auto side=CornerPose(CornerFallDuration);
+        const auto side=CornerPose(kCornerFallDuration);
         if(!side.grounded) return;
         hasBlast_=true;blastWorld_=side.world;blastCentre_=Origin(side.world);blastContact_=side.contact;
         Clearance(side.world,nullptr,&blastNormal_);
         blastForward_=Unit(Add(releaseForward_,Mul(blastNormal_,-Dot(releaseForward_,blastNormal_))),releaseForward_);
         blastRight_=Unit(Cross(blastNormal_,blastForward_),releaseRight_);
-        blastOrigin_=Point(RailVehicleBreakaway::DriveBlastLocal,blastWorld_);
-        auto travel=Add(Mul(skidVelocity_,std::exp(-2*CornerFallDuration)),Add(Mul(blastForward_,4.5f),Mul(blastRight_,2.8f)));
+        blastOrigin_=Point(RailVehicleBreakaway::kDriveBlastLocal,blastWorld_);
+        auto travel=Add(Mul(skidVelocity_,std::exp(-2*kCornerFallDuration)),Add(Mul(blastForward_,4.5f),Mul(blastRight_,2.8f)));
         const float horizontal=std::sqrt(travel.x*travel.x+travel.z*travel.z);
         if(horizontal<10) travel=Mul(travel,10/(std::max)(0.01f,horizontal));
-        blastVelocity_=Add(travel,ge3::Vector3{0,std::sqrt(2*ReboundGravity*ReboundHeight),0});
+        blastVelocity_=Add(travel,ge3::Vector3{0,std::sqrt(2*kReboundGravity*kReboundHeight),0});
         bool lifted=false;float previous=0;
-        for(int tick=1;tick<=3*240;++tick) {
+        for(std::int32_t tick=1;tick<=3*240;++tick) {
             const float age=float(tick)/240,gap=Clearance(BlastAir(age).world);
             if(gap>0.002f) lifted=true;
             if(lifted && gap<=0) {
                 float lo=previous,hi=age;
-                for(int i=0;i<16;++i) {const float mid=(lo+hi)*0.5f;if(Clearance(BlastAir(mid).world)>0) lo=mid;else hi=mid;}
+                for(std::int32_t i=0;i<16;++i) {const float mid=(lo+hi)*0.5f;if(Clearance(BlastAir(mid).world)>0) lo=mid;else hi=mid;}
                 hopContactAge_=hi;hasRecontact_=true;
                 landingWorld_=BlastAir(hi).world;
                 landingWorld_=ge3::Multiply(landingWorld_,ge3::MakeTranslateMatrix({0,-Clearance(landingWorld_),0}));
                 Clearance(landingWorld_,&landingContact_,&landingNormal_,&landingLocal_);
-                auto velocity=Add(blastVelocity_,ge3::Vector3{0,-ReboundGravity*hi,0});
+                auto velocity=Add(blastVelocity_,ge3::Vector3{0,-kReboundGravity*hi,0});
                 velocity=Add(velocity,Mul(landingNormal_,-Dot(velocity,landingNormal_)));
                 const float speed=std::sqrt(velocity.x*velocity.x+velocity.z*velocity.z);
                 slideDirection_=speed>0.01f?Mul(velocity,1/speed):blastForward_;
@@ -521,21 +521,21 @@ private:
         }
     }
     WreckPose Pose(float t,const RailPath& path) const {
-        if(t<DetachBegin) return RailPose(t,path);
-        const float flight=t-DetachBegin;
+        if(t<kDetachBegin) return RailPose(t,path);
+        const float flight=t-kDetachBegin;
         if(!hasImpact_ || flight<impactFlight_) return AirPose(flight);
         const float age=flight-impactFlight_;
-        if(age<CornerFallDuration || !hasBlast_) return CornerPose(age);
-        const float hop=age-CornerFallDuration;
+        if(age<kCornerFallDuration || !hasBlast_) return CornerPose(age);
+        const float hop=age-kCornerFallDuration;
         if(!hasRecontact_ || hop<hopContactAge_) return BlastAir(hop);
         return SlidePose(hop-hopContactAge_);
     }
     ge3::Matrix4x4 HingedPanel(float t,const RailPath& path) const {
         using namespace rail_game_over_detail;
         const auto body=Pose(t,path).world;
-        const float u=(std::clamp)((t-PanelPeelBegin)/(PanelDetachTime-PanelPeelBegin),0.0f,1.0f);
-        const float angle=32*Radians*u*u*(3-2*u);
-        const ge3::Vector3 hinge{RailVehicleBreakaway::PanelCentre.x,RailVehicleBreakaway::PanelCentre.y,RailVehicleBreakaway::PanelMinimum.z};
+        const float u=(std::clamp)((t-kPanelPeelBegin)/(kPanelDetachTime-kPanelPeelBegin),0.0f,1.0f);
+        const float angle=32*kRadians*u*u*(3-2*u);
+        const ge3::Vector3 hinge{RailVehicleBreakaway::kPanelCentre.x,RailVehicleBreakaway::kPanelCentre.y,RailVehicleBreakaway::kPanelMinimum.z};
         const auto pivot=Point(hinge,body);
         const ge3::Vector3 axis{body.m[1][0],body.m[1][1],body.m[1][2]},hint{body.m[2][0],body.m[2][1],body.m[2][2]};
         return ge3::Multiply(body,RollAt(pivot,axis,hint,angle));
@@ -543,15 +543,15 @@ private:
     struct PartMotion {
         ge3::Matrix4x4 world=ge3::MakeIdentity4x4();
         ge3::Vector3 localCentre{},centre{},velocity{},axis{0,0,1},normal{0,1,0},skid{};
-        ge3::Vector3 minimum{RailVehicleBreakaway::TrimMinimum.x,RailVehicleBreakaway::PanelMinimum.y,RailVehicleBreakaway::TrimMinimum.z};
-        ge3::Vector3 maximum=RailVehicleBreakaway::TrimMaximum;
+        ge3::Vector3 minimum{RailVehicleBreakaway::kTrimMinimum.x,RailVehicleBreakaway::kPanelMinimum.y,RailVehicleBreakaway::kTrimMinimum.z};
+        ge3::Vector3 maximum=RailVehicleBreakaway::kTrimMaximum;
         float spin=0,contactAge=-1;
         bool wheel=false;
     };
     ge3::Matrix4x4 PartAir(const PartMotion& part,float age) const {
         using namespace rail_game_over_detail;
         auto world=ge3::Multiply(part.world,RollAt(part.centre,part.axis,releaseUp_,part.spin*age));
-        return ge3::Multiply(world,ge3::MakeTranslateMatrix(Add(Mul(part.velocity,age),ge3::Vector3{0,-0.5f*FallGravity*age*age,0})));
+        return ge3::Multiply(world,ge3::MakeTranslateMatrix(Add(Mul(part.velocity,age),ge3::Vector3{0,-0.5f*kFallGravity*age*age,0})));
     }
     float PartClearance(const PartMotion& part,const ge3::Matrix4x4& world,ge3::Vector3* normal=nullptr) const {
         using namespace rail_game_over_detail;
@@ -571,7 +571,7 @@ private:
             }
         };
         if(part.wheel) {
-            for(float x:{-0.5f,0.5f}) for(int i=0;i<16;++i) {
+            for(float x:{-0.5f,0.5f}) for(std::int32_t i=0;i<16;++i) {
                 const float a=float(i)*6.28318530718f/16;
                 sample({x,0.5f*std::cos(a),0.5f*std::sin(a)});
             }
@@ -591,13 +591,13 @@ private:
         world=ge3::Multiply(world,RollAt(centre,part.axis,releaseUp_,part.spin*0.12f*(1-std::exp(-skid/0.12f))));
         world=ge3::Multiply(world,ge3::MakeTranslateMatrix(Mul(part.skid,(1-std::exp(-7*skid))/7)));
         const float depth=PartClearance(part,world);
-        if(!std::isfinite(depth)) return ge3::Multiply(world,ge3::MakeTranslateMatrix({0,-0.5f*FallGravity*skid*skid,0}));
+        if(!std::isfinite(depth)) return ge3::Multiply(world,ge3::MakeTranslateMatrix({0,-0.5f*kFallGravity*skid*skid,0}));
         const float u=(std::clamp)(skid/0.20f,0.0f,1.0f);
         return ge3::Multiply(world,ge3::MakeTranslateMatrix(Add(ge3::Vector3{0,-depth,0},Mul(part.normal,4*0.12f*u*(1-u)))));
     }
     ge3::Matrix4x4 RigidWheel(float t,size_t index,const RailPath& path) const {
-        auto world=AttachedWheel((std::min)(t,DetachBegin),index,path).worldMatrix;
-        if(t<DetachBegin) return world;
+        auto world=AttachedWheel((std::min)(t,kDetachBegin),index,path).worldMatrix;
+        if(t<kDetachBegin) return world;
         auto inverse=releaseDelta_;inverse=ge3::Inverse(inverse);
         return ge3::Multiply(world,ge3::Multiply(inverse,Pose(t,path).delta));
     }
@@ -606,14 +606,14 @@ private:
         using namespace rail_game_over_detail;
         if(!groundQuery_) return;
         float previous=0;
-        for(int step=departing?1:0;step<=int(horizon*frequency);++step) {
+        for(std::int32_t step=departing?1:0;step<=std::int32_t(horizon*frequency);++step) {
             const float a=float(step)/frequency;
             if(PartClearance(part,PartAir(part,a))<=0) {
                 float lo=previous,hi=a;
-                for(int i=0;i<16;++i) {const float mid=(lo+hi)*0.5f;if(PartClearance(part,PartAir(part,mid))>0) lo=mid;else hi=mid;}
+                for(std::int32_t i=0;i<16;++i) {const float mid=(lo+hi)*0.5f;if(PartClearance(part,PartAir(part,mid))>0) lo=mid;else hi=mid;}
                 part.contactAge=hi;
                 PartClearance(part,PartAir(part,hi),&part.normal);
-                const auto velocity=Add(part.velocity,ge3::Vector3{0,-FallGravity*hi,0});
+                const auto velocity=Add(part.velocity,ge3::Vector3{0,-kFallGravity*hi,0});
                 part.skid=Mul(Add(velocity,Mul(part.normal,-Dot(velocity,part.normal))),part.wheel?0.50f:0.30f);
                 break;
             }
@@ -628,13 +628,13 @@ private:
         const auto landing=Pose(ShatterTime(),path);
         finalOrigin_=Add(Point({0,0.5f,0},landing.world),ge3::Vector3{0,0.2f,0});
         finalContact_=landing.contact;
-        constexpr size_t wheelSlots[]{0,1,3};
+        constexpr size_t kWheelSlots[]{0,1,3};
         for(size_t i=0;i<finalParts_.size();++i) {
-            auto& part=finalParts_[i];part.wheel=i>=RailVehicleBreakaway::FractureParts.size();
+            auto& part=finalParts_[i];part.wheel=i>=RailVehicleBreakaway::kFractureParts.size();
             if(part.wheel) {
-                part.world=RigidWheel(ShatterTime(),wheelSlots[i-RailVehicleBreakaway::FractureParts.size()],path);
+                part.world=RigidWheel(ShatterTime(),kWheelSlots[i-RailVehicleBreakaway::kFractureParts.size()],path);
             } else {
-                const auto& shape=RailVehicleBreakaway::FractureParts[i];
+                const auto& shape=RailVehicleBreakaway::kFractureParts[i];
                 part.minimum=shape.minimum;part.maximum=shape.maximum;
                 part.localCentre=Mul(Add(shape.minimum,shape.maximum),0.5f);part.world=landing.world;
             }
@@ -662,12 +662,12 @@ private:
     }
     void PrepareParts(const RailPath& path) {
         using namespace rail_game_over_detail;
-        panelSupported_=initialVehicle_.meshId==RailVehicleBreakaway::IntactMesh ||
-            initialVehicle_.fallbackMeshId==RailVehicleBreakaway::IntactMesh;
+        panelSupported_=initialVehicle_.meshId==RailVehicleBreakaway::kIntactMesh ||
+            initialVehicle_.fallbackMeshId==RailVehicleBreakaway::kIntactMesh;
         const auto prepare=[&](PartMotion& part,float time,bool wheel) {
             part.wheel=wheel;
-            part.localCentre=wheel?ge3::Vector3{}:RailVehicleBreakaway::PanelCentre;
-            const auto source=[&](float t) {return wheel?RigidWheel(t,RailVehicleBreakaway::WheelIndex,path):HingedPanel(t,path);};
+            part.localCentre=wheel?ge3::Vector3{}:RailVehicleBreakaway::kPanelCentre;
+            const auto source=[&](float t) {return wheel?RigidWheel(t,RailVehicleBreakaway::kWheelIndex,path):HingedPanel(t,path);};
             part.world=source(time);part.centre=Point(part.localCentre,part.world);
             const auto before=Point(part.localCentre,source(time-0.001f)),after=Point(part.localCentre,source(time+0.001f));
             part.velocity=Mul(Add(after,Mul(before,-1)),500);
@@ -689,75 +689,75 @@ private:
             part.spin=wheel?9.0f:2.8f;
             ResolvePartContact(part);
         };
-        if(initialWheels_.valid) prepare(wheelPart_,WheelDetachTime,true);
-        if(panelSupported_) prepare(panelPart_,PanelDetachTime,false);
+        if(initialWheels_.valid) prepare(wheelPart_,kWheelDetachTime,true);
+        if(panelSupported_) prepare(panelPart_,kPanelDetachTime,false);
     }
     void Evaluate(const RailPath& path) {
         using namespace rail_game_over_detail;
         const float t=frame_.elapsed;
-        const float delay=FadeStartTime()-FadeBegin;
+        const float delay=FadeStartTime()-kFadeBegin;
         frame_.blackout=Ramp(t,frame_.wreck?FadeStartTime():0.15f,frame_.wreck?FadeEndTime():0.75f);
-        const float title=frame_.wreck?TitleBegin+delay:0.9f,menu=frame_.wreck?MenuBegin+delay:1.3f;
+        const float title=frame_.wreck?kTitleBegin+delay:0.9f,menu=frame_.wreck?kMenuBegin+delay:1.3f;
         constexpr float kMenuFadeSeconds = 0.25f;
         frame_.titleOpacity=Ramp(t,title,title+0.3f);frame_.menuOpacity=Ramp(t,menu,menu+kMenuFadeSeconds);
         frame_.menuReady=t>=menu+kMenuFadeSeconds;
-        const float impactTime=DetachBegin+impactFlight_;
-        frame_.speedRatio=RailSpeedRatio((std::min)(t,DetachBegin));
-        if(hasImpact_ && t>=impactTime) frame_.speedRatio*=GroundRetention*SkidAt((std::min)(t-impactTime,CornerFallDuration)).speed;
-        if(hasBlast_ && t>=impactTime+CornerFallDuration) {
+        const float impactTime=kDetachBegin+impactFlight_;
+        frame_.speedRatio=RailSpeedRatio((std::min)(t,kDetachBegin));
+        if(hasImpact_ && t>=impactTime) frame_.speedRatio*=kGroundRetention*SkidAt((std::min)(t-impactTime,kCornerFallDuration)).speed;
+        if(hasBlast_ && t>=impactTime+kCornerFallDuration) {
             float velocity=std::sqrt(blastVelocity_.x*blastVelocity_.x+blastVelocity_.z*blastVelocity_.z);
             if(hasRecontact_ && t>=RecontactTime()) velocity=(std::max)(0.0f,slideSpeed_-slideDeceleration_*(t-RecontactTime()));
             frame_.speedRatio=(std::clamp)(velocity/(std::max)(1.0f,speed_),0.0f,1.0f);
         }
         frame_.groundContactTime=hasImpact_?impactTime:-1.0f;
-        frame_.secondaryContactTime=hasBlast_?impactTime+CornerFallDuration:-1.0f;
+        frame_.secondaryContactTime=hasBlast_?impactTime+kCornerFallDuration:-1.0f;
         frame_.recontactTime=RecontactTime();frame_.stopTime=StopTime();
         frame_.shatterTime=ShatterTime();frame_.shattered=frame_.shatterTime>=0 && t>=frame_.shatterTime;frame_.fractureCount=0;
         frame_.slideDistance=hasRecontact_ && t>=RecontactTime()?SlideDistance(t-RecontactTime()):0;
         frame_.blastOrigin=blastOrigin_;
-        frame_.cornerContact=hasImpact_ && t>=impactTime && t<impactTime+CornerFallDuration;
-        frame_.trackDistance=distance_+Travel((std::min)(t,DetachBegin));
+        frame_.cornerContact=hasImpact_ && t>=impactTime && t<impactTime+kCornerFallDuration;
+        frame_.trackDistance=distance_+Travel((std::min)(t,kDetachBegin));
         frame_.smokeCount=frame_.sparkCount=frame_.dustCount=frame_.debrisCount=frame_.fireCount=0;frame_.blastLight=0;frame_.shock={};
         frame_.vehicle=initialVehicle_;frame_.wheels=initialWheels_;frame_.occupant=initialOccupant_;
         frame_.cameraEye=initialEye_;frame_.cameraTarget=initialTarget_;frame_.cameraUp=initialUp_;
         frame_.cameraFovY=initialFovY_;frame_.faultBurstCount=0;
         if(!frame_.wreck) return;
-        for(const auto& burst:FaultBursts) if(t>=burst.time) ++frame_.faultBurstCount;
+        for(const auto& burst:kFaultBursts) if(t>=burst.time) ++frame_.faultBurstCount;
         // Cap physical animation once covered; menu idling cannot grow a fall
         // indefinitely or keep emitting hidden particles.
         const float physical=(std::min)(t,FadeEndTime());
         const auto body=Pose(physical,path);
         const auto& delta=body.delta;
         frame_.vehicle.worldMatrix=body.world;frame_.vehicle.visible=initialVehicle_.visible && t<FadeEndTime();
-        frame_.vehicle.wheelRotationRadians=initialVehicle_.wheelRotationRadians+Travel((std::min)(physical,DetachBegin))/0.62f;
+        frame_.vehicle.wheelRotationRadians=initialVehicle_.wheelRotationRadians+Travel((std::min)(physical,kDetachBegin))/0.62f;
         frame_.grounded=body.grounded;frame_.bouncing=body.bouncing;
         frame_.groundContactPoint=body.contact;
         auto releaseInverse=releaseDelta_;releaseInverse=ge3::Inverse(releaseInverse);
         const auto freeDelta=ge3::Multiply(releaseInverse,delta);
         for(size_t i=0;i<frame_.wheels.wheels.size();++i) {
             auto& wheel=frame_.wheels.wheels[i];
-            wheel=AttachedWheel((std::min)(physical,DetachBegin),i,path);
-            if(physical>=DetachBegin) {
+            wheel=AttachedWheel((std::min)(physical,kDetachBegin),i,path);
+            if(physical>=kDetachBegin) {
                 wheel.worldMatrix=ge3::Multiply(wheel.worldMatrix,freeDelta);
                 wheel.axleCenter=Point(wheel.axleCenter,freeDelta);wheel.railContact=Point(wheel.railContact,freeDelta);
             }
-            wheel.supported=physical<(i%2?DetachBegin:WheelLiftBegin);wheel.visible=frame_.vehicle.visible;
+            wheel.supported=physical<(i%2?kDetachBegin:kWheelLiftBegin);wheel.visible=frame_.vehicle.visible;
         }
-        frame_.wheelDetached=initialWheels_.valid && physical>=WheelDetachTime;
+        frame_.wheelDetached=initialWheels_.valid && physical>=kWheelDetachTime;
         if(frame_.wheelDetached) {
-            auto& wheel=frame_.wheels.wheels[RailVehicleBreakaway::WheelIndex];
-            wheel.worldMatrix=PartPose(wheelPart_,physical-WheelDetachTime);
+            auto& wheel=frame_.wheels.wheels[RailVehicleBreakaway::kWheelIndex];
+            wheel.worldMatrix=PartPose(wheelPart_,physical-kWheelDetachTime);
             wheel.axleCenter=Origin(wheel.worldMatrix);wheel.railContact=wheel.axleCenter;wheel.supported=false;
         }
-        frame_.sidePanelDetached=panelSupported_ && physical>=PanelDetachTime;
-        frame_.sidePanelPeeling=panelSupported_ && physical>=PanelPeelBegin && physical<PanelDetachTime;
+        frame_.sidePanelDetached=panelSupported_ && physical>=kPanelDetachTime;
+        frame_.sidePanelPeeling=panelSupported_ && physical>=kPanelPeelBegin && physical<kPanelDetachTime;
         frame_.sidePanel={};
         if(frame_.sidePanelDetached || frame_.sidePanelPeeling) {
-            frame_.vehicle.meshId=RailVehicleBreakaway::DamagedMesh;
-            frame_.vehicle.fallbackMeshId=RailVehicleBreakaway::DamagedMesh;
-            frame_.sidePanel=frame_.vehicle;frame_.sidePanel.meshId=RailVehicleBreakaway::PanelMesh;
-            frame_.sidePanel.fallbackMeshId=RailVehicleBreakaway::PanelMesh;
-            frame_.sidePanel.worldMatrix=frame_.sidePanelDetached?PartPose(panelPart_,physical-PanelDetachTime):HingedPanel(physical,path);
+            frame_.vehicle.meshId=RailVehicleBreakaway::kDamagedMesh;
+            frame_.vehicle.fallbackMeshId=RailVehicleBreakaway::kDamagedMesh;
+            frame_.sidePanel=frame_.vehicle;frame_.sidePanel.meshId=RailVehicleBreakaway::kPanelMesh;
+            frame_.sidePanel.fallbackMeshId=RailVehicleBreakaway::kPanelMesh;
+            frame_.sidePanel.worldMatrix=frame_.sidePanelDetached?PartPose(panelPart_,physical-kPanelDetachTime):HingedPanel(physical,path);
         }
         frame_.occupant.worldMatrix=ge3::Multiply(frame_.occupant.worldMatrix,delta);
         frame_.occupant.position=Point(frame_.occupant.position,delta);
@@ -765,13 +765,13 @@ private:
         if(frame_.shattered) {
             frame_.vehicle.visible=false;frame_.occupant.visible=false;
             for(size_t i=0;i<frame_.wheels.wheels.size();++i)
-                if(i!=RailVehicleBreakaway::WheelIndex) frame_.wheels.wheels[i].visible=false;
-            frame_.wheels.visibleWheelCount=frame_.wheels.wheels[RailVehicleBreakaway::WheelIndex].visible?1:0;
-            constexpr size_t wheelSlots[]{0,1,3};
+                if(i!=RailVehicleBreakaway::kWheelIndex) frame_.wheels.wheels[i].visible=false;
+            frame_.wheels.visibleWheelCount=frame_.wheels.wheels[RailVehicleBreakaway::kWheelIndex].visible?1:0;
+            constexpr size_t kWheelSlots[]{0,1,3};
             for(size_t i=0;t<FadeEndTime() && i<finalParts_.size();++i) {
                 auto& part=frame_.fractures[frame_.fractureCount++];part=initialVehicle_;
-                part.meshId=i<RailVehicleBreakaway::FractureParts.size()?RailVehicleBreakaway::FractureParts[i].mesh:
-                    initialWheels_.wheels[wheelSlots[i-RailVehicleBreakaway::FractureParts.size()]].meshId;
+                part.meshId=i<RailVehicleBreakaway::kFractureParts.size()?RailVehicleBreakaway::kFractureParts[i].mesh:
+                    initialWheels_.wheels[kWheelSlots[i-RailVehicleBreakaway::kFractureParts.size()]].meshId;
                 part.fallbackMeshId=part.meshId;
                 part.worldMatrix=PartPose(finalParts_[i],physical-frame_.shatterTime);part.visible=initialVehicle_.visible;
             }
@@ -779,7 +779,7 @@ private:
         // Keep the gameplay rig moving with the rail while failure begins.
         // Stay behind the running rail. Only pull back/up and tilt toward the
         // cart; a side orbit makes its connection to the track hard to judge.
-        const float cameraTime=(std::min)(physical,DetachBegin);
+        const float cameraTime=(std::min)(physical,kDetachBegin);
         const auto cameraTransport=Transport(cameraTime,path);
         const auto anchor=path.EvaluateExtended(distance_+Travel(cameraTime));
         const auto centre=Point(rail_game_over_detail::Origin(initialVehicle_.worldMatrix),cameraTransport);
@@ -788,18 +788,18 @@ private:
         const auto gameplayEye=Point(initialEye_,cameraTransport);
         const auto gameplayTarget=Point(initialTarget_,cameraTransport);
         const auto gameplayUp=Unit(Add(Point(Add(initialEye_,initialUp_),cameraTransport),Mul(gameplayEye,-1)),initialUp_);
-        frame_.cameraBlend=CameraEase(t,CameraMoveBegin,CameraMoveEnd);
+        frame_.cameraBlend=CameraEase(t,kCameraMoveBegin,kCameraMoveEnd);
         frame_.cameraEye=Mix(gameplayEye,revealEye,frame_.cameraBlend);
         frame_.cameraTarget=Mix(gameplayTarget,target,frame_.cameraBlend);
         frame_.cameraUp=Unit(Mix(gameplayUp,{0,1,0},frame_.cameraBlend),{0,1,0});
         frame_.cameraFovY=initialFovY_;
-        if(physical>DetachBegin) {
-            const float flight=physical-DetachBegin;
+        if(physical>kDetachBegin) {
+            const float flight=physical-kDetachBegin;
             const auto follow=[&](float response) {
                 const float coast=response*(1-std::exp(-flight/response));
-                const auto lagged=Pose(DetachBegin+flight-coast,path);
+                const auto lagged=Pose(kDetachBegin+flight-coast,path);
                 return Add(Add(Origin(lagged.world),Mul(releaseCentre_,-1)),
-                    Mul(releaseForward_,speed_*RailSpeedRatio(DetachBegin)*coast));
+                    Mul(releaseForward_,speed_*RailSpeedRatio(kDetachBegin)*coast));
             };
             // A closed-form lag preserves outgoing rail velocity at release.
             // The eye keeps coasting after impact while the gaze catches up.
@@ -807,9 +807,9 @@ private:
             frame_.cameraEye=Add(frame_.cameraEye,{eyeShift.x,eyeShift.y*0.45f,eyeShift.z});
             frame_.cameraTarget=Add(frame_.cameraTarget,follow(0.08f));
             const float gazeCoast=0.08f*(1-std::exp(-flight/0.08f));
-            frame_.cameraTarget.y-=0.60f*HopLiftAt(DetachBegin+flight-gazeCoast);
+            frame_.cameraTarget.y-=0.60f*HopLiftAt(kDetachBegin+flight-gazeCoast);
         }
-        const float impactAge=t-impactTime,sideTime=impactTime+CornerFallDuration,sideAge=t-sideTime;
+        const float impactAge=t-impactTime,sideTime=impactTime+kCornerFallDuration,sideAge=t-sideTime;
         const auto impulse=[&](float age,float strength) {
             constexpr float kImpactCameraImpulseSeconds = 0.25f;
             if(!hasImpact_ || age<0 || age>=kImpactCameraImpulseSeconds) return;
@@ -821,7 +821,7 @@ private:
         impulse(impactAge,0.10f);if(hasBlast_) impulse(sideAge,0.24f);
         if(hasRecontact_ && frame_.shatterTime<0) impulse(t-RecontactTime(),0.36f);
         if(frame_.shattered) impulse(t-frame_.shatterTime,0.55f);
-        frame_.hudOpacity=1-Ramp(t,CameraMoveBegin,0.95f);
+        frame_.hudOpacity=1-Ramp(t,kCameraMoveBegin,0.95f);
         frame_.impactFlash=0.16f*(1-Ramp(t,0.025f,0.18f));
         if(hasImpact_ && impactAge>=0) frame_.impactFlash=(std::max)(frame_.impactFlash,0.30f*(1-Ramp(impactAge,0.008f,0.07f)));
         if(hasBlast_ && sideAge>=0) frame_.impactFlash=(std::max)(frame_.impactFlash,0.24f*(1-Ramp(sideAge,0.008f,0.06f)));
@@ -831,9 +831,9 @@ private:
         // space after emission and stay clear of both wheel pairs.
         for(uint32_t i=0;i<64;++i) {
             const float emitted=0.05f+float(i)*0.055f,age=t-emitted;
-            if(age<0 || age>1.10f || emitted>(hasImpact_?impactTime+0.15f:DetachBegin+0.30f)) continue;
+            if(age<0 || age>1.10f || emitted>(hasImpact_?impactTime+0.15f:kDetachBegin+0.30f)) continue;
             const auto emission=Pose(emitted,path);const float phase=float(i)*2.399963f;
-            const auto sample=path.EvaluateExtended(distance_+Travel((std::min)(emitted,DetachBegin)));
+            const auto sample=path.EvaluateExtended(distance_+Travel((std::min)(emitted,kDetachBegin)));
             const auto root=Point({-2.0f,0.65f,-0.35f},emission.world);
             const auto drift=Add(Mul(sample.right,std::sin(phase)*0.16f*age),
                 Add(Mul(ge3::Vector3{0,1,0},age*1.65f),Mul(sample.tangent,-age*0.35f)));
@@ -844,9 +844,9 @@ private:
         // scraping until release. This makes the pivot visible through motion.
         for(uint32_t i=0;i<284;++i) {
             const float emitted=0.035f+float(i/4)*0.031f,age=t-emitted;
-            if(age<0 || age>0.30f || emitted>DetachBegin) continue;
+            if(age<0 || age>0.30f || emitted>kDetachBegin) continue;
             const uint32_t wheel=i%4;
-            if(wheel%2==0 && emitted>WheelLiftBegin) continue;
+            if(wheel%2==0 && emitted>kWheelLiftBegin) continue;
             const auto root=RailAnchorAt(emitted,wheel,path).point;
             const auto sample=path.EvaluateExtended(distance_+Travel(emitted));
             const float phase=float(i)*2.399963f;
@@ -904,8 +904,8 @@ private:
     }
     void FailureFx(float t,const RailPath& path) {
         using namespace rail_game_over_detail;
-        for(size_t index=0;index<FaultBursts.size();++index) {
-            const auto& burst=FaultBursts[index];const float age=t-burst.time;
+        for(size_t index=0;index<kFaultBursts.size();++index) {
+            const auto& burst=kFaultBursts[index];const float age=t-burst.time;
             if(age<0 || age>0.48f) continue;
             const auto anchor=RailAnchorAt(burst.time,burst.side<0?0:1,path);
             const auto outward=Mul(anchor.right,burst.side);
@@ -1015,7 +1015,7 @@ private:
     }
     RailGameOverFrame frame_{};
     PartMotion wheelPart_{},panelPart_{};
-    std::array<PartMotion,RailVehicleBreakaway::FinalPieceCount> finalParts_{};
+    std::array<PartMotion,RailVehicleBreakaway::kFinalPieceCount> finalParts_{};
     ge3::Vector3 finalOrigin_{},finalContact_{};
     bool panelSupported_=false;
     RailVehicleActorFrame initialActor_{};

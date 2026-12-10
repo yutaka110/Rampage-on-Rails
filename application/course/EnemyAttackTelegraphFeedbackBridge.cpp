@@ -10,9 +10,9 @@ float Clamp01(float value) {
 
 size_t KindIndex(EnemyAttackTelegraphEventKind kind) {
     switch (kind) {
-    case EnemyAttackTelegraphEventKind::Acquired: return 0;
-    case EnemyAttackTelegraphEventKind::Imminent: return 1;
-    case EnemyAttackTelegraphEventKind::Fired: return 2;
+    case EnemyAttackTelegraphEventKind::kAcquired: return 0;
+    case EnemyAttackTelegraphEventKind::kImminent: return 1;
+    case EnemyAttackTelegraphEventKind::kFired: return 2;
     }
     return 0;
 }
@@ -21,11 +21,11 @@ float CooldownFor(
     EnemyAttackTelegraphEventKind kind,
     const EnemyAttackTelegraphFeedbackSettings& settings) {
     switch (kind) {
-    case EnemyAttackTelegraphEventKind::Acquired:
+    case EnemyAttackTelegraphEventKind::kAcquired:
         return settings.acquiredCooldownSeconds;
-    case EnemyAttackTelegraphEventKind::Imminent:
+    case EnemyAttackTelegraphEventKind::kImminent:
         return settings.imminentCooldownSeconds;
-    case EnemyAttackTelegraphEventKind::Fired:
+    case EnemyAttackTelegraphEventKind::kFired:
         return settings.firedCooldownSeconds;
     }
     return 0.1f;
@@ -46,12 +46,7 @@ struct FeedbackProfile {
 };
 
 constexpr FeedbackProfile kFeedbackProfiles[]{
-    {EnemyAttackTelegraphEventKind::Acquired, 0.25f, 0.52f, 0.94f,
-        {0.08f, 0.16f, 0.055f}},
-    {EnemyAttackTelegraphEventKind::Imminent, 0.70f, 0.82f, 1.05f,
-        {0.28f, 0.52f, 0.115f}},
-    {EnemyAttackTelegraphEventKind::Fired, 1.00f, 1.00f, 0.88f,
-        {0.48f, 0.66f, 0.095f}},
+    {EnemyAttackTelegraphEventKind::kAcquired, 0.25f, 0.52f, 0.94f, {0.08f, 0.16f, 0.055f}}, {EnemyAttackTelegraphEventKind::kImminent, 0.70f, 0.82f, 1.05f, {0.28f, 0.52f, 0.115f}}, {EnemyAttackTelegraphEventKind::kFired, 1.00f, 1.00f, 0.88f, {0.48f, 0.66f, 0.095f}},
 };
 
 constexpr FeedbackProfile kFallbackFeedbackProfile{};

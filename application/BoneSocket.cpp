@@ -119,30 +119,30 @@ BoneSocketStatus ResolveBoneSocket(
     BoneSocketBinding& binding,
     const Skeleton& skeleton) {
     if (!binding.enabled) {
-        return BoneSocketStatus::Disabled;
+        return BoneSocketStatus::kDisabled;
     }
     if (binding.jointName.empty()) {
         InvalidateBoneSocket(binding);
-        return BoneSocketStatus::EmptyJointName;
+        return BoneSocketStatus::kEmptyJointName;
     }
     if (IsMatchingJoint(
             skeleton,
             binding.cachedJointIndex,
             binding.jointName)) {
-        return BoneSocketStatus::Resolved;
+        return BoneSocketStatus::kResolved;
     }
 
     InvalidateBoneSocket(binding);
     const auto found = skeleton.jointMap.find(binding.jointName);
     if (found == skeleton.jointMap.end()) {
-        return BoneSocketStatus::JointNotFound;
+        return BoneSocketStatus::kJointNotFound;
     }
     if (!IsMatchingJoint(skeleton, found->second, binding.jointName)) {
-        return BoneSocketStatus::SkeletonMismatch;
+        return BoneSocketStatus::kSkeletonMismatch;
     }
 
     binding.cachedJointIndex = found->second;
-    return BoneSocketStatus::Resolved;
+    return BoneSocketStatus::kResolved;
 }
 
 BoneSocketPose EvaluateBoneSocket(
@@ -151,7 +151,7 @@ BoneSocketPose EvaluateBoneSocket(
     const ge3::Matrix4x4& ownerWorldMatrix) {
     BoneSocketPose pose{};
     pose.status = ResolveBoneSocket(binding, skeleton);
-    if (pose.status != BoneSocketStatus::Resolved) {
+    if (pose.status != BoneSocketStatus::kResolved) {
         return pose;
     }
 
@@ -164,9 +164,9 @@ BoneSocketPose EvaluateBoneSocket(
         skeleton.joints[static_cast<size_t>(pose.jointIndex)].skeletonSpaceMatrix;
     pose.sourceJointScale = ExtractBasisScale(jointMatrix);
     ge3::Matrix4x4 socketJointMatrix = jointMatrix;
-    if (binding.scaleMode == BoneSocketScaleMode::RemoveJointScale) {
+    if (binding.scaleMode == BoneSocketScaleMode::kRemoveJointScale) {
         if (!TryRemoveScalePreserveTranslation(jointMatrix, socketJointMatrix)) {
-            pose.status = BoneSocketStatus::InvalidJointTransform;
+            pose.status = BoneSocketStatus::kInvalidJointTransform;
             pose.jointIndex = -1;
             return pose;
         }
@@ -180,19 +180,19 @@ BoneSocketPose EvaluateBoneSocket(
 
 const char* BoneSocketStatusName(BoneSocketStatus status) noexcept {
     switch (status) {
-    case BoneSocketStatus::Unresolved:
+    case BoneSocketStatus::kUnresolved:
         return "unresolved";
-    case BoneSocketStatus::Resolved:
+    case BoneSocketStatus::kResolved:
         return "resolved";
-    case BoneSocketStatus::Disabled:
+    case BoneSocketStatus::kDisabled:
         return "disabled";
-    case BoneSocketStatus::EmptyJointName:
+    case BoneSocketStatus::kEmptyJointName:
         return "empty_joint_name";
-    case BoneSocketStatus::JointNotFound:
+    case BoneSocketStatus::kJointNotFound:
         return "joint_not_found";
-    case BoneSocketStatus::SkeletonMismatch:
+    case BoneSocketStatus::kSkeletonMismatch:
         return "skeleton_mismatch";
-    case BoneSocketStatus::InvalidJointTransform:
+    case BoneSocketStatus::kInvalidJointTransform:
         return "invalid_joint_transform";
     }
     return "unknown";

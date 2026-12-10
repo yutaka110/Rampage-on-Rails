@@ -74,8 +74,7 @@ EditorPropertyEditSessionResult BeginEditorDetailsPropertyEdit(
 
     return context.session->Begin(
         EditorPropertyEditSessionBeginRequest{
-            context.accessor,
-            {EditorPropertyEditSessionProperty{target, descriptor}},
+            context.accessor, {EditorPropertyEditSessionProperty{target, descriptor}},
             BuildDetailsEditLabel(descriptor),
             target,
             context.canMutateAuthoring,
@@ -103,8 +102,7 @@ EditorPropertyEditSessionResult PreviewEditorDetailsPropertyEdit(
 
     return context.session->Preview(
         EditorPropertyEditSessionPreviewRequest{
-            PreviewAccessor(context),
-            {EditorPropertyEditSessionValue{target, descriptor.name, requestedValue}},
+            PreviewAccessor(context), {EditorPropertyEditSessionValue{target, descriptor.name, requestedValue}},
             context.canMutateAuthoring,
             context.notifyOnFailure,
             context.source});

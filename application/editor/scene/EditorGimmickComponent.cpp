@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorGimmickComponent.h"
 
 #include <algorithm>
@@ -45,8 +46,7 @@ void SetProperty(
             return property.name == name;
         });
     if (found == component.properties.end()) {
-        component.properties.push_back(
-            {std::move(name), std::move(value)});
+        component.properties.push_back( {std::move(name), std::move(value)});
     } else {
         found->value = std::move(value);
     }
@@ -180,11 +180,10 @@ bool EditorGimmickComponent::ApplyDefinitionDefaults(
     for (const EditorGimmickParameterDefinition& parameter :
          definition->parameters) {
         if (parameter.kind ==
-            EditorGimmickParameterKind::EntityReference) {
+            EditorGimmickParameterKind::kEntityReference) {
             entityReferences.push_back({parameter.id, {}});
         } else {
-            parameters.push_back(
-                {parameter.id, parameter.defaultValue});
+            parameters.push_back( {parameter.id, parameter.defaultValue});
         }
     }
     if (errorMessage != nullptr) errorMessage->clear();
@@ -228,7 +227,7 @@ bool EditorGimmickComponent::Validate(
             registry.FindParameter(definitionId, value.id);
         if (parameter == nullptr ||
             parameter->kind ==
-                EditorGimmickParameterKind::EntityReference) {
+                EditorGimmickParameterKind::kEntityReference) {
             return fail(
                 "Gimmick contains an unregistered scalar parameter: " +
                 value.id);
@@ -253,7 +252,7 @@ bool EditorGimmickComponent::Validate(
             registry.FindParameter(definitionId, value.id);
         if (parameter == nullptr ||
             parameter->kind !=
-                EditorGimmickParameterKind::EntityReference) {
+                EditorGimmickParameterKind::kEntityReference) {
             return fail(
                 "Gimmick contains an unregistered Entity Reference: " +
                 value.id);
@@ -263,7 +262,7 @@ bool EditorGimmickComponent::Validate(
                 "Gimmick Entity Reference GUID exceeds 256 "
                 "characters.");
         }
-        if (policy == EditorGimmickValidationPolicy::Runtime &&
+        if (policy == EditorGimmickValidationPolicy::kRuntime &&
             parameter->required &&
             !parameter->entityReferenceDefaultsToSelf &&
             value.entityGuid.empty()) {
@@ -276,7 +275,7 @@ bool EditorGimmickComponent::Validate(
     for (const EditorGimmickParameterDefinition& parameter :
          definition->parameters) {
         if (parameter.kind ==
-            EditorGimmickParameterKind::EntityReference) {
+            EditorGimmickParameterKind::kEntityReference) {
             if (FindReferenceValue(
                     entityReferences, parameter.id) == nullptr) {
                 return fail(
@@ -458,8 +457,7 @@ bool EditorGimmickComponent::WriteToSceneComponent(
     for (const EditorGimmickEntityReferenceValue& reference :
          entityReferences) {
         if (reference.entityGuid.empty()) continue;
-        destination.references.push_back(
-            {reference.id, reference.entityGuid, {}});
+        destination.references.push_back( {reference.id, reference.entityGuid, {}});
     }
     if (errorMessage != nullptr) errorMessage->clear();
     return true;
@@ -468,11 +466,11 @@ bool EditorGimmickComponent::WriteToSceneComponent(
 const char* ToString(
     EditorGimmickActivationMode mode) noexcept {
     switch (mode) {
-    case EditorGimmickActivationMode::Automatic:
+    case EditorGimmickActivationMode::kAutomatic:
         return "AUTOMATIC";
-    case EditorGimmickActivationMode::Interaction:
+    case EditorGimmickActivationMode::kInteraction:
         return "INTERACTION";
-    case EditorGimmickActivationMode::Triggered:
+    case EditorGimmickActivationMode::kTriggered:
         return "TRIGGERED";
     }
     return "INTERACTION";
@@ -482,15 +480,15 @@ bool ParseEditorGimmickActivationMode(
     std::string_view text,
     EditorGimmickActivationMode& output) noexcept {
     if (text == "AUTOMATIC") {
-        output = EditorGimmickActivationMode::Automatic;
+        output = EditorGimmickActivationMode::kAutomatic;
         return true;
     }
     if (text == "INTERACTION") {
-        output = EditorGimmickActivationMode::Interaction;
+        output = EditorGimmickActivationMode::kInteraction;
         return true;
     }
     if (text == "TRIGGERED") {
-        output = EditorGimmickActivationMode::Triggered;
+        output = EditorGimmickActivationMode::kTriggered;
         return true;
     }
     return false;
@@ -570,7 +568,7 @@ bool ValidateEditorGimmickSceneComponent(
             parsed,
             BuiltInEditorGimmickDefinitionRegistry(),
             &error,
-            EditorGimmickValidationPolicy::Authoring)) {
+            EditorGimmickValidationPolicy::kAuthoring)) {
         const EditorGimmickDefinition* definition =
             BuiltInEditorGimmickDefinitionRegistry().Find(
                 parsed.definitionId);
@@ -578,7 +576,7 @@ bool ValidateEditorGimmickSceneComponent(
             for (const EditorGimmickParameterDefinition& parameter :
                  definition->parameters) {
                 if (parameter.kind !=
-                        EditorGimmickParameterKind::EntityReference ||
+                        EditorGimmickParameterKind::kEntityReference ||
                     !parameter.required ||
                     parameter.entityReferenceDefaultsToSelf) {
                     continue;

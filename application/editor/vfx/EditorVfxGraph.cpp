@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorVfxGraph.h"
 
 #include "../../EffectRuntime.h"
@@ -23,12 +24,12 @@ namespace {
 EditorGraphPinDefinition InputPin(std::string id, std::string label, std::string type,
     bool required = false, bool multiple = false) {
     return {std::move(id), std::move(label), std::move(type),
-        EditorGraphPinDirection::Input, required, multiple};
+        EditorGraphPinDirection::kInput, required, multiple};
 }
 
 EditorGraphPinDefinition OutputPin(std::string id, std::string label, std::string type) {
     return {std::move(id), std::move(label), std::move(type),
-        EditorGraphPinDirection::Output, false, true};
+        EditorGraphPinDirection::kOutput, false, true};
 }
 
 std::string Property(const EditorGraphNode& node, std::string_view key, std::string fallback) {
@@ -71,13 +72,12 @@ const EditorGraphNode* InputSource(const EditorVfxGraphAsset& asset,
 
 void AddDiagnostic(EditorVfxCompileArtifact& artifact, EditorGraphIssueSeverity severity,
     std::string code, std::string nodeId, std::string message) {
-    artifact.diagnostics.push_back(
-        {severity, std::move(code), std::move(nodeId), std::move(message)});
+    artifact.diagnostics.push_back( {severity, std::move(code), std::move(nodeId), std::move(message)});
 }
 
 bool HasErrors(const EditorVfxCompileArtifact& artifact) {
     return std::any_of(artifact.diagnostics.begin(), artifact.diagnostics.end(),
-        [](const auto& issue) { return issue.severity == EditorGraphIssueSeverity::Error; });
+        [](const auto& issue) { return issue.severity == EditorGraphIssueSeverity::kError; });
 }
 
 float FloatFromNode(const EditorGraphNode* node, std::string_view key, float fallback,
@@ -85,7 +85,7 @@ float FloatFromNode(const EditorGraphNode* node, std::string_view key, float fal
     if (node == nullptr) return fallback;
     float value = fallback;
     if (!ParseFloat(Property(*node, key, {}), value) || value < minimum || value > maximum) {
-        AddDiagnostic(artifact, EditorGraphIssueSeverity::Error, std::string(code), node->id,
+        AddDiagnostic(artifact, EditorGraphIssueSeverity::kError, std::string(code), node->id,
             "VFX numeric property is invalid or outside its supported range.");
         return fallback;
     }
@@ -100,7 +100,7 @@ void VectorFromNode(const EditorGraphNode* node, std::string_view key,
     if (node == nullptr) return;
     if (!ParseVector(Property(*node, key, {}), output)) {
         std::copy(std::begin(fallback), std::end(fallback), std::begin(output));
-        AddDiagnostic(artifact, EditorGraphIssueSeverity::Error, std::string(code), node->id,
+        AddDiagnostic(artifact, EditorGraphIssueSeverity::kError, std::string(code), node->id,
             "VFX vector property must contain finite numeric values.");
     }
 }
@@ -116,14 +116,14 @@ public:
         auto* service = dynamic_cast<EditorVfxGraphService*>(
             context.Find(EditorVfxGraphService::kServiceId));
         if (service == nullptr) {
-            return EditorUndoResult::Failure(EditorErrorCode::MissingService,
+            return EditorUndoResult::Failure(EditorErrorCode::kMissingService,
                 "VFX Graph execution service is unavailable.");
         }
         std::string error;
         const EditorVfxGraphAsset& asset =
-            mode == EditorTransactionApplyMode::Undo ? before_ : after_;
+            mode == EditorTransactionApplyMode::kUndo ? before_ : after_;
         if (!service->PublishFromCommand(document_, asset, error)) {
-            return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, std::move(error));
+            return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, std::move(error));
         }
         return EditorUndoResult::Success();
     }
@@ -247,16 +247,16 @@ EditorVfxCompileArtifact CompileEditorVfxGraph(
         return result;
     }();
     if (outputs.size() != 1) {
-        AddDiagnostic(artifact, EditorGraphIssueSeverity::Error, "vfx.output_count", {},
+        AddDiagnostic(artifact, EditorGraphIssueSeverity::kError, "vfx.output_count", {},
             "VFX Graph must contain exactly one VFX System Output node.");
     }
     if (asset.maxParticles == 0 || asset.maxParticles > 16u * 1024u * 1024u) {
-        AddDiagnostic(artifact, EditorGraphIssueSeverity::Error, "vfx.max_particles", {},
+        AddDiagnostic(artifact, EditorGraphIssueSeverity::kError, "vfx.max_particles", {},
             "VFX max particle capacity must be between 1 and 16777216.");
     }
     if (!std::isfinite(asset.fixedTimeStep) || asset.fixedTimeStep <= 0.0f ||
         asset.fixedTimeStep > 0.1f) {
-        AddDiagnostic(artifact, EditorGraphIssueSeverity::Error, "vfx.fixed_timestep", {},
+        AddDiagnostic(artifact, EditorGraphIssueSeverity::kError, "vfx.fixed_timestep", {},
             "VFX fixed time step must be finite and in the range (0, 0.1].");
     }
     if (validation.HasErrors() || outputs.size() != 1 || HasErrors(artifact)) return artifact;
@@ -271,7 +271,7 @@ EditorVfxCompileArtifact CompileEditorVfxGraph(
         return lhs->id < rhs->id;
     });
     if (emitters.empty() || emitters.size() > kEditorVfxGraphMaxEmitters) {
-        AddDiagnostic(artifact, EditorGraphIssueSeverity::Error, "vfx.emitter_count", {},
+        AddDiagnostic(artifact, EditorGraphIssueSeverity::kError, "vfx.emitter_count", {},
             "VFX Graph must connect between 1 and 64 Emitters to System Output.");
         return artifact;
     }
@@ -307,9 +307,9 @@ EditorVfxCompileArtifact CompileEditorVfxGraph(
 
         const EditorGraphNode* renderer = InputSource(asset, *emitterNode, "renderer");
         if (renderer == nullptr) continue;
-        if (renderer->typeId == "vfx.renderer.ribbon") program.renderer = EditorVfxRendererKind::Ribbon;
-        else if (renderer->typeId == "vfx.renderer.beam") program.renderer = EditorVfxRendererKind::Beam;
-        else program.renderer = EditorVfxRendererKind::Sprite;
+        if (renderer->typeId == "vfx.renderer.ribbon") program.renderer = EditorVfxRendererKind::kRibbon;
+        else if (renderer->typeId == "vfx.renderer.beam") program.renderer = EditorVfxRendererKind::kBeam;
+        else program.renderer = EditorVfxRendererKind::kSprite;
         program.size = FloatFromNode(renderer, "size", 0.1f, artifact,
             "vfx.renderer_size", 0.0001f, 100000.0f);
         const float defaultColor[4] = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -383,8 +383,8 @@ bool EditorVfxGraphService::ValidateConnection(const EditorVfxGraphAsset& asset,
     const EditorGraphPinDefinition* toPin = to != nullptr
         ? schema_.FindPin(to->typeId, toPinId) : nullptr;
     if (fromPin == nullptr || toPin == nullptr ||
-        fromPin->direction != EditorGraphPinDirection::Output ||
-        toPin->direction != EditorGraphPinDirection::Input) {
+        fromPin->direction != EditorGraphPinDirection::kOutput ||
+        toPin->direction != EditorGraphPinDirection::kInput) {
         errorMessage = "VFX Graph connection references an unavailable node or pin.";
         return false;
     }
@@ -582,7 +582,7 @@ bool EditorVfxGraphService::CommitMutation(std::string_view label, EditorVfxGrap
         return false;
     }
     EditorObjectHandle target;
-    target.domain = EditorDomainId::VfxGraphNode;
+    target.domain = EditorDomainId::kVfxGraphNode;
     target.stableId = activeDocument_.assetGuid;
     target.displayName = after.name;
     EditorError error;
@@ -651,7 +651,7 @@ bool EditorVfxGraphService::ApplyPreview(std::string& errorMessage) {
         if (!emitter.textureAssetGuid.empty()) {
             const EditorAssetRecord* texture = assets_ != nullptr
                 ? assets_->FindByGuid(emitter.textureAssetGuid) : nullptr;
-            if (texture == nullptr || texture->kind != EditorAssetKind::Texture || texture->missing) {
+            if (texture == nullptr || texture->kind != EditorAssetKind::kTexture || texture->missing) {
                 errorMessage = "VFX preview cannot resolve Texture Asset GUID: " + emitter.textureAssetGuid;
                 return false;
             }
@@ -660,14 +660,14 @@ bool EditorVfxGraphService::ApplyPreview(std::string& errorMessage) {
         if (!emitter.materialAssetGuid.empty()) {
             const EditorAssetRecord* material = assets_ != nullptr
                 ? assets_->FindByGuid(emitter.materialAssetGuid) : nullptr;
-            if (material == nullptr || material->kind != EditorAssetKind::MaterialGraph || material->missing) {
+            if (material == nullptr || material->kind != EditorAssetKind::kMaterialGraph || material->missing) {
                 errorMessage = "VFX preview cannot resolve Material Asset GUID: " + emitter.materialAssetGuid;
                 return false;
             }
         }
         longestLifetime = (std::max)(longestLifetime, emitter.lifetime);
-        if (emitter.renderer == EditorVfxRendererKind::Ribbon) {
-            common.type = EffectComponentType::Trail;
+        if (emitter.renderer == EditorVfxRendererKind::kRibbon) {
+            common.type = EffectComponentType::kTrail;
             common.techniqueId = "TrailRibbon";
             common.rendererId = "TrailRenderer";
             common.simulationId = "CpuTimeline";
@@ -675,8 +675,8 @@ bool EditorVfxGraphService::ApplyPreview(std::string& errorMessage) {
             component.common = common;
             component.settings.width = emitter.size;
             runtimeAsset.MutableComponents().Add(std::move(component));
-        } else if (emitter.renderer == EditorVfxRendererKind::Beam) {
-            common.type = EffectComponentType::Beam;
+        } else if (emitter.renderer == EditorVfxRendererKind::kBeam) {
+            common.type = EffectComponentType::kBeam;
             common.techniqueId = "BeamLightning";
             common.rendererId = "BeamRenderer";
             common.simulationId = "CpuTimeline";
@@ -684,10 +684,10 @@ bool EditorVfxGraphService::ApplyPreview(std::string& errorMessage) {
             component.common = common;
             runtimeAsset.MutableComponents().Add(std::move(component));
         } else {
-            common.type = EffectComponentType::Particle;
+            common.type = EffectComponentType::kParticle;
             common.techniqueId = "ParticleAdditive";
             common.rendererId = "ParticleRenderer";
-            common.simulationId = graphAsset->simulationTarget == EditorVfxSimulationTarget::GPU
+            common.simulationId = graphAsset->simulationTarget == EditorVfxSimulationTarget::kGpu
                 ? "GpuSimulation" : "CpuSpawnGpuSim";
             ParticleComponentAsset component;
             component.common = common;
@@ -706,22 +706,22 @@ bool EditorVfxGraphService::ApplyPreview(std::string& errorMessage) {
 }
 
 const char* ToString(EditorVfxSimulationTarget value) {
-    return value == EditorVfxSimulationTarget::CPU ? "CPU" : "GPU";
+    return value == EditorVfxSimulationTarget::kCpu ? "CPU" : "GPU";
 }
 
 const char* ToString(EditorVfxRendererKind value) {
     switch (value) {
-    case EditorVfxRendererKind::Sprite: return "Sprite";
-    case EditorVfxRendererKind::Ribbon: return "Ribbon";
-    case EditorVfxRendererKind::Beam: return "Beam";
+    case EditorVfxRendererKind::kSprite: return "Sprite";
+    case EditorVfxRendererKind::kRibbon: return "Ribbon";
+    case EditorVfxRendererKind::kBeam: return "Beam";
     }
     return "Sprite";
 }
 
 bool EditorVfxSimulationTargetFromString(std::string_view value,
     EditorVfxSimulationTarget& output) {
-    if (value == "CPU") output = EditorVfxSimulationTarget::CPU;
-    else if (value == "GPU") output = EditorVfxSimulationTarget::GPU;
+    if (value == "CPU") output = EditorVfxSimulationTarget::kCpu;
+    else if (value == "GPU") output = EditorVfxSimulationTarget::kGpu;
     else return false;
     return true;
 }

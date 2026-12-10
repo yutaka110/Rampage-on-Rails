@@ -31,10 +31,8 @@ void RingRenderer::RegisterPasses(
     (void)resources;
     ctx.renderGraph->AddPass({
         "VFX.Ring",
-        ge3::graphics::RenderPassLayer::Vfx,
-        {
-            {"SceneDepth", ge3::graphics::RenderResourceAccessType::ReadDepth},
-            {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::WriteRtv},
+        ge3::graphics::RenderPassLayer::kVfx, {
+            {"SceneDepth", ge3::graphics::RenderResourceAccessType::kReadDepth}, {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::kWriteRtv},
         },
         "SceneDepth",
         [this, ctx](ge3::graphics::RenderPassContext& passContext) {
@@ -68,8 +66,8 @@ void RingRenderer::Draw(
         context.scene == nullptr ||
         context.frameState == nullptr ||
         context.srvDescriptorHeap == nullptr ||
-        context.scene->ring.vbv.BufferLocation == 0 ||
-        context.scene->gradationLineTextureSrvHandleGPU.ptr == 0 ||
+        context.scene->Bindings().ring.vbv.BufferLocation == 0 ||
+        context.scene->Bindings().gradationLineTextureSrvHandleGPU.ptr == 0 ||
         context.appPipelines->GetRingRootSignature() == nullptr ||
         context.appPipelines->GetRingPSO() == nullptr) {
         return;
@@ -79,9 +77,9 @@ void RingRenderer::Draw(
     commandList->SetDescriptorHeaps(1, descriptorHeaps);
     commandList->SetGraphicsRootSignature(context.appPipelines->GetRingRootSignature());
     commandList->SetPipelineState(context.appPipelines->GetRingPSO());
-    commandList->IASetVertexBuffers(0, 1, &context.scene->ring.vbv);
+    commandList->IASetVertexBuffers(0, 1, &context.scene->Bindings().ring.vbv);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    commandList->SetGraphicsRootDescriptorTable(1, context.scene->gradationLineTextureSrvHandleGPU);
+    commandList->SetGraphicsRootDescriptorTable(1, context.scene->Bindings().gradationLineTextureSrvHandleGPU);
 
     for (const RingRenderItem& item : queue) {
         if (item.common.instance == nullptr ||
@@ -125,6 +123,6 @@ void RingRenderer::Draw(
             static_cast<UINT>(sizeof(RingDrawConstants) / sizeof(uint32_t)),
             &constants,
             0);
-        commandList->DrawInstanced(context.scene->ring.vertexCount, 1, 0, 0);
+        commandList->DrawInstanced(context.scene->Bindings().ring.vertexCount, 1, 0, 0);
     }
 }

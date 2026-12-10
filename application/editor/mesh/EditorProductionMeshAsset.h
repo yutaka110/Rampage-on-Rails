@@ -20,9 +20,9 @@ inline constexpr std::string_view kEditorBakedMeshSourceHashProperty = "bakedMes
 inline constexpr std::string_view kEditorBakedMeshBuildHashProperty = "bakedMeshBuildHash";
 
 enum class EditorMeshCollisionBuildMode : uint32_t {
-    None = 0,
-    Box = 1,
-    TriangleMesh = 2,
+    kNone = 0,
+    kBox = 1,
+    kTriangleMesh = 2,
 };
 
 struct EditorMeshBuildSettings {
@@ -30,7 +30,7 @@ struct EditorMeshBuildSettings {
 
     uint32_t lodCount = 3;
     std::array<float, kMaxLods> lodRatios{1.0f, 0.5f, 0.25f, 0.125f};
-    EditorMeshCollisionBuildMode collisionMode = EditorMeshCollisionBuildMode::Box;
+    EditorMeshCollisionBuildMode collisionMode = EditorMeshCollisionBuildMode::kBox;
 
     bool Validate(std::string* errorMessage = nullptr) const;
     uint64_t ContentHash() const noexcept;
@@ -71,7 +71,7 @@ struct EditorCookedMeshArtifact {
 struct EditorCookedCollisionArtifact {
     static constexpr uint32_t kSchemaVersion = 1;
 
-    EditorMeshCollisionBuildMode mode = EditorMeshCollisionBuildMode::None;
+    EditorMeshCollisionBuildMode mode = EditorMeshCollisionBuildMode::kNone;
     uint64_t sourceGeometryHash = 0;
     ge3::Vector3 center{};
     ge3::Vector3 extents{};
@@ -131,7 +131,7 @@ struct EditorMeshRendererResourceView {
 struct EditorMeshPhysicsResourceView {
     const EditorCookedCollisionArtifact* collision = nullptr;
     bool Valid() const noexcept {
-        return collision != nullptr && collision->mode != EditorMeshCollisionBuildMode::None;
+        return collision != nullptr && collision->mode != EditorMeshCollisionBuildMode::kNone;
     }
 };
 
@@ -145,13 +145,13 @@ struct EditorProductionMeshRuntimeResource {
 };
 
 enum class EditorMeshAssetChangeKind {
-    Added,
-    Modified,
-    Removed,
+    kAdded,
+    kModified,
+    kRemoved,
 };
 
 struct EditorMeshAssetChange {
-    EditorMeshAssetChangeKind kind = EditorMeshAssetChangeKind::Added;
+    EditorMeshAssetChangeKind kind = EditorMeshAssetChangeKind::kAdded;
     std::string assetGuid;
     uint64_t previousSourceTimestamp = 0;
     uint64_t currentSourceTimestamp = 0;
@@ -253,10 +253,10 @@ public:
 
 private:
     enum class PublishResult {
-        Loaded,
-        Updated,
-        Refreshed,
-        Unchanged,
+        kLoaded,
+        kUpdated,
+        kRefreshed,
+        kUnchanged,
     };
 
     bool BuildResource(

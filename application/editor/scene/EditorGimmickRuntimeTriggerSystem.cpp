@@ -53,7 +53,7 @@ void EditorGimmickRuntimeTriggerSystem::Update(
     for (const EditorGimmickRuntimeInstance& instance :
          input.world->Instances()) {
         if (instance.activationMode !=
-                EditorGimmickActivationMode::Triggered ||
+                EditorGimmickActivationMode::kTriggered ||
             !instance.lifecycle.Enabled()) {
             continue;
         }
@@ -72,8 +72,7 @@ void EditorGimmickRuntimeTriggerSystem::Update(
                     subject.boundsMax)) {
                 continue;
             }
-            current.push_back(
-                {instance.entityGuid, subject.entityGuid});
+            current.push_back( {instance.entityGuid, subject.entityGuid});
         }
     }
     std::sort(current.begin(), current.end());
@@ -115,7 +114,7 @@ void EditorGimmickRuntimeTriggerSystem::Update(
             *input.world,
             *input.eventRouter,
             contact,
-            EditorGimmickRuntimeEventKind::TriggerEntered,
+            EditorGimmickRuntimeEventKind::kTriggerEntered,
             "trigger.enter");
     }
     for (const EditorGimmickRuntimeTriggerContact& contact :
@@ -124,7 +123,7 @@ void EditorGimmickRuntimeTriggerSystem::Update(
             *input.world,
             *input.eventRouter,
             contact,
-            EditorGimmickRuntimeEventKind::TriggerStayed,
+            EditorGimmickRuntimeEventKind::kTriggerStayed,
             "trigger.stay");
     }
     if (input.dispatchExit) {
@@ -134,7 +133,7 @@ void EditorGimmickRuntimeTriggerSystem::Update(
                 *input.world,
                 *input.eventRouter,
                 contact,
-                EditorGimmickRuntimeEventKind::TriggerExited,
+                EditorGimmickRuntimeEventKind::kTriggerExited,
                 "trigger.exit");
         }
     }
@@ -157,7 +156,7 @@ void EditorGimmickRuntimeTriggerSystem::Reconcile(
                         contact.triggerEntityGuid);
                 return instance == nullptr ||
                     instance->activationMode !=
-                        EditorGimmickActivationMode::Triggered ||
+                        EditorGimmickActivationMode::kTriggered ||
                     physics.FindPhysicsBody(
                         contact.triggerEntityGuid) == nullptr;
             }),
@@ -198,7 +197,7 @@ bool EditorGimmickRuntimeTriggerSystem::Dispatch(
         ++snapshot_.acceptedCommandCount;
     } else if (
         eventRouter.Snapshot().lastDecision ==
-        EditorGimmickRuntimeActivationDecisionKind::Ignore) {
+        EditorGimmickRuntimeActivationDecisionKind::kIgnore) {
         ++snapshot_.ignoredEventCount;
     } else {
         ++snapshot_.rejectedCommandCount;

@@ -22,9 +22,9 @@ namespace editor {
 inline constexpr uint32_t kEditorProductionMaximumShadowMaps = 8;
 
 enum class EditorProductionLightType : uint32_t {
-    Directional = 0,
-    Point = 1,
-    Spot = 2,
+    kDirectional = 0,
+    kPoint = 1,
+    kSpot = 2,
 };
 
 struct alignas(16) EditorProductionGpuLight {
@@ -41,7 +41,7 @@ struct EditorProductionClusterRange {
 
 struct EditorProductionShadowAllocation {
     std::string entityGuid;
-    EditorProductionLightType type = EditorProductionLightType::Directional;
+    EditorProductionLightType type = EditorProductionLightType::kDirectional;
     uint32_t lightIndex = 0;
     uint32_t atlasSlice = 0;
     ge3::Matrix4x4 lightViewProjection = ge3::MakeIdentity4x4();

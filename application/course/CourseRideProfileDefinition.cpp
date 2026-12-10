@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseRideProfileDefinition.h"
 
 #include <algorithm>
@@ -58,30 +59,30 @@ bool CourseRideProfileDefinition::Validate(std::string* errorMessage) const {
 
 const char* ToCourseRideSpeedModeString(CourseRideSpeedMode mode) {
     switch (mode) {
-    case CourseRideSpeedMode::Inherit: return "Inherit";
-    case CourseRideSpeedMode::Cruise: return "Cruise";
-    case CourseRideSpeedMode::Combat: return "Combat";
-    case CourseRideSpeedMode::HighSpeed: return "HighSpeed";
-    case CourseRideSpeedMode::Tunnel: return "Tunnel";
-    case CourseRideSpeedMode::Boss: return "Boss";
-    case CourseRideSpeedMode::Setpiece: return "Setpiece";
-    case CourseRideSpeedMode::Cinematic: return "Cinematic";
-    case CourseRideSpeedMode::Recovery: return "Recovery";
+    case CourseRideSpeedMode::kInherit: return "Inherit";
+    case CourseRideSpeedMode::kCruise: return "Cruise";
+    case CourseRideSpeedMode::kCombat: return "Combat";
+    case CourseRideSpeedMode::kHighSpeed: return "HighSpeed";
+    case CourseRideSpeedMode::kTunnel: return "Tunnel";
+    case CourseRideSpeedMode::kBoss: return "Boss";
+    case CourseRideSpeedMode::kSetpiece: return "Setpiece";
+    case CourseRideSpeedMode::kCinematic: return "Cinematic";
+    case CourseRideSpeedMode::kRecovery: return "Recovery";
     }
     return "Inherit";
 }
 
 CourseRideSpeedMode ParseCourseRideSpeedMode(std::string_view text) {
     const std::string value = Lower(text);
-    if (value == "cruise") return CourseRideSpeedMode::Cruise;
-    if (value == "combat") return CourseRideSpeedMode::Combat;
+    if (value == "cruise") return CourseRideSpeedMode::kCruise;
+    if (value == "combat") return CourseRideSpeedMode::kCombat;
     if (value == "highspeed" || value == "high_speed" || value == "high speed") {
-        return CourseRideSpeedMode::HighSpeed;
+        return CourseRideSpeedMode::kHighSpeed;
     }
-    if (value == "tunnel") return CourseRideSpeedMode::Tunnel;
-    if (value == "boss") return CourseRideSpeedMode::Boss;
-    if (value == "setpiece") return CourseRideSpeedMode::Setpiece;
-    if (value == "cinematic") return CourseRideSpeedMode::Cinematic;
-    if (value == "recovery") return CourseRideSpeedMode::Recovery;
-    return CourseRideSpeedMode::Inherit;
+    if (value == "tunnel") return CourseRideSpeedMode::kTunnel;
+    if (value == "boss") return CourseRideSpeedMode::kBoss;
+    if (value == "setpiece") return CourseRideSpeedMode::kSetpiece;
+    if (value == "cinematic") return CourseRideSpeedMode::kCinematic;
+    if (value == "recovery") return CourseRideSpeedMode::kRecovery;
+    return CourseRideSpeedMode::kInherit;
 }

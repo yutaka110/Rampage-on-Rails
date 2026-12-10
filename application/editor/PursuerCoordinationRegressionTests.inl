@@ -1,14 +1,14 @@
 void TestPursuerCoordination(RegressionRunner& runner) {
     using C=RailPursuerCoordination;
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         C c;C::Input in;
         in.aircraft[0]={true,true,true,true,30,6,6,0};
         in.aircraft[1]={true,true,false,true,50,-12,10,0};
         const float dt=1.0f/fps;
         float fangLife=0,veilLife=0,lastWarning=-2;
-        unsigned fangGrants=0,veilGrants=0;
+        std::uint32_t fangGrants=0,veilGrants=0;
         bool overlap=false,fangSolo=false,veilSolo=false,spaced=true;
-        for(int i=0;i<fps*24;++i) {
+        for(std::int32_t i=0;i<fps*24;++i) {
             const float time=i*dt;
             fangLife=(std::max)(0.0f,fangLife-dt);veilLife=(std::max)(0.0f,veilLife-dt);
             in.fangThreat=fangLife>0;in.veilThreat=veilLife>0;
@@ -17,7 +17,7 @@ void TestPursuerCoordination(RegressionRunner& runner) {
             const auto& fang=c.AircraftState(0);
             const auto& veil=c.AircraftState(1);
             if(fang.grants!=fangGrants || veil.grants!=veilGrants) {
-                spaced&=time-lastWarning>=C::WarningSpacing-.001f;
+                spaced&=time-lastWarning>=C::kWarningSpacing-.001f;
                 lastWarning=time;fangGrants=fang.grants;veilGrants=veil.grants;
             }
             if(c.FangCanFire() && fang.leaseAge>.75f && !in.fangThreat) {
@@ -34,7 +34,7 @@ void TestPursuerCoordination(RegressionRunner& runner) {
         const auto checkpoint=c;c.Tick(0,in);
         runner.Expect(c.AircraftState(0).leaseAge==checkpoint.AircraftState(0).leaseAge &&
             c.AircraftState(1).leaseAge==checkpoint.AircraftState(1).leaseAge,"pause preserves both attack clocks");
-        auto restored=checkpoint;for(int i=0;i<fps;++i){c.Tick(dt,in);restored.Tick(dt,in);}
+        auto restored=checkpoint;for(std::int32_t i=0;i<fps;++i){c.Tick(dt,in);restored.Tick(dt,in);}
         runner.Expect(c.AircraftState(0).grants==restored.AircraftState(0).grants &&
             c.AircraftState(1).formation.y==restored.AircraftState(1).formation.y,
             "checkpoint copies reproduce subsequent flight and attack choices");
@@ -51,15 +51,15 @@ void TestPursuerCoordination(RegressionRunner& runner) {
             player.distance=200;player.lateralOffset=player.previousLateralOffset=1.1f;
             player.verticalOffset=player.previousVerticalOffset=1.4f;
             RailManualBoost boost;
-            float age=0;int contacts=0;
-            for(int i=0;i<fps*3;++i) {
+            float age=0;std::int32_t contacts=0;
+            for(std::int32_t i=0;i<fps*3;++i) {
                 player.previousDistance=player.distance;
                 boost.SetInput(accelerate && age>=.12f,true);boost.Update(dt);
                 player.distance+=dt*36.45f*boost.SpeedMultiplier();
                 age+=dt;
-                if(beam.Charging() && age>=RailVeilRearBeam::ChargeSeconds)
+                if(beam.Charging() && age>=RailVeilRearBeam::kChargeSeconds)
                     beam.Launch({0,3.8f,player.previousDistance-31});
-                if(beam.phase==RailVeilRearBeam::Phase::Flash)contacts+=beam.Advance(dt,player)?1:0;
+                if(beam.phase==RailVeilRearBeam::Phase::kFlash)contacts+=beam.Advance(dt,player)?1:0;
             }
             runner.Expect(contacts==(accelerate?0:1) && beam.front==limit && beam.end==limit,
                 "the swept rail beam hits once at cruise and held acceleration can clear its fixed endpoint");
@@ -77,7 +77,7 @@ void TestPursuerCoordination(RegressionRunner& runner) {
     CourseObstacleActorDesc wall;wall.id="pursuer-los-test";wall.spawnDistance=70;wall.lateralOffset=-5;wall.verticalOffset=4.7f;
     wall.halfExtents={4,5,2};wall.breakable=false;runtime.SpawnObstacle(wall);
     runner.Expect(!RailPursuerHasShotLine(runtime.Enemies().front(),player,query),"an actual obstacle blocks the reverse weapon-to-player ray");
-    for(int fps:{30,60,120}) {
+    for(std::int32_t fps:{30,60,120}) {
         CourseAsset course;course.railPoints={{{0,24,0},70,36.45f},{{0,24,12000},70,36.45f}};
         RailPath path;course.ApplyToRailPath(path);CourseSpawnRuntime live;CourseEventDispatcher dispatcher;RailPostBossSequence sequence;
         CourseCollisionSystem collision;
@@ -85,7 +85,7 @@ void TestPursuerCoordination(RegressionRunner& runner) {
         bool hitVeilDuringCharge=false;
         float chargeStart=-1,lockedAt=-1,firstShotAt=-1;
         const float dt=1.0f/fps;
-        for(int i=0;i<fps*42;++i) {
+        for(std::int32_t i=0;i<fps*42;++i) {
             distance+=36.45f*dt;
             sequence.Update(dt,distance,true,live,dispatcher,nullptr,dt,36.45f);
             CourseEnemyFireSafetyFrameInput safety;safety.playerDistance=distance;safety.playerSpeed=36.45f;safety.deltaTime=dt;
@@ -96,7 +96,7 @@ void TestPursuerCoordination(RegressionRunner& runner) {
             // that the host presents through its real HUD/audio pipeline.
             for(const auto& actor:live.Enemies())if(actor.attackState.tokenReserved)
                 live.MarkEnemyAttackTelegraphPresented(actor.actorId,actor.attackState.intentSequence);
-            if(!hitVeilDuringCharge && sequence.VeilBeam().phase==RailVeilRearBeam::Phase::Locked &&
+            if(!hitVeilDuringCharge && sequence.VeilBeam().phase==RailVeilRearBeam::Phase::kLocked &&
                 sequence.VeilBeam().secondsToFire<=.075f) {
                 const auto veil=std::find_if(live.Enemies().begin(),live.Enemies().end(),[&](const auto& actor) {
                     return actor.actorId==sequence.ActorIds()[1];
@@ -105,9 +105,9 @@ void TestPursuerCoordination(RegressionRunner& runner) {
                     const auto phase=veil->combatState.phase;
                     WeaponHitRequest hit;
                     hit.shotId=1;
-                    hit.hitKind=RailAimHitKind::Enemy;
+                    hit.hitKind=RailAimHitKind::kEnemy;
                     hit.targetActorId=veil->actorId;
-                    hit.damageType=WeaponDamageType::Ice;
+                    hit.damageType=WeaponDamageType::kIce;
                     hit.lockOnContact=true;
                     hit.baseDamage=34;
                     hit.hitPoint=veil->weaponMount.dronePose.position;

@@ -64,16 +64,16 @@ struct CourseEnemyPlacement {
 };
 
 enum class CourseWaveCompletionCondition {
-    AllEnemiesDefeated,
-    Timeout,
-    ReachRailDistance,
-    ScriptedEvent,
+    kAllEnemiesDefeated,
+    kTimeout,
+    kReachRailDistance,
+    kScriptedEvent,
 };
 
 enum class CourseWaveExecutionPolicy {
-    Parallel,
-    Sequential,
-    Exclusive,
+    kParallel,
+    kSequential,
+    kExclusive,
 };
 
 // First-class encounter authoring record. Enemy placements reference
@@ -85,9 +85,9 @@ struct CourseWaveDefinition {
     float prewarmDistance = 80.0f;
     float timeoutSeconds = 30.0f;
     CourseWaveCompletionCondition completionCondition =
-        CourseWaveCompletionCondition::AllEnemiesDefeated;
+        CourseWaveCompletionCondition::kAllEnemiesDefeated;
     CourseWaveExecutionPolicy executionPolicy =
-        CourseWaveExecutionPolicy::Parallel;
+        CourseWaveExecutionPolicy::kParallel;
     std::string nextWaveGuid;
     std::string triggerEventId;
     bool enabled = true;
@@ -96,35 +96,35 @@ struct CourseWaveDefinition {
 };
 
 enum class CourseTerrainLayer {
-    GameplayCollision,
-    HeroLandmark,
-    VistaBackground,
+    kGameplayCollision,
+    kHeroLandmark,
+    kVistaBackground,
 };
 
 enum class CourseTerrainCollisionMode {
-    None,
-    Proxy,
-    Solid,
+    kNone,
+    kProxy,
+    kSolid,
 };
 
 enum class CourseRockClusterType {
-    AttachedDebris,
-    HeroFracture,
-    FallingDebris,
-    VistaSilhouette,
+    kAttachedDebris,
+    kHeroFracture,
+    kFallingDebris,
+    kVistaSilhouette,
 };
 
 enum class CourseRockClusterAnchor {
-    LeftWall,
-    RightWall,
-    Floor,
-    CeilingBreak,
-    VistaWall,
+    kLeftWall,
+    kRightWall,
+    kFloor,
+    kCeilingBreak,
+    kVistaWall,
 };
 
 struct CourseTerrainPlacement {
     float distance = 0.0f;
-    CourseTerrainLayer layer = CourseTerrainLayer::HeroLandmark;
+    CourseTerrainLayer layer = CourseTerrainLayer::kHeroLandmark;
     std::string id;
     std::string meshId = "animated_cube";
     float lateralOffset = 0.0f;
@@ -132,8 +132,8 @@ struct CourseTerrainPlacement {
     float forwardOffset = 0.0f;
     ge3::Vector3 scale = {1.0f, 1.0f, 1.0f};
     ge3::Vector3 rotation = {0.0f, 0.0f, 0.0f};
-    CourseTerrainCollisionMode collisionMode = CourseTerrainCollisionMode::None;
-    int renderPriority = 0;
+    CourseTerrainCollisionMode collisionMode = CourseTerrainCollisionMode::kNone;
+    std::int32_t renderPriority = 0;
     float cullBehindDistance = -1.0f;
     float cullAheadDistance = -1.0f;
     std::string editorGuid;
@@ -147,8 +147,8 @@ struct CourseRockCluster {
     float distance = 0.0f;
     std::string id;
     std::string meshId = "curved_canyon_wall";
-    CourseRockClusterAnchor anchor = CourseRockClusterAnchor::LeftWall;
-    CourseRockClusterType type = CourseRockClusterType::AttachedDebris;
+    CourseRockClusterAnchor anchor = CourseRockClusterAnchor::kLeftWall;
+    CourseRockClusterType type = CourseRockClusterType::kAttachedDebris;
     uint32_t count = 0;
     float minScale = 0.5f;
     float maxScale = 2.0f;
@@ -189,18 +189,18 @@ struct CourseLightingPreset {
     float coolFloorHazeStrength = 0.24f;
 };
 
-enum class CourseCameraViewMode { Inherit, FirstPerson, Rear, CloseUp, Custom };
+enum class CourseCameraViewMode { kInherit, kFirstPerson, kRear, kCloseUp, kCustom };
 
 // Explicit poses are relative to the rail at the player's current distance.
 // Zero yaw looks along travel; pi looks behind while the vehicle keeps moving forward.
 struct CourseCameraViewDefinition {
-    CourseCameraViewMode mode = CourseCameraViewMode::Inherit;
+    CourseCameraViewMode mode = CourseCameraViewMode::kInherit;
     ge3::Vector3 positionOffset{0.0f, 5.8f, 0.8f};
     float yaw = 0.0f;
     float pitch = 0.0f;
     float fovY = 1.0471975512f;
     bool hideVehicle = false;
-    int priority = 0;
+    std::int32_t priority = 0;
 
     static CourseCameraViewDefinition Preset(CourseCameraViewMode mode);
     bool Validate(std::string* errorMessage = nullptr) const;

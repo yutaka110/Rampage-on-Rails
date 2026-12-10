@@ -103,11 +103,9 @@ RailAimState BuildRailAimState(const RailAimRayBuildInput& input) {
         return result;
     }
 
-    result.worldNearPoint = TransformCoordinate(
-        {result.normalizedPosition.x, result.normalizedPosition.y, 0.0f},
+    result.worldNearPoint = TransformCoordinate( {result.normalizedPosition.x, result.normalizedPosition.y, 0.0f},
         inverseViewProjection);
-    result.worldFarPoint = TransformCoordinate(
-        {result.normalizedPosition.x, result.normalizedPosition.y, 1.0f},
+    result.worldFarPoint = TransformCoordinate( {result.normalizedPosition.x, result.normalizedPosition.y, 1.0f},
         inverseViewProjection);
     if (!Finite(result.worldNearPoint) || !Finite(result.worldFarPoint)) {
         return result;
@@ -132,7 +130,7 @@ RailAimState BuildRailAimState(const RailAimRayBuildInput& input) {
 
 void ApplyRailAimHit(RailAimState& aim, const RailAimHit& hit) {
     aim.hasWorldHit = false;
-    aim.hitKind = RailAimHitKind::None;
+    aim.hitKind = RailAimHitKind::kNone;
     aim.hitActorId = 0;
     aim.hitSourceIndex = UINT32_MAX;
     aim.worldAimNormal = {};
@@ -144,7 +142,7 @@ void ApplyRailAimHit(RailAimState& aim, const RailAimHit& hit) {
             aim.worldRayOrigin.z + aim.worldRayDirection.z * aim.maxDistance};
     }
 
-    if (!aim.valid || !hit.hit || hit.kind == RailAimHitKind::None ||
+    if (!aim.valid || !hit.hit || hit.kind == RailAimHitKind::kNone ||
         !Finite(hit.position) || !Finite(hit.normal) || !Finite(hit.distance) ||
         hit.distance < 0.0f || hit.distance > aim.maxDistance + kHitDistanceTolerance) {
         return;
@@ -161,11 +159,11 @@ void ApplyRailAimHit(RailAimState& aim, const RailAimHit& hit) {
 
 const char* ToRailAimHitKindString(RailAimHitKind kind) {
     switch (kind) {
-    case RailAimHitKind::None: return "None";
-    case RailAimHitKind::Enemy: return "Enemy";
-    case RailAimHitKind::Obstacle: return "Obstacle";
-    case RailAimHitKind::TerrainPlacement: return "Terrain Placement";
-    case RailAimHitKind::ProceduralTerrain: return "Procedural Terrain";
+    case RailAimHitKind::kNone: return "None";
+    case RailAimHitKind::kEnemy: return "Enemy";
+    case RailAimHitKind::kObstacle: return "Obstacle";
+    case RailAimHitKind::kTerrainPlacement: return "Terrain Placement";
+    case RailAimHitKind::kProceduralTerrain: return "Procedural Terrain";
     }
     return "Unknown";
 }

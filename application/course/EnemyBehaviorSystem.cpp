@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailRearPursuitRules.h"
 #include "EnemyBehaviorSystem.h"
 
@@ -85,23 +86,23 @@ class StationaryMovement final : public EnemyMovementPattern {
 };
 
 const EnemyMovementPattern& MovementPatternFor(EnemyBehaviorArchetype archetype) noexcept {
-    static const AssaultMovement assault;
-    static const FlankerMovement flanker;
-    static const CosineVerticalMovement sniper(0.72f);
-    static const InterceptorMovement interceptor;
-    static const StationaryMovement stationary;
-    static const CosineVerticalMovement support(1.0f);
-    static const BossMovement boss;
+    static const AssaultMovement sAssault;
+    static const FlankerMovement sFlanker;
+    static const CosineVerticalMovement sSniper(0.72f);
+    static const InterceptorMovement sInterceptor;
+    static const StationaryMovement sStationary;
+    static const CosineVerticalMovement sSupport(1.0f);
+    static const BossMovement sBoss;
     switch (archetype) {
-    case EnemyBehaviorArchetype::Assault: return assault;
-    case EnemyBehaviorArchetype::Flanker: return flanker;
-    case EnemyBehaviorArchetype::Sniper: return sniper;
-    case EnemyBehaviorArchetype::Interceptor: return interceptor;
-    case EnemyBehaviorArchetype::Turret: return stationary;
-    case EnemyBehaviorArchetype::Support: return support;
-    case EnemyBehaviorArchetype::Boss: return boss;
+    case EnemyBehaviorArchetype::kAssault: return sAssault;
+    case EnemyBehaviorArchetype::kFlanker: return sFlanker;
+    case EnemyBehaviorArchetype::kSniper: return sSniper;
+    case EnemyBehaviorArchetype::kInterceptor: return sInterceptor;
+    case EnemyBehaviorArchetype::kTurret: return sStationary;
+    case EnemyBehaviorArchetype::kSupport: return sSupport;
+    case EnemyBehaviorArchetype::kBoss: return sBoss;
     }
-    return stationary;
+    return sStationary;
 }
 
 bool FiniteNonNegative(float value) noexcept {
@@ -126,25 +127,25 @@ EnemyBehaviorArchetype ArchetypeForDescription(
     const CourseEnemyActorDesc& description) noexcept {
     const std::string identity = description.actorAssetId + " " + description.role;
     if (Contains(identity, "boss") || Contains(identity, "gatekeeper")) {
-        return EnemyBehaviorArchetype::Boss;
+        return EnemyBehaviorArchetype::kBoss;
     }
     if (Contains(identity, "turret") || Contains(identity, "anchor")) {
-        return EnemyBehaviorArchetype::Turret;
+        return EnemyBehaviorArchetype::kTurret;
     }
     if (Contains(identity, "interceptor") || Contains(identity, "cross")) {
-        return EnemyBehaviorArchetype::Interceptor;
+        return EnemyBehaviorArchetype::kInterceptor;
     }
     if (Contains(identity, "sniper") || Contains(identity, "probe")) {
-        return EnemyBehaviorArchetype::Sniper;
+        return EnemyBehaviorArchetype::kSniper;
     }
     if (Contains(identity, "chaser") || Contains(identity, "flank") ||
         Contains(identity, "pursuit")) {
-        return EnemyBehaviorArchetype::Flanker;
+        return EnemyBehaviorArchetype::kFlanker;
     }
     if (Contains(identity, "leader") || Contains(identity, "support")) {
-        return EnemyBehaviorArchetype::Support;
+        return EnemyBehaviorArchetype::kSupport;
     }
-    return EnemyBehaviorArchetype::Assault;
+    return EnemyBehaviorArchetype::kAssault;
 }
 
 float Saturate(float value) noexcept {
@@ -158,13 +159,13 @@ float SmoothStep(float value) noexcept {
 
 float SeverityForArchetype(EnemyBehaviorArchetype archetype) noexcept {
     switch (archetype) {
-    case EnemyBehaviorArchetype::Assault: return 0.45f;
-    case EnemyBehaviorArchetype::Flanker: return 0.56f;
-    case EnemyBehaviorArchetype::Sniper: return 0.74f;
-    case EnemyBehaviorArchetype::Interceptor: return 0.64f;
-    case EnemyBehaviorArchetype::Turret: return 0.60f;
-    case EnemyBehaviorArchetype::Support: return 0.52f;
-    case EnemyBehaviorArchetype::Boss: return 1.0f;
+    case EnemyBehaviorArchetype::kAssault: return 0.45f;
+    case EnemyBehaviorArchetype::kFlanker: return 0.56f;
+    case EnemyBehaviorArchetype::kSniper: return 0.74f;
+    case EnemyBehaviorArchetype::kInterceptor: return 0.64f;
+    case EnemyBehaviorArchetype::kTurret: return 0.60f;
+    case EnemyBehaviorArchetype::kSupport: return 0.52f;
+    case EnemyBehaviorArchetype::kBoss: return 1.0f;
     }
     return 0.5f;
 }
@@ -173,30 +174,30 @@ bool HasAttackPassTurn(
     const CourseEnemyActor& actor, const CourseSpawnRuntime& runtime) {
     // Entry must finish before a readable stationary pose can begin.
     if (actor.entranceExitState.initialized &&
-        actor.entranceExitState.phase != EnemyEntranceExitPhase::Active) {
+        actor.entranceExitState.phase != EnemyEntranceExitPhase::kActive) {
         return false;
     }
     for (const CourseEnemyActor& peer : runtime.Enemies()) {
         if (peer.actorId == actor.actorId || peer.desc.waveId != actor.desc.waveId ||
             !peer.behaviorDefinition.choreographedAttackPass ||
             peer.desc.hitPoints <= 0.0f ||
-            peer.combatState.phase == EnemyCombatPhase::Dying ||
-            peer.combatState.phase == EnemyCombatPhase::Retired) continue;
+            peer.combatState.phase == EnemyCombatPhase::kDying ||
+            peer.combatState.phase == EnemyCombatPhase::kRetired) continue;
         const EnemyBehaviorState peerState = peer.behaviorState.state;
-        if (peerState == EnemyBehaviorState::Aiming) return false;
+        if (peerState == EnemyBehaviorState::kAiming) return false;
         // Prepare the next shooter during the tail of a visible warning.
         // Its own full warning still runs, under the shared attack budget.
-        if (peerState == EnemyBehaviorState::RequestingAttack &&
+        if (peerState == EnemyBehaviorState::kRequestingAttack &&
             (!peer.attackState.tokenReserved || !peer.behaviorState.telegraphPresented ||
              peer.behaviorState.attackTimeRemaining > peer.behaviorDefinition.attackPassHandoffLeadSeconds)) return false;
-        if (peerState == EnemyBehaviorState::Evading &&
+        if (peerState == EnemyBehaviorState::kEvading &&
             peer.behaviorDefinition.attackPassHandoffLeadSeconds <= 0.0f) return false;
         // Preserve leader/left/right order even if a preceding actor is still
         // establishing its band. A defeated or departing actor yields its turn.
-        if (peerState != EnemyBehaviorState::Retreating &&
-            peerState != EnemyBehaviorState::Disabled &&
-            peerState != EnemyBehaviorState::RequestingAttack &&
-            peerState != EnemyBehaviorState::Evading &&
+        if (peerState != EnemyBehaviorState::kRetreating &&
+            peerState != EnemyBehaviorState::kDisabled &&
+            peerState != EnemyBehaviorState::kRequestingAttack &&
+            peerState != EnemyBehaviorState::kEvading &&
             (peer.behaviorDefinition.attackPassStartDelaySeconds <
                 actor.behaviorDefinition.attackPassStartDelaySeconds ||
              (peer.behaviorDefinition.attackPassStartDelaySeconds ==
@@ -227,19 +228,17 @@ EnemyBehaviorDefinition EnemyBehaviorDefinition::LegacyDirect() {
 
 EnemyBehaviorDefinition EnemyBehaviorDefinition::Commercial(
     EnemyBehaviorArchetype archetype) {
-    static const EnemyBehaviorDefinition kPresets[]{
-        {.archetype = EnemyBehaviorArchetype::Assault},
-        {
-            .archetype = EnemyBehaviorArchetype::Flanker,
+    static const EnemyBehaviorDefinition sKPresets[]{
+        {.archetype = EnemyBehaviorArchetype::kAssault}, {
+            .archetype = EnemyBehaviorArchetype::kFlanker,
             .entryDurationSeconds = 0.28f,
             .positioningDurationSeconds = 0.24f,
             .lateralAmplitude = 4.2f,
             .verticalAmplitude = 0.85f,
             .movementFrequency = 0.58f,
             .maximumBankRadians = 0.42f,
-        },
-        {
-            .archetype = EnemyBehaviorArchetype::Sniper,
+        }, {
+            .archetype = EnemyBehaviorArchetype::kSniper,
             .positioningDurationSeconds = 0.46f,
             .aimingDurationSeconds = 0.52f,
             .attackLeadSeconds = 0.82f,
@@ -247,9 +246,8 @@ EnemyBehaviorDefinition EnemyBehaviorDefinition::Commercial(
             .lateralAmplitude = 0.65f,
             .verticalAmplitude = 0.34f,
             .movementFrequency = 0.32f,
-        },
-        {
-            .archetype = EnemyBehaviorArchetype::Interceptor,
+        }, {
+            .archetype = EnemyBehaviorArchetype::kInterceptor,
             .entryDurationSeconds = 0.22f,
             .positioningDurationSeconds = 0.18f,
             .aimingDurationSeconds = 0.18f,
@@ -258,9 +256,8 @@ EnemyBehaviorDefinition EnemyBehaviorDefinition::Commercial(
             .verticalAmplitude = 1.25f,
             .movementFrequency = 0.92f,
             .maximumBankRadians = 0.50f,
-        },
-        {
-            .archetype = EnemyBehaviorArchetype::Turret,
+        }, {
+            .archetype = EnemyBehaviorArchetype::kTurret,
             .entryDurationSeconds = 0.18f,
             .positioningDurationSeconds = 0.18f,
             .aimingDurationSeconds = 0.34f,
@@ -271,17 +268,15 @@ EnemyBehaviorDefinition EnemyBehaviorDefinition::Commercial(
             .movementFrequency = 0.0f,
             .maximumBankRadians = 0.0f,
             .movementEnabled = false,
-        },
-        {
-            .archetype = EnemyBehaviorArchetype::Support,
+        }, {
+            .archetype = EnemyBehaviorArchetype::kSupport,
             .positioningDurationSeconds = 0.38f,
             .attackCooldownSeconds = 1.10f,
             .lateralAmplitude = 2.6f,
             .verticalAmplitude = 1.4f,
             .movementFrequency = 0.44f,
-        },
-        {
-            .archetype = EnemyBehaviorArchetype::Boss,
+        }, {
+            .archetype = EnemyBehaviorArchetype::kBoss,
             .entryDurationSeconds = 0.52f,
             .positioningDurationSeconds = 0.42f,
             .aimingDurationSeconds = 0.38f,
@@ -296,8 +291,8 @@ EnemyBehaviorDefinition EnemyBehaviorDefinition::Commercial(
         },
     };
 
-    const auto preset = std::ranges::find(kPresets, archetype, &EnemyBehaviorDefinition::archetype);
-    EnemyBehaviorDefinition result = preset != std::ranges::end(kPresets)
+    const auto preset = std::ranges::find(sKPresets, archetype, &EnemyBehaviorDefinition::archetype);
+    EnemyBehaviorDefinition result = preset != std::ranges::end(sKPresets)
         ? *preset : EnemyBehaviorDefinition{};
     result.archetype = archetype;
     result.commercialBehavior = true;
@@ -374,8 +369,8 @@ EnemyBehaviorDefinition ResolveEnemyBehaviorDefinition(
             actorDescription.combatDefinition.telegraphLeadSeconds > 0.0f
                 ? actorDescription.combatDefinition.telegraphLeadSeconds
                 : 0.45f);
-        if (actorDescription.waveId == RailGroundBattery::ArchBatteryWave)
-            result.attackLeadSeconds = RailGroundBattery::ArchWarningSeconds;
+        if (actorDescription.waveId == RailGroundBattery::kArchBatteryWave)
+            result.attackLeadSeconds = RailGroundBattery::kArchWarningSeconds;
         result.attackCooldownSeconds = (std::max)(
             result.attackCooldownSeconds,
             actorDescription.fireInterval);
@@ -434,8 +429,8 @@ void EnemyBehaviorSystem::InitializeActor(CourseEnemyActor& actor) {
     state.engagementBandVelocity =
         actor.desc.forwardSpeed * actor.behaviorDefinition.forwardMotionScale;
     state.state = actor.behaviorDefinition.commercialBehavior
-        ? EnemyBehaviorState::Dormant
-        : EnemyBehaviorState::Aiming;
+        ? EnemyBehaviorState::kDormant
+        : EnemyBehaviorState::kAiming;
     state.revision = ++revision_;
 }
 
@@ -498,7 +493,7 @@ const EnemyBehaviorSystem::BehaviorState& EnemyBehaviorSystem::StateFor(EnemyBeh
             }
             if ((!definition.maintainForwardEngagementBand || state.engagementBandAttackAllowed) &&
                 (!definition.choreographedAttackPass || HasAttackPassTurn(actor, tick.runtime))) {
-                tick.system.EnterState(tick.actor, EnemyBehaviorState::Aiming);
+                tick.system.EnterState(tick.actor, EnemyBehaviorState::kAiming);
             }
         }
     };
@@ -534,15 +529,15 @@ const EnemyBehaviorSystem::BehaviorState& EnemyBehaviorSystem::StateFor(EnemyBeh
             if (definition.choreographedAttackPass &&
                 state.stateElapsedSeconds >= definition.attackPassRecoilSeconds) {
                 if (actor.HoldsCombatPositionUntilResolved()) {
-                    tick.system.EnterState(actor, EnemyBehaviorState::Repositioning);
+                    tick.system.EnterState(actor, EnemyBehaviorState::kRepositioning);
                     return;
                 }
-                tick.system.EnterState(actor, EnemyBehaviorState::Retreating);
+                tick.system.EnterState(actor, EnemyBehaviorState::kRetreating);
                 tick.runtime.RequestEnemyExit(actor.actorId);
                 state.engagementBandExitRequested = true;
             } else if (!definition.choreographedAttackPass &&
                 state.stateElapsedSeconds >= definition.evadeDurationSeconds) {
-                tick.system.EnterState(actor, EnemyBehaviorState::Repositioning);
+                tick.system.EnterState(actor, EnemyBehaviorState::kRepositioning);
             }
         }
     };
@@ -552,25 +547,25 @@ const EnemyBehaviorSystem::BehaviorState& EnemyBehaviorSystem::StateFor(EnemyBeh
         void Update(const BehaviorTick&) const override {}
     };
 
-    static const TimedState entering(&EnemyBehaviorDefinition::entryDurationSeconds, EnemyBehaviorState::Positioning);
-    static const PositioningState positioning;
-    static const AimingState aiming;
-    static const AttackRequestState requestingAttack;
-    static const EvadingState evading;
-    static const TimedState repositioning(&EnemyBehaviorDefinition::repositionDurationSeconds, EnemyBehaviorState::Positioning);
-    static const WaitingState waiting;
+    static const TimedState sEntering(&EnemyBehaviorDefinition::entryDurationSeconds, EnemyBehaviorState::kPositioning);
+    static const PositioningState sPositioning;
+    static const AimingState sAiming;
+    static const AttackRequestState sRequestingAttack;
+    static const EvadingState sEvading;
+    static const TimedState sRepositioning(&EnemyBehaviorDefinition::repositionDurationSeconds, EnemyBehaviorState::kPositioning);
+    static const WaitingState sWaiting;
     switch (state) {
-    case EnemyBehaviorState::Entering: return entering;
-    case EnemyBehaviorState::Positioning: return positioning;
-    case EnemyBehaviorState::Aiming: return aiming;
-    case EnemyBehaviorState::RequestingAttack: return requestingAttack;
-    case EnemyBehaviorState::Evading: return evading;
-    case EnemyBehaviorState::Repositioning: return repositioning;
-    case EnemyBehaviorState::Retreating:
-    case EnemyBehaviorState::Disabled:
-    case EnemyBehaviorState::Dormant: return waiting;
+    case EnemyBehaviorState::kEntering: return sEntering;
+    case EnemyBehaviorState::kPositioning: return sPositioning;
+    case EnemyBehaviorState::kAiming: return sAiming;
+    case EnemyBehaviorState::kRequestingAttack: return sRequestingAttack;
+    case EnemyBehaviorState::kEvading: return sEvading;
+    case EnemyBehaviorState::kRepositioning: return sRepositioning;
+    case EnemyBehaviorState::kRetreating:
+    case EnemyBehaviorState::kDisabled:
+    case EnemyBehaviorState::kDormant: return sWaiting;
     }
-    return waiting;
+    return sWaiting;
 }
 
 void EnemyBehaviorSystem::UpdateActors(std::span<CourseEnemyActor> actors,
@@ -602,12 +597,12 @@ void EnemyBehaviorSystem::UpdateActors(std::span<CourseEnemyActor> actors,
         if (!definition.commercialBehavior || actor.startupFlightControlled) continue;
 
         const bool combatDisabled = actor.combatState.initialized &&
-            (actor.combatState.phase == EnemyCombatPhase::Dying ||
-             actor.combatState.phase == EnemyCombatPhase::Retired);
+            (actor.combatState.phase == EnemyCombatPhase::kDying ||
+             actor.combatState.phase == EnemyCombatPhase::kRetired);
         if (combatDisabled) {
-            if (state.state != EnemyBehaviorState::Disabled) {
-                EnterState(actor, EnemyBehaviorState::Disabled,
-                    EnemyBehaviorEventKind::Disabled);
+            if (state.state != EnemyBehaviorState::kDisabled) {
+                EnterState(actor, EnemyBehaviorState::kDisabled,
+                    EnemyBehaviorEventKind::kDisabled);
             }
             state.attackIntentActive = false;
             actor.fireTimer = definition.attackCooldownSeconds;
@@ -615,7 +610,7 @@ void EnemyBehaviorSystem::UpdateActors(std::span<CourseEnemyActor> actors,
             continue;
         }
         const bool combatSpawning = actor.combatState.initialized &&
-            actor.combatState.phase == EnemyCombatPhase::Spawning;
+            actor.combatState.phase == EnemyCombatPhase::kSpawning;
         if (definition.maintainForwardEngagementBand &&
             ((actor.entranceExitState.initialized && actor.entranceExitState.exitRequested) ||
              state.engagementBandExitRequested)) {
@@ -623,7 +618,7 @@ void EnemyBehaviorSystem::UpdateActors(std::span<CourseEnemyActor> actors,
             state.telegraphPresented = false;
             state.attackTimeRemaining = 0.0f;
             state.engagementBandExitRequested = true;
-            EnterState(actor, EnemyBehaviorState::Retreating);
+            EnterState(actor, EnemyBehaviorState::kRetreating);
         }
         if (combatSpawning) {
             // Spawning visuals must follow the cart too; otherwise a delayed
@@ -631,14 +626,14 @@ void EnemyBehaviorSystem::UpdateActors(std::span<CourseEnemyActor> actors,
             if (definition.maintainForwardEngagementBand) {
                 ApplyMovement(actor, dt, playerDistance, playerForwardSpeed, false);
             }
-            state.state = EnemyBehaviorState::Dormant;
+            state.state = EnemyBehaviorState::kDormant;
             state.stateElapsedSeconds = 0.0f;
             actor.fireTimer = (std::max)(actor.fireTimer, definition.attackLeadSeconds);
             state.revision = ++revision_;
             continue;
         }
-        if (state.state == EnemyBehaviorState::Dormant) {
-            EnterState(actor, EnemyBehaviorState::Entering);
+        if (state.state == EnemyBehaviorState::kDormant) {
+            EnterState(actor, EnemyBehaviorState::kEntering);
         }
 
         state.stateElapsedSeconds += dt;
@@ -665,8 +660,8 @@ void EnemyBehaviorSystem::UpdateActors(std::span<CourseEnemyActor> actors,
                 state.attackTimeRemaining = 0.0f;
                 actor.fireTimer = (std::max)(
                     actor.fireTimer, definition.attackCooldownSeconds);
-                EnterState(actor, EnemyBehaviorState::Retreating,
-                    EnemyBehaviorEventKind::StateChanged);
+                EnterState(actor, EnemyBehaviorState::kRetreating,
+                    EnemyBehaviorEventKind::kStateChanged);
                 runtime.RequestEnemyExit(actor.actorId);
                 state.engagementBandExitRequested = true;
                 ++frame_.engagementBandForcedExits;
@@ -742,8 +737,8 @@ bool EnemyBehaviorSystem::NotifyAttackCommitted(CourseEnemyActor& actor) {
         actor.behaviorDefinition.attackCooldownSeconds,
         actor.desc.fireInterval);
     actor.fireTimer = state.attackCooldownRemaining;
-    EnterState(actor, EnemyBehaviorState::Evading,
-        EnemyBehaviorEventKind::AttackCommitted);
+    EnterState(actor, EnemyBehaviorState::kEvading,
+        EnemyBehaviorEventKind::kAttackCommitted);
     return true;
 }
 
@@ -759,8 +754,8 @@ bool EnemyBehaviorSystem::CancelAttackIntent(
         state.attackCooldownRemaining,
         (std::max)(0.0f, cooldownSeconds));
     actor.fireTimer = state.attackCooldownRemaining;
-    EnterState(actor, EnemyBehaviorState::Repositioning,
-        EnemyBehaviorEventKind::StateChanged);
+    EnterState(actor, EnemyBehaviorState::kRepositioning,
+        EnemyBehaviorEventKind::kStateChanged);
     state.revision = ++revision_;
     return true;
 }
@@ -777,7 +772,7 @@ void EnemyBehaviorSystem::EnterState(
     EnemyBehaviorEventKind eventKind) {
     EnemyBehaviorRuntimeState& state = actor.behaviorState;
     if (state.state == newState) return;
-    if (newState == EnemyBehaviorState::Aiming &&
+    if (newState == EnemyBehaviorState::kAiming &&
         actor.behaviorDefinition.choreographedAttackPass) {
         state.attackPassHoldForwardDistance = state.engagementBandForwardDistance;
     }
@@ -790,8 +785,8 @@ void EnemyBehaviorSystem::BeginAttackIntent(CourseEnemyActor& actor) {
     EnemyBehaviorRuntimeState& state = actor.behaviorState;
     ++state.attackIntentSequence;
     if (state.attackIntentSequence == 0) state.attackIntentSequence = 1;
-    EnterState(actor, EnemyBehaviorState::RequestingAttack,
-        EnemyBehaviorEventKind::AttackRequested);
+    EnterState(actor, EnemyBehaviorState::kRequestingAttack,
+        EnemyBehaviorEventKind::kAttackRequested);
     state.attackIntentActive = true;
     state.telegraphPresented = false;
     state.attackTimeRemaining = (std::max)(
@@ -832,10 +827,10 @@ static bool AdvanceEnemyBehaviorMovement(CourseEnemyActor& actor, float deltaTim
             playerDistance;
         const bool holdingPose = definition.choreographedAttackPass &&
             state.attackPassHoldForwardDistance > 0.0f &&
-            (state.state == EnemyBehaviorState::Aiming ||
-             state.state == EnemyBehaviorState::RequestingAttack ||
-             state.state == EnemyBehaviorState::Evading ||
-             state.state == EnemyBehaviorState::Retreating);
+            (state.state == EnemyBehaviorState::kAiming ||
+             state.state == EnemyBehaviorState::kRequestingAttack ||
+             state.state == EnemyBehaviorState::kEvading ||
+             state.state == EnemyBehaviorState::kRetreating);
         const float desiredForwardDistance = holdingPose
             ? state.attackPassHoldForwardDistance
             : state.hoverPreferredForwardDistance > 0.0f
@@ -873,12 +868,12 @@ static bool AdvanceEnemyBehaviorMovement(CourseEnemyActor& actor, float deltaTim
     const float entryBlend = definition.entryDurationSeconds > 0.0f
         ? SmoothStep(actor.age / definition.entryDurationSeconds)
         : 1.0f;
-    const bool tacticalAirframe=actor.desc.meshId==RailCavernLightning::Mesh ||
+    const bool tacticalAirframe=actor.desc.meshId==RailCavernLightning::kMesh ||
         actor.desc.meshId=="combat_sniper_hull" || actor.desc.meshId=="combat_interceptor_hull";
     if(tacticalAirframe) {
-        const bool aiming=state.state==EnemyBehaviorState::Aiming ||
-            state.state==EnemyBehaviorState::RequestingAttack || actor.attackState.tokenReserved;
-        const bool sniper=definition.archetype==EnemyBehaviorArchetype::Sniper;
+        const bool aiming=state.state==EnemyBehaviorState::kAiming ||
+            state.state==EnemyBehaviorState::kRequestingAttack || actor.attackState.tokenReserved;
+        const bool sniper=definition.archetype==EnemyBehaviorArchetype::kSniper;
         const float rate=aiming?(sniper?.035f:.36f):1.0f;
         state.hoverMotionRate+=(rate-state.hoverMotionRate)*(1-std::exp(-5.0f*deltaTime));
         state.hoverMotionSeconds+=deltaTime*state.hoverMotionRate;
@@ -894,7 +889,7 @@ static bool AdvanceEnemyBehaviorMovement(CourseEnemyActor& actor, float deltaTim
     }
     auto [lateral, vertical, forward] = movement;
     if (individualHover && definition.movementEnabled) {
-        const bool aiming = state.state == EnemyBehaviorState::Aiming ||
+        const bool aiming = state.state == EnemyBehaviorState::kAiming ||
             (state.attackIntentActive && actor.attackState.tokenReserved);
         if(!holdLateral) {
             state.hoverMotionRate += ((aiming ? 0.24f : 1.0f) - state.hoverMotionRate) *
@@ -914,7 +909,7 @@ static bool AdvanceEnemyBehaviorMovement(CourseEnemyActor& actor, float deltaTim
             ? 1.25f * std::sin(t * 0.31f + identity * 1.37f) +
                 0.55f * std::sin(t * 0.77f + identity * 2.13f) : 0.0f;
     }
-    if (definition.movementEnabled && state.state == EnemyBehaviorState::Evading &&
+    if (definition.movementEnabled && state.state == EnemyBehaviorState::kEvading &&
         !definition.choreographedAttackPass && !individualHover) {
         const float evadeProgress = actor.behaviorDefinition.evadeDurationSeconds > 0.0f
             ? Saturate(state.stateElapsedSeconds /
@@ -924,7 +919,7 @@ static bool AdvanceEnemyBehaviorMovement(CourseEnemyActor& actor, float deltaTim
         lateral += side * std::sin(evadeProgress * 3.14159265f) *
             (std::max)(0.8f, definition.lateralAmplitude * 0.42f);
     }
-    if(individualHover && actor.desc.actorAssetId=="short_scout" && state.state==EnemyBehaviorState::Evading) {
+    if(individualHover && actor.desc.actorAssetId=="short_scout" && state.state==EnemyBehaviorState::kEvading) {
         const float t=Saturate(state.stateElapsedSeconds/(std::max)(.10f,definition.evadeDurationSeconds));
         const float envelope=std::sin(t*3.14159265f);
         lateral+=(actor.actorId%2?1.0f:-1.0f)*1.30f*envelope*envelope;
@@ -953,7 +948,7 @@ static bool AdvanceEnemyBehaviorMovement(CourseEnemyActor& actor, float deltaTim
     }
     if(tacticalAirframe) {
         const float response=1-std::exp(-6.0f*deltaTime);
-        const float limit=definition.archetype==EnemyBehaviorArchetype::Sniper?.12f:.52f;
+        const float limit=definition.archetype==EnemyBehaviorArchetype::kSniper?.12f:.52f;
         const float desired=(std::clamp)(-lateralVelocity*.11f,-limit,limit);
         state.presentationBankRadians=previousBank+(desired-previousBank)*response;
         state.presentationYawRadians=(std::clamp)(lateralVelocity*.035f,-.18f,.18f);
@@ -963,7 +958,7 @@ static bool AdvanceEnemyBehaviorMovement(CourseEnemyActor& actor, float deltaTim
         state.presentationYawRadians = 0.0f;
         state.presentationPitchRadians = 0.0f;
         state.presentationBankRadians = 0.0f;
-        if (state.state == EnemyBehaviorState::Retreating) {
+        if (state.state == EnemyBehaviorState::kRetreating) {
             const float side = state.authoredLateralOffset < -0.1f ? -1.0f : 1.0f;
             const float bank = SmoothStep(state.stateElapsedSeconds / 0.35f);
             state.presentationBankRadians = -side * bank * 0.55f;
@@ -1008,51 +1003,51 @@ bool TryParseEnemyBehaviorArchetype(
     const std::string& text,
     EnemyBehaviorArchetype& archetype) noexcept {
     const std::string value = Lower(text);
-    if (value == "assault") archetype = EnemyBehaviorArchetype::Assault;
-    else if (value == "flanker") archetype = EnemyBehaviorArchetype::Flanker;
-    else if (value == "sniper") archetype = EnemyBehaviorArchetype::Sniper;
-    else if (value == "interceptor") archetype = EnemyBehaviorArchetype::Interceptor;
-    else if (value == "turret") archetype = EnemyBehaviorArchetype::Turret;
-    else if (value == "support") archetype = EnemyBehaviorArchetype::Support;
-    else if (value == "boss") archetype = EnemyBehaviorArchetype::Boss;
+    if (value == "assault") archetype = EnemyBehaviorArchetype::kAssault;
+    else if (value == "flanker") archetype = EnemyBehaviorArchetype::kFlanker;
+    else if (value == "sniper") archetype = EnemyBehaviorArchetype::kSniper;
+    else if (value == "interceptor") archetype = EnemyBehaviorArchetype::kInterceptor;
+    else if (value == "turret") archetype = EnemyBehaviorArchetype::kTurret;
+    else if (value == "support") archetype = EnemyBehaviorArchetype::kSupport;
+    else if (value == "boss") archetype = EnemyBehaviorArchetype::kBoss;
     else return false;
     return true;
 }
 
 const char* ToString(EnemyBehaviorArchetype archetype) noexcept {
     switch (archetype) {
-    case EnemyBehaviorArchetype::Assault: return "Assault";
-    case EnemyBehaviorArchetype::Flanker: return "Flanker";
-    case EnemyBehaviorArchetype::Sniper: return "Sniper";
-    case EnemyBehaviorArchetype::Interceptor: return "Interceptor";
-    case EnemyBehaviorArchetype::Turret: return "Turret";
-    case EnemyBehaviorArchetype::Support: return "Support";
-    case EnemyBehaviorArchetype::Boss: return "Boss";
+    case EnemyBehaviorArchetype::kAssault: return "Assault";
+    case EnemyBehaviorArchetype::kFlanker: return "Flanker";
+    case EnemyBehaviorArchetype::kSniper: return "Sniper";
+    case EnemyBehaviorArchetype::kInterceptor: return "Interceptor";
+    case EnemyBehaviorArchetype::kTurret: return "Turret";
+    case EnemyBehaviorArchetype::kSupport: return "Support";
+    case EnemyBehaviorArchetype::kBoss: return "Boss";
     }
     return "Unknown";
 }
 
 const char* ToString(EnemyBehaviorState state) noexcept {
     switch (state) {
-    case EnemyBehaviorState::Dormant: return "Dormant";
-    case EnemyBehaviorState::Entering: return "Entering";
-    case EnemyBehaviorState::Positioning: return "Positioning";
-    case EnemyBehaviorState::Aiming: return "Aiming";
-    case EnemyBehaviorState::RequestingAttack: return "RequestingAttack";
-    case EnemyBehaviorState::Evading: return "Evading";
-    case EnemyBehaviorState::Repositioning: return "Repositioning";
-    case EnemyBehaviorState::Retreating: return "Retreating";
-    case EnemyBehaviorState::Disabled: return "Disabled";
+    case EnemyBehaviorState::kDormant: return "Dormant";
+    case EnemyBehaviorState::kEntering: return "Entering";
+    case EnemyBehaviorState::kPositioning: return "Positioning";
+    case EnemyBehaviorState::kAiming: return "Aiming";
+    case EnemyBehaviorState::kRequestingAttack: return "RequestingAttack";
+    case EnemyBehaviorState::kEvading: return "Evading";
+    case EnemyBehaviorState::kRepositioning: return "Repositioning";
+    case EnemyBehaviorState::kRetreating: return "Retreating";
+    case EnemyBehaviorState::kDisabled: return "Disabled";
     }
     return "Unknown";
 }
 
 const char* ToString(EnemyBehaviorEventKind kind) noexcept {
     switch (kind) {
-    case EnemyBehaviorEventKind::StateChanged: return "StateChanged";
-    case EnemyBehaviorEventKind::AttackRequested: return "AttackRequested";
-    case EnemyBehaviorEventKind::AttackCommitted: return "AttackCommitted";
-    case EnemyBehaviorEventKind::Disabled: return "Disabled";
+    case EnemyBehaviorEventKind::kStateChanged: return "StateChanged";
+    case EnemyBehaviorEventKind::kAttackRequested: return "AttackRequested";
+    case EnemyBehaviorEventKind::kAttackCommitted: return "AttackCommitted";
+    case EnemyBehaviorEventKind::kDisabled: return "Disabled";
     }
     return "Unknown";
 }

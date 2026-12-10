@@ -16,19 +16,19 @@
 namespace editor {
 
 enum class EditorViewportOverlayLayerId : uint8_t {
-    GameplayHud = 0,
-    AuthoringHelpers,
-    SelectionOutline,
-    ObjectLabels,
-    CourseNavigation,
-    VfxDebug,
-    Performance,
-    CameraSafeFrame,
-    Count
+    kGameplayHud = 0,
+    kAuthoringHelpers,
+    kSelectionOutline,
+    kObjectLabels,
+    kCourseNavigation,
+    kVfxDebug,
+    kPerformance,
+    kCameraSafeFrame,
+    kCount
 };
 
 constexpr size_t kEditorViewportOverlayLayerCount =
-    static_cast<size_t>(EditorViewportOverlayLayerId::Count);
+    static_cast<size_t>(EditorViewportOverlayLayerId::kCount);
 
 const char* EditorViewportOverlayLayerStableId(EditorViewportOverlayLayerId layer);
 const char* EditorViewportOverlayLayerLabel(EditorViewportOverlayLayerId layer);
@@ -41,7 +41,7 @@ struct EditorViewportOverlayLayerSettings {
     float maxDistance = 0.0f;
     float distanceFadeStart = 0.70f;
     uint32_t maxLabels = 256;
-    int drawOrder = 0;
+    std::int32_t drawOrder = 0;
 };
 
 struct EditorViewportOverlayFrameContext {
@@ -60,22 +60,22 @@ struct EditorViewportOverlayItemOptions {
     float distance = -1.0f;
     float minZoom = 0.0f;
     float maxZoom = (std::numeric_limits<float>::max)();
-    int priority = 0;
+    std::int32_t priority = 0;
 };
 
 enum class EditorViewportOverlayCommandType : uint8_t {
-    Line,
-    Rect,
-    RectFilled,
-    Circle,
-    CircleFilled,
-    Label,
-    Icon
+    kLine,
+    kRect,
+    kRectFilled,
+    kCircle,
+    kCircleFilled,
+    kLabel,
+    kIcon
 };
 
 struct EditorViewportOverlayCommand {
-    EditorViewportOverlayLayerId layer = EditorViewportOverlayLayerId::AuthoringHelpers;
-    EditorViewportOverlayCommandType type = EditorViewportOverlayCommandType::Line;
+    EditorViewportOverlayLayerId layer = EditorViewportOverlayLayerId::kAuthoringHelpers;
+    EditorViewportOverlayCommandType type = EditorViewportOverlayCommandType::kLine;
     float x0 = 0.0f;
     float y0 = 0.0f;
     float x1 = 0.0f;
@@ -132,7 +132,7 @@ public:
 
 private:
     EditorViewportOverlayService* service_ = nullptr;
-    EditorViewportOverlayLayerId layer_ = EditorViewportOverlayLayerId::AuthoringHelpers;
+    EditorViewportOverlayLayerId layer_ = EditorViewportOverlayLayerId::kAuthoringHelpers;
 };
 
 class IEditorViewportOverlayProvider {

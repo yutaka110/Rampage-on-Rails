@@ -15,12 +15,12 @@ inline constexpr uint32_t kEditorAiValidationReportSchemaVersion = 1;
 inline constexpr uint32_t kEditorAiFailureReproductionSchemaVersion = 1;
 
 enum class EditorAiValidationOutcome : uint8_t {
-    Passed,
-    Failed,
-    Invalid,
-    BudgetExceeded,
-    SourceError,
-    NonDeterministic,
+    kPassed,
+    kFailed,
+    kInvalid,
+    kBudgetExceeded,
+    kSourceError,
+    kNonDeterministic,
 };
 
 struct EditorAiValidationPerformanceBudget {
@@ -73,7 +73,7 @@ struct EditorAiValidationRunResult {
     std::string scenarioId;
     uint64_t seed = 0;
     uint32_t repetition = 0;
-    EditorAiValidationOutcome outcome = EditorAiValidationOutcome::Invalid;
+    EditorAiValidationOutcome outcome = EditorAiValidationOutcome::kInvalid;
     uint32_t frames = 0;
     uint32_t agentFrames = 0;
     uint32_t failedAgentFrames = 0;
@@ -95,7 +95,7 @@ struct EditorAiValidationRunResult {
     std::vector<EditorAiValidationFailure> failures;
     EditorAiSimulationFrame reproductionFrame{};
 
-    bool Passed() const noexcept { return outcome == EditorAiValidationOutcome::Passed; }
+    bool Passed() const noexcept { return outcome == EditorAiValidationOutcome::kPassed; }
 };
 
 struct EditorAiValidationReport {

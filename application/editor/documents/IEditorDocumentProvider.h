@@ -16,13 +16,13 @@ struct EditorDocumentContent {
 };
 
 enum class EditorDocumentIssueSeverity {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 struct EditorDocumentValidationIssue {
-    EditorDocumentIssueSeverity severity = EditorDocumentIssueSeverity::Error;
+    EditorDocumentIssueSeverity severity = EditorDocumentIssueSeverity::kError;
     std::string code;
     std::string message;
 };
@@ -79,7 +79,7 @@ public:
 
 inline bool EditorDocumentValidationReport::HasErrors() const noexcept {
     for (const EditorDocumentValidationIssue& issue : issues) {
-        if (issue.severity == EditorDocumentIssueSeverity::Error) return true;
+        if (issue.severity == EditorDocumentIssueSeverity::kError) return true;
     }
     return false;
 }

@@ -17,19 +17,19 @@ float Smooth(float value,float target,float rate,float dt) {
 }
 float PhaseWeight(EnemyEncounterBeatPhase phase) {
     switch (phase) {
-    case EnemyEncounterBeatPhase::Establish: return 0.72f;
-    case EnemyEncounterBeatPhase::Threaten: return 1.00f;
-    case EnemyEncounterBeatPhase::Attack: return 0.86f;
-    case EnemyEncounterBeatPhase::Recovery: return 0.48f;
-    case EnemyEncounterBeatPhase::ExitResolve: return 0.58f;
+    case EnemyEncounterBeatPhase::kEstablish: return 0.72f;
+    case EnemyEncounterBeatPhase::kThreaten: return 1.00f;
+    case EnemyEncounterBeatPhase::kAttack: return 0.86f;
+    case EnemyEncounterBeatPhase::kRecovery: return 0.48f;
+    case EnemyEncounterBeatPhase::kExitResolve: return 0.58f;
     default: return 0.0f;
     }
 }
 bool Living(const CourseEnemyActor& actor) {
     return !actor.stationaryDormant && actor.desc.hitPoints>0 && !actor.entranceExitState.exitComplete &&
-        actor.entranceExitState.phase!=EnemyEntranceExitPhase::Exited &&
+        actor.entranceExitState.phase!=EnemyEntranceExitPhase::kExited &&
         (!actor.combatState.initialized || (actor.combatState.currentHitPoints>0 &&
-         actor.combatState.phase!=EnemyCombatPhase::Dying && actor.combatState.phase!=EnemyCombatPhase::Retired));
+         actor.combatState.phase!=EnemyCombatPhase::kDying && actor.combatState.phase!=EnemyCombatPhase::kRetired));
 }
 }
 

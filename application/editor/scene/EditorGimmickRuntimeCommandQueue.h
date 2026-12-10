@@ -9,12 +9,12 @@
 namespace editor {
 
 enum class EditorGimmickRuntimeCommandKind : uint32_t {
-    Activate = 0,
-    Deactivate,
-    Toggle,
-    Reset,
-    Enable,
-    Disable,
+    kActivate = 0,
+    kDeactivate,
+    kToggle,
+    kReset,
+    kEnable,
+    kDisable,
 };
 
 struct EditorGimmickRuntimeCommand {
@@ -23,7 +23,7 @@ struct EditorGimmickRuntimeCommand {
     uint64_t sequence = 0;
     uint32_t hopCount = 0;
     EditorGimmickRuntimeCommandKind kind =
-        EditorGimmickRuntimeCommandKind::Activate;
+        EditorGimmickRuntimeCommandKind::kActivate;
     std::string targetEntityGuid;
     std::string sourceEntityGuid;
     std::string payload;

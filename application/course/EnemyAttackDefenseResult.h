@@ -3,24 +3,24 @@
 #include <cstdint>
 
 enum class EnemyAttackDefenseMethod : uint8_t {
-    None,
-    Interrupt,
-    ShootDown,
-    LeanLeft,
-    LeanRight,
-    Duck,
+    kNone,
+    kInterrupt,
+    kShootDown,
+    kLeanLeft,
+    kLeanRight,
+    kDuck,
 };
 
 enum class EnemyAttackDefenseOutcome : uint8_t {
-    Success,
-    Failed,
+    kSuccess,
+    kFailed,
 };
 
 enum class EnemyAttackDefenseGrade : uint8_t {
-    None,
-    Late,
-    Good,
-    Perfect,
+    kNone,
+    kLate,
+    kGood,
+    kPerfect,
 };
 
 // Authoritative, one-result-per-attack/projectile defense outcome. Gameplay,
@@ -32,9 +32,9 @@ struct EnemyAttackDefenseResult final {
     uint64_t attackIntentSequence = 0;
     uint64_t attackTokenId = 0;
     uint64_t projectileId = 0;
-    EnemyAttackDefenseMethod method = EnemyAttackDefenseMethod::None;
-    EnemyAttackDefenseOutcome outcome = EnemyAttackDefenseOutcome::Failed;
-    EnemyAttackDefenseGrade grade = EnemyAttackDefenseGrade::None;
+    EnemyAttackDefenseMethod method = EnemyAttackDefenseMethod::kNone;
+    EnemyAttackDefenseOutcome outcome = EnemyAttackDefenseOutcome::kFailed;
+    EnemyAttackDefenseGrade grade = EnemyAttackDefenseGrade::kNone;
     float timingMarginSeconds = 0.0f;
     float closeness = 0.0f;
     float actionStrength = 0.0f;

@@ -12,7 +12,7 @@ class EditorGimmickRuntimeEventSequenceRegistry;
 
 struct EditorGimmickRuntimeEvent {
     EditorGimmickRuntimeEventKind kind =
-        EditorGimmickRuntimeEventKind::ActivateRequested;
+        EditorGimmickRuntimeEventKind::kActivateRequested;
     std::string targetEntityGuid;
     std::string sourceEntityGuid;
     std::string payload;
@@ -24,11 +24,11 @@ struct EditorGimmickRuntimeEventRouterSnapshot {
     bool commandQueued = false;
     uint64_t lastEventSequence = 0;
     EditorGimmickRuntimeEventKind lastEventKind =
-        EditorGimmickRuntimeEventKind::ActivateRequested;
+        EditorGimmickRuntimeEventKind::kActivateRequested;
     EditorGimmickRuntimeActivationDecisionKind lastDecision =
-        EditorGimmickRuntimeActivationDecisionKind::Ignore;
+        EditorGimmickRuntimeActivationDecisionKind::kIgnore;
     EditorGimmickRuntimeCommandKind lastCommand =
-        EditorGimmickRuntimeCommandKind::Activate;
+        EditorGimmickRuntimeCommandKind::kActivate;
     std::string lastTargetEntityGuid;
     std::string lastSourceEntityGuid;
     std::string lastReason;

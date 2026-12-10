@@ -6,10 +6,10 @@
 namespace editor {
 
 enum class EditorPlayMutationIntent {
-    Authoring,
-    Runtime,
-    KeepChanges,
-    IsolationRestore,
+    kAuthoring,
+    kRuntime,
+    kKeepChanges,
+    kIsolationRestore,
 };
 
 class EditorPlayMutationGuard {
@@ -19,13 +19,13 @@ public:
 
     bool Allows(EditorPlayMutationIntent intent, EditorError* error = nullptr) const {
         const bool active = session_ != nullptr && session_->IsActive();
-        if (!active || intent != EditorPlayMutationIntent::Authoring) {
+        if (!active || intent != EditorPlayMutationIntent::kAuthoring) {
             ClearEditorError(error);
             return true;
         }
         SetEditorError(
             error,
-            EditorErrorCode::Busy,
+            EditorErrorCode::kBusy,
             "Direct Authoring mutation is blocked during Play/Sim; mutate Runtime state or use Keep Changes.");
         return false;
     }

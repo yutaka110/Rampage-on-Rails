@@ -17,18 +17,18 @@ struct EnemyAttackDefenseOutcomeFeedbackSettings final {
 };
 
 enum class EnemyAttackDefenseCelebrationStyle : uint8_t {
-    None,
-    InterruptBreak,
-    ShootDownBurst,
-    EvasionFlow,
-    FailureImpact,
+    kNone,
+    kInterruptBreak,
+    kShootDownBurst,
+    kEvasionFlow,
+    kFailureImpact,
 };
 
 struct EnemyAttackDefenseOutcomeAudioCue final {
     uint64_t resultSequence = 0;
-    EnemyAttackDefenseMethod method = EnemyAttackDefenseMethod::None;
-    EnemyAttackDefenseOutcome outcome = EnemyAttackDefenseOutcome::Failed;
-    EnemyAttackDefenseGrade grade = EnemyAttackDefenseGrade::None;
+    EnemyAttackDefenseMethod method = EnemyAttackDefenseMethod::kNone;
+    EnemyAttackDefenseOutcome outcome = EnemyAttackDefenseOutcome::kFailed;
+    EnemyAttackDefenseGrade grade = EnemyAttackDefenseGrade::kNone;
     float volume = 0.0f;
     float pitch = 1.0f;
 };
@@ -37,15 +37,15 @@ struct EnemyAttackDefenseOutcomeFeedbackFrame final {
     std::vector<EnemyAttackDefenseOutcomeAudioCue> audioCues;
     uint64_t resultSequence = 0;
     uint32_t actorId = 0;
-    EnemyAttackDefenseMethod method = EnemyAttackDefenseMethod::None;
-    EnemyAttackDefenseOutcome outcome = EnemyAttackDefenseOutcome::Failed;
-    EnemyAttackDefenseGrade grade = EnemyAttackDefenseGrade::None;
+    EnemyAttackDefenseMethod method = EnemyAttackDefenseMethod::kNone;
+    EnemyAttackDefenseOutcome outcome = EnemyAttackDefenseOutcome::kFailed;
+    EnemyAttackDefenseGrade grade = EnemyAttackDefenseGrade::kNone;
     std::string headline;
     std::string detail;
     ge3::Vector4 color{0.25f, 0.92f, 1.0f, 1.0f};
     ge3::Vector4 secondaryColor{1.0f, 1.0f, 1.0f, 1.0f};
     EnemyAttackDefenseCelebrationStyle celebrationStyle =
-        EnemyAttackDefenseCelebrationStyle::None;
+        EnemyAttackDefenseCelebrationStyle::kNone;
     uint32_t scoreAwarded = 0;
     uint32_t chain = 0;
     float alpha = 0.0f;

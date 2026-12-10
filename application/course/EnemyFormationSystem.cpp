@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EnemyFormationSystem.h"
 #include "RailRearPursuitRules.h"
 #include "../diagnostics/DronePerformanceProfile.h"
@@ -114,23 +115,23 @@ class RingLayout final : public EnemyFormationLayout {
 };
 
 const EnemyFormationLayout& FormationLayoutFor(EnemyFormationPattern pattern) noexcept {
-    static const AuthoredLayout authored;
-    static const VFormationLayout vee;
-    static const LineAbreastLayout lineAbreast;
-    static const ColumnLayout column;
-    static const EchelonLayout echelonLeft(-1.0f);
-    static const EchelonLayout echelonRight(1.0f);
-    static const RingLayout ring;
+    static const AuthoredLayout sAuthored;
+    static const VFormationLayout sVee;
+    static const LineAbreastLayout sLineAbreast;
+    static const ColumnLayout sColumn;
+    static const EchelonLayout sEchelonLeft(-1.0f);
+    static const EchelonLayout sEchelonRight(1.0f);
+    static const RingLayout sRing;
     switch (pattern) {
-    case EnemyFormationPattern::Authored: return authored;
-    case EnemyFormationPattern::V: return vee;
-    case EnemyFormationPattern::LineAbreast: return lineAbreast;
-    case EnemyFormationPattern::Column: return column;
-    case EnemyFormationPattern::EchelonLeft: return echelonLeft;
-    case EnemyFormationPattern::EchelonRight: return echelonRight;
-    case EnemyFormationPattern::Ring: return ring;
+    case EnemyFormationPattern::kAuthored: return sAuthored;
+    case EnemyFormationPattern::kV: return sVee;
+    case EnemyFormationPattern::kLineAbreast: return sLineAbreast;
+    case EnemyFormationPattern::kColumn: return sColumn;
+    case EnemyFormationPattern::kEchelonLeft: return sEchelonLeft;
+    case EnemyFormationPattern::kEchelonRight: return sEchelonRight;
+    case EnemyFormationPattern::kRing: return sRing;
     }
-    return authored;
+    return sAuthored;
 }
 }
 
@@ -188,7 +189,7 @@ EnemyFormationDefinition EnemyFormationSystem::ResolveDefinition(
 
 void EnemyFormationSystem::Update(CourseSpawnRuntime& runtime, float deltaTime, const RailPath* railPath,
         const CourseEnemyFireSafetyFrameInput* spatialContext) {
-    const drone_perf::Scope profile(drone_perf::Stage::Formation);
+    const drone_perf::Scope profile(drone_perf::Stage::kFormation);
     runtime.UpdateEnemyFormations(*this, deltaTime, railPath, spatialContext);
 }
 
@@ -266,7 +267,7 @@ void EnemyFormationSystem::UpdateActors(std::span<CourseEnemyActor> actors,
             float authoredForward = 0.0f, authoredLateral = 0.0f, authoredVertical = 0.0f;
             AuthoredPosition(actor, authoredForward, authoredLateral, authoredVertical);
             if (definition.preserveAuthoredSlots ||
-                definition.pattern == EnemyFormationPattern::Authored) {
+                definition.pattern == EnemyFormationPattern::kAuthored) {
                 member.slotForwardOffset = authoredForward - authoredForwardCenter;
                 member.slotLateralOffset = authoredLateral - authoredLateralCenter;
                 member.slotVerticalOffset = authoredVertical - authoredVerticalCenter;
@@ -394,8 +395,8 @@ void EnemyFormationSystem::ApplyHoverSpacing(std::span<CourseEnemyActor> actors,
             !behavior.choreographedAttackPass;
         if(!hovering && !member.hoverInitialized) continue;
         const bool active=hovering && actor.desc.hitPoints>0.0f &&
-            actor.combatState.phase!=EnemyCombatPhase::Dying &&
-            actor.combatState.phase!=EnemyCombatPhase::Retired &&
+            actor.combatState.phase!=EnemyCombatPhase::kDying &&
+            actor.combatState.phase!=EnemyCombatPhase::kRetired &&
             !actor.behaviorState.engagementBandExitRequested &&
             !actor.entranceExitState.exitRequested;
         if(!member.initialized) {
@@ -424,7 +425,7 @@ void EnemyFormationSystem::ApplyHoverSpacing(std::span<CourseEnemyActor> actors,
         // A short, already-visible authored entrance owns its screen slot.
         // Carrier and exterior flights retain their normal home search. Both
         // paths still fit the real terrain cross-section below.
-        const bool localAuthored=actor.desc.entrySource==EnemyEntrySource::LocalApproach &&
+        const bool localAuthored=actor.desc.entrySource==EnemyEntrySource::kLocalApproach &&
             actor.desc.formationDefinition.preserveAuthoredSlots;
         const float homeDistance=spatialContext->playerDistance+actor.behaviorState.hoverPreferredForwardDistance;
         const float floor=(std::max)(3.5f,actor.desc.radius*2.4f);
@@ -508,7 +509,7 @@ void EnemyFormationSystem::ApplyHoverSpacing(std::span<CourseEnemyActor> actors,
     for(auto& slot:slots) if(slot.active) bound(slot);
     // Solve all nearby waves together using snapshot goals, then move toward
     // the result. A depth allowance still encourages screen-plane clearance.
-    for(int iteration=0;iteration<(spatialHomes?2:6);++iteration) {
+    for(std::int32_t iteration=0;iteration<(spatialHomes?2:6);++iteration) {
         for(size_t i=0;i<slots.size();++i) for(size_t j=i+1;j<slots.size();++j) {
             auto& a=slots[i];auto& b=slots[j];
             if(!a.active || !b.active || std::abs(a.forward-b.forward)>24.0f) continue;
@@ -569,7 +570,7 @@ void AdvanceEnemyHoverSpacing(CourseEnemyActor& actor, float dt, bool enteringHo
         member.hoverLateralOffset=member.hoverGoalLateral;
         member.hoverVerticalOffset=member.hoverGoalVertical;
     }
-    const bool warning=actor.behaviorState.state==EnemyBehaviorState::Aiming ||
+    const bool warning=actor.behaviorState.state==EnemyBehaviorState::kAiming ||
         (actor.behaviorState.attackIntentActive && actor.attackState.tokenReserved);
     const float response=1.0f-std::exp(-1.8f*dt);
     const float df=(member.hoverGoalForward-member.hoverForwardOffset)*response;

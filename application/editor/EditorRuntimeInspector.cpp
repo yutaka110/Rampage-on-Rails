@@ -23,11 +23,11 @@ void EditorRuntimeInspector::Touch() {
 
 const char* ToString(EditorRuntimeWatchSeverity severity) {
     switch (severity) {
-    case EditorRuntimeWatchSeverity::Info:
+    case EditorRuntimeWatchSeverity::kInfo:
         return "Info";
-    case EditorRuntimeWatchSeverity::Warning:
+    case EditorRuntimeWatchSeverity::kWarning:
         return "Warning";
-    case EditorRuntimeWatchSeverity::Error:
+    case EditorRuntimeWatchSeverity::kError:
         return "Error";
     }
     return "Unknown";

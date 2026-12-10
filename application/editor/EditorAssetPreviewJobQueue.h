@@ -17,12 +17,12 @@
 namespace editor {
 
 enum class EditorAssetPreviewJobStatus {
-    Queued,
-    Running,
-    Ready,
-    Failed,
-    Stale,
-    Cancelled,
+    kQueued,
+    kRunning,
+    kReady,
+    kFailed,
+    kStale,
+    kCancelled,
 };
 
 struct EditorAssetPreviewJob {
@@ -31,7 +31,7 @@ struct EditorAssetPreviewJob {
     uint64_t sourceTimestamp = 0;
     uint64_t runId = 0;
     uint32_t attempts = 0;
-    EditorAssetPreviewJobStatus status = EditorAssetPreviewJobStatus::Queued;
+    EditorAssetPreviewJobStatus status = EditorAssetPreviewJobStatus::kQueued;
     EditorAssetPreviewInfo preview;
     std::string message;
 };

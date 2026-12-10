@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAnimationStateMachine.h"
 
 #include "../EditorSelection.h"
@@ -21,12 +22,12 @@ namespace {
 EditorGraphPinDefinition InputPin(std::string id, std::string label,
     bool required = false, bool multiple = false) {
     return {std::move(id), std::move(label), "animation.state-flow",
-        EditorGraphPinDirection::Input, required, multiple};
+        EditorGraphPinDirection::kInput, required, multiple};
 }
 
 EditorGraphPinDefinition OutputPin(std::string id, std::string label) {
     return {std::move(id), std::move(label), "animation.state-flow",
-        EditorGraphPinDirection::Output, false, true};
+        EditorGraphPinDirection::kOutput, false, true};
 }
 
 std::string Property(const EditorGraphNode& node, std::string_view key, std::string fallback) {
@@ -64,13 +65,12 @@ uint64_t HashText(std::string_view text) {
 
 void AddIssue(EditorAnimationStateMachineArtifact& artifact, EditorGraphIssueSeverity severity,
     std::string code, std::string nodeId, std::string message) {
-    artifact.diagnostics.push_back(
-        {severity, std::move(code), std::move(nodeId), std::move(message)});
+    artifact.diagnostics.push_back( {severity, std::move(code), std::move(nodeId), std::move(message)});
 }
 
 bool HasErrors(const EditorAnimationStateMachineArtifact& artifact) {
     return std::any_of(artifact.diagnostics.begin(), artifact.diagnostics.end(),
-        [](const auto& issue) { return issue.severity == EditorGraphIssueSeverity::Error; });
+        [](const auto& issue) { return issue.severity == EditorGraphIssueSeverity::kError; });
 }
 
 const EditorGraphLink* OutgoingLink(const EditorGraph& graph,
@@ -92,14 +92,14 @@ public:
         auto* service = dynamic_cast<EditorAnimationStateMachineService*>(
             context.Find(EditorAnimationStateMachineService::kServiceId));
         if (service == nullptr) {
-            return EditorUndoResult::Failure(EditorErrorCode::MissingService,
+            return EditorUndoResult::Failure(EditorErrorCode::kMissingService,
                 "Animation State Machine execution service is unavailable.");
         }
         std::string error;
         const EditorAnimationStateMachineAsset& asset =
-            mode == EditorTransactionApplyMode::Undo ? before_ : after_;
+            mode == EditorTransactionApplyMode::kUndo ? before_ : after_;
         if (!service->PublishFromCommand(document_, asset, error)) {
-            return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, std::move(error));
+            return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, std::move(error));
         }
         return EditorUndoResult::Success();
     }
@@ -138,7 +138,7 @@ EditorAnimationStateMachineAsset MakeDefaultEditorAnimationStateMachine(
     EditorAnimationStateMachineAsset asset;
     asset.assetGuid = std::move(assetGuid);
     asset.name = name.empty() ? "Animation State Machine" : std::move(name);
-    asset.parameters.push_back({"Speed", AnimationParameterType::Float, 0.0f});
+    asset.parameters.push_back({"Speed", AnimationParameterType::kFloat, 0.0f});
 
     EditorGraphNode entry;
     entry.id = MakeEditorGraphElementId("node");
@@ -180,25 +180,25 @@ EditorAnimationStateMachineArtifact CompileEditorAnimationStateMachine(
         else if (node.typeId == "animation.state") states.push_back(&node);
         else if (node.typeId == "animation.transition") transitions.push_back(&node);
     }
-    if (entries.size() != 1) AddIssue(artifact, EditorGraphIssueSeverity::Error,
+    if (entries.size() != 1) AddIssue(artifact, EditorGraphIssueSeverity::kError,
         "animation.entry_count", {}, "State Machine must contain exactly one Entry node.");
     if (states.empty() || states.size() > kEditorAnimationStateMachineMaxStates) {
-        AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.state_count", {},
+        AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.state_count", {},
             "State Machine must contain between 1 and 1024 states.");
     }
     if (transitions.size() > kEditorAnimationStateMachineMaxTransitions) {
-        AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.transition_count", {},
+        AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.transition_count", {},
             "State Machine exceeds the 8192 transition limit.");
     }
     if (asset.parameters.size() > kEditorAnimationStateMachineMaxParameters) {
-        AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.parameter_count", {},
+        AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.parameter_count", {},
             "State Machine exceeds the 256 parameter limit.");
     }
     std::set<std::string> parameterNames;
     for (const AnimationStateMachineParameter& parameter : asset.parameters) {
         if (parameter.name.empty() || !parameterNames.insert(parameter.name).second ||
             !std::isfinite(parameter.defaultValue)) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.parameter_invalid", {},
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.parameter_invalid", {},
                 "Animation parameters require unique names and finite defaults.");
         }
     }
@@ -218,19 +218,19 @@ EditorAnimationStateMachineArtifact CompileEditorAnimationStateMachine(
         state.sourceAssetGuid = Property(node, "sourceAssetGuid", {});
         state.clipName = Property(node, "clipName", {});
         if (state.name.empty() || !stateNames.insert(state.name).second) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.state_name", node.id,
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.state_name", node.id,
                 "Animation state names must be non-empty and unique.");
         }
         if (state.sourceAssetGuid.empty() || state.clipName.empty()) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.clip_reference", node.id,
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.clip_reference", node.id,
                 "Animation State requires a durable source Asset GUID and clip name.");
         }
         if (!ParseFloat(Property(node, "speed", "1"), state.speed) || state.speed < 0.0f) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.state_speed", node.id,
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.state_speed", node.id,
                 "Animation state speed must be a finite non-negative value.");
         }
         if (!ParseBool(Property(node, "loop", "true"), state.loop)) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.state_loop", node.id,
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.state_loop", node.id,
                 "Animation state loop property must be true or false.");
         }
         stateIndices[node.id] = index;
@@ -239,7 +239,7 @@ EditorAnimationStateMachineArtifact CompileEditorAnimationStateMachine(
     }
     const EditorGraphLink* entryLink = OutgoingLink(asset.graph, entries.front()->id, "entry");
     if (entryLink == nullptr || stateIndices.find(entryLink->toNodeId) == stateIndices.end()) {
-        AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.entry_target", entries.front()->id,
+        AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.entry_target", entries.front()->id,
             "Entry must connect directly to an Animation State.");
     } else artifact.program.entryState = stateIndices[entryLink->toNodeId];
 
@@ -251,7 +251,7 @@ EditorAnimationStateMachineArtifact CompileEditorAnimationStateMachine(
         const EditorGraphLink* target = OutgoingLink(asset.graph, node->id, "target");
         if (source == nullptr || target == nullptr || stateIndices.find(source->fromNodeId) == stateIndices.end() ||
             stateIndices.find(target->toNodeId) == stateIndices.end()) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.transition_endpoint", node->id,
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.transition_endpoint", node->id,
                 "Transition must connect one source State to one target State.");
             continue;
         }
@@ -262,7 +262,7 @@ EditorAnimationStateMachineArtifact CompileEditorAnimationStateMachine(
         transition.parameter = Property(*node, "parameter", {});
         if (!AnimationConditionOperatorFromString(
                 Property(*node, "condition", "Always"), transition.condition)) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.transition_condition", node->id,
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.transition_condition", node->id,
                 "Transition condition operator is unsupported.");
         }
         if (!ParseFloat(Property(*node, "threshold", "0"), transition.threshold) ||
@@ -271,12 +271,12 @@ EditorAnimationStateMachineArtifact CompileEditorAnimationStateMachine(
             !ParseInt(Property(*node, "priority", "0"), transition.priority) ||
             transition.exitTimeNormalized < 0.0f || transition.exitTimeNormalized > 1.0f ||
             transition.blendDuration < 0.0f || transition.blendDuration > 60.0f) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.transition_settings", node->id,
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.transition_settings", node->id,
                 "Transition threshold, exit time, blend duration, or priority is invalid.");
         }
-        if (transition.condition != AnimationConditionOperator::Always &&
+        if (transition.condition != AnimationConditionOperator::kAlways &&
             parameterNames.find(transition.parameter) == parameterNames.end()) {
-            AddIssue(artifact, EditorGraphIssueSeverity::Error, "animation.transition_parameter", node->id,
+            AddIssue(artifact, EditorGraphIssueSeverity::kError, "animation.transition_parameter", node->id,
                 "Transition references an undeclared Animation parameter.");
         }
         artifact.program.transitions.push_back(std::move(transition));
@@ -356,11 +356,9 @@ bool EditorAnimationStateMachineService::AddNode(std::string_view nodeTypeId,
     node.positionX = x;
     node.positionY = y;
     if (node.typeId == "animation.state") {
-        node.properties = {{"clipName", "Clip"}, {"loop", "true"}, {"name", "State"},
-            {"sourceAssetGuid", ""}, {"speed", "1"}};
+        node.properties = {{"clipName", "Clip"}, {"loop", "true"}, {"name", "State"}, {"sourceAssetGuid", ""}, {"speed", "1"}};
     } else if (node.typeId == "animation.transition") {
-        node.properties = {{"blendDuration", "0.2"}, {"condition", "Always"},
-            {"exitTime", "0"}, {"parameter", ""}, {"priority", "0"}, {"threshold", "0"}};
+        node.properties = {{"blendDuration", "0.2"}, {"condition", "Always"}, {"exitTime", "0"}, {"parameter", ""}, {"priority", "0"}, {"threshold", "0"}};
     }
     const std::string id = node.id;
     after.graph.nodes.push_back(std::move(node));
@@ -394,8 +392,8 @@ bool EditorAnimationStateMachineService::Connect(std::string_view fromNodeId,
     const EditorGraphNode* to = asset != nullptr ? FindEditorGraphNode(asset->graph, toNodeId) : nullptr;
     const EditorGraphPinDefinition* fromPin = from != nullptr ? schema_.FindPin(from->typeId, fromPinId) : nullptr;
     const EditorGraphPinDefinition* toPin = to != nullptr ? schema_.FindPin(to->typeId, toPinId) : nullptr;
-    if (fromPin == nullptr || toPin == nullptr || fromPin->direction != EditorGraphPinDirection::Output ||
-        toPin->direction != EditorGraphPinDirection::Input || !schema_.CanConnect(fromPin->typeId, toPin->typeId)) {
+    if (fromPin == nullptr || toPin == nullptr || fromPin->direction != EditorGraphPinDirection::kOutput ||
+        toPin->direction != EditorGraphPinDirection::kInput || !schema_.CanConnect(fromPin->typeId, toPin->typeId)) {
         errorMessage = "Animation State Machine connection references an incompatible node or pin.";
         return false;
     }
@@ -512,7 +510,7 @@ bool EditorAnimationStateMachineService::CommitMutation(std::string_view label,
         return false;
     }
     EditorObjectHandle target;
-    target.domain = EditorDomainId::AnimationStateMachineNode;
+    target.domain = EditorDomainId::kAnimationStateMachineNode;
     target.stableId = activeDocument_.assetGuid;
     target.displayName = after.name;
     EditorError error;

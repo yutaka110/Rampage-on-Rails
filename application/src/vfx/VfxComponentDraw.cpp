@@ -16,7 +16,7 @@
 namespace vfx {
 namespace {
 bool IsParticleDrawDiagnosticsEnabled() noexcept {
-    static const bool enabled = []() {
+    static const bool sEnabled = []() {
         char value[2] = {};
         const DWORD length = GetEnvironmentVariableA(
             "GE3_PARTICLE_DRAW_DIAGNOSTICS",
@@ -24,7 +24,7 @@ bool IsParticleDrawDiagnosticsEnabled() noexcept {
             static_cast<DWORD>(sizeof(value)));
         return length == 1u && value[0] == '1';
     }();
-    return enabled;
+    return sEnabled;
 }
 
 void WriteParticleDrawDiagnostic(
@@ -209,7 +209,7 @@ void DrawIndirectSpriteComponents(
         1,
         renderBufferSrv);
     commandList->IASetVertexBuffers(0, 1, &context.renderResources->ParticleVertexBufferView());
-    commandList->IASetIndexBuffer(&context.scene->indexBufferViewSprite);
+    commandList->IASetIndexBuffer(&context.scene->Bindings().indexBufferViewSprite);
     commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
     D3D12_GPU_DESCRIPTOR_HANDLE textureTable = context.vfxTextureHandle;
     if (useTextureIndexing && context.srvDescriptorHeap != nullptr) {

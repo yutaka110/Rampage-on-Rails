@@ -37,9 +37,9 @@ bool IntersectsXZ(ge3::Vector3 a, ge3::Vector3 b, ge3::Vector3 c, ge3::Vector3 d
     const float abD = Cross2(a, b, d);
     const float cdA = Cross2(c, d, a);
     const float cdB = Cross2(c, d, b);
-    constexpr float epsilon = 0.00001f;
-    return ((abC > epsilon && abD < -epsilon) || (abC < -epsilon && abD > epsilon)) &&
-        ((cdA > epsilon && cdB < -epsilon) || (cdA < -epsilon && cdB > epsilon));
+    constexpr float kEpsilon = 0.00001f;
+    return ((abC > kEpsilon && abD < -kEpsilon) || (abC < -kEpsilon && abD > kEpsilon)) &&
+        ((cdA > kEpsilon && cdB < -kEpsilon) || (cdA < -kEpsilon && cdB > kEpsilon));
 }
 
 RailPathSample EvaluateDistance(
@@ -79,9 +79,9 @@ CourseRailConstraintReport CourseRailConstraintValidationSystem::Validate(
 
     const auto addIssue = [&report](CourseRailConstraintIssue issue) {
         switch (issue.severity) {
-        case CourseRailConstraintSeverity::Error: ++report.errors; break;
-        case CourseRailConstraintSeverity::Warning: ++report.warnings; break;
-        case CourseRailConstraintSeverity::Info: ++report.infos; break;
+        case CourseRailConstraintSeverity::kError: ++report.errors; break;
+        case CourseRailConstraintSeverity::kWarning: ++report.warnings; break;
+        case CourseRailConstraintSeverity::kInfo: ++report.infos; break;
         }
         report.issues.push_back(std::move(issue));
     };
@@ -101,7 +101,7 @@ CourseRailConstraintReport CourseRailConstraintValidationSystem::Validate(
         if (index > 0) {
             const float spacing = Distance(points[index - 1].position, point.position);
             if (spacing < settings.minimumControlPointSpacing) {
-                addIssue({CourseRailConstraintSeverity::Error,
+                addIssue({CourseRailConstraintSeverity::kError,
                     "rail.spacing", "Rail control points are too close together.",
                     point.editorGuid, index - 1 < rail.Segments().size()
                         ? rail.Segments()[index - 1].guid : std::string{},
@@ -112,7 +112,7 @@ CourseRailConstraintReport CourseRailConstraintValidationSystem::Validate(
             }
         }
         if (point.corridorRadius < settings.minimumCorridorRadius) {
-            addIssue({CourseRailConstraintSeverity::Error,
+            addIssue({CourseRailConstraintSeverity::kError,
                 "rail.corridor", "Rail corridor radius is below the playable minimum.",
                 point.editorGuid, {}, point.position, 0.0f,
                 point.corridorRadius, settings.minimumCorridorRadius});
@@ -148,26 +148,23 @@ CourseRailConstraintReport CourseRailConstraintValidationSystem::Validate(
             sample.lateralAcceleration = current.speed * current.speed * sample.curvature;
         }
         if (sample.grade > settings.maximumGrade) {
-            sample.severity = CourseRailConstraintSeverity::Error;
-            addIssue({CourseRailConstraintSeverity::Error,
-                "rail.grade", "Rail grade exceeds the configured playable maximum.",
-                {}, {}, current.position, distance, sample.grade, settings.maximumGrade});
+            sample.severity = CourseRailConstraintSeverity::kError;
+            addIssue({CourseRailConstraintSeverity::kError,
+                "rail.grade", "Rail grade exceeds the configured playable maximum.", {}, {}, current.position, distance, sample.grade, settings.maximumGrade});
         }
         if (sample.turnRadius < settings.minimumTurnRadius) {
-            sample.severity = CourseRailConstraintSeverity::Error;
-            addIssue({CourseRailConstraintSeverity::Error,
-                "rail.turn_radius", "Rail turn radius is below the playable minimum.",
-                {}, {}, current.position, distance,
+            sample.severity = CourseRailConstraintSeverity::kError;
+            addIssue({CourseRailConstraintSeverity::kError,
+                "rail.turn_radius", "Rail turn radius is below the playable minimum.", {}, {}, current.position, distance,
                 sample.turnRadius, settings.minimumTurnRadius});
         }
         if (sample.lateralAcceleration > settings.maximumLateralAcceleration) {
-            if (sample.severity != CourseRailConstraintSeverity::Error) {
-                sample.severity = CourseRailConstraintSeverity::Warning;
+            if (sample.severity != CourseRailConstraintSeverity::kError) {
+                sample.severity = CourseRailConstraintSeverity::kWarning;
             }
-            addIssue({CourseRailConstraintSeverity::Warning,
+            addIssue({CourseRailConstraintSeverity::kWarning,
                 "rail.lateral_acceleration",
-                "Authored speed and curvature produce excessive lateral acceleration.",
-                {}, {}, current.position, distance,
+                "Authored speed and curvature produce excessive lateral acceleration.", {}, {}, current.position, distance,
                 sample.lateralAcceleration, settings.maximumLateralAcceleration});
         }
         if (environment != nullptr && settings.validateEnvironmentClearance &&
@@ -175,11 +172,10 @@ CourseRailConstraintReport CourseRailConstraintValidationSystem::Validate(
             const float clearance = environment->queryClearance(
                 current.position, current.corridorRadius);
             if (clearance >= 0.0f && clearance < settings.requiredEnvironmentClearance) {
-                sample.severity = CourseRailConstraintSeverity::Error;
-                addIssue({CourseRailConstraintSeverity::Error,
+                sample.severity = CourseRailConstraintSeverity::kError;
+                addIssue({CourseRailConstraintSeverity::kError,
                     "rail.environment_clearance",
-                    "Rail corridor intersects authored environment clearance.",
-                    {}, {}, current.position, distance,
+                    "Rail corridor intersects authored environment clearance.", {}, {}, current.position, distance,
                     clearance, settings.requiredEnvironmentClearance});
             }
         }
@@ -190,10 +186,9 @@ CourseRailConstraintReport CourseRailConstraintValidationSystem::Validate(
         const float delta = std::fabs(
             report.samples[index].curvature - report.samples[index - 1].curvature);
         if (delta > settings.maximumCurvatureDelta) {
-            addIssue({CourseRailConstraintSeverity::Warning,
+            addIssue({CourseRailConstraintSeverity::kWarning,
                 "rail.curvature_discontinuity",
-                "Rail curvature changes too abruptly between adjacent samples.",
-                {}, {}, report.samples[index].worldPosition,
+                "Rail curvature changes too abruptly between adjacent samples.", {}, {}, report.samples[index].worldPosition,
                 report.samples[index].railDistance,
                 delta, settings.maximumCurvatureDelta});
         }
@@ -208,10 +203,9 @@ CourseRailConstraintReport CourseRailConstraintValidationSystem::Validate(
                     (points[first].position.x + points[first + 1].position.x) * 0.5f,
                     (points[first].position.y + points[first + 1].position.y) * 0.5f,
                     (points[first].position.z + points[first + 1].position.z) * 0.5f};
-                addIssue({CourseRailConstraintSeverity::Error,
+                addIssue({CourseRailConstraintSeverity::kError,
                     "rail.self_intersection",
-                    "Rail control polyline intersects itself in the horizontal plane.",
-                    {}, first < rail.Segments().size() ? rail.Segments()[first].guid : std::string{},
+                    "Rail control polyline intersects itself in the horizontal plane.", {}, first < rail.Segments().size() ? rail.Segments()[first].guid : std::string{},
                     midpoint,
                     first < rail.Segments().size() ? rail.Segments()[first].startDistance : 0.0f,
                     1.0f, 0.0f});
@@ -312,9 +306,9 @@ bool CourseRailConstraintValidationSystem::SameCacheKey(
 
 const char* ToString(CourseRailConstraintSeverity severity) {
     switch (severity) {
-    case CourseRailConstraintSeverity::Info: return "Info";
-    case CourseRailConstraintSeverity::Warning: return "Warning";
-    case CourseRailConstraintSeverity::Error: return "Error";
+    case CourseRailConstraintSeverity::kInfo: return "Info";
+    case CourseRailConstraintSeverity::kWarning: return "Warning";
+    case CourseRailConstraintSeverity::kError: return "Error";
     }
     return "Unknown";
 }

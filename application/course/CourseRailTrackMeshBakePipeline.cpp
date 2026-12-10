@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseRailTrackMeshBakePipeline.h"
 
 #include <algorithm>
@@ -134,12 +135,11 @@ bool CourseRailTrackMeshBakePipeline::Bake(
             const ge3::Vector3 up = NormalizeOr(Cross(forward, right), start.up);
             CourseRailTrackBakedInstance instance{};
             instance.part = sideIndex == 0
-                ? CourseRailTrackMeshPart::LeftRail
-                : CourseRailTrackMeshPart::RightRail;
+                ? CourseRailTrackMeshPart::kLeftRail
+                : CourseRailTrackMeshPart::kRightRail;
             instance.meshId = definition.trackUnitMeshId;
             instance.worldMatrix = MakeBasisWorld(
-                right, up, forward,
-                {definition.railHeadWidth, definition.railHeadHeight, chordLength},
+                right, up, forward, {definition.railHeadWidth, definition.railHeadHeight, chordLength},
                 Scale(Add(startHead, endHead), 0.5f));
             instance.color = definition.railColor;
             instance.startDistance = startDistance;
@@ -155,11 +155,10 @@ bool CourseRailTrackMeshBakePipeline::Bake(
             next.railLength, index * definition.sleeperSpacing);
         const RailPathSample sample = EvaluateOpen(railPath, distance);
         CourseRailTrackBakedInstance instance{};
-        instance.part = CourseRailTrackMeshPart::Sleeper;
+        instance.part = CourseRailTrackMeshPart::kSleeper;
         instance.meshId = definition.trackUnitMeshId;
         instance.worldMatrix = MakeBasisWorld(
-            sample.right, sample.up, sample.tangent,
-            {definition.sleeperLength, definition.sleeperHeight, definition.sleeperWidth},
+            sample.right, sample.up, sample.tangent, {definition.sleeperLength, definition.sleeperHeight, definition.sleeperWidth},
             Add(sample.position, Scale(sample.up,
                 definition.railHeadVerticalOffset + definition.sleeperVerticalOffset)));
         instance.color = definition.sleeperColor;
@@ -178,15 +177,14 @@ bool CourseRailTrackMeshBakePipeline::Bake(
             const float side = sideIndex == 0 ? -1.0f : 1.0f;
             CourseRailTrackBakedInstance instance{};
             instance.part = sideIndex == 0
-                ? CourseRailTrackMeshPart::LeftSupport
-                : CourseRailTrackMeshPart::RightSupport;
+                ? CourseRailTrackMeshPart::kLeftSupport
+                : CourseRailTrackMeshPart::kRightSupport;
             instance.meshId = definition.trackUnitMeshId;
             const ge3::Vector3 railHead = Add(
                 Add(sample.position, Scale(sample.right, halfGauge*side)),
                 Scale(sample.up, definition.railHeadVerticalOffset));
             instance.worldMatrix = MakeBasisWorld(
-                sample.right, sample.up, sample.tangent,
-                {definition.supportWidth, definition.supportHeight, definition.supportDepth},
+                sample.right, sample.up, sample.tangent, {definition.supportWidth, definition.supportHeight, definition.supportDepth},
                 Add(railHead, Scale(sample.up,
                     -definition.railHeadHeight*0.5f - definition.supportHeight*0.5f)));
             instance.color = definition.supportColor;
@@ -217,18 +215,16 @@ bool CourseRailTrackMeshBakePipeline::Bake(
     for(uint32_t i=0;i<static_cast<uint32_t>(std::ceil(rearLength/definition.bakeSegmentLength));++i) {
         const float end=-static_cast<float>(i)*definition.bakeSegmentLength;
         const float begin=-(std::min)(rearLength,(i+1)*definition.bakeSegmentLength);
-        for(int side:{-1,1}) {
-            appendRear(side<0?CourseRailTrackMeshPart::LeftRail:CourseRailTrackMeshPart::RightRail,
-                begin,end,side*halfGauge,definition.railHeadVerticalOffset,
-                {definition.railHeadWidth,definition.railHeadHeight,end-begin},definition.railColor,i);
+        for(std::int32_t side:{-1,1}) {
+            appendRear(side<0?CourseRailTrackMeshPart::kLeftRail:CourseRailTrackMeshPart::kRightRail,
+                begin,end,side*halfGauge,definition.railHeadVerticalOffset, {definition.railHeadWidth,definition.railHeadHeight,end-begin},definition.railColor,i);
             ++next.railSegmentCount;
         }
     }
     for(uint32_t i=1;i<=static_cast<uint32_t>(std::floor(rearLength/definition.sleeperSpacing));++i) {
         const float d=-static_cast<float>(i)*definition.sleeperSpacing;
-        appendRear(CourseRailTrackMeshPart::Sleeper,d,d,0,
-            definition.railHeadVerticalOffset+definition.sleeperVerticalOffset,
-            {definition.sleeperLength,definition.sleeperHeight,definition.sleeperWidth},definition.sleeperColor,i);
+        appendRear(CourseRailTrackMeshPart::kSleeper,d,d,0,
+            definition.railHeadVerticalOffset+definition.sleeperVerticalOffset, {definition.sleeperLength,definition.sleeperHeight,definition.sleeperWidth},definition.sleeperColor,i);
         ++next.sleeperCount;
     }
     std::stable_sort(next.instances.begin(), next.instances.end(),

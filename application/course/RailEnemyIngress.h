@@ -9,15 +9,15 @@
 struct CourseAsset;
 struct TerrainGenerationSettings;
 
-enum class EnemyEntrySource : unsigned char { Automatic, Carrier, RockLeft, RockRight, High, SideOpening, LocalApproach };
-enum class RailEnemyIngressKind : unsigned char { Rock, Cliff, SideOpening, Pillar };
+enum class EnemyEntrySource : unsigned char { kAutomatic, kCarrier, kRockLeft, kRockRight, kHigh, kSideOpening, kLocalApproach };
+enum class RailEnemyIngressKind : unsigned char { kRock, kCliff, kSideOpening, kPillar };
 
 // Coordinates are (rail lateral, rail vertical, absolute rail distance).
 // The first three controls belong to a fixed terrain anchor. Only the final
 // combat destination follows the cart, so the launch never slides with it.
 struct RailEnemyIngressRoute {
     std::string id;
-    RailEnemyIngressKind kind = RailEnemyIngressKind::Rock;
+    RailEnemyIngressKind kind = RailEnemyIngressKind::kRock;
     float distance = 0;
     float side = 1;
     ge3::Vector3 start{}, departure{}, merge{};

@@ -77,7 +77,7 @@ void DrawEditorDocumentTabs(EditorContext& context) {
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     const ImVec2 workPos = viewport ? viewport->WorkPos : ImVec2(0.0f, 0.0f);
     const ImVec2 workSize = viewport ? viewport->WorkSize : ImGui::GetIO().DisplaySize;
-    constexpr ImGuiWindowFlags flags =
+    constexpr ImGuiWindowFlags kFlags =
         ImGuiWindowFlags_NoDecoration |
         ImGuiWindowFlags_NoMove |
         ImGuiWindowFlags_NoSavedSettings |
@@ -96,7 +96,7 @@ void DrawEditorDocumentTabs(EditorContext& context) {
         ImVec2(workPos.x, workPos.y + tabsTop),
         ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(workSize.x, tabsHeight), ImGuiCond_Always);
-    if (!ImGui::Begin("Editor Document Tabs", nullptr, flags)) {
+    if (!ImGui::Begin("Editor Document Tabs", nullptr, kFlags)) {
         ImGui::End();
         return;
     }
@@ -111,7 +111,7 @@ void DrawEditorDocumentTabs(EditorContext& context) {
                 if (!record.open) continue;
                 std::string tabLabel = record.displayName;
                 if (record.dirty) tabLabel += "*";
-                if (record.conflict != EditorDocumentConflictState::None) tabLabel += "!";
+                if (record.conflict != EditorDocumentConflictState::kNone) tabLabel += "!";
                 tabLabel += "##" + record.id.Key();
                 bool keepOpen = true;
                 // The ImGui tab bar owns the visible selection after initial
@@ -131,7 +131,7 @@ void DrawEditorDocumentTabs(EditorContext& context) {
                     std::string error;
                     if (!documents.Close(record.id, false, &error) && context.notifications != nullptr) {
                         context.notifications->Push(
-                            EditorNotificationSeverity::Warning, "Document", error);
+                            EditorNotificationSeverity::kWarning, "Document", error);
                     }
                 }
             }

@@ -7,18 +7,18 @@
 #include "GameSessionSystem.h"
 
 enum class GameSessionPresentationCueKind : uint8_t {
-    SessionStarted,
-    IntroCompleted,
-    Paused,
-    Resumed,
-    Checkpoint,
-    PlayerDamaged,
-    PlayerRecovered,
-    Victory,
-    Defeat,
-    Result,
-    Retry,
-    Restart,
+    kSessionStarted,
+    kIntroCompleted,
+    kPaused,
+    kResumed,
+    kCheckpoint,
+    kPlayerDamaged,
+    kPlayerRecovered,
+    kVictory,
+    kDefeat,
+    kResult,
+    kRetry,
+    kRestart,
 };
 
 struct GameSessionPresentationColor final {
@@ -42,7 +42,7 @@ struct GameSessionPresentationSettings final {
 
 struct GameSessionHudView final {
     bool visible = false;
-    GameSessionPhase phase = GameSessionPhase::Uninitialized;
+    GameSessionPhase phase = GameSessionPhase::kUninitialized;
     float healthNormalized = 0.0f;
     float courseProgressNormalized = 0.0f;
     uint64_t score = 0;
@@ -58,7 +58,7 @@ struct GameSessionHudView final {
 
 struct GameSessionPresentationCue final {
     GameSessionPresentationCueKind kind =
-        GameSessionPresentationCueKind::SessionStarted;
+        GameSessionPresentationCueKind::kSessionStarted;
     uint64_t sourceEventSequence = 0;
     float audioVolume = 0.0f;
     float audioPitch = 1.0f;

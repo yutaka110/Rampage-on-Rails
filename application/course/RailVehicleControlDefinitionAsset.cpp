@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailVehicleControlDefinitionAsset.h"
 
 #include "CourseAssetParsing.h"
@@ -243,9 +244,9 @@ bool RailVehicleControlDefinitionAsset::LoadFromFile(
     if (const std::string* value = find("vehicle.mountedMovementMode")) {
         const std::string mode = Lower(*value);
         if (mode == "vehiclemounted" || mode == "vehicle_mounted") {
-            loaded.vehicle.mountedMovementMode = RailVehicleMountedMovementMode::VehicleMounted;
+            loaded.vehicle.mountedMovementMode = RailVehicleMountedMovementMode::kVehicleMounted;
         } else if (mode == "freeoffset" || mode == "free_offset") {
-            loaded.vehicle.mountedMovementMode = RailVehicleMountedMovementMode::FreeOffset;
+            loaded.vehicle.mountedMovementMode = RailVehicleMountedMovementMode::kFreeOffset;
         } else {
             return reject("vehicle.mountedMovementMode is invalid");
         }

@@ -4,10 +4,10 @@
 #include <array>
 
 namespace RailEnemyCrash {
-inline constexpr float FlashSeconds = .30f;
-inline constexpr float SparkSeconds = .42f;
-inline constexpr float DustSeconds = 1.48f;
-inline constexpr float Lifetime = 2.70f;
+inline constexpr float kFlashSeconds = .30f;
+inline constexpr float kSparkSeconds = .42f;
+inline constexpr float kDustSeconds = 1.48f;
+inline constexpr float kLifetime = 2.70f;
 
 struct Puff final {
     ge3::Vector3 position{};
@@ -35,13 +35,13 @@ struct Frame final {
 // All phases share the first terrain contact's clock and world position.
 inline Frame Evaluate(ge3::Vector3 contact, ge3::Vector3 normal, float age, float hullRadius, uint32_t seed) {
     Frame frame;
-    if(!std::isfinite(age) || age<0 || age>=Lifetime)return frame;
+    if(!std::isfinite(age) || age<0 || age>=kLifetime)return frame;
     const float size=(std::clamp)(hullRadius,.65f,1.55f);
     const auto lift=[&](float height) {
         return ge3::Vector3{contact.x+normal.x*height,contact.y+normal.y*height,contact.z+normal.z*height};
     };
     const float expansion=1-std::exp(-age*18.0f);
-    frame.flash=1-TwinShieldDestructionSmooth(age,.035f,FlashSeconds);
+    frame.flash=1-TwinShieldDestructionSmooth(age,.035f,kFlashSeconds);
     frame.core=1-TwinShieldDestructionSmooth(age,.025f,.15f);
     frame.flashRadius=size*(.89f+1.02f*expansion);
     // The wreck's lower hull owns the collision point. Lift its fireball
@@ -50,7 +50,7 @@ inline Frame Evaluate(ge3::Vector3 contact, ge3::Vector3 normal, float age, floa
 
     const float seedAngle=float(seed%43u)*2.399963f;
     // Hot fragments fan along the impact slope and arc back toward the surface.
-    for(size_t i=0;i<frame.sparks.size() && age<SparkSeconds;++i) {
+    for(size_t i=0;i<frame.sparks.size() && age<kSparkSeconds;++i) {
         const float angle=seedAngle+2.399963f*float(i);
         const float x=std::cos(angle),z=std::sin(angle);
         const float slope=-(normal.x*x+normal.z*z)/(std::max)(normal.y,.36f);
@@ -61,7 +61,7 @@ inline Frame Evaluate(ge3::Vector3 contact, ge3::Vector3 normal, float age, floa
             auto center=lift(size*(.84f+rise*t-10.4f*t*t));
             return ge3::Vector3{center.x+x*travel,center.y+slope*travel,center.z+z*travel};
         };
-        const float end=SparkSeconds-.021f*float(i%5);
+        const float end=kSparkSeconds-.021f*float(i%5);
         const float opacity=1-TwinShieldDestructionSmooth(age,.072f,end);
         frame.sparks[i]={position(age+.024f),position((std::max)(0.0f,age-.040f)),
             size*(.033f+.009f*float(i%4)),opacity};
@@ -70,7 +70,7 @@ inline Frame Evaluate(ge3::Vector3 contact, ge3::Vector3 normal, float age, floa
     // A shallow skirt travels across the ground while the soot column rises above it.
     for(size_t i=0;i<frame.dust.size();++i) {
         const float t=age-.024f-.012f*float(i%4);
-        if(t<=0 || age>=DustSeconds)continue;
+        if(t<=0 || age>=kDustSeconds)continue;
         const float angle=seedAngle+.785398f*float(i);
         const float x=std::cos(angle),z=std::sin(angle);
         const float spread=size*(.20f+2.35f*(1-std::exp(-t*3.5f)))*(.78f+.11f*float(i%4));
@@ -80,13 +80,13 @@ inline Frame Evaluate(ge3::Vector3 contact, ge3::Vector3 normal, float age, floa
         center.y+=alongSlope*spread;
         center.z+=z*spread;
         const float opacity=.69f*TwinShieldDestructionSmooth(t,0,.085f)*
-            (1-TwinShieldDestructionSmooth(age,.35f,DustSeconds));
+            (1-TwinShieldDestructionSmooth(age,.35f,kDustSeconds));
         frame.dust[i]={center,size*(.34f+1.00f*(1-std::exp(-t*3.0f))),opacity,angle};
     }
     for(size_t i=0;i<frame.smoke.size();++i) {
         const float t=age-.085f-.108f*float(i);
-        constexpr float puffSeconds=1.72f;
-        if(t<=0 || t>=puffSeconds)continue;
+        constexpr float kPuffSeconds=1.72f;
+        if(t<=0 || t>=kPuffSeconds)continue;
         const float angle=seedAngle+2.399963f*float(i);
         const float spread=size*(.11f+.32f*t);
         auto center=lift(size*.40f);
@@ -94,7 +94,7 @@ inline Frame Evaluate(ge3::Vector3 contact, ge3::Vector3 normal, float age, floa
         center.y+=size*(1.52f*t+.37f*t*t);
         center.z+=std::sin(angle)*spread+.24f*t;
         const float opacity=.63f*TwinShieldDestructionSmooth(t,0,.18f)*
-            (1-TwinShieldDestructionSmooth(t,.64f,puffSeconds));
+            (1-TwinShieldDestructionSmooth(t,.64f,kPuffSeconds));
         frame.smoke[i]={center,size*(.26f+.64f*t),opacity,angle+.42f*t};
     }
     return frame;

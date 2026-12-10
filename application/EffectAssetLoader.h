@@ -9,13 +9,13 @@
 #include "EffectSystem.h"
 
 enum class EffectAssetDiagnosticSeverity {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 struct EffectAssetDiagnostic {
-    EffectAssetDiagnosticSeverity severity = EffectAssetDiagnosticSeverity::Warning;
+    EffectAssetDiagnosticSeverity severity = EffectAssetDiagnosticSeverity::kWarning;
     std::string code;
     std::string scope;
     std::string field;

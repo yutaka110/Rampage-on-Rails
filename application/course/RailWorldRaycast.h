@@ -10,9 +10,9 @@ class TerrainEditLayer;
 class TerrainCollisionWorld;
 
 enum class TerrainRaycastMode : uint8_t {
-    Hybrid,
-    Reference,
-    Compare, // Returns the reference result and records approximation errors.
+    kHybrid,
+    kReference,
+    kCompare, // Returns the reference result and records approximation errors.
 };
 
 // Read-only scene inputs used to resolve the authoritative aim ray. All hit
@@ -27,7 +27,7 @@ struct RailWorldRaycastInput {
     const TerrainEditLayer* terrainEdits = nullptr;
     const TerrainEditLayer* terrainPreview = nullptr;
     const TerrainCollisionWorld* terrainCollision = nullptr;
-    TerrainRaycastMode terrainMode = TerrainRaycastMode::Hybrid;
+    TerrainRaycastMode terrainMode = TerrainRaycastMode::kHybrid;
     float playerDistance = 0.0f;
     float collisionPadding = 0.0f;
     bool includeProceduralTerrain = true;

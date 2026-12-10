@@ -14,20 +14,20 @@ struct CourseAsset;
 struct EnemyEncounterReadabilityFrame;
 
 enum class EnemyEncounterPacingEventKind : uint8_t {
-    BeatStarted,
-    PhaseChanged,
-    FormationExitRequested,
-    BeatCompleted,
-    ResolveStalled,
+    kBeatStarted,
+    kPhaseChanged,
+    kFormationExitRequested,
+    kBeatCompleted,
+    kResolveStalled,
 };
 
 struct EnemyEncounterPacingEvent final {
     EnemyEncounterPacingEventKind kind =
-        EnemyEncounterPacingEventKind::PhaseChanged;
+        EnemyEncounterPacingEventKind::kPhaseChanged;
     std::string beatGuid;
     std::string encounterId;
-    EnemyEncounterBeatPhase previousPhase = EnemyEncounterBeatPhase::Dormant;
-    EnemyEncounterBeatPhase phase = EnemyEncounterBeatPhase::Dormant;
+    EnemyEncounterBeatPhase previousPhase = EnemyEncounterBeatPhase::kDormant;
+    EnemyEncounterBeatPhase phase = EnemyEncounterBeatPhase::kDormant;
     std::string message;
 };
 
@@ -50,7 +50,7 @@ struct EnemyEncounterPacingFrame final {
     std::string encounterId;
     std::string waveGuid;
     std::string displayName;
-    EnemyEncounterBeatPhase phase = EnemyEncounterBeatPhase::Dormant;
+    EnemyEncounterBeatPhase phase = EnemyEncounterBeatPhase::kDormant;
     float phaseElapsedSeconds = 0.0f;
     float totalElapsedSeconds = 0.0f;
     float readableRatio = 0.0f;
@@ -66,7 +66,7 @@ struct EnemyEncounterPacingFrame final {
 
 struct EnemyEncounterPacingCheckpoint final {
     std::string activeBeatGuid;
-    EnemyEncounterBeatPhase phase = EnemyEncounterBeatPhase::Dormant;
+    EnemyEncounterBeatPhase phase = EnemyEncounterBeatPhase::kDormant;
     float phaseElapsedSeconds = 0.0f;
     float totalElapsedSeconds = 0.0f;
     std::vector<std::string> completedBeatGuids;

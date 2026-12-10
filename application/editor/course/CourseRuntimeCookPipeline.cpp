@@ -12,14 +12,14 @@ namespace {
 CourseRuntimeProgramDiagnosticSeverity ConvertSeverity(
     CourseWaveRuntimeDiagnosticSeverity severity) {
     switch (severity) {
-    case CourseWaveRuntimeDiagnosticSeverity::Info:
-        return CourseRuntimeProgramDiagnosticSeverity::Info;
-    case CourseWaveRuntimeDiagnosticSeverity::Warning:
-        return CourseRuntimeProgramDiagnosticSeverity::Warning;
-    case CourseWaveRuntimeDiagnosticSeverity::Error:
-        return CourseRuntimeProgramDiagnosticSeverity::Error;
+    case CourseWaveRuntimeDiagnosticSeverity::kInfo:
+        return CourseRuntimeProgramDiagnosticSeverity::kInfo;
+    case CourseWaveRuntimeDiagnosticSeverity::kWarning:
+        return CourseRuntimeProgramDiagnosticSeverity::kWarning;
+    case CourseWaveRuntimeDiagnosticSeverity::kError:
+        return CourseRuntimeProgramDiagnosticSeverity::kError;
     }
-    return CourseRuntimeProgramDiagnosticSeverity::Error;
+    return CourseRuntimeProgramDiagnosticSeverity::kError;
 }
 
 bool IsReleaseFatalDiagnostic(std::string_view code) {
@@ -36,8 +36,8 @@ void AddDiagnostic(
     std::string code,
     std::string objectGuid,
     std::string message) {
-    if (severity == CourseRuntimeProgramDiagnosticSeverity::Error) ++result.errors;
-    if (severity == CourseRuntimeProgramDiagnosticSeverity::Warning) ++result.warnings;
+    if (severity == CourseRuntimeProgramDiagnosticSeverity::kError) ++result.errors;
+    if (severity == CourseRuntimeProgramDiagnosticSeverity::kWarning) ++result.warnings;
     result.diagnostics.push_back({
         severity, std::move(code), std::move(objectGuid), std::move(message)});
 }
@@ -60,7 +60,7 @@ CourseRuntimeCookResult CourseRuntimeCookPipeline::Cook(
 
     CourseWaveRuntimeCompileOptions compilerOptions = options.compiler;
     compilerOptions.allowFallbackActorAssets =
-        options.configuration == CourseRuntimeBuildConfiguration::Debug &&
+        options.configuration == CourseRuntimeBuildConfiguration::kDebug &&
         options.allowDebugFallbackAssets;
     const CourseWaveRuntimeCompileResult compiled =
         CourseWaveRuntimeCompiler{}.Compile(source, compilerOptions);
@@ -69,7 +69,7 @@ CourseRuntimeCookResult CourseRuntimeCookPipeline::Cook(
     result.program.sourceAssetHash = ComputeCourseAssetSourceHash(source);
     AppendCompilerDiagnostics(result, compiled, options);
     if (result.program.sourceAssetHash == 0) {
-        AddDiagnostic(result, CourseRuntimeProgramDiagnosticSeverity::Error,
+        AddDiagnostic(result, CourseRuntimeProgramDiagnosticSeverity::kError,
             "course.source_hash_failed", {},
             "CourseAsset could not be canonicalized for stale-cook detection.");
     }
@@ -81,16 +81,16 @@ CourseRuntimeCookResult CourseRuntimeCookPipeline::Cook(
 
     BuildDependencyTable(result.program, options);
     ValidateTransitionGraph(result, options);
-    if (options.configuration == CourseRuntimeBuildConfiguration::Release &&
+    if (options.configuration == CourseRuntimeBuildConfiguration::kRelease &&
         options.failReleaseOnWarnings && result.warnings != 0) {
-        AddDiagnostic(result, CourseRuntimeProgramDiagnosticSeverity::Error,
+        AddDiagnostic(result, CourseRuntimeProgramDiagnosticSeverity::kError,
             "release.warning_policy", {},
             "Release cook treats all remaining warnings as errors.");
     }
     result.program.diagnostics = result.diagnostics;
     std::string validationError;
     if (!result.program.Validate(&validationError)) {
-        AddDiagnostic(result, CourseRuntimeProgramDiagnosticSeverity::Error,
+        AddDiagnostic(result, CourseRuntimeProgramDiagnosticSeverity::kError,
             "program.invalid", {}, validationError);
         result.program.diagnostics = result.diagnostics;
     }
@@ -108,7 +108,7 @@ CourseRuntimeCookResult CourseRuntimeCookPipeline::Cook(
         }
         if (filesystemError ||
             !result.program.SaveToFile(options.outputPath, &validationError)) {
-            AddDiagnostic(result, CourseRuntimeProgramDiagnosticSeverity::Error,
+            AddDiagnostic(result, CourseRuntimeProgramDiagnosticSeverity::kError,
                 "program.write_failed", {}, filesystemError
                     ? "Could not create runtime output directory: " + filesystemError.message()
                     : validationError);
@@ -124,7 +124,7 @@ CourseRuntimeCookResult CourseRuntimeCookPipeline::Cook(
                 verified.sourceFingerprint != result.program.sourceFingerprint ||
                 verified.waves.size() != result.program.waves.size() ||
                 verified.actors.size() != result.program.actors.size()) {
-                AddDiagnostic(result, CourseRuntimeProgramDiagnosticSeverity::Error,
+                AddDiagnostic(result, CourseRuntimeProgramDiagnosticSeverity::kError,
                     "program.verify_failed", {}, validationError.empty()
                         ? "Serialized runtime program did not round-trip exactly."
                         : validationError);
@@ -155,9 +155,9 @@ void CourseRuntimeCookPipeline::AppendCompilerDiagnostics(
     const CourseRuntimeCookOptions& options) {
     for (const CourseWaveRuntimeDiagnostic& diagnostic : compiled.diagnostics) {
         CourseRuntimeProgramDiagnosticSeverity severity = ConvertSeverity(diagnostic.severity);
-        if (options.configuration == CourseRuntimeBuildConfiguration::Release &&
+        if (options.configuration == CourseRuntimeBuildConfiguration::kRelease &&
             IsReleaseFatalDiagnostic(diagnostic.code)) {
-            severity = CourseRuntimeProgramDiagnosticSeverity::Error;
+            severity = CourseRuntimeProgramDiagnosticSeverity::kError;
         }
         AddDiagnostic(result, severity, diagnostic.code,
             diagnostic.objectGuid, diagnostic.message);
@@ -177,13 +177,13 @@ void CourseRuntimeCookPipeline::BuildDependencyTable(
         const std::filesystem::path actorPath =
             std::filesystem::path(options.compiler.actorAssetDirectory) /
             (record.actor.actorAssetId + ".actor");
-        add({CourseRuntimeDependencyKind::ActorAsset, record.actor.actorAssetId,
+        add({CourseRuntimeDependencyKind::kActorAsset, record.actor.actorAssetId,
             actorPath.generic_string(), HashFileIfPresent(actorPath)});
         if (!record.actor.bulletPatternId.empty()) {
             const std::filesystem::path patternPath =
                 std::filesystem::path(options.compiler.bulletPatternDirectory) /
                 (record.actor.bulletPatternId + ".pattern");
-            add({CourseRuntimeDependencyKind::BulletPattern,
+            add({CourseRuntimeDependencyKind::kBulletPattern,
                 record.actor.bulletPatternId, patternPath.generic_string(),
                 HashFileIfPresent(patternPath)});
         }
@@ -192,7 +192,7 @@ void CourseRuntimeCookPipeline::BuildDependencyTable(
                 std::filesystem::path(
                     options.compiler.projectileDefinitionDirectory) /
                 (record.actor.projectileDefinitionId + ".projectile");
-            add({CourseRuntimeDependencyKind::EnemyProjectile,
+            add({CourseRuntimeDependencyKind::kEnemyProjectile,
                 record.actor.projectileDefinitionId,
                 projectilePath.generic_string(),
                 HashFileIfPresent(projectilePath)});
@@ -214,27 +214,27 @@ void CourseRuntimeCookPipeline::BuildDependencyTable(
 void CourseRuntimeCookPipeline::ValidateTransitionGraph(
     CourseRuntimeCookResult& result,
     const CourseRuntimeCookOptions& options) {
-    enum class Visit : uint8_t { Unvisited, Visiting, Complete };
-    std::vector<Visit> visits(result.program.waves.size(), Visit::Unvisited);
+    enum class Visit : uint8_t { kUnvisited, kVisiting, kComplete };
+    std::vector<Visit> visits(result.program.waves.size(), Visit::kUnvisited);
     std::vector<std::size_t> stack;
     std::function<void(std::size_t)> visit = [&](std::size_t index) {
-        if (index >= result.program.waves.size() || visits[index] == Visit::Complete) return;
-        if (visits[index] == Visit::Visiting) {
+        if (index >= result.program.waves.size() || visits[index] == Visit::kComplete) return;
+        if (visits[index] == Visit::kVisiting) {
             const CourseRuntimeProgramDiagnosticSeverity severity =
-                options.configuration == CourseRuntimeBuildConfiguration::Release
-                    ? CourseRuntimeProgramDiagnosticSeverity::Error
-                    : CourseRuntimeProgramDiagnosticSeverity::Warning;
+                options.configuration == CourseRuntimeBuildConfiguration::kRelease
+                    ? CourseRuntimeProgramDiagnosticSeverity::kError
+                    : CourseRuntimeProgramDiagnosticSeverity::kWarning;
             AddDiagnostic(result, severity, "wave.transition_cycle",
                 result.program.waves[index].waveGuid,
                 "Wave next-transition graph contains a cycle.");
             return;
         }
-        visits[index] = Visit::Visiting;
+        visits[index] = Visit::kVisiting;
         stack.push_back(index);
         const int32_t next = result.program.waves[index].nextWaveIndex;
         if (next >= 0) visit(static_cast<std::size_t>(next));
         stack.pop_back();
-        visits[index] = Visit::Complete;
+        visits[index] = Visit::kComplete;
     };
     for (std::size_t index = 0; index < result.program.waves.size(); ++index) visit(index);
 }

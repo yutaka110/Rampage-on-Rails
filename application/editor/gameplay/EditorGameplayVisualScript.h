@@ -31,7 +31,7 @@ struct EditorGameplayVisualScriptAsset {
 };
 
 struct EditorGameplayVisualScriptDiagnostic {
-    EditorGraphIssueSeverity severity = EditorGraphIssueSeverity::Error;
+    EditorGraphIssueSeverity severity = EditorGraphIssueSeverity::kError;
     std::string code;
     std::string nodeId;
     std::string message;

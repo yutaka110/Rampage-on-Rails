@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorWorldModel.h"
 
 #include <algorithm>

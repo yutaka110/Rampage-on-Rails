@@ -64,7 +64,7 @@ struct EditorPropertyApplyDeltaRequest {
     EditorNotificationCenter* notifications = nullptr;
     const EditorPropertyRegistry* propertyRegistry = nullptr;
     const EditorTransactionRecord* transaction = nullptr;
-    EditorTransactionApplyMode mode = EditorTransactionApplyMode::Undo;
+    EditorTransactionApplyMode mode = EditorTransactionApplyMode::kUndo;
     bool canMutateAuthoring = true;
     bool notifyOnFailure = true;
     const char* source = "editor.propertyEdit";

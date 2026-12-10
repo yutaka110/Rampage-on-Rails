@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorSceneDocumentProvider.h"
 #include "../scene/EditorPatrolComponent.h"
 
@@ -83,22 +84,22 @@ EditorDocumentValidationReport EditorSceneDocumentProvider::Validate(
     const EditorDocumentContent& content) const {
     EditorDocumentValidationReport report{};
     if (content.bytes.size() > 64u * 1024u * 1024u) {
-        AddIssue(report, EditorDocumentIssueSeverity::Error, "scene.size",
+        AddIssue(report, EditorDocumentIssueSeverity::kError, "scene.size",
             "Scene exceeds the 64 MiB safety limit.");
         return report;
     }
     EditorScene scene{};
     std::string error;
     if (!Decode(content, &scene, &error)) {
-        AddIssue(report, EditorDocumentIssueSeverity::Error, "scene.parse", std::move(error));
+        AddIssue(report, EditorDocumentIssueSeverity::kError, "scene.parse", std::move(error));
         return report;
     }
     const EditorSceneValidationReport sceneReport = scene.Validate();
     for (const std::string& message : sceneReport.errors) {
-        AddIssue(report, EditorDocumentIssueSeverity::Error, "scene.model", message);
+        AddIssue(report, EditorDocumentIssueSeverity::kError, "scene.model", message);
     }
     for (const std::string& message : sceneReport.warnings) {
-        AddIssue(report, EditorDocumentIssueSeverity::Warning, "scene.reference", message);
+        AddIssue(report, EditorDocumentIssueSeverity::kWarning, "scene.reference", message);
     }
     return report;
 }
@@ -256,9 +257,9 @@ bool EditorSceneDocumentProvider::Decode(
         }
         if (kind == "ENTITY") {
             EditorSceneEntity entity{};
-            int visible = 1;
-            int locked = 0;
-            int runtimeEnabled = 1;
+            std::int32_t visible = 1;
+            std::int32_t locked = 0;
+            std::int32_t runtimeEnabled = 1;
             if (!(row >> std::quoted(entity.guid) >> std::quoted(entity.parentGuid) >>
                   std::quoted(entity.name) >> visible >> locked)) {
                 if (errorMessage != nullptr) *errorMessage = "Invalid ENTITY at line " + std::to_string(lineNumber);
@@ -285,7 +286,7 @@ bool EditorSceneDocumentProvider::Decode(
                   std::quoted(instance.prefabAssetGuid) >>
                   std::quoted(instance.rootEntityGuid) >>
                   instance.sourceSchemaVersion >> status) ||
-                status > static_cast<uint32_t>(EditorScenePrefabInstanceStatus::Disconnected)) {
+                status > static_cast<uint32_t>(EditorScenePrefabInstanceStatus::kDisconnected)) {
                 if (errorMessage != nullptr) *errorMessage =
                     "Invalid PREFAB_INSTANCE at line " + std::to_string(lineNumber);
                 return false;
@@ -326,7 +327,7 @@ bool EditorSceneDocumentProvider::Decode(
                   std::quoted(value.propertyName) >>
                   std::quoted(value.inheritedValue) >>
                   std::quoted(value.instanceValue)) ||
-                overrideKind > static_cast<uint32_t>(EditorScenePrefabOverrideKind::RemovedComponent)) {
+                overrideKind > static_cast<uint32_t>(EditorScenePrefabOverrideKind::kRemovedComponent)) {
                 if (errorMessage != nullptr) *errorMessage =
                     "Invalid PREFAB_OVERRIDE at line " + std::to_string(lineNumber);
                 return false;
@@ -355,7 +356,7 @@ bool EditorSceneDocumentProvider::Decode(
             return false;
         }
         if (kind == "COMPONENT") {
-            int enabled = 1;
+            std::int32_t enabled = 1;
             if (!(row >> enabled)) {
                 if (errorMessage != nullptr) *errorMessage = "Invalid COMPONENT at line " + std::to_string(lineNumber);
                 return false;

@@ -20,13 +20,13 @@ std::string Utf8(std::u8string_view text) {
 bool IsLivingThreat(const CourseEnemyActor& actor) noexcept {
     if(actor.stationaryDormant) return false;
     if (actor.entranceExitState.exitComplete ||
-        actor.entranceExitState.phase == EnemyEntranceExitPhase::Exited) {
+        actor.entranceExitState.phase == EnemyEntranceExitPhase::kExited) {
         return false;
     }
     if (actor.combatState.initialized) {
         if (actor.combatState.currentHitPoints <= 0.0f ||
-            actor.combatState.phase == EnemyCombatPhase::Dying ||
-            actor.combatState.phase == EnemyCombatPhase::Retired) {
+            actor.combatState.phase == EnemyCombatPhase::kDying ||
+            actor.combatState.phase == EnemyCombatPhase::kRetired) {
             return false;
         }
     } else if (actor.desc.hitPoints <= 0.0f) {
@@ -36,10 +36,10 @@ bool IsLivingThreat(const CourseEnemyActor& actor) noexcept {
 }
 
 bool IsActiveTelegraph(EnemyAttackTelegraphPhase phase) noexcept {
-    return phase == EnemyAttackTelegraphPhase::Warming ||
-        phase == EnemyAttackTelegraphPhase::Tracking ||
-        phase == EnemyAttackTelegraphPhase::Imminent ||
-        phase == EnemyAttackTelegraphPhase::Fired;
+    return phase == EnemyAttackTelegraphPhase::kWarming ||
+        phase == EnemyAttackTelegraphPhase::kTracking ||
+        phase == EnemyAttackTelegraphPhase::kImminent ||
+        phase == EnemyAttackTelegraphPhase::kFired;
 }
 }
 
@@ -106,19 +106,19 @@ void CombatTruthGate::Update(
             0.0f, recentDamageHoldSeconds_ - dt);
     }
 
-    CombatTruthBlocker blockers = CombatTruthBlocker::None;
-    if (next.activeHostiles > 0) blockers = blockers | CombatTruthBlocker::HostileActor;
-    if (next.activeTelegraphs > 0) blockers = blockers | CombatTruthBlocker::AttackTelegraph;
-    if (next.activeHostileProjectiles > 0) blockers = blockers | CombatTruthBlocker::HostileProjectile;
-    if (next.unresolvedDefenseWindows > 0) blockers = blockers | CombatTruthBlocker::DefenseWindow;
+    CombatTruthBlocker blockers = CombatTruthBlocker::kNone;
+    if (next.activeHostiles > 0) blockers = blockers | CombatTruthBlocker::kHostileActor;
+    if (next.activeTelegraphs > 0) blockers = blockers | CombatTruthBlocker::kAttackTelegraph;
+    if (next.activeHostileProjectiles > 0) blockers = blockers | CombatTruthBlocker::kHostileProjectile;
+    if (next.unresolvedDefenseWindows > 0) blockers = blockers | CombatTruthBlocker::kDefenseWindow;
     if (settings.activeWaveBlocksClear && next.activeWaves > 0) {
-        blockers = blockers | CombatTruthBlocker::ActiveWave;
+        blockers = blockers | CombatTruthBlocker::kActiveWave;
     }
     if (recentDamageHoldSeconds_ > 0.0f) {
-        blockers = blockers | CombatTruthBlocker::RecentDamage;
+        blockers = blockers | CombatTruthBlocker::kRecentDamage;
     }
     next.blockers = blockers;
-    next.combatActive = blockers != CombatTruthBlocker::None;
+    next.combatActive = blockers != CombatTruthBlocker::kNone;
 
     if (next.combatActive) {
         clearCandidateSeconds_ = 0.0f;
@@ -139,7 +139,7 @@ void CombatTruthGate::Update(
             input.projectiles->events.end(),
             [](const EnemyProjectilePresentationEvent& event) {
                 return event.kind ==
-                    EnemyProjectilePresentationEventKind::Impacted;
+                    EnemyProjectilePresentationEventKind::kImpacted;
             });
     }
     next.damageWithoutKnownThreat = next.acceptedDamageResults > 0 &&
@@ -173,13 +173,13 @@ void CombatTruthGate::Update(
 
 const char* ToString(CombatTruthBlocker blocker) noexcept {
     switch (blocker) {
-    case CombatTruthBlocker::None: return "None";
-    case CombatTruthBlocker::HostileActor: return "HostileActor";
-    case CombatTruthBlocker::AttackTelegraph: return "AttackTelegraph";
-    case CombatTruthBlocker::HostileProjectile: return "HostileProjectile";
-    case CombatTruthBlocker::DefenseWindow: return "DefenseWindow";
-    case CombatTruthBlocker::ActiveWave: return "ActiveWave";
-    case CombatTruthBlocker::RecentDamage: return "RecentDamage";
+    case CombatTruthBlocker::kNone: return "None";
+    case CombatTruthBlocker::kHostileActor: return "HostileActor";
+    case CombatTruthBlocker::kAttackTelegraph: return "AttackTelegraph";
+    case CombatTruthBlocker::kHostileProjectile: return "HostileProjectile";
+    case CombatTruthBlocker::kDefenseWindow: return "DefenseWindow";
+    case CombatTruthBlocker::kActiveWave: return "ActiveWave";
+    case CombatTruthBlocker::kRecentDamage: return "RecentDamage";
     }
     return "Mixed";
 }

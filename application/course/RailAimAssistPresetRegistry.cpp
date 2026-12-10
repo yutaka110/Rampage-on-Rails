@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailAimAssistPresetRegistry.h"
 
 #include "CourseAssetParsing.h"
@@ -28,8 +29,8 @@ void HashBytes(uint64_t& hash, const char* data, size_t size) {
 
 void HashString(uint64_t& hash, const std::string& value) {
     HashBytes(hash, value.data(), value.size());
-    constexpr char separator = '\0';
-    HashBytes(hash, &separator, 1);
+    constexpr char kSeparator = '\0';
+    HashBytes(hash, &kSeparator, 1);
 }
 
 std::string Lower(std::string value) {
@@ -412,7 +413,7 @@ RailAimAssistPresetRegistry::ReloadChangedPresets() {
     report.loadedPresetCount = stats_.loadedPresetCount;
     report.fallbackPresetCount = stats_.fallbackPresetCount;
     if (directory_.empty()) {
-        report.status = RailAimAssistPresetReloadStatus::Failed;
+        report.status = RailAimAssistPresetReloadStatus::kFailed;
         report.message = "Aim-assist preset directory has not been loaded";
         ++stats_.failedReloads;
         stats_.status = report.message;
@@ -423,7 +424,7 @@ RailAimAssistPresetRegistry::ReloadChangedPresets() {
     uint64_t fingerprint = 0;
     std::string stagingError;
     if (!StageDirectory(directory_, stagedPresets, fingerprint, stagingError)) {
-        report.status = RailAimAssistPresetReloadStatus::Failed;
+        report.status = RailAimAssistPresetReloadStatus::kFailed;
         report.message = "Reload failed; last-known-good presets retained: " + stagingError;
         ++stats_.failedReloads;
         stats_.status = report.message;
@@ -443,7 +444,7 @@ RailAimAssistPresetRegistry::ReloadChangedPresets() {
     stats_.usingFallback = stats_.fallbackPresetCount > 0;
     stats_.status = "Hot reloaded " + std::to_string(loadedPresets_.size()) +
         " aim-assist presets";
-    report.status = RailAimAssistPresetReloadStatus::Reloaded;
+    report.status = RailAimAssistPresetReloadStatus::kReloaded;
     report.currentRevision = stats_.revision;
     report.loadedPresetCount = stats_.loadedPresetCount;
     report.fallbackPresetCount = stats_.fallbackPresetCount;
@@ -473,9 +474,9 @@ std::filesystem::path RailAimAssistPresetRegistry::DefaultDirectory() {
 const char* ToRailAimAssistPresetReloadStatusString(
     RailAimAssistPresetReloadStatus status) {
     switch (status) {
-    case RailAimAssistPresetReloadStatus::NoChange: return "No Change";
-    case RailAimAssistPresetReloadStatus::Reloaded: return "Reloaded";
-    case RailAimAssistPresetReloadStatus::Failed: return "Failed";
+    case RailAimAssistPresetReloadStatus::kNoChange: return "No Change";
+    case RailAimAssistPresetReloadStatus::kReloaded: return "Reloaded";
+    case RailAimAssistPresetReloadStatus::kFailed: return "Failed";
     }
     return "Unknown";
 }

@@ -143,32 +143,32 @@ ComponentNormalizationBuffer MakeComponentBufferForNormalization(
     const EffectAsset& asset,
     const EffectComponentAsset& component) {
     switch (component.common.type) {
-    case EffectComponentType::Particle:
+    case EffectComponentType::kParticle:
         if (const ParticleComponentAssetView particle = ParticleComponentView(component)) {
             return ParticleComponentAsset{*particle.common, *particle.settings};
         }
         return EffectComponentAssetBuilder::MakeParticle(asset, component.common);
-    case EffectComponentType::Trail:
+    case EffectComponentType::kTrail:
         if (const TrailComponentAssetView trail = TrailComponentView(component)) {
             return TrailComponentAsset{*trail.common, *trail.settings};
         }
         return EffectComponentAssetBuilder::MakeTrail(asset, component.common);
-    case EffectComponentType::Beam:
+    case EffectComponentType::kBeam:
         if (const BeamComponentAssetView beam = BeamComponentView(component)) {
             return BeamComponentAsset{*beam.common, *beam.settings};
         }
         return EffectComponentAssetBuilder::MakeBeam(asset, component.common);
-    case EffectComponentType::Distortion:
+    case EffectComponentType::kDistortion:
         if (const DistortionComponentAssetView distortion = DistortionComponentView(component)) {
             return DistortionComponentAsset{*distortion.common, *distortion.settings};
         }
         return EffectComponentAssetBuilder::MakeDistortion(asset, component.common);
-    case EffectComponentType::Ring:
+    case EffectComponentType::kRing:
         if (const RingComponentAssetView ring = RingComponentView(component)) {
             return RingComponentAsset{*ring.common, *ring.settings};
         }
         return EffectComponentAssetBuilder::MakeRing(asset, component.common);
-    case EffectComponentType::Cylinder:
+    case EffectComponentType::kCylinder:
         if (const CylinderComponentAssetView cylinder = CylinderComponentView(component)) {
             return CylinderComponentAsset{*cylinder.common, *cylinder.settings};
         }
@@ -213,27 +213,27 @@ void NormalizeComponentCommon(
         common.techniqueId = descriptor->id;
     }
     authoringRegistry.Techniques().ApplyDescriptor(common, *descriptor);
-    if (displayNameSource != EffectTechniqueMetadataSource::Registry) {
+    if (displayNameSource != EffectTechniqueMetadataSource::kRegistry) {
         common.techniqueDisplayName = displayNameOverride;
         common.techniqueDisplayNameSource = displayNameSource;
     }
-    if (categorySource != EffectTechniqueMetadataSource::Registry) {
+    if (categorySource != EffectTechniqueMetadataSource::kRegistry) {
         common.techniqueCategory = categoryOverride;
         common.techniqueCategorySource = categorySource;
     }
-    if (descriptionSource != EffectTechniqueMetadataSource::Registry) {
+    if (descriptionSource != EffectTechniqueMetadataSource::kRegistry) {
         common.techniqueDescription = descriptionOverride;
         common.techniqueDescriptionSource = descriptionSource;
     }
-    if (common.techniqueDisplayNameSource == EffectTechniqueMetadataSource::Component ||
-        common.techniqueCategorySource == EffectTechniqueMetadataSource::Component ||
-        common.techniqueDescriptionSource == EffectTechniqueMetadataSource::Component) {
-        common.techniqueMetadataSource = EffectTechniqueMetadataSource::Component;
+    if (common.techniqueDisplayNameSource == EffectTechniqueMetadataSource::kComponent ||
+        common.techniqueCategorySource == EffectTechniqueMetadataSource::kComponent ||
+        common.techniqueDescriptionSource == EffectTechniqueMetadataSource::kComponent) {
+        common.techniqueMetadataSource = EffectTechniqueMetadataSource::kComponent;
     } else if (
-        common.techniqueDisplayNameSource == EffectTechniqueMetadataSource::Asset ||
-        common.techniqueCategorySource == EffectTechniqueMetadataSource::Asset ||
-        common.techniqueDescriptionSource == EffectTechniqueMetadataSource::Asset) {
-        common.techniqueMetadataSource = EffectTechniqueMetadataSource::Asset;
+        common.techniqueDisplayNameSource == EffectTechniqueMetadataSource::kAsset ||
+        common.techniqueCategorySource == EffectTechniqueMetadataSource::kAsset ||
+        common.techniqueDescriptionSource == EffectTechniqueMetadataSource::kAsset) {
+        common.techniqueMetadataSource = EffectTechniqueMetadataSource::kAsset;
     }
 }
 
@@ -349,7 +349,7 @@ bool ValidSettings(const EffectTrailSettings& s) {
         s.miterLimit}) {
         if (!std::isfinite(v) || std::abs(v) > 100000.0f) return false;
     }
-    return FiniteVector(s.colorTail) && s.segmentBudget > 0 && s.segmentBudget <= 4096 && s.followMode <= EffectTrailFollowMode::MovementHistory && s.length >= 0 && s.width >= 0 && s.sampleDistance >= 0;
+    return FiniteVector(s.colorTail) && s.segmentBudget > 0 && s.segmentBudget <= 4096 && s.followMode <= EffectTrailFollowMode::kMovementHistory && s.length >= 0 && s.width >= 0 && s.sampleDistance >= 0;
 }
 bool ValidSettings(const EffectBeamSettings& s) {
     for (float v : {
@@ -490,9 +490,7 @@ const EffectAsset* EffectSystem::FindAsset(std::string_view name) const {
 uint32_t EffectSystem::PlayEffect(std::string_view name, const ge3::Vector3& position) {
     return PlayEffectWithParams(
         name,
-        position,
-        {1.0f, 1.0f, 1.0f, 1.0f},
-        {1.0f, 1.0f, 1.0f});
+        position, {1.0f, 1.0f, 1.0f, 1.0f}, {1.0f, 1.0f, 1.0f});
 }
 
 uint32_t EffectSystem::PlayEffectWithParams(
@@ -687,7 +685,7 @@ void EffectSystem::EnsureDefaultComponent(
 
     EffectComponentCommon common = EffectComponentAssetBuilder::MakeCommon(
         asset,
-        EffectComponentType::Particle,
+        EffectComponentType::kParticle,
         1,
         authoringRegistry.Techniques());
     common.name = asset.name + "_particle";

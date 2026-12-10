@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <functional>
 #include <cstddef>
 #include <unordered_map>
@@ -12,12 +14,12 @@
 namespace ge3::graphics {
 
 enum class RenderPassLayer {
-    Geometry,
-    Lighting,
-    Vfx,
-    PostProcess,
-    Ui,
-    Debug,
+    kGeometry,
+    kLighting,
+    kVfx,
+    kPostProcess,
+    kUi,
+    kDebug,
 };
 
 struct RenderPassContext {
@@ -25,25 +27,25 @@ struct RenderPassContext {
 };
 
 enum class RenderResourceAccessType {
-    ReadSrv,
-    ReadUav,
-    ReadDepth,
-    ReadIndirect,
-    ReadVertexBuffer,
-    ReadIndexBuffer,
-    WriteRtv,
-    WriteDepth,
-    WriteUav,
+    kReadSrv,
+    kReadUav,
+    kReadDepth,
+    kReadIndirect,
+    kReadVertexBuffer,
+    kReadIndexBuffer,
+    kWriteRtv,
+    kWriteDepth,
+    kWriteUav,
 };
 
 struct RenderPassResourceAccess {
     std::string resource;
-    RenderResourceAccessType type = RenderResourceAccessType::ReadSrv;
+    RenderResourceAccessType type = RenderResourceAccessType::kReadSrv;
 };
 
 struct RenderPassDesc {
     std::string name;
-    RenderPassLayer layer = RenderPassLayer::Geometry;
+    RenderPassLayer layer = RenderPassLayer::kGeometry;
     std::vector<RenderPassResourceAccess> accesses;
     std::string depthTarget;
     std::function<void(RenderPassContext&)> execute;
@@ -57,8 +59,8 @@ struct TransientRenderTargetDesc {
     DXGI_FORMAT format = DXGI_FORMAT_UNKNOWN;
     float clearColor[4] = {};
     D3D12_RESOURCE_STATES initialState = D3D12_RESOURCE_STATE_COMMON;
-    int lifetimeBegin = -1;
-    int lifetimeEnd = -1;
+    std::int32_t lifetimeBegin = -1;
+    std::int32_t lifetimeEnd = -1;
     bool transient = true;
 };
 
@@ -68,8 +70,8 @@ struct TransientBufferDesc {
     size_t sizeInBytes = 0;
     D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
     D3D12_RESOURCE_STATES initialState = D3D12_RESOURCE_STATE_COMMON;
-    int lifetimeBegin = -1;
-    int lifetimeEnd = -1;
+    std::int32_t lifetimeBegin = -1;
+    std::int32_t lifetimeEnd = -1;
     bool transient = true;
 };
 
@@ -83,13 +85,13 @@ struct DepthTargetDesc {
 
 struct RenderPassDebugInfo {
     std::string name;
-    RenderPassLayer layer = RenderPassLayer::Geometry;
+    RenderPassLayer layer = RenderPassLayer::kGeometry;
     std::vector<RenderPassResourceAccess> accesses;
     std::string depthTarget;
     std::vector<std::string> requiredOutputs;
     bool executed = false;
     bool forceExecute = false;
-    int executionIndex = -1;
+    std::int32_t executionIndex = -1;
     std::string reason;
 };
 

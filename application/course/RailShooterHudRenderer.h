@@ -14,32 +14,32 @@
 struct RailGameOverFrame;
 
 enum class RailShooterHudDrawCommandKind : uint8_t {
-    Rectangle,
-    Text,
-    TitleLogo,
-    Plate,
-    TunnelTransition,
-    GameOverDiorama,
-    HorizontalFade,
+    kRectangle,
+    kText,
+    kTitleLogo,
+    kPlate,
+    kTunnelTransition,
+    kGameOverDiorama,
+    kHorizontalFade,
 };
 
 enum class RailShooterHudTextAlignment : uint8_t {
-    Left,
-    Center,
+    kLeft,
+    kCenter,
 };
 
 enum class RailShooterHudTextStyle : uint8_t {
-    Body,
-    StartCue,
-    ClearTime,
+    kBody,
+    kStartCue,
+    kClearTime,
 };
 
 struct RailShooterHudDrawCommand final {
     RailShooterHudDrawCommandKind kind =
-        RailShooterHudDrawCommandKind::Rectangle;
+        RailShooterHudDrawCommandKind::kRectangle;
     RailShooterHudTextAlignment textAlignment =
-        RailShooterHudTextAlignment::Left;
-    RailShooterHudTextStyle textStyle = RailShooterHudTextStyle::Body;
+        RailShooterHudTextAlignment::kLeft;
+    RailShooterHudTextStyle textStyle = RailShooterHudTextStyle::kBody;
     float x = 0.0f;
     float y = 0.0f;
     float width = 0.0f;
@@ -57,7 +57,7 @@ struct RailShooterHudRenderInput final {
     uint32_t viewportWidth = 0;
     uint32_t viewportHeight = 0;
     bool showTitleScreen = false;
-    int titleMenuSelection = 0;
+    std::int32_t titleMenuSelection = 0;
     bool titleControlsVisible = false;
     float titleOpacity = 1.0f;
     float titleBlackout = 0.0f;
@@ -72,7 +72,7 @@ struct RailShooterHudRenderInput final {
     float attemptTimeLimitSeconds=210;
     float gateClearPulse=0;
     std::string courseVisualLabel;
-    unsigned courseVisualIndex=0,courseVisualCount=0;
+    std::uint32_t courseVisualIndex=0,courseVisualCount=0;
     bool bossVisible=false;
     float bossHealth=1.0f;
     bool miniBossParts=false;
@@ -87,13 +87,13 @@ struct RailShooterHudRenderInput final {
     bool checkpointRetryAvailable=false;
     bool unlimitedCheckpointRetries=false;
     float miniBossCounterRemaining=0,miniBossCounterDuration=0;
-    int miniBossCounterPart=-1;
+    std::int32_t miniBossCounterPart=-1;
     ge3::Vector2 miniBossCounterScreen{};
     float miniBossCounterMarkerRadius=0;
     bool miniBossGatlingFiring=false,miniBossCounterInstruction=false;
-    unsigned miniBossGatlingIntercepts=0;
+    std::uint32_t miniBossGatlingIntercepts=0;
     float miniBossCounterDamage=0,miniBossCounterFeedbackRemaining=0;
-    int miniBossCounterFeedbackPart=-1;
+    std::int32_t miniBossCounterFeedbackPart=-1;
     ge3::Vector2 miniBossCounterFeedbackScreen{};
     bool miniBossCounterFeedbackOnscreen=false;
     float miniBossCounterHitPulse=0,miniBossCounterDamageRatio=0;
@@ -108,12 +108,12 @@ struct RailShooterHudRenderFrame final {
     std::vector<RailShooterHudDrawCommand> commands;
 };
 
-enum class RailShooterShieldGaugePhase : uint8_t { Locked, Ready, Deployed, Broken, Recharging };
+enum class RailShooterShieldGaugePhase : uint8_t { kLocked, kReady, kDeployed, kBroken, kRecharging };
 
 struct RailShooterShieldGauge final {
-    RailShooterShieldGaugePhase phase = RailShooterShieldGaugePhase::Locked;
-    int health = 0;
-    int maximumHealth = 0;
+    RailShooterShieldGaugePhase phase = RailShooterShieldGaugePhase::kLocked;
+    std::int32_t health = 0;
+    std::int32_t maximumHealth = 0;
     float fill = 0.0f;
     float preHitFill = 0.0f;
     float flash = 0.0f;

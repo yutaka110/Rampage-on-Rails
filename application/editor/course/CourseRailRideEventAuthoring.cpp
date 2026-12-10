@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseRailRideEventAuthoring.h"
 
 #include "../world/EditorWorldObjectRecord.h"
@@ -30,8 +31,8 @@ std::string CourseRailRideEventAuthoring::Encode(
            << std::quoted(event.editorGuid) << ' '
            << std::quoted(event.displayName) << ' '
            << event.startDistance << ' ' << event.endDistance << ' '
-           << static_cast<int>(event.type) << ' '
-           << static_cast<int>(event.bankMode) << ' '
+           << static_cast<std::int32_t>(event.type) << ' '
+           << static_cast<std::int32_t>(event.bankMode) << ' '
            << event.bankDegrees << ' ' << event.rumbleAmplitude << ' '
            << event.rumbleFrequencyHz << ' ' << event.suspensionAmplitude << ' '
            << event.cameraShake << ' ' << event.cameraFovKick << ' '
@@ -54,12 +55,12 @@ bool CourseRailRideEventAuthoring::Decode(
     std::string& errorMessage) {
     std::istringstream stream{std::string(payload)};
     std::string version;
-    int type = 0;
-    int bankMode = 0;
-    int triggerOnce = 0;
-    int enabled = 0;
-    int visible = 0;
-    int locked = 0;
+    std::int32_t type = 0;
+    std::int32_t bankMode = 0;
+    std::int32_t triggerOnce = 0;
+    std::int32_t enabled = 0;
+    std::int32_t visible = 0;
+    std::int32_t locked = 0;
     if (!(stream >> version) || version != "rail-ride-event-v1" ||
         !(stream >> std::quoted(event.editorGuid) >>
           std::quoted(event.displayName) >> event.startDistance >>
@@ -74,10 +75,10 @@ bool CourseRailRideEventAuthoring::Decode(
         errorMessage = "Malformed Course Rail Ride Event payload.";
         return false;
     }
-    if (type < static_cast<int>(CourseRailRideEventType::BankOverride) ||
-        type > static_cast<int>(CourseRailRideEventType::Landing) ||
-        bankMode < static_cast<int>(CourseRailRideBankMode::None) ||
-        bankMode > static_cast<int>(CourseRailRideBankMode::Override)) {
+    if (type < static_cast<std::int32_t>(CourseRailRideEventType::kBankOverride) ||
+        type > static_cast<std::int32_t>(CourseRailRideEventType::kLanding) ||
+        bankMode < static_cast<std::int32_t>(CourseRailRideBankMode::kNone) ||
+        bankMode > static_cast<std::int32_t>(CourseRailRideBankMode::kOverride)) {
         errorMessage = "Course Rail Ride Event payload has an invalid enum.";
         return false;
     }
@@ -124,8 +125,8 @@ bool CourseRailRideEventAuthoring::BuildNewEventState(
     event.endDistance = event.startDistance +
         (event.IsContinuous() ? 12.0f : 0.25f);
     switch (type) {
-    case CourseRailRideEventType::BankOverride:
-        event.bankMode = CourseRailRideBankMode::Override;
+    case CourseRailRideEventType::kBankOverride:
+        event.bankMode = CourseRailRideBankMode::kOverride;
         event.bankDegrees = 15.0f;
         event.rumbleAmplitude = 0.0f;
         event.suspensionAmplitude = 0.0f;
@@ -134,22 +135,22 @@ bool CourseRailRideEventAuthoring::BuildNewEventState(
         event.hapticHigh = 0.0f;
         event.audioCueId.clear();
         break;
-    case CourseRailRideEventType::BankImpulse:
-        event.bankMode = CourseRailRideBankMode::Additive;
+    case CourseRailRideEventType::kBankImpulse:
+        event.bankMode = CourseRailRideBankMode::kAdditive;
         event.bankDegrees = 8.0f;
         event.audioCueId.clear();
         break;
-    case CourseRailRideEventType::Rumble:
+    case CourseRailRideEventType::kRumble:
         event.audioCueId.clear();
         break;
-    case CourseRailRideEventType::RailJoint:
+    case CourseRailRideEventType::kRailJoint:
         break;
-    case CourseRailRideEventType::Drop:
+    case CourseRailRideEventType::kDrop:
         event.suspensionAmplitude = 0.35f;
         event.cameraShake = 0.22f;
         event.audioCueId = "drop";
         break;
-    case CourseRailRideEventType::Landing:
+    case CourseRailRideEventType::kLanding:
         event.suspensionAmplitude = 0.55f;
         event.cameraShake = 0.55f;
         event.hapticLow = 0.62f;
@@ -169,7 +170,7 @@ CourseRailRideEventAuthoring::BuildTracks() const {
     EditorSequencerTrack track{
         std::string(kTrackId),
         "Rail Ride Events",
-        EditorSequencerTrackKind::GameplayTrigger,
+        EditorSequencerTrackKind::kGameplayTrigger,
         0xffdf6dffu};
     if (course_ != nullptr) {
         for (const CourseRailRideEventDefinition& event :
@@ -236,10 +237,10 @@ bool CourseRailRideEventAuthoring::ApplyMutations(
         course_->railRideEvents;
     for (const EditorSequencerKeyMutation& mutation : mutations) {
         const EditorSequencerKeyState& desired =
-            mode == EditorTransactionApplyMode::Undo
+            mode == EditorTransactionApplyMode::kUndo
                 ? mutation.before : mutation.after;
         const EditorSequencerKeyState& fallback =
-            mode == EditorTransactionApplyMode::Undo
+            mode == EditorTransactionApplyMode::kUndo
                 ? mutation.after : mutation.before;
         const EditorSequencerKeyHandle& handle = desired.handle.Valid()
             ? desired.handle : fallback.handle;

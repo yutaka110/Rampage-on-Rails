@@ -26,11 +26,11 @@ public:
             context.Find(CourseWaveMutationService::kServiceId));
         if (service == nullptr) {
             return EditorUndoResult::Failure(
-                EditorErrorCode::MissingService,
+                EditorErrorCode::kMissingService,
                 "Course wave mutation service is not registered.");
         }
         return service->RestoreSnapshot(
-            mode == EditorTransactionApplyMode::Undo ? before_ : after_, mode);
+            mode == EditorTransactionApplyMode::kUndo ? before_ : after_, mode);
     }
 
     std::size_t EstimatedBytes() const noexcept override {
@@ -132,14 +132,14 @@ bool LockedWavesPreserved(
 
 std::string DefaultLabel(CourseWaveMutationKind kind) {
     switch (kind) {
-    case CourseWaveMutationKind::AddWaves: return "Add Course Wave";
-    case CourseWaveMutationKind::SetWaves: return "Edit Course Wave";
-    case CourseWaveMutationKind::RemoveWaves: return "Delete Course Wave";
-    case CourseWaveMutationKind::DuplicateWaves: return "Duplicate Course Wave";
-    case CourseWaveMutationKind::ReplaceWaves: return "Replace Course Waves";
-    case CourseWaveMutationKind::SetEnabled: return "Set Course Wave Enabled";
-    case CourseWaveMutationKind::SetVisible: return "Set Course Wave Visibility";
-    case CourseWaveMutationKind::SetLocked: return "Set Course Wave Lock";
+    case CourseWaveMutationKind::kAddWaves: return "Add Course Wave";
+    case CourseWaveMutationKind::kSetWaves: return "Edit Course Wave";
+    case CourseWaveMutationKind::kRemoveWaves: return "Delete Course Wave";
+    case CourseWaveMutationKind::kDuplicateWaves: return "Duplicate Course Wave";
+    case CourseWaveMutationKind::kReplaceWaves: return "Replace Course Waves";
+    case CourseWaveMutationKind::kSetEnabled: return "Set Course Wave Enabled";
+    case CourseWaveMutationKind::kSetVisible: return "Set Course Wave Visibility";
+    case CourseWaveMutationKind::kSetLocked: return "Set Course Wave Lock";
     }
     return "Course Wave Edit";
 }
@@ -184,7 +184,7 @@ CourseWaveMutationResult CourseWaveMutationService::Mutate(
     const CourseWaveMutationSnapshot before = CaptureSnapshot();
     CourseAsset working = course_;
     switch (request.kind) {
-    case CourseWaveMutationKind::AddWaves:
+    case CourseWaveMutationKind::kAddWaves:
         if (request.waves.empty()) {
             result.message = "Add requires at least one Course wave.";
             return result;
@@ -199,7 +199,7 @@ CourseWaveMutationResult CourseWaveMutationService::Mutate(
             working.waveDefinitions.push_back(std::move(wave));
         }
         break;
-    case CourseWaveMutationKind::SetWaves:
+    case CourseWaveMutationKind::kSetWaves:
         if (request.waves.empty()) {
             result.message = "Edit requires at least one Course wave payload.";
             return result;
@@ -229,7 +229,7 @@ CourseWaveMutationResult CourseWaveMutationService::Mutate(
             }
         }
         break;
-    case CourseWaveMutationKind::RemoveWaves: {
+    case CourseWaveMutationKind::kRemoveWaves: {
         if (request.waveGuids.empty()) {
             result.message = "Delete requires at least one Course wave GUID.";
             return result;
@@ -256,12 +256,12 @@ CourseWaveMutationResult CourseWaveMutationService::Mutate(
                 !targets.contains(wave.editorGuid);
         }
         if (hasReferences &&
-            request.referencePolicy == CourseWaveReferencePolicy::Reject) {
+            request.referencePolicy == CourseWaveReferencePolicy::kReject) {
             result.message =
                 "Course wave is referenced; choose ClearReferences to delete atomically.";
             return result;
         }
-        if (request.referencePolicy == CourseWaveReferencePolicy::ClearReferences) {
+        if (request.referencePolicy == CourseWaveReferencePolicy::kClearReferences) {
             for (CourseEnemyPlacement& placement : working.enemyPlacements) {
                 if (targets.contains(placement.waveGroupGuid)) {
                     placement.waveGroupGuid.clear();
@@ -284,7 +284,7 @@ CourseWaveMutationResult CourseWaveMutationService::Mutate(
         result.affectedWaveGuids.assign(targets.begin(), targets.end());
         break;
     }
-    case CourseWaveMutationKind::DuplicateWaves:
+    case CourseWaveMutationKind::kDuplicateWaves:
         if (request.waveGuids.empty()) {
             result.message = "Duplicate requires at least one Course wave GUID.";
             return result;
@@ -315,7 +315,7 @@ CourseWaveMutationResult CourseWaveMutationService::Mutate(
                 working.waveDefinitions.end(), duplicates.begin(), duplicates.end());
         }
         break;
-    case CourseWaveMutationKind::ReplaceWaves:
+    case CourseWaveMutationKind::kReplaceWaves:
         if (!request.allowLocked && !LockedWavesPreserved(
                 working.waveDefinitions, request.waves)) {
             result.message = "Replacement would modify a locked Course wave.";
@@ -327,9 +327,9 @@ CourseWaveMutationResult CourseWaveMutationService::Mutate(
             result.affectedWaveGuids.push_back(wave.editorGuid);
         }
         break;
-    case CourseWaveMutationKind::SetEnabled:
-    case CourseWaveMutationKind::SetVisible:
-    case CourseWaveMutationKind::SetLocked:
+    case CourseWaveMutationKind::kSetEnabled:
+    case CourseWaveMutationKind::kSetVisible:
+    case CourseWaveMutationKind::kSetLocked:
         if (request.waveGuids.empty()) {
             result.message = "State edit requires at least one Course wave GUID.";
             return result;
@@ -341,13 +341,13 @@ CourseWaveMutationResult CourseWaveMutationService::Mutate(
                 return result;
             }
             if (wave->editorLocked && !request.allowLocked &&
-                request.kind == CourseWaveMutationKind::SetEnabled) {
+                request.kind == CourseWaveMutationKind::kSetEnabled) {
                 result.message = "Locked Course wave cannot change gameplay state.";
                 return result;
             }
-            if (request.kind == CourseWaveMutationKind::SetEnabled) {
+            if (request.kind == CourseWaveMutationKind::kSetEnabled) {
                 wave->enabled = request.stateValue;
-            } else if (request.kind == CourseWaveMutationKind::SetVisible) {
+            } else if (request.kind == CourseWaveMutationKind::kSetVisible) {
                 wave->editorVisible = request.stateValue;
             } else {
                 wave->editorLocked = request.stateValue;
@@ -413,10 +413,10 @@ EditorUndoResult CourseWaveMutationService::RestoreSnapshot(
     EditorTransactionApplyMode mode) {
     std::string error;
     if (!ApplyCommittedSnapshot(snapshot, &error)) {
-        return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, std::move(error));
+        return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, std::move(error));
     }
     return EditorUndoResult::Success(
-        mode == EditorTransactionApplyMode::Undo
+        mode == EditorTransactionApplyMode::kUndo
             ? "Course wave mutation undone."
             : "Course wave mutation redone.");
 }

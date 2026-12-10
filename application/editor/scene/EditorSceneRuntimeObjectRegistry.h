@@ -38,19 +38,19 @@ struct EditorSceneRuntimeObjectRecord {
 };
 
 enum class EditorSceneRuntimeObjectDeltaKind : uint32_t {
-    Added = 0,
-    Modified,
-    Removed,
+    kAdded = 0,
+    kModified,
+    kRemoved,
 };
 
 struct EditorSceneRuntimeObjectDelta {
     EditorSceneRuntimeObjectDeltaKind kind =
-        EditorSceneRuntimeObjectDeltaKind::Added;
+        EditorSceneRuntimeObjectDeltaKind::kAdded;
     EditorSceneRuntimeObjectRecord previous{};
     EditorSceneRuntimeObjectSource desired{};
 
     std::string_view StableId() const noexcept {
-        return kind == EditorSceneRuntimeObjectDeltaKind::Removed
+        return kind == EditorSceneRuntimeObjectDeltaKind::kRemoved
             ? std::string_view(previous.source.stableId)
             : std::string_view(desired.stableId);
     }

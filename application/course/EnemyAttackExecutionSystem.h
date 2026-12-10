@@ -10,13 +10,13 @@ class EnemyAttackCoordinator;
 class EnemyBehaviorSystem;
 
 enum class EnemyAttackExecutionEventKind : uint8_t {
-    Started,
-    VolleyEmitted,
-    Cancelled,
+    kStarted,
+    kVolleyEmitted,
+    kCancelled,
 };
 
 struct EnemyAttackExecutionEvent final {
-    EnemyAttackExecutionEventKind kind = EnemyAttackExecutionEventKind::Started;
+    EnemyAttackExecutionEventKind kind = EnemyAttackExecutionEventKind::kStarted;
     uint32_t actorId = 0;
     uint64_t intentSequence = 0;
     uint64_t tokenId = 0;

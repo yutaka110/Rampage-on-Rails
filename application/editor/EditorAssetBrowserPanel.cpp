@@ -24,25 +24,25 @@ namespace editor {
 namespace {
 
 constexpr EditorAssetKind kAssetKindFilters[] = {
-    EditorAssetKind::Unknown,
-    EditorAssetKind::Mesh,
-    EditorAssetKind::Effect,
-    EditorAssetKind::Course,
-    EditorAssetKind::Prefab,
-    EditorAssetKind::MaterialGraph,
-    EditorAssetKind::MaterialInstance,
-    EditorAssetKind::VfxGraph,
-    EditorAssetKind::AnimationStateMachine,
-    EditorAssetKind::GameplayVisualScript,
-    EditorAssetKind::BehaviorTree,
-    EditorAssetKind::EnvironmentQuery,
-    EditorAssetKind::NavigationData,
-    EditorAssetKind::Texture,
-    EditorAssetKind::Audio,
+    EditorAssetKind::kUnknown,
+    EditorAssetKind::kMesh,
+    EditorAssetKind::kEffect,
+    EditorAssetKind::kCourse,
+    EditorAssetKind::kPrefab,
+    EditorAssetKind::kMaterialGraph,
+    EditorAssetKind::kMaterialInstance,
+    EditorAssetKind::kVfxGraph,
+    EditorAssetKind::kAnimationStateMachine,
+    EditorAssetKind::kGameplayVisualScript,
+    EditorAssetKind::kBehaviorTree,
+    EditorAssetKind::kEnvironmentQuery,
+    EditorAssetKind::kNavigationData,
+    EditorAssetKind::kTexture,
+    EditorAssetKind::kAudio,
 };
 
 const char* FilterLabel(EditorAssetKind kind) {
-    return kind == EditorAssetKind::Unknown ? "All" : ToString(kind);
+    return kind == EditorAssetKind::kUnknown ? "All" : ToString(kind);
 }
 
 std::string ShortGuid(const std::string& guid) {
@@ -64,7 +64,7 @@ std::string AssetLabel(const EditorAssetRecord& record) {
 }
 
 const char* ThumbnailLabel(const EditorAssetThumbnailEntry& thumbnail) {
-    if (thumbnail.status == EditorAssetThumbnailStatus::Unsupported) {
+    if (thumbnail.status == EditorAssetThumbnailStatus::kUnsupported) {
         return "Icon";
     }
     return ToString(thumbnail.status);
@@ -105,8 +105,8 @@ std::string PreviewSummary(const EditorAssetThumbnailEntry& thumbnail) {
 }
 
 std::string GpuThumbnailSummary(const EditorAssetThumbnailEntry& thumbnail) {
-    if (thumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::NotRequested ||
-        thumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::Cancelled) {
+    if (thumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::kNotRequested ||
+        thumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::kCancelled) {
         return ToString(thumbnail.gpuStatus);
     }
     std::string summary = ToString(thumbnail.gpuStatus);
@@ -130,14 +130,14 @@ std::string GpuThumbnailSummary(const EditorAssetThumbnailEntry& thumbnail) {
 
 ImVec4 ThumbnailStatusColor(EditorAssetThumbnailStatus status) {
     switch (status) {
-    case EditorAssetThumbnailStatus::Ready:
+    case EditorAssetThumbnailStatus::kReady:
         return ImVec4(0.42f, 0.86f, 0.58f, 1.0f);
-    case EditorAssetThumbnailStatus::Unsupported:
+    case EditorAssetThumbnailStatus::kUnsupported:
         return ImVec4(0.58f, 0.68f, 0.84f, 1.0f);
-    case EditorAssetThumbnailStatus::Pending:
+    case EditorAssetThumbnailStatus::kPending:
         return ImVec4(1.0f, 0.72f, 0.22f, 1.0f);
-    case EditorAssetThumbnailStatus::Missing:
-    case EditorAssetThumbnailStatus::Failed:
+    case EditorAssetThumbnailStatus::kMissing:
+    case EditorAssetThumbnailStatus::kFailed:
         return ImVec4(1.0f, 0.25f, 0.22f, 1.0f);
     }
     return ImVec4(0.8f, 0.8f, 0.8f, 1.0f);
@@ -145,16 +145,16 @@ ImVec4 ThumbnailStatusColor(EditorAssetThumbnailStatus status) {
 
 ImVec4 GpuThumbnailStatusColor(EditorAssetGpuThumbnailStatus status) {
     switch (status) {
-    case EditorAssetGpuThumbnailStatus::Ready:
+    case EditorAssetGpuThumbnailStatus::kReady:
         return ImVec4(0.42f, 0.86f, 0.58f, 1.0f);
-    case EditorAssetGpuThumbnailStatus::Queued:
-    case EditorAssetGpuThumbnailStatus::Rendering:
+    case EditorAssetGpuThumbnailStatus::kQueued:
+    case EditorAssetGpuThumbnailStatus::kRendering:
         return ImVec4(1.0f, 0.72f, 0.22f, 1.0f);
-    case EditorAssetGpuThumbnailStatus::Failed:
-    case EditorAssetGpuThumbnailStatus::Stale:
+    case EditorAssetGpuThumbnailStatus::kFailed:
+    case EditorAssetGpuThumbnailStatus::kStale:
         return ImVec4(1.0f, 0.25f, 0.22f, 1.0f);
-    case EditorAssetGpuThumbnailStatus::Cancelled:
-    case EditorAssetGpuThumbnailStatus::NotRequested:
+    case EditorAssetGpuThumbnailStatus::kCancelled:
+    case EditorAssetGpuThumbnailStatus::kNotRequested:
         return ImVec4(0.58f, 0.68f, 0.84f, 1.0f);
     }
     return ImVec4(0.8f, 0.8f, 0.8f, 1.0f);
@@ -172,19 +172,19 @@ EditorAssetThumbnailEntry ResolveThumbnail(
     entry.assetId = record.id;
     entry.label = ToString(record.kind);
     entry.detail = "Thumbnail service is unavailable.";
-    entry.previewKind = EditorAssetPreviewKind::Icon;
-    entry.status = EditorAssetThumbnailStatus::Pending;
+    entry.previewKind = EditorAssetPreviewKind::kIcon;
+    entry.status = EditorAssetThumbnailStatus::kPending;
     entry.fallbackIcon = true;
     return entry;
 }
 
 ImVec4 SafetyColor(EditorAssetMutationRisk risk) {
     switch (risk) {
-    case EditorAssetMutationRisk::Allowed:
+    case EditorAssetMutationRisk::kAllowed:
         return ImVec4(0.42f, 0.86f, 0.58f, 1.0f);
-    case EditorAssetMutationRisk::Warning:
+    case EditorAssetMutationRisk::kWarning:
         return ImVec4(1.0f, 0.72f, 0.22f, 1.0f);
-    case EditorAssetMutationRisk::Blocked:
+    case EditorAssetMutationRisk::kBlocked:
         return ImVec4(1.0f, 0.25f, 0.22f, 1.0f);
     }
     return ImVec4(0.8f, 0.8f, 0.8f, 1.0f);
@@ -264,9 +264,9 @@ void DrawReferenceInspector(
     ImGui::Text(
         "Reference Inspector  Token %s  Direct %u  Referenced By %u  Missing %u",
         BuildEditorAssetDependencyToken(selectedRecord).c_str(),
-        static_cast<unsigned int>(dependencies.size()),
-        static_cast<unsigned int>(dependents.size()),
-        static_cast<unsigned int>(missingTokens.size() + malformedTokens.size()));
+        static_cast<std::uint32_t>(dependencies.size()),
+        static_cast<std::uint32_t>(dependents.size()),
+        static_cast<std::uint32_t>(missingTokens.size() + malformedTokens.size()));
     ImGui::Text(
         "Mutation impact  Rename %s  Move %s  Delete %s",
         ToString(renameSafety.risk),
@@ -345,8 +345,8 @@ void PushAssetMutationNotification(
     }
     notifications->Push(
         result.succeeded
-            ? (result.warning ? EditorNotificationSeverity::Warning : EditorNotificationSeverity::Info)
-            : EditorNotificationSeverity::Error,
+            ? (result.warning ? EditorNotificationSeverity::kWarning : EditorNotificationSeverity::kInfo)
+            : EditorNotificationSeverity::kError,
         "Asset",
         result.message);
 }
@@ -359,25 +359,25 @@ void PushAssetImportNotification(
     }
     notifications->Push(
         result.succeeded
-            ? (result.warning ? EditorNotificationSeverity::Warning : EditorNotificationSeverity::Info)
-            : EditorNotificationSeverity::Error,
+            ? (result.warning ? EditorNotificationSeverity::kWarning : EditorNotificationSeverity::kInfo)
+            : EditorNotificationSeverity::kError,
         "Asset",
         result.message);
 }
 
-EditorAssetExternalImportCollisionPolicy CollisionPolicyFromIndex(int index) {
+EditorAssetExternalImportCollisionPolicy CollisionPolicyFromIndex(std::int32_t index) {
     switch (index) {
     case 0:
-        return EditorAssetExternalImportCollisionPolicy::Rename;
+        return EditorAssetExternalImportCollisionPolicy::kRename;
     case 1:
-        return EditorAssetExternalImportCollisionPolicy::Skip;
+        return EditorAssetExternalImportCollisionPolicy::kSkip;
     case 2:
-        return EditorAssetExternalImportCollisionPolicy::Overwrite;
+        return EditorAssetExternalImportCollisionPolicy::kOverwrite;
     }
-    return EditorAssetExternalImportCollisionPolicy::Rename;
+    return EditorAssetExternalImportCollisionPolicy::kRename;
 }
 
-const char* CollisionPolicyLabel(int index) {
+const char* CollisionPolicyLabel(std::int32_t index) {
     return ToString(CollisionPolicyFromIndex(index));
 }
 
@@ -427,7 +427,7 @@ std::vector<std::filesystem::path> OpenProductionAssetImportDialog(HWND owner) {
 
 EditorAssetExternalImportPolicy MakeExternalImportPolicy(
     const std::array<char, 128>& destinationFolderBuffer,
-    int collisionIndex) {
+    std::int32_t collisionIndex) {
     EditorAssetExternalImportPolicy policy{};
     policy.destinationFolder =
         destinationFolderBuffer[0] != '\0'
@@ -475,14 +475,14 @@ void DrawProductionImportControls(
     HWND nativeDialogOwner,
     std::vector<std::filesystem::path>* pendingExternalImportPaths,
     const EditorAssetRecord* selectedRecord) {
-    static std::array<char, 260> externalSourceBuffer{};
-    static std::array<char, 128> destinationFolderBuffer{};
-    static int collisionIndex = 0;
-    static bool initialized = false;
-    static std::string lastObjBakeSummary;
-    if (!initialized) {
-        std::snprintf(destinationFolderBuffer.data(), destinationFolderBuffer.size(), "%s", "Imported");
-        initialized = true;
+    static std::array<char, 260> sExternalSourceBuffer{};
+    static std::array<char, 128> sDestinationFolderBuffer{};
+    static std::int32_t sCollisionIndex = 0;
+    static bool sInitialized = false;
+    static std::string sLastObjBakeSummary;
+    if (!sInitialized) {
+        std::snprintf(sDestinationFolderBuffer.data(), sDestinationFolderBuffer.size(), "%s", "Imported");
+        sInitialized = true;
     }
 
     ImGui::Separator();
@@ -496,18 +496,18 @@ void DrawProductionImportControls(
             thumbnails,
             notifications,
             droppedPaths,
-            MakeExternalImportPolicy(destinationFolderBuffer, collisionIndex));
+            MakeExternalImportPolicy(sDestinationFolderBuffer, sCollisionIndex));
     }
 
     ImGui::SetNextItemWidth(340.0f);
-    ImGui::InputText("External Source", externalSourceBuffer.data(), externalSourceBuffer.size());
+    ImGui::InputText("External Source", sExternalSourceBuffer.data(), sExternalSourceBuffer.size());
     ImGui::SameLine();
     ImGui::SetNextItemWidth(140.0f);
-    if (ImGui::BeginCombo("Collision", CollisionPolicyLabel(collisionIndex))) {
-        for (int index = 0; index < 3; ++index) {
-            const bool selected = index == collisionIndex;
+    if (ImGui::BeginCombo("Collision", CollisionPolicyLabel(sCollisionIndex))) {
+        for (std::int32_t index = 0; index < 3; ++index) {
+            const bool selected = index == sCollisionIndex;
             if (ImGui::Selectable(CollisionPolicyLabel(index), selected)) {
-                collisionIndex = index;
+                sCollisionIndex = index;
             }
             if (selected) {
                 ImGui::SetItemDefaultFocus();
@@ -516,7 +516,7 @@ void DrawProductionImportControls(
         ImGui::EndCombo();
     }
     ImGui::SetNextItemWidth(220.0f);
-    ImGui::InputText("Destination", destinationFolderBuffer.data(), destinationFolderBuffer.size());
+    ImGui::InputText("Destination", sDestinationFolderBuffer.data(), sDestinationFolderBuffer.size());
     ImGui::SameLine();
     if (ImGui::SmallButton("Import...")) {
         const std::vector<std::filesystem::path> selectedPaths =
@@ -527,7 +527,7 @@ void DrawProductionImportControls(
             thumbnails,
             notifications,
             selectedPaths,
-            MakeExternalImportPolicy(destinationFolderBuffer, collisionIndex));
+            MakeExternalImportPolicy(sDestinationFolderBuffer, sCollisionIndex));
     }
     if (ImGui::IsItemHovered()) {
         ImGui::SetTooltip("Opens a native file picker and imports selected files through the formal asset pipeline.");
@@ -539,8 +539,8 @@ void DrawProductionImportControls(
             assetSelection,
             thumbnails,
             notifications,
-            std::vector<std::filesystem::path>{std::filesystem::path(externalSourceBuffer.data())},
-            MakeExternalImportPolicy(destinationFolderBuffer, collisionIndex));
+            std::vector<std::filesystem::path>{std::filesystem::path(sExternalSourceBuffer.data())},
+            MakeExternalImportPolicy(sDestinationFolderBuffer, sCollisionIndex));
     }
     if (ImGui::IsItemHovered()) {
         ImGui::SetTooltip("Copies an external file into Resources/<Destination>/ and imports it through the formal asset pipeline.");
@@ -601,12 +601,12 @@ void DrawProductionImportControls(
                 *selectedRecord);
         const EditorObjProductionImportResult result =
             bridge.ImportAndBake(request);
-        lastObjBakeSummary = result.message;
+        sLastObjBakeSummary = result.message;
         if (notifications != nullptr) {
             notifications->Push(
                 result.succeeded
-                    ? EditorNotificationSeverity::Info
-                    : EditorNotificationSeverity::Error,
+                    ? EditorNotificationSeverity::kInfo
+                    : EditorNotificationSeverity::kError,
                 "Mesh Production Import",
                 result.message);
         }
@@ -630,8 +630,8 @@ void DrawProductionImportControls(
             "Converts the selected OBJ, glTF, GLB, or FBX into a durable Production .mesh, "
             "cooks Renderer LODs and Collision, then selects the result.");
     }
-    if (!lastObjBakeSummary.empty()) {
-        ImGui::TextWrapped("OBJ Bake: %s", lastObjBakeSummary.c_str());
+    if (!sLastObjBakeSummary.empty()) {
+        ImGui::TextWrapped("OBJ Bake: %s", sLastObjBakeSummary.c_str());
     }
 }
 
@@ -641,16 +641,16 @@ void DrawMutationControls(
     EditorAssetSelection* assetSelection,
     EditorTransactionStack* transactions,
     EditorNotificationCenter* notifications) {
-    static EditorAssetKind editedKind = EditorAssetKind::Unknown;
-    static std::string editedId;
-    static std::array<char, 128> renameBuffer{};
-    static std::array<char, 260> moveBuffer{};
+    static EditorAssetKind sEditedKind = EditorAssetKind::kUnknown;
+    static std::string sEditedId;
+    static std::array<char, 128> sRenameBuffer{};
+    static std::array<char, 260> sMoveBuffer{};
 
-    if (editedKind != selectedRecord.kind || editedId != selectedRecord.id) {
-        editedKind = selectedRecord.kind;
-        editedId = selectedRecord.id;
-        std::snprintf(renameBuffer.data(), renameBuffer.size(), "%s", selectedRecord.id.c_str());
-        std::snprintf(moveBuffer.data(), moveBuffer.size(), "%s", selectedRecord.sourcePath.c_str());
+    if (sEditedKind != selectedRecord.kind || sEditedId != selectedRecord.id) {
+        sEditedKind = selectedRecord.kind;
+        sEditedId = selectedRecord.id;
+        std::snprintf(sRenameBuffer.data(), sRenameBuffer.size(), "%s", selectedRecord.id.c_str());
+        std::snprintf(sMoveBuffer.data(), sMoveBuffer.size(), "%s", selectedRecord.sourcePath.c_str());
     }
 
     ImGui::Separator();
@@ -659,11 +659,9 @@ void DrawMutationControls(
         EditorAssetMutationExecutor executor(registry);
         const EditorAssetMutationResult result = executor.Execute(
             EditorAssetMutationRequest{
-                EditorAssetMutationKind::Duplicate,
+                EditorAssetMutationKind::kDuplicate,
                 selectedRecord.kind,
-                selectedRecord.id,
-                {},
-                {},
+                selectedRecord.id, {}, {},
                 transactions});
         PushAssetMutationNotification(notifications, result);
         if (result.succeeded && assetSelection != nullptr) {
@@ -675,18 +673,17 @@ void DrawMutationControls(
         ImGui::SetTooltip("Copies source and creates a new durable GUID .meta atomically. Undoable.");
     }
     ImGui::SetNextItemWidth(180.0f);
-    ImGui::InputText("Rename Id", renameBuffer.data(), renameBuffer.size());
+    ImGui::InputText("Rename Id", sRenameBuffer.data(), sRenameBuffer.size());
     ImGui::SameLine();
     if (ImGui::SmallButton("Rename")) {
         EditorAssetMutationExecutor executor(registry);
         const EditorAssetMutationResult result =
             executor.Execute(
                 EditorAssetMutationRequest{
-                    EditorAssetMutationKind::Rename,
+                    EditorAssetMutationKind::kRename,
                     selectedRecord.kind,
                     selectedRecord.id,
-                    renameBuffer.data(),
-                    {},
+                    sRenameBuffer.data(), {},
                     transactions});
         PushAssetMutationNotification(notifications, result);
         if (result.succeeded && assetSelection != nullptr) {
@@ -699,18 +696,17 @@ void DrawMutationControls(
     }
 
     ImGui::SetNextItemWidth(260.0f);
-    ImGui::InputText("Move Path", moveBuffer.data(), moveBuffer.size());
+    ImGui::InputText("Move Path", sMoveBuffer.data(), sMoveBuffer.size());
     ImGui::SameLine();
     if (ImGui::SmallButton("Move")) {
         EditorAssetMutationExecutor executor(registry);
         const EditorAssetMutationResult result =
             executor.Execute(
                 EditorAssetMutationRequest{
-                    EditorAssetMutationKind::Move,
+                    EditorAssetMutationKind::kMove,
                     selectedRecord.kind,
-                    selectedRecord.id,
-                    {},
-                    moveBuffer.data(),
+                    selectedRecord.id, {},
+                    sMoveBuffer.data(),
                     transactions});
         PushAssetMutationNotification(notifications, result);
         if (result.succeeded && assetSelection != nullptr) {
@@ -728,11 +724,9 @@ void DrawMutationControls(
         const EditorAssetMutationResult result =
             executor.Execute(
                 EditorAssetMutationRequest{
-                    EditorAssetMutationKind::Delete,
+                    EditorAssetMutationKind::kDelete,
                     selectedRecord.kind,
-                    selectedRecord.id,
-                    {},
-                    {},
+                    selectedRecord.id, {}, {},
                     transactions});
         PushAssetMutationNotification(notifications, result);
         if (result.succeeded && assetSelection != nullptr) {
@@ -747,11 +741,9 @@ void DrawMutationControls(
         EditorAssetMutationExecutor executor(registry);
         const EditorAssetMutationResult result = executor.Execute(
             EditorAssetMutationRequest{
-                EditorAssetMutationKind::RepairReferences,
+                EditorAssetMutationKind::kRepairReferences,
                 selectedRecord.kind,
-                selectedRecord.id,
-                {},
-                {},
+                selectedRecord.id, {}, {},
                 transactions});
         PushAssetMutationNotification(notifications, result);
         if (result.succeeded && assetSelection != nullptr) {
@@ -806,10 +798,10 @@ void DrawAssetContextMenu(
     }
     ImGui::Separator();
     if (ImGui::MenuItem("Duplicate") && browserState != nullptr) {
-        browserState->QueueAssetContextAction(EditorAssetContextAction::Duplicate, snapshot);
+        browserState->QueueAssetContextAction(EditorAssetContextAction::kDuplicate, snapshot);
     }
     if (ImGui::MenuItem("Reimport", nullptr, false, !snapshot.runtimeOnly) && browserState != nullptr) {
-        browserState->QueueAssetContextAction(EditorAssetContextAction::Reimport, snapshot);
+        browserState->QueueAssetContextAction(EditorAssetContextAction::kReimport, snapshot);
     }
     if (ImGui::MenuItem("Rename / Move...")) {
         SelectAssetRecord(snapshot, registry, assetSelection, browserState);
@@ -818,9 +810,9 @@ void DrawAssetContextMenu(
         ImGui::SetTooltip("Selects this Asset for the transaction-backed Rename/Move controls above.");
     }
     const EditorAssetMutationSafetyReport deleteSafety =
-        EvaluateEditorAssetMutationSafety(registry, snapshot, EditorAssetMutationKind::Delete);
+        EvaluateEditorAssetMutationSafety(registry, snapshot, EditorAssetMutationKind::kDelete);
     if (ImGui::MenuItem("Delete", nullptr, false, !deleteSafety.Blocked()) && browserState != nullptr) {
-        browserState->QueueAssetContextAction(EditorAssetContextAction::Delete, snapshot);
+        browserState->QueueAssetContextAction(EditorAssetContextAction::kDelete, snapshot);
     }
     ImGui::EndPopup();
 }
@@ -837,20 +829,20 @@ void ProcessPendingAssetContextRequest(
     const auto& request = *pending;
     const EditorAssetRecord* target = registry.Find(request.kind, request.id);
     if (target == nullptr) return;
-    if (request.action == EditorAssetContextAction::Reimport) {
+    if (request.action == EditorAssetContextAction::kReimport) {
         EditorAssetImportService service(registry, thumbnails);
         const EditorAssetImportResult result = service.Reimport(request.kind, request.id);
         PushAssetImportNotification(notifications, result);
         if (result.succeeded) SelectAssetRecord(result.record, registry, assetSelection, &browserState);
         return;
     }
-    const EditorAssetMutationKind kind = request.action == EditorAssetContextAction::Duplicate
-        ? EditorAssetMutationKind::Duplicate : EditorAssetMutationKind::Delete;
+    const EditorAssetMutationKind kind = request.action == EditorAssetContextAction::kDuplicate
+        ? EditorAssetMutationKind::kDuplicate : EditorAssetMutationKind::kDelete;
     EditorAssetMutationExecutor executor(registry);
     const EditorAssetMutationResult result = executor.Execute(
         EditorAssetMutationRequest{kind, request.kind, request.id, {}, {}, transactions});
     PushAssetMutationNotification(notifications, result);
-    if (result.succeeded && kind == EditorAssetMutationKind::Duplicate) {
+    if (result.succeeded && kind == EditorAssetMutationKind::kDuplicate) {
         SelectAssetRecord(result.updatedRecord, registry, assetSelection, &browserState);
     } else if (result.succeeded) {
         if (assetSelection != nullptr) assetSelection->Clear();
@@ -910,7 +902,7 @@ void DrawThumbnailTile(
     ImGui::PushID((std::string(ToString(record.kind)) + ":" + record.id).c_str());
     const ImVec4 color = ThumbnailStatusColor(thumbnail.status);
     const bool hasGpuTexture =
-        thumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::Ready &&
+        thumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::kReady &&
         thumbnail.gpuShaderResourceView &&
         thumbnail.gpuDisplayTextureId != 0;
     bool clicked = false;
@@ -983,7 +975,7 @@ void DrawAssetGrid(
     float height) {
     const float tileWidth = 124.0f;
     const float availableWidth = (std::max)(tileWidth, ImGui::GetContentRegionAvail().x);
-    const int columns = (std::max)(1, static_cast<int>(availableWidth / tileWidth));
+    const std::int32_t columns = (std::max)(1, static_cast<std::int32_t>(availableWidth / tileWidth));
     if (!ImGui::BeginTable(
             "EditorAssetBrowserGrid",
             columns,
@@ -992,7 +984,7 @@ void DrawAssetGrid(
         return;
     }
 
-    int column = 0;
+    std::int32_t column = 0;
     for (const EditorAssetRecord* record : visibleAssets) {
         if (record == nullptr) {
             continue;
@@ -1023,7 +1015,7 @@ void DrawContentBrowserNavigation(
     const EditorAssetRegistry& registry) {
     ImGui::TextUnformatted("Folders");
     for (const std::string& folder : state.BuildFolders(registry)) {
-        const int depth = static_cast<int>(std::count(folder.begin(), folder.end(), '/'));
+        const std::int32_t depth = static_cast<std::int32_t>(std::count(folder.begin(), folder.end(), '/'));
         ImGui::Indent(static_cast<float>((std::max)(0, depth - 1)) * 10.0f);
         const std::string label = std::filesystem::path(folder).filename().string().empty()
             ? folder : std::filesystem::path(folder).filename().string();
@@ -1059,12 +1051,12 @@ void DrawContentBrowserNavigation(
             ImGui::EndPopup();
         }
     }
-    static std::array<char, 64> collectionBuffer{};
+    static std::array<char, 64> sCollectionBuffer{};
     ImGui::SetNextItemWidth(130.0f);
-    ImGui::InputText("##newCollection", collectionBuffer.data(), collectionBuffer.size());
+    ImGui::InputText("##newCollection", sCollectionBuffer.data(), sCollectionBuffer.size());
     ImGui::SameLine();
     if (ImGui::SmallButton("+")) {
-        if (state.CreateCollection(collectionBuffer.data())) collectionBuffer.fill('\0');
+        if (state.CreateCollection(sCollectionBuffer.data())) sCollectionBuffer.fill('\0');
     }
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("Create Collection");
 }
@@ -1083,9 +1075,9 @@ void DrawEditorAssetBrowserPanel(const EditorAssetBrowserPanelContext& context) 
     }
 
     EditorAssetRegistry& registry = *context.registry;
-    static EditorContentBrowserState fallbackState;
+    static EditorContentBrowserState sFallbackState;
     EditorContentBrowserState& browserState =
-        context.browserState != nullptr ? *context.browserState : fallbackState;
+        context.browserState != nullptr ? *context.browserState : sFallbackState;
     browserState.EnsureLoaded();
     ProcessPendingAssetContextRequest(
         registry,
@@ -1123,46 +1115,46 @@ void DrawEditorAssetBrowserPanel(const EditorAssetBrowserPanelContext& context) 
     if (ImGui::CollapsingHeader("Asset Diagnostics & Operations")) {
     ImGui::Text(
         "Registry  Assets %u  Mesh %u  Durable %u/%u (%.1f%%)  Redirects %u  Auto GUID %u  Deps %u  Missing %u  Revision %u",
-        static_cast<unsigned int>(registry.Count()),
-        static_cast<unsigned int>(registry.Count(EditorAssetKind::Mesh)),
-        static_cast<unsigned int>(registry.CountDurableAssets()),
-        static_cast<unsigned int>(registry.CountMetadataEligibleAssets()),
+        static_cast<std::uint32_t>(registry.Count()),
+        static_cast<std::uint32_t>(registry.Count(EditorAssetKind::kMesh)),
+        static_cast<std::uint32_t>(registry.CountDurableAssets()),
+        static_cast<std::uint32_t>(registry.CountMetadataEligibleAssets()),
         registry.MetadataCoveragePercent(),
-        static_cast<unsigned int>(registry.Redirects().size()),
-        static_cast<unsigned int>(registry.CountWithProvisionalGuid()),
-        static_cast<unsigned int>(registry.CountWithDependencies()),
-        static_cast<unsigned int>(registry.CountMissing()),
+        static_cast<std::uint32_t>(registry.Redirects().size()),
+        static_cast<std::uint32_t>(registry.CountWithProvisionalGuid()),
+        static_cast<std::uint32_t>(registry.CountWithDependencies()),
+        static_cast<std::uint32_t>(registry.CountMissing()),
         registry.Revision());
     if (thumbnails != nullptr) {
         ImGui::Text(
             "Preview Cache  Items %u  Ready %u  Pending %u  Failed %u  Missing %u  Revision %u",
-            static_cast<unsigned int>(thumbnails->Count()),
-            static_cast<unsigned int>(thumbnails->Count(EditorAssetThumbnailStatus::Ready)),
-            static_cast<unsigned int>(thumbnails->Count(EditorAssetThumbnailStatus::Pending)),
-            static_cast<unsigned int>(thumbnails->Count(EditorAssetThumbnailStatus::Failed)),
-            static_cast<unsigned int>(thumbnails->Count(EditorAssetThumbnailStatus::Missing)),
+            static_cast<std::uint32_t>(thumbnails->Count()),
+            static_cast<std::uint32_t>(thumbnails->Count(EditorAssetThumbnailStatus::kReady)),
+            static_cast<std::uint32_t>(thumbnails->Count(EditorAssetThumbnailStatus::kPending)),
+            static_cast<std::uint32_t>(thumbnails->Count(EditorAssetThumbnailStatus::kFailed)),
+            static_cast<std::uint32_t>(thumbnails->Count(EditorAssetThumbnailStatus::kMissing)),
             thumbnails->Revision());
         ImGui::TextDisabled(
             "Preview Jobs  Queued %u  Running %u  Ready %u  Failed %u  Revision %u",
-            static_cast<unsigned int>(thumbnails->PreviewJobs().Count(EditorAssetPreviewJobStatus::Queued)),
-            static_cast<unsigned int>(thumbnails->PreviewJobs().Count(EditorAssetPreviewJobStatus::Running)),
-            static_cast<unsigned int>(thumbnails->PreviewJobs().Count(EditorAssetPreviewJobStatus::Ready)),
-            static_cast<unsigned int>(thumbnails->PreviewJobs().Count(EditorAssetPreviewJobStatus::Failed)),
+            static_cast<std::uint32_t>(thumbnails->PreviewJobs().Count(EditorAssetPreviewJobStatus::kQueued)),
+            static_cast<std::uint32_t>(thumbnails->PreviewJobs().Count(EditorAssetPreviewJobStatus::kRunning)),
+            static_cast<std::uint32_t>(thumbnails->PreviewJobs().Count(EditorAssetPreviewJobStatus::kReady)),
+            static_cast<std::uint32_t>(thumbnails->PreviewJobs().Count(EditorAssetPreviewJobStatus::kFailed)),
             thumbnails->PreviewJobs().Revision());
         ImGui::TextDisabled(
             "GPU Thumbnails  Queued %u  Rendering %u  Ready %u  Failed %u  Revision %u",
-            static_cast<unsigned int>(thumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::Queued)),
-            static_cast<unsigned int>(thumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::Rendering)),
-            static_cast<unsigned int>(thumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::Ready)),
-            static_cast<unsigned int>(thumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::Failed)),
+            static_cast<std::uint32_t>(thumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::kQueued)),
+            static_cast<std::uint32_t>(thumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::kRendering)),
+            static_cast<std::uint32_t>(thumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::kReady)),
+            static_cast<std::uint32_t>(thumbnails->GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::kFailed)),
             thumbnails->GpuThumbnails().Revision());
         const EditorAssetGpuThumbnailBackendTelemetry gpuTelemetry =
             thumbnails->GpuThumbnails().BackendTelemetry();
         ImGui::TextDisabled(
             "Thumbnail Lifetime  Resident %u/%u  Pending Uploads %u (%.2f MB)  Uploaded %.2f MB  Retired %.2f MB  Cache H/M %llu/%llu  Store %llu  Evict %llu  Fallback %llu",
-            static_cast<unsigned int>(gpuTelemetry.residentCount),
-            static_cast<unsigned int>(gpuTelemetry.descriptorCapacity),
-            static_cast<unsigned int>(gpuTelemetry.pendingUploadCount),
+            static_cast<std::uint32_t>(gpuTelemetry.residentCount),
+            static_cast<std::uint32_t>(gpuTelemetry.descriptorCapacity),
+            static_cast<std::uint32_t>(gpuTelemetry.pendingUploadCount),
             static_cast<double>(gpuTelemetry.pendingUploadBytes) / (1024.0 * 1024.0),
             static_cast<double>(gpuTelemetry.uploadBytes) / (1024.0 * 1024.0),
             static_cast<double>(gpuTelemetry.retiredUploadBytes) / (1024.0 * 1024.0),
@@ -1184,7 +1176,7 @@ void DrawEditorAssetBrowserPanel(const EditorAssetBrowserPanelContext& context) 
             static_cast<unsigned long long>(gpuTelemetry.previewSceneMaterialTextureFallback),
             static_cast<unsigned long long>(gpuTelemetry.previewSceneMaterialTextureSrvBound),
             static_cast<unsigned long long>(gpuTelemetry.previewSceneMaterialTextureSrvFallback),
-            static_cast<unsigned int>(gpuTelemetry.previewSceneMaterialTextureSrvDescriptors),
+            static_cast<std::uint32_t>(gpuTelemetry.previewSceneMaterialTextureSrvDescriptors),
             static_cast<unsigned long long>(gpuTelemetry.previewSceneMaterialTextureTables),
             static_cast<unsigned long long>(gpuTelemetry.previewSceneMaterialPbrPreviews),
             static_cast<unsigned long long>(gpuTelemetry.previewSceneMaterialNormalMapBound),
@@ -1220,17 +1212,17 @@ void DrawEditorAssetBrowserPanel(const EditorAssetBrowserPanelContext& context) 
                 EvaluateEditorAssetMutationSafety(
                     registry,
                     *selectedRecord,
-                    EditorAssetMutationKind::Rename);
+                    EditorAssetMutationKind::kRename);
             const EditorAssetMutationSafetyReport moveSafety =
                 EvaluateEditorAssetMutationSafety(
                     registry,
                     *selectedRecord,
-                    EditorAssetMutationKind::Move);
+                    EditorAssetMutationKind::kMove);
             const EditorAssetMutationSafetyReport deleteSafety =
                 EvaluateEditorAssetMutationSafety(
                     registry,
                     *selectedRecord,
-                    EditorAssetMutationKind::Delete);
+                    EditorAssetMutationKind::kDelete);
             ImGui::TextUnformatted("Safety");
             ImGui::SameLine();
             ImGui::TextColored(
@@ -1265,7 +1257,7 @@ void DrawEditorAssetBrowserPanel(const EditorAssetBrowserPanelContext& context) 
             if (context.thumbnails != nullptr) {
                 const EditorAssetThumbnailEntry selectedThumbnail =
                     context.thumbnails->Resolve(*selectedRecord);
-                if (selectedThumbnail.jobStatus == EditorAssetPreviewJobStatus::Failed) {
+                if (selectedThumbnail.jobStatus == EditorAssetPreviewJobStatus::kFailed) {
                     if (ImGui::SmallButton("Retry Preview")) {
                         context.thumbnails->RetryPreview(selectedThumbnail.key);
                     }
@@ -1273,7 +1265,7 @@ void DrawEditorAssetBrowserPanel(const EditorAssetBrowserPanelContext& context) 
                         ImGui::SetTooltip("Queues the selected asset preview job again.");
                     }
                 }
-                if (selectedThumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::Failed) {
+                if (selectedThumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::kFailed) {
                     if (ImGui::SmallButton("Retry GPU Thumbnail")) {
                         context.thumbnails->RetryGpuThumbnail(selectedThumbnail.key);
                     }
@@ -1368,15 +1360,15 @@ void DrawEditorAssetBrowserPanel(const EditorAssetBrowserPanelContext& context) 
         ImGui::EndCombo();
     }
     if (ImGui::Button(
-            browserState.ViewMode() == EditorContentBrowserViewMode::Grid
+            browserState.ViewMode() == EditorContentBrowserViewMode::kGrid
                 ? "Grid [active]" : "Grid")) {
-        browserState.SetViewMode(EditorContentBrowserViewMode::Grid);
+        browserState.SetViewMode(EditorContentBrowserViewMode::kGrid);
     }
     ImGui::SameLine();
     if (ImGui::Button(
-            browserState.ViewMode() == EditorContentBrowserViewMode::List
+            browserState.ViewMode() == EditorContentBrowserViewMode::kList
                 ? "List [active]" : "List")) {
-        browserState.SetViewMode(EditorContentBrowserViewMode::List);
+        browserState.SetViewMode(EditorContentBrowserViewMode::kList);
     }
     ImGui::TextDisabled(
         "Folder: %s  Collection: %s  Favorites: %s  State r%u",
@@ -1391,7 +1383,7 @@ void DrawEditorAssetBrowserPanel(const EditorAssetBrowserPanelContext& context) 
         browserState.FilterAssets(registry);
     const float assetViewHeight =
         ResolveEditorAssetViewHeight(ImGui::GetContentRegionAvail().y);
-    if (browserState.ViewMode() == EditorContentBrowserViewMode::Grid) {
+    if (browserState.ViewMode() == EditorContentBrowserViewMode::kGrid) {
         DrawAssetGrid(
             visibleAssets,
             registry,
@@ -1509,7 +1501,7 @@ void DrawEditorAssetBrowserPanel(const EditorAssetBrowserPanelContext& context) 
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(record.referenceable ? "yes" : "no");
         ImGui::TableNextColumn();
-        ImGui::Text("%u", static_cast<unsigned int>(record.dependencies.size()));
+        ImGui::Text("%u", static_cast<std::uint32_t>(record.dependencies.size()));
         if (ImGui::IsItemHovered() && !record.dependencies.empty()) {
             std::string tooltip = "Dependencies";
             for (const std::string& dependency : record.dependencies) {
@@ -1520,7 +1512,7 @@ void DrawEditorAssetBrowserPanel(const EditorAssetBrowserPanelContext& context) 
         }
         ImGui::TableNextColumn();
         const std::size_t dependentCount = registry.CountDependents(record);
-        ImGui::Text("%u", static_cast<unsigned int>(dependentCount));
+        ImGui::Text("%u", static_cast<std::uint32_t>(dependentCount));
         if (ImGui::IsItemHovered() && dependentCount > 0) {
             std::string tooltip = "Referenced By";
             for (const EditorAssetRecord* dependent : registry.FindDependents(record)) {

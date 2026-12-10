@@ -9,8 +9,7 @@
 using Microsoft::WRL::ComPtr;
 namespace ge3::graphics {
 
-bool SwapChain::Create(ge3::core::Device& dev, HWND hwnd, UINT w, UINT h, UINT bufferCount)
-{
+bool SwapChain::Create(ge3::core::Device& dev, HWND hwnd, UINT w, UINT h, UINT bufferCount) {
     bufferCount_ = bufferCount;
     allowTearing_ = dev.IsTearingSupported();
 
@@ -50,8 +49,7 @@ bool SwapChain::Create(ge3::core::Device& dev, HWND hwnd, UINT w, UINT h, UINT b
     return true;
 }
 
-void SwapChain::CreateRTVs(ge3::core::Device& dev)
-{
+void SwapChain::CreateRTVs(ge3::core::Device& dev) {
     ReleaseBuffers();
     backBuffers_.resize(bufferCount_);
     rtvHandles_.resize(bufferCount_);
@@ -67,23 +65,21 @@ void SwapChain::CreateRTVs(ge3::core::Device& dev)
     }
 }
 
-void SwapChain::ReleaseBuffers()
-{
+void SwapChain::ReleaseBuffers() {
     for (auto& bb : backBuffers_) bb.Reset();
     backBuffers_.clear();
     rtvHandles_.clear();
 }
 
-void SwapChain::Resize(ge3::core::Device& dev, UINT w, UINT h)
-{
+void SwapChain::Resize(ge3::core::Device& dev, UINT w, UINT h) {
     if (!swapChain_) return;
 
     // --- GPUの完了待ち（Flushの代替：Fenceで同期） ---
     ID3D12CommandQueue* queue = dev.GetCommandQueue();
     ID3D12Fence* fence = dev.GetFence();
 
-    static UINT64 s_fenceValue = 0;              // この関数内で使うカウンタ（メンバにしてもOK）
-    const UINT64 signalValue = ++s_fenceValue;
+    static UINT64 sFenceValue = 0;              // この関数内で使うカウンタ（メンバにしてもOK）
+    const UINT64 signalValue = ++sFenceValue;
 
     // 1) シグナル
     HRESULT hr = queue->Signal(fence, signalValue);
@@ -110,14 +106,12 @@ void SwapChain::Resize(ge3::core::Device& dev, UINT w, UINT h)
 }
 
 
-HRESULT SwapChain::Present(ge3::core::Device& dev, UINT syncInterval)
-{
+HRESULT SwapChain::Present(ge3::core::Device& dev, UINT syncInterval) {
     UINT flags = (allowTearing_ && syncInterval == 0) ? DXGI_PRESENT_ALLOW_TEARING : 0;
     return swapChain_->Present(syncInterval, flags);
 }
 
-bool SwapChain::SetMaximumFrameLatency(UINT maxLatency)
-{
+bool SwapChain::SetMaximumFrameLatency(UINT maxLatency) {
     if (!swapChain_ || maxLatency == 0) {
         return false;
     }

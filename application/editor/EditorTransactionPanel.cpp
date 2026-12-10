@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorTransactionPanel.h"
 #include "asset/EditorAssetMutationUndoCommand.h"
 
@@ -25,10 +26,10 @@ void DrawLegacyMirror(const EditorTransactionLegacyMirror& mirror) {
 void DrawEditorTransactionPanel(const EditorTransactionStack& transactions) {
     ImGui::Text(
         "Editor Stack  Undo %u  Redo %u  Revision %u  Max %u",
-        static_cast<unsigned int>(transactions.UndoDepth()),
-        static_cast<unsigned int>(transactions.RedoDepth()),
+        static_cast<std::uint32_t>(transactions.UndoDepth()),
+        static_cast<std::uint32_t>(transactions.RedoDepth()),
         transactions.Revision(),
-        static_cast<unsigned int>(transactions.MaxHistory()));
+        static_cast<std::uint32_t>(transactions.MaxHistory()));
     ImGui::Text(
         "History memory: %llu / %llu bytes%s",
         static_cast<unsigned long long>(transactions.HistoryBytes()),
@@ -42,12 +43,12 @@ void DrawEditorTransactionPanel(const EditorTransactionStack& transactions) {
             last->label.c_str());
         ImGui::Text("Target: %s / %s", ToString(last->target.domain), last->target.stableId.c_str());
         ImGui::Text("Payload: %s", ToString(last->payload.kind));
-        if (last->payload.kind == EditorTransactionPayloadKind::Command && last->command != nullptr) {
+        if (last->payload.kind == EditorTransactionPayloadKind::kCommand && last->command != nullptr) {
             ImGui::Text(
                 "Command: %.*s / %.*s",
-                static_cast<int>(last->command->DomainId().size()),
+                static_cast<std::int32_t>(last->command->DomainId().size()),
                 last->command->DomainId().data(),
-                static_cast<int>(last->command->TypeId().size()),
+                static_cast<std::int32_t>(last->command->TypeId().size()),
                 last->command->TypeId().data());
             ImGui::Text(
                 "Estimated: %llu bytes",
@@ -60,7 +61,7 @@ void DrawEditorTransactionPanel(const EditorTransactionStack& transactions) {
                     ToString(change.kind),
                     ToString(change.beforeRecord.kind),
                     change.beforeRecord.id.c_str());
-                if (change.kind != EditorAssetMutationKind::Delete) {
+                if (change.kind != EditorAssetMutationKind::kDelete) {
                     ImGui::Text(
                         "After: %s:%s",
                         ToString(change.afterRecord.kind),
@@ -68,16 +69,16 @@ void DrawEditorTransactionPanel(const EditorTransactionStack& transactions) {
                 }
                 ImGui::Text(
                     "Reference rewrites: %u",
-                    static_cast<unsigned int>(change.dependencyRewrites.size()));
+                    static_cast<std::uint32_t>(change.dependencyRewrites.size()));
             }
-        } else if (last->payload.kind == EditorTransactionPayloadKind::PropertyDelta) {
+        } else if (last->payload.kind == EditorTransactionPayloadKind::kPropertyDelta) {
             ImGui::Text("Property: %s", last->payload.propertyPath.c_str());
             ImGui::Text(
                 "Value: %s -> %s",
                 last->payload.beforeSummary.c_str(),
                 last->payload.afterSummary.c_str());
-        } else if (last->payload.kind == EditorTransactionPayloadKind::MultiPropertyDelta) {
-            ImGui::Text("Properties: %u", static_cast<unsigned int>(last->payload.propertyChanges.size()));
+        } else if (last->payload.kind == EditorTransactionPayloadKind::kMultiPropertyDelta) {
+            ImGui::Text("Properties: %u", static_cast<std::uint32_t>(last->payload.propertyChanges.size()));
             for (const EditorPropertyChange& change : last->payload.propertyChanges) {
                 ImGui::BulletText(
                     "%s  %s -> %s",
@@ -96,7 +97,7 @@ void DrawEditorTransactionPanel(const EditorTransactionStack& transactions) {
             staged->propertyPath.c_str(),
             staged->beforeValue.c_str(),
             staged->afterValue.c_str(),
-            static_cast<unsigned int>(transactions.StagedPropertyDeltaCount()));
+            static_cast<std::uint32_t>(transactions.StagedPropertyDeltaCount()));
     }
 
     DrawLegacyMirror(transactions.LegacyMirror());
@@ -133,13 +134,13 @@ void DrawEditorTransactionPanel(const EditorTransactionStack& transactions) {
     ImGui::TableNextColumn();
     ImGui::TextUnformatted("Editor undo");
     ImGui::TableNextColumn();
-    ImGui::Text("%u", static_cast<unsigned int>(transactions.UndoDepth()));
+    ImGui::Text("%u", static_cast<std::uint32_t>(transactions.UndoDepth()));
 
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
     ImGui::TextUnformatted("Editor redo");
     ImGui::TableNextColumn();
-    ImGui::Text("%u", static_cast<unsigned int>(transactions.RedoDepth()));
+    ImGui::Text("%u", static_cast<std::uint32_t>(transactions.RedoDepth()));
 
     ImGui::EndTable();
 }

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorSmokeRun.h"
 
 #include "EditorAssetRegistry.h"
@@ -57,7 +58,7 @@ public:
     explicit SmokeRun(std::ostream& log)
         : log_(log) {}
 
-    void Step(std::string_view name, int exitCode) {
+    void Step(std::string_view name, std::int32_t exitCode) {
         ++stepCount_;
         if (exitCode == 0) {
             log_ << "[PASS] " << name << " exitCode=0\n";
@@ -99,7 +100,7 @@ private:
 
 EditorObjectHandle MakeSmokeCourseObject() {
     EditorObjectHandle handle{};
-    handle.domain = EditorDomainId::CourseTerrainPlacement;
+    handle.domain = EditorDomainId::kCourseTerrainPlacement;
     handle.stableId = BuildStableIndexedId("smoke-course-terrain", 1);
     handle.localIndex = 1;
     handle.generation = 1;
@@ -165,8 +166,8 @@ std::vector<unsigned char> MakeBmpPreviewHeader(uint32_t width, uint32_t height)
 }
 
 bool RemoveTreeIfPresent(const std::filesystem::path& path) {
-    constexpr int kMaximumAttempts = 8;
-    for (int attempt = 0; attempt < kMaximumAttempts; ++attempt) {
+    constexpr std::int32_t kMaximumAttempts = 8;
+    for (std::int32_t attempt = 0; attempt < kMaximumAttempts; ++attempt) {
         std::error_code error;
         if (!std::filesystem::exists(path, error)) {
             return !error;
@@ -226,8 +227,8 @@ void RunViewportCoordinateGate(SmokeRun& smoke, std::ostream& log) {
     EditorSelection selection;
     std::vector<EditorViewportPickResult> picks{
         MakeEditorViewportPickResult(
-            EditorViewportPickSource::CourseViewport,
-            EditorDomainId::CourseTerrainPlacement,
+            EditorViewportPickSource::kCourseViewport,
+            EditorDomainId::kCourseTerrainPlacement,
             "course-terrain",
             4,
             2,
@@ -235,7 +236,7 @@ void RunViewportCoordinateGate(SmokeRun& smoke, std::ostream& log) {
     EditorViewportSelectionBridge bridge;
     bridge.Sync(EditorViewportSelectionBridgeInput{&selection, &interaction, &picks});
     smoke.Expect(selection.Count() == 1, "viewport pick should bridge into selection");
-    smoke.Expect(bridge.State().lastRequestMode == EditorSelectionRequestMode::Replace, "pick should replace selection");
+    smoke.Expect(bridge.State().lastRequestMode == EditorSelectionRequestMode::kReplace, "pick should replace selection");
 
     EditorTransactionStack transactions;
     transactions.PushPropertyDelta(
@@ -260,10 +261,10 @@ void RunViewportCoordinateGate(SmokeRun& smoke, std::ostream& log) {
             &coordinates,
             &bridge,
             &transactions,
-            EditorTransformGizmoMode::Translate,
-            EditorTransformGizmoAxis::X,
-            EditorTransformGizmoSpace::Local,
-            EditorTransformGizmoPivotMode::Active,
+            EditorTransformGizmoMode::kTranslate,
+            EditorTransformGizmoAxis::kX,
+            EditorTransformGizmoSpace::kLocal,
+            EditorTransformGizmoPivotMode::kActive,
             true});
     smoke.Expect(gizmo.State().targetAvailable, "gizmo should target viewport selection");
     smoke.Expect(gizmo.State().canManipulate, "gizmo should be manipulable when viewport boundary is open");
@@ -276,15 +277,15 @@ void RunViewportCoordinateGate(SmokeRun& smoke, std::ostream& log) {
         &coordinates,
         ge3::Vector3{},
         1.0f});
-    overlay.Sink(EditorViewportOverlayLayerId::GameplayHud).Label(
+    overlay.Sink(EditorViewportOverlayLayerId::kGameplayHud).Label(
         300.0f, 24.0f, "HUD", 0xffffffffu);
-    overlay.Sink(EditorViewportOverlayLayerId::ObjectLabels).Label(
+    overlay.Sink(EditorViewportOverlayLayerId::kObjectLabels).Label(
         300.0f, 180.0f, "Object", 0xffffffffu);
     overlay.SetScreenshotSuppression(true);
     overlay.Resolve();
     smoke.Expect(
         overlay.ResolvedCommands().size() == 1 &&
-            overlay.ResolvedCommands().front().layer == EditorViewportOverlayLayerId::GameplayHud,
+            overlay.ResolvedCommands().front().layer == EditorViewportOverlayLayerId::kGameplayHud,
         "clean screenshot should suppress editor overlay independently from gameplay HUD");
 
     log << "viewport render=" << renderState.renderWidth << "x" << renderState.renderHeight
@@ -308,12 +309,12 @@ void RunAssetMutationExecutorGate(SmokeRun& smoke, std::ostream& log) {
     WriteTextFile(sourceMeta, "guid=guid-smoke-exec\nlogicalPath=Resources/__editor_smoke_asset_mutation/source/smoke_asset.mesh\n");
 
     EditorAssetRegistry registry;
-    EditorAssetRecord asset = MakeSmokeAsset(EditorAssetKind::Mesh, "smoke_asset", "guid-smoke-exec");
+    EditorAssetRecord asset = MakeSmokeAsset(EditorAssetKind::kMesh, "smoke_asset", "guid-smoke-exec");
     asset.sourcePath = source.generic_string();
     asset.logicalPath = asset.sourcePath;
     asset.metadataPath = sourceMeta.generic_string();
     smoke.Expect(registry.Register(asset), "executor smoke asset should register");
-    EditorAssetRecord dependent = MakeSmokeAsset(EditorAssetKind::Course, "smoke_course", "guid-smoke-course-exec");
+    EditorAssetRecord dependent = MakeSmokeAsset(EditorAssetKind::kCourse, "smoke_course", "guid-smoke-course-exec");
     dependent.sourcePath = (root / "course" / "smoke_course.json").generic_string();
     dependent.logicalPath = dependent.sourcePath;
     dependent.metadataPath = dependent.sourcePath + ".meta";
@@ -334,33 +335,32 @@ void RunAssetMutationExecutorGate(SmokeRun& smoke, std::ostream& log) {
     const EditorAssetMutationResult renameResult =
         executor.Execute(
             EditorAssetMutationRequest{
-                EditorAssetMutationKind::Rename,
-                EditorAssetKind::Mesh,
+                EditorAssetMutationKind::kRename,
+                EditorAssetKind::kMesh,
                 "smoke_asset",
-                "smoke_asset_renamed",
-                {},
+                "smoke_asset_renamed", {},
                 &transactions});
     smoke.Expect(renameResult.succeeded, "asset rename executor should succeed");
-    smoke.Expect(registry.Find(EditorAssetKind::Mesh, "smoke_asset") == nullptr, "old asset id should be removed");
+    smoke.Expect(registry.Find(EditorAssetKind::kMesh, "smoke_asset") == nullptr, "old asset id should be removed");
     smoke.Expect(
-        registry.Find(EditorAssetKind::Mesh, "smoke_asset_renamed") != nullptr,
+        registry.Find(EditorAssetKind::kMesh, "smoke_asset_renamed") != nullptr,
         "renamed asset id should be registered");
     smoke.Expect(renameResult.rewrittenReferenceCount == 1, "asset rename should rewrite indexed dependents");
     const EditorAssetRecord* renamedDependent =
-        registry.Find(EditorAssetKind::Course, "smoke_course");
+        registry.Find(EditorAssetKind::kCourse, "smoke_course");
     smoke.Expect(
         renamedDependent != nullptr &&
             !renamedDependent->dependencies.empty() &&
             renamedDependent->dependencies.front() == "Mesh:smoke_asset_renamed",
         "dependent should point at renamed mesh");
     smoke.Expect(
-        registry.CountDependents(*registry.Find(EditorAssetKind::Mesh, "smoke_asset_renamed")) == 1,
+        registry.CountDependents(*registry.Find(EditorAssetKind::kMesh, "smoke_asset_renamed")) == 1,
         "dependency graph should follow renamed mesh");
     smoke.Expect(transactions.UndoDepth() == 1, "asset rename should push an undo transaction");
     const EditorTransactionRecord* renameTransaction = transactions.LastTransaction();
     smoke.Expect(
         renameTransaction != nullptr &&
-            renameTransaction->payload.kind == EditorTransactionPayloadKind::Command &&
+            renameTransaction->payload.kind == EditorTransactionPayloadKind::kCommand &&
             dynamic_cast<const EditorAssetMutationUndoCommand*>(renameTransaction->command.get()) != nullptr,
         "asset rename should use a generic asset command");
 
@@ -368,17 +368,16 @@ void RunAssetMutationExecutorGate(SmokeRun& smoke, std::ostream& log) {
     const EditorAssetMutationResult moveResult =
         executor.Execute(
             EditorAssetMutationRequest{
-                EditorAssetMutationKind::Move,
-                EditorAssetKind::Mesh,
-                "smoke_asset_renamed",
-                {},
+                EditorAssetMutationKind::kMove,
+                EditorAssetKind::kMesh,
+                "smoke_asset_renamed", {},
                 moveDestination.generic_string(),
                 &transactions});
     smoke.Expect(moveResult.succeeded, "asset move executor should succeed");
     smoke.Expect(
-        registry.Find(EditorAssetKind::Mesh, "smoke_asset_renamed") != nullptr,
+        registry.Find(EditorAssetKind::kMesh, "smoke_asset_renamed") != nullptr,
         "moved mesh should keep filename-based id");
-    const EditorAssetRecord* moved = registry.Find(EditorAssetKind::Mesh, "smoke_asset_renamed");
+    const EditorAssetRecord* moved = registry.Find(EditorAssetKind::kMesh, "smoke_asset_renamed");
     smoke.Expect(moved != nullptr && moved->sourcePath.find("/moved/") != std::string::npos, "moved asset path should update");
     smoke.Expect(moved != nullptr && std::filesystem::exists(moved->metadataPath), "moved asset metadata should exist");
     smoke.Expect(
@@ -390,11 +389,9 @@ void RunAssetMutationExecutorGate(SmokeRun& smoke, std::ostream& log) {
     const EditorAssetMutationResult blockedDelete =
         executor.Execute(
             EditorAssetMutationRequest{
-                EditorAssetMutationKind::Delete,
-                EditorAssetKind::Mesh,
-                "smoke_asset_renamed",
-                {},
-                {},
+                EditorAssetMutationKind::kDelete,
+                EditorAssetKind::kMesh,
+                "smoke_asset_renamed", {}, {},
                 &transactions});
     smoke.Expect(!blockedDelete.succeeded, "asset delete should block while dependents exist");
     smoke.Expect(transactions.UndoDepth() == 2, "blocked asset delete should not push a transaction");
@@ -402,43 +399,41 @@ void RunAssetMutationExecutorGate(SmokeRun& smoke, std::ostream& log) {
     const EditorAssetMutationResult deleteDependent =
         executor.Execute(
             EditorAssetMutationRequest{
-                EditorAssetMutationKind::Delete,
-                EditorAssetKind::Course,
-                "smoke_course",
-                {},
-                {},
+                EditorAssetMutationKind::kDelete,
+                EditorAssetKind::kCourse,
+                "smoke_course", {}, {},
                 &transactions});
     smoke.Expect(deleteDependent.succeeded, "asset delete should remove unreferenced dependent");
     smoke.Expect(
-        registry.Find(EditorAssetKind::Course, "smoke_course") == nullptr,
+        registry.Find(EditorAssetKind::kCourse, "smoke_course") == nullptr,
         "deleted asset should be removed from registry");
     smoke.Expect(!std::filesystem::exists(dependent.metadataPath), "deleted asset metadata should be removed");
     smoke.Expect(transactions.UndoDepth() == 3, "asset delete should push an undo transaction");
 
     smoke.Expect(transactions.Undo(assetContext, &assetError), "asset delete undo should apply");
     smoke.Expect(
-        registry.Find(EditorAssetKind::Course, "smoke_course") != nullptr,
+        registry.Find(EditorAssetKind::kCourse, "smoke_course") != nullptr,
         "asset delete undo should restore registry record");
     smoke.Expect(std::filesystem::exists(dependent.sourcePath), "asset delete undo should restore source file");
     smoke.Expect(std::filesystem::exists(dependent.metadataPath), "asset delete undo should restore metadata file");
 
     smoke.Expect(transactions.Redo(assetContext, &assetError), "asset delete redo should apply");
     smoke.Expect(
-        registry.Find(EditorAssetKind::Course, "smoke_course") == nullptr,
+        registry.Find(EditorAssetKind::kCourse, "smoke_course") == nullptr,
         "asset delete redo should remove registry record again");
 
     smoke.Expect(transactions.Undo(assetContext, &assetError), "asset delete second undo should restore dependent");
     smoke.Expect(transactions.Undo(assetContext, &assetError), "asset move undo should apply");
-    const EditorAssetRecord* movedBack = registry.Find(EditorAssetKind::Mesh, "smoke_asset_renamed");
+    const EditorAssetRecord* movedBack = registry.Find(EditorAssetKind::kMesh, "smoke_asset_renamed");
     smoke.Expect(
         movedBack != nullptr && movedBack->sourcePath.find("/source/") != std::string::npos,
         "asset move undo should restore original source directory");
 
     smoke.Expect(transactions.Undo(assetContext, &assetError), "asset rename undo should apply");
-    const EditorAssetRecord* originalMesh = registry.Find(EditorAssetKind::Mesh, "smoke_asset");
+    const EditorAssetRecord* originalMesh = registry.Find(EditorAssetKind::kMesh, "smoke_asset");
     smoke.Expect(originalMesh != nullptr, "asset rename undo should restore original id");
     const EditorAssetRecord* restoredDependent =
-        registry.Find(EditorAssetKind::Course, "smoke_course");
+        registry.Find(EditorAssetKind::kCourse, "smoke_course");
     smoke.Expect(
         restoredDependent != nullptr &&
             !restoredDependent->dependencies.empty() &&
@@ -449,10 +444,10 @@ void RunAssetMutationExecutorGate(SmokeRun& smoke, std::ostream& log) {
         "dependency graph should restore after rename undo");
 
     smoke.Expect(transactions.Redo(assetContext, &assetError), "asset rename redo should apply");
-    const EditorAssetRecord* redoneMesh = registry.Find(EditorAssetKind::Mesh, "smoke_asset_renamed");
+    const EditorAssetRecord* redoneMesh = registry.Find(EditorAssetKind::kMesh, "smoke_asset_renamed");
     smoke.Expect(redoneMesh != nullptr, "asset rename redo should restore renamed id");
     const EditorAssetRecord* redoneDependent =
-        registry.Find(EditorAssetKind::Course, "smoke_course");
+        registry.Find(EditorAssetKind::kCourse, "smoke_course");
     smoke.Expect(
         redoneDependent != nullptr &&
             !redoneDependent->dependencies.empty() &&
@@ -473,7 +468,7 @@ void RunDetailsTransactionGate(SmokeRun& smoke, std::ostream& log) {
     EditorPropertyRegistry registry;
     RegisterBuiltInCourseObjectProperties(registry);
     const EditorPropertyDescriptor* descriptor =
-        registry.Find(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.distance");
+        registry.Find(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.distance");
     smoke.Expect(descriptor != nullptr, "details distance descriptor should exist");
 
     const EditorObjectHandle target = MakeSmokeCourseObject();
@@ -493,7 +488,7 @@ void RunDetailsTransactionGate(SmokeRun& smoke, std::ostream& log) {
     const EditorTransactionRecord* last = transactions.LastTransaction();
     smoke.Expect(last != nullptr, "details transaction should be recorded");
     smoke.Expect(
-        last->payload.kind == EditorTransactionPayloadKind::PropertyDelta,
+        last->payload.kind == EditorTransactionPayloadKind::kPropertyDelta,
         "details edit should create property delta payload");
     smoke.Expect(last->payload.propertyPath == descriptor->name, "details transaction property path should match descriptor");
     smoke.Expect(last->payload.beforeSummary == "100.000", "details before value should be formatted");
@@ -503,7 +498,7 @@ void RunDetailsTransactionGate(SmokeRun& smoke, std::ostream& log) {
     smoke.Expect(
         transactions.Undo(
             [&](const EditorTransactionRecord& record, EditorTransactionApplyMode mode) {
-                undoApplied = mode == EditorTransactionApplyMode::Undo &&
+                undoApplied = mode == EditorTransactionApplyMode::kUndo &&
                     record.payload.beforeSummary == "100.000";
                 return undoApplied;
             }),
@@ -542,7 +537,7 @@ void RunPlaySessionBoundaryGate(SmokeRun& smoke, std::ostream& log) {
         nullptr,
         "smoke.playSessionLifecycle"};
     const EditorPlaySessionLifecycleResult beginResult =
-        lifecycle.Begin(request, EditorPlaySessionMode::Simulating);
+        lifecycle.Begin(request, EditorPlaySessionMode::kSimulating);
     smoke.Expect(beginResult.succeeded, "simulate should begin through lifecycle service");
     smoke.Expect(playSession.IsSimulating(), "simulate should enter simulating mode");
     smoke.Expect(playSession.RuntimeIsolationSnapshotActive(), "simulate should activate runtime isolation snapshot");
@@ -584,7 +579,7 @@ void RunPlaySessionBoundaryGate(SmokeRun& smoke, std::ostream& log) {
     smoke.Expect(applyResult.succeeded, "runtime apply should accept explicit authoring apply");
     smoke.Expect(
         transactions.LastTransaction() != nullptr &&
-            transactions.LastTransaction()->payload.kind == EditorTransactionPayloadKind::Command &&
+            transactions.LastTransaction()->payload.kind == EditorTransactionPayloadKind::kCommand &&
             dynamic_cast<const EditorRuntimeApplyUndoCommand*>(transactions.LastTransaction()->command.get()) != nullptr,
         "runtime apply should push a generic command");
     course.events.front().payload = "runtime-not-applied";
@@ -618,7 +613,7 @@ void RunWorkflowProbe(SmokeRun& smoke, std::ostream& log) {
     EditorPropertyRegistry propertyRegistry;
     RegisterBuiltInCourseObjectProperties(propertyRegistry);
     smoke.Expect(
-        propertyRegistry.Find(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.distance") != nullptr,
+        propertyRegistry.Find(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.distance") != nullptr,
         "course distance property should be registered");
 
     EditorTransactionStack transactions;
@@ -635,7 +630,7 @@ void RunWorkflowProbe(SmokeRun& smoke, std::ostream& log) {
         transactions.Undo(
             [&](const EditorTransactionRecord& record, EditorTransactionApplyMode mode) {
                 undoApplied = record.target.SameObject(courseObject) &&
-                    mode == EditorTransactionApplyMode::Undo;
+                    mode == EditorTransactionApplyMode::kUndo;
                 return undoApplied;
             }),
         "course authoring undo should apply");
@@ -643,7 +638,7 @@ void RunWorkflowProbe(SmokeRun& smoke, std::ostream& log) {
         transactions.Redo(
             [&](const EditorTransactionRecord& record, EditorTransactionApplyMode mode) {
                 redoApplied = record.target.SameObject(courseObject) &&
-                    mode == EditorTransactionApplyMode::Redo;
+                    mode == EditorTransactionApplyMode::kRedo;
                 return redoApplied;
             }),
         "course authoring redo should apply");
@@ -651,18 +646,18 @@ void RunWorkflowProbe(SmokeRun& smoke, std::ostream& log) {
 
     EditorDirtyStateService dirtyState;
     dirtyState.MarkDirty(
-        EditorDirtyDomain::CourseAuthoring,
+        EditorDirtyDomain::kCourseAuthoring,
         courseObject.stableId,
         courseObject.displayName,
         "Smoke edit",
         transactions.Revision());
-    smoke.Expect(dirtyState.HasDirtyDomain(EditorDirtyDomain::CourseAuthoring), "course dirty state should mark");
-    dirtyState.ClearDomain(EditorDirtyDomain::CourseAuthoring);
+    smoke.Expect(dirtyState.HasDirtyDomain(EditorDirtyDomain::kCourseAuthoring), "course dirty state should mark");
+    dirtyState.ClearDomain(EditorDirtyDomain::kCourseAuthoring);
     smoke.Expect(!dirtyState.HasDirty(), "course dirty state should clear");
 
     EditorAssetRegistry assetRegistry;
-    EditorAssetRecord mesh = MakeSmokeAsset(EditorAssetKind::Mesh, "smoke_mesh", "guid-smoke-mesh");
-    EditorAssetRecord course = MakeSmokeAsset(EditorAssetKind::Course, "smoke_course", "guid-smoke-course");
+    EditorAssetRecord mesh = MakeSmokeAsset(EditorAssetKind::kMesh, "smoke_mesh", "guid-smoke-mesh");
+    EditorAssetRecord course = MakeSmokeAsset(EditorAssetKind::kCourse, "smoke_course", "guid-smoke-course");
     course.dependencies.push_back("Mesh:smoke_mesh");
     smoke.Expect(assetRegistry.Register(mesh), "smoke mesh asset should register");
     smoke.Expect(assetRegistry.Register(course), "smoke course asset should register");
@@ -670,7 +665,7 @@ void RunWorkflowProbe(SmokeRun& smoke, std::ostream& log) {
     smoke.Expect(assetRegistry.CountWithDependencies() == 1, "smoke course should expose dependency");
 
     EditorAssetSelection assetSelection;
-    const EditorAssetRecord* meshRecord = assetRegistry.Find(EditorAssetKind::Mesh, "smoke_mesh");
+    const EditorAssetRecord* meshRecord = assetRegistry.Find(EditorAssetKind::kMesh, "smoke_mesh");
     smoke.Expect(meshRecord != nullptr, "smoke mesh should be findable");
     assetSelection.SetPrimary(MakeEditorAssetHandle(*meshRecord, assetRegistry.Revision()));
     smoke.Expect(assetSelection.HasPrimary(), "asset selection should accept registry handle");
@@ -682,7 +677,7 @@ void RunWorkflowProbe(SmokeRun& smoke, std::ostream& log) {
                 "smoke.viewport",
                 "Viewport",
                 "Editor",
-                EditorPanelHostArea::Viewport,
+                EditorPanelHostArea::kViewport,
                 true,
                 []() {}}),
         "viewport panel should register");
@@ -692,7 +687,7 @@ void RunWorkflowProbe(SmokeRun& smoke, std::ostream& log) {
                 "smoke.selection",
                 "Selection",
                 "Editor",
-                EditorPanelHostArea::LeftSidebar,
+                EditorPanelHostArea::kLeftSidebar,
                 true,
                 []() {}}),
         "selection panel should register");
@@ -702,7 +697,7 @@ void RunWorkflowProbe(SmokeRun& smoke, std::ostream& log) {
                 "smoke.details",
                 "Details",
                 "Editor",
-                EditorPanelHostArea::RightInspector,
+                EditorPanelHostArea::kRightInspector,
                 true,
                 []() {}}),
         "details panel should register");
@@ -712,12 +707,12 @@ void RunWorkflowProbe(SmokeRun& smoke, std::ostream& log) {
                 "smoke.course.timeline",
                 "Course Timeline",
                 "Course",
-                EditorPanelHostArea::BottomDock,
+                EditorPanelHostArea::kBottomDock,
                 true,
                 []() {}}),
         "course timeline panel should register");
-    smoke.Expect(panelRegistry.Count(EditorPanelHostArea::Viewport) == 1, "viewport panel count should be stable");
-    smoke.Expect(panelRegistry.Count(EditorPanelHostArea::BottomDock) == 1, "bottom dock panel count should be stable");
+    smoke.Expect(panelRegistry.Count(EditorPanelHostArea::kViewport) == 1, "viewport panel count should be stable");
+    smoke.Expect(panelRegistry.Count(EditorPanelHostArea::kBottomDock) == 1, "bottom dock panel count should be stable");
 
     EditorPanelLayoutService panelLayout;
     EditorPanelLayoutConfig layoutConfig{};
@@ -736,17 +731,17 @@ void RunWorkflowProbe(SmokeRun& smoke, std::ostream& log) {
     persistence.SetPath(layoutPath);
     persistence.CaptureRegistryDefaults(panelRegistry);
     persistence.ApplyWorkspacePreset("Runtime Profiling");
-    persistence.SetActivePanel(EditorPanelHostArea::BottomDock, "smoke.course.timeline");
-    persistence.SetActivePanel(EditorPanelHostArea::Viewport, "smoke.viewport");
+    persistence.SetActivePanel(EditorPanelHostArea::kBottomDock, "smoke.course.timeline");
+    persistence.SetActivePanel(EditorPanelHostArea::kViewport, "smoke.viewport");
     smoke.Expect(persistence.Save(), "smoke layout should save");
     EditorLayoutPersistenceService loadedPersistence;
     loadedPersistence.SetPath(layoutPath);
     smoke.Expect(loadedPersistence.Load(), "smoke layout should load");
     smoke.Expect(
-        loadedPersistence.ActivePanel(EditorPanelHostArea::BottomDock) == "smoke.course.timeline",
+        loadedPersistence.ActivePanel(EditorPanelHostArea::kBottomDock) == "smoke.course.timeline",
         "smoke active tab should restore");
     smoke.Expect(
-        loadedPersistence.ActivePanel(EditorPanelHostArea::Viewport) == "smoke.viewport",
+        loadedPersistence.ActivePanel(EditorPanelHostArea::kViewport) == "smoke.viewport",
         "smoke active viewport should restore");
     smoke.Expect(
         loadedPersistence.WorkspacePreset() == "Runtime Profiling",
@@ -762,10 +757,10 @@ void RunWorkflowProbe(SmokeRun& smoke, std::ostream& log) {
             nullptr,
             nullptr,
             &transactions,
-            EditorTransformGizmoMode::Translate,
-            EditorTransformGizmoAxis::X,
-            EditorTransformGizmoSpace::Local,
-            EditorTransformGizmoPivotMode::Active,
+            EditorTransformGizmoMode::kTranslate,
+            EditorTransformGizmoAxis::kX,
+            EditorTransformGizmoSpace::kLocal,
+            EditorTransformGizmoPivotMode::kActive,
             true});
     smoke.Expect(gizmo.State().targetAvailable, "gizmo should see selected course target");
     smoke.Expect(gizmo.State().transactionConnected, "gizmo should see transaction service");
@@ -801,15 +796,15 @@ void RunAssetThumbnailServiceGate(SmokeRun& smoke, std::ostream& log) {
         "usemtl smoke_material\n"
         "f 1 2 3\n");
     EditorAssetRegistry registry;
-    EditorAssetRecord mesh = MakeSmokeAsset(EditorAssetKind::Mesh, "thumb_mesh", "guid-thumb-mesh");
+    EditorAssetRecord mesh = MakeSmokeAsset(EditorAssetKind::kMesh, "thumb_mesh", "guid-thumb-mesh");
     mesh.sourcePath = smokeMeshPath.generic_string();
     mesh.logicalPath = mesh.sourcePath;
-    EditorAssetRecord texture = MakeSmokeAsset(EditorAssetKind::Texture, "thumb_texture", "guid-thumb-texture");
+    EditorAssetRecord texture = MakeSmokeAsset(EditorAssetKind::kTexture, "thumb_texture", "guid-thumb-texture");
     texture.sourcePath = "Resources/smoke/thumb_texture.png";
     texture.logicalPath = texture.sourcePath;
     texture.sourceTimestamp = 100;
     EditorAssetRecord invalidTexture =
-        MakeSmokeAsset(EditorAssetKind::Texture, "thumb_invalid", "guid-thumb-invalid");
+        MakeSmokeAsset(EditorAssetKind::kTexture, "thumb_invalid", "guid-thumb-invalid");
     invalidTexture.sourcePath = "Resources/smoke/thumb_invalid.preview";
     invalidTexture.logicalPath = invalidTexture.sourcePath;
     invalidTexture.sourceTimestamp = 200;
@@ -820,30 +815,30 @@ void RunAssetThumbnailServiceGate(SmokeRun& smoke, std::ostream& log) {
 
     EditorAssetThumbnailService thumbnails;
     thumbnails.Sync(registry);
-    const EditorAssetRecord* meshRecord = registry.Find(EditorAssetKind::Mesh, "thumb_mesh");
-    const EditorAssetRecord* textureRecord = registry.Find(EditorAssetKind::Texture, "thumb_texture");
-    const EditorAssetRecord* invalidRecord = registry.Find(EditorAssetKind::Texture, "thumb_invalid");
+    const EditorAssetRecord* meshRecord = registry.Find(EditorAssetKind::kMesh, "thumb_mesh");
+    const EditorAssetRecord* textureRecord = registry.Find(EditorAssetKind::kTexture, "thumb_texture");
+    const EditorAssetRecord* invalidRecord = registry.Find(EditorAssetKind::kTexture, "thumb_invalid");
     smoke.Expect(meshRecord != nullptr, "thumbnail mesh should be findable");
     smoke.Expect(textureRecord != nullptr, "thumbnail texture should be findable");
     smoke.Expect(invalidRecord != nullptr, "thumbnail invalid texture should be findable");
     smoke.Expect(
-        thumbnails.Resolve(*meshRecord).status == EditorAssetThumbnailStatus::Pending,
+        thumbnails.Resolve(*meshRecord).status == EditorAssetThumbnailStatus::kPending,
         "mesh thumbnail should start pending before preview jobs run");
     smoke.Expect(
-        thumbnails.PreviewJobs().Count(EditorAssetPreviewJobStatus::Queued) >= 2,
+        thumbnails.PreviewJobs().Count(EditorAssetPreviewJobStatus::kQueued) >= 2,
         "thumbnail jobs should be queued after sync");
     smoke.Expect(thumbnails.ProcessPreviewJobs(2) == 2, "thumbnail jobs should process with frame budget");
     thumbnails.ProcessPreviewJobs(8);
     smoke.Expect(
-        thumbnails.GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::Queued) >= 2,
+        thumbnails.GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::kQueued) >= 2,
         "ready thumbnails should queue GPU thumbnail rendering");
     smoke.Expect(thumbnails.ProcessGpuThumbnails(2) == 2, "GPU thumbnails should process with frame budget");
     thumbnails.ProcessGpuThumbnails(8);
     smoke.Expect(
-        thumbnails.Resolve(*meshRecord).status == EditorAssetThumbnailStatus::Ready,
+        thumbnails.Resolve(*meshRecord).status == EditorAssetThumbnailStatus::kReady,
         "mesh thumbnail should use rich preview metadata");
     smoke.Expect(
-        thumbnails.Resolve(*meshRecord).previewKind == EditorAssetPreviewKind::Mesh,
+        thumbnails.Resolve(*meshRecord).previewKind == EditorAssetPreviewKind::kMesh,
         "mesh thumbnail should expose mesh preview kind");
     smoke.Expect(
         thumbnails.Resolve(*meshRecord).hasPreviewGeometry &&
@@ -852,14 +847,14 @@ void RunAssetThumbnailServiceGate(SmokeRun& smoke, std::ostream& log) {
             thumbnails.Resolve(*meshRecord).materialTextureCount == 1,
         "mesh thumbnail should bind source geometry, material, and texture metadata");
     smoke.Expect(
-        thumbnails.Resolve(*textureRecord).status == EditorAssetThumbnailStatus::Ready,
+        thumbnails.Resolve(*textureRecord).status == EditorAssetThumbnailStatus::kReady,
         "texture thumbnail should be ready");
     smoke.Expect(
-        thumbnails.Resolve(*meshRecord).gpuStatus == EditorAssetGpuThumbnailStatus::Ready &&
+        thumbnails.Resolve(*meshRecord).gpuStatus == EditorAssetGpuThumbnailStatus::kReady &&
             thumbnails.Resolve(*meshRecord).gpuHandleToken != 0,
         "mesh thumbnail should become GPU resident");
     smoke.Expect(
-        thumbnails.Resolve(*invalidRecord).status == EditorAssetThumbnailStatus::Failed,
+        thumbnails.Resolve(*invalidRecord).status == EditorAssetThumbnailStatus::kFailed,
         "invalid texture thumbnail should fail cleanly");
 
     EditorAssetRecord updatedInvalid = *invalidRecord;
@@ -869,7 +864,7 @@ void RunAssetThumbnailServiceGate(SmokeRun& smoke, std::ostream& log) {
     thumbnails.Sync(registry);
     thumbnails.ProcessPreviewJobs(8);
     smoke.Expect(
-        thumbnails.Resolve(*registry.Find(EditorAssetKind::Texture, "thumb_invalid")).generation >
+        thumbnails.Resolve(*registry.Find(EditorAssetKind::kTexture, "thumb_invalid")).generation >
             generationBefore,
         "thumbnail cache generation should advance after timestamp change");
 
@@ -880,13 +875,13 @@ void RunAssetThumbnailServiceGate(SmokeRun& smoke, std::ostream& log) {
     smoke.Expect(report.warningCount == 1, "thumbnail diagnostics should report failed previews");
 
     log << "assetThumbnail ready="
-        << thumbnails.Count(EditorAssetThumbnailStatus::Ready)
+        << thumbnails.Count(EditorAssetThumbnailStatus::kReady)
         << " icon="
-        << thumbnails.Count(EditorAssetThumbnailStatus::Unsupported)
+        << thumbnails.Count(EditorAssetThumbnailStatus::kUnsupported)
         << " failed="
-        << thumbnails.Count(EditorAssetThumbnailStatus::Failed)
+        << thumbnails.Count(EditorAssetThumbnailStatus::kFailed)
         << " gpuReady="
-        << thumbnails.GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::Ready)
+        << thumbnails.GpuThumbnails().Count(EditorAssetGpuThumbnailStatus::kReady)
         << " revision="
         << thumbnails.Revision()
         << '\n';
@@ -895,17 +890,17 @@ void RunAssetThumbnailServiceGate(SmokeRun& smoke, std::ostream& log) {
 
 void RunAssetHandleStabilityGate(SmokeRun& smoke, std::ostream& log) {
     EditorAssetRegistry registry;
-    EditorAssetRecord mesh = MakeSmokeAsset(EditorAssetKind::Mesh, "stable_mesh", "guid-stable-mesh");
+    EditorAssetRecord mesh = MakeSmokeAsset(EditorAssetKind::kMesh, "stable_mesh", "guid-stable-mesh");
     smoke.Expect(registry.Register(mesh), "stable handle mesh should register");
-    const EditorAssetRecord* meshRecord = registry.Find(EditorAssetKind::Mesh, "stable_mesh");
+    const EditorAssetRecord* meshRecord = registry.Find(EditorAssetKind::kMesh, "stable_mesh");
     smoke.Expect(meshRecord != nullptr, "stable handle mesh should be findable");
     const EditorAssetHandle handle = MakeEditorAssetHandle(*meshRecord, registry.Revision());
     smoke.Expect(IsEditorAssetHandleCurrent(registry, handle), "fresh asset handle should be current");
 
-    for (int index = 0; index < 16; ++index) {
+    for (std::int32_t index = 0; index < 16; ++index) {
         EditorAssetRecord filler =
             MakeSmokeAsset(
-                EditorAssetKind::Course,
+                EditorAssetKind::kCourse,
                 "stable_filler_" + std::to_string(index),
                 "guid-stable-filler-" + std::to_string(index));
         smoke.Expect(registry.Register(filler), "stable handle filler should register");
@@ -954,9 +949,9 @@ void RunAssetImportReimportGate(SmokeRun& smoke, std::ostream& log) {
     const std::string importedGuid = importResult.record.guid;
     WriteTextFile(meshPath, "smoke import mesh reimported");
     const EditorAssetImportResult reimportResult =
-        importService.Reimport(EditorAssetKind::Mesh, "smoke_import");
+        importService.Reimport(EditorAssetKind::kMesh, "smoke_import");
     smoke.Expect(reimportResult.succeeded, "smoke asset reimport should succeed");
-    const EditorAssetRecord* reimported = registry.Find(EditorAssetKind::Mesh, "smoke_import");
+    const EditorAssetRecord* reimported = registry.Find(EditorAssetKind::kMesh, "smoke_import");
     smoke.Expect(
         reimported != nullptr && reimported->guid == importedGuid,
         "smoke asset reimport should preserve GUID");
@@ -973,18 +968,18 @@ void RunAssetImportReimportGate(SmokeRun& smoke, std::ostream& log) {
     thumbnails.ProcessGpuThumbnails(8);
     const EditorAssetThumbnailEntry externalThumbnail = thumbnails.Resolve(externalImport.record);
     smoke.Expect(
-        externalThumbnail.status == EditorAssetThumbnailStatus::Ready &&
+        externalThumbnail.status == EditorAssetThumbnailStatus::kReady &&
             externalThumbnail.width == 8 &&
             externalThumbnail.height == 4,
         "smoke external import should refresh rich texture preview");
     smoke.Expect(
-        externalThumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::Ready &&
+        externalThumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::kReady &&
             externalThumbnail.gpuHandleToken != 0,
         "smoke external import should allocate a GPU thumbnail");
 
     EditorAssetExternalImportPolicy batchExternalPolicy{};
     batchExternalPolicy.destinationFolder = "__editor_smoke_asset_import/batch";
-    batchExternalPolicy.collisionPolicy = EditorAssetExternalImportCollisionPolicy::Rename;
+    batchExternalPolicy.collisionPolicy = EditorAssetExternalImportCollisionPolicy::kRename;
     const EditorAssetImportResult batchExternalImport =
         importService.ImportExternalBatch(
             std::vector<std::filesystem::path>{
@@ -1003,16 +998,16 @@ void RunAssetImportReimportGate(SmokeRun& smoke, std::ostream& log) {
     thumbnails.ProcessGpuThumbnails(8);
     const EditorAssetThumbnailEntry batchThumbnail = thumbnails.Resolve(batchExternalImport.record);
     smoke.Expect(
-        batchThumbnail.status == EditorAssetThumbnailStatus::Ready &&
+        batchThumbnail.status == EditorAssetThumbnailStatus::kReady &&
             batchThumbnail.width == 10 &&
             batchThumbnail.height == 5,
         "smoke batch external import should refresh rich preview");
     smoke.Expect(
-        batchThumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::Ready &&
+        batchThumbnail.gpuStatus == EditorAssetGpuThumbnailStatus::kReady &&
             batchThumbnail.gpuHandleToken != 0,
         "smoke batch external import should allocate a GPU thumbnail");
 
-    EditorAssetRecord legacy = MakeSmokeAsset(EditorAssetKind::Texture, "smoke_legacy", {});
+    EditorAssetRecord legacy = MakeSmokeAsset(EditorAssetKind::kTexture, "smoke_legacy", {});
     legacy.sourcePath = legacyPath.generic_string();
     legacy.logicalPath = legacy.sourcePath;
     legacy.metadataPath = legacy.sourcePath + ".meta";
@@ -1021,7 +1016,7 @@ void RunAssetImportReimportGate(SmokeRun& smoke, std::ostream& log) {
     smoke.Expect(registry.Register(legacy), "smoke legacy asset should register");
     const EditorAssetImportResult migrateResult = importService.BatchMigrateMetadata();
     smoke.Expect(migrateResult.succeeded, "smoke batch metadata migration should succeed");
-    const EditorAssetRecord* migrated = registry.Find(EditorAssetKind::Texture, "smoke_legacy");
+    const EditorAssetRecord* migrated = registry.Find(EditorAssetKind::kTexture, "smoke_legacy");
     smoke.Expect(
         migrated != nullptr && migrated->hasMetadata && !migrated->provisionalGuid,
         "smoke batch migration should create durable metadata");
@@ -1044,7 +1039,7 @@ void RunAssetImportReimportGate(SmokeRun& smoke, std::ostream& log) {
 
 } // namespace
 
-int RunEditorSmokeRun(EditorSmokeExternalStep effectAuthoringSmoke) {
+std::int32_t RunEditorSmokeRun(EditorSmokeExternalStep effectAuthoringSmoke) {
     std::ofstream log("editor_smoke_run.log", std::ios::trunc);
     if (!log) {
         return 2;

@@ -1,14 +1,16 @@
 #pragma once
 
+#include <cstdint>
+
 #include <string>
 
 enum class RailRideSpeedBeatType {
-    Approach,
-    CombatHold,
-    CornerBrake,
-    ReleaseBoost,
-    SetpieceHold,
-    ExitBoost,
+    kApproach,
+    kCombatHold,
+    kCornerBrake,
+    kReleaseBoost,
+    kSetpieceHold,
+    kExitBoost,
 };
 
 struct RailRideSpeedBeatDefinition final {
@@ -16,7 +18,7 @@ struct RailRideSpeedBeatDefinition final {
     std::string displayName = "Speed Beat";
     float startDistance = 0.0f;
     float endDistance = 1.0f;
-    RailRideSpeedBeatType type = RailRideSpeedBeatType::Approach;
+    RailRideSpeedBeatType type = RailRideSpeedBeatType::kApproach;
     float speedMultiplier = 1.0f;
     float targetSpeedOverride = -1.0f;
     float accelerationScale = 1.0f;
@@ -24,7 +26,7 @@ struct RailRideSpeedBeatDefinition final {
     float maximumJerk = 120.0f;
     float blendInDistance = 8.0f;
     float blendOutDistance = 8.0f;
-    int priority = 0;
+    std::int32_t priority = 0;
     bool enabled = true;
     bool editorVisible = true;
     bool editorLocked = false;

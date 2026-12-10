@@ -74,7 +74,7 @@ EditorUndoResult EditorGeometryExecutionService::ApplyGeometryState(
     const EditorGeometryPropertyState& state) {
     if (scene_ == nullptr || !document_.IsValid() || document_.Key() != documentKey) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Geometry command targets an unavailable Scene document.");
     }
     EditorSceneEntity* entity = scene_->FindEntity(entityGuid);
@@ -83,7 +83,7 @@ EditorUndoResult EditorGeometryExecutionService::ApplyGeometryState(
         : nullptr;
     if (component == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             "Geometry command target has no Mesh Renderer component.");
     }
     if (state.geometry.has_value()) {
@@ -91,7 +91,7 @@ EditorUndoResult EditorGeometryExecutionService::ApplyGeometryState(
         std::string error;
         if (!EditorGeometryMesh::Deserialize(*state.geometry, decoded, &error)) {
             return EditorUndoResult::Failure(
-                EditorErrorCode::InvalidArgument,
+                EditorErrorCode::kInvalidArgument,
                 error.empty() ? "Geometry command contains invalid mesh data." : error);
         }
     }
@@ -99,14 +99,14 @@ EditorUndoResult EditorGeometryExecutionService::ApplyGeometryState(
         EditorGeneratedCollision decoded{};
         if (!DeserializeEditorGeneratedCollision(*state.collision, decoded)) {
             return EditorUndoResult::Failure(
-                EditorErrorCode::InvalidArgument,
+                EditorErrorCode::kInvalidArgument,
                 "Geometry command contains invalid generated collision data.");
         }
     }
     if (state.sourceAssetGuid.has_value() !=
         state.sourceGeometryHash.has_value()) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             "Editable source GUID and Geometry hash must be applied as one pair.");
     }
     EditorSceneComponent replacement = *component;
@@ -130,7 +130,7 @@ EditorUndoResult EditorGeometryExecutionService::ApplyGeometryState(
         ReadEditorProductionMeshEditableSourceMetadata(replacement);
     if (!metadata.Succeeded()) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             metadata.message.empty()
                 ? "Editable source metadata is invalid."
                 : metadata.message);
@@ -168,12 +168,12 @@ EditorUndoResult EditorGeometryEditUndoCommand::Apply(
     auto* service = dynamic_cast<IEditorGeometryExecutionService*>(untyped);
     if (service == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Geometry execution service is unavailable.");
     }
     return service->ApplyGeometryState(
         documentKey_, entityGuid_,
-        mode == EditorTransactionApplyMode::Redo ? after_ : before_);
+        mode == EditorTransactionApplyMode::kRedo ? after_ : before_);
 }
 
 std::size_t EditorGeometryEditUndoCommand::EstimatedBytes() const noexcept {

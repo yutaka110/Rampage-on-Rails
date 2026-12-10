@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "WeaponFeedbackSystem.h"
 #include "TwinShieldDronePose.h"
 #include <algorithm>
@@ -23,11 +25,11 @@ inline float Ramp(float age,float begin,float end) {
 }
 }
 
-enum class RailPrimaryKillStrokeKind { Strike,Cross,Spark };
+enum class RailPrimaryKillStrokeKind { kStrike,kCross,kSpark };
 struct RailPrimaryKillStroke final {
     ge3::Vector3 start{},end{};
     float width=0,opacity=0;
-    RailPrimaryKillStrokeKind kind=RailPrimaryKillStrokeKind::Strike;
+    RailPrimaryKillStrokeKind kind=RailPrimaryKillStrokeKind::kStrike;
 };
 struct RailPrimaryKillCloud final {
     ge3::Vector3 center{};
@@ -44,7 +46,7 @@ struct RailPrimaryKillFrame final {
     float flash=0;
 };
 struct RailPrimaryContact final {
-    static constexpr float Lifetime=.18f;
+    static constexpr float kLifetime=.18f;
     uint64_t shotId=0;
     ge3::Vector3 position{},normal{},incoming{};
     float age=0;
@@ -52,14 +54,14 @@ struct RailPrimaryContact final {
     uint32_t actorId=0,streak=0;
 
     static bool Matches(const WeaponFeedbackEvent& event) {
-        return event.hitKind==RailAimHitKind::Enemy && event.damageType==WeaponDamageType::Energy &&
+        return event.hitKind==RailAimHitKind::kEnemy && event.damageType==WeaponDamageType::kEnergy &&
             !event.lockOnContact && !event.shieldHit && !event.destroyed &&
             (event.audioCueId=="weapon_impact_armor" || (event.appliedDamage>0 &&
-                (event.feedbackKind==HitFeedbackKind::NormalHit || event.feedbackKind==HitFeedbackKind::WeakPointHit)));
+                (event.feedbackKind==HitFeedbackKind::kNormalHit || event.feedbackKind==HitFeedbackKind::kWeakPointHit)));
     }
 };
 struct RailPrimaryKill final {
-    static constexpr float Lifetime=0.72f;
+    static constexpr float kLifetime=0.72f;
     uint64_t shotId=0;
     uint32_t actorId=0;
     ge3::Vector3 position{},normal{},incoming{};
@@ -69,8 +71,8 @@ struct RailPrimaryKill final {
 
     static bool Matches(const WeaponFeedbackEvent& event) {
         return event.shotId && event.targetActorId && event.destroyed && !event.lockOnContact &&
-            !event.shieldHit && !event.blocked && event.hitKind==RailAimHitKind::Enemy &&
-            event.damageType==WeaponDamageType::Energy && event.feedbackKind==HitFeedbackKind::Destroyed &&
+            !event.shieldHit && !event.blocked && event.hitKind==RailAimHitKind::kEnemy &&
+            event.damageType==WeaponDamageType::kEnergy && event.feedbackKind==HitFeedbackKind::kDestroyed &&
             std::isfinite(event.appliedDamage) && event.appliedDamage>0;
     }
 
@@ -84,7 +86,7 @@ struct RailPrimaryKill final {
     RailPrimaryKillFrame Evaluate(ge3::Vector3 cameraRight,ge3::Vector3 cameraUp) const {
         using namespace rail_primary_kill_detail;
         RailPrimaryKillFrame frame;
-        if(age<0 || !std::isfinite(age) || age>=Lifetime) return frame;
+        if(age<0 || !std::isfinite(age) || age>=kLifetime) return frame;
         auto right=Unit(cameraRight,{1,0,0}),up=Unit(cameraUp,{0,1,0});
         frame.center=CoreAt(age);
         if(hasDronePose) {
@@ -106,7 +108,7 @@ struct RailPrimaryKill final {
         // One short glint supports the internal burst; it no longer crosses
         // the entire shield silhouette or draws a persistent X over the hull.
         stroke(frame.center,axis,size*(0.65f+0.35f*Ramp(age,0,0.018f)),
-            size*0.055f,(1-Ramp(age,0.020f,0.075f))*0.38f,RailPrimaryKillStrokeKind::Strike);
+            size*0.055f,(1-Ramp(age,0.020f,0.075f))*0.38f,RailPrimaryKillStrokeKind::kStrike);
         // Ejected material keeps its emission frame in world space. Recoil
         // moves the sensor, but cannot pull already released fire/smoke back.
         auto emitRight=right,emitUp=up;
@@ -139,7 +141,7 @@ struct RailPrimaryKill final {
                 1.05f+0.12f*float(i%2),angle+elapsed*0.45f,
                 Ramp(elapsed,0,0.050f)*(1-Ramp(phase,0.18f,1.0f))*0.46f,phase,uint32_t((shotId+i)%64)};
         }
-        for(int i=0;i<12;++i) {
+        for(std::int32_t i=0;i<12;++i) {
             const float elapsed=age-(0.045f+0.002f*i),life=0.19f+0.018f*(i%4);
             if(elapsed<0 || elapsed>=life) continue;
             // Two narrow fracture fans follow the main strike instead of an
@@ -151,7 +153,7 @@ struct RailPrimaryKill final {
             const auto head=Add(CoreAt(0.045f+0.002f*i),Add(Scale(velocity,travel),ge3::Vector3{0,-4.9f*elapsed*elapsed,0}));
             const auto direction=Unit(Add(Scale(velocity,drag),ge3::Vector3{0,-9.8f*elapsed,0}),radial);
             const float fade=1-elapsed/life;
-            stroke(head,direction,size*(0.07f+0.15f*fade),size*(i%4==0?0.05f:0.028f),fade*fade,RailPrimaryKillStrokeKind::Spark);
+            stroke(head,direction,size*(0.07f+0.15f*fade),size*(i%4==0?0.05f:0.028f),fade*fade,RailPrimaryKillStrokeKind::kSpark);
         }
         return frame;
     }
@@ -165,25 +167,25 @@ public:
         WeaponFeedbackEvent event;
         float distance=0, duration=0, muzzleGain=0, age=0;
     };
-    static constexpr size_t Capacity=16;
+    static constexpr size_t kCapacity=16;
     void Reset() { kills_.clear(); contacts_.clear(); pending_.clear(); history_={}; historyCursor_=newCount_=0; lastSequence_=lastContactSequence_=0; }
     void Update(float dt) {
         newCount_=0;
         if(!std::isfinite(dt) || dt<=0) return;
         for(auto& kill:kills_) kill.age+=dt;
-        std::erase_if(kills_,[](const auto& kill){return kill.age>=RailPrimaryKill::Lifetime;});
+        std::erase_if(kills_,[](const auto& kill){return kill.age>=RailPrimaryKill::kLifetime;});
         for(auto& contact:contacts_)contact.age+=dt;
-        std::erase_if(contacts_,[](const auto& contact){return contact.age>=RailPrimaryContact::Lifetime;});
+        std::erase_if(contacts_,[](const auto& contact){return contact.age>=RailPrimaryContact::kLifetime;});
         for(auto& hit:pending_)hit.age+=dt;
     }
     void QueueFeedback(const WeaponFeedbackEvent& event,float distance,float duration,float muzzleGain) {
         if(event.sequence<=lastSequence_)return;
         lastSequence_=event.sequence;
         if(RailPrimaryContact::Matches(event) || RailPrimaryKill::Matches(event) ||
-            (event.hitKind==RailAimHitKind::Obstacle && event.appliedDamage>0) ||
-            (!event.lockOnContact && event.damageType==WeaponDamageType::Energy &&
-                (event.hitKind==RailAimHitKind::ProceduralTerrain || event.hitKind==RailAimHitKind::TerrainPlacement ||
-                    event.hitKind==RailAimHitKind::Obstacle)))
+            (event.hitKind==RailAimHitKind::kObstacle && event.appliedDamage>0) ||
+            (!event.lockOnContact && event.damageType==WeaponDamageType::kEnergy &&
+                (event.hitKind==RailAimHitKind::kProceduralTerrain || event.hitKind==RailAimHitKind::kTerrainPlacement ||
+                    event.hitKind==RailAimHitKind::kObstacle)))
             pending_.push_back({event,distance,duration,muzzleGain});
     }
     uint64_t LastObservedSequence() const { return lastSequence_; }
@@ -235,7 +237,7 @@ public:
             !Finite(event.worldPosition) || !Finite(event.worldNormal) || !Finite(event.incomingDirection) || !std::isfinite(size) ||
             std::find(history_.begin(),history_.end(),event.shotId)!=history_.end()) return false;
         history_[historyCursor_++%history_.size()]=event.shotId;
-        if(kills_.size()>=Capacity) kills_.erase(kills_.begin());
+        if(kills_.size()>=kCapacity) kills_.erase(kills_.begin());
         kills_.push_back({event.shotId,event.targetActorId,event.worldPosition,Unit(event.worldNormal,{0,0,-1}),
             Unit(event.incomingDirection,{0,0,1}),(std::clamp)(size,0.65f,2.4f),0});
         if(pose && pose->visible && pose->primaryDestruction) {

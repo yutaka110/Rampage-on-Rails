@@ -6,9 +6,9 @@
 #include "EnemyProjectileSystem.h"
 
 enum class PlayerProjectileContactKind : uint8_t {
-    None,
-    NearMiss,
-    Hit,
+    kNone,
+    kNearMiss,
+    kHit,
 };
 
 struct PlayerHitboxDefinition final {
@@ -56,7 +56,7 @@ struct PlayerHitboxFrameInput final {
 };
 
 struct PlayerProjectileContact final {
-    PlayerProjectileContactKind kind = PlayerProjectileContactKind::None;
+    PlayerProjectileContactKind kind = PlayerProjectileContactKind::kNone;
     uint64_t projectileId = 0;
     float closestTime = 0.0f;
     float closestCenterDistance = 0.0f;

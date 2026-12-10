@@ -55,8 +55,7 @@ SceneTransform ResolveSceneTransform(const EditorScene& scene,
         if (const EditorSceneEntity* parent = scene.FindEntity(entity.parentGuid)) {
             const SceneTransform parentTransform =
                 ResolveSceneTransform(scene, *parent, cache, visiting);
-            result.position = Add(parentTransform.position,
-                {result.position.x * parentTransform.scale.x,
+            result.position = Add(parentTransform.position, {result.position.x * parentTransform.scale.x,
                  result.position.y * parentTransform.scale.y,
                  result.position.z * parentTransform.scale.z});
             result.scale = {result.scale.x * parentTransform.scale.x,
@@ -151,9 +150,9 @@ const CourseMapSceneBoundsFrame& CourseMapSceneBoundsService::Build(
     for (const CourseTerrainPlacement& placement : input.course->terrainPlacements) {
         if (!placement.editorVisible) continue;
         const bool includedLayer =
-            (placement.layer == CourseTerrainLayer::GameplayCollision && settings_.includeGameplayTerrain) ||
-            (placement.layer == CourseTerrainLayer::HeroLandmark && settings_.includeHeroLandmarks) ||
-            (placement.layer == CourseTerrainLayer::VistaBackground && settings_.includeVistaBackground);
+            (placement.layer == CourseTerrainLayer::kGameplayCollision && settings_.includeGameplayTerrain) ||
+            (placement.layer == CourseTerrainLayer::kHeroLandmark && settings_.includeHeroLandmarks) ||
+            (placement.layer == CourseTerrainLayer::kVistaBackground && settings_.includeVistaBackground);
         if (!includedLayer) continue;
         const float distance = placement.distance + placement.forwardOffset;
         const RailPathSample sample = path.Evaluate(
@@ -202,10 +201,7 @@ const CourseMapSceneBoundsFrame& CourseMapSceneBoundsService::Build(
             if (mesh == nullptr || !mesh->enabled) continue;
             const SceneTransform transform = ResolveSceneTransform(
                 *input.scene, entity, transforms, visiting);
-            includeBox(transform.position,
-                {std::abs(transform.scale.x) * 0.5f, 0.0f, 0.0f},
-                {0.0f, std::abs(transform.scale.y) * 0.5f, 0.0f},
-                {0.0f, 0.0f, std::abs(transform.scale.z) * 0.5f});
+            includeBox(transform.position, {std::abs(transform.scale.x) * 0.5f, 0.0f, 0.0f}, {0.0f, std::abs(transform.scale.y) * 0.5f, 0.0f}, {0.0f, 0.0f, std::abs(transform.scale.z) * 0.5f});
             ++frame_.stats.sceneStructures;
         }
     }
@@ -215,8 +211,7 @@ const CourseMapSceneBoundsFrame& CourseMapSceneBoundsService::Build(
             if (!placement.editorVisible) continue;
             const CourseEnemyPlacementResolution resolved = input.enemies->Resolve(placement);
             if (!resolved.valid) continue;
-            includeBox(resolved.worldPosition, {2.0f, 0.0f, 0.0f},
-                {0.0f, 2.0f, 0.0f}, {0.0f, 0.0f, 2.0f});
+            includeBox(resolved.worldPosition, {2.0f, 0.0f, 0.0f}, {0.0f, 2.0f, 0.0f}, {0.0f, 0.0f, 2.0f});
             ++frame_.stats.enemies;
         }
     }

@@ -5,13 +5,13 @@
 namespace editor {
 
 enum class EditorWorldRefreshReason : uint32_t {
-    None = 0,
-    Initial = 1u << 0u,
-    ProviderRegistry = 1u << 1u,
-    ProviderSource = 1u << 2u,
-    Scene = 1u << 3u,
-    Course = 1u << 4u,
-    Forced = 1u << 5u,
+    kNone = 0,
+    kInitial = 1u << 0u,
+    kProviderRegistry = 1u << 1u,
+    kProviderSource = 1u << 2u,
+    kScene = 1u << 3u,
+    kCourse = 1u << 4u,
+    kForced = 1u << 5u,
 };
 
 constexpr EditorWorldRefreshReason operator|(
@@ -45,7 +45,7 @@ struct EditorWorldRefreshRevisionKey final {
 
 struct EditorWorldRefreshDecision final {
     bool shouldRefresh = false;
-    EditorWorldRefreshReason reasons = EditorWorldRefreshReason::None;
+    EditorWorldRefreshReason reasons = EditorWorldRefreshReason::kNone;
     uint64_t requestRevision = 0;
 };
 
@@ -59,7 +59,7 @@ struct EditorWorldRefreshRevisionGateState final {
     uint64_t cacheHits = 0;
     uint64_t failures = 0;
     uint64_t invalidations = 0;
-    EditorWorldRefreshReason lastReasons = EditorWorldRefreshReason::None;
+    EditorWorldRefreshReason lastReasons = EditorWorldRefreshReason::kNone;
     EditorWorldRefreshRevisionKey committedKey{};
 };
 

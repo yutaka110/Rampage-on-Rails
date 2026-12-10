@@ -72,10 +72,9 @@ void AppFrameGraphBuilder::Build(
 
         ge3::graphics::RenderPassDesc depthPreviewPass{};
         depthPreviewPass.name = "Debug.DepthPreview";
-        depthPreviewPass.layer = ge3::graphics::RenderPassLayer::Debug;
+        depthPreviewPass.layer = ge3::graphics::RenderPassLayer::kDebug;
         depthPreviewPass.accesses = {
-            {"SceneDepth", ge3::graphics::RenderResourceAccessType::ReadDepth},
-            {"DebugDepthPreview", ge3::graphics::RenderResourceAccessType::WriteRtv},
+            {"SceneDepth", ge3::graphics::RenderResourceAccessType::kReadDepth}, {"DebugDepthPreview", ge3::graphics::RenderResourceAccessType::kWriteRtv},
         };
         depthPreviewPass.execute =
             [ctx](ge3::graphics::RenderPassContext& passContext) {
@@ -106,12 +105,9 @@ void AppFrameGraphBuilder::Build(
 
         ge3::graphics::RenderPassDesc emissivePreviewPass{};
         emissivePreviewPass.name = "Debug.EmissiveIsolation";
-        emissivePreviewPass.layer = ge3::graphics::RenderPassLayer::Debug;
+        emissivePreviewPass.layer = ge3::graphics::RenderPassLayer::kDebug;
         emissivePreviewPass.accesses = {
-            {"SceneColor", ge3::graphics::RenderResourceAccessType::ReadSrv},
-            {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::ReadSrv},
-            {finalPostOutput, ge3::graphics::RenderResourceAccessType::ReadSrv},
-            {"DebugEmissivePreview", ge3::graphics::RenderResourceAccessType::WriteRtv},
+            {"SceneColor", ge3::graphics::RenderResourceAccessType::kReadSrv}, {"VfxAccumulation", ge3::graphics::RenderResourceAccessType::kReadSrv}, {finalPostOutput, ge3::graphics::RenderResourceAccessType::kReadSrv}, {"DebugEmissivePreview", ge3::graphics::RenderResourceAccessType::kWriteRtv},
         };
         emissivePreviewPass.execute =
             [ctx, finalPostOutput](ge3::graphics::RenderPassContext& passContext) {
@@ -145,10 +141,8 @@ void AppFrameGraphBuilder::Build(
         if (developerDiagnosticsVisible) {
             ctx.renderGraph->AddPass({
                 "UI.ImGui",
-                ge3::graphics::RenderPassLayer::Ui,
-                {
-                    {"BackBuffer", ge3::graphics::RenderResourceAccessType::WriteRtv},
-                    {finalPostOutput, ge3::graphics::RenderResourceAccessType::ReadSrv},
+                ge3::graphics::RenderPassLayer::kUi, {
+                    {"BackBuffer", ge3::graphics::RenderResourceAccessType::kWriteRtv}, {finalPostOutput, ge3::graphics::RenderResourceAccessType::kReadSrv},
                 },
                 "",
                 [ctx](ge3::graphics::RenderPassContext& passContext) {
@@ -157,9 +151,8 @@ void AppFrameGraphBuilder::Build(
         } else {
             ctx.renderGraph->AddPass({
                 "UI.ImGui",
-                ge3::graphics::RenderPassLayer::Ui,
-                {
-                    {"BackBuffer", ge3::graphics::RenderResourceAccessType::WriteRtv},
+                ge3::graphics::RenderPassLayer::kUi, {
+                    {"BackBuffer", ge3::graphics::RenderResourceAccessType::kWriteRtv},
                 },
                 "",
                 [ctx](ge3::graphics::RenderPassContext& passContext) {

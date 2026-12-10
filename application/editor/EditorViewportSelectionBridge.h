@@ -12,21 +12,21 @@ class EditorSelection;
 class EditorViewportInteractionService;
 
 enum class EditorViewportPickSource {
-    Unknown,
-    SceneViewport,
-    CourseViewport,
-    VfxRuntime,
+    kUnknown,
+    kSceneViewport,
+    kCourseViewport,
+    kVfxRuntime,
 };
 
 enum class EditorSelectionRequestMode {
-    Replace,
-    Clear,
+    kReplace,
+    kClear,
 };
 
 struct EditorViewportPickResult {
     bool hit = false;
-    EditorViewportPickSource source = EditorViewportPickSource::Unknown;
-    EditorDomainId domain = EditorDomainId::Unknown;
+    EditorViewportPickSource source = EditorViewportPickSource::kUnknown;
+    EditorDomainId domain = EditorDomainId::kUnknown;
     std::string stablePrefix;
     uint64_t localIndex = 0;
     uint32_t generation = 0;
@@ -35,7 +35,7 @@ struct EditorViewportPickResult {
 };
 
 struct EditorSelectionRequest {
-    EditorSelectionRequestMode mode = EditorSelectionRequestMode::Replace;
+    EditorSelectionRequestMode mode = EditorSelectionRequestMode::kReplace;
     std::vector<EditorObjectHandle> handles;
     std::string sourceLabel;
 };
@@ -51,8 +51,8 @@ struct EditorViewportSelectionBridgeState {
     bool viewportBoundaryConnected = false;
     bool courseSelectionEnabled = false;
     bool vfxSelectionEnabled = false;
-    EditorSelectionRequestMode lastRequestMode = EditorSelectionRequestMode::Clear;
-    EditorViewportPickSource primaryPickSource = EditorViewportPickSource::Unknown;
+    EditorSelectionRequestMode lastRequestMode = EditorSelectionRequestMode::kClear;
+    EditorViewportPickSource primaryPickSource = EditorViewportPickSource::kUnknown;
     uint32_t pickResultCount = 0;
     uint32_t bridgedHandleCount = 0;
     uint32_t revision = 0;

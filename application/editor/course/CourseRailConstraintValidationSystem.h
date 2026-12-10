@@ -11,9 +11,9 @@
 namespace editor {
 
 enum class CourseRailConstraintSeverity : uint8_t {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 struct CourseRailConstraintSettings final {
@@ -36,7 +36,7 @@ struct CourseRailConstraintEnvironment final {
 };
 
 struct CourseRailConstraintIssue final {
-    CourseRailConstraintSeverity severity = CourseRailConstraintSeverity::Warning;
+    CourseRailConstraintSeverity severity = CourseRailConstraintSeverity::kWarning;
     std::string code;
     std::string message;
     std::string pointGuid;
@@ -54,7 +54,7 @@ struct CourseRailConstraintSample final {
     float turnRadius = 0.0f;
     float curvature = 0.0f;
     float lateralAcceleration = 0.0f;
-    CourseRailConstraintSeverity severity = CourseRailConstraintSeverity::Info;
+    CourseRailConstraintSeverity severity = CourseRailConstraintSeverity::kInfo;
 };
 
 struct CourseRailConstraintReport final {

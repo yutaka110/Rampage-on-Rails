@@ -36,7 +36,7 @@ class EditorProductionGpuDrivenPipeline;
 class EditorWorldPartitionPipeline;
 }
 
-enum class RailLensMode : uint8_t { MuzzleRing, HeatShimmer, GroundShock };
+enum class RailLensMode : uint8_t { kMuzzleRing, kHeatShimmer, kGroundShock };
 
 struct AppFrameGraphBuildContext {
     ge3::graphics::RenderGraph* renderGraph = nullptr;
@@ -117,7 +117,7 @@ struct AppFrameGraphBuildContext {
     float railFirstDefenseAge=0;
     bool railFirstDefenseHeavy=false;
     bool railNearShadowActive = false;
-    RailLensMode railLensMode = RailLensMode::MuzzleRing;
+    RailLensMode railLensMode = RailLensMode::kMuzzleRing;
     const D3D12_GPU_VIRTUAL_ADDRESS* railShadowAcceleration = nullptr;
     ge3::Vector2 sunfallCanyonGrade{}; // bridge and carrier arena blend weights
 };

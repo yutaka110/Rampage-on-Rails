@@ -16,12 +16,12 @@ struct EditorModeDescriptor {
     std::string label;
     std::string description;
     std::string shortcut;
-    int sortOrder = 0;
+    std::int32_t sortOrder = 0;
 };
 
 enum class EditorInteractiveToolSelectionBoundary {
-    AnySelectionChange,
-    PrimaryObjectChange,
+    kAnySelectionChange,
+    kPrimaryObjectChange,
 };
 
 struct EditorInteractiveToolDescriptor {
@@ -31,26 +31,26 @@ struct EditorInteractiveToolDescriptor {
     std::string category;
     std::string description;
     std::string shortcut;
-    int sortOrder = 0;
+    std::int32_t sortOrder = 0;
     bool requiresSelection = false;
     bool requiresViewport = true;
     bool requiresAuthoring = true;
     bool cancelOnSelectionChange = true;
     EditorInteractiveToolTransactionPolicy transactionPolicy =
-        EditorInteractiveToolTransactionPolicy::SingleCommandOnAccept;
+        EditorInteractiveToolTransactionPolicy::kSingleCommandOnAccept;
     std::function<std::unique_ptr<IEditorInteractiveTool>()> build;
     EditorInteractiveToolSelectionBoundary selectionBoundary =
-        EditorInteractiveToolSelectionBoundary::AnySelectionChange;
+        EditorInteractiveToolSelectionBoundary::kAnySelectionChange;
 };
 
 enum class EditorModeRegistryDiagnosticSeverity {
-    Warning,
-    Error,
+    kWarning,
+    kError,
 };
 
 struct EditorModeRegistryDiagnostic {
     EditorModeRegistryDiagnosticSeverity severity =
-        EditorModeRegistryDiagnosticSeverity::Error;
+        EditorModeRegistryDiagnosticSeverity::kError;
     std::string id;
     std::string message;
 };

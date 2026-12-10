@@ -16,7 +16,7 @@ class EditorNotificationCenter;
 struct TerrainPbrMaterialsPanelState {
     bool initialized = false;
     uint64_t loadedRevision = 0;
-    int selectedLayer = 0;
+    std::int32_t selectedLayer = 0;
     std::array<
         TerrainPbrMaterialDefinition,
         TerrainMaterialLibrary::kLayerCount> drafts{};

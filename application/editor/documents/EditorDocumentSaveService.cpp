@@ -68,21 +68,21 @@ EditorDocumentSaveResult EditorDocumentSaveService::SavePrepared(
         item.id = request.first;
         item.path = request.second;
         if (record == nullptr || record->provider == nullptr) {
-            result.failure = EditorDocumentSaveFailure::MissingDocument;
+            result.failure = EditorDocumentSaveFailure::kMissingDocument;
             item.message = "Document is not registered.";
             result.items.push_back(std::move(item));
             result.message = "Save aborted before writing any document.";
             return result;
         }
         if (!record->open) {
-            result.failure = EditorDocumentSaveFailure::ClosedDocument;
+            result.failure = EditorDocumentSaveFailure::kClosedDocument;
             item.message = "Closed document cannot be saved.";
             result.items.push_back(std::move(item));
             result.message = "Save aborted before writing any document.";
             return result;
         }
         if (request.second.empty() || !record->provider->SupportsPath(request.second)) {
-            result.failure = EditorDocumentSaveFailure::Serialization;
+            result.failure = EditorDocumentSaveFailure::kSerialization;
             item.message = "Save destination is empty or unsupported.";
             result.items.push_back(std::move(item));
             result.message = "Save aborted before writing any document.";
@@ -95,7 +95,7 @@ EditorDocumentSaveResult EditorDocumentSaveService::SavePrepared(
             std::error_code destinationError;
             if (std::filesystem::is_regular_file(destination, destinationError) &&
                 !destinationError && request.second.lexically_normal() != record->path.lexically_normal()) {
-                result.failure = EditorDocumentSaveFailure::ExternalConflict;
+                result.failure = EditorDocumentSaveFailure::kExternalConflict;
                 item.message = "Save As destination already exists; explicit replacement is required.";
                 result.items.push_back(std::move(item));
                 result.message = "Save As blocked to prevent overwriting an existing file.";
@@ -106,7 +106,7 @@ EditorDocumentSaveResult EditorDocumentSaveService::SavePrepared(
             const EditorExternalChangeResult external = externalChanges_.Check(*record);
             if (external.changed) {
                 manager_.SetConflict(record->id, external.state);
-                result.failure = EditorDocumentSaveFailure::ExternalConflict;
+                result.failure = EditorDocumentSaveFailure::kExternalConflict;
                 item.message = external.message;
                 result.items.push_back(std::move(item));
                 result.message = "Save blocked to prevent overwriting an external change.";
@@ -119,7 +119,7 @@ EditorDocumentSaveResult EditorDocumentSaveService::SavePrepared(
         value.destination = request.second.lexically_normal();
         std::string error;
         if (!record->provider->Serialize(record->id, &value.content, &error)) {
-            result.failure = EditorDocumentSaveFailure::Serialization;
+            result.failure = EditorDocumentSaveFailure::kSerialization;
             item.message = error.empty() ? "Document serialization failed." : error;
             result.items.push_back(std::move(item));
             result.message = "Save aborted before writing any document.";
@@ -128,7 +128,7 @@ EditorDocumentSaveResult EditorDocumentSaveService::SavePrepared(
         value.content.schemaVersion = record->provider->CurrentSchemaVersion();
         const EditorDocumentValidationReport validation = record->provider->Validate(value.content);
         if (validation.HasErrors()) {
-            result.failure = EditorDocumentSaveFailure::Validation;
+            result.failure = EditorDocumentSaveFailure::kValidation;
             item.message = "Document validation failed before save.";
             result.items.push_back(std::move(item));
             result.message = "Save aborted before writing any document.";
@@ -144,10 +144,9 @@ EditorDocumentSaveResult EditorDocumentSaveService::SavePrepared(
         std::string error;
         if (!transaction.StageWrite(
                 prepared[index].destination,
-                prepared[index].content.bytes,
-                {},
+                prepared[index].content.bytes, {},
                 &error)) {
-            result.failure = EditorDocumentSaveFailure::FileTransaction;
+            result.failure = EditorDocumentSaveFailure::kFileTransaction;
             result.items[index].message = error;
             result.message = "Save All staging failed; no destination was changed.";
             return result;
@@ -155,7 +154,7 @@ EditorDocumentSaveResult EditorDocumentSaveService::SavePrepared(
     }
     std::string error;
     if (!transaction.Execute(nullptr, &error)) {
-        result.failure = EditorDocumentSaveFailure::FileTransaction;
+        result.failure = EditorDocumentSaveFailure::kFileTransaction;
         result.message = error.empty() ? "Atomic Save All failed and was rolled back." : error;
         return result;
     }
@@ -177,13 +176,13 @@ EditorDocumentSaveResult EditorDocumentSaveService::SavePrepared(
 
 const char* ToString(EditorDocumentSaveFailure failure) {
     switch (failure) {
-    case EditorDocumentSaveFailure::None: return "None";
-    case EditorDocumentSaveFailure::MissingDocument: return "MissingDocument";
-    case EditorDocumentSaveFailure::ClosedDocument: return "ClosedDocument";
-    case EditorDocumentSaveFailure::ExternalConflict: return "ExternalConflict";
-    case EditorDocumentSaveFailure::Serialization: return "Serialization";
-    case EditorDocumentSaveFailure::Validation: return "Validation";
-    case EditorDocumentSaveFailure::FileTransaction: return "FileTransaction";
+    case EditorDocumentSaveFailure::kNone: return "None";
+    case EditorDocumentSaveFailure::kMissingDocument: return "MissingDocument";
+    case EditorDocumentSaveFailure::kClosedDocument: return "ClosedDocument";
+    case EditorDocumentSaveFailure::kExternalConflict: return "ExternalConflict";
+    case EditorDocumentSaveFailure::kSerialization: return "Serialization";
+    case EditorDocumentSaveFailure::kValidation: return "Validation";
+    case EditorDocumentSaveFailure::kFileTransaction: return "FileTransaction";
     }
     return "Unknown";
 }

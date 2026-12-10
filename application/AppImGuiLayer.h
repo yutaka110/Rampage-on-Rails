@@ -1,4 +1,6 @@
 #pragma once
+
+#include <cstdint>
 #include <functional>
 #include <filesystem>
 #include <string>
@@ -268,7 +270,7 @@ struct AppImGuiFrameContext {
 
 class AppImGuiLayer {
 public:
-    bool Initialize(HWND hwnd, ID3D12Device* device, int bufferCount,
+    bool Initialize(HWND hwnd, ID3D12Device* device, std::int32_t bufferCount,
         DXGI_FORMAT rtvFormat, ID3D12DescriptorHeap* srvHeap,
         AppPipelines* appPipelines);
     bool HandleWindowMessage(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
@@ -445,13 +447,11 @@ private:
     editor::EditorEqsDocumentProvider editorEqsDocumentProvider_{};
     editor::EditorNavigationDocumentProvider editorNavigationDocumentProvider_{};
     editor::EditorTextDocumentProvider editorEffectDocumentProvider_{
-        std::string(editor::EditorDocumentTypes::Effect), "Effect/VFX", {".effect", ".vfx"}, 1};
+        std::string(editor::EditorDocumentTypes::kEffect), "Effect/VFX", {".effect", ".vfx"}, 1};
     editor::EditorTextDocumentProvider editorRenderPresetDocumentProvider_{
-        std::string(editor::EditorDocumentTypes::RenderPreset), "Material/Render Preset",
-        {".renderpreset"}, 1};
+        std::string(editor::EditorDocumentTypes::kRenderPreset), "Material/Render Preset", {".renderpreset"}, 1};
     editor::EditorTextDocumentProvider editorProjectSettingsDocumentProvider_{
-        std::string(editor::EditorDocumentTypes::ProjectSettings), "Project Settings",
-        {".settings", ".projectsettings"}, 1};
+        std::string(editor::EditorDocumentTypes::kProjectSettings), "Project Settings", {".settings", ".projectsettings"}, 1};
     editor::EditorDocumentRegistry editorDocumentRegistry_{};
     editor::EditorDocumentManager editorDocumentManager_{editorDocumentRegistry_};
     editor::EditorExternalChangeMonitor editorExternalChangeMonitor_{};

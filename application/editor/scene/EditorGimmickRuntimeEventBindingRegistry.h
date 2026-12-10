@@ -20,10 +20,10 @@ struct EditorGimmickRuntimeEventBinding {
     std::string bindingId;
     std::string sourceEntityGuid;
     EditorGimmickRuntimeEventKind sourceEvent =
-        EditorGimmickRuntimeEventKind::InteractionPressed;
+        EditorGimmickRuntimeEventKind::kInteractionPressed;
     std::string targetEntityGuid;
     EditorGimmickRuntimeCommandKind targetCommand =
-        EditorGimmickRuntimeCommandKind::Activate;
+        EditorGimmickRuntimeCommandKind::kActivate;
     std::string payload;
     uint64_t sourceHash = 0;
     int32_t priority = 0;

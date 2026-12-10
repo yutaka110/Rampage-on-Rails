@@ -36,8 +36,8 @@ void TraceInteractiveToolEvent(
 
 const char* ToString(EditorInteractiveToolTransactionPolicy policy) {
     switch (policy) {
-    case EditorInteractiveToolTransactionPolicy::None: return "None";
-    case EditorInteractiveToolTransactionPolicy::SingleCommandOnAccept:
+    case EditorInteractiveToolTransactionPolicy::kNone: return "None";
+    case EditorInteractiveToolTransactionPolicy::kSingleCommandOnAccept:
         return "Single Command On Accept";
     }
     return "Unknown";
@@ -45,28 +45,28 @@ const char* ToString(EditorInteractiveToolTransactionPolicy policy) {
 
 const char* ToString(EditorInteractiveToolEndReason reason) {
     switch (reason) {
-    case EditorInteractiveToolEndReason::Accepted: return "Accepted";
-    case EditorInteractiveToolEndReason::CancelledByUser: return "Cancelled";
-    case EditorInteractiveToolEndReason::ModeChanged: return "Mode Changed";
-    case EditorInteractiveToolEndReason::RegistryChanged: return "Registry Changed";
-    case EditorInteractiveToolEndReason::SelectionChanged: return "Selection Changed";
-    case EditorInteractiveToolEndReason::DocumentSwitched: return "Document Switched";
-    case EditorInteractiveToolEndReason::DocumentEdited: return "Document Edited";
-    case EditorInteractiveToolEndReason::DocumentReloaded: return "Document Reloaded";
-    case EditorInteractiveToolEndReason::PlaySessionStarted: return "Play Session Started";
-    case EditorInteractiveToolEndReason::ViewportUnavailable: return "Viewport Unavailable";
-    case EditorInteractiveToolEndReason::PointerCaptureLost: return "Pointer Capture Lost";
-    case EditorInteractiveToolEndReason::AuthoringLocked: return "Authoring Locked";
-    case EditorInteractiveToolEndReason::ExternalTransaction: return "External Transaction";
-    case EditorInteractiveToolEndReason::Shutdown: return "Shutdown";
+    case EditorInteractiveToolEndReason::kAccepted: return "Accepted";
+    case EditorInteractiveToolEndReason::kCancelledByUser: return "Cancelled";
+    case EditorInteractiveToolEndReason::kModeChanged: return "Mode Changed";
+    case EditorInteractiveToolEndReason::kRegistryChanged: return "Registry Changed";
+    case EditorInteractiveToolEndReason::kSelectionChanged: return "Selection Changed";
+    case EditorInteractiveToolEndReason::kDocumentSwitched: return "Document Switched";
+    case EditorInteractiveToolEndReason::kDocumentEdited: return "Document Edited";
+    case EditorInteractiveToolEndReason::kDocumentReloaded: return "Document Reloaded";
+    case EditorInteractiveToolEndReason::kPlaySessionStarted: return "Play Session Started";
+    case EditorInteractiveToolEndReason::kViewportUnavailable: return "Viewport Unavailable";
+    case EditorInteractiveToolEndReason::kPointerCaptureLost: return "Pointer Capture Lost";
+    case EditorInteractiveToolEndReason::kAuthoringLocked: return "Authoring Locked";
+    case EditorInteractiveToolEndReason::kExternalTransaction: return "External Transaction";
+    case EditorInteractiveToolEndReason::kShutdown: return "Shutdown";
     }
     return "Unknown";
 }
 
 const char* ToString(EditorToolManagerState state) {
     switch (state) {
-    case EditorToolManagerState::Idle: return "Idle";
-    case EditorToolManagerState::Previewing: return "Previewing";
+    case EditorToolManagerState::kIdle: return "Idle";
+    case EditorToolManagerState::kPreviewing: return "Previewing";
     }
     return "Unknown";
 }
@@ -84,7 +84,7 @@ bool EditorToolManager::Initialize(std::string_view defaultModeId, std::string* 
 }
 
 void EditorToolManager::Shutdown() {
-    CancelActiveTool(EditorInteractiveToolEndReason::Shutdown);
+    CancelActiveTool(EditorInteractiveToolEndReason::kShutdown);
     activeModeId_.clear();
 }
 
@@ -95,7 +95,7 @@ bool EditorToolManager::ActivateMode(std::string_view modeId, std::string* outEr
         return false;
     }
     if (activeModeId_ == mode->id) return true;
-    CancelActiveTool(EditorInteractiveToolEndReason::ModeChanged);
+    CancelActiveTool(EditorInteractiveToolEndReason::kModeChanged);
     activeModeId_ = mode->id;
     lastMessage_ = "Mode changed to " + mode->label + ".";
     return true;
@@ -148,7 +148,7 @@ bool EditorToolManager::StartTool(
         TraceInteractiveToolEvent("start-rejected", toolId, error, &environment);
         return false;
     }
-    CancelActiveTool(EditorInteractiveToolEndReason::CancelledByUser);
+    CancelActiveTool(EditorInteractiveToolEndReason::kCancelledByUser);
     std::unique_ptr<IEditorInteractiveTool> tool = descriptor->build();
     if (tool == nullptr) {
         error = "Interactive tool builder returned no tool instance.";
@@ -191,26 +191,26 @@ EditorInteractiveToolEndReason EditorToolManager::BoundaryViolation(
     const EditorTransactionStack& transactions) const {
     if (registry_.Revision() != activationRegistryRevision_ ||
         ActiveToolDescriptor() == nullptr) {
-        return EditorInteractiveToolEndReason::RegistryChanged;
+        return EditorInteractiveToolEndReason::kRegistryChanged;
     }
     const EditorInteractiveToolDescriptor& descriptor = *ActiveToolDescriptor();
     if (environment.activeDocumentKey != activationDocumentKey_) {
-        return EditorInteractiveToolEndReason::DocumentSwitched;
+        return EditorInteractiveToolEndReason::kDocumentSwitched;
     }
     if (environment.documentGeneration != activationDocumentGeneration_) {
-        return EditorInteractiveToolEndReason::DocumentReloaded;
+        return EditorInteractiveToolEndReason::kDocumentReloaded;
     }
     if (environment.documentEditRevision != activationDocumentEditRevision_) {
-        return EditorInteractiveToolEndReason::DocumentEdited;
+        return EditorInteractiveToolEndReason::kDocumentEdited;
     }
     if (environment.playSessionActive) {
-        return EditorInteractiveToolEndReason::PlaySessionStarted;
+        return EditorInteractiveToolEndReason::kPlaySessionStarted;
     }
     if (descriptor.cancelOnSelectionChange &&
         environment.selectionRevision != activationSelectionRevision_) {
         if (descriptor.selectionBoundary ==
-            EditorInteractiveToolSelectionBoundary::AnySelectionChange) {
-            return EditorInteractiveToolEndReason::SelectionChanged;
+            EditorInteractiveToolSelectionBoundary::kAnySelectionChange) {
+            return EditorInteractiveToolEndReason::kSelectionChanged;
         }
         const EditorObjectHandle* currentPrimary =
             environment.selection != nullptr ? environment.selection->Primary() : nullptr;
@@ -218,20 +218,20 @@ EditorInteractiveToolEndReason EditorToolManager::BoundaryViolation(
         if (activationHadPrimarySelection_ != hasCurrentPrimary ||
             (activationHadPrimarySelection_ &&
              !activationPrimarySelection_.SameObject(*currentPrimary))) {
-            return EditorInteractiveToolEndReason::SelectionChanged;
+            return EditorInteractiveToolEndReason::kSelectionChanged;
         }
     }
     if (descriptor.requiresViewport && !environment.viewportAvailable) {
-        return EditorInteractiveToolEndReason::ViewportUnavailable;
+        return EditorInteractiveToolEndReason::kViewportUnavailable;
     }
     if (descriptor.requiresAuthoring && !environment.canMutateAuthoring) {
-        return EditorInteractiveToolEndReason::AuthoringLocked;
+        return EditorInteractiveToolEndReason::kAuthoringLocked;
     }
     if (transactions.Revision() != activationTransactionRevision_ ||
         transactions.UndoDepth() != activationUndoDepth_) {
-        return EditorInteractiveToolEndReason::ExternalTransaction;
+        return EditorInteractiveToolEndReason::kExternalTransaction;
     }
-    return EditorInteractiveToolEndReason::Accepted;
+    return EditorInteractiveToolEndReason::kAccepted;
 }
 
 void EditorToolManager::Tick(
@@ -241,12 +241,12 @@ void EditorToolManager::Tick(
     if (activeTool_ == nullptr) return;
 
     const EditorInteractiveToolEndReason boundary = BoundaryViolation(environment, transactions);
-    if (boundary != EditorInteractiveToolEndReason::Accepted) {
+    if (boundary != EditorInteractiveToolEndReason::kAccepted) {
         CancelActiveTool(boundary);
         return;
     }
     if (input.viewportPrimaryCancelled) {
-        CancelActiveTool(EditorInteractiveToolEndReason::PointerCaptureLost);
+        CancelActiveTool(EditorInteractiveToolEndReason::kPointerCaptureLost);
         return;
     }
     activeTool_->Tick(environment, input);
@@ -259,14 +259,14 @@ void EditorToolManager::Reconcile(
     EditorTransactionStack& transactions) {
     if (activeTool_ == nullptr) return;
     const EditorInteractiveToolEndReason boundary = BoundaryViolation(environment, transactions);
-    if (boundary != EditorInteractiveToolEndReason::Accepted) {
+    if (boundary != EditorInteractiveToolEndReason::kAccepted) {
         CancelActiveTool(boundary);
         return;
     }
     if (cancelRequested_) {
         cancelRequested_ = false;
         acceptRequested_ = false;
-        CancelActiveTool(EditorInteractiveToolEndReason::CancelledByUser);
+        CancelActiveTool(EditorInteractiveToolEndReason::kCancelledByUser);
         return;
     }
     if (acceptRequested_ && activeTool_ != nullptr) {
@@ -282,7 +282,7 @@ bool EditorToolManager::AcceptActiveTool(
 
     const EditorInteractiveToolDescriptor* activeDescriptor = ActiveToolDescriptor();
     if (activeDescriptor == nullptr) {
-        CancelActiveTool(EditorInteractiveToolEndReason::RegistryChanged);
+        CancelActiveTool(EditorInteractiveToolEndReason::kRegistryChanged);
         return false;
     }
 
@@ -292,11 +292,11 @@ bool EditorToolManager::AcceptActiveTool(
         return false;
     }
     const EditorInteractiveToolTransactionPolicy policy = activeDescriptor->transactionPolicy;
-    if (policy == EditorInteractiveToolTransactionPolicy::None) {
+    if (policy == EditorInteractiveToolTransactionPolicy::kNone) {
         if (result.commit.command != nullptr ||
             transactions.Revision() != activationTransactionRevision_) {
             lastMessage_ = "Read-only tool attempted to create an authoring transaction.";
-            CancelActiveTool(EditorInteractiveToolEndReason::ExternalTransaction);
+            CancelActiveTool(EditorInteractiveToolEndReason::kExternalTransaction);
             return false;
         }
     } else {
@@ -320,7 +320,7 @@ bool EditorToolManager::AcceptActiveTool(
             return false;
         }
         const EditorUndoResult applied = result.commit.command->Apply(
-            EditorTransactionApplyMode::Redo, *environment.execution);
+            EditorTransactionApplyMode::kRedo, *environment.execution);
         if (!applied.succeeded) {
             lastMessage_ = applied.message.empty()
                 ? "Interactive tool could not apply its authoring commit."
@@ -333,7 +333,7 @@ bool EditorToolManager::AcceptActiveTool(
                 result.commit.command,
                 &error)) {
             const EditorUndoResult rollback = result.commit.command->Apply(
-                EditorTransactionApplyMode::Undo, *environment.execution);
+                EditorTransactionApplyMode::kUndo, *environment.execution);
             lastMessage_ = error.message.empty()
                 ? "Failed to register interactive tool transaction."
                 : error.message;
@@ -349,7 +349,7 @@ bool EditorToolManager::AcceptActiveTool(
     }
     activeTool_->OnAccepted();
     Finish(
-        EditorInteractiveToolEndReason::Accepted,
+        EditorInteractiveToolEndReason::kAccepted,
         result.message.empty() ? "Interactive tool accepted." : std::move(result.message));
     return true;
 }
@@ -390,8 +390,8 @@ const EditorInteractiveToolDescriptor* EditorToolManager::ActiveToolDescriptor()
 EditorToolManagerSnapshot EditorToolManager::Snapshot() const {
     EditorToolManagerSnapshot snapshot;
     snapshot.state = HasActiveTool()
-        ? EditorToolManagerState::Previewing
-        : EditorToolManagerState::Idle;
+        ? EditorToolManagerState::kPreviewing
+        : EditorToolManagerState::kIdle;
     snapshot.modeId = activeModeId_;
     if (const EditorModeDescriptor* mode = ActiveMode()) snapshot.modeLabel = mode->label;
     if (const EditorInteractiveToolDescriptor* descriptor = ActiveToolDescriptor()) {

@@ -289,12 +289,12 @@ bool PostProcessPresetStore::Load(PostProcessStack& stack, std::string* error) {
 
         const std::string key = Trim(line.substr(0, equals));
         const std::string value = Trim(line.substr(equals + 1));
-        constexpr std::string_view prefix = "pass.";
-        if (!key.starts_with(prefix) || value.empty()) {
+        constexpr std::string_view kPrefix = "pass.";
+        if (!key.starts_with(kPrefix) || value.empty()) {
             continue;
         }
 
-        const size_t passNameBegin = prefix.size();
+        const size_t passNameBegin = kPrefix.size();
         const size_t fieldSeparator = key.find('.', passNameBegin);
         if (fieldSeparator == std::string::npos) {
             continue;

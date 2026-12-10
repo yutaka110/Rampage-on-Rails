@@ -7,13 +7,13 @@
 struct CourseAsset;
 
 enum class CourseValidationSeverity {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 struct CourseValidationIssue {
-    CourseValidationSeverity severity = CourseValidationSeverity::Info;
+    CourseValidationSeverity severity = CourseValidationSeverity::kInfo;
     std::string message;
     std::string subject;
     float distance = -1.0f;

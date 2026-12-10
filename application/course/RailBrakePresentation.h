@@ -25,14 +25,14 @@ struct RailBrakeSpark final {
     bool canBounce = false;
     bool bounced = false;
 
-    static constexpr ge3::Vector3 Gravity{0.0f, -29.0f, 0.0f};
+    static constexpr ge3::Vector3 kGravity{0.0f, -29.0f, 0.0f};
 
     bool Visible() const { return age < lifetime; }
     ge3::Vector3 TrailTail() const {
         using namespace rail_friction_detail;
         const float speed = std::sqrt(Dot(velocity, velocity));
         const float t = (std::min)({trailAge, .064f, trailLimit / (std::max)(speed, 1.0f)});
-        return Add(Subtract(position, Scale(velocity, t)), Scale(Gravity, .5f * t * t));
+        return Add(Subtract(position, Scale(velocity, t)), Scale(kGravity, .5f * t * t));
     }
 };
 
@@ -53,7 +53,7 @@ struct RailFrictionFlash final {
 // the actual wheel supports and fires once per landing.
 class RailBrakePresentation final {
 public:
-    static constexpr float PassDuckSeconds=.14f;
+    static constexpr float kPassDuckSeconds=.14f;
     static float PassFrictionGain(float remaining) {
         const float recovery=1-(std::clamp)(remaining/.10f,0.0f,1.0f);
         return .32f+.68f*recovery*recovery*(3-2*recovery);
@@ -173,7 +173,7 @@ private:
         if (!p.Visible()) return;
 
         const auto before = p.position;
-        const auto next = Add(Add(before, Scale(p.velocity, dt)), Scale(RailBrakeSpark::Gravity, .5f * dt * dt));
+        const auto next = Add(Add(before, Scale(p.velocity, dt)), Scale(RailBrakeSpark::kGravity, .5f * dt * dt));
         const float oldHeight = Dot(Subtract(before, p.railOrigin), p.railNormal);
         const float newHeight = Dot(Subtract(next, p.railOrigin), p.railNormal);
         if (oldHeight > 0 && newHeight <= 0) {
@@ -184,14 +184,14 @@ private:
                     p.age = p.lifetime;
                     return;
                 }
-                const auto impactVelocity = Add(p.velocity, Scale(RailBrakeSpark::Gravity, dt * fraction));
+                const auto impactVelocity = Add(p.velocity, Scale(RailBrakeSpark::kGravity, dt * fraction));
                 const float normalSpeed = Dot(impactVelocity, p.railNormal);
                 const auto tangent = Subtract(impactVelocity, Scale(p.railNormal, normalSpeed));
                 p.velocity = Add(Scale(tangent, .54f), Scale(p.railNormal, (std::max)(.8f, -normalSpeed * .32f)));
                 const float remaining = dt * (1 - fraction);
                 p.position = Add(Add(impact, Scale(p.railNormal, .018f)),
-                    Add(Scale(p.velocity, remaining), Scale(RailBrakeSpark::Gravity, .5f * remaining * remaining)));
-                p.velocity = Add(p.velocity, Scale(RailBrakeSpark::Gravity, remaining));
+                    Add(Scale(p.velocity, remaining), Scale(RailBrakeSpark::kGravity, .5f * remaining * remaining)));
+                p.velocity = Add(p.velocity, Scale(RailBrakeSpark::kGravity, remaining));
                 p.trailAge = remaining;
                 p.energy *= .55f;
                 p.bounced = true;
@@ -199,12 +199,12 @@ private:
             }
         }
         p.position = next;
-        p.velocity = Add(p.velocity, Scale(RailBrakeSpark::Gravity, dt));
+        p.velocity = Add(p.velocity, Scale(RailBrakeSpark::kGravity, dt));
         p.trailAge += dt;
     }
 
     void Emit(const RailVehicleRuntimeState& vehicle, const RailVehicleWheelContactVisual& wheel,
-        size_t index, float energy, int count, bool flash, bool landing) {
+        size_t index, float energy, std::int32_t count, bool flash, bool landing) {
         using namespace rail_friction_detail;
         const float side = (index & 1u) ? 1.0f : -1.0f;
         const auto contact = Add(wheel.railContact, Scale(vehicle.up, .075f));
@@ -217,7 +217,7 @@ private:
                     landing ? .12f : .075f, flashEnergy, landing ? .52f : .28f};
             }
         }
-        for (int i = 0; i < count; ++i) {
+        for (std::int32_t i = 0; i < count; ++i) {
             const uint32_t seed = ++serial_;
             auto& p = sparks_[(seed - 1) % sparks_.size()];
             p = {};

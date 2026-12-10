@@ -40,7 +40,7 @@ EditorWorldObjectRecord MakeVirtual(
     record.typeName = "Folder";
     record.sortKey = std::move(sortKey);
     record.handle = MakeHandle(
-        document, provider, guid, EditorDomainId::Unknown, 0, 0, record.displayName);
+        document, provider, guid, EditorDomainId::kUnknown, 0, 0, record.displayName);
     record.parent = parent;
     record.virtualNode = true;
     return record;
@@ -97,7 +97,7 @@ bool VfxWorldObjectProvider::Enumerate(
         record.typeName = "VFX Effect Asset";
         record.sortKey = "01:" + name;
         record.handle = MakeHandle(
-            document_, provider, guid, EditorDomainId::VfxEffectAsset,
+            document_, provider, guid, EditorDomainId::kVfxEffectAsset,
             index, 0, record.displayName);
         record.parent = assetParent;
         record.locked = true;
@@ -122,7 +122,7 @@ bool VfxWorldObjectProvider::Enumerate(
         record.typeName = "VFX Runtime Instance";
         record.sortKey = "02:" + std::to_string(value.id);
         record.handle = MakeHandle(
-            document_, provider, guid, EditorDomainId::VfxEffectInstance,
+            document_, provider, guid, EditorDomainId::kVfxEffectInstance,
             index, generation, record.displayName);
         record.parent = instanceParent;
         record.runtimeOnly = true;

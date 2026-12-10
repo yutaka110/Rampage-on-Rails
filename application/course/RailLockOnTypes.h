@@ -9,29 +9,29 @@
 #include "utils/math/Vector.h"
 
 enum class RailLockTargetKind {
-    Enemy,
-    Obstacle,
-    Projectile,
-    RearPanel,
-    VeilSensor,
+    kEnemy,
+    kObstacle,
+    kProjectile,
+    kRearPanel,
+    kVeilSensor,
 };
 
 enum class RailLockRejectReason {
-    None,
-    BehindCamera,
-    Offscreen,
-    OutOfDepth,
-    OutOfForwardRange,
-    Occluded,
-    NotSwept,
-    AlreadyLocked,
-    StackLimit,
-    LockModeInactive,
-    LockContainerFull,
+    kNone,
+    kBehindCamera,
+    kOffscreen,
+    kOutOfDepth,
+    kOutOfForwardRange,
+    kOccluded,
+    kNotSwept,
+    kAlreadyLocked,
+    kStackLimit,
+    kLockModeInactive,
+    kLockContainerFull,
 };
 
 struct RailLockTargetHandle {
-    RailLockTargetKind kind = RailLockTargetKind::Enemy;
+    RailLockTargetKind kind = RailLockTargetKind::kEnemy;
     uint32_t actorId = 0;
     uint32_t generationId = 0;
     uint64_t projectileId = 0;
@@ -40,8 +40,8 @@ struct RailLockTargetHandle {
 
 inline bool SameRailLockTarget(const RailLockTargetHandle& a,const RailLockTargetHandle& b) {
     return a.kind==b.kind && a.actorId==b.actorId && a.generationId==b.generationId &&
-        (a.kind!=RailLockTargetKind::Projectile || a.projectileId==b.projectileId) &&
-        (a.kind!=RailLockTargetKind::RearPanel || a.panelIndex==b.panelIndex);
+        (a.kind!=RailLockTargetKind::kProjectile || a.projectileId==b.projectileId) &&
+        (a.kind!=RailLockTargetKind::kRearPanel || a.panelIndex==b.panelIndex);
 }
 
 struct RailLockAnchor {
@@ -57,7 +57,7 @@ struct RailLockAnchor {
     float priority = 0.0f;
     float lineOfSightBlockT = 0.0f;
     uint32_t lineOfSightOccluderActorId = 0;
-    int maxStack = 1;
+    std::int32_t maxStack = 1;
     // 同じロック点に重ねて取得するまでの待ち時間（秒）。0では重複取得を禁止する。
     float stackAcquireIntervalSeconds = 0.0f;
     bool lineOfSightBlocked = false;
@@ -75,13 +75,13 @@ struct RailLockCandidate {
     float anchorPriorityScore = 0.0f;
     // この更新で取得対象になり得るか。成立した候補からスコアで取得先を選ぶ。
     bool lockable = false;
-    RailLockRejectReason rejectReason = RailLockRejectReason::None;
+    RailLockRejectReason rejectReason = RailLockRejectReason::kNone;
 };
 
 struct RailLockToken {
     RailLockTargetHandle target{};
     uint32_t anchorId = 0;
-    int stackIndex = 0;
+    std::int32_t stackIndex = 0;
     // ロック取得時のロックオン経過時間（秒）。取得後もこの時刻を保持する。
     float acquiredTime = 0.0f;
     // 取得済みロック枠の表示位置（px）。対象を追従し、遮蔽時やカメラ背面では画面外の値を使う。
@@ -97,7 +97,7 @@ struct RailLockRelease {
 };
 
 struct RailLockSettings {
-    int maxLocks = 8;
+    std::int32_t maxLocks = 8;
     float minForwardDistance = 4.0f;
     float maxForwardDistance = 120.0f;
     float enemyScreenRadius = 34.0f;
@@ -117,7 +117,7 @@ struct RailLockSettings {
     float lockVfxImpactScalePerDistance = 0.025f;
     float lockVfxReleaseShotInterval = 0.035f;
     float lockVfxMuzzleForwardOffset = 4.0f;
-    int lockVfxMaxConcurrentShots = 16;
+    std::int32_t lockVfxMaxConcurrentShots = 16;
     float lockPriorityReticleWeight = 0.58f;
     float lockPriorityCenterWeight = 0.22f;
     float lockPriorityForwardThreatWeight = 0.18f;
@@ -174,7 +174,7 @@ struct RailLockDebugFrame {
     std::vector<RailLockToken> releasedTokens;
     RailReticleState reticle{};
     float elapsedTime = 0.0f;
-    int anchorCount = 0;
-    int acceptedThisFrame = 0;
-    int releasedThisFrame = 0;
+    std::int32_t anchorCount = 0;
+    std::int32_t acceptedThisFrame = 0;
+    std::int32_t releasedThisFrame = 0;
 };

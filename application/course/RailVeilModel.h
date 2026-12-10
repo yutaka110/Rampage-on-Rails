@@ -3,8 +3,8 @@
 #include <array>
 
 namespace RailVeilModel {
-inline constexpr ge3::Vector3 Muzzle{0,.10f,-1.64f};
-inline constexpr float BridgeExtension=.80f, BridgeBraceSetback=.13f, BridgeBraceDip=.65f;
+inline constexpr ge3::Vector3 kMuzzle{0,.10f,-1.64f};
+inline constexpr float kBridgeExtension=.80f, kBridgeBraceSetback=.13f, kBridgeBraceDip=.65f;
 }
 
 struct RailVeilAttackFrame final {
@@ -30,7 +30,7 @@ public:
         const float close=1.0f-TwinShieldDestructionSmooth(age,.0f,.14f);
         const float recover=1.0f-TwinShieldDestructionSmooth(t,.24f,.56f);
         frame_.opening=(entryOpening_*close+TwinShieldDestructionSmooth(age,.13f,.51f))*recover;
-        frame_.cannonExtension=RailVeilModel::BridgeExtension*TwinShieldDestructionSmooth(age,.43f,.92f)*recover;
+        frame_.cannonExtension=RailVeilModel::kBridgeExtension*TwinShieldDestructionSmooth(age,.43f,.92f)*recover;
         frame_.charge=TwinShieldDestructionSmooth(age,.49f,fireSeconds-.16f)*(1.0f-TwinShieldDestructionSmooth(t,.0f,.15f));
         frame_.brace=TwinShieldDestructionSmooth(age,.50f,fireSeconds-.18f)*recover;
         if(t>=0) {
@@ -39,7 +39,7 @@ public:
             frame_.wingKick=std::sin(t*36.0f)*std::exp(-t*12.0f);
         }
 
-        pose.position.y-=RailVeilModel::BridgeBraceDip*frame_.brace;
+        pose.position.y-=RailVeilModel::kBridgeBraceDip*frame_.brace;
         const auto source=storedMuzzle?*storedMuzzle:pose.position;
         const auto aim=ge3::Normalize(ge3::Vector3{impact.x-source.x,impact.y-source.y,impact.z-source.z});
         pose.rotation={std::asin((std::clamp)(aim.y,-1.0f,1.0f)),std::atan2(-aim.x,-aim.z),0.0f};
@@ -51,10 +51,10 @@ public:
             pose.flightBank=-.065f-instability*(.11f+.065f*std::sin(age*9.7f+.30f))-.12f*frame_.recoil;
             // Place the wreck around the stored launch socket at full extension.
             pose.position={};
-            auto rim=RailVeilModel::Muzzle;
-            rim.z+=RailVeilModel::BridgeBraceSetback-RailVeilModel::BridgeExtension;
+            auto rim=RailVeilModel::kMuzzle;
+            rim.z+=RailVeilModel::kBridgeBraceSetback-RailVeilModel::kBridgeExtension;
             const auto offset=RearSubsystemWorldCenter(pose,rim);
-            pose.position={source.x-offset.x,source.y-offset.y+RailVeilModel::BridgeBraceDip*(1-frame_.brace),source.z-offset.z};
+            pose.position={source.x-offset.x,source.y-offset.y+RailVeilModel::kBridgeBraceDip*(1-frame_.brace),source.z-offset.z};
             pose.position.y-=instability*(.45f+.30f*std::sin(age*6.4f));
             frame_.bridgeWreck=true;
         }
@@ -95,38 +95,29 @@ private:
 };
 
 namespace RailVeilModel {
-inline constexpr const char* Directory="Resources/enemies/VeilInterceptor";
-inline constexpr float ShroudAngle=.64f,ShroudRetraction=.42f;
+inline constexpr const char* kDirectory="Resources/enemies/VeilInterceptor";
+inline constexpr float kShroudAngle=.64f,kShroudRetraction=.42f;
 struct Part {
     const char* id;
     const char* file;
     ge3::Vector3 pivot;
 };
-inline constexpr std::array<Part,10> Parts{{
-    {"veil_hull","VeilHull.obj",{0,0,0}},
-    {"veil_wing_left","VeilWingLeft.obj",{-1.02f,0,.08f}},
-    {"veil_wing_right","VeilWingRight.obj",{1.02f,0,.08f}},
-    {"veil_cannon","VeilCannon.obj",{0,.10f,-.72f}},
-    {"veil_armour_top","VeilArmourTop.obj",{0,.64f,-.70f}},
-    {"veil_armour_bottom","VeilArmourBottom.obj",{0,-.44f,-.70f}},
-    {"veil_sensor","VeilSensor.obj",{-1.10f,.38f,-.68f}},
-    {"veil_sensor_cover","VeilSensorCover.obj",{-1.10f,.65f,-.57f}},
-    {"veil_cannon_glow","VeilCannonGlow.obj",{0,.10f,-.72f}},
-    {"veil_engine_glow","VeilEngineGlow.obj",{0,0,0}},
+inline constexpr std::array<Part,10> kParts{{
+    {"veil_hull","VeilHull.obj",{0,0,0}}, {"veil_wing_left","VeilWingLeft.obj",{-1.02f,0,.08f}}, {"veil_wing_right","VeilWingRight.obj",{1.02f,0,.08f}}, {"veil_cannon","VeilCannon.obj",{0,.10f,-.72f}}, {"veil_armour_top","VeilArmourTop.obj",{0,.64f,-.70f}}, {"veil_armour_bottom","VeilArmourBottom.obj",{0,-.44f,-.70f}}, {"veil_sensor","VeilSensor.obj",{-1.10f,.38f,-.68f}}, {"veil_sensor_cover","VeilSensorCover.obj",{-1.10f,.65f,-.57f}}, {"veil_cannon_glow","VeilCannonGlow.obj",{0,.10f,-.72f}}, {"veil_engine_glow","VeilEngineGlow.obj",{0,0,0}},
 }};
 struct PartPose {ge3::Matrix4x4 local=ge3::MakeIdentity4x4();bool visible=true;};
 inline PartPose EvaluatePart(size_t index,const RailVeilAttackFrame& attack,bool sensorExposed,bool sensorDamaged) {
-    PartPose result;if(index>=Parts.size()){result.visible=false;return result;}
-    ge3::Vector3 rotate{},offset=Parts[index].pivot;
+    PartPose result;if(index>=kParts.size()){result.visible=false;return result;}
+    ge3::Vector3 rotate{},offset=kParts[index].pivot;
     if(index==0){rotate.x=attack.bodyKick*.008f-attack.brace*.025f;offset.z+=attack.bodyKick*.025f;}
     if(index==1 || index==2) {
         rotate.y=(index==1?1.0f:-1.0f)*(attack.opening*(attack.bridgePose.visible?.34f:.12f)+attack.brace*.10f);
         rotate.z=(index==1?1.0f:-1.0f)*(attack.wingKick*(attack.bridgePose.visible?.13f:.030f)+attack.brace*.08f);
     }
-    if(index==3 || index==8)offset.z+=attack.recoil+attack.brace*BridgeBraceSetback-attack.cannonExtension;
+    if(index==3 || index==8)offset.z+=attack.recoil+attack.brace*kBridgeBraceSetback-attack.cannonExtension;
     if(index==4 || index==5) {
-        rotate.x=(index==4?1.0f:-1.0f)*attack.opening*ShroudAngle;
-        offset.z+=attack.opening*ShroudRetraction;
+        rotate.x=(index==4?1.0f:-1.0f)*attack.opening*kShroudAngle;
+        offset.z+=attack.opening*kShroudRetraction;
     }
     if(index==6)result.visible=!sensorDamaged;
     if(index==7) {
@@ -137,6 +128,6 @@ inline PartPose EvaluatePart(size_t index,const RailVeilAttackFrame& attack,bool
     return result;
 }
 inline ge3::Vector3 MuzzleWorld(const TwinShieldDronePose& pose,const RailVeilAttackFrame& attack) {
-    auto local=Muzzle;local.z+=attack.recoil+attack.brace*BridgeBraceSetback-attack.cannonExtension;return RearSubsystemWorldCenter(pose,local);
+    auto local=kMuzzle;local.z+=attack.recoil+attack.brace*kBridgeBraceSetback-attack.cannonExtension;return RearSubsystemWorldCenter(pose,local);
 }
 }

@@ -87,8 +87,8 @@ EditorViewportPickResult CourseWavePickingService::ToViewportPick(
     if (!pick.hit) return {};
     EditorViewportPickResult result{};
     result.hit = true;
-    result.source = EditorViewportPickSource::CourseViewport;
-    result.domain = EditorDomainId::CourseWaveDefinition;
+    result.source = EditorViewportPickSource::kCourseViewport;
+    result.domain = EditorDomainId::kCourseWaveDefinition;
     result.localIndex = pick.waveIndex;
     result.generation = generation;
     result.displayName = pick.displayName.empty() ? "Course Wave" : pick.displayName;

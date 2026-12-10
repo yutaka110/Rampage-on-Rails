@@ -46,8 +46,8 @@ VfxRenderContext BuildTrailDebugRenderContext(
 
 const std::vector<ge3::graphics::RenderPassDebugInfo>& RenderPassDebugInfoOrEmpty(
     const AppVfxDebugDataBuilderContext& context) {
-    static const std::vector<ge3::graphics::RenderPassDebugInfo> kEmptyPasses;
-    return context.renderPassDebugInfo != nullptr ? *context.renderPassDebugInfo : kEmptyPasses;
+    static const std::vector<ge3::graphics::RenderPassDebugInfo> sKEmptyPasses;
+    return context.renderPassDebugInfo != nullptr ? *context.renderPassDebugInfo : sKEmptyPasses;
 }
 
 void FillParticleReadbackSnapshots(

@@ -14,14 +14,14 @@ namespace editor {
 struct CourseMapExtractedGeometry final {
     std::string stableId;
     std::string sourceMeshId;
-    CourseMapVisualLayer layer = CourseMapVisualLayer::HeroLandmark;
+    CourseMapVisualLayer layer = CourseMapVisualLayer::kHeroLandmark;
     std::vector<ge3::Vector3> worldVertices;
     std::vector<uint32_t> indices;
     ge3::Vector3 worldMinimum{};
     ge3::Vector3 worldMaximum{};
     uint64_t sourceGeometryHash = 0;
     CourseTerrainMeshResolutionSource meshResolutionSource =
-        CourseTerrainMeshResolutionSource::None;
+        CourseTerrainMeshResolutionSource::kNone;
     bool exactSourceGeometry = false;
     bool locked = false;
 };

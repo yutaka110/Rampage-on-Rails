@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "CourseSequencerTrackProvider.h"
 #include "CoursePreviewSimulationSystem.h"
 #include "CourseCameraCompositionController.h"
@@ -86,7 +88,7 @@ private:
     float previousDistance_ = 0.0f;
     float previewEndDistance_ = 0.0f;
     float newShotLength_ = 100.0f;
-    int newViewMode_ = 4;
+    std::int32_t newViewMode_ = 4;
     uint64_t newShotSerial_ = 0;
     CourseCameraCompositionController composition_{};
 };

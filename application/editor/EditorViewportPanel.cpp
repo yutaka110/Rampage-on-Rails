@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorViewportPanel.h"
 
 #include "CourseDocumentAdapter.h"
@@ -146,7 +147,7 @@ const char* PlaySessionLabel(const EditorPlaySessionState* playSession) {
 void SubmitViewportDiagnostics(EditorContext& context, const EditorPanelRect& rect) {
     if (context.viewportOverlay == nullptr) return;
     std::ostringstream text;
-    text << "Viewport " << static_cast<int>(rect.width) << 'x' << static_cast<int>(rect.height)
+    text << "Viewport " << static_cast<std::int32_t>(rect.width) << 'x' << static_cast<std::int32_t>(rect.height)
          << "\nDocument  " << DocumentLabel(context.courseDocument)
          << "\nSession   " << PlaySessionLabel(context.playSession);
     if (context.viewportInteraction != nullptr) {
@@ -205,7 +206,7 @@ void SubmitViewportDiagnostics(EditorContext& context, const EditorPanelRect& re
     options.background = true;
     options.iconFallback = false;
     options.priority = 100;
-    context.viewportOverlay->Sink(EditorViewportOverlayLayerId::Performance).Label(
+    context.viewportOverlay->Sink(EditorViewportOverlayLayerId::kPerformance).Label(
         10.0f,
         10.0f,
         text.str(),
@@ -244,7 +245,7 @@ void DrawViewportOverlayControls(
         const EditorViewportOverlayLayerId layer =
             static_cast<EditorViewportOverlayLayerId>(index);
         bool visible = overlay.LayerSettings(layer).visible;
-        ImGui::PushID(static_cast<int>(index));
+        ImGui::PushID(static_cast<std::int32_t>(index));
         if (ImGui::Checkbox(EditorViewportOverlayLayerLabel(layer), &visible)) {
             overlay.SetLayerVisible(layer, visible);
             if (persistence != nullptr) {
@@ -253,7 +254,7 @@ void DrawViewportOverlayControls(
                     visible);
             }
         }
-        if (layer != EditorViewportOverlayLayerId::GameplayHud &&
+        if (layer != EditorViewportOverlayLayerId::kGameplayHud &&
             ImGui::BeginPopupContextItem("LayerOptions")) {
             EditorViewportOverlayLayerSettings settings = overlay.LayerSettings(layer);
             bool selectedOnly = settings.selectedOnly;
@@ -353,10 +354,10 @@ void DrawCourseRailToolControls(
             if (ImGui::Button(label)) enemyTool->SetMode(mode);
             if (selected) ImGui::PopStyleColor();
         };
-        enemyModeButton("Move", CourseEnemyEditMode::SelectMove);
-        enemyModeButton("Add", CourseEnemyEditMode::Add);
-        enemyModeButton("Duplicate", CourseEnemyEditMode::Duplicate);
-        enemyModeButton("Delete", CourseEnemyEditMode::Delete);
+        enemyModeButton("Move", CourseEnemyEditMode::kSelectMove);
+        enemyModeButton("Add", CourseEnemyEditMode::kAdd);
+        enemyModeButton("Duplicate", CourseEnemyEditMode::kDuplicate);
+        enemyModeButton("Delete", CourseEnemyEditMode::kDelete);
 
         CourseEnemyViewportEditSettings settings = enemyTool->Settings();
         ImGui::SameLine();
@@ -381,10 +382,10 @@ void DrawCourseRailToolControls(
         if (ImGui::Button(label)) tool.SetMode(mode);
         if (selected) ImGui::PopStyleColor();
     };
-    modeButton("Move", CourseRailEditMode::SelectMove);
-    modeButton("Add", CourseRailEditMode::Add);
-    modeButton("Tangent", CourseRailEditMode::Tangent);
-    modeButton("Delete", CourseRailEditMode::Delete);
+    modeButton("Move", CourseRailEditMode::kSelectMove);
+    modeButton("Add", CourseRailEditMode::kAdd);
+    modeButton("Tangent", CourseRailEditMode::kTangent);
+    modeButton("Delete", CourseRailEditMode::kDelete);
 
     CourseRailViewportEditSettings settings = tool.Settings();
     ImGui::SameLine();
@@ -398,7 +399,7 @@ void DrawCourseRailToolControls(
             context.courseRailTransformGizmo->SetSettings(gizmoSettings);
         }
     }
-    if (tool.State().mode == CourseRailEditMode::Tangent) {
+    if (tool.State().mode == CourseRailEditMode::kTangent) {
         ImGui::SameLine();
         if (ImGui::Checkbox("Mirror", &settings.mirrorTangents)) tool.SetSettings(settings);
     }
@@ -440,8 +441,8 @@ void AcceptSceneAssetDrop(EditorContext& context) {
                 if (context.notifications != nullptr) {
                     context.notifications->Push(
                         placement.succeeded
-                            ? EditorNotificationSeverity::Info
-                            : EditorNotificationSeverity::Warning,
+                            ? EditorNotificationSeverity::kInfo
+                            : EditorNotificationSeverity::kWarning,
                         "ActorAsset Viewport Drop", placement.message);
                 }
                 ImGui::EndDragDropTarget();
@@ -452,7 +453,7 @@ void AcceptSceneAssetDrop(EditorContext& context) {
                 ImGui::EndDragDropTarget();
                 return;
             }
-            if (payload.kind == EditorAssetKind::Prefab && context.prefabs != nullptr) {
+            if (payload.kind == EditorAssetKind::kPrefab && context.prefabs != nullptr) {
                 const EditorPrefabOperationResult prefab = context.prefabs->Instantiate(payload.guid.data());
                 if (prefab.succeeded && context.worldModel != nullptr) {
                     context.worldModel->Refresh();
@@ -464,8 +465,8 @@ void AcceptSceneAssetDrop(EditorContext& context) {
                 if (context.notifications != nullptr) {
                     context.notifications->Push(
                         prefab.succeeded
-                            ? EditorNotificationSeverity::Info
-                            : EditorNotificationSeverity::Error,
+                            ? EditorNotificationSeverity::kInfo
+                            : EditorNotificationSeverity::kError,
                         "Viewport Prefab Drop", prefab.message);
                 }
                 ImGui::EndDragDropTarget();
@@ -477,7 +478,7 @@ void AcceptSceneAssetDrop(EditorContext& context) {
                 if (asset == nullptr) {
                     if (context.notifications != nullptr) {
                         context.notifications->Push(
-                            EditorNotificationSeverity::Error,
+                            EditorNotificationSeverity::kError,
                             "Viewport Asset Drop",
                             "Dropped Asset GUID is no longer registered.");
                     }
@@ -517,8 +518,8 @@ void AcceptSceneAssetDrop(EditorContext& context) {
                 if (context.notifications != nullptr) {
                     context.notifications->Push(
                         started
-                            ? EditorNotificationSeverity::Info
-                            : EditorNotificationSeverity::Warning,
+                            ? EditorNotificationSeverity::kInfo
+                            : EditorNotificationSeverity::kWarning,
                         "Viewport Asset Drop",
                         started
                             ? "Placement preview started. Click to place; Escape cancels."
@@ -532,7 +533,7 @@ void AcceptSceneAssetDrop(EditorContext& context) {
                 return;
             }
             EditorWorldMutationRequest request{};
-            request.kind = EditorWorldMutationKind::Create;
+            request.kind = EditorWorldMutationKind::kCreate;
             request.targets = {context.sceneWorldProvider->RootHandle()};
             request.name = payload.displayName.data();
             request.assetGuid = payload.guid.data();
@@ -546,7 +547,7 @@ void AcceptSceneAssetDrop(EditorContext& context) {
             }
             if (context.notifications != nullptr) {
                 context.notifications->Push(
-                    result.succeeded ? EditorNotificationSeverity::Info : EditorNotificationSeverity::Error,
+                    result.succeeded ? EditorNotificationSeverity::kInfo : EditorNotificationSeverity::kError,
                     "Viewport Asset Drop", result.message);
             }
         }
@@ -568,7 +569,7 @@ void DrawEditorViewportPanel(
         return;
     }
 
-    constexpr ImGuiWindowFlags flags =
+    constexpr ImGuiWindowFlags kFlags =
         ImGuiWindowFlags_NoDecoration |
         ImGuiWindowFlags_NoMove |
         ImGuiWindowFlags_NoSavedSettings |
@@ -579,7 +580,7 @@ void DrawEditorViewportPanel(
 
     ImGui::SetNextWindowPos(ImVec2(rect.x, rect.y), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(rect.width, rect.height), ImGuiCond_Always);
-    if (!ImGui::Begin("Editor Viewport Panel", nullptr, flags)) {
+    if (!ImGui::Begin("Editor Viewport Panel", nullptr, kFlags)) {
         ImGui::End();
         return;
     }
@@ -621,7 +622,7 @@ void DrawEditorViewportPanelContent(
                 options.iconFallback = false;
                 options.priority = 250;
                 context.viewportOverlay->Sink(
-                    EditorViewportOverlayLayerId::AuthoringHelpers).Label(
+                    EditorViewportOverlayLayerId::kAuthoringHelpers).Label(
                         10.0f,
                         (std::max)(36.0f, rect.height - 34.0f),
                         hint,

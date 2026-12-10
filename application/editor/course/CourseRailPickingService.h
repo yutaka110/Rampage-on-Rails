@@ -10,11 +10,11 @@
 namespace editor {
 
 enum class CourseRailPickKind {
-    None,
-    ControlPoint,
-    Segment,
-    IncomingTangent,
-    OutgoingTangent,
+    kNone,
+    kControlPoint,
+    kSegment,
+    kIncomingTangent,
+    kOutgoingTangent,
 };
 
 struct CourseRailPickingSettings final {
@@ -28,7 +28,7 @@ struct CourseRailPickingSettings final {
 
 struct CourseRailPickResult final {
     bool hit = false;
-    CourseRailPickKind kind = CourseRailPickKind::None;
+    CourseRailPickKind kind = CourseRailPickKind::kNone;
     std::string guid;
     uint32_t pointIndex = 0;
     uint32_t segmentIndex = 0;
@@ -38,8 +38,8 @@ struct CourseRailPickResult final {
     ge3::Vector3 worldPosition{};
 
     bool IsTangentHandle() const noexcept {
-        return kind == CourseRailPickKind::IncomingTangent ||
-            kind == CourseRailPickKind::OutgoingTangent;
+        return kind == CourseRailPickKind::kIncomingTangent ||
+            kind == CourseRailPickKind::kOutgoingTangent;
     }
 };
 

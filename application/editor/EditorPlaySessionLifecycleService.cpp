@@ -12,7 +12,7 @@ EditorPlaySessionLifecycleResult Fail(
     std::string message) {
     if (request.notifications != nullptr) {
         request.notifications->Push(
-            EditorNotificationSeverity::Error,
+            EditorNotificationSeverity::kError,
             request.source,
             message);
     }
@@ -26,7 +26,7 @@ void NotifySuccess(
     const std::string& message) {
     if (request.notifications != nullptr) {
         request.notifications->Push(
-            EditorNotificationSeverity::Info,
+            EditorNotificationSeverity::kInfo,
             request.source,
             message);
     }
@@ -55,7 +55,7 @@ bool ValidateServices(
 }
 
 const char* BeginMessage(EditorPlaySessionMode mode) {
-    return mode == EditorPlaySessionMode::Playing
+    return mode == EditorPlaySessionMode::kPlaying
         ? "Entered Play mode with authoring snapshot."
         : "Entered Simulate mode with authoring snapshot.";
 }
@@ -69,8 +69,8 @@ EditorPlaySessionLifecycleResult EditorPlaySessionLifecycleService::Begin(
     if (!ValidateServices(request, validationMessage)) {
         return Fail(request, validationMessage);
     }
-    if (mode != EditorPlaySessionMode::Playing &&
-        mode != EditorPlaySessionMode::Simulating) {
+    if (mode != EditorPlaySessionMode::kPlaying &&
+        mode != EditorPlaySessionMode::kSimulating) {
         return Fail(request, "Unsupported Play session mode.");
     }
     if (!request.playSession->IsStopped()) {
@@ -89,7 +89,7 @@ EditorPlaySessionLifecycleResult EditorPlaySessionLifecycleService::Begin(
                 : snapshotError);
     }
 
-    if (mode == EditorPlaySessionMode::Playing) {
+    if (mode == EditorPlaySessionMode::kPlaying) {
         request.playSession->Play();
     } else {
         request.playSession->Simulate();

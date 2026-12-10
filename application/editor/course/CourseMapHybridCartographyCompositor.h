@@ -9,10 +9,10 @@
 namespace editor {
 
 enum class CourseMapHybridGeometryLayer : uint8_t {
-    Terrain = 0,
-    Rocks,
-    Structures,
-    Count,
+    kTerrain = 0,
+    kRocks,
+    kStructures,
+    kCount,
 };
 
 struct CourseMapCoarseGeometryVisibility final {
@@ -33,10 +33,10 @@ struct CourseMapHybridCartographyFrame final {
     bool valid = false;
     bool drawCartography = false;
     bool requestHologramFallback = true;
-    CourseMapSemanticLODLevel semanticLod = CourseMapSemanticLODLevel::Course;
+    CourseMapSemanticLODLevel semanticLod = CourseMapSemanticLODLevel::kCourse;
     CourseMapCoarseGeometryVisibility coarseGeometry{};
     std::array<CourseMapHybridLayerCoverage,
-        static_cast<std::size_t>(CourseMapHybridGeometryLayer::Count)> layers{};
+        static_cast<std::size_t>(CourseMapHybridGeometryLayer::kCount)> layers{};
     uint64_t sourceGeneration = 0;
     std::string message;
 };

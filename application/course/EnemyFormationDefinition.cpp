@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EnemyFormationDefinition.h"
 
 #include <algorithm>
@@ -51,15 +52,15 @@ bool EnemyFormationDefinition::Validate(std::string* errorMessage) const {
 bool TryParseEnemyFormationPattern(
     const std::string& text, EnemyFormationPattern& pattern) noexcept {
     const std::string value = Lower(text);
-    if (value == "authored") pattern = EnemyFormationPattern::Authored;
-    else if (value == "v") pattern = EnemyFormationPattern::V;
+    if (value == "authored") pattern = EnemyFormationPattern::kAuthored;
+    else if (value == "v") pattern = EnemyFormationPattern::kV;
     else if (value == "line" || value == "line_abreast")
-        pattern = EnemyFormationPattern::LineAbreast;
-    else if (value == "column") pattern = EnemyFormationPattern::Column;
-    else if (value == "echelon_left") pattern = EnemyFormationPattern::EchelonLeft;
-    else if (value == "echelon_right") pattern = EnemyFormationPattern::EchelonRight;
+        pattern = EnemyFormationPattern::kLineAbreast;
+    else if (value == "column") pattern = EnemyFormationPattern::kColumn;
+    else if (value == "echelon_left") pattern = EnemyFormationPattern::kEchelonLeft;
+    else if (value == "echelon_right") pattern = EnemyFormationPattern::kEchelonRight;
     else if (value == "ring" || value == "pinwheel")
-        pattern = EnemyFormationPattern::Ring;
+        pattern = EnemyFormationPattern::kRing;
     else return false;
     return true;
 }
@@ -67,12 +68,12 @@ bool TryParseEnemyFormationPattern(
 bool TryParseEnemyEntranceStyle(
     const std::string& text, EnemyEntranceStyle& style) noexcept {
     const std::string value = Lower(text);
-    if (value == "ahead" || value == "from_ahead") style = EnemyEntranceStyle::FromAhead;
-    else if (value == "left" || value == "sweep_left") style = EnemyEntranceStyle::SweepLeft;
-    else if (value == "right" || value == "sweep_right") style = EnemyEntranceStyle::SweepRight;
-    else if (value == "dive") style = EnemyEntranceStyle::Dive;
-    else if (value == "rise") style = EnemyEntranceStyle::Rise;
-    else if (value == "rear" || value == "rear_chase") style = EnemyEntranceStyle::RearChase;
+    if (value == "ahead" || value == "from_ahead") style = EnemyEntranceStyle::kFromAhead;
+    else if (value == "left" || value == "sweep_left") style = EnemyEntranceStyle::kSweepLeft;
+    else if (value == "right" || value == "sweep_right") style = EnemyEntranceStyle::kSweepRight;
+    else if (value == "dive") style = EnemyEntranceStyle::kDive;
+    else if (value == "rise") style = EnemyEntranceStyle::kRise;
+    else if (value == "rear" || value == "rear_chase") style = EnemyEntranceStyle::kRearChase;
     else return false;
     return true;
 }
@@ -80,47 +81,47 @@ bool TryParseEnemyEntranceStyle(
 bool TryParseEnemyExitStyle(
     const std::string& text, EnemyExitStyle& style) noexcept {
     const std::string value = Lower(text);
-    if (value == "forward" || value == "forward_break") style = EnemyExitStyle::ForwardBreak;
-    else if (value == "split" || value == "split_sides") style = EnemyExitStyle::SplitSides;
-    else if (value == "climb") style = EnemyExitStyle::Climb;
-    else if (value == "dive") style = EnemyExitStyle::Dive;
-    else if (value == "rear" || value == "rear_retreat") style = EnemyExitStyle::RearRetreat;
+    if (value == "forward" || value == "forward_break") style = EnemyExitStyle::kForwardBreak;
+    else if (value == "split" || value == "split_sides") style = EnemyExitStyle::kSplitSides;
+    else if (value == "climb") style = EnemyExitStyle::kClimb;
+    else if (value == "dive") style = EnemyExitStyle::kDive;
+    else if (value == "rear" || value == "rear_retreat") style = EnemyExitStyle::kRearRetreat;
     else return false;
     return true;
 }
 
 const char* ToString(EnemyFormationPattern pattern) noexcept {
     switch (pattern) {
-    case EnemyFormationPattern::Authored: return "Authored";
-    case EnemyFormationPattern::V: return "V";
-    case EnemyFormationPattern::LineAbreast: return "LineAbreast";
-    case EnemyFormationPattern::Column: return "Column";
-    case EnemyFormationPattern::EchelonLeft: return "EchelonLeft";
-    case EnemyFormationPattern::EchelonRight: return "EchelonRight";
-    case EnemyFormationPattern::Ring: return "Ring";
+    case EnemyFormationPattern::kAuthored: return "Authored";
+    case EnemyFormationPattern::kV: return "V";
+    case EnemyFormationPattern::kLineAbreast: return "LineAbreast";
+    case EnemyFormationPattern::kColumn: return "Column";
+    case EnemyFormationPattern::kEchelonLeft: return "EchelonLeft";
+    case EnemyFormationPattern::kEchelonRight: return "EchelonRight";
+    case EnemyFormationPattern::kRing: return "Ring";
     }
     return "Unknown";
 }
 
 const char* ToString(EnemyEntranceStyle style) noexcept {
     switch (style) {
-    case EnemyEntranceStyle::FromAhead: return "FromAhead";
-    case EnemyEntranceStyle::SweepLeft: return "SweepLeft";
-    case EnemyEntranceStyle::SweepRight: return "SweepRight";
-    case EnemyEntranceStyle::Dive: return "Dive";
-    case EnemyEntranceStyle::Rise: return "Rise";
-    case EnemyEntranceStyle::RearChase: return "RearChase";
+    case EnemyEntranceStyle::kFromAhead: return "FromAhead";
+    case EnemyEntranceStyle::kSweepLeft: return "SweepLeft";
+    case EnemyEntranceStyle::kSweepRight: return "SweepRight";
+    case EnemyEntranceStyle::kDive: return "Dive";
+    case EnemyEntranceStyle::kRise: return "Rise";
+    case EnemyEntranceStyle::kRearChase: return "RearChase";
     }
     return "Unknown";
 }
 
 const char* ToString(EnemyExitStyle style) noexcept {
     switch (style) {
-    case EnemyExitStyle::ForwardBreak: return "ForwardBreak";
-    case EnemyExitStyle::SplitSides: return "SplitSides";
-    case EnemyExitStyle::Climb: return "Climb";
-    case EnemyExitStyle::Dive: return "Dive";
-    case EnemyExitStyle::RearRetreat: return "RearRetreat";
+    case EnemyExitStyle::kForwardBreak: return "ForwardBreak";
+    case EnemyExitStyle::kSplitSides: return "SplitSides";
+    case EnemyExitStyle::kClimb: return "Climb";
+    case EnemyExitStyle::kDive: return "Dive";
+    case EnemyExitStyle::kRearRetreat: return "RearRetreat";
     }
     return "Unknown";
 }

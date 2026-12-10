@@ -25,7 +25,7 @@ struct CourseOverviewMapControllerState final {
     bool bound = false;
     bool valid = false;
     std::string message;
-    CourseOverviewMapProjectionMode mode = CourseOverviewMapProjectionMode::Top;
+    CourseOverviewMapProjectionMode mode = CourseOverviewMapProjectionMode::kTop;
     CourseOverviewMapPickResult hovered{};
     uint64_t frameRevision = 0;
     uint64_t frameCacheHits = 0;

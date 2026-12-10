@@ -1,8 +1,10 @@
 #pragma once
 
+#include <cstdint>
+
 struct AppCommandLineResult {
     bool handled = false;
-    int exitCode = 0;
+    std::int32_t exitCode = 0;
 };
 
 AppCommandLineResult RunAppCommandLineTools();

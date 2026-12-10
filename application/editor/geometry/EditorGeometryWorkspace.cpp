@@ -70,12 +70,12 @@ bool RayTriangle(
     const ge3::Vector3& b,
     const ge3::Vector3& c,
     float& distance) {
-    constexpr float epsilon = 1.0e-6f;
+    constexpr float kEpsilon = 1.0e-6f;
     const ge3::Vector3 edgeA = Subtract(b, a);
     const ge3::Vector3 edgeB = Subtract(c, a);
     const ge3::Vector3 p = Cross(ray.direction, edgeB);
     const float determinant = Dot(edgeA, p);
-    if (std::abs(determinant) < epsilon) return false;
+    if (std::abs(determinant) < kEpsilon) return false;
     const float inverse = 1.0f / determinant;
     const ge3::Vector3 t = Subtract(ray.origin, a);
     const float u = Dot(t, p) * inverse;
@@ -84,7 +84,7 @@ bool RayTriangle(
     const float v = Dot(ray.direction, q) * inverse;
     if (v < 0.0f || u + v > 1.0f) return false;
     const float hit = Dot(edgeB, q) * inverse;
-    if (hit <= epsilon) return false;
+    if (hit <= kEpsilon) return false;
     distance = hit;
     return true;
 }
@@ -297,7 +297,7 @@ void EditorGeometryWorkspace::PruneElementSelection() {
         return;
     }
     std::erase_if(selectedFaces_, [&](const std::string& guid) {
-        return std::none_of(authored_->triangles.begin(), authored_->triangles.end(),
+        return std::none_of(authored_->Triangles().begin(), authored_->Triangles().end(),
             [&](const EditorGeometryTriangle& triangle) { return triangle.guid == guid; });
     });
 }
@@ -312,13 +312,13 @@ EditorGeometryFaceHit EditorGeometryWorkspace::PickFace(
     const EditorViewportWorldRay ray = coordinates.DisplayToWorldRay(displayX, displayY);
     if (!ray.valid) return result;
     float nearest = std::numeric_limits<float>::max();
-    for (const EditorGeometryTriangle& triangle : mesh->triangles) {
-        if (triangle.vertices[0] >= mesh->vertices.size() ||
-            triangle.vertices[1] >= mesh->vertices.size() ||
-            triangle.vertices[2] >= mesh->vertices.size()) continue;
-        const ge3::Vector3 a = transform_.TransformPoint(mesh->vertices[triangle.vertices[0]].position);
-        const ge3::Vector3 b = transform_.TransformPoint(mesh->vertices[triangle.vertices[1]].position);
-        const ge3::Vector3 c = transform_.TransformPoint(mesh->vertices[triangle.vertices[2]].position);
+    for (const EditorGeometryTriangle& triangle : mesh->Triangles()) {
+        if (triangle.vertices[0] >= mesh->Vertices().size() ||
+            triangle.vertices[1] >= mesh->Vertices().size() ||
+            triangle.vertices[2] >= mesh->Vertices().size()) continue;
+        const ge3::Vector3 a = transform_.TransformPoint(mesh->Vertices()[triangle.vertices[0]].position);
+        const ge3::Vector3 b = transform_.TransformPoint(mesh->Vertices()[triangle.vertices[1]].position);
+        const ge3::Vector3 c = transform_.TransformPoint(mesh->Vertices()[triangle.vertices[2]].position);
         float distance = 0.0f;
         if (RayTriangle(ray, a, b, c, distance) && distance < nearest) {
             nearest = distance;

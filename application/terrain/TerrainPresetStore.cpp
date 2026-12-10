@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "TerrainPresetStore.h"
 
 #include <charconv>
@@ -327,12 +328,12 @@ bool TerrainPresetStore::Load(TerrainAuthoringState& authoring, std::string* err
         } else if (key == "hiZDebugMip") {
             uint32_t mip = static_cast<uint32_t>((std::max)(loaded.hiZDebugMip, 0));
             if (ParseUInt(value, mip)) {
-                loaded.hiZDebugMip = static_cast<int>(mip);
+                loaded.hiZDebugMip = static_cast<std::int32_t>(mip);
             }
         } else if (key == "debrisOcclusionMip") {
             uint32_t mip = static_cast<uint32_t>((std::max)(loaded.debrisOcclusionMip, 0));
             if (ParseUInt(value, mip)) {
-                loaded.debrisOcclusionMip = static_cast<int>(mip);
+                loaded.debrisOcclusionMip = static_cast<std::int32_t>(mip);
             }
         } else if (key == "debrisOcclusionStrength") {
             ParseFloat(value, loaded.debrisOcclusionStrength);

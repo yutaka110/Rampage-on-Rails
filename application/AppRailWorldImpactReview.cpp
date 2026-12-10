@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppRailWorldImpactReview.h"
 
 #include <algorithm>
@@ -9,7 +10,7 @@
 
 namespace app {
 
-float RailWorldImpactReviewStartDistance(unsigned reviewMode) {
+float RailWorldImpactReviewStartDistance(std::uint32_t reviewMode) {
     switch (reviewMode) {
     case 3:
         return 2260.0f;
@@ -23,7 +24,7 @@ float RailWorldImpactReviewStartDistance(unsigned reviewMode) {
 }
 
 RailWorldImpactReviewAim EvaluateRailWorldImpactReviewAim(
-    unsigned reviewMode,
+    std::uint32_t reviewMode,
     float reviewAge,
     const RailPath& railPath,
     const std::vector<CourseMeshRenderItem>& meshItems,
@@ -56,7 +57,7 @@ RailWorldImpactReviewAim EvaluateRailWorldImpactReviewAim(
         });
         if (mesh != meshItems.end()) {
             const ge3::Vector3 localPoint = reviewMode == 5 ? ge3::Vector3{0.75f, -0.30f, 0.0f} : ge3::Vector3{};
-            target = RailSceneryImpact::TransformPoint(localPoint, mesh->transformData->World, 1);
+            target = RailSceneryImpact::TransformPoint(localPoint, mesh->transformData->world, 1);
         }
     }
 

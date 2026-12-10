@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorViewportSelectionBridge.h"
 
 #include "EditorSelection.h"
@@ -64,8 +65,8 @@ void EditorViewportSelectionBridge::Sync(const EditorViewportSelectionBridgeInpu
 
     if (input.selection == nullptr) {
         state_.bridgedHandleCount = 0;
-        state_.lastRequestMode = EditorSelectionRequestMode::Clear;
-        state_.primaryPickSource = EditorViewportPickSource::Unknown;
+        state_.lastRequestMode = EditorSelectionRequestMode::kClear;
+        state_.primaryPickSource = EditorViewportPickSource::kUnknown;
         Touch();
         return;
     }
@@ -77,7 +78,7 @@ void EditorViewportSelectionBridge::Sync(const EditorViewportSelectionBridgeInpu
     state_.primaryPickSource =
         input.pickResults != nullptr && !input.pickResults->empty()
             ? input.pickResults->front().source
-            : EditorViewportPickSource::Unknown;
+            : EditorViewportPickSource::kUnknown;
     ApplyRequest(*input.selection, std::move(request));
     Touch();
 }
@@ -109,13 +110,13 @@ bool EditorViewportSelectionBridge::PickAllowed(
     }
 
     switch (pick.source) {
-    case EditorViewportPickSource::SceneViewport:
+    case EditorViewportPickSource::kSceneViewport:
         return courseSelectionEnabled;
-    case EditorViewportPickSource::CourseViewport:
+    case EditorViewportPickSource::kCourseViewport:
         return courseSelectionEnabled;
-    case EditorViewportPickSource::VfxRuntime:
+    case EditorViewportPickSource::kVfxRuntime:
         return vfxSelectionEnabled;
-    case EditorViewportPickSource::Unknown:
+    case EditorViewportPickSource::kUnknown:
         return false;
     }
     return false;
@@ -138,11 +139,11 @@ EditorSelectionRequest EditorViewportSelectionBridge::BuildRequest(
     bool courseSelectionEnabled,
     bool vfxSelectionEnabled) {
     EditorSelectionRequest request{};
-    request.mode = EditorSelectionRequestMode::Replace;
+    request.mode = EditorSelectionRequestMode::kReplace;
     request.sourceLabel = "ViewportPick";
 
     if (pickResults == nullptr || pickResults->empty()) {
-        request.mode = EditorSelectionRequestMode::Clear;
+        request.mode = EditorSelectionRequestMode::kClear;
         request.sourceLabel = "ViewportPickEmpty";
         return request;
     }
@@ -155,7 +156,7 @@ EditorSelectionRequest EditorViewportSelectionBridge::BuildRequest(
     }
 
     if (request.handles.empty()) {
-        request.mode = EditorSelectionRequestMode::Clear;
+        request.mode = EditorSelectionRequestMode::kClear;
     }
     return request;
 }
@@ -163,7 +164,7 @@ EditorSelectionRequest EditorViewportSelectionBridge::BuildRequest(
 void EditorViewportSelectionBridge::ApplyRequest(
     EditorSelection& selection,
     EditorSelectionRequest request) {
-    if (request.mode == EditorSelectionRequestMode::Clear) {
+    if (request.mode == EditorSelectionRequestMode::kClear) {
         selection.Clear();
         return;
     }
@@ -195,13 +196,13 @@ EditorViewportPickResult MakeEditorViewportPickResult(
 
 const char* ToString(EditorViewportPickSource source) {
     switch (source) {
-    case EditorViewportPickSource::Unknown:
+    case EditorViewportPickSource::kUnknown:
         return "Unknown";
-    case EditorViewportPickSource::SceneViewport:
+    case EditorViewportPickSource::kSceneViewport:
         return "SceneViewport";
-    case EditorViewportPickSource::CourseViewport:
+    case EditorViewportPickSource::kCourseViewport:
         return "CourseViewport";
-    case EditorViewportPickSource::VfxRuntime:
+    case EditorViewportPickSource::kVfxRuntime:
         return "VfxRuntime";
     }
     return "Unknown";
@@ -209,9 +210,9 @@ const char* ToString(EditorViewportPickSource source) {
 
 const char* ToString(EditorSelectionRequestMode mode) {
     switch (mode) {
-    case EditorSelectionRequestMode::Replace:
+    case EditorSelectionRequestMode::kReplace:
         return "SelectionRequestReplace";
-    case EditorSelectionRequestMode::Clear:
+    case EditorSelectionRequestMode::kClear:
         return "SelectionRequestClear";
     }
     return "SelectionRequestUnknown";

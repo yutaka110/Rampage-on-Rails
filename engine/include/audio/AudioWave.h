@@ -36,7 +36,7 @@ struct SoundData {
 	std::vector<BYTE> buffer;
 
 	// バッファのサイズ
-	unsigned int bufferSize = 0;
+	std::uint32_t bufferSize = 0;
 };
 
 

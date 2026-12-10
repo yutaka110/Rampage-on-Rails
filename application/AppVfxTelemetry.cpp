@@ -57,9 +57,9 @@ bool IsFiniteVector4(const ge3::Vector4& value) {
 float ParticlePositionDelta(
     const AppGpuParticleSystem::ParticleStateSample& state,
     const AppGpuParticleSystem::ParticleRenderSample& render) {
-    const float dx = state.position.x - render.World.m[3][0];
-    const float dy = state.position.y - render.World.m[3][1];
-    const float dz = state.position.z - render.World.m[3][2];
+    const float dx = state.position.x - render.world.m[3][0];
+    const float dy = state.position.y - render.world.m[3][1];
+    const float dz = state.position.z - render.world.m[3][2];
     return std::sqrt(dx * dx + dy * dy + dz * dz);
 }
 }
@@ -78,26 +78,26 @@ ParticleRenderGraphIntentTelemetry BuildParticleRenderGraphIntentTelemetry(
     telemetry.simulationStateRead = PassHasAccess(
         simulationPass,
         resources.simulation.stateBuffer,
-        ge3::graphics::RenderResourceAccessType::ReadUav);
+        ge3::graphics::RenderResourceAccessType::kReadUav);
     telemetry.simulationStateWrite = PassHasAccess(
         simulationPass,
         resources.simulation.stateBuffer,
-        ge3::graphics::RenderResourceAccessType::WriteUav);
+        ge3::graphics::RenderResourceAccessType::kWriteUav);
     telemetry.simulationRenderBufferWrite = PassHasAccess(
         simulationPass,
         resources.simulation.renderBuffer,
-        ge3::graphics::RenderResourceAccessType::WriteUav);
+        ge3::graphics::RenderResourceAccessType::kWriteUav);
 
     telemetry.drawPassFound = drawPass != nullptr;
     telemetry.drawPassExecuted = drawPass != nullptr && drawPass->executed;
     telemetry.drawRenderBufferRead = PassHasAccess(
         drawPass,
         resources.renderer.renderBuffer,
-        ge3::graphics::RenderResourceAccessType::ReadSrv);
+        ge3::graphics::RenderResourceAccessType::kReadSrv);
     telemetry.drawIndirectArgsRead = PassHasAccess(
         drawPass,
         resources.renderer.indirectArgs,
-        ge3::graphics::RenderResourceAccessType::ReadIndirect);
+        ge3::graphics::RenderResourceAccessType::kReadIndirect);
 
     telemetry.ready =
         telemetry.simulationPassFound &&
@@ -146,26 +146,26 @@ DistortionRenderGraphIntentTelemetry BuildDistortionRenderGraphIntentTelemetry(
     telemetry.simulationStateRead = PassHasAccess(
         simulationPass,
         resources.simulation.stateBuffer,
-        ge3::graphics::RenderResourceAccessType::ReadUav);
+        ge3::graphics::RenderResourceAccessType::kReadUav);
     telemetry.simulationStateWrite = PassHasAccess(
         simulationPass,
         resources.simulation.stateBuffer,
-        ge3::graphics::RenderResourceAccessType::WriteUav);
+        ge3::graphics::RenderResourceAccessType::kWriteUav);
     telemetry.simulationRenderBufferWrite = PassHasAccess(
         simulationPass,
         resources.simulation.renderBuffer,
-        ge3::graphics::RenderResourceAccessType::WriteUav);
+        ge3::graphics::RenderResourceAccessType::kWriteUav);
 
     telemetry.drawPassFound = drawPass != nullptr;
     telemetry.drawPassExecuted = drawPass != nullptr && drawPass->executed;
     telemetry.drawRenderBufferRead = PassHasAccess(
         drawPass,
         resources.renderer.renderBuffer,
-        ge3::graphics::RenderResourceAccessType::ReadSrv);
+        ge3::graphics::RenderResourceAccessType::kReadSrv);
     telemetry.drawIndirectArgsRead = PassHasAccess(
         drawPass,
         resources.renderer.indirectArgs,
-        ge3::graphics::RenderResourceAccessType::ReadIndirect);
+        ge3::graphics::RenderResourceAccessType::kReadIndirect);
 
     telemetry.ready =
         telemetry.simulationPassFound &&
@@ -214,26 +214,26 @@ BeamRenderGraphIntentTelemetry BuildBeamRenderGraphIntentTelemetry(
     telemetry.simulationStateRead = PassHasAccess(
         simulationPass,
         resources.simulation.stateBuffer,
-        ge3::graphics::RenderResourceAccessType::ReadUav);
+        ge3::graphics::RenderResourceAccessType::kReadUav);
     telemetry.simulationStateWrite = PassHasAccess(
         simulationPass,
         resources.simulation.stateBuffer,
-        ge3::graphics::RenderResourceAccessType::WriteUav);
+        ge3::graphics::RenderResourceAccessType::kWriteUav);
     telemetry.simulationRenderBufferWrite = PassHasAccess(
         simulationPass,
         resources.simulation.renderBuffer,
-        ge3::graphics::RenderResourceAccessType::WriteUav);
+        ge3::graphics::RenderResourceAccessType::kWriteUav);
 
     telemetry.drawPassFound = drawPass != nullptr;
     telemetry.drawPassExecuted = drawPass != nullptr && drawPass->executed;
     telemetry.drawRenderBufferRead = PassHasAccess(
         drawPass,
         resources.renderer.renderBuffer,
-        ge3::graphics::RenderResourceAccessType::ReadSrv);
+        ge3::graphics::RenderResourceAccessType::kReadSrv);
     telemetry.drawIndirectArgsRead = PassHasAccess(
         drawPass,
         resources.renderer.indirectArgs,
-        ge3::graphics::RenderResourceAccessType::ReadIndirect);
+        ge3::graphics::RenderResourceAccessType::kReadIndirect);
 
     telemetry.ready =
         telemetry.simulationPassFound &&
@@ -865,7 +865,7 @@ DistortionDedicatedReadbackValidationSummary BuildDistortionDedicatedReadbackVal
     summary.renderBufferValidationOk = summary.renderSamples > 0;
     for (uint32_t i = 0; i < telemetry->sampledRenderCount; ++i) {
         const auto& render = telemetry->renderSamples[i];
-        const ge3::Vector3 renderPosition{render.World.m[3][0], render.World.m[3][1], render.World.m[3][2]};
+        const ge3::Vector3 renderPosition{render.world.m[3][0], render.world.m[3][1], render.world.m[3][2]};
         if (!IsFiniteVector3(renderPosition) || !IsFiniteVector4(render.color)) {
             summary.renderBufferValidationOk = false;
             std::ostringstream stream;
@@ -923,7 +923,7 @@ BeamDedicatedReadbackValidationSummary BuildBeamDedicatedReadbackValidationSumma
     summary.renderBufferValidationOk = summary.renderSamples > 0;
     for (uint32_t i = 0; i < telemetry->sampledRenderCount; ++i) {
         const auto& render = telemetry->renderSamples[i];
-        const ge3::Vector3 renderPosition{render.World.m[3][0], render.World.m[3][1], render.World.m[3][2]};
+        const ge3::Vector3 renderPosition{render.world.m[3][0], render.world.m[3][1], render.world.m[3][2]};
         if (!IsFiniteVector3(renderPosition) || !IsFiniteVector4(render.color)) {
             summary.renderBufferValidationOk = false;
             std::ostringstream stream;
@@ -1529,7 +1529,7 @@ ParticleDedicatedReadbackRowValidation ValidateParticleDedicatedReadbackRow(
 
     const auto& state = telemetry.stateSamples[sampleIndex];
     const auto& render = telemetry.renderSamples[sampleIndex];
-    const ge3::Vector3 renderPosition{render.World.m[3][0], render.World.m[3][1], render.World.m[3][2]};
+    const ge3::Vector3 renderPosition{render.world.m[3][0], render.world.m[3][1], render.world.m[3][2]};
     row.finiteState =
         IsFiniteVector3(state.position) &&
         IsFiniteFloat(state.age) &&
@@ -1663,9 +1663,9 @@ void WriteParticleDedicatedProbeTelemetry(
            << (state0 != nullptr ? state0->position.z : 0.0f) << "\""
            << " state0Age=" << (state0 != nullptr ? state0->age : 0.0f)
            << " render0World=\""
-           << (render0 != nullptr ? render0->World.m[3][0] : 0.0f) << ","
-           << (render0 != nullptr ? render0->World.m[3][1] : 0.0f) << ","
-           << (render0 != nullptr ? render0->World.m[3][2] : 0.0f) << "\""
+           << (render0 != nullptr ? render0->world.m[3][0] : 0.0f) << ","
+           << (render0 != nullptr ? render0->world.m[3][1] : 0.0f) << ","
+           << (render0 != nullptr ? render0->world.m[3][2] : 0.0f) << "\""
            << " render0Color=\""
            << (render0 != nullptr ? render0->color.x : 0.0f) << ","
            << (render0 != nullptr ? render0->color.y : 0.0f) << ","

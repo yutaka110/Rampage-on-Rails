@@ -9,7 +9,7 @@ namespace editor {
 
 class EditorGameplayVisualScriptDocumentProvider final : public IEditorDocumentProvider {
 public:
-    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::GameplayVisualScript; }
+    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::kGameplayVisualScript; }
     std::string_view DisplayName() const noexcept override { return "Gameplay Visual Script"; }
     uint32_t CurrentSchemaVersion() const noexcept override { return kEditorGameplayVisualScriptSchemaVersion; }
     bool SupportsPath(const std::filesystem::path& path) const override;

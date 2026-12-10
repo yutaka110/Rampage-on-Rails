@@ -24,24 +24,24 @@ struct EditorProductionMeshEditableSourceIdentity {
 };
 
 enum class EditorProductionMeshEditableSourceMetadataState : uint32_t {
-    Absent = 0,
-    Valid,
-    Invalid,
+    kAbsent = 0,
+    kValid,
+    kInvalid,
 };
 
 struct EditorProductionMeshEditableSourceMetadataReadResult {
     EditorProductionMeshEditableSourceMetadataState state =
-        EditorProductionMeshEditableSourceMetadataState::Absent;
+        EditorProductionMeshEditableSourceMetadataState::kAbsent;
     EditorProductionMeshEditableSourceIdentity identity{};
     std::string message;
 
     bool Succeeded() const noexcept {
         return state !=
-            EditorProductionMeshEditableSourceMetadataState::Invalid;
+            EditorProductionMeshEditableSourceMetadataState::kInvalid;
     }
     bool HasIdentity() const noexcept {
         return state ==
-            EditorProductionMeshEditableSourceMetadataState::Valid;
+            EditorProductionMeshEditableSourceMetadataState::kValid;
     }
 };
 

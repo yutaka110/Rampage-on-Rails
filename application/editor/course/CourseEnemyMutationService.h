@@ -16,19 +16,19 @@ namespace editor {
 class EditorTransactionStack;
 
 enum class CourseEnemyMutationKind {
-    AddPlacements,
-    SetPlacements,
-    SetAnchors,
-    RemovePlacements,
-    DuplicatePlacements,
-    ReplacePlacements,
-    SetEnabled,
-    SetVisible,
-    SetLocked,
+    kAddPlacements,
+    kSetPlacements,
+    kSetAnchors,
+    kRemovePlacements,
+    kDuplicatePlacements,
+    kReplacePlacements,
+    kSetEnabled,
+    kSetVisible,
+    kSetLocked,
 };
 
 struct CourseEnemyMutationRequest final {
-    CourseEnemyMutationKind kind = CourseEnemyMutationKind::SetPlacements;
+    CourseEnemyMutationKind kind = CourseEnemyMutationKind::kSetPlacements;
     uint64_t expectedRevision = (std::numeric_limits<uint64_t>::max)();
     std::string label;
     std::vector<std::string> placementGuids;

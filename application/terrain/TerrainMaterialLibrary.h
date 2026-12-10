@@ -8,8 +8,8 @@
 #include "utils/math/Vector.h"
 
 enum class TerrainPbrOrmInputMode {
-    Packed,
-    Separate,
+    kPacked,
+    kSeparate,
 };
 
 struct TerrainPbrMaterialDefinition {
@@ -17,7 +17,7 @@ struct TerrainPbrMaterialDefinition {
     std::filesystem::path sourcePath;
     std::filesystem::path baseColorPath;
     std::filesystem::path normalPath;
-    TerrainPbrOrmInputMode ormInputMode = TerrainPbrOrmInputMode::Packed;
+    TerrainPbrOrmInputMode ormInputMode = TerrainPbrOrmInputMode::kPacked;
     std::filesystem::path ormPath;
     std::filesystem::path ambientOcclusionPath;
     std::filesystem::path roughnessPath;

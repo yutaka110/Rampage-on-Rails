@@ -13,15 +13,15 @@
 namespace editor {
 
 enum class EditorPrefabOverrideState {
-    NotApplicable,
-    Inherited,
-    Overridden,
-    Added,
-    Removed,
+    kNotApplicable,
+    kInherited,
+    kOverridden,
+    kAdded,
+    kRemoved,
 };
 
 struct EditorPrefabOverrideInfo {
-    EditorPrefabOverrideState state = EditorPrefabOverrideState::NotApplicable;
+    EditorPrefabOverrideState state = EditorPrefabOverrideState::kNotApplicable;
     bool canRevert = false;
     std::string sourcePrefab;
     std::string detail;

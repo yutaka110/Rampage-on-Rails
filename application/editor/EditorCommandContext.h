@@ -30,12 +30,12 @@ struct EditorCommandContext {
     bool authoringLockedByPlaySession = false;
 
     bool hasSelectedObject = false;
-    EditorDomainId selectedObjectDomain = EditorDomainId::Unknown;
+    EditorDomainId selectedObjectDomain = EditorDomainId::kUnknown;
     std::size_t selectedObjectCount = 0;
     uint32_t selectionRevision = 0;
 
     bool hasSelectedAsset = false;
-    EditorAssetKind selectedAssetKind = EditorAssetKind::Unknown;
+    EditorAssetKind selectedAssetKind = EditorAssetKind::kUnknown;
     bool selectedAssetReferenceable = false;
     uint32_t assetSelectionRevision = 0;
 

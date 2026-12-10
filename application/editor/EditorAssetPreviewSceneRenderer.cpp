@@ -12,7 +12,7 @@ bool RenderEditorAssetPreviewScenePass(
     EditorAssetThumbnailPixelData& outPixels,
     std::string& outDetail,
     std::string& outError) {
-    if (request.previewKind == EditorAssetPreviewKind::Mesh || request.kind == EditorAssetKind::Mesh) {
+    if (request.previewKind == EditorAssetPreviewKind::kMesh || request.kind == EditorAssetKind::kMesh) {
         if (!RenderEditorAssetMeshThumbnailPreview(request, outPixels, outError)) {
             return false;
         }

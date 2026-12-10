@@ -29,7 +29,7 @@ EditorPlaySessionRuntimeControlResult Fail(
     std::string message) {
     if (request.notifications != nullptr) {
         request.notifications->Push(
-            EditorNotificationSeverity::Error,
+            EditorNotificationSeverity::kError,
             request.source,
             message);
     }
@@ -43,7 +43,7 @@ void NotifySuccess(
     const std::string& message) {
     if (request.notifications != nullptr) {
         request.notifications->Push(
-            EditorNotificationSeverity::Info,
+            EditorNotificationSeverity::kInfo,
             request.source,
             message);
     }

@@ -23,12 +23,12 @@ struct EditorPlaySessionRuntimeControlRequest {
 
 struct EditorPlaySessionRuntimeControlResult {
     bool succeeded = false;
-    EditorPlaySessionMode mode = EditorPlaySessionMode::Stopped;
+    EditorPlaySessionMode mode = EditorPlaySessionMode::kStopped;
     uint64_t sessionSerial = 0;
     bool runtimePaused = false;
     bool runtimeStepRequested = false;
     EditorPlaySessionViewportMode viewportMode =
-        EditorPlaySessionViewportMode::EditorFree;
+        EditorPlaySessionViewportMode::kEditorFree;
     uint64_t runtimeFrameCount = 0;
     uint32_t runtimeResetCount = 0;
     std::string message;

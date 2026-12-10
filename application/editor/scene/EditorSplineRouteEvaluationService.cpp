@@ -206,8 +206,7 @@ bool EditorSplineRouteEvaluationService::Build(
         const ge3::Vector3 position =
             built.EvaluatePositionAtParameter(parameter);
         built.totalLength_ += Length(Subtract(position, previous));
-        built.arcLengthTable_.push_back(
-            {built.totalLength_, parameter, position});
+        built.arcLengthTable_.push_back( {built.totalLength_, parameter, position});
         previous = position;
     }
     if (!std::isfinite(built.totalLength_) ||
@@ -240,7 +239,7 @@ EditorSplineRouteEvaluationService::EvaluateDistance(
     EditorSplineRouteDistanceMode mode) const {
     if (!valid_ || !std::isfinite(distance)) return {};
     const float resolvedDistance =
-        mode == EditorSplineRouteDistanceMode::Wrap
+        mode == EditorSplineRouteDistanceMode::kWrap
         ? WrapDistance(distance, totalLength_)
         : (std::clamp)(distance, 0.0f, totalLength_);
     return EvaluateParameter(
@@ -393,7 +392,7 @@ EditorSplineRouteEvaluationService::EvaluatePositionAtParameter(
     const ge3::Vector3& p1 = point(segment);
     const ge3::Vector3& p2 = point(static_cast<int64_t>(segment) + 1);
     if (component_.interpolation ==
-        EditorSplineRouteInterpolation::Linear) {
+        EditorSplineRouteInterpolation::kLinear) {
         return Lerp(p1, p2, t);
     }
     return CatmullRom(
@@ -436,7 +435,7 @@ EditorSplineRouteEvaluationService::EvaluateDerivativeAtParameter(
     const ge3::Vector3& p1 = point(segment);
     const ge3::Vector3& p2 = point(static_cast<int64_t>(segment) + 1);
     if (component_.interpolation ==
-        EditorSplineRouteInterpolation::Linear) {
+        EditorSplineRouteInterpolation::kLinear) {
         return Subtract(p2, p1);
     }
     return CatmullRomDerivative(
@@ -492,8 +491,7 @@ EditorSplineRouteEvaluationService::EvaluateParameter(
     sample.right =
         NormalizeOr(sample.right, {1.0f, 0.0f, 0.0f});
     sample.up = NormalizeOr(
-        Cross(sample.tangent, sample.right),
-        {0.0f, 1.0f, 0.0f});
+        Cross(sample.tangent, sample.right), {0.0f, 1.0f, 0.0f});
     sample.rotation =
         QuaternionFromBasis(sample.right, sample.up, sample.tangent);
     sample.valid = true;

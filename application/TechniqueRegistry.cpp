@@ -37,11 +37,11 @@ TechniqueRegistry BuildDefaultTechniqueRegistry() {
             "Particle Additive",
             "Particle",
             "GPU-simulated additive sprites for sparks, smoke, and general billboard particles.",
-            EffectTechnique::ParticleAdditive,
-            EffectComponentType::Particle,
+            EffectTechnique::kParticleAdditive,
+            EffectComponentType::kParticle,
             "ParticleRenderer",
             "CpuSpawnGpuSim",
-            EffectLayer::AdditiveFx,
+            EffectLayer::kAdditiveFx,
             0));
     registry.Register(
         MakeTechniqueDescriptor(
@@ -49,11 +49,11 @@ TechniqueRegistry BuildDefaultTechniqueRegistry() {
             "Authoring Spark",
             "Authoring Samples",
             "Sample particle technique that proves fresh .effect technique IDs can route through the registry without adding another legacy enum.",
-            EffectTechnique::ParticleAdditive,
-            EffectComponentType::Particle,
+            EffectTechnique::kParticleAdditive,
+            EffectComponentType::kParticle,
             "ParticleRenderer",
             "CpuSpawnGpuSim",
-            EffectLayer::AdditiveFx,
+            EffectLayer::kAdditiveFx,
             40));
     registry.Register(
         MakeTechniqueDescriptor(
@@ -61,11 +61,11 @@ TechniqueRegistry BuildDefaultTechniqueRegistry() {
             "Authoring Registry-Only Spark",
             "Authoring Samples",
             "Sample technique routed through registry-only renderer/simulation IDs while sharing compatibility mirrors with ParticleAdditive.",
-            EffectTechnique::ParticleAdditive,
-            EffectComponentType::Particle,
+            EffectTechnique::kParticleAdditive,
+            EffectComponentType::kParticle,
             "AuthoringParticleRenderer",
             "AuthoringCpuSpawnGpuSim",
-            EffectLayer::AdditiveFx,
+            EffectLayer::kAdditiveFx,
             60));
     registry.Register(
         MakeTechniqueDescriptor(
@@ -73,11 +73,11 @@ TechniqueRegistry BuildDefaultTechniqueRegistry() {
             "Trail Ribbon",
             "Trail",
             "CPU-timeline ribbon trails with mesh stream rendering for streaks and motion accents.",
-            EffectTechnique::TrailRibbon,
-            EffectComponentType::Trail,
+            EffectTechnique::kTrailRibbon,
+            EffectComponentType::kTrail,
             "TrailRenderer",
             "CpuTimeline",
-            EffectLayer::TrailFx,
+            EffectLayer::kTrailFx,
             100));
     registry.Register(
         MakeTechniqueDescriptor(
@@ -85,25 +85,25 @@ TechniqueRegistry BuildDefaultTechniqueRegistry() {
             "Beam Lightning",
             "Beam",
             "CPU-timeline beam routing for lightning-like connected energy effects.",
-            EffectTechnique::BeamLightning,
-            EffectComponentType::Beam,
+            EffectTechnique::kBeamLightning,
+            EffectComponentType::kBeam,
             "BeamRenderer",
             "CpuTimeline",
-            EffectLayer::AdditiveFx,
+            EffectLayer::kAdditiveFx,
             200));
     EffectTechniqueDescriptor distortion = MakeTechniqueDescriptor(
             "DistortionSprite",
             "Distortion Sprite",
             "Distortion",
             "Screen-space distortion sprites routed through the distortion layer and blend mode.",
-            EffectTechnique::DistortionSprite,
-            EffectComponentType::Distortion,
+            EffectTechnique::kDistortionSprite,
+            EffectComponentType::kDistortion,
             "DistortionRenderer",
             "None",
-            EffectLayer::DistortionFx,
+            EffectLayer::kDistortionFx,
             300);
     distortion.overrideBlend = true;
-    distortion.blend = ge3::graphics::BlendMode::Distortion;
+    distortion.blend = ge3::graphics::BlendMode::kDistortion;
     registry.Register(std::move(distortion));
     registry.Register(
         MakeTechniqueDescriptor(
@@ -111,11 +111,11 @@ TechniqueRegistry BuildDefaultTechniqueRegistry() {
             "Ring Mesh",
             "Primitive",
             "Additive mesh primitive ring for impact flashes, expanding circles, and authored VFX accents.",
-            EffectTechnique::RingMesh,
-            EffectComponentType::Ring,
+            EffectTechnique::kRingMesh,
+            EffectComponentType::kRing,
             "RingRenderer",
             "None",
-            EffectLayer::AdditiveFx,
+            EffectLayer::kAdditiveFx,
             180));
     registry.Register(
         MakeTechniqueDescriptor(
@@ -123,11 +123,11 @@ TechniqueRegistry BuildDefaultTechniqueRegistry() {
             "Cylinder Mesh",
             "Primitive",
             "Additive side-only cylinder primitive for columns, portals, and authored VFX volumes.",
-            EffectTechnique::CylinderMesh,
-            EffectComponentType::Cylinder,
+            EffectTechnique::kCylinderMesh,
+            EffectComponentType::kCylinder,
             "CylinderRenderer",
             "None",
-            EffectLayer::AdditiveFx,
+            EffectLayer::kAdditiveFx,
             190));
     registry.Register(
         MakeTechniqueDescriptor(
@@ -135,11 +135,11 @@ TechniqueRegistry BuildDefaultTechniqueRegistry() {
             "Spear Mesh",
             "Primitive",
             "Additive low-poly spear primitive for sharp projectile heads and directional VFX accents.",
-            EffectTechnique::CylinderMesh,
-            EffectComponentType::Cylinder,
+            EffectTechnique::kCylinderMesh,
+            EffectComponentType::kCylinder,
             "SpearRenderer",
             "None",
-            EffectLayer::AdditiveFx,
+            EffectLayer::kAdditiveFx,
             195));
     registry.Register(
         MakeTechniqueDescriptor(
@@ -147,19 +147,19 @@ TechniqueRegistry BuildDefaultTechniqueRegistry() {
             "Orbit Ribbon",
             "Primitive",
             "Procedural short helical ribbons for Hadoken-like rotating projectile energy.",
-            EffectTechnique::CylinderMesh,
-            EffectComponentType::Cylinder,
+            EffectTechnique::kCylinderMesh,
+            EffectComponentType::kCylinder,
             "OrbitRibbonRenderer",
             "None",
-            EffectLayer::AdditiveFx,
+            EffectLayer::kAdditiveFx,
             196));
     return registry;
 }
 } // namespace
 
 const TechniqueRegistry& TechniqueRegistry::Default() {
-    static const TechniqueRegistry registry = BuildDefaultTechniqueRegistry();
-    return registry;
+    static const TechniqueRegistry sRegistry = BuildDefaultTechniqueRegistry();
+    return sRegistry;
 }
 
 void TechniqueRegistry::Register(EffectTechniqueDescriptor descriptor) {
@@ -224,10 +224,10 @@ void TechniqueRegistry::ApplyDescriptor(
     common.techniqueDisplayName = descriptor.displayName;
     common.techniqueCategory = descriptor.category;
     common.techniqueDescription = descriptor.description;
-    common.techniqueMetadataSource = EffectTechniqueMetadataSource::Registry;
-    common.techniqueDisplayNameSource = EffectTechniqueMetadataSource::Registry;
-    common.techniqueCategorySource = EffectTechniqueMetadataSource::Registry;
-    common.techniqueDescriptionSource = EffectTechniqueMetadataSource::Registry;
+    common.techniqueMetadataSource = EffectTechniqueMetadataSource::kRegistry;
+    common.techniqueDisplayNameSource = EffectTechniqueMetadataSource::kRegistry;
+    common.techniqueCategorySource = EffectTechniqueMetadataSource::kRegistry;
+    common.techniqueDescriptionSource = EffectTechniqueMetadataSource::kRegistry;
     common.type = descriptor.componentType;
     common.rendererId = descriptor.rendererId;
     common.simulationId = descriptor.simulationId;
@@ -259,7 +259,7 @@ void TechniqueRegistry::ApplyRouting(EffectComponentCommon& common) const {
         descriptor = Find(std::string_view{"ParticleAdditive"});
     }
     if (descriptor == nullptr) {
-        descriptor = FindByLegacyTechnique(EffectTechnique::ParticleAdditive);
+        descriptor = FindByLegacyTechnique(EffectTechnique::kParticleAdditive);
     }
     if (descriptor == nullptr) {
         return;

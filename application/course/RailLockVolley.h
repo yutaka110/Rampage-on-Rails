@@ -46,15 +46,15 @@ struct RailLockDebrisFrame final {
     size_t count=0;
 };
 struct RailLockScoutBlast final {
-    static constexpr float Lifetime=.34f;
-    static constexpr float CameraDuration=.10f;
+    static constexpr float kLifetime=.34f;
+    static constexpr float kCameraDuration=.10f;
     ge3::Vector3 origin{};
     float expansion=0, phase=0, opacity=0;
     float flash=0, lighting=0, camera=0;
     float fire=0, smoke=0;
 };
 struct RailLockContact final {
-    static constexpr float Lifetime=0.25f, DestroyedLifetime=0.84f;
+    static constexpr float kLifetime=0.25f, kDestroyedLifetime=0.84f;
     uint64_t shotId=0;
     uint32_t actorId=0;
     ge3::Vector3 position{}, normal{0,0,-1}, drift{};
@@ -66,7 +66,7 @@ struct RailLockContact final {
     bool scoutImpact=false;
     int8_t rearPanelIndex=-1;
     ge3::Vector3 incoming{};
-    float Duration() const {return destroyed?DestroyedLifetime:Lifetime;}
+    float Duration() const {return destroyed?kDestroyedLifetime:kLifetime;}
     RailLockImpactFrame Presentation() const;
     RailLockScoutBlast ScoutBlast() const;
     ge3::Vector3 CenterAt(float time) const;
@@ -76,8 +76,8 @@ struct RailLockContact final {
 // ロックレーザーの飛行を管理し、描画と同じ着弾点・到達時刻でダメージを処理する。
 class RailLockVolley final {
 public:
-    static constexpr size_t Capacity=64;
-    static constexpr size_t ContactCapacity=32;
+    static constexpr size_t kCapacity=64;
+    static constexpr size_t kContactCapacity=32;
     void Reset();
     size_t Enqueue(std::span<const RailLockToken> tokens,std::span<const WeaponShot> weapons,
         ge3::Vector3 muzzle,const RailPath& rail,const CourseSpawnRuntime& runtime,const RailLockSettings& settings);

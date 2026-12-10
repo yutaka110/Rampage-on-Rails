@@ -86,13 +86,13 @@ public:
     std::string_view ServiceId() const noexcept override { return kServiceId; }
     std::string_view Id() const noexcept override { return kPlayIsolationId; }
     EditorViewportOverlayLayerId Layer() const override {
-        return EditorViewportOverlayLayerId::CourseNavigation;
+        return EditorViewportOverlayLayerId::kCourseNavigation;
     }
     void Build(const EditorViewportOverlayFrameContext& context,
         EditorViewportOverlayCommandSink& sink) const override;
 
     std::string_view Label() const noexcept override { return "AI Debugger"; }
-    int Order() const noexcept override { return 50; }
+    std::int32_t Order() const noexcept override { return 50; }
     bool Available() const noexcept override { return initialized_; }
     bool Capture(EditorPlaySnapshot& snapshot, EditorError* error) const override;
     bool Restore(const EditorPlaySnapshot& snapshot, EditorError* error) const override;
@@ -150,7 +150,7 @@ public:
     void EndReplay();
     bool Replaying() const noexcept { return replaying_; }
     bool SeekReplay(uint32_t frameIndex);
-    bool StepReplay(int direction);
+    bool StepReplay(std::int32_t direction);
     uint32_t ReplayFrameIndex() const noexcept { return replayFrame_; }
     const std::vector<EditorAiSimulationFrame>& RecordingFrames() const noexcept { return frames_; }
     const EditorAiSimulationFrame* DisplayFrame() const noexcept;

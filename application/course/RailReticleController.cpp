@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailReticleController.h"
 
 #include "RailAimState.h"
@@ -9,7 +10,7 @@
 namespace {
 
 // 指定した仮想キーが現在押されているかを調べる。
-bool KeyDown(int virtualKey) {
+bool KeyDown(std::int32_t virtualKey) {
     return (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
 }
 
@@ -178,16 +179,16 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
         inputDeviceRouter_.State().activeDevice;
     // マウス操作では、最初のカーソル位置に照準を合わせ、以降は移動量を加える。
     if (initialPointerSample &&
-        activeDevice == RailAimAssistInputDevice::MouseKeyboard) {
+        activeDevice == RailAimAssistInputDevice::kMouseKeyboard) {
         next = cursor;
-    } else if (activeDevice == RailAimAssistInputDevice::MouseKeyboard) {
+    } else if (activeDevice == RailAimAssistInputDevice::kMouseKeyboard) {
         next.x += mouseDelta.x * frictionScale;
         next.y += mouseDelta.y * frictionScale;
     }
 
     // 方向入力を正規化し、キーを斜めに押しても移動速度を一定にする。
     if (axisLength > 0.0001f &&
-        activeDevice == RailAimAssistInputDevice::MouseKeyboard) {
+        activeDevice == RailAimAssistInputDevice::kMouseKeyboard) {
         const float invLength = 1.0f / axisLength;
         const float move = input.settings.reticleKeyboardSpeed *
             (std::max)(0.0f, input.deltaTime) * frictionScale;
@@ -195,7 +196,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
         next.y += yAxis * invLength * move;
     }
     // スティックの倒し具合を移動量に反映し、画面の縦軸に合わせて上下を反転する。
-    if (activeDevice == RailAimAssistInputDevice::Gamepad &&
+    if (activeDevice == RailAimAssistInputDevice::kGamepad &&
         input.gamepadConnected) {
         const float move = input.settings.reticleGamepadSpeed *
             (std::max)(0.0f, input.deltaTime) * frictionScale;
@@ -206,7 +207,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
     // マウスでロック中は、画面に見えているカーソルに照準を合わせる。
     // カーソルを持たないゲームパッドでは、対象方向への吸着を使える。
     if (currentLockHeld &&
-        activeDevice == RailAimAssistInputDevice::MouseKeyboard &&
+        activeDevice == RailAimAssistInputDevice::kMouseKeyboard &&
         hasPointerSample) {
         next = cursor;
     }
@@ -219,7 +220,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
 
     // ゲームパッドでロック中は、条件を満たす対象へ画面上の照準を引き寄せる。
     if (state_.lockHeld &&
-        activeDevice == RailAimAssistInputDevice::Gamepad &&
+        activeDevice == RailAimAssistInputDevice::kGamepad &&
         input.settings.lockAimFeelEnabled &&
         input.anchors != nullptr &&
         input.gameplayViewProjection != nullptr &&

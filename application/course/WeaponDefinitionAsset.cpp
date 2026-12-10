@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "WeaponDefinitionAsset.h"
 
 #include "CourseAssetParsing.h"
@@ -68,15 +69,15 @@ bool ParseBool(std::string value, bool& output) {
 bool ParseFireMode(const std::string& value, WeaponFireMode& output) {
     const std::string normalized = Lower(value);
     if (normalized == "semiautomatic" || normalized == "semi_automatic") {
-        output = WeaponFireMode::SemiAutomatic;
+        output = WeaponFireMode::kSemiAutomatic;
     } else if (normalized == "automatic") {
-        output = WeaponFireMode::Automatic;
+        output = WeaponFireMode::kAutomatic;
     } else if (normalized == "burst") {
-        output = WeaponFireMode::Burst;
+        output = WeaponFireMode::kBurst;
     } else if (normalized == "chargerelease" || normalized == "charge_release") {
-        output = WeaponFireMode::ChargeRelease;
+        output = WeaponFireMode::kChargeRelease;
     } else if (normalized == "releasevolley" || normalized == "release_volley") {
-        output = WeaponFireMode::ReleaseVolley;
+        output = WeaponFireMode::kReleaseVolley;
     } else {
         return false;
     }
@@ -86,13 +87,13 @@ bool ParseFireMode(const std::string& value, WeaponFireMode& output) {
 bool ParseDamageType(const std::string& value, WeaponDamageType& output) {
     const std::string normalized = Lower(value);
     if (normalized == "kinetic") {
-        output = WeaponDamageType::Kinetic;
+        output = WeaponDamageType::kKinetic;
     } else if (normalized == "energy") {
-        output = WeaponDamageType::Energy;
+        output = WeaponDamageType::kEnergy;
     } else if (normalized == "explosive") {
-        output = WeaponDamageType::Explosive;
+        output = WeaponDamageType::kExplosive;
     } else if (normalized == "ice") {
-        output = WeaponDamageType::Ice;
+        output = WeaponDamageType::kIce;
     } else {
         return false;
     }
@@ -328,10 +329,10 @@ bool WeaponDefinitionAsset::Validate(std::string* errorMessage) const {
 
 const char* ToWeaponDamageTypeString(WeaponDamageType type) {
     switch (type) {
-    case WeaponDamageType::Kinetic: return "Kinetic";
-    case WeaponDamageType::Energy: return "Energy";
-    case WeaponDamageType::Explosive: return "Explosive";
-    case WeaponDamageType::Ice: return "Ice";
+    case WeaponDamageType::kKinetic: return "Kinetic";
+    case WeaponDamageType::kEnergy: return "Energy";
+    case WeaponDamageType::kExplosive: return "Explosive";
+    case WeaponDamageType::kIce: return "Ice";
     }
     return "Unknown";
 }

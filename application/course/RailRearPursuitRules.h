@@ -1,4 +1,6 @@
 #pragma once
+
+#include <cstdint>
 #include "TwinShieldDronePose.h"
 #include <string_view>
 #include <array>
@@ -37,12 +39,12 @@ inline bool IsFangWingPanel(std::string_view actorAssetId,size_t panel) {
 }
 
 struct RailRearArmor {
-    static constexpr float RebuildSeconds=6.0f;
-    static constexpr float FangWingRebuildSeconds=9.0f;
-    static constexpr float ExposedSeconds=1.2f;
-    static constexpr uint8_t FullMask=0b111;
+    static constexpr float kRebuildSeconds=6.0f;
+    static constexpr float kFangWingRebuildSeconds=9.0f;
+    static constexpr float kExposedSeconds=1.2f;
+    static constexpr uint8_t kFullMask=0b111;
     bool enabled=false;
-    uint8_t intact=FullMask;
+    uint8_t intact=kFullMask;
     std::array<uint32_t,3> generation{1,1,1};
     float rebuildRemaining=0;
     float exposedRemaining=0;
@@ -51,22 +53,22 @@ struct RailRearArmor {
     }
     bool Break(size_t index,bool fangWing=false) {
         if(!HasPanel(index)) return false;
-        if(intact==FullMask) rebuildRemaining=RebuildSeconds;
-        if(fangWing) rebuildRemaining=FangWingRebuildSeconds;
+        if(intact==kFullMask) rebuildRemaining=kRebuildSeconds;
+        if(fangWing) rebuildRemaining=kFangWingRebuildSeconds;
         intact&=static_cast<uint8_t>(~(1u<<index));
         ++generation[index];
         if(intact==0) {
-            exposedRemaining=ExposedSeconds;
-            rebuildRemaining=(std::max)(rebuildRemaining,ExposedSeconds);
+            exposedRemaining=kExposedSeconds;
+            rebuildRemaining=(std::max)(rebuildRemaining,kExposedSeconds);
         }
         return true;
     }
     void Update(float dt) {
         enabled=true;
         exposedRemaining=(std::max)(0.0f,exposedRemaining-dt);
-        if(intact==FullMask) return;
+        if(intact==kFullMask) return;
         rebuildRemaining=(std::max)(0.0f,rebuildRemaining-dt);
-        if(rebuildRemaining==0) intact=FullMask;
+        if(rebuildRemaining==0) intact=kFullMask;
     }
 };
 inline constexpr float kFangShotInterval = .16f;
@@ -79,12 +81,12 @@ inline constexpr std::array<const char*,3> kFangAimVolleyRoles{
 inline constexpr std::array<ge3::Vector2,3> kFangAimVolleyExtents{{
     {4.9f,.5f},{0,4.7f},{-4.9f,.5f}
 }};
-inline int FangAimSalvo(std::string_view role) {
+inline std::int32_t FangAimSalvo(std::string_view role) {
     for(size_t i=0;i<kFangAimVolleyRoles.size();++i)
-        if(role==kFangAimVolleyRoles[i])return int(i);
+        if(role==kFangAimVolleyRoles[i])return std::int32_t(i);
     return -1;
 }
-inline ge3::Vector2 FangAimVolleyOffset(int salvo,float progress) {
+inline ge3::Vector2 FangAimVolleyOffset(std::int32_t salvo,float progress) {
     const float arc=4.0f*progress*(1.0f-progress);
     const auto extent=kFangAimVolleyExtents[salvo];
     return {extent.x*arc*arc,extent.y*arc*arc};

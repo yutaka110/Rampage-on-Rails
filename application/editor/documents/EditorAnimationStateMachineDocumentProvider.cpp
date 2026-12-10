@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAnimationStateMachineDocumentProvider.h"
 
 #include <algorithm>
@@ -53,7 +54,7 @@ bool EditorAnimationStateMachineDocumentProvider::ReadSource(const std::filesyst
         std::error_code error;
         if (std::filesystem::exists(path, error)) return false;
         return Encode(MakeDefaultEditorAnimationStateMachine(
-            MakeEditorDocumentGuid(EditorDocumentTypes::AnimationStateMachine, path),
+            MakeEditorDocumentGuid(EditorDocumentTypes::kAnimationStateMachine, path),
             path.stem().string()), content, errorMessage);
     }
     content->bytes.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
@@ -89,14 +90,14 @@ EditorDocumentValidationReport EditorAnimationStateMachineDocumentProvider::Vali
     EditorAnimationStateMachineAsset asset;
     std::string error;
     if (!Decode(content, &asset, &error)) {
-        report.issues.push_back({EditorDocumentIssueSeverity::Error,
+        report.issues.push_back({EditorDocumentIssueSeverity::kError,
             "animation_state_machine.parse", std::move(error)});
         return report;
     }
     const auto artifact = CompileEditorAnimationStateMachine(
         asset, BuildEditorAnimationStateMachineSchema());
     for (const auto& diagnostic : artifact.diagnostics) {
-        report.issues.push_back({EditorDocumentIssueSeverity::Warning,
+        report.issues.push_back({EditorDocumentIssueSeverity::kWarning,
             diagnostic.code, diagnostic.message});
     }
     return report;
@@ -137,7 +138,7 @@ const EditorAnimationStateMachineAsset* EditorAnimationStateMachineDocumentProvi
 bool EditorAnimationStateMachineDocumentProvider::Publish(const EditorDocumentId& id,
     EditorAnimationStateMachineAsset asset) {
     std::string error;
-    if (!id.IsValid() || id.type != EditorDocumentTypes::AnimationStateMachine ||
+    if (!id.IsValid() || id.type != EditorDocumentTypes::kAnimationStateMachine ||
         !ValidateStructure(asset, &error)) return false;
     assets_[id.Key()] = std::move(asset);
     return true;

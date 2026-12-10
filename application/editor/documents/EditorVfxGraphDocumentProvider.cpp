@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorVfxGraphDocumentProvider.h"
 
 #include <algorithm>
@@ -68,7 +69,7 @@ bool EditorVfxGraphDocumentProvider::ReadSource(const std::filesystem::path& pat
             return false;
         }
         return Encode(MakeDefaultEditorVfxGraph(
-            MakeEditorDocumentGuid(EditorDocumentTypes::VfxGraph, path), path.stem().string()),
+            MakeEditorDocumentGuid(EditorDocumentTypes::kVfxGraph, path), path.stem().string()),
             content, errorMessage);
     }
     content->bytes.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
@@ -109,19 +110,19 @@ EditorDocumentValidationReport EditorVfxGraphDocumentProvider::Validate(
     const EditorDocumentContent& content) const {
     EditorDocumentValidationReport report;
     if (content.bytes.size() > kMaxVfxGraphBytes) {
-        AddIssue(report, EditorDocumentIssueSeverity::Error, "vfx_graph.size",
+        AddIssue(report, EditorDocumentIssueSeverity::kError, "vfx_graph.size",
             "VFX Graph exceeds the 64 MiB safety limit.");
         return report;
     }
     EditorVfxGraphAsset asset;
     std::string error;
     if (!Decode(content, &asset, &error)) {
-        AddIssue(report, EditorDocumentIssueSeverity::Error, "vfx_graph.parse", std::move(error));
+        AddIssue(report, EditorDocumentIssueSeverity::kError, "vfx_graph.parse", std::move(error));
         return report;
     }
     const EditorVfxCompileArtifact artifact = CompileEditorVfxGraph(asset, BuildEditorVfxGraphSchema());
     for (const EditorVfxCompileDiagnostic& diagnostic : artifact.diagnostics) {
-        AddIssue(report, EditorDocumentIssueSeverity::Warning, diagnostic.code, diagnostic.message);
+        AddIssue(report, EditorDocumentIssueSeverity::kWarning, diagnostic.code, diagnostic.message);
     }
     return report;
 }
@@ -161,15 +162,15 @@ const EditorVfxGraphAsset* EditorVfxGraphDocumentProvider::Asset(const EditorDoc
 EditorDocumentId EditorVfxGraphDocumentProvider::DocumentForAssetGuid(std::string_view guid) const {
     for (const auto& [key, asset] : assets_) {
         if (asset.assetGuid != guid) continue;
-        const std::string prefix = std::string(EditorDocumentTypes::VfxGraph) + ":";
-        if (key.rfind(prefix, 0) == 0) return {key.substr(prefix.size()), std::string(EditorDocumentTypes::VfxGraph)};
+        const std::string prefix = std::string(EditorDocumentTypes::kVfxGraph) + ":";
+        if (key.rfind(prefix, 0) == 0) return {key.substr(prefix.size()), std::string(EditorDocumentTypes::kVfxGraph)};
     }
     return {};
 }
 
 bool EditorVfxGraphDocumentProvider::Publish(const EditorDocumentId& id, EditorVfxGraphAsset asset) {
     std::string error;
-    if (!id.IsValid() || id.type != EditorDocumentTypes::VfxGraph ||
+    if (!id.IsValid() || id.type != EditorDocumentTypes::kVfxGraph ||
         !ValidateStructure(asset, &error)) return false;
     assets_[id.Key()] = std::move(asset);
     return true;

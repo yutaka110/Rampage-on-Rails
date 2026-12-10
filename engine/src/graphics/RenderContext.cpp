@@ -10,13 +10,11 @@
 
 using Microsoft::WRL::ComPtr;
 
-namespace ge3::graphics
-{
+namespace ge3::graphics {
     ComPtr<ID3D12Resource> RenderContext::CreateDepthStencilTextureResource(
         std::uint32_t width,
         std::uint32_t height
-    )
-    {
+    ) {
         assert(device_);
 
         D3D12_RESOURCE_DESC resourceDesc{};
@@ -58,8 +56,7 @@ namespace ge3::graphics
         ID3D12GraphicsCommandList* cmdList,
         ID3D12Resource* backBuffer,
         D3D12_CPU_DESCRIPTOR_HANDLE rtv
-    )
-    {
+    ) {
         assert(cmdList);
         assert(backBuffer);
 
@@ -96,8 +93,7 @@ namespace ge3::graphics
     void RenderContext::EndFrame(
         ID3D12GraphicsCommandList* cmdList,
         ID3D12Resource* backBuffer
-    )
-    {
+    ) {
         assert(cmdList);
         assert(backBuffer);
 

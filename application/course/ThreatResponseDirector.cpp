@@ -28,7 +28,7 @@ bool IsMilestone(uint32_t chain) noexcept {
 
 void ThreatResponseDirector::Reset() {
     frame_ = {};
-    previousBand_ = ThreatResponseBand::Calm;
+    previousBand_ = ThreatResponseBand::kCalm;
     grazePulseRemaining_ = 0.0f;
     revision_ = 0;
 }
@@ -118,8 +118,7 @@ void ThreatResponseDirector::Update(
         grazePulseRemaining_ = (std::max)(
             grazePulseRemaining_,
             settings.grazePulseSeconds);
-        PushCue(
-            {ThreatResponseCueKind::Graze,
+        PushCue( {ThreatResponseCueKind::kGraze,
              graze.sequence,
              graze.chainAfter,
              graze.scoreAwarded,
@@ -127,8 +126,7 @@ void ThreatResponseDirector::Update(
              1.0f + (std::min)(0.32f, graze.chainAfter * 0.012f)},
             settings.maximumCuesPerFrame);
         if (IsMilestone(graze.chainAfter)) {
-            PushCue(
-                {ThreatResponseCueKind::ChainMilestone,
+            PushCue( {ThreatResponseCueKind::kChainMilestone,
                  graze.sequence,
                  graze.chainAfter,
                  graze.scoreAwarded,
@@ -145,29 +143,27 @@ void ThreatResponseDirector::Update(
     const float criticalExit = (std::max)(settings.alertThreshold, settings.criticalThreshold - settings.hysteresis);
     ThreatResponseBand band = previousBand_;
     if (damagedThisFrame || frame_.threatNormalized >= settings.criticalThreshold) {
-        band = ThreatResponseBand::Critical;
-    } else if (previousBand_ == ThreatResponseBand::Critical &&
+        band = ThreatResponseBand::kCritical;
+    } else if (previousBand_ == ThreatResponseBand::kCritical &&
                frame_.threatNormalized >= criticalExit) {
-        band = ThreatResponseBand::Critical;
+        band = ThreatResponseBand::kCritical;
     } else if (frame_.threatNormalized >= settings.alertThreshold) {
-        band = ThreatResponseBand::Alert;
-    } else if (previousBand_ == ThreatResponseBand::Alert &&
+        band = ThreatResponseBand::kAlert;
+    } else if (previousBand_ == ThreatResponseBand::kAlert &&
                frame_.threatNormalized >= alertExit) {
-        band = ThreatResponseBand::Alert;
+        band = ThreatResponseBand::kAlert;
     } else {
-        band = ThreatResponseBand::Calm;
+        band = ThreatResponseBand::kCalm;
     }
     frame_.band = band;
-    if (band == ThreatResponseBand::Critical &&
-        previousBand_ != ThreatResponseBand::Critical) {
-        PushCue(
-            {ThreatResponseCueKind::CriticalEntered, 0, frame_.chain, 0,
+    if (band == ThreatResponseBand::kCritical &&
+        previousBand_ != ThreatResponseBand::kCritical) {
+        PushCue( {ThreatResponseCueKind::kCriticalEntered, 0, frame_.chain, 0,
              frame_.threatNormalized, 0.82f},
             settings.maximumCuesPerFrame);
-    } else if (previousBand_ == ThreatResponseBand::Critical &&
-               band != ThreatResponseBand::Critical) {
-        PushCue(
-            {ThreatResponseCueKind::DangerCleared, 0, frame_.chain, 0,
+    } else if (previousBand_ == ThreatResponseBand::kCritical &&
+               band != ThreatResponseBand::kCritical) {
+        PushCue( {ThreatResponseCueKind::kDangerCleared, 0, frame_.chain, 0,
              1.0f - frame_.threatNormalized, 1.12f},
             settings.maximumCuesPerFrame);
     }
@@ -206,19 +202,19 @@ void ThreatResponseDirector::PushCue(
 
 const char* ToString(ThreatResponseBand band) noexcept {
     switch (band) {
-    case ThreatResponseBand::Calm: return "calm";
-    case ThreatResponseBand::Alert: return "alert";
-    case ThreatResponseBand::Critical: return "critical";
+    case ThreatResponseBand::kCalm: return "calm";
+    case ThreatResponseBand::kAlert: return "alert";
+    case ThreatResponseBand::kCritical: return "critical";
     }
     return "calm";
 }
 
 const char* ToString(ThreatResponseCueKind kind) noexcept {
     switch (kind) {
-    case ThreatResponseCueKind::Graze: return "graze";
-    case ThreatResponseCueKind::ChainMilestone: return "chain_milestone";
-    case ThreatResponseCueKind::CriticalEntered: return "critical_entered";
-    case ThreatResponseCueKind::DangerCleared: return "danger_cleared";
+    case ThreatResponseCueKind::kGraze: return "graze";
+    case ThreatResponseCueKind::kChainMilestone: return "chain_milestone";
+    case ThreatResponseCueKind::kCriticalEntered: return "critical_entered";
+    case ThreatResponseCueKind::kDangerCleared: return "danger_cleared";
     }
     return "graze";
 }

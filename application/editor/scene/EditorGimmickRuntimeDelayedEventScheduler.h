@@ -13,8 +13,8 @@ namespace editor {
 class EditorGimmickRuntimeEventSequenceRegistry;
 
 enum class EditorGimmickRuntimeScheduledDelivery : uint32_t {
-    Dispatch = 0,
-    Broadcast,
+    kDispatch = 0,
+    kBroadcast,
 };
 
 struct EditorGimmickRuntimeDelayedEventRequest {
@@ -27,7 +27,7 @@ struct EditorGimmickRuntimeDelayedEventRequest {
     std::string ownerStableId;
     uint64_t ownerSourceHash = 0;
     EditorGimmickRuntimeScheduledDelivery delivery =
-        EditorGimmickRuntimeScheduledDelivery::Dispatch;
+        EditorGimmickRuntimeScheduledDelivery::kDispatch;
 };
 
 struct EditorGimmickRuntimeDelayedEventSequenceStep {
@@ -35,7 +35,7 @@ struct EditorGimmickRuntimeDelayedEventSequenceStep {
     EditorGimmickRuntimeEvent event;
     int32_t priority = 0;
     EditorGimmickRuntimeScheduledDelivery delivery =
-        EditorGimmickRuntimeScheduledDelivery::Dispatch;
+        EditorGimmickRuntimeScheduledDelivery::kDispatch;
     std::string ownerStableId;
     uint64_t ownerSourceHash = 0;
 };
@@ -51,7 +51,7 @@ struct EditorGimmickRuntimeScheduledEvent {
     std::string ownerStableId;
     uint64_t ownerSourceHash = 0;
     EditorGimmickRuntimeScheduledDelivery delivery =
-        EditorGimmickRuntimeScheduledDelivery::Dispatch;
+        EditorGimmickRuntimeScheduledDelivery::kDispatch;
     EditorGimmickRuntimeEvent event;
 };
 

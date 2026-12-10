@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 
 #include "../AppRuntimeState.h"
@@ -127,12 +128,12 @@ void SetError(std::string* errorMessage, const char* message) {
 }
 
 bool IsEditableCourseDomain(EditorDomainId domain) {
-    return domain == EditorDomainId::CourseTerrainPlacement ||
-        domain == EditorDomainId::CourseRockCluster;
+    return domain == EditorDomainId::kCourseTerrainPlacement ||
+        domain == EditorDomainId::kCourseRockCluster;
 }
 
 CourseTerrainPlacement* FindTerrainPlacement(CourseAsset* course, const EditorObjectHandle& object) {
-    if (course == nullptr || object.domain != EditorDomainId::CourseTerrainPlacement) {
+    if (course == nullptr || object.domain != EditorDomainId::kCourseTerrainPlacement) {
         return nullptr;
     }
     const std::size_t index = static_cast<std::size_t>(object.localIndex);
@@ -140,7 +141,7 @@ CourseTerrainPlacement* FindTerrainPlacement(CourseAsset* course, const EditorOb
 }
 
 const CourseTerrainPlacement* FindTerrainPlacement(const CourseAsset* course, const EditorObjectHandle& object) {
-    if (course == nullptr || object.domain != EditorDomainId::CourseTerrainPlacement) {
+    if (course == nullptr || object.domain != EditorDomainId::kCourseTerrainPlacement) {
         return nullptr;
     }
     const std::size_t index = static_cast<std::size_t>(object.localIndex);
@@ -148,7 +149,7 @@ const CourseTerrainPlacement* FindTerrainPlacement(const CourseAsset* course, co
 }
 
 CourseRockCluster* FindRockCluster(CourseAsset* course, const EditorObjectHandle& object) {
-    if (course == nullptr || object.domain != EditorDomainId::CourseRockCluster) {
+    if (course == nullptr || object.domain != EditorDomainId::kCourseRockCluster) {
         return nullptr;
     }
     const std::size_t index = static_cast<std::size_t>(object.localIndex);
@@ -156,7 +157,7 @@ CourseRockCluster* FindRockCluster(CourseAsset* course, const EditorObjectHandle
 }
 
 const CourseRockCluster* FindRockCluster(const CourseAsset* course, const EditorObjectHandle& object) {
-    if (course == nullptr || object.domain != EditorDomainId::CourseRockCluster) {
+    if (course == nullptr || object.domain != EditorDomainId::kCourseRockCluster) {
         return nullptr;
     }
     const std::size_t index = static_cast<std::size_t>(object.localIndex);
@@ -187,7 +188,7 @@ bool AssignVector3(ge3::Vector3& target, const ge3::Vector3& value) {
     return true;
 }
 
-bool AssignInt(int& target, int value) {
+bool AssignInt(std::int32_t& target, std::int32_t value) {
     if (target == value) {
         return false;
     }
@@ -204,76 +205,76 @@ bool AssignUInt(uint32_t& target, uint32_t value) {
 }
 
 bool ParseTerrainLayer(const std::string& value, CourseTerrainLayer& out) {
-    if (value == ToCourseTerrainLayerString(CourseTerrainLayer::GameplayCollision)) {
-        out = CourseTerrainLayer::GameplayCollision;
+    if (value == ToCourseTerrainLayerString(CourseTerrainLayer::kGameplayCollision)) {
+        out = CourseTerrainLayer::kGameplayCollision;
         return true;
     }
-    if (value == ToCourseTerrainLayerString(CourseTerrainLayer::HeroLandmark)) {
-        out = CourseTerrainLayer::HeroLandmark;
+    if (value == ToCourseTerrainLayerString(CourseTerrainLayer::kHeroLandmark)) {
+        out = CourseTerrainLayer::kHeroLandmark;
         return true;
     }
-    if (value == ToCourseTerrainLayerString(CourseTerrainLayer::VistaBackground)) {
-        out = CourseTerrainLayer::VistaBackground;
+    if (value == ToCourseTerrainLayerString(CourseTerrainLayer::kVistaBackground)) {
+        out = CourseTerrainLayer::kVistaBackground;
         return true;
     }
     return false;
 }
 
 bool ParseTerrainCollisionMode(const std::string& value, CourseTerrainCollisionMode& out) {
-    if (value == ToCourseTerrainCollisionModeString(CourseTerrainCollisionMode::None)) {
-        out = CourseTerrainCollisionMode::None;
+    if (value == ToCourseTerrainCollisionModeString(CourseTerrainCollisionMode::kNone)) {
+        out = CourseTerrainCollisionMode::kNone;
         return true;
     }
-    if (value == ToCourseTerrainCollisionModeString(CourseTerrainCollisionMode::Proxy)) {
-        out = CourseTerrainCollisionMode::Proxy;
+    if (value == ToCourseTerrainCollisionModeString(CourseTerrainCollisionMode::kProxy)) {
+        out = CourseTerrainCollisionMode::kProxy;
         return true;
     }
-    if (value == ToCourseTerrainCollisionModeString(CourseTerrainCollisionMode::Solid)) {
-        out = CourseTerrainCollisionMode::Solid;
+    if (value == ToCourseTerrainCollisionModeString(CourseTerrainCollisionMode::kSolid)) {
+        out = CourseTerrainCollisionMode::kSolid;
         return true;
     }
     return false;
 }
 
 bool ParseRockAnchor(const std::string& value, CourseRockClusterAnchor& out) {
-    if (value == ToCourseRockClusterAnchorString(CourseRockClusterAnchor::LeftWall)) {
-        out = CourseRockClusterAnchor::LeftWall;
+    if (value == ToCourseRockClusterAnchorString(CourseRockClusterAnchor::kLeftWall)) {
+        out = CourseRockClusterAnchor::kLeftWall;
         return true;
     }
-    if (value == ToCourseRockClusterAnchorString(CourseRockClusterAnchor::RightWall)) {
-        out = CourseRockClusterAnchor::RightWall;
+    if (value == ToCourseRockClusterAnchorString(CourseRockClusterAnchor::kRightWall)) {
+        out = CourseRockClusterAnchor::kRightWall;
         return true;
     }
-    if (value == ToCourseRockClusterAnchorString(CourseRockClusterAnchor::Floor)) {
-        out = CourseRockClusterAnchor::Floor;
+    if (value == ToCourseRockClusterAnchorString(CourseRockClusterAnchor::kFloor)) {
+        out = CourseRockClusterAnchor::kFloor;
         return true;
     }
-    if (value == ToCourseRockClusterAnchorString(CourseRockClusterAnchor::CeilingBreak)) {
-        out = CourseRockClusterAnchor::CeilingBreak;
+    if (value == ToCourseRockClusterAnchorString(CourseRockClusterAnchor::kCeilingBreak)) {
+        out = CourseRockClusterAnchor::kCeilingBreak;
         return true;
     }
-    if (value == ToCourseRockClusterAnchorString(CourseRockClusterAnchor::VistaWall)) {
-        out = CourseRockClusterAnchor::VistaWall;
+    if (value == ToCourseRockClusterAnchorString(CourseRockClusterAnchor::kVistaWall)) {
+        out = CourseRockClusterAnchor::kVistaWall;
         return true;
     }
     return false;
 }
 
 bool ParseRockType(const std::string& value, CourseRockClusterType& out) {
-    if (value == ToCourseRockClusterTypeString(CourseRockClusterType::AttachedDebris)) {
-        out = CourseRockClusterType::AttachedDebris;
+    if (value == ToCourseRockClusterTypeString(CourseRockClusterType::kAttachedDebris)) {
+        out = CourseRockClusterType::kAttachedDebris;
         return true;
     }
-    if (value == ToCourseRockClusterTypeString(CourseRockClusterType::HeroFracture)) {
-        out = CourseRockClusterType::HeroFracture;
+    if (value == ToCourseRockClusterTypeString(CourseRockClusterType::kHeroFracture)) {
+        out = CourseRockClusterType::kHeroFracture;
         return true;
     }
-    if (value == ToCourseRockClusterTypeString(CourseRockClusterType::FallingDebris)) {
-        out = CourseRockClusterType::FallingDebris;
+    if (value == ToCourseRockClusterTypeString(CourseRockClusterType::kFallingDebris)) {
+        out = CourseRockClusterType::kFallingDebris;
         return true;
     }
-    if (value == ToCourseRockClusterTypeString(CourseRockClusterType::VistaSilhouette)) {
-        out = CourseRockClusterType::VistaSilhouette;
+    if (value == ToCourseRockClusterTypeString(CourseRockClusterType::kVistaSilhouette)) {
+        out = CourseRockClusterType::kVistaSilhouette;
         return true;
     }
     return false;
@@ -302,10 +303,10 @@ bool CourseObjectPropertyAdapter::CanAccess(
     if (descriptor.domain != object.domain || !IsEditableCourseDomain(object.domain)) {
         return false;
     }
-    if (object.domain == EditorDomainId::CourseTerrainPlacement) {
+    if (object.domain == EditorDomainId::kCourseTerrainPlacement) {
         return FindTerrainPlacement(course_, object) != nullptr;
     }
-    if (object.domain == EditorDomainId::CourseRockCluster) {
+    if (object.domain == EditorDomainId::kCourseRockCluster) {
         return FindRockCluster(course_, object) != nullptr &&
             descriptor.name.find("CourseRockCluster.instanceOverrides.") != 0;
     }

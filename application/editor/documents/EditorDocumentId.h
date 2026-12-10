@@ -12,19 +12,19 @@ namespace editor {
 using EditorDocumentTypeId = std::string;
 
 namespace EditorDocumentTypes {
-inline constexpr std::string_view Course = "course";
-inline constexpr std::string_view Scene = "scene";
-inline constexpr std::string_view Prefab = "prefab";
-inline constexpr std::string_view MaterialGraph = "material-graph";
-inline constexpr std::string_view VfxGraph = "vfx-graph";
-inline constexpr std::string_view AnimationStateMachine = "animation-state-machine";
-inline constexpr std::string_view GameplayVisualScript = "gameplay-visual-script";
-inline constexpr std::string_view BehaviorTree = "behavior-tree";
-inline constexpr std::string_view EnvironmentQuery = "environment-query";
-inline constexpr std::string_view NavigationData = "navigation-data";
-inline constexpr std::string_view Effect = "effect";
-inline constexpr std::string_view RenderPreset = "render-preset";
-inline constexpr std::string_view ProjectSettings = "project-settings";
+inline constexpr std::string_view kCourse = "course";
+inline constexpr std::string_view kScene = "scene";
+inline constexpr std::string_view kPrefab = "prefab";
+inline constexpr std::string_view kMaterialGraph = "material-graph";
+inline constexpr std::string_view kVfxGraph = "vfx-graph";
+inline constexpr std::string_view kAnimationStateMachine = "animation-state-machine";
+inline constexpr std::string_view kGameplayVisualScript = "gameplay-visual-script";
+inline constexpr std::string_view kBehaviorTree = "behavior-tree";
+inline constexpr std::string_view kEnvironmentQuery = "environment-query";
+inline constexpr std::string_view kNavigationData = "navigation-data";
+inline constexpr std::string_view kEffect = "effect";
+inline constexpr std::string_view kRenderPreset = "render-preset";
+inline constexpr std::string_view kProjectSettings = "project-settings";
 } // namespace EditorDocumentTypes
 
 struct EditorDocumentId {

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "application/course/RailCavernWaterWave.h"
 #include "application/course/RailVehicleMountedDefenseSystem.h"
 #include "application/course/RailVehicleMountedEvasionSystem.h"
@@ -16,12 +17,12 @@ bool RunCrossing(float dt, float dodgeDirection, bool expectedHit) {
     const RailVehicleDefinition vehicleDefinition{};
     RailVehicleRuntimeState vehicle{};
     vehicle.initialized = true;
-    constexpr float playerSpeed = 38.0f;
+    constexpr float kPlayerSpeed = 38.0f;
     Target previous{0.0f, 0.0f, 1.4f, .82f};
-    unsigned crossings = 0;
+    std::uint32_t crossings = 0;
     bool correct = true;
     for (float time = dt; time < 2.9f; time += dt) {
-        vehicle.distance = playerSpeed * time;
+        vehicle.distance = kPlayerSpeed * time;
         const float gap = attack.CrestDistance(attack.Age(), 0.0f) - vehicle.distance;
         RailVehicleMountedEvasionInput input{};
         input.deltaTime = dt;
@@ -29,7 +30,7 @@ bool RunCrossing(float dt, float dodgeDirection, bool expectedHit) {
         input.vehicleState = &vehicle;
         input.directionX = dodgeDirection;
         input.evadePressed = dodgeDirection != 0.0f && attack.Fired() && !attack.Passed() &&
-            gap > 0.0f && gap <= (Speed + playerSpeed) * .155f;
+            gap > 0.0f && gap <= (kSpeed + kPlayerSpeed) * .155f;
         const auto& motion = evasion.Update(input);
         const auto& defenseFrame = defense.Update({&vehicleDefinition, &vehicle, &motion, true});
         const Target current{vehicle.distance, motion.state.lateralOffset, 1.4f,
@@ -39,7 +40,7 @@ bool RunCrossing(float dt, float dodgeDirection, bool expectedHit) {
             const float playerDistance = std::lerp(previous.distance, current.distance, fraction);
             const float crestDistance = attack.CrestDistance(crossing->age, crossing->lateral);
             correct &= crossing->hit == expectedHit && std::abs(crestDistance - playerDistance) < .002f &&
-                std::abs(crossing->distance - crestDistance) < .002f && crossing->age >= WarningSeconds;
+                std::abs(crossing->distance - crestDistance) < .002f && crossing->age >= kWarningSeconds;
             ++crossings;
         }
         previous = current;

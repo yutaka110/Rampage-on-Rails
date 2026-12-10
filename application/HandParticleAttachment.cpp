@@ -26,12 +26,12 @@ void HandParticleAttachment::Update(
     telemetry_ = {};
     if (!settings.enabled) {
         StopInstance(effectRuntime);
-        telemetry_.status = HandParticleAttachmentStatus::Disabled;
+        telemetry_.status = HandParticleAttachmentStatus::kDisabled;
         return;
     }
     if (skeleton == nullptr) {
         StopInstance(effectRuntime);
-        telemetry_.status = HandParticleAttachmentStatus::MissingSkeleton;
+        telemetry_.status = HandParticleAttachmentStatus::kMissingSkeleton;
         return;
     }
 
@@ -51,14 +51,14 @@ void HandParticleAttachment::Update(
     telemetry_.jointScaleRemoved = socketPose.jointScaleRemoved;
     if (!socketPose.IsValid()) {
         StopInstance(effectRuntime);
-        telemetry_.status = HandParticleAttachmentStatus::SocketUnavailable;
+        telemetry_.status = HandParticleAttachmentStatus::kSocketUnavailable;
         return;
     }
 
     telemetry_.worldPosition = ExtractWorldPosition(socketPose.worldMatrix);
     if (!IsFinite(telemetry_.worldPosition)) {
         StopInstance(effectRuntime);
-        telemetry_.status = HandParticleAttachmentStatus::InvalidWorldTransform;
+        telemetry_.status = HandParticleAttachmentStatus::kInvalidWorldTransform;
         return;
     }
 
@@ -77,7 +77,7 @@ void HandParticleAttachment::Update(
             settings.effectScale);
         if (effectInstanceId_ == 0) {
             activeEffectName_.clear();
-            telemetry_.status = HandParticleAttachmentStatus::EffectUnavailable;
+            telemetry_.status = HandParticleAttachmentStatus::kEffectUnavailable;
             return;
         }
         activeEffectName_ = settings.effectName;
@@ -85,7 +85,7 @@ void HandParticleAttachment::Update(
     }
     if (instance == nullptr || instance->asset == nullptr) {
         StopInstance(effectRuntime);
-        telemetry_.status = HandParticleAttachmentStatus::EffectUnavailable;
+        telemetry_.status = HandParticleAttachmentStatus::kEffectUnavailable;
         return;
     }
 
@@ -104,18 +104,18 @@ void HandParticleAttachment::Update(
         instance->asset->color.w * settings.color.w,
     };
     if (!effectRuntime.SetInstanceAppearance(effectInstanceId_, transform, color, true)) {
-        StopInstance(effectRuntime); telemetry_.status = HandParticleAttachmentStatus::InvalidWorldTransform; return;
+        StopInstance(effectRuntime); telemetry_.status = HandParticleAttachmentStatus::kInvalidWorldTransform; return;
     }
     effectRuntime.SetEffectPreviewLoop(effectInstanceId_, true);
 
     telemetry_.effectInstanceId = effectInstanceId_;
-    telemetry_.status = HandParticleAttachmentStatus::Active;
+    telemetry_.status = HandParticleAttachmentStatus::kActive;
 }
 
 void HandParticleAttachment::Stop(EffectRuntime& effectRuntime) {
     StopInstance(effectRuntime);
     telemetry_ = {};
-    telemetry_.status = HandParticleAttachmentStatus::Disabled;
+    telemetry_.status = HandParticleAttachmentStatus::kDisabled;
 }
 
 void HandParticleAttachment::StopInstance(EffectRuntime& effectRuntime) {
@@ -129,17 +129,17 @@ void HandParticleAttachment::StopInstance(EffectRuntime& effectRuntime) {
 const char* HandParticleAttachmentStatusName(
     HandParticleAttachmentStatus status) noexcept {
     switch (status) {
-    case HandParticleAttachmentStatus::Disabled:
+    case HandParticleAttachmentStatus::kDisabled:
         return "disabled";
-    case HandParticleAttachmentStatus::MissingSkeleton:
+    case HandParticleAttachmentStatus::kMissingSkeleton:
         return "missing_skeleton";
-    case HandParticleAttachmentStatus::SocketUnavailable:
+    case HandParticleAttachmentStatus::kSocketUnavailable:
         return "socket_unavailable";
-    case HandParticleAttachmentStatus::InvalidWorldTransform:
+    case HandParticleAttachmentStatus::kInvalidWorldTransform:
         return "invalid_world_transform";
-    case HandParticleAttachmentStatus::EffectUnavailable:
+    case HandParticleAttachmentStatus::kEffectUnavailable:
         return "effect_unavailable";
-    case HandParticleAttachmentStatus::Active:
+    case HandParticleAttachmentStatus::kActive:
         return "active";
     }
     return "unknown";

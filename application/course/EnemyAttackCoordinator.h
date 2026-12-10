@@ -10,30 +10,30 @@ class CourseSpawnRuntime;
 struct CourseEnemyActor;
 
 enum class EnemyAttackRuntimePhase : uint8_t {
-    Idle,
-    Queued,
-    Reserved,
-    Telegraphing,
-    Ready,
-    Executing,
-    Recovery,
-    Cancelled,
+    kIdle,
+    kQueued,
+    kReserved,
+    kTelegraphing,
+    kReady,
+    kExecuting,
+    kRecovery,
+    kCancelled,
 };
 
 enum class EnemyAttackCancelReason : uint8_t {
-    None,
-    IntentSuperseded,
-    ActorUnavailable,
-    ReservationExpired,
-    RuntimeReset,
-    PlayerInterrupted,
+    kNone,
+    kIntentSuperseded,
+    kActorUnavailable,
+    kReservationExpired,
+    kRuntimeReset,
+    kPlayerInterrupted,
 };
 
 // Checkpoint-safe per-actor attack state. The coordinator owns admission and
 // token lifetime; the execution system is the only writer of committed fire.
 struct EnemyAttackRuntimeState final {
-    EnemyAttackRuntimePhase phase = EnemyAttackRuntimePhase::Idle;
-    EnemyAttackCancelReason cancelReason = EnemyAttackCancelReason::None;
+    EnemyAttackRuntimePhase phase = EnemyAttackRuntimePhase::kIdle;
+    EnemyAttackCancelReason cancelReason = EnemyAttackCancelReason::kNone;
     std::string bulletPatternId;
     uint64_t intentSequence = 0;
     uint64_t tokenId = 0;

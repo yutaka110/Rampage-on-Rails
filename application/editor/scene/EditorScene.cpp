@@ -150,22 +150,22 @@ std::vector<bool> EditorScene::EvaluateRuntimeActivation() const {
     }
 
     enum class ActivationState : uint8_t {
-        Unknown,
-        Visiting,
-        Inactive,
-        Active,
+        kUnknown,
+        kVisiting,
+        kInactive,
+        kActive,
     };
     std::vector<ActivationState> states(
-        entities.size(), ActivationState::Unknown);
+        entities.size(), ActivationState::kUnknown);
     const std::function<bool(std::size_t)> evaluate =
         [&](std::size_t index) -> bool {
         ActivationState& state = states[index];
-        if (state == ActivationState::Active) return true;
-        if (state == ActivationState::Inactive ||
-            state == ActivationState::Visiting) {
+        if (state == ActivationState::kActive) return true;
+        if (state == ActivationState::kInactive ||
+            state == ActivationState::kVisiting) {
             return false;
         }
-        state = ActivationState::Visiting;
+        state = ActivationState::kVisiting;
         const EditorSceneEntity& entity = entities[index];
         bool active = entity.runtimeEnabled;
         if (active && !entity.parentGuid.empty()) {
@@ -175,8 +175,8 @@ std::vector<bool> EditorScene::EvaluateRuntimeActivation() const {
                 evaluate(parent->second);
         }
         state = active
-            ? ActivationState::Active
-            : ActivationState::Inactive;
+            ? ActivationState::kActive
+            : ActivationState::kInactive;
         return active;
     };
 
@@ -289,7 +289,7 @@ EditorSceneValidationReport EditorScene::Validate(
                 for (const EditorSceneComponentPropertyDescriptor& descriptor :
                      componentDescriptor->properties) {
                     if (descriptor.kind !=
-                        EditorScenePropertyKind::EntityReference) {
+                        EditorScenePropertyKind::kEntityReference) {
                         continue;
                     }
                     const EditorSceneObjectReference* reference =
@@ -381,7 +381,7 @@ EditorSceneValidationReport EditorScene::Validate(
                 const bool registeredEntityReference =
                     referenceDescriptor != nullptr &&
                     referenceDescriptor->kind ==
-                        EditorScenePropertyKind::EntityReference;
+                        EditorScenePropertyKind::kEntityReference;
                 if (registeredEntityReference &&
                     !reference.assetGuid.empty()) {
                     report.errors.push_back(
@@ -499,7 +499,7 @@ EditorSceneValidationReport EditorScene::Validate(
             const bool removedByOverride = std::any_of(
                 instance.overrides.begin(), instance.overrides.end(),
                 [&](const EditorScenePrefabOverride& value) {
-                    return value.kind == EditorScenePrefabOverrideKind::RemovedEntity &&
+                    return value.kind == EditorScenePrefabOverrideKind::kRemovedEntity &&
                         value.instanceEntityGuid == binding.instanceEntityGuid;
                 });
             if (binding.instanceEntityGuid.empty() ||
@@ -514,7 +514,7 @@ EditorSceneValidationReport EditorScene::Validate(
                 report.errors.push_back("Prefab override ID is empty or duplicated: " + instance.instanceGuid);
             }
             if (!value.instanceEntityGuid.empty() &&
-                value.kind != EditorScenePrefabOverrideKind::RemovedEntity &&
+                value.kind != EditorScenePrefabOverrideKind::kRemovedEntity &&
                 FindEntity(value.instanceEntityGuid) == nullptr) {
                 report.errors.push_back("Prefab override targets a missing Entity: " + value.id);
             }

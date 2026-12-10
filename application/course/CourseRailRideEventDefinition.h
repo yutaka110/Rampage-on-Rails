@@ -5,18 +5,18 @@
 #include <string_view>
 
 enum class CourseRailRideEventType : uint8_t {
-    BankOverride,
-    BankImpulse,
-    Rumble,
-    RailJoint,
-    Drop,
-    Landing,
+    kBankOverride,
+    kBankImpulse,
+    kRumble,
+    kRailJoint,
+    kDrop,
+    kLanding,
 };
 
 enum class CourseRailRideBankMode : uint8_t {
-    None,
-    Additive,
-    Override,
+    kNone,
+    kAdditive,
+    kOverride,
 };
 
 // Persistent distance-authored source of truth for local track feel. Ride
@@ -27,8 +27,8 @@ struct CourseRailRideEventDefinition final {
     std::string displayName = "Rail Ride Event";
     float startDistance = 0.0f;
     float endDistance = 0.25f;
-    CourseRailRideEventType type = CourseRailRideEventType::RailJoint;
-    CourseRailRideBankMode bankMode = CourseRailRideBankMode::None;
+    CourseRailRideEventType type = CourseRailRideEventType::kRailJoint;
+    CourseRailRideBankMode bankMode = CourseRailRideBankMode::kNone;
     float bankDegrees = 0.0f;
     float rumbleAmplitude = 0.35f;
     float rumbleFrequencyHz = 12.0f;
@@ -41,7 +41,7 @@ struct CourseRailRideEventDefinition final {
     float speedInfluence = 0.65f;
     float blendInDistance = 0.0f;
     float blendOutDistance = 0.0f;
-    int priority = 0;
+    std::int32_t priority = 0;
     std::string audioCueId = "rail_joint";
     std::string vfxCueId;
     bool triggerOncePerRun = false;

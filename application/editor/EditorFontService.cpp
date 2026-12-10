@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorFontService.h"
 
 #include "io/EditorFileTransaction.h"

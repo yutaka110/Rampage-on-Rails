@@ -22,7 +22,7 @@ bool EditorDocumentLifecycleService::CanReloadCourse(bool hasReloadCallback) con
         return false;
     }
     std::string reason;
-    return PolicyAllows(EditorDocumentLifecycleAction::ReloadCourse, &reason);
+    return PolicyAllows(EditorDocumentLifecycleAction::kReloadCourse, &reason);
 }
 
 std::string EditorDocumentLifecycleService::ReloadCourseDisabledReason(
@@ -31,7 +31,7 @@ std::string EditorDocumentLifecycleService::ReloadCourseDisabledReason(
         return "Reload callback is unavailable.";
     }
     std::string reason;
-    PolicyAllows(EditorDocumentLifecycleAction::ReloadCourse, &reason);
+    PolicyAllows(EditorDocumentLifecycleAction::kReloadCourse, &reason);
     return reason;
 }
 
@@ -42,7 +42,7 @@ EditorDocumentLifecycleResult EditorDocumentLifecycleService::RequestReloadCours
     }
 
     return RequestCourseOperation(
-        EditorDocumentLifecycleAction::ReloadCourse,
+        EditorDocumentLifecycleAction::kReloadCourse,
         "Reload Course",
         "Discard dirty course authoring changes and reload the course from disk?",
         "Reload",
@@ -56,7 +56,7 @@ bool EditorDocumentLifecycleService::CanCloseCourse(bool hasCloseCallback) const
         return false;
     }
     std::string reason;
-    return PolicyAllows(EditorDocumentLifecycleAction::CloseCourse, &reason);
+    return PolicyAllows(EditorDocumentLifecycleAction::kCloseCourse, &reason);
 }
 
 std::string EditorDocumentLifecycleService::CloseCourseDisabledReason(
@@ -65,7 +65,7 @@ std::string EditorDocumentLifecycleService::CloseCourseDisabledReason(
         return "Close course document callback is unavailable.";
     }
     std::string reason;
-    PolicyAllows(EditorDocumentLifecycleAction::CloseCourse, &reason);
+    PolicyAllows(EditorDocumentLifecycleAction::kCloseCourse, &reason);
     return reason;
 }
 
@@ -76,7 +76,7 @@ EditorDocumentLifecycleResult EditorDocumentLifecycleService::RequestCloseCourse
     }
 
     return RequestCourseOperation(
-        EditorDocumentLifecycleAction::CloseCourse,
+        EditorDocumentLifecycleAction::kCloseCourse,
         "Close Course",
         "Discard dirty course authoring changes and close the course document?",
         "Close",
@@ -90,7 +90,7 @@ bool EditorDocumentLifecycleService::CanReopenCourse(bool hasReopenCallback) con
         return false;
     }
     std::string reason;
-    return PolicyAllows(EditorDocumentLifecycleAction::ReopenCourse, &reason);
+    return PolicyAllows(EditorDocumentLifecycleAction::kReopenCourse, &reason);
 }
 
 std::string EditorDocumentLifecycleService::ReopenCourseDisabledReason(
@@ -99,7 +99,7 @@ std::string EditorDocumentLifecycleService::ReopenCourseDisabledReason(
         return "Reopen course document callback is unavailable.";
     }
     std::string reason;
-    PolicyAllows(EditorDocumentLifecycleAction::ReopenCourse, &reason);
+    PolicyAllows(EditorDocumentLifecycleAction::kReopenCourse, &reason);
     return reason;
 }
 
@@ -110,14 +110,14 @@ EditorDocumentLifecycleResult EditorDocumentLifecycleService::RequestReopenCours
     }
 
     std::string disabledReason;
-    if (!PolicyAllows(EditorDocumentLifecycleAction::ReopenCourse, &disabledReason)) {
-        Record(EditorDocumentLifecycleAction::ReopenCourse, disabledReason);
+    if (!PolicyAllows(EditorDocumentLifecycleAction::kReopenCourse, &disabledReason)) {
+        Record(EditorDocumentLifecycleAction::kReopenCourse, disabledReason);
         return EditorDocumentLifecycleResult{false, false, false, disabledReason};
     }
 
     reopenCourse();
     const std::string message = "Reopened course document.";
-    Record(EditorDocumentLifecycleAction::ReopenCourse, message);
+    Record(EditorDocumentLifecycleAction::kReopenCourse, message);
     PushNotification(false, message);
     return EditorDocumentLifecycleResult{true, false, false, message};
 }
@@ -130,7 +130,7 @@ EditorDocumentLifecycleResult EditorDocumentLifecycleService::RequestSaveAllAndC
     const auto closeAll = [this]() {
         const EditorDocumentSaveResult saveResult = services_.documentSaveService->SaveAll();
         if (!saveResult.succeeded) {
-            Record(EditorDocumentLifecycleAction::SaveAllAndClose, saveResult.message);
+            Record(EditorDocumentLifecycleAction::kSaveAllAndClose, saveResult.message);
             PushNotification(true, saveResult.message);
             return;
         }
@@ -140,7 +140,7 @@ EditorDocumentLifecycleResult EditorDocumentLifecycleService::RequestSaveAllAndC
             services_.documentManager->Close(record->id, false, nullptr);
         }
         const std::string message = "Saved and closed all documents.";
-        Record(EditorDocumentLifecycleAction::SaveAllAndClose, message);
+        Record(EditorDocumentLifecycleAction::kSaveAllAndClose, message);
         PushNotification(false, message);
     };
 
@@ -155,7 +155,7 @@ EditorDocumentLifecycleResult EditorDocumentLifecycleService::RequestSaveAllAndC
             "Confirmation service is unavailable; dirty documents were not closed."};
     }
     EditorModalConfirmRequest request{};
-    request.severity = EditorModalConfirmSeverity::Warning;
+    request.severity = EditorModalConfirmSeverity::kWarning;
     request.source = "Document";
     request.title = "Save All and Close";
     request.message =
@@ -167,19 +167,19 @@ EditorDocumentLifecycleResult EditorDocumentLifecycleService::RequestSaveAllAndC
     const std::string message = queued
         ? "Save All and Close confirmation requested."
         : "Document confirmation is already pending.";
-    Record(EditorDocumentLifecycleAction::SaveAllAndClose, message);
+    Record(EditorDocumentLifecycleAction::kSaveAllAndClose, message);
     return EditorDocumentLifecycleResult{queued, queued, true, message};
 }
 
 bool EditorDocumentLifecycleService::HasDirtyCourse() const {
     return services_.dirtyState != nullptr &&
-        services_.dirtyState->HasDirtyDomain(EditorDirtyDomain::CourseAuthoring);
+        services_.dirtyState->HasDirtyDomain(EditorDirtyDomain::kCourseAuthoring);
 }
 
 bool EditorDocumentLifecycleService::PolicyAllows(
     EditorDocumentLifecycleAction action,
     std::string* reason) const {
-    if (action == EditorDocumentLifecycleAction::ReopenCourse) {
+    if (action == EditorDocumentLifecycleAction::kReopenCourse) {
         if (services_.saveApplyPolicy != nullptr &&
             !services_.saveApplyPolicy->developerToolsVisible) {
             if (reason != nullptr) {
@@ -223,9 +223,9 @@ bool EditorDocumentLifecycleService::PolicyAllows(
     }
 
     const EditorSaveApplyAction policyAction =
-        action == EditorDocumentLifecycleAction::ReloadCourse
-            ? EditorSaveApplyAction::ReloadCourse
-            : EditorSaveApplyAction::CloseCourse;
+        action == EditorDocumentLifecycleAction::kReloadCourse
+            ? EditorSaveApplyAction::kReloadCourse
+            : EditorSaveApplyAction::kCloseCourse;
     const EditorSaveApplyDecision decision =
         EvaluateEditorSaveApplyPolicy(policyAction, *services_.saveApplyPolicy);
     if (reason != nullptr) {
@@ -258,7 +258,7 @@ EditorDocumentLifecycleResult EditorDocumentLifecycleService::RequestCourseOpera
         }
 
         EditorModalConfirmRequest request{};
-        request.severity = EditorModalConfirmSeverity::Warning;
+        request.severity = EditorModalConfirmSeverity::kWarning;
         request.source = "Document";
         request.title = title != nullptr ? title : "Course Operation";
         request.message = dirtyMessage != nullptr ? dirtyMessage : "Discard dirty course authoring changes?";
@@ -292,7 +292,7 @@ void EditorDocumentLifecycleService::CompleteCourseOperation(
         operation();
     }
     if (services_.dirtyState != nullptr) {
-        services_.dirtyState->ClearDomain(EditorDirtyDomain::CourseAuthoring);
+        services_.dirtyState->ClearDomain(EditorDirtyDomain::kCourseAuthoring);
     }
     const std::string message =
         completedMessage != nullptr ? completedMessage : "Completed course operation.";
@@ -307,7 +307,7 @@ void EditorDocumentLifecycleService::PushNotification(
         return;
     }
     services_.notifications->Push(
-        warning ? EditorNotificationSeverity::Warning : EditorNotificationSeverity::Info,
+        warning ? EditorNotificationSeverity::kWarning : EditorNotificationSeverity::kInfo,
         "Document",
         message);
 }
@@ -322,13 +322,13 @@ void EditorDocumentLifecycleService::Record(
 
 const char* ToString(EditorDocumentLifecycleAction action) {
     switch (action) {
-    case EditorDocumentLifecycleAction::ReloadCourse:
+    case EditorDocumentLifecycleAction::kReloadCourse:
         return "ReloadCourse";
-    case EditorDocumentLifecycleAction::CloseCourse:
+    case EditorDocumentLifecycleAction::kCloseCourse:
         return "CloseCourse";
-    case EditorDocumentLifecycleAction::ReopenCourse:
+    case EditorDocumentLifecycleAction::kReopenCourse:
         return "ReopenCourse";
-    case EditorDocumentLifecycleAction::SaveAllAndClose:
+    case EditorDocumentLifecycleAction::kSaveAllAndClose:
         return "SaveAllAndClose";
     }
     return "Unknown";

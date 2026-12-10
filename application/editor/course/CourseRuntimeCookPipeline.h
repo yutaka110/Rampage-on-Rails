@@ -10,7 +10,7 @@ namespace editor {
 
 struct CourseRuntimeCookOptions final {
     CourseRuntimeBuildConfiguration configuration =
-        CourseRuntimeBuildConfiguration::Debug;
+        CourseRuntimeBuildConfiguration::kDebug;
     CourseWaveRuntimeCompileOptions compiler{};
     std::string outputPath;
     bool allowDebugFallbackAssets = true;

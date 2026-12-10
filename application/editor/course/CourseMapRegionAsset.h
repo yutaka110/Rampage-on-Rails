@@ -16,7 +16,7 @@ struct CourseMapRegion final {
     std::string stableId;
     std::string sourceStableId;
     std::string sourceMeshId;
-    CourseMapVisualLayer layer = CourseMapVisualLayer::HeroLandmark;
+    CourseMapVisualLayer layer = CourseMapVisualLayer::kHeroLandmark;
     std::vector<ge3::Vector3> worldVertices;
     std::vector<uint32_t> indices;
     std::vector<ge3::Vector3> footprint;

@@ -84,12 +84,10 @@ ge3::MaterialData ReadMaterialData(
     }
     result.textureFilePath = ReadFirstTexturePath(
         material,
-        directoryPath,
-        {aiTextureType_BASE_COLOR, aiTextureType_DIFFUSE});
+        directoryPath, {aiTextureType_BASE_COLOR, aiTextureType_DIFFUSE});
     result.normalTextureFilePath = ReadFirstTexturePath(
         material,
-        directoryPath,
-        {aiTextureType_NORMALS, aiTextureType_HEIGHT});
+        directoryPath, {aiTextureType_NORMALS, aiTextureType_HEIGHT});
 
     aiColor4D baseColor(1.0f, 1.0f, 1.0f, 1.0f);
     if (aiGetMaterialColor(material, AI_MATKEY_BASE_COLOR, &baseColor) != AI_SUCCESS) {
@@ -299,7 +297,7 @@ ge3::ModelData LoadModelWithAssimp(
     const std::string filePath = JoinPath(directoryPath, filename);
 
     Assimp::Importer importer;
-    const unsigned flags =
+    const std::uint32_t flags =
         aiProcess_Triangulate |
         aiProcess_ConvertToLeftHanded |
         aiProcess_GenSmoothNormals;
@@ -324,7 +322,7 @@ ge3::ModelData LoadModelWithAssimp(
         modelData.materials.push_back(ge3::MaterialData{"material_0"});
     }
 
-    for (unsigned meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
+    for (std::uint32_t meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
         const aiMesh* mesh = scene->mMeshes[meshIndex];
         if (!mesh || !mesh->HasNormals()) {
             continue;
@@ -332,7 +330,7 @@ ge3::ModelData LoadModelWithAssimp(
 
         const uint32_t baseVertex = static_cast<uint32_t>(modelData.vertices.size());
         modelData.vertices.reserve(modelData.vertices.size() + mesh->mNumVertices);
-        for (unsigned vertexIndex = 0; vertexIndex < mesh->mNumVertices; ++vertexIndex) {
+        for (std::uint32_t vertexIndex = 0; vertexIndex < mesh->mNumVertices; ++vertexIndex) {
             const aiVector3D& p = mesh->mVertices[vertexIndex];
             const aiVector3D& n = mesh->mNormals[vertexIndex];
             const aiVector3D uv = mesh->HasTextureCoords(0)
@@ -348,13 +346,13 @@ ge3::ModelData LoadModelWithAssimp(
 
         const uint32_t indexStart = static_cast<uint32_t>(modelData.indices.size());
         modelData.indices.reserve(modelData.indices.size() + mesh->mNumFaces * 3);
-        for (unsigned faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex) {
+        for (std::uint32_t faceIndex = 0; faceIndex < mesh->mNumFaces; ++faceIndex) {
             const aiFace& face = mesh->mFaces[faceIndex];
             if (face.mNumIndices != 3) {
                 continue;
             }
 
-            for (unsigned element = 0; element < face.mNumIndices; ++element) {
+            for (std::uint32_t element = 0; element < face.mNumIndices; ++element) {
                 modelData.indices.push_back(baseVertex + face.mIndices[element]);
             }
         }
@@ -374,7 +372,7 @@ ge3::ModelData LoadModelWithAssimp(
             });
         }
 
-        for (unsigned boneIndex = 0; boneIndex < mesh->mNumBones; ++boneIndex) {
+        for (std::uint32_t boneIndex = 0; boneIndex < mesh->mNumBones; ++boneIndex) {
             const aiBone* bone = mesh->mBones[boneIndex];
             if (bone == nullptr) {
                 continue;
@@ -385,7 +383,7 @@ ge3::ModelData LoadModelWithAssimp(
             jointWeightData.inverseBindPoseMatrix =
                 MakeInverseBindPoseMatrix(bone->mOffsetMatrix);
 
-            for (unsigned weightIndex = 0; weightIndex < bone->mNumWeights; ++weightIndex) {
+            for (std::uint32_t weightIndex = 0; weightIndex < bone->mNumWeights; ++weightIndex) {
                 const aiVertexWeight& weight = bone->mWeights[weightIndex];
                 jointWeightData.vertexWeights.push_back(ge3::VertexWeightData{
                     weight.mWeight,
@@ -441,7 +439,7 @@ ModelClosedSurfaceAudit AuditModelClosedSurface(const ge3::ModelData& model) {
         auto [it,inserted]=positions.emplace(key,static_cast<uint32_t>(positions.size()));
         welded.push_back(it->second);
     }
-    struct Edge { uint32_t count=0; int balance=0; };
+    struct Edge { uint32_t count=0; std::int32_t balance=0; };
     std::map<std::pair<uint32_t,uint32_t>,Edge> edges;
     std::set<std::array<uint32_t,3>> faces;
     if(model.indices.size()%3) ++result.invalidTriangles;
@@ -457,7 +455,7 @@ ModelClosedSurfaceAudit AuditModelClosedSurface(const ge3::ModelData& model) {
         for(auto& j:face)j=welded[j];
         auto key=face;std::sort(key.begin(),key.end());
         if(!faces.insert(key).second)++result.duplicateTriangles;
-        for(int k=0;k<3;++k) {
+        for(std::int32_t k=0;k<3;++k) {
             const uint32_t u=face[k],v=face[(k+1)%3];
             auto& edge=edges[{(std::min)(u,v),(std::max)(u,v)}];
             ++edge.count;edge.balance+=u<v?1:-1;

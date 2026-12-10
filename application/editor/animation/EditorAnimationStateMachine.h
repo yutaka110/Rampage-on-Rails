@@ -31,7 +31,7 @@ struct EditorAnimationStateMachineAsset {
 };
 
 struct EditorAnimationStateMachineDiagnostic {
-    EditorGraphIssueSeverity severity = EditorGraphIssueSeverity::Error;
+    EditorGraphIssueSeverity severity = EditorGraphIssueSeverity::kError;
     std::string code;
     std::string nodeId;
     std::string message;

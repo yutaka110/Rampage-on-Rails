@@ -32,23 +32,23 @@ void AimInputDeviceRouter::Update(const AimInputDeviceRouterInput& input) {
 
     RailAimAssistInputDevice resolved = state_.activeDevice;
     if (!input.gamepadConnected &&
-        resolved == RailAimAssistInputDevice::Gamepad) {
-        resolved = RailAimAssistInputDevice::MouseKeyboard;
+        resolved == RailAimAssistInputDevice::kGamepad) {
+        resolved = RailAimAssistInputDevice::kMouseKeyboard;
     } else if (state_.mouseKeyboardActive && !state_.gamepadActive) {
-        resolved = RailAimAssistInputDevice::MouseKeyboard;
+        resolved = RailAimAssistInputDevice::kMouseKeyboard;
     } else if (state_.gamepadActive && !state_.mouseKeyboardActive) {
-        resolved = RailAimAssistInputDevice::Gamepad;
+        resolved = RailAimAssistInputDevice::kGamepad;
     } else if (state_.mouseKeyboardActive && state_.gamepadActive) {
         // 同時に弱い入力が来たら現在の機器を維持し、別の機器の強い操作で切り替える。
-        if (resolved == RailAimAssistInputDevice::Gamepad &&
+        if (resolved == RailAimAssistInputDevice::kGamepad &&
             (input.keyboardAimActive ||
              state_.mouseMagnitudePixels >= input.settings.mouseStrongTakeoverPixels)) {
-            resolved = RailAimAssistInputDevice::MouseKeyboard;
-        } else if (resolved == RailAimAssistInputDevice::MouseKeyboard &&
+            resolved = RailAimAssistInputDevice::kMouseKeyboard;
+        } else if (resolved == RailAimAssistInputDevice::kMouseKeyboard &&
                    state_.gamepadMagnitude >=
                        input.settings.gamepadStrongTakeoverThreshold &&
                    !input.keyboardAimActive) {
-            resolved = RailAimAssistInputDevice::Gamepad;
+            resolved = RailAimAssistInputDevice::kGamepad;
         }
     }
 

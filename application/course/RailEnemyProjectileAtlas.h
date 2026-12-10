@@ -72,11 +72,11 @@ inline bool IsSiegeShell(const EnemyProjectileVfxProxy& p) {
 }
 
 inline bool IsGatlingShell(const EnemyProjectileVfxProxy& p) {
-    return p.batteryKind == RailEnemyEnergy::BatteryKind::Gatling;
+    return p.batteryKind == RailEnemyEnergy::BatteryKind::kGatling;
 }
 
 inline bool IsHeavyShell(const EnemyProjectileVfxProxy& p) {
-    return p.batteryKind == RailEnemyEnergy::BatteryKind::Heavy;
+    return p.batteryKind == RailEnemyEnergy::BatteryKind::kHeavy;
 }
 
 inline bool IsCavernTracer(const EnemyProjectileVfxProxy& p) {
@@ -84,7 +84,7 @@ inline bool IsCavernTracer(const EnemyProjectileVfxProxy& p) {
 }
 
 inline bool IsCavernLightning(const EnemyProjectileVfxProxy& p) {
-    return p.visualDefinitionId == RailCavernLightning::Visual;
+    return p.visualDefinitionId == RailCavernLightning::kVisual;
 }
 
 struct LightningHead {
@@ -140,7 +140,7 @@ void DrawBackings(
         if(IsCavernLightning(proxy)) {
             const auto head=BuildLightningHead(proxy, camera, clock);
             glowQuad(proxy.worldPosition,Scale(head.forward,head.length),Scale(head.side,head.width),
-                RailCavernLightning::FlightBodyUv,{head.phase,0,0,.91f});
+                RailCavernLightning::kFlightBodyUv,{head.phase,0,0,.91f});
             continue;
         }
         if(IsGatlingShell(proxy)) {
@@ -173,7 +173,7 @@ void DrawOrbTail(
     float radius, float opacity, float animationUvY, float haloRadius,
     DrawGlowQuad&& glowQuad, DrawOrbSurface&& orbSurface) {
     using namespace detail;
-    const auto& palette=RailEnemyEnergy::Ordinary;
+    const auto& palette=RailEnemyEnergy::kOrdinary;
     const auto head=Add(center,Scale(direction,-radius*0.55f));
     const auto delta=Add(head,Scale(tail,-1)),middle=Scale(Add(tail,head),0.5f);
     const auto side=NormalizeOr(Cross(direction,NormalizeOr(Add(camera.eye,Scale(middle,-1)),camera.right)),camera.right);
@@ -214,8 +214,8 @@ void DrawLightningFlight(
     const float gap=(head.length*.68f+radius*.35f)/(std::max)(.13f,head.projectedTravel);
     const float length=traveled-gap;
     const auto tailRoot=Subtract(p.worldPosition,Scale(axis,gap));
-    constexpr int strands=5,segments=13;
-    const auto arcPoint=[&](float t,int strand) {
+    constexpr std::int32_t kStrands=5,kSegments=13;
+    const auto arcPoint=[&](float t,std::int32_t strand) {
         const float filament=float(strand);
         const float phase=t*9.8f+filament*1.25664f+seed+clock*(strand%2?-13.0f:10.0f);
         const float angle=phase+.39f*std::sin(t*67.0f+filament*3.9f-clock*27.0f);
@@ -228,11 +228,11 @@ void DrawLightningFlight(
     if(length>.05f) {
         const auto halfWake=Scale(axis,length*.5f);
         glowQuad(Subtract(tailRoot,halfWake),halfWake,Scale(side,radius*1.8f),
-            RailCavernLightning::WakeUv,{.17f,1.22f,2.87f,.58f},2.0f*std::floor(std::fmod(clock*12.0f+seed,16.0f)));
-        for(int strand=0;strand<strands;++strand) {
+            RailCavernLightning::kWakeUv,{.17f,1.22f,2.87f,.58f},2.0f*std::floor(std::fmod(clock*12.0f+seed,16.0f)));
+        for(std::int32_t strand=0;strand<kStrands;++strand) {
             auto start=arcPoint(0.0f,strand);
-            for(int segment=1;segment<=segments;++segment) {
-                const float t=float(segment)/segments;
+            for(std::int32_t segment=1;segment<=kSegments;++segment) {
+                const float t=float(segment)/kSegments;
                 const auto end=arcPoint(t,strand);
                 const float flicker=.5f+.5f*std::sin(clock*(24.0f+4.0f*strand)+float(segment)*1.83f+seed);
                 const float hot=flicker*flicker*(1.0f-t);
@@ -252,17 +252,16 @@ void DrawLightningFlight(
                     lightningArc(tip,fork,radius*.065f,{.22f,1.79f,5.4f,gain*.54f});
                     const float junction=TwinShieldDestructionSmooth(flicker,.59f,.92f)*fade;
                     const float size=radius*(.14f+.15f*hot);
-                    glowQuad(end,Scale(right,size),Scale(up,size*.86f),RailCavernLightning::CoreUv,
-                        {8.1f,9.2f,10.7f,junction*.91f});
+                    glowQuad(end,Scale(right,size),Scale(up,size*.86f),RailCavernLightning::kCoreUv, {8.1f,9.2f,10.7f,junction*.91f});
                 }
                 start=end;
             }
         }
     }
     if(round!=rounds.end()) {
-        constexpr std::array<float,2> releaseTimes{.155f,.305f};
-        for(size_t peel=0;peel<releaseTimes.size();++peel) {
-            const float elapsed=flightAge-releaseTimes[peel];
+        constexpr std::array<float,2> kReleaseTimes{.155f,.305f};
+        for(size_t peel=0;peel<kReleaseTimes.size();++peel) {
+            const float elapsed=flightAge-kReleaseTimes[peel];
             if(elapsed<-.065f || elapsed>.195f) continue;
             const float detached=(std::max)(0.0f,elapsed);
             // Rewind to the release point on this predictive round's rail-local path.
@@ -284,17 +283,16 @@ void DrawLightningFlight(
             };
             const float strength=swell*(1.0f-TwinShieldDestructionSmooth(detached,.013f,.145f));
             auto previous=peelPoint(0.0f);
-            constexpr int peelSegments=8;
-            for(int i=1;i<=peelSegments;++i) {
-                const float t=float(i)/peelSegments;
-                const float tip=std::sin((t-.5f/peelSegments)*3.141593f);
+            constexpr std::int32_t kPeelSegments=8;
+            for(std::int32_t i=1;i<=kPeelSegments;++i) {
+                const float t=float(i)/kPeelSegments;
+                const float tip=std::sin((t-.5f/kPeelSegments)*3.141593f);
                 const auto point=peelPoint(t);
-                lightningArc(previous,point,radius*(.083f+.094f*tip),
-                    {1.6f+tip*2.58f,4.51f+tip*2.47f,8.3f,strength*tip});
+                lightningArc(previous,point,radius*(.083f+.094f*tip), {1.6f+tip*2.58f,4.51f+tip*2.47f,8.3f,strength*tip});
                 previous=point;
             }
             if(elapsed<0.0f) continue;
-            for(int spark=0;spark<5;++spark) {
+            for(std::int32_t spark=0;spark<5;++spark) {
                 const float life=.104f+.019f*float(spark);
                 if(detached>=life) continue;
                 const float t=.26f+.13f*float(spark);
@@ -307,10 +305,10 @@ void DrawLightningFlight(
             }
         }
     }
-    constexpr float rimPulseStart=.045f,rimPulseSeconds=.205f;
-    const float rimPulse=(flightAge-rimPulseStart)/rimPulseSeconds;
+    constexpr float kRimPulseStart=.045f,kRimPulseSeconds=.205f;
+    const float rimPulse=(flightAge-kRimPulseStart)/kRimPulseSeconds;
     glowQuad(p.worldPosition,Scale(head.forward,head.length),Scale(side,head.width),
-        RailCavernLightning::FlightRimUv,{head.phase,head.heat,rimPulse,.94f});
+        RailCavernLightning::kFlightRimUv,{head.phase,head.heat,rimPulse,.94f});
     const auto view=NormalizeOr(Subtract(eye,p.worldPosition),towardCamera);
     const auto outlinePoint=[&](float angle,float bias,float depth) {
         const float span=RailCavernLightning::FlightOutlineRadius(angle,head.phase)+bias;
@@ -319,8 +317,8 @@ void DrawLightningFlight(
             Scale(side,-head.width*(.028f*std::sin(head.phase)+span*std::sin(angle))));
         return Add(Add(p.worldPosition,surface),Scale(view,depth));
     };
-    constexpr float orbitStart=.076f,orbitSeconds=.198f;
-    const float orbitAge=(flightAge-orbitStart)/orbitSeconds;
+    constexpr float kOrbitStart=.076f,kOrbitSeconds=.198f;
+    const float orbitAge=(flightAge-kOrbitStart)/kOrbitSeconds;
     if(orbitAge>0.0f && orbitAge<1.26f) {
         const float progress=(std::min)(orbitAge,1.0f);
         const float gain=TwinShieldDestructionSmooth(orbitAge,0.0f,.17f)*
@@ -333,19 +331,18 @@ void DrawLightningFlight(
         };
         const float start=(std::max)(.29f,turn-1.48f);
         auto previous=orbitPoint(start);
-        constexpr int arcSegments=11;
-        for(int i=1;i<=arcSegments;++i) {
-            const float u=float(i)/arcSegments;
+        constexpr std::int32_t kArcSegments=11;
+        for(std::int32_t i=1;i<=kArcSegments;++i) {
+            const float u=float(i)/kArcSegments;
             const auto point=orbitPoint(std::lerp(start,turn,u));
             const float hot=u*u;
             const float pulse=.65f+.35f*std::sin(u*19.0f+seed-orbitAge*7.6f);
-            lightningArc(previous,point,radius*(.066f+.17f*hot),
-                {1.24f+hot*5.95f,3.75f+hot*5.17f,7.56f+hot*3.44f,gain*u*(.48f+.52f*pulse)});
+            lightningArc(previous,point,radius*(.066f+.17f*hot), {1.24f+hot*5.95f,3.75f+hot*5.17f,7.56f+hot*3.44f,gain*u*(.48f+.52f*pulse)});
             previous=point;
         }
         const auto tip=orbitPoint(turn);
         glowQuad(tip,Scale(right,radius*.50f),Scale(up,radius*.40f),
-            RailCavernLightning::CoreUv,{8.9f,10.6f,12.0f,gain*.94f});
+            RailCavernLightning::kCoreUv,{8.9f,10.6f,12.0f,gain*.94f});
         const float split=TwinShieldDestructionSmooth(progress,.65f,.94f);
         if(split>.001f) {
             const float branchLength=radius*(.27f+.70f*split);
@@ -359,8 +356,8 @@ void DrawLightningFlight(
             }
         }
     }
-    constexpr float crescentStart=.212f,crescentSeconds=.245f;
-    const float crescentAge=(flightAge-crescentStart)/crescentSeconds;
+    constexpr float kCrescentStart=.212f,kCrescentSeconds=.245f;
+    const float crescentAge=(flightAge-kCrescentStart)/kCrescentSeconds;
     if(crescentAge>0.0f && crescentAge<1.0f) {
         const float open=1.0f-(1.0f-crescentAge)*(1.0f-crescentAge);
         const float opacity=TwinShieldDestructionSmooth(crescentAge,0.0f,.24f)*
@@ -368,26 +365,24 @@ void DrawLightningFlight(
         const auto center=Add(p.worldPosition,Scale(head.forward,head.length*std::lerp(.18f,.47f,open)));
         glowQuad(center,Scale(head.forward,radius*std::lerp(1.95f,4.6f,open)),
             Scale(side,radius*std::lerp(1.62f,5.35f,open)),
-            RailCavernLightning::FlightCrescentUv,{open,seed,0,opacity*.87f});
+            RailCavernLightning::kFlightCrescentUv,{open,seed,0,opacity*.87f});
     }
     struct FlightBand {
         float startAngle, endAngle, halfWidth, radialBias, depth;
-        int tailStrand;
+        std::int32_t tailStrand;
     };
-    constexpr FlightBand bands[]{
-        {.18f,2.68f,.42f,.018f,.17f,0},
-        {-.36f,-2.72f,.21f,-.010f,-.12f,2},
-        {-.45f,1.29f,.14f,.104f,.24f,-1}
+    constexpr FlightBand kBands[]{
+        {.18f,2.68f,.42f,.018f,.17f,0}, {-.36f,-2.72f,.21f,-.010f,-.12f,2}, {-.45f,1.29f,.14f,.104f,.24f,-1}
     };
-    constexpr int rimSegments=12,joinSegments=8;
-    for(size_t bandIndex=0;bandIndex<std::size(bands);++bandIndex) {
-        const auto& band=bands[bandIndex];
+    constexpr std::int32_t kRimSegments=12,kJoinSegments=8;
+    for(size_t bandIndex=0;bandIndex<std::size(kBands);++bandIndex) {
+        const auto& band=kBands[bandIndex];
         const float bandSeed=seed+float(bandIndex)*2.71f;
         const float sway=.15f*std::sin(head.phase*.79f+bandSeed);
-        std::array<ge3::Vector3,rimSegments+joinSegments+1> points;
-        std::array<float,rimSegments+joinSegments+1> widths;
-        for(int i=0;i<=rimSegments;++i) {
-            const float t=float(i)/rimSegments;
+        std::array<ge3::Vector3,kRimSegments+kJoinSegments+1> points;
+        std::array<float,kRimSegments+kJoinSegments+1> widths;
+        for(std::int32_t i=0;i<=kRimSegments;++i) {
+            const float t=float(i)/kRimSegments;
             const float angle=std::lerp(band.startAngle+sway,band.endAngle+.21f*sway,t);
             const float bias=band.radialBias+.047f*std::sin(angle*4.0f+head.phase+bandSeed);
             const float fold=radius*(band.depth+.17f*std::sin(angle*2.4f+head.phase));
@@ -395,38 +390,38 @@ void DrawLightningFlight(
             const float swell=.49f+.50f*std::sin(t*3.141593f)+.14f*std::sin(t*16.0f+head.phase+bandSeed);
             widths[i]=radius*band.halfWidth*swell;
         }
-        int last=rimSegments;
+        std::int32_t last=kRimSegments;
         if(band.tailStrand>=0 && length>.05f) {
-            const auto tip=points[rimSegments];
+            const auto tip=points[kRimSegments];
             const auto end=arcPoint(0.0f,band.tailStrand);
             const auto delta=Subtract(end,tip);
             const float reach=(std::min)(radius*1.24f,.43f*std::sqrt(Dot(delta,delta)));
-            const auto rimTangent=NormalizeOr(Subtract(tip,points[rimSegments-1]),Scale(axis,-1));
-            const auto wakeTangent=NormalizeOr(Subtract(arcPoint(1.0f/segments,band.tailStrand),end),
+            const auto rimTangent=NormalizeOr(Subtract(tip,points[kRimSegments-1]),Scale(axis,-1));
+            const auto wakeTangent=NormalizeOr(Subtract(arcPoint(1.0f/kSegments,band.tailStrand),end),
                 Scale(axis,-1));
             const auto first=Add(tip,Scale(rimTangent,reach));
             const auto second=Subtract(end,Scale(wakeTangent,reach*.82f));
-            for(int i=1;i<=joinSegments;++i) {
-                const float t=float(i)/joinSegments;
+            for(std::int32_t i=1;i<=kJoinSegments;++i) {
+                const float t=float(i)/kJoinSegments;
                 const float s=1.0f-t;
                 const auto a=Add(Scale(tip,s*s*s),Scale(first,3.0f*t*s*s));
                 const auto b=Add(Scale(second,3.0f*t*t*s),Scale(end,t*t*t));
-                points[rimSegments+i]=Add(a,b);
-                widths[rimSegments+i]=std::lerp(widths[rimSegments],radius*.13f,t)+
+                points[kRimSegments+i]=Add(a,b);
+                widths[kRimSegments+i]=std::lerp(widths[kRimSegments],radius*.13f,t)+
                     radius*band.halfWidth*.37f*std::sin(t*3.141593f);
             }
-            last+=joinSegments;
+            last+=kJoinSegments;
         }
         if (!canAppendVertices(static_cast<uint32_t>(last * 6))) break;
-        std::array<ge3::Vector3,rimSegments+joinSegments+1> crossSections;
-        for(int i=0;i<=last;++i) {
+        std::array<ge3::Vector3,kRimSegments+kJoinSegments+1> crossSections;
+        for(std::int32_t i=0;i<=last;++i) {
             const auto along=Subtract(points[(std::min)(i+1,last)],points[(std::max)(0,i-1)]);
             crossSections[i]=Scale(NormalizeOr(Cross(along,Subtract(eye,points[i])),side),widths[i]);
         }
         const ge3::Vector4 shade{head.phase,bandSeed,head.heat,bandIndex==0?.95f:.79f};
-        for(int i=0;i<last;++i) {
-            const float u=RailCavernLightning::FlightRibbonUv+float(i)/last;
-            const float v=RailCavernLightning::FlightRibbonUv+float(i+1)/last;
+        for(std::int32_t i=0;i<last;++i) {
+            const float u=RailCavernLightning::kFlightRibbonUv+float(i)/last;
+            const float v=RailCavernLightning::kFlightRibbonUv+float(i+1)/last;
             const auto a=Add(points[i],crossSections[i]),b=Subtract(points[i],crossSections[i]);
             const auto c=Add(points[i+1],crossSections[i+1]),d=Subtract(points[i+1],crossSections[i+1]);
             dustVertex(a,{u,0},shade); dustVertex(b,{u,1},shade); dustVertex(c,{v,0},shade);

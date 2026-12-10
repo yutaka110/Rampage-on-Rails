@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailSideRock.h"
 #include "RailTargetRegistry.h"
 #include "RailCavernResonance.h"
@@ -14,7 +15,7 @@
 namespace {
 constexpr float kEnemyScreenRadiusPixelsPerUnit = 12.0f;
 constexpr float kObstacleScreenRadiusPixelsPerUnit = 8.0f;
-constexpr int kMothershipWeaponMaxStack = 4;
+constexpr std::int32_t kMothershipWeaponMaxStack = 4;
 constexpr float kMothershipWeaponLockIntervalSeconds = 0.22f;
 constexpr float kMothershipCoreLockIntervalSeconds = 0.12f;
 
@@ -65,7 +66,7 @@ bool ResolveLineOfSightBlock(
     const float padding = (std::max)(0.0f, input.settings.lockLineOfSightObstaclePadding);
     // 障害物自身を狙う場合は、その障害物を遮蔽物の判定から外す。
     for (const CourseObstacleActor& obstacle : input.spawnRuntime->Obstacles()) {
-        if (target.kind == RailLockTargetKind::Obstacle && target.actorId == obstacle.actorId) {
+        if (target.kind == RailLockTargetKind::kObstacle && target.actorId == obstacle.actorId) {
             continue;
         }
 
@@ -84,9 +85,7 @@ bool ResolveLineOfSightBlock(
         // 視線と障害物の判定用ボックスを交差させ、最も手前の交差位置を残す。
         if (rail_visual_occlusion::SegmentIntersectsAabb(
                 cameraPosition,
-                targetPosition,
-                {center.x - extent.x, center.y - extent.y, center.z - extent.z},
-                {center.x + extent.x, center.y + extent.y, center.z + extent.z},
+                targetPosition, {center.x - extent.x, center.y - extent.y, center.z - extent.z}, {center.x + extent.x, center.y + extent.y, center.z + extent.z},
                 hitT) &&
             hitT < bestT) {
             bestT = hitT;
@@ -123,12 +122,12 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
         const float distance = EnemyDistance(enemy);
         // 敵の識別情報と狙う位置を、共通のロック点データにまとめる。
         RailLockAnchor anchor{};
-        anchor.target.kind = RailLockTargetKind::Enemy;
+        anchor.target.kind = RailLockTargetKind::kEnemy;
         anchor.target.actorId = enemy.actorId;
         anchor.target.generationId = enemy.actorId;
         anchor.anchorId = 0;
         anchor.label = enemy.desc.role.empty() ? enemy.desc.waveId : enemy.desc.role;
-        anchor.worldPosition = enemy.desc.actorAssetId == RailCavernResonance::ActorAsset
+        anchor.worldPosition = enemy.desc.actorAssetId == RailCavernResonance::kActorAsset
             ? RailCavernResonance::WeakPointCenter(enemy, *input.railPath)
             : ResolveRailLocal(
             *input.railPath,
@@ -162,7 +161,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
             // センサーは露出中で、耐久値が残っている間だけ狙える。
             if(enemy.desc.actorAssetId=="rear_veil" && enemy.veilSensorExposed && enemy.veilSensorHitPoints>0) {
                 RailLockAnchor sensor;
-                sensor.target={RailLockTargetKind::VeilSensor,enemy.actorId,enemy.actorId};
+                sensor.target={RailLockTargetKind::kVeilSensor,enemy.actorId,enemy.actorId};
                 sensor.label="VEIL SENSOR";
                 sensor.worldPosition=VeilSensorWorldCenter(enemy.weaponMount.dronePose);
                 sensor.screenRadius = kVeilSensorScreenRadiusPixels;
@@ -178,7 +177,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
             for(size_t index=0;index<kRearPanelAnchors.size();++index) {
                 if(!enemy.rearArmor.HasPanel(index)) continue;
                 RailLockAnchor panel;
-                panel.target.kind=RailLockTargetKind::RearPanel;
+                panel.target.kind=RailLockTargetKind::kRearPanel;
                 panel.target.actorId=enemy.actorId;
                 panel.target.panelIndex=static_cast<uint8_t>(index);
                 panel.target.generationId=enemy.rearArmor.generation[index];
@@ -202,7 +201,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
         if(!p.active || p.hitConsumed || p.launchDelayRemaining>0 || p.age>=p.lifetime ||
             !p.shootDownEnabled || p.shootDownHitPoints<=0 || !RailHeavy::IsProjectile(p.definitionId))continue;
         // 同じ敵が複数発撃っても区別できるよう、弾ごとのIDと現在位置を登録する。
-        RailLockAnchor anchor;anchor.target.kind=RailLockTargetKind::Projectile;
+        RailLockAnchor anchor;anchor.target.kind=RailLockTargetKind::kProjectile;
         anchor.target.actorId=p.ownerActorId;anchor.target.generationId=p.ownerActorId;anchor.target.projectileId=p.projectileId;
         anchor.label="HEAVY ROUND";
         anchor.worldPosition=ResolveRailLocal(*input.railPath,p.spawnDistance,p.distanceOffset,p.lateralOffset,p.verticalOffset);
@@ -216,9 +215,9 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
         // 残り耐久値を1発あたりの基準ダメージで割り、必要なロック数の目安を求める。
         constexpr float kMinReleaseDamageForLockEstimate = 1.0f;
         const float damagePerLock = (std::max)(kMinReleaseDamageForLockEstimate, input.settings.releaseDamage);
-        anchor.maxStack = (std::min)(input.settings.maxLocks, (std::min)(RailHeavy::InterceptLocks,
-            (std::max)(1, int(std::ceil(p.shootDownHitPoints / damagePerLock)))));
-        anchor.stackAcquireIntervalSeconds=RailHeavy::LockStackSeconds;
+        anchor.maxStack = (std::min)(input.settings.maxLocks, (std::min)(RailHeavy::kInterceptLocks,
+            (std::max)(1, std::int32_t(std::ceil(p.shootDownHitPoints / damagePerLock)))));
+        anchor.stackAcquireIntervalSeconds=RailHeavy::kLockStackSeconds;
         anchor.lineOfSightBlocked=ResolveLineOfSightBlock(input, anchor.target, anchor.worldPosition,
             anchor.lineOfSightOccluderActorId,anchor.lineOfSightBlockT);
         anchors_.push_back(std::move(anchor));
@@ -230,7 +229,7 @@ void RailTargetRegistry::Build(const RailTargetRegistryFrameInput& input) {
         }
         const float distance = ObstacleDistance(obstacle);
         RailLockAnchor anchor{};
-        anchor.target.kind = RailLockTargetKind::Obstacle;
+        anchor.target.kind = RailLockTargetKind::kObstacle;
         anchor.target.actorId = obstacle.actorId;
         anchor.target.generationId = obstacle.actorId;
         anchor.anchorId = 0;

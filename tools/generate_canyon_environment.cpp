@@ -24,8 +24,7 @@ Color Mix(Color a, Color b, float t) {
 }
 Direction CubeDirection(size_t face,float u,float v) {
     // D3D cube order: +X, -X, +Y, -Y, +Z, -Z; texture v points down.
-    const Direction directions[]{{1,-v,-u},{-1,-v,u},{u,1,v},
-        {u,-1,-v},{u,-v,1},{-u,-v,-1}};
+    const Direction directions[]{{1,-v,-u},{-1,-v,u},{u,1,v}, {u,-1,-v},{u,-v,1},{-u,-v,-1}};
     auto d=directions[face];
     const float inv=1.0f/std::sqrt(d.x*d.x+d.y*d.y+d.z*d.z);
     return {d.x*inv,d.y*inv,d.z*inv};

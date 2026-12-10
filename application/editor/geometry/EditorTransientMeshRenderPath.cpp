@@ -137,9 +137,9 @@ bool ResolveVisibility(
 }
 
 void GeometryBounds(const EditorGeometryMesh& geometry, ge3::Vector3& minimum, ge3::Vector3& maximum) {
-    minimum = geometry.vertices.front().position;
+    minimum = geometry.Vertices().front().position;
     maximum = minimum;
-    for (const EditorGeometryVertex& vertex : geometry.vertices) {
+    for (const EditorGeometryVertex& vertex : geometry.Vertices()) {
         minimum.x = (std::min)(minimum.x, vertex.position.x);
         minimum.y = (std::min)(minimum.y, vertex.position.y);
         minimum.z = (std::min)(minimum.z, vertex.position.z);
@@ -205,7 +205,7 @@ bool EditorTransientMeshRenderPath::Sync(
             }
             geometry = &decoded;
         }
-        if (geometry == nullptr || geometry->vertices.empty() || geometry->triangles.empty()) continue;
+        if (geometry == nullptr || geometry->Vertices().empty() || geometry->Triangles().empty()) continue;
 
         const uint64_t geometryHash = geometry->ContentHash();
         uint64_t bakedSourceHash = 0;
@@ -221,8 +221,8 @@ bool EditorTransientMeshRenderPath::Sync(
         const bool visible = ResolveVisibility(
             scene, entity, visibilityCache, visibilityVisiting);
         sources_.push_back({entity.guid, geometryHash, world,
-            static_cast<uint32_t>(geometry->vertices.size()),
-            static_cast<uint32_t>(geometry->triangles.size()), preview, visible});
+            static_cast<uint32_t>(geometry->Vertices().size()),
+            static_cast<uint32_t>(geometry->Triangles().size()), preview, visible});
         ++stats_.sourceCount;
         if (preview) ++stats_.previewCount;
 
@@ -354,13 +354,12 @@ bool EditorTransientMeshRenderPath::EnsureMesh(
         found != gpuMeshes_.end() && found->second.geometryHash == geometryHash) return true;
 
     std::vector<ge3::VertexData> vertices;
-    vertices.reserve(geometry.vertices.size());
-    for (const EditorGeometryVertex& source : geometry.vertices) {
-        vertices.push_back({{source.position.x, source.position.y, source.position.z, 1.0f},
-            {source.u, source.v}, source.normal});
+    vertices.reserve(geometry.Vertices().size());
+    for (const EditorGeometryVertex& source : geometry.Vertices()) {
+        vertices.push_back({{source.position.x, source.position.y, source.position.z, 1.0f}, {source.u, source.v}, source.normal});
     }
     std::map<uint32_t, std::vector<uint32_t>> indicesByMaterial;
-    for (const EditorGeometryTriangle& triangle : geometry.triangles) {
+    for (const EditorGeometryTriangle& triangle : geometry.Triangles()) {
         auto& indices = indicesByMaterial[triangle.materialSlot];
         indices.push_back(triangle.vertices[0]);
         indices.push_back(triangle.vertices[1]);
@@ -463,9 +462,9 @@ bool EditorTransientMeshRenderPath::EnsureTransform(
         transform.mapped = static_cast<ge3::TransformationMatrix*>(mapped);
         found = gpuTransforms_.emplace(key, std::move(transform)).first;
     }
-    found->second.mapped->World = world;
-    found->second.mapped->WVP = ge3::Multiply(world, viewProjection);
-    found->second.mapped->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
+    found->second.mapped->world = world;
+    found->second.mapped->wvp = ge3::Multiply(world, viewProjection);
+    found->second.mapped->worldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
     return true;
 }
 

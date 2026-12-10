@@ -45,8 +45,7 @@ constexpr OutcomeProfile kOutcomeProfiles[] = {
         .cameraShake = 0.090f, .cameraPitch = -0.016f,
         .audioVolume = 0.54f, .audioPitch = 0.84f,
         .flashStrength = 0.18f, .bannerPunch = 0.12f,
-    },
-    {
+    }, {
         .headline = u8"迎撃成功!",
         .perfectHeadline = u8"完全迎撃!",
         .primaryColor = {0.18f, 0.92f, 1.0f, 1.0f},
@@ -57,8 +56,7 @@ constexpr OutcomeProfile kOutcomeProfiles[] = {
         .cameraShake = 0.055f, .cameraPitch = -0.007f,
         .audioVolume = 0.46f, .audioPitch = 1.24f,
         .flashStrength = 0.24f, .bannerPunch = 0.16f,
-    },
-    {
+    }, {
         .headline = u8"回避成功!",
         .perfectHeadline = u8"完全回避!",
         .primaryColor = {0.96f, 0.24f, 0.84f, 1.0f},
@@ -69,8 +67,7 @@ constexpr OutcomeProfile kOutcomeProfiles[] = {
         .cameraShake = 0.035f, .cameraPitch = 0.002f,
         .audioVolume = 0.42f, .audioPitch = 1.04f,
         .flashStrength = 0.12f, .bannerPunch = 0.08f,
-    },
-    {
+    }, {
         .headline = u8"防御失敗",
         .detailText = u8"連続終了",
         .primaryColor = {1.0f, 0.20f, 0.28f, 1.0f},
@@ -85,7 +82,7 @@ constexpr OutcomeProfile kOutcomeProfiles[] = {
 
 struct MethodPresentation final {
     EnemyAttackDefenseCelebrationStyle style =
-        EnemyAttackDefenseCelebrationStyle::None;
+        EnemyAttackDefenseCelebrationStyle::kNone;
     float accentDirectionX = 0.0f;
     float cameraYaw = 0.0f;
     std::optional<float> cameraPitchOverride;
@@ -93,12 +90,7 @@ struct MethodPresentation final {
 
 // Indexed by EnemyAttackDefenseMethod.
 constexpr MethodPresentation kMethodPresentations[] = {
-    {},
-    {EnemyAttackDefenseCelebrationStyle::InterruptBreak},
-    {EnemyAttackDefenseCelebrationStyle::ShootDownBurst},
-    {EnemyAttackDefenseCelebrationStyle::EvasionFlow, -1.0f, -0.018f},
-    {EnemyAttackDefenseCelebrationStyle::EvasionFlow, 1.0f, 0.018f},
-    {EnemyAttackDefenseCelebrationStyle::EvasionFlow, 0.0f, 0.0f, 0.014f},
+    {}, {EnemyAttackDefenseCelebrationStyle::kInterruptBreak}, {EnemyAttackDefenseCelebrationStyle::kShootDownBurst}, {EnemyAttackDefenseCelebrationStyle::kEvasionFlow, -1.0f, -0.018f}, {EnemyAttackDefenseCelebrationStyle::kEvasionFlow, 1.0f, 0.018f}, {EnemyAttackDefenseCelebrationStyle::kEvasionFlow, 0.0f, 0.0f, 0.014f},
 };
 
 const OutcomeProfile& ProfileFor(
@@ -154,8 +146,8 @@ void EnemyAttackDefenseOutcomeFeedbackBridge::Update(
     next.cameraPitchImpulse = 0.0f;
     next.cameraYawImpulse = 0.0f;
     const auto localSuccess=[&](uint32_t actor,uint64_t projectile,EnemyAttackDefenseMethod method,EnemyAttackDefenseOutcome outcome) {
-        return actor!=0 && outcome==EnemyAttackDefenseOutcome::Success &&
-            ((method==EnemyAttackDefenseMethod::ShootDown && (actor==input.localShootDownActorId ||
+        return actor!=0 && outcome==EnemyAttackDefenseOutcome::kSuccess &&
+            ((method==EnemyAttackDefenseMethod::kShootDown && (actor==input.localShootDownActorId ||
                 std::find(input.localShootDownProjectiles.begin(),input.localShootDownProjectiles.end(),projectile)!=input.localShootDownProjectiles.end())) ||
              std::find(input.localSuccessActors.begin(),input.localSuccessActors.end(),actor)!=input.localSuccessActors.end());
     };
@@ -177,17 +169,17 @@ void EnemyAttackDefenseOutcomeFeedbackBridge::Update(
             next.outcome = result.outcome;
             next.grade = result.grade;
             const MethodPresentation& method = PresentationFor(result.method);
-            const bool failed = result.outcome == EnemyAttackDefenseOutcome::Failed;
-            const bool perfect = !failed && result.grade == EnemyAttackDefenseGrade::Perfect;
+            const bool failed = result.outcome == EnemyAttackDefenseOutcome::kFailed;
+            const bool perfect = !failed && result.grade == EnemyAttackDefenseGrade::kPerfect;
             next.celebrationStyle = failed
-                ? EnemyAttackDefenseCelebrationStyle::FailureImpact : method.style;
+                ? EnemyAttackDefenseCelebrationStyle::kFailureImpact : method.style;
             OutcomeProfile profile = ProfileFor(next.celebrationStyle);
             if (perfect) ApplyPerfectBonus(profile);
             next.headline = Utf8(perfect ? profile.perfectHeadline : profile.headline);
             next.detail = Detail(result, profile.detailText);
             next.scoreAwarded = result.scoreAwarded;
             next.chain = result.chainAfter;
-            const bool success = result.outcome == EnemyAttackDefenseOutcome::Success;
+            const bool success = result.outcome == EnemyAttackDefenseOutcome::kSuccess;
             next.color = profile.primaryColor;
             next.secondaryColor = profile.secondaryColor;
             next.accentDirectionX = method.accentDirectionX;
@@ -247,13 +239,13 @@ void EnemyAttackDefenseOutcomeFeedbackBridge::Update(
 
 const char* ToString(EnemyAttackDefenseCelebrationStyle style) noexcept {
     switch (style) {
-    case EnemyAttackDefenseCelebrationStyle::None: return "None";
-    case EnemyAttackDefenseCelebrationStyle::InterruptBreak:
+    case EnemyAttackDefenseCelebrationStyle::kNone: return "None";
+    case EnemyAttackDefenseCelebrationStyle::kInterruptBreak:
         return "InterruptBreak";
-    case EnemyAttackDefenseCelebrationStyle::ShootDownBurst:
+    case EnemyAttackDefenseCelebrationStyle::kShootDownBurst:
         return "ShootDownBurst";
-    case EnemyAttackDefenseCelebrationStyle::EvasionFlow: return "EvasionFlow";
-    case EnemyAttackDefenseCelebrationStyle::FailureImpact:
+    case EnemyAttackDefenseCelebrationStyle::kEvasionFlow: return "EvasionFlow";
+    case EnemyAttackDefenseCelebrationStyle::kFailureImpact:
         return "FailureImpact";
     }
     return "Unknown";

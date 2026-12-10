@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorDetailsViewState.h"
 
 #include "io/EditorFileTransaction.h"
@@ -12,7 +13,7 @@
 namespace editor {
 namespace {
 
-constexpr int kDetailsStateVersion = 1;
+constexpr std::int32_t kDetailsStateVersion = 1;
 constexpr std::chrono::milliseconds kSaveDebounce(750);
 
 std::string Lower(std::string_view value) {
@@ -97,7 +98,7 @@ bool EditorDetailsViewState::Load() {
         return true;
     }
     std::string header;
-    int version = 0;
+    std::int32_t version = 0;
     if (!(input >> header >> version) || header != "DETAILS_STATE" || version != kDetailsStateVersion) {
         lastLoadValid_ = false;
         statusMessage_ = "Details state schema is invalid; defaults are active.";
@@ -259,11 +260,11 @@ void EditorDetailsViewState::Reset() {
 
 const char* ToString(EditorPrefabOverrideState state) {
     switch (state) {
-    case EditorPrefabOverrideState::NotApplicable: return "N/A";
-    case EditorPrefabOverrideState::Inherited: return "Inherited";
-    case EditorPrefabOverrideState::Overridden: return "Overridden";
-    case EditorPrefabOverrideState::Added: return "Added";
-    case EditorPrefabOverrideState::Removed: return "Removed";
+    case EditorPrefabOverrideState::kNotApplicable: return "N/A";
+    case EditorPrefabOverrideState::kInherited: return "Inherited";
+    case EditorPrefabOverrideState::kOverridden: return "Overridden";
+    case EditorPrefabOverrideState::kAdded: return "Added";
+    case EditorPrefabOverrideState::kRemoved: return "Removed";
     }
     return "N/A";
 }

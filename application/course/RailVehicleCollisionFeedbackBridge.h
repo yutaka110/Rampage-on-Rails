@@ -34,13 +34,13 @@ struct RailVehicleCollisionFeedbackSettings final {
 };
 
 enum class RailVehicleImpactKind : uint8_t {
-    Contact,
-    Projectile,
-    Gatling,
-    Heavy,
-    VeilLightning,
-    VeilBeam,
-    Wing,
+    kContact,
+    kProjectile,
+    kGatling,
+    kHeavy,
+    kVeilLightning,
+    kVeilBeam,
+    kWing,
 };
 
 struct RailVehicleCollisionAudioCue final {
@@ -49,7 +49,7 @@ struct RailVehicleCollisionAudioCue final {
     float pitch = 1.0f;
     float pan = 0.0f;
     bool lethal = false;
-    RailVehicleImpactKind kind = RailVehicleImpactKind::Contact;
+    RailVehicleImpactKind kind = RailVehicleImpactKind::kContact;
 };
 
 struct RailVehicleCollisionVfxCommand final {
@@ -147,7 +147,7 @@ private:
         float elapsed = 0.0f;
         float duration = 0.44f;
         float intensity = 0.0f;
-        RailVehicleImpactKind kind = RailVehicleImpactKind::Contact;
+        RailVehicleImpactKind kind = RailVehicleImpactKind::kContact;
     };
     std::array<ImpactResponse, 8> responses_{};
     // Keep an entire 24-round burst and overlapping contacts across frames.

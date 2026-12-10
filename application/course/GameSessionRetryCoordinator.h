@@ -65,25 +65,25 @@ struct GameSessionRetryCheckpoint final {
 };
 
 enum class GameSessionRetryStatus : uint8_t {
-    None,
-    Succeeded,
-    NotBound,
-    NoCheckpoint,
-    SessionRejected,
-    StaleRun,
-    WaveMismatch,
-    PlayerRuntimeMismatch,
-    VehicleRuntimeMismatch,
-    GrazeRuntimeMismatch,
-    MountedEvasionRuntimeMismatch,
-    VehicleDamageRuntimeMismatch,
-    EncounterPacingRuntimeMismatch,
-    EncounterScoreRuntimeMismatch,
-    SpawnRuntimeMismatch,
+    kNone,
+    kSucceeded,
+    kNotBound,
+    kNoCheckpoint,
+    kSessionRejected,
+    kStaleRun,
+    kWaveMismatch,
+    kPlayerRuntimeMismatch,
+    kVehicleRuntimeMismatch,
+    kGrazeRuntimeMismatch,
+    kMountedEvasionRuntimeMismatch,
+    kVehicleDamageRuntimeMismatch,
+    kEncounterPacingRuntimeMismatch,
+    kEncounterScoreRuntimeMismatch,
+    kSpawnRuntimeMismatch,
 };
 
 struct GameSessionRetryResult final {
-    GameSessionRetryStatus status = GameSessionRetryStatus::None;
+    GameSessionRetryStatus status = GameSessionRetryStatus::kNone;
     bool succeeded = false;
     float restoredDistance = 0.0f;
     uint32_t restoredEnemies = 0;

@@ -78,8 +78,8 @@ bool GameSessionSystem::Initialize(
 
     definition_ = definition;
     state_ = {};
-    state_.phase = GameSessionPhase::Ready;
-    state_.phaseBeforePause = GameSessionPhase::Playing;
+    state_.phase = GameSessionPhase::kReady;
+    state_.phaseBeforePause = GameSessionPhase::kPlaying;
     state_.maximumPlayerHealth = definition_.maximumPlayerHealth;
     state_.playerHealth = definition_.startingPlayerHealth;
     state_.courseLength = courseLength;
@@ -91,10 +91,10 @@ bool GameSessionSystem::Initialize(
     nextEventSequence_ = 1;
     RefreshDerivedState();
     PushEvent(
-        GameSessionEventType::Initialized,
-        GameSessionPhase::Uninitialized,
-        GameSessionPhase::Ready,
-        GameSessionEndReason::None,
+        GameSessionEventType::kInitialized,
+        GameSessionPhase::kUninitialized,
+        GameSessionPhase::kReady,
+        GameSessionEndReason::kNone,
         courseLength,
         definition_.sessionId,
         "Game session initialized.");
@@ -108,20 +108,20 @@ bool GameSessionSystem::Start(float startDistance, std::string* errorMessage) {
         SetError(errorMessage, "Cannot start an uninitialized game session.");
         return false;
     }
-    if (state_.phase != GameSessionPhase::Ready) {
+    if (state_.phase != GameSessionPhase::kReady) {
         SetError(errorMessage, "Start is valid only while the session is Ready.");
         return false;
     }
 
     ResetRunState(startDistance, true);
     const GameSessionPhase next = definition_.introDurationSeconds > 0.0f
-        ? GameSessionPhase::Intro
-        : GameSessionPhase::Playing;
+        ? GameSessionPhase::kIntro
+        : GameSessionPhase::kPlaying;
     Transition(
         next,
-        GameSessionEndReason::None,
-        GameSessionEventType::Started,
-        next == GameSessionPhase::Intro ? "Session intro started." : "Gameplay started.");
+        GameSessionEndReason::kNone,
+        GameSessionEventType::kStarted,
+        next == GameSessionPhase::kIntro ? "Session intro started." : "Gameplay started.");
     if (errorMessage != nullptr) errorMessage->clear();
     return true;
 }
@@ -136,12 +136,12 @@ bool GameSessionSystem::RestartRun(float startDistance, std::string* errorMessag
     ++state_.runIndex;
     ResetRunState(startDistance, true);
     const GameSessionPhase next = definition_.introDurationSeconds > 0.0f
-        ? GameSessionPhase::Intro
-        : GameSessionPhase::Playing;
+        ? GameSessionPhase::kIntro
+        : GameSessionPhase::kPlaying;
     Transition(
         next,
-        GameSessionEndReason::None,
-        GameSessionEventType::RunRestarted,
+        GameSessionEndReason::kNone,
+        GameSessionEventType::kRunRestarted,
         "Game session run restarted.");
     if (errorMessage != nullptr) errorMessage->clear();
     return true;
@@ -150,8 +150,8 @@ bool GameSessionSystem::RestartRun(float startDistance, std::string* errorMessag
 bool GameSessionSystem::Retry(std::string* errorMessage) {
     BeginOperation();
     const bool defeatResult =
-        state_.outcome == GameSessionOutcome::Defeat &&
-        (state_.phase == GameSessionPhase::Defeat || state_.phase == GameSessionPhase::Result);
+        state_.outcome == GameSessionOutcome::kDefeat &&
+        (state_.phase == GameSessionPhase::kDefeat || state_.phase == GameSessionPhase::kResult);
     if (!defeatResult) {
         SetError(errorMessage, "Retry is valid only after defeat.");
         return false;
@@ -165,11 +165,11 @@ bool GameSessionSystem::Retry(std::string* errorMessage) {
     if(!definition_.unlimitedCheckpointRetries) --state_.retriesRemaining;
     ++state_.attemptIndex;
     state_.phase = definition_.introDurationSeconds > 0.0f
-        ? GameSessionPhase::Intro
-        : GameSessionPhase::Playing;
-    state_.phaseBeforePause = GameSessionPhase::Playing;
-    state_.outcome = GameSessionOutcome::None;
-    state_.endReason = GameSessionEndReason::None;
+        ? GameSessionPhase::kIntro
+        : GameSessionPhase::kPlaying;
+    state_.phaseBeforePause = GameSessionPhase::kPlaying;
+    state_.outcome = GameSessionOutcome::kNone;
+    state_.endReason = GameSessionEndReason::kNone;
     state_.playerHealth = definition_.maximumPlayerHealth * definition_.retryHealthRatio;
     state_.courseDistance = state_.checkpointDistance;
     if (definition_.restoreCheckpointScoreOnRetry) state_.score = state_.checkpointScore;
@@ -181,10 +181,10 @@ bool GameSessionSystem::Retry(std::string* errorMessage) {
     ++state_.revision;
     RefreshDerivedState();
     PushEvent(
-        GameSessionEventType::RetryStarted,
+        GameSessionEventType::kRetryStarted,
         before,
         state_.phase,
-        GameSessionEndReason::None,
+        GameSessionEndReason::kNone,
         state_.checkpointDistance,
         state_.checkpointId,
         state_.statusMessage);
@@ -195,29 +195,29 @@ bool GameSessionSystem::Retry(std::string* errorMessage) {
 bool GameSessionSystem::Pause() {
     BeginOperation();
     if (!definition_.allowPause ||
-        (state_.phase != GameSessionPhase::Playing && state_.phase != GameSessionPhase::Intro)) {
+        (state_.phase != GameSessionPhase::kPlaying && state_.phase != GameSessionPhase::kIntro)) {
         return false;
     }
     state_.phaseBeforePause = state_.phase;
     state_.pausedPhaseElapsedSeconds = state_.phaseElapsedSeconds;
     Transition(
-        GameSessionPhase::Paused,
-        GameSessionEndReason::None,
-        GameSessionEventType::Paused,
+        GameSessionPhase::kPaused,
+        GameSessionEndReason::kNone,
+        GameSessionEventType::kPaused,
         "Session paused.");
     return true;
 }
 
 bool GameSessionSystem::Resume() {
     BeginOperation();
-    if (state_.phase != GameSessionPhase::Paused) return false;
-    const GameSessionPhase resumed = state_.phaseBeforePause == GameSessionPhase::Intro
-        ? GameSessionPhase::Intro
-        : GameSessionPhase::Playing;
+    if (state_.phase != GameSessionPhase::kPaused) return false;
+    const GameSessionPhase resumed = state_.phaseBeforePause == GameSessionPhase::kIntro
+        ? GameSessionPhase::kIntro
+        : GameSessionPhase::kPlaying;
     Transition(
         resumed,
-        GameSessionEndReason::None,
-        GameSessionEventType::Resumed,
+        GameSessionEndReason::kNone,
+        GameSessionEventType::kResumed,
         "Session resumed.");
     state_.phaseElapsedSeconds = state_.pausedPhaseElapsedSeconds;
     state_.pausedPhaseElapsedSeconds = 0.0f;
@@ -240,8 +240,8 @@ const GameSessionSystem::PhaseState& GameSessionSystem::StateFor(GameSessionPhas
             session.AdvanceSessionClocks(dt);
             session.UpdateCourseProgress(input);
             if (session.state_.phaseElapsedSeconds >= session.definition_.introDurationSeconds) {
-                session.Transition(GameSessionPhase::Playing, GameSessionEndReason::None,
-                    GameSessionEventType::IntroCompleted, "Session intro completed.");
+                session.Transition(GameSessionPhase::kPlaying, GameSessionEndReason::kNone,
+                    GameSessionEventType::kIntroCompleted, "Session intro completed.");
                 return true;
             }
             return false;
@@ -255,12 +255,12 @@ const GameSessionSystem::PhaseState& GameSessionSystem::StateFor(GameSessionPhas
             session.state_.attemptElapsedSeconds += dt;
             const auto defeat = session.DefeatReason(input);
             const bool victory = session.VictoryConditionsSatisfied();
-            if (defeat != GameSessionEndReason::None && (session.definition_.defeatTakesPriority || !victory)) {
-                session.ConfirmOutcome(GameSessionOutcome::Defeat, defeat);
+            if (defeat != GameSessionEndReason::kNone && (session.definition_.defeatTakesPriority || !victory)) {
+                session.ConfirmOutcome(GameSessionOutcome::kDefeat, defeat);
                 return true;
             }
             if (victory) {
-                session.ConfirmOutcome(GameSessionOutcome::Victory, GameSessionEndReason::CourseCompleted);
+                session.ConfirmOutcome(GameSessionOutcome::kVictory, GameSessionEndReason::kCourseCompleted);
                 return true;
             }
             return false;
@@ -270,29 +270,29 @@ const GameSessionSystem::PhaseState& GameSessionSystem::StateFor(GameSessionPhas
         bool Update(GameSessionSystem& session, const GameSessionFrameInput&, float dt) const override {
             session.AdvanceSessionClocks(dt);
             if (session.state_.phaseElapsedSeconds >= session.definition_.resultDelaySeconds) {
-                session.Transition(GameSessionPhase::Result, session.state_.endReason,
-                    GameSessionEventType::ResultEntered, session.state_.outcome == GameSessionOutcome::Victory
+                session.Transition(GameSessionPhase::kResult, session.state_.endReason,
+                    GameSessionEventType::kResultEntered, session.state_.outcome == GameSessionOutcome::kVictory
                         ? "Victory result ready." : "Defeat result ready.");
                 return true;
             }
             return false;
         }
     };
-    static const IdleState idle;
-    static const IntroState intro;
-    static const PlayingState playing;
-    static const AwaitingResultState awaitingResult;
+    static const IdleState sIdle;
+    static const IntroState sIntro;
+    static const PlayingState sPlaying;
+    static const AwaitingResultState sAwaitingResult;
     switch (phase) {
-    case GameSessionPhase::Intro: return intro;
-    case GameSessionPhase::Playing: return playing;
-    case GameSessionPhase::Victory:
-    case GameSessionPhase::Defeat: return awaitingResult;
-    case GameSessionPhase::Uninitialized:
-    case GameSessionPhase::Ready:
-    case GameSessionPhase::Paused:
-    case GameSessionPhase::Result: return idle;
+    case GameSessionPhase::kIntro: return sIntro;
+    case GameSessionPhase::kPlaying: return sPlaying;
+    case GameSessionPhase::kVictory:
+    case GameSessionPhase::kDefeat: return sAwaitingResult;
+    case GameSessionPhase::kUninitialized:
+    case GameSessionPhase::kReady:
+    case GameSessionPhase::kPaused:
+    case GameSessionPhase::kResult: return sIdle;
     }
-    return idle;
+    return sIdle;
 }
 
 void GameSessionSystem::AdvanceSessionClocks(float deltaTime) noexcept {
@@ -331,7 +331,7 @@ void GameSessionSystem::Update(const GameSessionFrameInput& input) {
 
 float GameSessionSystem::ApplyPlayerDamage(float amount, std::string_view sourceId) {
     BeginOperation();
-    if (state_.phase != GameSessionPhase::Playing ||
+    if (state_.phase != GameSessionPhase::kPlaying ||
         !std::isfinite(amount) || amount <= 0.0f || state_.playerHealth <= 0.0f) {
         return 0.0f;
     }
@@ -341,10 +341,10 @@ float GameSessionSystem::ApplyPlayerDamage(float amount, std::string_view source
     ++state_.revision;
     RefreshDerivedState();
     PushEvent(
-        GameSessionEventType::PlayerDamaged,
+        GameSessionEventType::kPlayerDamaged,
         state_.phase,
         state_.phase,
-        GameSessionEndReason::None,
+        GameSessionEndReason::kNone,
         applied,
         std::string(sourceId),
         state_.statusMessage);
@@ -353,8 +353,8 @@ float GameSessionSystem::ApplyPlayerDamage(float amount, std::string_view source
 
 float GameSessionSystem::RestorePlayerHealth(float amount, std::string_view sourceId) {
     BeginOperation();
-    if ((state_.phase != GameSessionPhase::Playing &&
-         state_.phase != GameSessionPhase::Intro) ||
+    if ((state_.phase != GameSessionPhase::kPlaying &&
+         state_.phase != GameSessionPhase::kIntro) ||
         !std::isfinite(amount) || amount <= 0.0f) {
         return 0.0f;
     }
@@ -366,10 +366,10 @@ float GameSessionSystem::RestorePlayerHealth(float amount, std::string_view sour
     ++state_.revision;
     RefreshDerivedState();
     PushEvent(
-        GameSessionEventType::PlayerRecovered,
+        GameSessionEventType::kPlayerRecovered,
         state_.phase,
         state_.phase,
-        GameSessionEndReason::None,
+        GameSessionEndReason::kNone,
         restored,
         std::string(sourceId),
         state_.statusMessage);
@@ -378,17 +378,17 @@ float GameSessionSystem::RestorePlayerHealth(float amount, std::string_view sour
 
 void GameSessionSystem::AddScore(uint64_t amount, std::string_view sourceId) {
     BeginOperation();
-    if (amount == 0 || state_.phase != GameSessionPhase::Playing) return;
+    if (amount == 0 || state_.phase != GameSessionPhase::kPlaying) return;
     const uint64_t available = (std::numeric_limits<uint64_t>::max)() - state_.score;
     const uint64_t applied = (std::min)(amount, available);
     state_.score += applied;
     state_.statusMessage = "Score updated.";
     ++state_.revision;
     PushEvent(
-        GameSessionEventType::ScoreChanged,
+        GameSessionEventType::kScoreChanged,
         state_.phase,
         state_.phase,
-        GameSessionEndReason::None,
+        GameSessionEndReason::kNone,
         static_cast<float>((std::min<uint64_t>)(applied, 16777216ULL)),
         std::string(sourceId),
         state_.statusMessage);
@@ -396,16 +396,16 @@ void GameSessionSystem::AddScore(uint64_t amount, std::string_view sourceId) {
 
 void GameSessionSystem::SetCombo(uint32_t combo, std::string_view sourceId) {
     BeginOperation();
-    if (state_.phase != GameSessionPhase::Playing || state_.combo == combo) return;
+    if (state_.phase != GameSessionPhase::kPlaying || state_.combo == combo) return;
     state_.combo = combo;
     state_.maximumCombo = (std::max)(state_.maximumCombo, combo);
     state_.statusMessage = "Combo updated.";
     ++state_.revision;
     PushEvent(
-        GameSessionEventType::ComboChanged,
+        GameSessionEventType::kComboChanged,
         state_.phase,
         state_.phase,
-        GameSessionEndReason::None,
+        GameSessionEndReason::kNone,
         static_cast<float>(combo),
         std::string(sourceId),
         state_.statusMessage);
@@ -434,10 +434,10 @@ bool GameSessionSystem::RegisterCheckpoint(float courseDistance, std::string che
     state_.statusMessage = "Checkpoint reached.";
     ++state_.revision;
     PushEvent(
-        GameSessionEventType::CheckpointReached,
+        GameSessionEventType::kCheckpointReached,
         state_.phase,
         state_.phase,
-        GameSessionEndReason::None,
+        GameSessionEndReason::kNone,
         clamped,
         state_.checkpointId,
         state_.statusMessage);
@@ -446,7 +446,7 @@ bool GameSessionSystem::RegisterCheckpoint(float courseDistance, std::string che
 
 bool GameSessionSystem::MarkObjectiveFailed(std::string_view objectiveId) {
     BeginOperation();
-    if (state_.phase != GameSessionPhase::Playing || state_.objectiveFailed) return false;
+    if (state_.phase != GameSessionPhase::kPlaying || state_.objectiveFailed) return false;
     state_.objectiveFailed = true;
     state_.statusMessage = objectiveId.empty()
         ? "Mandatory objective failed."
@@ -458,12 +458,12 @@ bool GameSessionSystem::MarkObjectiveFailed(std::string_view objectiveId) {
 
 bool GameSessionSystem::Abort(std::string_view reason) {
     BeginOperation();
-    if (state_.phase != GameSessionPhase::Playing &&
-        state_.phase != GameSessionPhase::Intro &&
-        state_.phase != GameSessionPhase::Paused) {
+    if (state_.phase != GameSessionPhase::kPlaying &&
+        state_.phase != GameSessionPhase::kIntro &&
+        state_.phase != GameSessionPhase::kPaused) {
         return false;
     }
-    ConfirmOutcome(GameSessionOutcome::Defeat, GameSessionEndReason::Aborted);
+    ConfirmOutcome(GameSessionOutcome::kDefeat, GameSessionEndReason::kAborted);
     if (!reason.empty()) state_.statusMessage += " " + std::string(reason);
     return true;
 }
@@ -473,8 +473,8 @@ void GameSessionSystem::ResetRunState(float startDistance, bool preserveRunIndex
     const uint64_t runIndex = preserveRunIndex ? state_.runIndex : 1;
     const float courseLength = state_.courseLength;
     state_ = {};
-    state_.phase = GameSessionPhase::Ready;
-    state_.phaseBeforePause = GameSessionPhase::Playing;
+    state_.phase = GameSessionPhase::kReady;
+    state_.phaseBeforePause = GameSessionPhase::kPlaying;
     state_.revision = revision;
     state_.runIndex = runIndex;
     state_.attemptIndex = 1;
@@ -494,14 +494,14 @@ void GameSessionSystem::BeginOperation() {
 }
 
 void GameSessionSystem::RefreshDerivedState() {
-    state_.gameplaySimulationEnabled = state_.phase == GameSessionPhase::Playing;
-    state_.playerInputEnabled = state_.phase == GameSessionPhase::Playing;
+    state_.gameplaySimulationEnabled = state_.phase == GameSessionPhase::kPlaying;
+    state_.playerInputEnabled = state_.phase == GameSessionPhase::kPlaying;
     state_.canPause = definition_.allowPause &&
-        (state_.phase == GameSessionPhase::Playing || state_.phase == GameSessionPhase::Intro);
+        (state_.phase == GameSessionPhase::kPlaying || state_.phase == GameSessionPhase::kIntro);
     state_.canRetry = definition_.allowCheckpointRetry &&
         (definition_.unlimitedCheckpointRetries || state_.retriesRemaining > 0) &&
-        state_.outcome == GameSessionOutcome::Defeat &&
-        (state_.phase == GameSessionPhase::Defeat || state_.phase == GameSessionPhase::Result);
+        state_.outcome == GameSessionOutcome::kDefeat &&
+        (state_.phase == GameSessionPhase::kDefeat || state_.phase == GameSessionPhase::kResult);
 }
 
 void GameSessionSystem::Transition(
@@ -512,7 +512,7 @@ void GameSessionSystem::Transition(
     const GameSessionPhase before = state_.phase;
     state_.phase = next;
     state_.phaseElapsedSeconds = 0.0f;
-    if (reason != GameSessionEndReason::None) state_.endReason = reason;
+    if (reason != GameSessionEndReason::kNone) state_.endReason = reason;
     state_.statusMessage = std::move(message);
     ++state_.revision;
     RefreshDerivedState();
@@ -532,14 +532,14 @@ void GameSessionSystem::ConfirmOutcome(
     state_.outcome = outcome;
     state_.endReason = reason;
     Transition(
-        outcome == GameSessionOutcome::Victory
-            ? GameSessionPhase::Victory
-            : GameSessionPhase::Defeat,
+        outcome == GameSessionOutcome::kVictory
+            ? GameSessionPhase::kVictory
+            : GameSessionPhase::kDefeat,
         reason,
-        outcome == GameSessionOutcome::Victory
-            ? GameSessionEventType::VictoryConfirmed
-            : GameSessionEventType::DefeatConfirmed,
-        outcome == GameSessionOutcome::Victory
+        outcome == GameSessionOutcome::kVictory
+            ? GameSessionEventType::kVictoryConfirmed
+            : GameSessionEventType::kDefeatConfirmed,
+        outcome == GameSessionOutcome::kVictory
             ? "Victory confirmed by authoritative session rules."
             : "Defeat confirmed by authoritative session rules.");
 }
@@ -554,15 +554,15 @@ bool GameSessionSystem::VictoryConditionsSatisfied() const {
 
 GameSessionEndReason GameSessionSystem::DefeatReason(
     const GameSessionFrameInput& input) const {
-    if (input.abortRequested) return GameSessionEndReason::Aborted;
-    if (state_.playerHealth <= 0.0f) return GameSessionEndReason::PlayerDestroyed;
-    if (state_.objectiveFailed) return GameSessionEndReason::ObjectiveFailed;
+    if (input.abortRequested) return GameSessionEndReason::kAborted;
+    if (state_.playerHealth <= 0.0f) return GameSessionEndReason::kPlayerDestroyed;
+    if (state_.objectiveFailed) return GameSessionEndReason::kObjectiveFailed;
     if (definition_.timeLimitSeconds > 0.0f &&
         (definition_.timeLimitPerAttempt ? state_.attemptElapsedSeconds : state_.gameplayElapsedSeconds)
             >= definition_.timeLimitSeconds) {
-        return GameSessionEndReason::TimeExpired;
+        return GameSessionEndReason::kTimeExpired;
     }
-    return GameSessionEndReason::None;
+    return GameSessionEndReason::kNone;
 }
 
 void GameSessionSystem::PushEvent(
@@ -595,56 +595,56 @@ void GameSessionSystem::PushEvent(
 
 const char* ToString(GameSessionPhase phase) {
     switch (phase) {
-    case GameSessionPhase::Uninitialized: return "Uninitialized";
-    case GameSessionPhase::Ready: return "Ready";
-    case GameSessionPhase::Intro: return "Intro";
-    case GameSessionPhase::Playing: return "Playing";
-    case GameSessionPhase::Paused: return "Paused";
-    case GameSessionPhase::Victory: return "Victory";
-    case GameSessionPhase::Defeat: return "Defeat";
-    case GameSessionPhase::Result: return "Result";
+    case GameSessionPhase::kUninitialized: return "Uninitialized";
+    case GameSessionPhase::kReady: return "Ready";
+    case GameSessionPhase::kIntro: return "Intro";
+    case GameSessionPhase::kPlaying: return "Playing";
+    case GameSessionPhase::kPaused: return "Paused";
+    case GameSessionPhase::kVictory: return "Victory";
+    case GameSessionPhase::kDefeat: return "Defeat";
+    case GameSessionPhase::kResult: return "Result";
     }
     return "Unknown";
 }
 
 const char* ToString(GameSessionOutcome outcome) {
     switch (outcome) {
-    case GameSessionOutcome::None: return "None";
-    case GameSessionOutcome::Victory: return "Victory";
-    case GameSessionOutcome::Defeat: return "Defeat";
+    case GameSessionOutcome::kNone: return "None";
+    case GameSessionOutcome::kVictory: return "Victory";
+    case GameSessionOutcome::kDefeat: return "Defeat";
     }
     return "Unknown";
 }
 
 const char* ToString(GameSessionEndReason reason) {
     switch (reason) {
-    case GameSessionEndReason::None: return "None";
-    case GameSessionEndReason::CourseCompleted: return "CourseCompleted";
-    case GameSessionEndReason::PlayerDestroyed: return "PlayerDestroyed";
-    case GameSessionEndReason::ObjectiveFailed: return "ObjectiveFailed";
-    case GameSessionEndReason::TimeExpired: return "TimeExpired";
-    case GameSessionEndReason::Aborted: return "Aborted";
+    case GameSessionEndReason::kNone: return "None";
+    case GameSessionEndReason::kCourseCompleted: return "CourseCompleted";
+    case GameSessionEndReason::kPlayerDestroyed: return "PlayerDestroyed";
+    case GameSessionEndReason::kObjectiveFailed: return "ObjectiveFailed";
+    case GameSessionEndReason::kTimeExpired: return "TimeExpired";
+    case GameSessionEndReason::kAborted: return "Aborted";
     }
     return "Unknown";
 }
 
 const char* ToString(GameSessionEventType type) {
     switch (type) {
-    case GameSessionEventType::Initialized: return "Initialized";
-    case GameSessionEventType::Started: return "Started";
-    case GameSessionEventType::IntroCompleted: return "IntroCompleted";
-    case GameSessionEventType::Paused: return "Paused";
-    case GameSessionEventType::Resumed: return "Resumed";
-    case GameSessionEventType::CheckpointReached: return "CheckpointReached";
-    case GameSessionEventType::PlayerDamaged: return "PlayerDamaged";
-    case GameSessionEventType::PlayerRecovered: return "PlayerRecovered";
-    case GameSessionEventType::ScoreChanged: return "ScoreChanged";
-    case GameSessionEventType::ComboChanged: return "ComboChanged";
-    case GameSessionEventType::VictoryConfirmed: return "VictoryConfirmed";
-    case GameSessionEventType::DefeatConfirmed: return "DefeatConfirmed";
-    case GameSessionEventType::ResultEntered: return "ResultEntered";
-    case GameSessionEventType::RetryStarted: return "RetryStarted";
-    case GameSessionEventType::RunRestarted: return "RunRestarted";
+    case GameSessionEventType::kInitialized: return "Initialized";
+    case GameSessionEventType::kStarted: return "Started";
+    case GameSessionEventType::kIntroCompleted: return "IntroCompleted";
+    case GameSessionEventType::kPaused: return "Paused";
+    case GameSessionEventType::kResumed: return "Resumed";
+    case GameSessionEventType::kCheckpointReached: return "CheckpointReached";
+    case GameSessionEventType::kPlayerDamaged: return "PlayerDamaged";
+    case GameSessionEventType::kPlayerRecovered: return "PlayerRecovered";
+    case GameSessionEventType::kScoreChanged: return "ScoreChanged";
+    case GameSessionEventType::kComboChanged: return "ComboChanged";
+    case GameSessionEventType::kVictoryConfirmed: return "VictoryConfirmed";
+    case GameSessionEventType::kDefeatConfirmed: return "DefeatConfirmed";
+    case GameSessionEventType::kResultEntered: return "ResultEntered";
+    case GameSessionEventType::kRetryStarted: return "RetryStarted";
+    case GameSessionEventType::kRunRestarted: return "RunRestarted";
     }
     return "Unknown";
 }

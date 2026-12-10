@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailSpeedDirector.h"
 #include "RailRideMotionEnvelope.h"
 
@@ -54,21 +55,21 @@ bool RailSpeedDirectorSettings::Validate(std::string* errorMessage) const {
 
 const char* ToRailSpeedZoneModeString(RailSpeedZoneMode mode) {
     switch (mode) {
-    case RailSpeedZoneMode::Cruise:
+    case RailSpeedZoneMode::kCruise:
         return "Cruise";
-    case RailSpeedZoneMode::Combat:
+    case RailSpeedZoneMode::kCombat:
         return "Combat";
-    case RailSpeedZoneMode::HighSpeed:
+    case RailSpeedZoneMode::kHighSpeed:
         return "High Speed";
-    case RailSpeedZoneMode::Tunnel:
+    case RailSpeedZoneMode::kTunnel:
         return "Tunnel";
-    case RailSpeedZoneMode::Boss:
+    case RailSpeedZoneMode::kBoss:
         return "Boss";
-    case RailSpeedZoneMode::Setpiece:
+    case RailSpeedZoneMode::kSetpiece:
         return "Setpiece";
-    case RailSpeedZoneMode::Cinematic:
+    case RailSpeedZoneMode::kCinematic:
         return "Cinematic";
-    case RailSpeedZoneMode::Recovery:
+    case RailSpeedZoneMode::kRecovery:
         return "Recovery";
     }
     return "Cruise";
@@ -102,11 +103,11 @@ void RailSpeedDirector::Reset() {
 }
 
 float RailSpeedDirector::RewardMaximum(const CourseAsset* course, float distance) {
-    constexpr float batteryMaximum=1.125f;
+    constexpr float kBatteryMaximum=1.125f;
     constexpr float kBatteryApproachProtectionDistance = 100.0f;
     constexpr float kBatteryDepartureProtectionDistance = 180.0f;
     constexpr float kBatteryProtectionBlendDistance = 80.0f;
-    if(!course) return RailKillBoost::MaximumMultiplier;
+    if(!course) return RailKillBoost::kMaximumMultiplier;
     float protection=0.0f;
     for(const auto& event:course->events) {
         if(event.type!="enemy_wave" || event.payload!="route:turret")continue;
@@ -117,7 +118,7 @@ float RailSpeedDirector::RewardMaximum(const CourseAsset* course, float distance
             offset-kBatteryDepartureProtectionDistance)/kBatteryProtectionBlendDistance,0.0f,1.0f);
         protection=(std::max)(protection,1.0f-t*t*(3.0f-2.0f*t));
     }
-    return std::lerp(RailKillBoost::MaximumMultiplier,batteryMaximum,protection);
+    return std::lerp(RailKillBoost::kMaximumMultiplier,kBatteryMaximum,protection);
 }
 
 void RailSpeedDirector::ApplyBoostToMotionEnvelope(RailRideMotionEnvelopeInput& input,
@@ -126,7 +127,7 @@ void RailSpeedDirector::ApplyBoostToMotionEnvelope(RailRideMotionEnvelopeInput& 
     input.manualBoostMultiplier = (std::max)(BoostMultiplier(rewardLimit), panelBoostMultiplier);
     input.manualBoostAttackMultiplier = manualBoost_.HeldSpeedMultiplier();
     input.rewardBoostAttack = panelBoostMultiplier > 1.0f ? 1.0f : killBoost_.Accelerating()
-        ? (rewardLimit - 1.0f) / (RailKillBoost::MaximumMultiplier - 1.0f) : 0.0f;
+        ? (rewardLimit - 1.0f) / (RailKillBoost::kMaximumMultiplier - 1.0f) : 0.0f;
 }
 
 void RailSpeedDirector::NotifyCourseEvents(const std::vector<CourseEventMarker>& events) {
@@ -199,66 +200,66 @@ RailSpeedZoneMode RailSpeedDirector::ResolveMode(
     const CourseRideProfileDefinition* rideProfile,
     const CourseSection* section) const {
     if (rideProfile != nullptr && rideProfile->enabled &&
-        rideProfile->speedMode != CourseRideSpeedMode::Inherit) {
+        rideProfile->speedMode != CourseRideSpeedMode::kInherit) {
         switch (rideProfile->speedMode) {
-        case CourseRideSpeedMode::Cruise: return RailSpeedZoneMode::Cruise;
-        case CourseRideSpeedMode::Combat: return RailSpeedZoneMode::Combat;
-        case CourseRideSpeedMode::HighSpeed: return RailSpeedZoneMode::HighSpeed;
-        case CourseRideSpeedMode::Tunnel: return RailSpeedZoneMode::Tunnel;
-        case CourseRideSpeedMode::Boss: return RailSpeedZoneMode::Boss;
-        case CourseRideSpeedMode::Setpiece: return RailSpeedZoneMode::Setpiece;
-        case CourseRideSpeedMode::Cinematic: return RailSpeedZoneMode::Cinematic;
-        case CourseRideSpeedMode::Recovery: return RailSpeedZoneMode::Recovery;
-        case CourseRideSpeedMode::Inherit: break;
+        case CourseRideSpeedMode::kCruise: return RailSpeedZoneMode::kCruise;
+        case CourseRideSpeedMode::kCombat: return RailSpeedZoneMode::kCombat;
+        case CourseRideSpeedMode::kHighSpeed: return RailSpeedZoneMode::kHighSpeed;
+        case CourseRideSpeedMode::kTunnel: return RailSpeedZoneMode::kTunnel;
+        case CourseRideSpeedMode::kBoss: return RailSpeedZoneMode::kBoss;
+        case CourseRideSpeedMode::kSetpiece: return RailSpeedZoneMode::kSetpiece;
+        case CourseRideSpeedMode::kCinematic: return RailSpeedZoneMode::kCinematic;
+        case CourseRideSpeedMode::kRecovery: return RailSpeedZoneMode::kRecovery;
+        case CourseRideSpeedMode::kInherit: break;
         }
     }
     if (section == nullptr) {
-        return RailSpeedZoneMode::Cruise;
+        return RailSpeedZoneMode::kCruise;
     }
 
     const std::string key = section->name + " " + section->category;
     if (ContainsInsensitive(key, "boss")) {
-        return RailSpeedZoneMode::Boss;
+        return RailSpeedZoneMode::kBoss;
     }
     if (ContainsInsensitive(key, "tunnel") || ContainsInsensitive(key, "obstacle")) {
-        return RailSpeedZoneMode::Tunnel;
+        return RailSpeedZoneMode::kTunnel;
     }
     if (ContainsInsensitive(key, "escape") || ContainsInsensitive(key, "high speed")) {
-        return RailSpeedZoneMode::HighSpeed;
+        return RailSpeedZoneMode::kHighSpeed;
     }
     if (ContainsInsensitive(key, "setpiece") || ContainsInsensitive(key, "falling")) {
-        return RailSpeedZoneMode::Setpiece;
+        return RailSpeedZoneMode::kSetpiece;
     }
     if (ContainsInsensitive(key, "finale") || ContainsInsensitive(key, "cinematic")) {
-        return RailSpeedZoneMode::Cinematic;
+        return RailSpeedZoneMode::kCinematic;
     }
     if (ContainsInsensitive(key, "combat") || ContainsInsensitive(key, "contact") ||
         ContainsInsensitive(key, "crossfire") || ContainsInsensitive(key, "pressure")) {
-        return RailSpeedZoneMode::Combat;
+        return RailSpeedZoneMode::kCombat;
     }
     if (ContainsInsensitive(key, "recovery")) {
-        return RailSpeedZoneMode::Recovery;
+        return RailSpeedZoneMode::kRecovery;
     }
-    return RailSpeedZoneMode::Cruise;
+    return RailSpeedZoneMode::kCruise;
 }
 
 float RailSpeedDirector::MultiplierForMode(RailSpeedZoneMode mode) const {
     switch (mode) {
-    case RailSpeedZoneMode::Cruise:
+    case RailSpeedZoneMode::kCruise:
         return settings_.cruiseMultiplier;
-    case RailSpeedZoneMode::Combat:
+    case RailSpeedZoneMode::kCombat:
         return settings_.combatMultiplier;
-    case RailSpeedZoneMode::HighSpeed:
+    case RailSpeedZoneMode::kHighSpeed:
         return settings_.highSpeedMultiplier;
-    case RailSpeedZoneMode::Tunnel:
+    case RailSpeedZoneMode::kTunnel:
         return settings_.tunnelMultiplier;
-    case RailSpeedZoneMode::Boss:
+    case RailSpeedZoneMode::kBoss:
         return settings_.bossMultiplier;
-    case RailSpeedZoneMode::Setpiece:
+    case RailSpeedZoneMode::kSetpiece:
         return settings_.setpieceMultiplier;
-    case RailSpeedZoneMode::Cinematic:
+    case RailSpeedZoneMode::kCinematic:
         return settings_.cinematicMultiplier;
-    case RailSpeedZoneMode::Recovery:
+    case RailSpeedZoneMode::kRecovery:
         return settings_.recoveryMultiplier;
     }
     return settings_.cruiseMultiplier;

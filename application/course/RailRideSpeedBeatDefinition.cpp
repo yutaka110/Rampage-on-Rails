@@ -28,21 +28,21 @@ bool RailRideSpeedBeatDefinition::Validate(std::string* errorMessage) const {
 
 const char* ToRailRideSpeedBeatTypeString(RailRideSpeedBeatType type) noexcept {
     switch(type) {
-    case RailRideSpeedBeatType::Approach: return "approach";
-    case RailRideSpeedBeatType::CombatHold: return "combat_hold";
-    case RailRideSpeedBeatType::CornerBrake: return "corner_brake";
-    case RailRideSpeedBeatType::ReleaseBoost: return "release_boost";
-    case RailRideSpeedBeatType::SetpieceHold: return "setpiece_hold";
-    case RailRideSpeedBeatType::ExitBoost: return "exit_boost";
+    case RailRideSpeedBeatType::kApproach: return "approach";
+    case RailRideSpeedBeatType::kCombatHold: return "combat_hold";
+    case RailRideSpeedBeatType::kCornerBrake: return "corner_brake";
+    case RailRideSpeedBeatType::kReleaseBoost: return "release_boost";
+    case RailRideSpeedBeatType::kSetpieceHold: return "setpiece_hold";
+    case RailRideSpeedBeatType::kExitBoost: return "exit_boost";
     }
     return "approach";
 }
 
 RailRideSpeedBeatType ParseRailRideSpeedBeatType(const std::string& text) noexcept {
-    if (text=="combat_hold") return RailRideSpeedBeatType::CombatHold;
-    if (text=="corner_brake") return RailRideSpeedBeatType::CornerBrake;
-    if (text=="release_boost") return RailRideSpeedBeatType::ReleaseBoost;
-    if (text=="setpiece_hold") return RailRideSpeedBeatType::SetpieceHold;
-    if (text=="exit_boost") return RailRideSpeedBeatType::ExitBoost;
-    return RailRideSpeedBeatType::Approach;
+    if (text=="combat_hold") return RailRideSpeedBeatType::kCombatHold;
+    if (text=="corner_brake") return RailRideSpeedBeatType::kCornerBrake;
+    if (text=="release_boost") return RailRideSpeedBeatType::kReleaseBoost;
+    if (text=="setpiece_hold") return RailRideSpeedBeatType::kSetpieceHold;
+    if (text=="exit_boost") return RailRideSpeedBeatType::kExitBoost;
+    return RailRideSpeedBeatType::kApproach;
 }

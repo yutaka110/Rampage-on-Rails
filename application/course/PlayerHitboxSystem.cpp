@@ -213,10 +213,10 @@ PlayerProjectileContact PlayerHitboxSystem::EvaluateProjectile(
         (projectile.verticalOffset - projectile.previousVerticalOffset) *
             contact.closestTime;
     if (contact.closestCenterDistance <= hitThreshold) {
-        contact.kind = PlayerProjectileContactKind::Hit;
+        contact.kind = PlayerProjectileContactKind::kHit;
         contact.nearMissCloseness = 1.0f;
     } else if (contact.closestCenterDistance <= nearThreshold) {
-        contact.kind = PlayerProjectileContactKind::NearMiss;
+        contact.kind = PlayerProjectileContactKind::kNearMiss;
         contact.nearMissCloseness = (std::clamp)(
             1.0f - contact.surfaceSeparation /
                 (std::max)(0.001f, nearThreshold - hitThreshold),
@@ -228,9 +228,9 @@ PlayerProjectileContact PlayerHitboxSystem::EvaluateProjectile(
 
 const char* ToString(PlayerProjectileContactKind kind) noexcept {
     switch (kind) {
-    case PlayerProjectileContactKind::None: return "None";
-    case PlayerProjectileContactKind::NearMiss: return "NearMiss";
-    case PlayerProjectileContactKind::Hit: return "Hit";
+    case PlayerProjectileContactKind::kNone: return "None";
+    case PlayerProjectileContactKind::kNearMiss: return "NearMiss";
+    case PlayerProjectileContactKind::kHit: return "Hit";
     }
     return "Unknown";
 }

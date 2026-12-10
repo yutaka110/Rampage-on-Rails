@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorPropertyRegistryPanel.h"
 
 #include "../../externals/imgui/imgui.h"
@@ -15,16 +16,16 @@ void DrawTransactionPropertyLookup(
 
     const EditorTransactionRecord* last = transactions->LastTransaction();
     if (last == nullptr ||
-        (last->payload.kind != EditorTransactionPayloadKind::PropertyDelta &&
-            last->payload.kind != EditorTransactionPayloadKind::MultiPropertyDelta)) {
+        (last->payload.kind != EditorTransactionPayloadKind::kPropertyDelta &&
+            last->payload.kind != EditorTransactionPayloadKind::kMultiPropertyDelta)) {
         ImGui::TextUnformatted("Last property transaction: none");
         return;
     }
 
-    if (last->payload.kind == EditorTransactionPayloadKind::MultiPropertyDelta) {
+    if (last->payload.kind == EditorTransactionPayloadKind::kMultiPropertyDelta) {
         ImGui::Text(
             "Last property transaction: batch (%u)",
-            static_cast<unsigned int>(last->payload.propertyChanges.size()));
+            static_cast<std::uint32_t>(last->payload.propertyChanges.size()));
         for (const EditorPropertyChange& change : last->payload.propertyChanges) {
             const EditorPropertyDescriptor* descriptor =
                 registry.Find(change.target.domain, change.propertyPath);
@@ -62,7 +63,7 @@ void DrawEditorPropertyRegistryPanel(
     const EditorTransactionStack* transactions) {
     ImGui::Text(
         "Registry  Properties %u  Revision %u",
-        static_cast<unsigned int>(registry.Count()),
+        static_cast<std::uint32_t>(registry.Count()),
         registry.Revision());
     DrawTransactionPropertyLookup(registry, transactions);
     ImGui::Separator();
@@ -102,8 +103,8 @@ void DrawEditorPropertyRegistryPanel(
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(descriptor.category.c_str());
         ImGui::TableNextColumn();
-        if (descriptor.kind == EditorPropertyKind::Enum) {
-            ImGui::Text("%u", static_cast<unsigned int>(descriptor.enumOptions.size()));
+        if (descriptor.kind == EditorPropertyKind::kEnum) {
+            ImGui::Text("%u", static_cast<std::uint32_t>(descriptor.enumOptions.size()));
         } else {
             ImGui::TextUnformatted("-");
         }

@@ -41,7 +41,7 @@ std::filesystem::path ResolveShaderPath(const std::wstring& filePath) {
 
     for (const auto& base : bases) {
         std::filesystem::path probe = base;
-        for (int depth = 0; depth < 6; ++depth) {
+        for (std::int32_t depth = 0; depth < 6; ++depth) {
             const std::filesystem::path direct = probe / requested;
             if (std::filesystem::exists(direct)) {
                 return direct;
@@ -65,7 +65,7 @@ std::filesystem::path ResolveShaderPath(const std::wstring& filePath) {
 bool FailHr(const char* stage, HRESULT hr) {
     char message[256]{};
     std::snprintf(message, sizeof(message), "[AppPipelines] %s failed. HRESULT=0x%08X\n",
-                  stage, static_cast<unsigned int>(hr));
+                  stage, static_cast<std::uint32_t>(hr));
     OutputDebugStringA(message);
     std::error_code error;
     std::filesystem::create_directories("logs", error);
@@ -234,7 +234,7 @@ void StoreCachedShaderBytecode(
 
 } // namespace
 
-ComPtr<IDxcBlob> AppPipelines::Compile_(const std::wstring& filePath, const wchar_t* profile) {
+ComPtr<IDxcBlob> AppPipelines::Compile(const std::wstring& filePath, const wchar_t* profile) {
     if (!shaderCompiler_.Initialize()) {
         OutputDebugStringA("[Error] ShaderCompiler.Initialize failed\n");
         return nullptr;
@@ -271,7 +271,7 @@ ComPtr<IDxcBlob> AppPipelines::Compile_(const std::wstring& filePath, const wcha
     return blob;
 }
 
-void AppPipelines::TrackShader_(const std::wstring& filePath) {
+void AppPipelines::TrackShader(const std::wstring& filePath) {
     const std::filesystem::path resolvedPath = ResolveShaderPath(filePath);
     std::error_code error;
     if (std::filesystem::exists(resolvedPath, error)) {
@@ -280,7 +280,7 @@ void AppPipelines::TrackShader_(const std::wstring& filePath) {
     }
 }
 
-bool AppPipelines::ShaderChanged_(const std::wstring& filePath) const {
+bool AppPipelines::ShaderChanged(const std::wstring& filePath) const {
     const auto pathFound = shaderResolvedPaths_.find(filePath);
     if (pathFound == shaderResolvedPaths_.end()) {
         return false;
@@ -400,7 +400,7 @@ bool AppPipelines::HotReloadIfNeeded(ID3D12Device* device) {
     };
 
     for (const std::wstring& shader : shaders) {
-        if (ShaderChanged_(shader)) {
+        if (ShaderChanged(shader)) {
             OutputDebugStringA("[AppPipelines] Shader change detected. Rebuilding pipelines.\n");
             return Initialize(device);
         }
@@ -1572,84 +1572,84 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
     // ------------------------------
     // Compile shaders
     // ------------------------------
-    vs_ = Compile_(L"resources/Object3D.VS.hlsl", L"vs_6_0");
-    terrainShadowVs_ = Compile_(L"resources/TerrainShadow.VS.hlsl", L"vs_6_0");
-    terrainDebrisVs_ = Compile_(L"resources/TerrainDebris.VS.hlsl", L"vs_6_0");
-    terrainDebrisShadowVs_ = Compile_(L"resources/TerrainDebrisShadow.VS.hlsl", L"vs_6_0");
-    terrainHiZBuildCs_ = Compile_(L"resources/TerrainHiZBuild.CS.hlsl", L"cs_6_0");
-    terrainDebrisCullCs_ = Compile_(L"resources/TerrainDebrisCull.CS.hlsl", L"cs_6_0");
-    skinnedVs_ = Compile_(L"resources/SkinningObject3D.VS.hlsl", L"vs_6_0");
-    skinningCs_ = Compile_(L"resources/Skinning.CS.hlsl", L"cs_6_0");
-    ps_ = Compile_(L"resources/Object3D.PS.hlsl", L"ps_6_0");
-    terrainPs_ = Compile_(L"resources/Terrain.PS.hlsl", L"ps_6_0");
-    spriteVs_ = Compile_(L"resources/Sprite.VS.hlsl", L"vs_6_0");
-    spritePs_ = Compile_(L"resources/Sprite.PS.hlsl", L"ps_6_0");
-    railHudAtlasVs_ = Compile_(L"resources/RailHudAtlas.VS.hlsl", L"vs_6_0");
-    railHudAtlasPs_ = Compile_(L"resources/RailHudAtlas.PS.hlsl", L"ps_6_0");
-    skyboxVs_ = Compile_(L"resources/Skybox.VS.hlsl", L"vs_6_0");
-    skyboxPs_ = Compile_(L"resources/Skybox.PS.hlsl", L"ps_6_0");
-    cs_ = Compile_(L"resources/MotionDetect.CS.hlsl", L"cs_6_0");
-    particleVs_ = Compile_(L"resources/Particle.VS.hlsl", L"vs_6_0");
-    particlePs_ = Compile_(L"resources/Particle.PS.hlsl", L"ps_6_0");
-    trailMeshVs_ = Compile_(L"resources/TrailMesh.VS.hlsl", L"vs_6_0");
-    trailMeshStreamVs_ = Compile_(L"resources/TrailMeshStream.VS.hlsl", L"vs_6_0");
-    trailMeshPs_ = Compile_(L"resources/TrailMesh.PS.hlsl", L"ps_6_0");
-    distortionSpriteVs_ = Compile_(L"resources/DistortionSprite.VS.hlsl", L"vs_6_0");
-    distortionSpritePs_ = Compile_(L"resources/DistortionSprite.PS.hlsl", L"ps_6_0");
-    ringVs_ = Compile_(L"resources/Ring.VS.hlsl", L"vs_6_0");
-    ringPs_ = Compile_(L"resources/Ring.PS.hlsl", L"ps_6_0");
-    spearVs_ = Compile_(L"resources/Spear.VS.hlsl", L"vs_6_0");
-    spearPs_ = Compile_(L"resources/Spear.PS.hlsl", L"ps_6_0");
-    orbitRibbonVs_ = Compile_(L"resources/OrbitRibbon.VS.hlsl", L"vs_6_0");
-    orbitRibbonPs_ = Compile_(L"resources/OrbitRibbon.PS.hlsl", L"ps_6_0");
-    cylinderVs_ = Compile_(L"resources/Cylinder.VS.hlsl", L"vs_6_0");
-    cylinderPs_ = Compile_(L"resources/Cylinder.PS.hlsl", L"ps_6_0");
-    skeletonDebugVs_ = Compile_(L"resources/SkeletonDebug.VS.hlsl", L"vs_6_0");
-    skeletonDebugPs_ = Compile_(L"resources/SkeletonDebug.PS.hlsl", L"ps_6_0");
-    gpuParticleCs_ = Compile_(L"resources/ParticleSim.CS.hlsl", L"cs_6_0");
-    gpuParticleResetCs_ = Compile_(L"resources/ParticleReset.CS.hlsl", L"cs_6_0");
-    gpuParticlePoolResetCs_ = Compile_(L"resources/ParticlePoolReset.CS.hlsl", L"cs_6_0");
-    gpuParticlePoolBeginCs_ = Compile_(L"resources/ParticlePoolBegin.CS.hlsl", L"cs_6_0");
-    gpuParticlePoolUpdateCs_ = Compile_(L"resources/ParticlePoolUpdate.CS.hlsl", L"cs_6_0");
-    gpuParticleEmitterUpdateCs_ = Compile_(L"resources/ParticleEmitterUpdate.CS.hlsl", L"cs_6_0");
-    gpuParticleEmitterResetCs_ = Compile_(L"resources/ParticleEmitterReset.CS.hlsl", L"cs_6_0");
-    gpuParticlePoolSpawnPrepareCs_ = Compile_(L"resources/ParticlePoolSpawnPrepare.CS.hlsl", L"cs_6_0");
-    gpuParticlePoolSpawnCs_ = Compile_(L"resources/ParticlePoolSpawn.CS.hlsl", L"cs_6_0");
-    gpuParticlePoolArgsCs_ = Compile_(L"resources/ParticlePoolArgs.CS.hlsl", L"cs_6_0");
-    trailMeshStreamCs_ = Compile_(L"resources/TrailMeshStream.CS.hlsl", L"cs_6_0");
-    trailMeshBuildCs_ = Compile_(L"resources/TrailMeshBuild.CS.hlsl", L"cs_6_0");
-    railBoostMaskPs_ = Compile_(L"resources/RailBoostMask.PS.hlsl", L"ps_6_0");
+    vs_ = Compile(L"resources/Object3D.VS.hlsl", L"vs_6_0");
+    terrainShadowVs_ = Compile(L"resources/TerrainShadow.VS.hlsl", L"vs_6_0");
+    terrainDebrisVs_ = Compile(L"resources/TerrainDebris.VS.hlsl", L"vs_6_0");
+    terrainDebrisShadowVs_ = Compile(L"resources/TerrainDebrisShadow.VS.hlsl", L"vs_6_0");
+    terrainHiZBuildCs_ = Compile(L"resources/TerrainHiZBuild.CS.hlsl", L"cs_6_0");
+    terrainDebrisCullCs_ = Compile(L"resources/TerrainDebrisCull.CS.hlsl", L"cs_6_0");
+    skinnedVs_ = Compile(L"resources/SkinningObject3D.VS.hlsl", L"vs_6_0");
+    skinningCs_ = Compile(L"resources/Skinning.CS.hlsl", L"cs_6_0");
+    ps_ = Compile(L"resources/Object3D.PS.hlsl", L"ps_6_0");
+    terrainPs_ = Compile(L"resources/Terrain.PS.hlsl", L"ps_6_0");
+    spriteVs_ = Compile(L"resources/Sprite.VS.hlsl", L"vs_6_0");
+    spritePs_ = Compile(L"resources/Sprite.PS.hlsl", L"ps_6_0");
+    railHudAtlasVs_ = Compile(L"resources/RailHudAtlas.VS.hlsl", L"vs_6_0");
+    railHudAtlasPs_ = Compile(L"resources/RailHudAtlas.PS.hlsl", L"ps_6_0");
+    skyboxVs_ = Compile(L"resources/Skybox.VS.hlsl", L"vs_6_0");
+    skyboxPs_ = Compile(L"resources/Skybox.PS.hlsl", L"ps_6_0");
+    cs_ = Compile(L"resources/MotionDetect.CS.hlsl", L"cs_6_0");
+    particleVs_ = Compile(L"resources/Particle.VS.hlsl", L"vs_6_0");
+    particlePs_ = Compile(L"resources/Particle.PS.hlsl", L"ps_6_0");
+    trailMeshVs_ = Compile(L"resources/TrailMesh.VS.hlsl", L"vs_6_0");
+    trailMeshStreamVs_ = Compile(L"resources/TrailMeshStream.VS.hlsl", L"vs_6_0");
+    trailMeshPs_ = Compile(L"resources/TrailMesh.PS.hlsl", L"ps_6_0");
+    distortionSpriteVs_ = Compile(L"resources/DistortionSprite.VS.hlsl", L"vs_6_0");
+    distortionSpritePs_ = Compile(L"resources/DistortionSprite.PS.hlsl", L"ps_6_0");
+    ringVs_ = Compile(L"resources/Ring.VS.hlsl", L"vs_6_0");
+    ringPs_ = Compile(L"resources/Ring.PS.hlsl", L"ps_6_0");
+    spearVs_ = Compile(L"resources/Spear.VS.hlsl", L"vs_6_0");
+    spearPs_ = Compile(L"resources/Spear.PS.hlsl", L"ps_6_0");
+    orbitRibbonVs_ = Compile(L"resources/OrbitRibbon.VS.hlsl", L"vs_6_0");
+    orbitRibbonPs_ = Compile(L"resources/OrbitRibbon.PS.hlsl", L"ps_6_0");
+    cylinderVs_ = Compile(L"resources/Cylinder.VS.hlsl", L"vs_6_0");
+    cylinderPs_ = Compile(L"resources/Cylinder.PS.hlsl", L"ps_6_0");
+    skeletonDebugVs_ = Compile(L"resources/SkeletonDebug.VS.hlsl", L"vs_6_0");
+    skeletonDebugPs_ = Compile(L"resources/SkeletonDebug.PS.hlsl", L"ps_6_0");
+    gpuParticleCs_ = Compile(L"resources/ParticleSim.CS.hlsl", L"cs_6_0");
+    gpuParticleResetCs_ = Compile(L"resources/ParticleReset.CS.hlsl", L"cs_6_0");
+    gpuParticlePoolResetCs_ = Compile(L"resources/ParticlePoolReset.CS.hlsl", L"cs_6_0");
+    gpuParticlePoolBeginCs_ = Compile(L"resources/ParticlePoolBegin.CS.hlsl", L"cs_6_0");
+    gpuParticlePoolUpdateCs_ = Compile(L"resources/ParticlePoolUpdate.CS.hlsl", L"cs_6_0");
+    gpuParticleEmitterUpdateCs_ = Compile(L"resources/ParticleEmitterUpdate.CS.hlsl", L"cs_6_0");
+    gpuParticleEmitterResetCs_ = Compile(L"resources/ParticleEmitterReset.CS.hlsl", L"cs_6_0");
+    gpuParticlePoolSpawnPrepareCs_ = Compile(L"resources/ParticlePoolSpawnPrepare.CS.hlsl", L"cs_6_0");
+    gpuParticlePoolSpawnCs_ = Compile(L"resources/ParticlePoolSpawn.CS.hlsl", L"cs_6_0");
+    gpuParticlePoolArgsCs_ = Compile(L"resources/ParticlePoolArgs.CS.hlsl", L"cs_6_0");
+    trailMeshStreamCs_ = Compile(L"resources/TrailMeshStream.CS.hlsl", L"cs_6_0");
+    trailMeshBuildCs_ = Compile(L"resources/TrailMeshBuild.CS.hlsl", L"cs_6_0");
+    railBoostMaskPs_ = Compile(L"resources/RailBoostMask.PS.hlsl", L"ps_6_0");
     if (!railBoostMaskPs_) return false;
-    compositeVs_ = Compile_(L"resources/FullscreenComposite.VS.hlsl", L"vs_6_0");
-    compositePs_ = Compile_(L"resources/FullscreenComposite.PS.hlsl", L"ps_6_0");
-    bloomExtractPs_ = Compile_(L"resources/BloomExtract.PS.hlsl", L"ps_6_0");
-    bloomDownsamplePs_ = Compile_(L"resources/BloomDownsample.PS.hlsl", L"ps_6_0");
-    bloomUpsamplePs_ = Compile_(L"resources/BloomUpsample.PS.hlsl", L"ps_6_0");
-    blurHorizontalPs_ = Compile_(L"resources/BlurHorizontal.PS.hlsl", L"ps_6_0");
-    blurVerticalPs_ = Compile_(L"resources/BlurVertical.PS.hlsl", L"ps_6_0");
-    boxBlurHorizontalPs_ = Compile_(L"resources/BoxBlurHorizontal.PS.hlsl", L"ps_6_0");
-    boxBlurVerticalPs_ = Compile_(L"resources/BoxBlurVertical.PS.hlsl", L"ps_6_0");
-    gaussianBlurHorizontalPs_ = Compile_(L"resources/GaussianBlurHorizontal.PS.hlsl", L"ps_6_0");
-    gaussianBlurVerticalPs_ = Compile_(L"resources/GaussianBlurVertical.PS.hlsl", L"ps_6_0");
-    distortionCompositePs_ = Compile_(L"resources/DistortionComposite.PS.hlsl", L"ps_6_0");
-    accretionCompositePs_ = Compile_(L"resources/Accretion.PS.hlsl", L"ps_6_0");
-    distanceFogPs_ = Compile_(L"resources/DistanceFog.PS.hlsl", L"ps_6_0");
-    sunfallVolumePs_ = Compile_(L"resources/SunfallVolume.PS.hlsl", L"ps_6_0");
-    sunfallCompositePs_ = Compile_(L"resources/SunfallComposite.PS.hlsl", L"ps_6_0");
+    compositeVs_ = Compile(L"resources/FullscreenComposite.VS.hlsl", L"vs_6_0");
+    compositePs_ = Compile(L"resources/FullscreenComposite.PS.hlsl", L"ps_6_0");
+    bloomExtractPs_ = Compile(L"resources/BloomExtract.PS.hlsl", L"ps_6_0");
+    bloomDownsamplePs_ = Compile(L"resources/BloomDownsample.PS.hlsl", L"ps_6_0");
+    bloomUpsamplePs_ = Compile(L"resources/BloomUpsample.PS.hlsl", L"ps_6_0");
+    blurHorizontalPs_ = Compile(L"resources/BlurHorizontal.PS.hlsl", L"ps_6_0");
+    blurVerticalPs_ = Compile(L"resources/BlurVertical.PS.hlsl", L"ps_6_0");
+    boxBlurHorizontalPs_ = Compile(L"resources/BoxBlurHorizontal.PS.hlsl", L"ps_6_0");
+    boxBlurVerticalPs_ = Compile(L"resources/BoxBlurVertical.PS.hlsl", L"ps_6_0");
+    gaussianBlurHorizontalPs_ = Compile(L"resources/GaussianBlurHorizontal.PS.hlsl", L"ps_6_0");
+    gaussianBlurVerticalPs_ = Compile(L"resources/GaussianBlurVertical.PS.hlsl", L"ps_6_0");
+    distortionCompositePs_ = Compile(L"resources/DistortionComposite.PS.hlsl", L"ps_6_0");
+    accretionCompositePs_ = Compile(L"resources/Accretion.PS.hlsl", L"ps_6_0");
+    distanceFogPs_ = Compile(L"resources/DistanceFog.PS.hlsl", L"ps_6_0");
+    sunfallVolumePs_ = Compile(L"resources/SunfallVolume.PS.hlsl", L"ps_6_0");
+    sunfallCompositePs_ = Compile(L"resources/SunfallComposite.PS.hlsl", L"ps_6_0");
     if(!sunfallVolumePs_ || !sunfallCompositePs_) return false;
-    contactAoPs_ = Compile_(L"resources/ContactAO.PS.hlsl", L"ps_6_0");
-    toneMappingPs_ = Compile_(L"resources/ToneMapping.PS.hlsl", L"ps_6_0");
-    glowCompositePs_ = Compile_(L"resources/GlowComposite.PS.hlsl", L"ps_6_0");
-    warpTunnelGeneratePs_ = Compile_(L"resources/WarpTunnelGenerate.PS.hlsl", L"ps_6_0");
-    warpTunnelCompositePs_ = Compile_(L"resources/WarpTunnelComposite.PS.hlsl", L"ps_6_0");
-    dissolveMaskPs_ = Compile_(L"resources/DissolveMask.PS.hlsl", L"ps_6_0");
-    dissolvePs_ = Compile_(L"resources/Dissolve.PS.hlsl", L"ps_6_0");
-    randomPs_ = Compile_(L"resources/Random.PS.hlsl", L"ps_6_0");
-    prewittOutlinePs_ = Compile_(L"resources/PrewittOutline.PS.hlsl", L"ps_6_0");
-    grayscalePs_ = Compile_(L"resources/Grayscale.PS.hlsl", L"ps_6_0");
-    vignettePs_ = Compile_(L"resources/Vignette.PS.hlsl", L"ps_6_0");
-    debugDepthPreviewPs_ = Compile_(L"resources/DebugDepthPreview.PS.hlsl", L"ps_6_0");
-    debugEmissivePreviewPs_ = Compile_(L"resources/DebugEmissivePreview.PS.hlsl", L"ps_6_0");
+    contactAoPs_ = Compile(L"resources/ContactAO.PS.hlsl", L"ps_6_0");
+    toneMappingPs_ = Compile(L"resources/ToneMapping.PS.hlsl", L"ps_6_0");
+    glowCompositePs_ = Compile(L"resources/GlowComposite.PS.hlsl", L"ps_6_0");
+    warpTunnelGeneratePs_ = Compile(L"resources/WarpTunnelGenerate.PS.hlsl", L"ps_6_0");
+    warpTunnelCompositePs_ = Compile(L"resources/WarpTunnelComposite.PS.hlsl", L"ps_6_0");
+    dissolveMaskPs_ = Compile(L"resources/DissolveMask.PS.hlsl", L"ps_6_0");
+    dissolvePs_ = Compile(L"resources/Dissolve.PS.hlsl", L"ps_6_0");
+    randomPs_ = Compile(L"resources/Random.PS.hlsl", L"ps_6_0");
+    prewittOutlinePs_ = Compile(L"resources/PrewittOutline.PS.hlsl", L"ps_6_0");
+    grayscalePs_ = Compile(L"resources/Grayscale.PS.hlsl", L"ps_6_0");
+    vignettePs_ = Compile(L"resources/Vignette.PS.hlsl", L"ps_6_0");
+    debugDepthPreviewPs_ = Compile(L"resources/DebugDepthPreview.PS.hlsl", L"ps_6_0");
+    debugEmissivePreviewPs_ = Compile(L"resources/DebugEmissivePreview.PS.hlsl", L"ps_6_0");
 
     if (!vs_ || !terrainShadowVs_ || !terrainDebrisVs_ || !terrainDebrisShadowVs_ || !terrainHiZBuildCs_ || !terrainDebrisCullCs_ || !skinnedVs_ || !skinningCs_ || !ps_ || !terrainPs_ || !spriteVs_ || !spritePs_ || !railHudAtlasVs_ || !railHudAtlasPs_ || !skyboxVs_ || !skyboxPs_ || !cs_ || !particleVs_ || !particlePs_ ||
         !trailMeshVs_ || !trailMeshStreamVs_ || !trailMeshPs_ || !distortionSpriteVs_ || !distortionSpritePs_ ||
@@ -2038,7 +2038,7 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
 
         hr = device->CreateGraphicsPipelineState(&railHudAtlasDesc, IID_PPV_ARGS(&railHudAtlasPso_));
         if (FAILED(hr)) return FailHr("CreateGraphicsPipelineState(RailHudAtlas)", hr);
-        const auto titleDustPs = Compile_(L"Resources/TitleDust.PS.hlsl", L"ps_6_0");
+        const auto titleDustPs = Compile(L"Resources/TitleDust.PS.hlsl", L"ps_6_0");
         if (!titleDustPs) return false;
         D3D12_GRAPHICS_PIPELINE_STATE_DESC titleDustDesc=railHudAtlasDesc;
         titleDustDesc.PS={titleDustPs->GetBufferPointer(),titleDustPs->GetBufferSize()};
@@ -2047,7 +2047,7 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
         titleDustDesc.DSVFormat=DXGI_FORMAT_D24_UNORM_S8_UINT;
         hr=device->CreateGraphicsPipelineState(&titleDustDesc,IID_PPV_ARGS(&titleDustPso_));
         if(FAILED(hr)) return FailHr("CreateGraphicsPipelineState(TitleDust)",hr);
-        const auto titleTracerPs=Compile_(L"Resources/TitleTracer.PS.hlsl",L"ps_6_0");
+        const auto titleTracerPs=Compile(L"Resources/TitleTracer.PS.hlsl",L"ps_6_0");
         if(!titleTracerPs) return false;
         auto titleTracerDesc=titleDustDesc;
         titleTracerDesc.PS={titleTracerPs->GetBufferPointer(),titleTracerPs->GetBufferSize()};
@@ -2065,7 +2065,7 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
         hr=device->CreateGraphicsPipelineState(&titleTracerDesc,IID_PPV_ARGS(&hdrPostProcessPsos_["WorldTracer"]));
         if(FAILED(hr)) return FailHr("CreateGraphicsPipelineState(WorldTracer HDR)",hr);
 
-        const auto waveRefractionPs = Compile_(L"Resources/RailWaveRefraction.PS.hlsl", L"ps_6_0");
+        const auto waveRefractionPs = Compile(L"Resources/RailWaveRefraction.PS.hlsl", L"ps_6_0");
         if (!waveRefractionPs) return false;
         auto refractionDesc = titleDustDesc;
         refractionDesc.pRootSignature = compositeRootSignature_.Get();
@@ -2225,8 +2225,8 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
     }
 
     {
-        const auto volume = Compile_(L"Resources/CanyonTornadoVolume.PS.hlsl", L"ps_6_0");
-        const auto resolve = Compile_(L"Resources/CanyonTornadoResolve.PS.hlsl", L"ps_6_0");
+        const auto volume = Compile(L"Resources/CanyonTornadoVolume.PS.hlsl", L"ps_6_0");
+        const auto resolve = Compile(L"Resources/CanyonTornadoResolve.PS.hlsl", L"ps_6_0");
         if (!volume || !resolve) return false;
         auto d = compositeDesc;
         d.RTVFormats[0] = DXGI_FORMAT_R16G16B16A16_FLOAT;
@@ -2255,14 +2255,14 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
         auto d=compositeDesc;
         d.RTVFormats[0]=DXGI_FORMAT_R16G16B16A16_FLOAT;
         d.pRootSignature=railNearShadowRoot_.Get();
-        auto raster=Compile_(L"resources/RailNearShadow.PS.hlsl",L"ps_6_0");
+        auto raster=Compile(L"resources/RailNearShadow.PS.hlsl",L"ps_6_0");
         if(!raster) return false;
         d.PS={raster->GetBufferPointer(),raster->GetBufferSize()};
         hr=device->CreateGraphicsPipelineState(&d,IID_PPV_ARGS(&railNearShadowPso_));
         if(FAILED(hr)) return FailHr("CreateGraphicsPipelineState(RailNearShadow)",hr);
         railNearShadowDxrPso_.Reset();
         if(RailNearShadow::Supports(device)) {
-            if(auto dxr=Compile_(L"resources/RailNearShadowDXR.PS.hlsl",L"ps_6_5")) {
+            if(auto dxr=Compile(L"resources/RailNearShadowDXR.PS.hlsl",L"ps_6_5")) {
                 d.PS={dxr->GetBufferPointer(),dxr->GetBufferSize()};
                 hr=device->CreateGraphicsPipelineState(&d,IID_PPV_ARGS(&railNearShadowDxrPso_));
                 if(FAILED(hr)) OutputDebugStringA("[RailNearShadow] DXR PSO unavailable; using shadow map.\n");
@@ -2274,19 +2274,7 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
         // Only the Sunfall route uses these variants. Keep light energy above
         // one through bloom and the scene chain, until the single tone map.
         const std::pair<const char*,IDxcBlob*> hdrShaders[]={
-            {"FullscreenComposite",compositePs_.Get()},{"BloomExtract",bloomExtractPs_.Get()},
-            {"BloomDownsample",bloomDownsamplePs_.Get()},{"BloomUpsample",bloomUpsamplePs_.Get()},
-            {"BlurHorizontal",blurHorizontalPs_.Get()},{"BlurVertical",blurVerticalPs_.Get()},
-            {"BoxBlurHorizontal",boxBlurHorizontalPs_.Get()},{"BoxBlurVertical",boxBlurVerticalPs_.Get()},
-            {"GaussianBlurHorizontal",gaussianBlurHorizontalPs_.Get()},
-            {"GaussianBlurVertical",gaussianBlurVerticalPs_.Get()},
-            {"DistortionComposite",distortionCompositePs_.Get()},{"AccretionComposite",accretionCompositePs_.Get()},
-            {"DistanceFog",distanceFogPs_.Get()},{"ContactAO",contactAoPs_.Get()},
-            {"GlowComposite",glowCompositePs_.Get()},{"WarpTunnelGenerate",warpTunnelGeneratePs_.Get()},
-            {"WarpTunnelComposite",warpTunnelCompositePs_.Get()},{"DissolveMask",dissolveMaskPs_.Get()},
-            {"Dissolve",dissolvePs_.Get()},{"Random",randomPs_.Get()},
-            {"PrewittOutline",prewittOutlinePs_.Get()},{"Grayscale",grayscalePs_.Get()},
-            {"Vignette",vignettePs_.Get()}};
+            {"FullscreenComposite",compositePs_.Get()},{"BloomExtract",bloomExtractPs_.Get()}, {"BloomDownsample",bloomDownsamplePs_.Get()},{"BloomUpsample",bloomUpsamplePs_.Get()}, {"BlurHorizontal",blurHorizontalPs_.Get()},{"BlurVertical",blurVerticalPs_.Get()}, {"BoxBlurHorizontal",boxBlurHorizontalPs_.Get()},{"BoxBlurVertical",boxBlurVerticalPs_.Get()}, {"GaussianBlurHorizontal",gaussianBlurHorizontalPs_.Get()}, {"GaussianBlurVertical",gaussianBlurVerticalPs_.Get()}, {"DistortionComposite",distortionCompositePs_.Get()},{"AccretionComposite",accretionCompositePs_.Get()}, {"DistanceFog",distanceFogPs_.Get()},{"ContactAO",contactAoPs_.Get()}, {"GlowComposite",glowCompositePs_.Get()},{"WarpTunnelGenerate",warpTunnelGeneratePs_.Get()}, {"WarpTunnelComposite",warpTunnelCompositePs_.Get()},{"DissolveMask",dissolveMaskPs_.Get()}, {"Dissolve",dissolvePs_.Get()},{"Random",randomPs_.Get()}, {"PrewittOutline",prewittOutlinePs_.Get()},{"Grayscale",grayscalePs_.Get()}, {"Vignette",vignettePs_.Get()}};
         for(const auto& [name,shader]:hdrShaders) {
             auto d=compositeDesc;
             d.RTVFormats[0]=DXGI_FORMAT_R16G16B16A16_FLOAT;
@@ -2952,7 +2940,7 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
     shaderResolvedPaths_.clear();
     shaderWriteTimes_.clear();
     for (const std::wstring& shader : shaders) {
-        TrackShader_(shader);
+        TrackShader(shader);
     }
 
     return true;

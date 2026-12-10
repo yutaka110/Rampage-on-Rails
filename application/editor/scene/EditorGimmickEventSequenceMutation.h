@@ -8,25 +8,25 @@
 namespace editor {
 
 enum class EditorGimmickEventSequenceMutationKind {
-    Add,
-    Remove,
-    Replace,
-    MoveEarlier,
-    MoveLater,
-    SetSettings,
+    kAdd,
+    kRemove,
+    kReplace,
+    kMoveEarlier,
+    kMoveLater,
+    kSetSettings,
 };
 
 // Each mutation rewrites sequenceData and all dynamic typed references as one
 // Scene transaction. Step IDs remain stable across edits and reordering.
 struct EditorGimmickEventSequenceMutation {
     EditorGimmickEventSequenceMutationKind kind =
-        EditorGimmickEventSequenceMutationKind::Replace;
+        EditorGimmickEventSequenceMutationKind::kReplace;
     std::string stepId;
     EditorGimmickEventSequenceStep value;
     EditorGimmickRuntimeEventKind sourceEvent =
-        EditorGimmickRuntimeEventKind::InteractionPressed;
+        EditorGimmickRuntimeEventKind::kInteractionPressed;
     EditorGimmickEventSequencePlaybackPolicy playbackPolicy =
-        EditorGimmickEventSequencePlaybackPolicy::Restart;
+        EditorGimmickEventSequencePlaybackPolicy::kRestart;
 };
 
 bool ApplyEditorGimmickEventSequenceMutation(

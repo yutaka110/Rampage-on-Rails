@@ -57,7 +57,7 @@ CourseMap3DRay BuildCourseMap3DScreenRay(
     CourseOverviewMapRect viewport) noexcept;
 
 struct CourseMap3DLine final {
-    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
+    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::kNone;
     ge3::Vector2 start{};
     ge3::Vector2 end{};
     ge3::Vector3 worldStart{};
@@ -74,7 +74,7 @@ struct CourseMap3DLine final {
 };
 
 struct CourseMap3DMarker final {
-    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
+    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::kNone;
     ge3::Vector2 screen{};
     ge3::Vector3 world{};
     float depth = 0.0f;
@@ -88,7 +88,7 @@ struct CourseMap3DMarker final {
     bool selected = false;
     bool enabled = true;
     bool locked = false;
-    CourseMapSceneVisualKind visualKind = CourseMapSceneVisualKind::AuthoredEnemy;
+    CourseMapSceneVisualKind visualKind = CourseMapSceneVisualKind::kAuthoredEnemy;
 };
 
 struct CourseMap3DTriangle final {

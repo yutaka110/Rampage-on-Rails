@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorProductionAiValidationPipeline.h"
 
 #include "../io/EditorFileTransaction.h"
@@ -98,9 +99,9 @@ std::string SafeFileComponent(std::string_view value) {
 }
 
 bool IsFailureStatus(EditorBehaviorStatus status) {
-    return status == EditorBehaviorStatus::Failed ||
-        status == EditorBehaviorStatus::BudgetExceeded ||
-        status == EditorBehaviorStatus::InvalidProgram;
+    return status == EditorBehaviorStatus::kFailed ||
+        status == EditorBehaviorStatus::kBudgetExceeded ||
+        status == EditorBehaviorStatus::kInvalidProgram;
 }
 
 double PeakSimulationMilliseconds(const EditorAiValidationReport& report) {
@@ -113,12 +114,12 @@ double PeakSimulationMilliseconds(const EditorAiValidationReport& report) {
 
 const char* ToString(EditorAiValidationOutcome value) noexcept {
     switch (value) {
-    case EditorAiValidationOutcome::Passed: return "Passed";
-    case EditorAiValidationOutcome::Failed: return "Failed";
-    case EditorAiValidationOutcome::Invalid: return "Invalid";
-    case EditorAiValidationOutcome::BudgetExceeded: return "BudgetExceeded";
-    case EditorAiValidationOutcome::SourceError: return "SourceError";
-    case EditorAiValidationOutcome::NonDeterministic: return "NonDeterministic";
+    case EditorAiValidationOutcome::kPassed: return "Passed";
+    case EditorAiValidationOutcome::kFailed: return "Failed";
+    case EditorAiValidationOutcome::kInvalid: return "Invalid";
+    case EditorAiValidationOutcome::kBudgetExceeded: return "BudgetExceeded";
+    case EditorAiValidationOutcome::kSourceError: return "SourceError";
+    case EditorAiValidationOutcome::kNonDeterministic: return "NonDeterministic";
     }
     return "Unknown";
 }
@@ -244,7 +245,7 @@ EditorAiValidationRunResult EditorProductionAiValidationPipeline::RunOne(
     result.scenarioId = scenario.id;
     result.seed = seed;
     result.repetition = repetition;
-    result.outcome = EditorAiValidationOutcome::Failed;
+    result.outcome = EditorAiValidationOutcome::kFailed;
     uint64_t fingerprint = HashText(kFnvOffset, scenario.id);
     fingerprint = HashValue(fingerprint, seed);
 
@@ -266,7 +267,7 @@ EditorAiValidationRunResult EditorProductionAiValidationPipeline::RunOne(
     std::string sourceError;
     if (!source.BeginScenario(scenario, seed, &sourceError)) {
         addFailure("source-begin", sourceError.empty() ? "Simulation source failed to begin." : sourceError, nullptr);
-        result.outcome = EditorAiValidationOutcome::SourceError;
+        result.outcome = EditorAiValidationOutcome::kSourceError;
         result.deterministicFingerprint = fingerprint;
         return result;
     }
@@ -361,12 +362,12 @@ EditorAiValidationRunResult EditorProductionAiValidationPipeline::RunOne(
             addFailure("eqs-coverage", std::string("Required EQS test was not observed: ") + test, nullptr);
 
     result.deterministicFingerprint = fingerprint;
-    if (sourceFailed) result.outcome = EditorAiValidationOutcome::SourceError;
-    else if (result.failures.empty()) result.outcome = EditorAiValidationOutcome::Passed;
+    if (sourceFailed) result.outcome = EditorAiValidationOutcome::kSourceError;
+    else if (result.failures.empty()) result.outcome = EditorAiValidationOutcome::kPassed;
     else if (std::any_of(result.failures.begin(), result.failures.end(), [](const auto& failure) {
             return failure.code.find("budget") != std::string::npos;
-        })) result.outcome = EditorAiValidationOutcome::BudgetExceeded;
-    else result.outcome = EditorAiValidationOutcome::Failed;
+        })) result.outcome = EditorAiValidationOutcome::kBudgetExceeded;
+    else result.outcome = EditorAiValidationOutcome::kFailed;
     return result;
 }
 
@@ -396,13 +397,13 @@ bool EditorProductionAiValidationPipeline::RunSuite(const EditorAiValidationSuit
                         run.failures.push_back({"determinism",
                             "Repeated scenario and seed produced a different deterministic fingerprint.",
                             run.reproductionFrame.frameIndex, run.reproductionFrame.fingerprint});
-                    run.outcome = EditorAiValidationOutcome::NonDeterministic;
+                    run.outcome = EditorAiValidationOutcome::kNonDeterministic;
                     ++stats_.determinismFailures;
                 }
                 next.totalFrames += run.frames;
                 if (run.Passed()) { ++next.passedRuns; ++stats_.runsPassed; }
                 else { ++next.failedRuns; ++stats_.runsFailed; }
-                if (run.outcome == EditorAiValidationOutcome::BudgetExceeded) ++stats_.budgetFailures;
+                if (run.outcome == EditorAiValidationOutcome::kBudgetExceeded) ++stats_.budgetFailures;
                 stats_.framesSimulated += run.frames;
                 next.runs.push_back(std::move(run));
             }

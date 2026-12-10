@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorWorldPartitionPipeline.h"
 
 #include "../../../externals/DirectXTex/d3dx12.h"
@@ -197,7 +198,7 @@ struct EditorWorldPartitionPipeline::PendingResource {
 };
 
 struct EditorWorldPartitionPipeline::CellRuntime {
-    EditorWorldPartitionCellState state = EditorWorldPartitionCellState::Unloaded;
+    EditorWorldPartitionCellState state = EditorWorldPartitionCellState::kUnloaded;
     uint64_t stateFrame = 0;
     uint64_t fingerprint = 0;
     bool manifestPending = false;
@@ -349,7 +350,7 @@ bool EditorWorldPartitionPipeline::QueueHlodBuild(
         if (renderer == nullptr || !renderer->enabled) continue;
         const std::string assetGuid = AssetReference(*renderer);
         const EditorAssetRecord* record = registry.FindByGuid(assetGuid);
-        if (record == nullptr || record->kind != EditorAssetKind::Mesh || record->missing) continue;
+        if (record == nullptr || record->kind != EditorAssetKind::kMesh || record->missing) continue;
         const EditorProductionMeshRuntimeResource* resource = runtimeCache.Find(assetGuid);
         if (resource == nullptr || resource->sourceTimestamp != record->sourceTimestamp) {
             std::string ignored;
@@ -388,8 +389,7 @@ bool EditorWorldPartitionPipeline::QueueHlodBuild(
             for (const EditorCookedMeshVertex& vertex : source.vertices) {
                 const ge3::Vector3 position = TransformPoint(vertex.position, source.world);
                 const ge3::Vector3 normal = NormalizeLocal(TransformDirection(vertex.normal, source.world));
-                result.vertices.push_back({{position.x, position.y, position.z, 1.0f},
-                    {vertex.u, vertex.v}, normal});
+                result.vertices.push_back({{position.x, position.y, position.z, 1.0f}, {vertex.u, vertex.v}, normal});
                 result.boundsMin.x = (std::min)(result.boundsMin.x, position.x);
                 result.boundsMin.y = (std::min)(result.boundsMin.y, position.y);
                 result.boundsMin.z = (std::min)(result.boundsMin.z, position.z);
@@ -652,8 +652,8 @@ bool EditorWorldPartitionPipeline::Sync(
         EditorWorldPartitionCell& cell = cells_[index];
         const auto runtime = runtimeCells_.find(cell.key);
         const bool hysteresisResident = runtime != runtimeCells_.end() &&
-            (runtime->second.state == EditorWorldPartitionCellState::SourceResident ||
-             runtime->second.state == EditorWorldPartitionCellState::Loading) &&
+            (runtime->second.state == EditorWorldPartitionCellState::kSourceResident ||
+             runtime->second.state == EditorWorldPartitionCellState::kLoading) &&
             cell.distanceCells <= policy_.sourceUnloadRadiusCells;
         if (!cell.alwaysLoaded && cell.distanceCells > policy_.sourceLoadRadiusCells &&
             !hysteresisResident) continue;
@@ -725,9 +725,9 @@ bool EditorWorldPartitionPipeline::Sync(
         const bool hlodReady = hlod != residentHlods_.end() &&
             hlod->second.fingerprint == cell.sourceFingerprint;
         if (wantsSource) {
-            if (runtime.state == EditorWorldPartitionCellState::Unloaded ||
-                runtime.state == EditorWorldPartitionCellState::HlodResident) {
-                runtime.state = EditorWorldPartitionCellState::Loading;
+            if (runtime.state == EditorWorldPartitionCellState::kUnloaded ||
+                runtime.state == EditorWorldPartitionCellState::kHlodResident) {
+                runtime.state = EditorWorldPartitionCellState::kLoading;
                 runtime.stateFrame = frameIndex_;
                 runtime.manifestPending = true;
                 const uint64_t fingerprint = cell.sourceFingerprint;
@@ -738,34 +738,34 @@ bool EditorWorldPartitionPipeline::Sync(
                 runtime.manifestFuture.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
                 runtime.manifestFuture.get();
                 runtime.manifestPending = false;
-                runtime.state = EditorWorldPartitionCellState::SourceResident;
+                runtime.state = EditorWorldPartitionCellState::kSourceResident;
             }
             for (const std::string& guid : cell.entityGuids) sourceResidentEntities_.insert(guid);
         } else if (wantsHlod) {
-            if (hlodReady) runtime.state = EditorWorldPartitionCellState::HlodResident;
+            if (hlodReady) runtime.state = EditorWorldPartitionCellState::kHlodResident;
             else {
-                runtime.state = EditorWorldPartitionCellState::Loading;
+                runtime.state = EditorWorldPartitionCellState::kLoading;
                 for (const std::string& guid : cell.entityGuids) sourceResidentEntities_.insert(guid);
             }
-        } else if (runtime.state != EditorWorldPartitionCellState::Unloaded) {
-            if (runtime.state != EditorWorldPartitionCellState::Unloading) {
-                runtime.state = EditorWorldPartitionCellState::Unloading;
+        } else if (runtime.state != EditorWorldPartitionCellState::kUnloaded) {
+            if (runtime.state != EditorWorldPartitionCellState::kUnloading) {
+                runtime.state = EditorWorldPartitionCellState::kUnloading;
                 runtime.stateFrame = frameIndex_;
-            } else if (frameIndex_ > runtime.stateFrame) runtime.state = EditorWorldPartitionCellState::Unloaded;
+            } else if (frameIndex_ > runtime.stateFrame) runtime.state = EditorWorldPartitionCellState::kUnloaded;
         }
         cell.state = runtime.state;
-        if (cell.state == EditorWorldPartitionCellState::Loading) ++stats_.loadingCells;
-        else if (cell.state == EditorWorldPartitionCellState::SourceResident) ++stats_.sourceResidentCells;
-        else if (cell.state == EditorWorldPartitionCellState::HlodResident) ++stats_.hlodResidentCells;
-        else if (cell.state == EditorWorldPartitionCellState::Unloaded) ++stats_.unloadedCells;
+        if (cell.state == EditorWorldPartitionCellState::kLoading) ++stats_.loadingCells;
+        else if (cell.state == EditorWorldPartitionCellState::kSourceResident) ++stats_.sourceResidentCells;
+        else if (cell.state == EditorWorldPartitionCellState::kHlodResident) ++stats_.hlodResidentCells;
+        else if (cell.state == EditorWorldPartitionCellState::kUnloaded) ++stats_.unloadedCells;
     }
 
     for (auto& [key, hlod] : residentHlods_) {
         if (hlodWanted.contains(key)) {
             hlod.lastUsedFrame = frameIndex_;
-            hlod.mappedTransform->World = ge3::MakeIdentity4x4();
-            hlod.mappedTransform->WVP = viewProjection;
-            hlod.mappedTransform->WorldInverseTranspose = ge3::MakeIdentity4x4();
+            hlod.mappedTransform->world = ge3::MakeIdentity4x4();
+            hlod.mappedTransform->wvp = viewProjection;
+            hlod.mappedTransform->worldInverseTranspose = ge3::MakeIdentity4x4();
             const ge3::Vector3 center{(hlod.boundsMin.x + hlod.boundsMax.x) * 0.5f,
                 (hlod.boundsMin.y + hlod.boundsMax.y) * 0.5f,
                 (hlod.boundsMin.z + hlod.boundsMax.z) * 0.5f};
@@ -796,11 +796,11 @@ bool EditorWorldPartitionPipeline::Sync(
 
 const char* ToString(EditorWorldPartitionCellState state) noexcept {
     switch (state) {
-    case EditorWorldPartitionCellState::Unloaded: return "Unloaded";
-    case EditorWorldPartitionCellState::Loading: return "Loading";
-    case EditorWorldPartitionCellState::SourceResident: return "SourceResident";
-    case EditorWorldPartitionCellState::HlodResident: return "HLODResident";
-    case EditorWorldPartitionCellState::Unloading: return "Unloading";
+    case EditorWorldPartitionCellState::kUnloaded: return "Unloaded";
+    case EditorWorldPartitionCellState::kLoading: return "Loading";
+    case EditorWorldPartitionCellState::kSourceResident: return "SourceResident";
+    case EditorWorldPartitionCellState::kHlodResident: return "HLODResident";
+    case EditorWorldPartitionCellState::kUnloading: return "Unloading";
     }
     return "Unloaded";
 }

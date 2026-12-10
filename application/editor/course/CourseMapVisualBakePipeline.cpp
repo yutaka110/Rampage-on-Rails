@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseMapVisualBakePipeline.h"
 #include "../EditorSettingsValidation.h"
 
@@ -77,8 +78,7 @@ SceneTransform ResolveSceneTransform(const EditorScene& scene,
         if (const EditorSceneEntity* parent = scene.FindEntity(entity.parentGuid)) {
             const SceneTransform inherited = ResolveSceneTransform(
                 scene, *parent, cache, visiting);
-            result.position = Add(inherited.position,
-                {result.position.x * inherited.scale.x,
+            result.position = Add(inherited.position, {result.position.x * inherited.scale.x,
                  result.position.y * inherited.scale.y,
                  result.position.z * inherited.scale.z});
             result.scale = {result.scale.x * inherited.scale.x,
@@ -123,11 +123,11 @@ std::vector<ge3::Vector3> BoxCorners(ge3::Vector3 center,
 
 CourseMapVisualLayer VisualLayer(CourseTerrainLayer layer) {
     switch (layer) {
-    case CourseTerrainLayer::GameplayCollision: return CourseMapVisualLayer::GameplayTerrain;
-    case CourseTerrainLayer::HeroLandmark: return CourseMapVisualLayer::HeroLandmark;
-    case CourseTerrainLayer::VistaBackground: return CourseMapVisualLayer::VistaBackground;
+    case CourseTerrainLayer::kGameplayCollision: return CourseMapVisualLayer::kGameplayTerrain;
+    case CourseTerrainLayer::kHeroLandmark: return CourseMapVisualLayer::kHeroLandmark;
+    case CourseTerrainLayer::kVistaBackground: return CourseMapVisualLayer::kVistaBackground;
     }
-    return CourseMapVisualLayer::HeroLandmark;
+    return CourseMapVisualLayer::kHeroLandmark;
 }
 
 void HeightRange(const std::vector<ge3::Vector3>& points, float& minimum, float& maximum) {
@@ -190,7 +190,7 @@ const CourseMapVisualBakeResult& CourseMapVisualBakePipeline::Ensure(
     const CourseMapVisualBakeInput& input) {
     lastResult_ = {};
     if (input.rail == nullptr || !input.rail->IsValid() || input.course == nullptr) {
-        lastResult_.status = CourseMapVisualBakeStatus::Failed;
+        lastResult_.status = CourseMapVisualBakeStatus::kFailed;
         lastResult_.message = "Course Map visual bake requires a valid Course and Rail.";
         lastResult_.stats = lifetimeStats_;
         return lastResult_;
@@ -201,7 +201,7 @@ const CourseMapVisualBakeResult& CourseMapVisualBakePipeline::Ensure(
     if (!forceRebuild_ && !cacheAttempted_ && asset_.Empty()) {
         cacheAttempted_ = true;
         if (TryLoadCache(input, fingerprint)) {
-            lastResult_.status = CourseMapVisualBakeStatus::Current;
+            lastResult_.status = CourseMapVisualBakeStatus::kCurrent;
             lastResult_.assetAvailable = true;
             lastResult_.loadedFromCache = true;
             lastResult_.fallbackRequired = false;
@@ -211,7 +211,7 @@ const CourseMapVisualBakeResult& CourseMapVisualBakePipeline::Ensure(
         }
     }
     const CourseMapVisualBakeStatus status = Assess(asset_, input, nullptr);
-    if (!forceRebuild_ && status == CourseMapVisualBakeStatus::Current) {
+    if (!forceRebuild_ && status == CourseMapVisualBakeStatus::kCurrent) {
         ++lifetimeStats_.currentHits;
         lastResult_.status = status;
         lastResult_.assetAvailable = true;
@@ -220,7 +220,7 @@ const CourseMapVisualBakeResult& CourseMapVisualBakePipeline::Ensure(
         lastResult_.stats = lifetimeStats_;
         return lastResult_;
     }
-    lastResult_.status = forceRebuild_ ? CourseMapVisualBakeStatus::Stale : status;
+    lastResult_.status = forceRebuild_ ? CourseMapVisualBakeStatus::kStale : status;
     lastResult_.fallbackRequired = true;
     if (!settings_.autoBake && !forceRebuild_) {
         lastResult_.message = std::string("Course Map visual asset is ") + ToString(status) +
@@ -238,7 +238,7 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
     CourseMapVisualBakeResult result{};
     result.cachePath = CachePath(input);
     if (input.rail == nullptr || !input.rail->IsValid() || input.course == nullptr) {
-        result.status = CourseMapVisualBakeStatus::Failed;
+        result.status = CourseMapVisualBakeStatus::kFailed;
         result.message = "Course Map visual bake requires a valid Course and Rail.";
         result.stats = lifetimeStats_;
         return result;
@@ -250,7 +250,7 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
         input, settings_, &courseHash, &sceneHash, &settingsHash);
     result.expectedFingerprint = fingerprint;
     if (fingerprint == 0u) {
-        result.status = CourseMapVisualBakeStatus::Failed;
+        result.status = CourseMapVisualBakeStatus::kFailed;
         result.message = "Course Map visual source fingerprint could not be generated.";
         result.stats = lifetimeStats_;
         return result;
@@ -276,7 +276,7 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
 
     for (const CourseTerrainPlacement& placement : input.course->terrainPlacements) {
         if (!placement.editorVisible ||
-            (placement.layer == CourseTerrainLayer::VistaBackground &&
+            (placement.layer == CourseTerrainLayer::kVistaBackground &&
                 !settings_.includeVistaBackground)) continue;
         const float distance = placement.distance + placement.forwardOffset;
         const RailPathSample sample = path.Evaluate(
@@ -302,7 +302,7 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
             Scale(forward, (std::max)(minimumExtent, std::abs(placement.scale.z) * 0.5f)));
         if (addPrimitive(std::move(primitive))) {
             ++result.stats.terrainPrimitives;
-            if (placement.layer == CourseTerrainLayer::HeroLandmark) {
+            if (placement.layer == CourseTerrainLayer::kHeroLandmark) {
                 baked.landmarks.push_back({"landmark:" + placement.editorGuid,
                     placement.id.empty() ? placement.meshId : placement.id,
                     center, 450u});
@@ -316,15 +316,15 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
             const RailPathSample sample = path.Evaluate(
                 (std::clamp)(cluster.distance, 0.0f, input.rail->Length()));
             float side = 0.0f;
-            if (cluster.anchor == CourseRockClusterAnchor::LeftWall) side = -1.0f;
-            else if (cluster.anchor == CourseRockClusterAnchor::RightWall) side = 1.0f;
+            if (cluster.anchor == CourseRockClusterAnchor::kLeftWall) side = -1.0f;
+            else if (cluster.anchor == CourseRockClusterAnchor::kRightWall) side = 1.0f;
             const float lateral = side * (cluster.clearLaneRadius +
                 std::abs(cluster.spread.x) * 0.5f);
             const ge3::Vector3 center = Add(sample.position, Scale(sample.right, lateral));
             CourseMapVisualPrimitive primitive{};
             primitive.stableId = "rocks:" + cluster.editorGuid;
             primitive.sourceMeshId = cluster.meshId;
-            primitive.layer = CourseMapVisualLayer::RockMass;
+            primitive.layer = CourseMapVisualLayer::kRockMass;
             primitive.worldCenter = center;
             primitive.locked = cluster.editorLocked;
             primitive.worldCorners = BoxCorners(center,
@@ -348,15 +348,12 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
             CourseMapVisualPrimitive primitive{};
             primitive.stableId = "structure:" + entity.guid;
             primitive.sourceMeshId = MeshIdentity(mesh, entity);
-            primitive.layer = CourseMapVisualLayer::SceneStructure;
+            primitive.layer = CourseMapVisualLayer::kSceneStructure;
             primitive.worldCenter = transform.position;
             primitive.locked = entity.locked;
-            primitive.worldCorners = BoxCorners(transform.position,
-                {(std::max)(settings_.minimumPrimitiveExtent,
-                    std::abs(transform.scale.x) * 0.5f), 0.0f, 0.0f},
-                {0.0f, (std::max)(settings_.minimumPrimitiveExtent,
-                    std::abs(transform.scale.y) * 0.5f), 0.0f},
-                {0.0f, 0.0f, (std::max)(settings_.minimumPrimitiveExtent,
+            primitive.worldCorners = BoxCorners(transform.position, {(std::max)(settings_.minimumPrimitiveExtent,
+                    std::abs(transform.scale.x) * 0.5f), 0.0f, 0.0f}, {0.0f, (std::max)(settings_.minimumPrimitiveExtent,
+                    std::abs(transform.scale.y) * 0.5f), 0.0f}, {0.0f, 0.0f, (std::max)(settings_.minimumPrimitiveExtent,
                     std::abs(transform.scale.z) * 0.5f)});
             if (addPrimitive(std::move(primitive))) {
                 ++result.stats.sceneStructures;
@@ -422,7 +419,7 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
     result.stats.tiles = static_cast<uint32_t>(baked.tiles.size());
     baked.contentRevision = asset_.contentRevision + 1u;
     if (baked.Empty()) {
-        result.status = CourseMapVisualBakeStatus::Missing;
+        result.status = CourseMapVisualBakeStatus::kMissing;
         result.message = "Course Map visual bake produced no world geometry; using authoring fallback.";
         result.fallbackRequired = true;
         result.stats = lifetimeStats_;
@@ -430,7 +427,7 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
     }
     std::string validationError;
     if (!baked.Validate(&validationError)) {
-        result.status = CourseMapVisualBakeStatus::Failed;
+        result.status = CourseMapVisualBakeStatus::kFailed;
         result.message = "Course Map visual bake validation failed: " + validationError;
         result.fallbackRequired = true;
         result.stats = lifetimeStats_;
@@ -449,7 +446,7 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
             result.message = "Course Map visual baked in memory; cache write failed: " + saveError;
         }
     }
-    result.status = CourseMapVisualBakeStatus::Current;
+    result.status = CourseMapVisualBakeStatus::kCurrent;
     result.assetAvailable = true;
     result.bakedThisCall = true;
     result.fallbackRequired = false;
@@ -468,15 +465,15 @@ CourseMapVisualBakeStatus CourseMapVisualBakePipeline::Assess(
     uint64_t* expectedFingerprint) const {
     const uint64_t fingerprint = ResolveFingerprint(input);
     if (expectedFingerprint != nullptr) *expectedFingerprint = fingerprint;
-    if (asset.Empty()) return CourseMapVisualBakeStatus::Missing;
+    if (asset.Empty()) return CourseMapVisualBakeStatus::kMissing;
     if (asset.schemaVersion != kCourseMapVisualAssetSchemaVersion ||
         asset.bakerVersion != kCourseMapVisualBakerVersion) {
-        return CourseMapVisualBakeStatus::Incompatible;
+        return CourseMapVisualBakeStatus::kIncompatible;
     }
     std::string error;
-    if (!asset.Validate(&error)) return CourseMapVisualBakeStatus::Incompatible;
+    if (!asset.Validate(&error)) return CourseMapVisualBakeStatus::kIncompatible;
     return asset.IsSourceCurrent(fingerprint)
-        ? CourseMapVisualBakeStatus::Current : CourseMapVisualBakeStatus::Stale;
+        ? CourseMapVisualBakeStatus::kCurrent : CourseMapVisualBakeStatus::kStale;
 }
 
 void CourseMapVisualBakePipeline::RequestRebuild() noexcept {
@@ -519,7 +516,7 @@ void CourseMapVisualBakePipeline::SetCacheRoot(std::filesystem::path path) {
 }
 
 const CourseMapVisualAsset* CourseMapVisualBakePipeline::CurrentAsset() const noexcept {
-    return lastResult_.status == CourseMapVisualBakeStatus::Current &&
+    return lastResult_.status == CourseMapVisualBakeStatus::kCurrent &&
         !asset_.Empty() ? &asset_ : nullptr;
 }
 
@@ -623,11 +620,11 @@ bool CourseMapVisualBakePipeline::SameSourceKey(
 
 const char* ToString(CourseMapVisualBakeStatus status) noexcept {
     switch (status) {
-    case CourseMapVisualBakeStatus::Missing: return "Missing";
-    case CourseMapVisualBakeStatus::Current: return "Current";
-    case CourseMapVisualBakeStatus::Stale: return "Stale";
-    case CourseMapVisualBakeStatus::Incompatible: return "Incompatible";
-    case CourseMapVisualBakeStatus::Failed: return "Failed";
+    case CourseMapVisualBakeStatus::kMissing: return "Missing";
+    case CourseMapVisualBakeStatus::kCurrent: return "Current";
+    case CourseMapVisualBakeStatus::kStale: return "Stale";
+    case CourseMapVisualBakeStatus::kIncompatible: return "Incompatible";
+    case CourseMapVisualBakeStatus::kFailed: return "Failed";
     }
     return "Unknown";
 }

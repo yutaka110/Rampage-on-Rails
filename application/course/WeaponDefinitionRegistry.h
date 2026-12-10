@@ -8,13 +8,13 @@
 #include "WeaponDefinitionAsset.h"
 
 enum class WeaponDefinitionReloadStatus : uint8_t {
-    NoChange,
-    Reloaded,
-    Failed,
+    kNoChange,
+    kReloaded,
+    kFailed,
 };
 
 struct WeaponDefinitionReloadReport {
-    WeaponDefinitionReloadStatus status = WeaponDefinitionReloadStatus::NoChange;
+    WeaponDefinitionReloadStatus status = WeaponDefinitionReloadStatus::kNoChange;
     uint64_t previousRevision = 0;
     uint64_t currentRevision = 0;
     uint32_t loadedAssetCount = 0;

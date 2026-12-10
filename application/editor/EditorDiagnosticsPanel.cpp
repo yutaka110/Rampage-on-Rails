@@ -15,11 +15,11 @@ namespace {
 
 ImVec4 SeverityColor(EditorValidationSeverity severity) {
     switch (severity) {
-    case EditorValidationSeverity::Info:
+    case EditorValidationSeverity::kInfo:
         return ImVec4(0.48f, 0.78f, 1.0f, 1.0f);
-    case EditorValidationSeverity::Warning:
+    case EditorValidationSeverity::kWarning:
         return ImVec4(1.0f, 0.72f, 0.22f, 1.0f);
-    case EditorValidationSeverity::Error:
+    case EditorValidationSeverity::kError:
         return ImVec4(1.0f, 0.25f, 0.22f, 1.0f);
     }
     return ImVec4(0.8f, 0.8f, 0.8f, 1.0f);
@@ -31,11 +31,11 @@ bool SeverityEnabled(
     bool showWarnings,
     bool showInfo) {
     switch (severity) {
-    case EditorValidationSeverity::Error:
+    case EditorValidationSeverity::kError:
         return showErrors;
-    case EditorValidationSeverity::Warning:
+    case EditorValidationSeverity::kWarning:
         return showWarnings;
-    case EditorValidationSeverity::Info:
+    case EditorValidationSeverity::kInfo:
         return showInfo;
     }
     return false;
@@ -63,7 +63,7 @@ bool IssueMatchesSelection(
         }
     }
 
-    if (issue.target.domain == EditorDomainId::Asset && assetSelection != nullptr) {
+    if (issue.target.domain == EditorDomainId::kAsset && assetSelection != nullptr) {
         const EditorAssetHandle* selectedAsset = assetSelection->Primary();
         return selectedAsset != nullptr &&
             issue.target.stableId ==
@@ -77,7 +77,7 @@ bool SelectAssetFromDiagnostic(
     const EditorValidationIssue& issue,
     const EditorAssetRegistry* registry,
     EditorAssetSelection* assetSelection) {
-    if (issue.target.domain != EditorDomainId::Asset ||
+    if (issue.target.domain != EditorDomainId::kAsset ||
         registry == nullptr ||
         assetSelection == nullptr) {
         return false;
@@ -111,25 +111,25 @@ void DrawEditorDiagnosticsPanel(const EditorDiagnosticsPanelContext& context) {
     }
 
     const EditorValidationReport& report = *context.validationReport;
-    static bool selectedOnly = false;
-    static bool showErrors = true;
-    static bool showWarnings = true;
-    static bool showInfo = true;
+    static bool sSelectedOnly = false;
+    static bool sShowErrors = true;
+    static bool sShowWarnings = true;
+    static bool sShowInfo = true;
 
     ImGui::Text(
         "Diagnostics  Issues %u  Errors %u  Warnings %u  Info %u",
-        static_cast<unsigned int>(report.issues.size()),
+        static_cast<std::uint32_t>(report.issues.size()),
         report.errorCount,
         report.warningCount,
         report.infoCount);
 
-    ImGui::Checkbox("Selected subject only", &selectedOnly);
+    ImGui::Checkbox("Selected subject only", &sSelectedOnly);
     ImGui::SameLine();
-    ImGui::Checkbox("Errors", &showErrors);
+    ImGui::Checkbox("Errors", &sShowErrors);
     ImGui::SameLine();
-    ImGui::Checkbox("Warnings", &showWarnings);
+    ImGui::Checkbox("Warnings", &sShowWarnings);
     ImGui::SameLine();
-    ImGui::Checkbox("Info", &showInfo);
+    ImGui::Checkbox("Info", &sShowInfo);
     ImGui::Separator();
 
     if (!ImGui::BeginTable(
@@ -153,10 +153,10 @@ void DrawEditorDiagnosticsPanel(const EditorDiagnosticsPanelContext& context) {
 
     uint32_t visibleCount = 0;
     for (const EditorValidationIssue& issue : report.issues) {
-        if (!SeverityEnabled(issue.severity, showErrors, showWarnings, showInfo)) {
+        if (!SeverityEnabled(issue.severity, sShowErrors, sShowWarnings, sShowInfo)) {
             continue;
         }
-        if (selectedOnly && !IssueMatchesSelection(issue, context.selection, context.assetSelection)) {
+        if (sSelectedOnly && !IssueMatchesSelection(issue, context.selection, context.assetSelection)) {
             continue;
         }
 
@@ -168,7 +168,7 @@ void DrawEditorDiagnosticsPanel(const EditorDiagnosticsPanelContext& context) {
         ImGui::TextUnformatted(ToString(issue.target.domain));
         ImGui::TableNextColumn();
         const std::string object = ObjectLabel(issue.target);
-        if (issue.target.domain == EditorDomainId::Asset &&
+        if (issue.target.domain == EditorDomainId::kAsset &&
             context.assetRegistry != nullptr &&
             context.assetSelection != nullptr) {
             if (ImGui::Selectable(

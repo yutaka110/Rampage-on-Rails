@@ -104,7 +104,7 @@ void CourseRailSketchTool::Cancel(std::string message) {
 
 bool CourseRailSketchTool::CanMutate() const {
     return rail_ != nullptr && rail_->State().bound && rail_->State().authoringAllowed &&
-        rail_->State().status == CourseRailEditorControllerStatus::Ready &&
+        rail_->State().status == CourseRailEditorControllerStatus::kReady &&
         rail_->Model() != nullptr && rail_->Course() != nullptr;
 }
 
@@ -114,7 +114,7 @@ bool CourseRailSketchTool::Begin(const CourseRailSketchInput& input) {
         return false;
     }
     if (overview_->Projection().Settings().mode ==
-        CourseOverviewMapProjectionMode::RailUnwrapped) {
+        CourseOverviewMapProjectionMode::kRailUnwrapped) {
         state_.message = "Rail Sketch is disabled in Rail Unwrapped view; use Top, Side, or Free.";
         return false;
     }
@@ -123,13 +123,13 @@ bool CourseRailSketchTool::Begin(const CourseRailSketchInput& input) {
     expectedRevision_ = rail_->State().mutationRevision;
     const auto& points = rail_->Model()->RuntimePath().ControlPoints();
     RailPathControlPoint anchor{};
-    if (state_.mode == CourseRailSketchMode::Append) {
+    if (state_.mode == CourseRailSketchMode::kAppend) {
         anchor = points.back();
-    } else if (state_.mode == CourseRailSketchMode::Prepend) {
+    } else if (state_.mode == CourseRailSketchMode::kPrepend) {
         anchor = points.front();
     } else {
         if (!input.hovered.hit ||
-            input.hovered.kind != CourseOverviewMapItemKind::RailSegment) {
+            input.hovered.kind != CourseOverviewMapItemKind::kRailSegment) {
             state_.message = "Replace Segment mode must begin on a rail segment.";
             return false;
         }
@@ -168,13 +168,13 @@ void CourseRailSketchTool::Sample(ge3::Vector2 mapPosition, bool force) {
 void CourseRailSketchTool::RefreshPreview(bool finalSample) {
     if (worldSamples_.size() < 2) return;
     std::vector<ge3::Vector3> fittingSamples = worldSamples_;
-    if (state_.mode == CourseRailSketchMode::ReplaceSegment) {
+    if (state_.mode == CourseRailSketchMode::kReplaceSegment) {
         const ge3::Vector3 end = sourceCourse_.railPoints[replaceSegmentIndex_ + 1].position;
         if (!SamePosition(fittingSamples.back(), end)) fittingSamples.push_back(end);
     }
-    const RailPathControlPoint& sourceStyle = state_.mode == CourseRailSketchMode::Append
+    const RailPathControlPoint& sourceStyle = state_.mode == CourseRailSketchMode::kAppend
         ? sourceCourse_.railPoints.back()
-        : state_.mode == CourseRailSketchMode::Prepend
+        : state_.mode == CourseRailSketchMode::kPrepend
             ? sourceCourse_.railPoints.front()
             : sourceCourse_.railPoints[replaceSegmentIndex_];
     lastFit_ = curveFit_->Fit(fittingSamples, settings_.curveFit,
@@ -205,13 +205,13 @@ std::vector<RailPathControlPoint> CourseRailSketchTool::BuildReplacement(
     const std::vector<RailPathControlPoint>& fittedInput) const {
     std::vector<RailPathControlPoint> fitted = fittedInput;
     if (fitted.size() < 2) return sourceCourse_.railPoints;
-    if (state_.mode == CourseRailSketchMode::Append) {
+    if (state_.mode == CourseRailSketchMode::kAppend) {
         fitted.front() = sourceCourse_.railPoints.back();
         std::vector<RailPathControlPoint> result = sourceCourse_.railPoints;
         result.insert(result.end(), fitted.begin() + 1, fitted.end());
         return result;
     }
-    if (state_.mode == CourseRailSketchMode::Prepend) {
+    if (state_.mode == CourseRailSketchMode::kPrepend) {
         fitted.front() = sourceCourse_.railPoints.front();
         std::reverse(fitted.begin(), fitted.end());
         std::vector<RailPathControlPoint> result = fitted;
@@ -260,7 +260,7 @@ void CourseRailSketchTool::Commit() {
     }
     const std::vector<RailPathControlPoint> replacement = previewCourse_.railPoints;
     CourseRailMutationRequest request{};
-    request.kind = CourseRailMutationKind::ReplaceRail;
+    request.kind = CourseRailMutationKind::kReplaceRail;
     request.expectedRevision = expectedRevision_;
     request.replacementPoints = replacement;
     request.reprojectOrphanedAnchors = settings_.reprojectOrphanedAnchors;
@@ -283,21 +283,21 @@ void CourseRailSketchTool::SelectResultPoint() {
     if (selection_ == nullptr || rail_->Model() == nullptr ||
         rail_->Model()->RuntimePath().ControlPoints().empty()) return;
     const auto& points = rail_->Model()->RuntimePath().ControlPoints();
-    uint32_t index = state_.mode == CourseRailSketchMode::Prepend
+    uint32_t index = state_.mode == CourseRailSketchMode::kPrepend
         ? 0u : static_cast<uint32_t>(points.size() - 1u);
-    if (state_.mode == CourseRailSketchMode::ReplaceSegment) {
+    if (state_.mode == CourseRailSketchMode::kReplaceSegment) {
         index = (std::min)(replaceSegmentIndex_, static_cast<uint32_t>(points.size() - 1u));
     }
-    selection_->SetPrimary({EditorDomainId::CourseRailControlPoint,
+    selection_->SetPrimary({EditorDomainId::kCourseRailControlPoint,
         "course-rail-point:" + points[index].editorGuid,
         index, rail_->State().bindingGeneration, "Rail Control Point"});
 }
 
 const char* ToString(CourseRailSketchMode mode) {
     switch (mode) {
-    case CourseRailSketchMode::Append: return "Append";
-    case CourseRailSketchMode::Prepend: return "Prepend";
-    case CourseRailSketchMode::ReplaceSegment: return "Replace Segment";
+    case CourseRailSketchMode::kAppend: return "Append";
+    case CourseRailSketchMode::kPrepend: return "Prepend";
+    case CourseRailSketchMode::kReplaceSegment: return "Replace Segment";
     }
     return "Unknown";
 }

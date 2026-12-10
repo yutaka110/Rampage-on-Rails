@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorGeometryTools.h"
 
 #include "../EditorViewportOverlay.h"
@@ -13,22 +14,22 @@ namespace editor {
 namespace {
 
 enum class GeometryToolOperation {
-    SelectFaces,
-    MakeBox,
-    ExtrudeFaces,
-    DeleteFaces,
-    RecalculateNormals,
-    GenerateBoxCollision,
+    kSelectFaces,
+    kMakeBox,
+    kExtrudeFaces,
+    kDeleteFaces,
+    kRecalculateNormals,
+    kGenerateBoxCollision,
 };
 
 const char* OperationLabel(GeometryToolOperation operation) {
     switch (operation) {
-    case GeometryToolOperation::SelectFaces: return "Select Faces";
-    case GeometryToolOperation::MakeBox: return "Make Editable Box";
-    case GeometryToolOperation::ExtrudeFaces: return "Extrude Faces";
-    case GeometryToolOperation::DeleteFaces: return "Delete Faces";
-    case GeometryToolOperation::RecalculateNormals: return "Recalculate Normals";
-    case GeometryToolOperation::GenerateBoxCollision: return "Generate Box Collision";
+    case GeometryToolOperation::kSelectFaces: return "Select Faces";
+    case GeometryToolOperation::kMakeBox: return "Make Editable Box";
+    case GeometryToolOperation::kExtrudeFaces: return "Extrude Faces";
+    case GeometryToolOperation::kDeleteFaces: return "Delete Faces";
+    case GeometryToolOperation::kRecalculateNormals: return "Recalculate Normals";
+    case GeometryToolOperation::kGenerateBoxCollision: return "Generate Box Collision";
     }
     return "Geometry";
 }
@@ -70,9 +71,9 @@ public:
             return false;
         }
         coordinates_ = environment.coordinates;
-        if (operation_ == GeometryToolOperation::SelectFaces) {
+        if (operation_ == GeometryToolOperation::kSelectFaces) {
             binding_->workspace->ClearPreview();
-            binding_->workspace->SetElementMode(EditorGeometryElementMode::Face);
+            binding_->workspace->SetElementMode(EditorGeometryElementMode::kFace);
             return true;
         }
         return RebuildPreview(outError);
@@ -82,7 +83,7 @@ public:
         const EditorInteractiveToolEnvironment& environment,
         const EditorInteractiveToolFrameInput& input) override {
         coordinates_ = environment.coordinates;
-        if (operation_ != GeometryToolOperation::SelectFaces ||
+        if (operation_ != GeometryToolOperation::kSelectFaces ||
             coordinates_ == nullptr || !input.viewportPrimaryPressed) return;
         const EditorGeometryFaceHit hit = binding_->workspace->PickFace(
             *coordinates_, input.mouseX, input.mouseY);
@@ -92,7 +93,7 @@ public:
 
     EditorInteractiveToolAcceptResult BuildAccept(
         const EditorInteractiveToolEnvironment&) override {
-        if (operation_ == GeometryToolOperation::SelectFaces) {
+        if (operation_ == GeometryToolOperation::kSelectFaces) {
             return EditorInteractiveToolAcceptResult::Success("Geometry face selection finished.");
         }
         if (binding_ == nullptr || binding_->workspace == nullptr ||
@@ -124,9 +125,9 @@ public:
         if (binding_ == nullptr || binding_->workspace == nullptr) return;
         binding_->workspace->ClearPreview();
         binding_->workspace->RefreshFromScene();
-        if (operation_ == GeometryToolOperation::DeleteFaces ||
-            operation_ == GeometryToolOperation::ExtrudeFaces ||
-            operation_ == GeometryToolOperation::MakeBox) {
+        if (operation_ == GeometryToolOperation::kDeleteFaces ||
+            operation_ == GeometryToolOperation::kExtrudeFaces ||
+            operation_ == GeometryToolOperation::kMakeBox) {
             binding_->workspace->ClearElementSelection();
         }
         if (binding_->onCommitted) binding_->onCommitted(OperationLabel(operation_));
@@ -159,18 +160,18 @@ public:
         const std::unordered_set<std::string> selected(
             binding_->workspace->SelectedFaces().begin(),
             binding_->workspace->SelectedFaces().end());
-        auto sink = overlay.Sink(EditorViewportOverlayLayerId::AuthoringHelpers);
-        for (const EditorGeometryTriangle& triangle : mesh->triangles) {
-            if (triangle.vertices[0] >= mesh->vertices.size() ||
-                triangle.vertices[1] >= mesh->vertices.size() ||
-                triangle.vertices[2] >= mesh->vertices.size()) continue;
+        auto sink = overlay.Sink(EditorViewportOverlayLayerId::kAuthoringHelpers);
+        for (const EditorGeometryTriangle& triangle : mesh->Triangles()) {
+            if (triangle.vertices[0] >= mesh->Vertices().size() ||
+                triangle.vertices[1] >= mesh->Vertices().size() ||
+                triangle.vertices[2] >= mesh->Vertices().size()) continue;
             const uint32_t color = selected.contains(triangle.guid)
                 ? 0xff4da3ffu : (binding_->workspace->HasPreview() ? 0xff70f0a0u : 0xffd5d5d5u);
             EditorViewportProjectedPoint points[3];
             for (uint32_t index = 0; index < 3; ++index) {
                 points[index] = coordinates_->ProjectWorld(
                     binding_->workspace->Transform().TransformPoint(
-                        mesh->vertices[triangle.vertices[index]].position));
+                        mesh->Vertices()[triangle.vertices[index]].position));
             }
             for (uint32_t edge = 0; edge < 3; ++edge) {
                 const auto& a = points[edge];
@@ -184,7 +185,7 @@ public:
     }
 
     std::string ViewportHint() const override {
-        if (operation_ == GeometryToolOperation::SelectFaces) {
+        if (operation_ == GeometryToolOperation::kSelectFaces) {
             return "Modeling: click faces to toggle selection; Enter finishes; Esc cancels tool";
         }
         return std::string(OperationLabel(operation_)) +
@@ -195,26 +196,23 @@ public:
         const EditorGeometryMesh* mesh = binding_ != nullptr && binding_->workspace != nullptr
             ? binding_->workspace->DisplayMesh() : nullptr;
         std::vector<EditorInteractiveToolProperty> properties{
-            {"Operation", OperationLabel(operation_), "Production Geometry operation."},
-            {"Vertices", mesh != nullptr ? std::to_string(mesh->vertices.size()) : "0",
-                "Bounded editable vertex count."},
-            {"Triangles", mesh != nullptr ? std::to_string(mesh->triangles.size()) : "0",
-                "Bounded editable triangle count."},
-            {"Selected Faces", binding_ != nullptr && binding_->workspace != nullptr
+            {"Operation", OperationLabel(operation_), "Production Geometry operation."}, {"Vertices", mesh != nullptr ? std::to_string(mesh->Vertices().size()) : "0",
+                "Bounded editable vertex count."}, {"Triangles", mesh != nullptr ? std::to_string(mesh->Triangles().size()) : "0",
+                "Bounded editable triangle count."}, {"Selected Faces", binding_ != nullptr && binding_->workspace != nullptr
                     ? std::to_string(binding_->workspace->SelectedFaces().size()) : "0",
                 "Stable face GUID selection."}};
-        if (operation_ == GeometryToolOperation::ExtrudeFaces) {
+        if (operation_ == GeometryToolOperation::kExtrudeFaces) {
             properties.push_back({"Distance", FormatFloat(distance_),
                 "Signed extrusion distance along averaged face normals.",
-                EditorInteractiveToolPropertyEditKind::Float, -100.0f, 100.0f});
+                EditorInteractiveToolPropertyEditKind::kFloat, -100.0f, 100.0f});
         }
-        if (operation_ == GeometryToolOperation::MakeBox) {
+        if (operation_ == GeometryToolOperation::kMakeBox) {
             properties.push_back({"Half Extent X", FormatFloat(boxExtents_.x),
-                "Editable box local half extent X.", EditorInteractiveToolPropertyEditKind::Float, 0.01f, 1000.0f});
+                "Editable box local half extent X.", EditorInteractiveToolPropertyEditKind::kFloat, 0.01f, 1000.0f});
             properties.push_back({"Half Extent Y", FormatFloat(boxExtents_.y),
-                "Editable box local half extent Y.", EditorInteractiveToolPropertyEditKind::Float, 0.01f, 1000.0f});
+                "Editable box local half extent Y.", EditorInteractiveToolPropertyEditKind::kFloat, 0.01f, 1000.0f});
             properties.push_back({"Half Extent Z", FormatFloat(boxExtents_.z),
-                "Editable box local half extent Z.", EditorInteractiveToolPropertyEditKind::Float, 0.01f, 1000.0f});
+                "Editable box local half extent Z.", EditorInteractiveToolPropertyEditKind::kFloat, 0.01f, 1000.0f});
         }
         return properties;
     }
@@ -227,7 +225,7 @@ private:
         }
         EditorGeometryWorkspace& workspace = *binding_->workspace;
         workspace.ClearPreview();
-        if (operation_ == GeometryToolOperation::MakeBox) {
+        if (operation_ == GeometryToolOperation::kMakeBox) {
             return workspace.SetPreview(EditorGeometryMesh::MakeBox(boxExtents_), &outError);
         }
         const EditorGeometryMesh* authored = workspace.AuthoredMesh();
@@ -237,16 +235,16 @@ private:
         }
         EditorGeometryMesh preview = *authored;
         switch (operation_) {
-        case GeometryToolOperation::ExtrudeFaces:
+        case GeometryToolOperation::kExtrudeFaces:
             if (!preview.ExtrudeFaces(workspace.SelectedFaces(), distance_, &outError)) return false;
             return workspace.SetPreview(std::move(preview), &outError);
-        case GeometryToolOperation::DeleteFaces:
+        case GeometryToolOperation::kDeleteFaces:
             if (!preview.DeleteFaces(workspace.SelectedFaces(), &outError)) return false;
             return workspace.SetPreview(std::move(preview), &outError);
-        case GeometryToolOperation::RecalculateNormals:
+        case GeometryToolOperation::kRecalculateNormals:
             if (!preview.RecalculateNormals(&outError)) return false;
             return workspace.SetPreview(std::move(preview), &outError);
-        case GeometryToolOperation::GenerateBoxCollision: {
+        case GeometryToolOperation::kGenerateBoxCollision: {
             const EditorGeneratedCollision collision = GenerateEditorGeometryBoxCollision(preview);
             if (!collision.Valid()) {
                 outError = "Box collision generation failed for the current Geometry.";
@@ -255,8 +253,8 @@ private:
             workspace.SetCollisionPreview(collision);
             return true;
         }
-        case GeometryToolOperation::SelectFaces:
-        case GeometryToolOperation::MakeBox:
+        case GeometryToolOperation::kSelectFaces:
+        case GeometryToolOperation::kMakeBox:
             break;
         }
         outError = "Unsupported Geometry operation.";
@@ -264,7 +262,7 @@ private:
     }
 
     EditorGeometryToolBinding* binding_ = nullptr;
-    GeometryToolOperation operation_ = GeometryToolOperation::SelectFaces;
+    GeometryToolOperation operation_ = GeometryToolOperation::kSelectFaces;
     const EditorViewportCoordinateService* coordinates_ = nullptr;
     ge3::Vector3 boxExtents_{0.5f, 0.5f, 0.5f};
     float distance_ = 0.25f;
@@ -277,7 +275,7 @@ EditorInteractiveToolDescriptor MakeDescriptor(
     std::string label,
     std::string category,
     std::string shortcut,
-    int sortOrder) {
+    std::int32_t sortOrder) {
     EditorInteractiveToolDescriptor descriptor{};
     descriptor.id = std::move(id);
     descriptor.modeId = "editor.mode.modeling";
@@ -288,14 +286,14 @@ EditorInteractiveToolDescriptor MakeDescriptor(
     descriptor.sortOrder = sortOrder;
     descriptor.requiresSelection = true;
     descriptor.requiresViewport = true;
-    descriptor.requiresAuthoring = operation != GeometryToolOperation::SelectFaces;
+    descriptor.requiresAuthoring = operation != GeometryToolOperation::kSelectFaces;
     descriptor.cancelOnSelectionChange = true;
-    descriptor.transactionPolicy = operation == GeometryToolOperation::SelectFaces
-        ? EditorInteractiveToolTransactionPolicy::None
-        : EditorInteractiveToolTransactionPolicy::SingleCommandOnAccept;
-    descriptor.selectionBoundary = operation == GeometryToolOperation::SelectFaces
-        ? EditorInteractiveToolSelectionBoundary::PrimaryObjectChange
-        : EditorInteractiveToolSelectionBoundary::AnySelectionChange;
+    descriptor.transactionPolicy = operation == GeometryToolOperation::kSelectFaces
+        ? EditorInteractiveToolTransactionPolicy::kNone
+        : EditorInteractiveToolTransactionPolicy::kSingleCommandOnAccept;
+    descriptor.selectionBoundary = operation == GeometryToolOperation::kSelectFaces
+        ? EditorInteractiveToolSelectionBoundary::kPrimaryObjectChange
+        : EditorInteractiveToolSelectionBoundary::kAnySelectionChange;
     descriptor.build = [binding, operation]() {
         return std::make_unique<EditorGeometryTool>(binding, operation);
     };
@@ -311,17 +309,17 @@ void RegisterProductionGeometryTools(
         "editor.mode.modeling", "Modeling",
         "Select and modify bounded editable Scene Geometry with atomic preview commits.",
         "Shift+5", 170});
-    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::SelectFaces,
+    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::kSelectFaces,
         "editor.tool.geometrySelectFaces", "Select Faces", "Select", "1", 100));
-    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::MakeBox,
+    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::kMakeBox,
         "editor.tool.geometryMakeBox", "Make Editable Box", "Create", "B", 200));
-    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::ExtrudeFaces,
+    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::kExtrudeFaces,
         "editor.tool.geometryExtrudeFaces", "Extrude Faces", "Topology", "E", 300));
-    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::DeleteFaces,
+    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::kDeleteFaces,
         "editor.tool.geometryDeleteFaces", "Delete Faces", "Topology", "D", 310));
-    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::RecalculateNormals,
+    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::kRecalculateNormals,
         "editor.tool.geometryRecalculateNormals", "Recalculate Normals", "Attributes", "N", 400));
-    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::GenerateBoxCollision,
+    registry.RegisterTool(MakeDescriptor(binding, GeometryToolOperation::kGenerateBoxCollision,
         "editor.tool.geometryGenerateBoxCollision", "Generate Box Collision", "Collision", "C", 500));
 }
 

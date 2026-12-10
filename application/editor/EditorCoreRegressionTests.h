@@ -1,7 +1,9 @@
 #pragma once
 
+#include <cstdint>
+
 namespace editor {
 
-int RunEditorCoreRegressionTests();
+std::int32_t RunEditorCoreRegressionTests();
 
 } // namespace editor

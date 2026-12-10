@@ -8,14 +8,14 @@
 #include "RailVehicleControlDefinitionAsset.h"
 
 enum class RailVehicleControlReloadStatus : uint8_t {
-    NoChange,
-    Reloaded,
-    Failed,
+    kNoChange,
+    kReloaded,
+    kFailed,
 };
 
 struct RailVehicleControlReloadReport final {
     RailVehicleControlReloadStatus status =
-        RailVehicleControlReloadStatus::NoChange;
+        RailVehicleControlReloadStatus::kNoChange;
     uint64_t previousRevision = 0;
     uint64_t currentRevision = 0;
     uint32_t loadedPresetCount = 0;

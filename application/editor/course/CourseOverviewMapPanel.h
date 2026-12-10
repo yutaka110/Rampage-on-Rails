@@ -26,7 +26,7 @@
 
 namespace editor {
 
-enum class CourseMapEditCategory { All, Course, Encounters };
+enum class CourseMapEditCategory { kAll, kCourse, kEncounters };
 
 struct CourseOverviewMapPanelContext final {
     CourseRailEditorController* rail = nullptr;
@@ -66,7 +66,7 @@ struct CourseOverviewMapPanelContext final {
     // Populated only by the dedicated camera workspace, not the ordinary map.
     CourseMapCameraEditTool* cameraTool = nullptr;
     bool cameraEditing = false;
-    CourseMapEditCategory editCategory = CourseMapEditCategory::All;
+    CourseMapEditCategory editCategory = CourseMapEditCategory::kAll;
     std::function<bool()> courseDirty;
     CourseMapCameraRangeTool* cameraRangeTool = nullptr;
 };

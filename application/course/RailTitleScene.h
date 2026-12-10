@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "CourseRailTrackMeshBakePipeline.h"
 #include "RailVehicleRenderer.h"
 #include "RailVehicleWheelContactPresentationBridge.h"
@@ -23,13 +25,13 @@ struct RailTitleShot final {
     bool railStrike = false;
     bool nearMissNotified = false;
 };
-enum class RailTitleAttackCueKind { Muzzle, GroundImpact, NearMiss, RailImpact, WallImpact };
+enum class RailTitleAttackCueKind { kMuzzle, kGroundImpact, kNearMiss, kRailImpact, kWallImpact };
 struct RailTitleAttackCue final {
-    RailTitleAttackCueKind kind = RailTitleAttackCueKind::Muzzle;
+    RailTitleAttackCueKind kind = RailTitleAttackCueKind::kMuzzle;
     ge3::Vector3 position{};
 };
 struct RailTitleDustCloud final {
-    static constexpr float Lifetime = 2.15f;
+    static constexpr float kLifetime = 2.15f;
     ge3::Vector3 origin{};
     float age = 0.0f;
     uint32_t seed = 0;
@@ -85,8 +87,8 @@ struct RailWorldRaycastInput;
 class RailReadyDroneSalvo final {
 public:
     using WallTrace=std::function<bool(ge3::Vector3,float,uint32_t,ge3::Vector3&,ge3::Vector3&)>;
-    static constexpr std::array<float,2> ShotTimes{1.46f,1.69f};
-    static constexpr float ShotSpeed=125.0f;
+    static constexpr std::array<float,2> kShotTimes{1.46f,1.69f};
+    static constexpr float kShotSpeed=125.0f;
     RailReadyDroneFlight Flight(float elapsed,float playerDistance,const RailPath& rail,float radius) const;
     static ge3::Vector3 Muzzle(const TwinShieldDronePose& pose,uint32_t barrelIndex);
     void Reset();
@@ -151,22 +153,22 @@ CourseEnemyActorDesc BuildRailReadyDrone(float startDistance,uint32_t droneIndex
 
 class RailTitleGameplayEntry final {
 public:
-    static constexpr float CameraSettleEnd = 3.0f;
-    static constexpr float DroneTurnBegin = 3.20f;
-    static constexpr float DroneTurnEnd = 4.35f;
-    static constexpr float DroneBrakeEnd = 4.70f;
-    static constexpr float Duration = 4.85f; // Complete the moving turn and braking before GO.
-    static constexpr float CameraReleaseBegin = Duration - 0.05f;
-    static constexpr float CameraReleaseEnd = Duration + 0.60f;
-    static constexpr float ReadyBegin = 0.64f;
-    static constexpr float WingmanReadyBegin = ReadyBegin + 0.28f;
-    static constexpr float EnemyFireBegin = Duration + 0.70f;
-    static constexpr float GoEnd = Duration + 0.85f;
-    static constexpr float RevealBegin = 0.01f;
-    static constexpr float RevealEnd = 0.54f;
-    static constexpr float SandRevealDuration = 1.29f; // Includes the last falling fragments.
-    static constexpr float CameraBegin = 0.08f;
-    static constexpr float CameraEnd = 1.62f;
+    static constexpr float kCameraSettleEnd = 3.0f;
+    static constexpr float kDroneTurnBegin = 3.20f;
+    static constexpr float kDroneTurnEnd = 4.35f;
+    static constexpr float kDroneBrakeEnd = 4.70f;
+    static constexpr float kDuration = 4.85f; // Complete the moving turn and braking before GO.
+    static constexpr float kCameraReleaseBegin = kDuration - 0.05f;
+    static constexpr float kCameraReleaseEnd = kDuration + 0.60f;
+    static constexpr float kReadyBegin = 0.64f;
+    static constexpr float kWingmanReadyBegin = kReadyBegin + 0.28f;
+    static constexpr float kEnemyFireBegin = kDuration + 0.70f;
+    static constexpr float kGoEnd = kDuration + 0.85f;
+    static constexpr float kRevealBegin = 0.01f;
+    static constexpr float kRevealEnd = 0.54f;
+    static constexpr float kSandRevealDuration = 1.29f; // Includes the last falling fragments.
+    static constexpr float kCameraBegin = 0.08f;
+    static constexpr float kCameraEnd = 1.62f;
     void Reset();
     void Begin();
     void Update(float deltaTime);
@@ -187,8 +189,8 @@ private:
 // only a fully opaque cover permits resetting the playable world.
 class RailTransitionDemo final {
 public:
-    static constexpr float CoverDuration = 2.01f;
-    static constexpr float RevealDuration = RailTitleGameplayEntry::SandRevealDuration;
+    static constexpr float kCoverDuration = 2.01f;
+    static constexpr float kRevealDuration = RailTitleGameplayEntry::kSandRevealDuration;
     void BeginGameplay();
     void Update(float deltaTime, bool startupComplete);
     bool RequestReturn(bool fromResult=false);
@@ -204,8 +206,8 @@ public:
     float TravelDeltaTime() const { return travelDeltaTime_; }
     static bool HitTest(float x, float y, float width, float height);
 private:
-    enum class Phase { Title, Playing, Covering, Revealing };
-    Phase phase_ = Phase::Title;
+    enum class Phase { kTitle, kPlaying, kCovering, kRevealing };
+    Phase phase_ = Phase::kTitle;
     bool startupComplete_ = false;
     double playTime_ = 0.0, transitionTime_ = 0.0;
     float travelDeltaTime_ = 0.0f;
@@ -225,20 +227,20 @@ private:
 
 class RailTitleMenu final {
 public:
-    enum class Action { None, Start, Exit };
-    enum class Key { Up, Down, Confirm, Cancel };
+    enum class Action { kNone, kStart, kExit };
+    enum class Key { kUp, kDown, kConfirm, kCancel };
 
     void Reset();
-    Action HandlePointer(int hitItem, bool activate);
+    Action HandlePointer(std::int32_t hitItem, bool activate);
     Action HandleKey(Key key);
-    int Selection() const { return static_cast<int>(selection_); }
+    std::int32_t Selection() const { return static_cast<std::int32_t>(selection_); }
     bool ControlsVisible() const { return controlsVisible_; }
 
 private:
-    enum class Item { Start, Controls, Exit };
+    enum class Item { kStart, kControls, kExit };
     Action Activate();
 
-    Item selection_ = Item::Start;
+    Item selection_ = Item::kStart;
     bool controlsVisible_ = false;
 };
 
@@ -249,11 +251,11 @@ public:
     void Update(float deltaTime, bool enemyAttackEnabled);
     void BeginStart();
     bool Starting() const { return starting_; }
-    bool ReadyForGameplay() const { return starting_ && startTime_ >= StartDuration &&
+    bool ReadyForGameplay() const { return starting_ && startTime_ >= kStartDuration &&
         StartProgress() >= 1.0f && Blackout() >= 0.999f; }
     float TunnelCameraDepth() const;
     float TunnelShade() const;
-    float CurrentSpeed() const { return Speed; }
+    float CurrentSpeed() const { return kSpeed; }
     float CameraFov() const { return 0.70f; }
     float StartProgress() const;
     float MenuOpacity() const;
@@ -298,31 +300,31 @@ public:
     ge3::Vector3 CameraTarget() const { return cameraTarget_; }
     float Distance() const { return state_.distance; }
     float LapLength() const { return lapLength_; }
-    static constexpr float Speed = 12.0f;
-    static constexpr float OrbitDuration = 1.0f;
-    static constexpr float StartDuration = 3.69f;
-    static constexpr float FilmBurnDelay = 0.55f;
-    static constexpr float FilmBurnDuration = 1.20f;
-    static constexpr float FilmBurnTailBegin = 0.72f;
-    static constexpr float FilmBurnTailDuration = 0.08f;
-    static constexpr float DepartureShotTime = 1.02f;
-    static constexpr float DepartureNearMissTime = 1.44f;
-    static constexpr float DepartureImpactTime = 1.62f;
-    static constexpr float DepartureImpactAhead = 18.0f;
-    static constexpr float DepartureShotRadius = 0.65f;
-    static constexpr uint32_t RailImpactSparkCount = 30;
-    static constexpr float ReflectionDuration = 0.44f;
-    static constexpr float ReflectionDelay = 0.035f;
-    static constexpr float LightSweepDuration = 0.36f;
-    static constexpr float TunnelLead = 18.0f;
-    static constexpr float CollapseBegin = DepartureImpactTime + 0.06f;
-    static constexpr uint32_t CollapseClodCount = 40;
-    static constexpr uint32_t CollapseGrainsPerClod = 12;
-    static constexpr uint32_t CollapsePuffsPerClod = 4;
-    static constexpr uint32_t CollapseGrainCount = CollapseClodCount * CollapseGrainsPerClod;
-    static constexpr uint32_t CollapsePuffCount = CollapseClodCount * CollapsePuffsPerClod;
+    static constexpr float kSpeed = 12.0f;
+    static constexpr float kOrbitDuration = 1.0f;
+    static constexpr float kStartDuration = 3.69f;
+    static constexpr float kFilmBurnDelay = 0.55f;
+    static constexpr float kFilmBurnDuration = 1.20f;
+    static constexpr float kFilmBurnTailBegin = 0.72f;
+    static constexpr float kFilmBurnTailDuration = 0.08f;
+    static constexpr float kDepartureShotTime = 1.02f;
+    static constexpr float kDepartureNearMissTime = 1.44f;
+    static constexpr float kDepartureImpactTime = 1.62f;
+    static constexpr float kDepartureImpactAhead = 18.0f;
+    static constexpr float kDepartureShotRadius = 0.65f;
+    static constexpr uint32_t kRailImpactSparkCount = 30;
+    static constexpr float kReflectionDuration = 0.44f;
+    static constexpr float kReflectionDelay = 0.035f;
+    static constexpr float kLightSweepDuration = 0.36f;
+    static constexpr float kTunnelLead = 18.0f;
+    static constexpr float kCollapseBegin = kDepartureImpactTime + 0.06f;
+    static constexpr uint32_t kCollapseClodCount = 40;
+    static constexpr uint32_t kCollapseGrainsPerClod = 12;
+    static constexpr uint32_t kCollapsePuffsPerClod = 4;
+    static constexpr uint32_t kCollapseGrainCount = kCollapseClodCount * kCollapseGrainsPerClod;
+    static constexpr uint32_t kCollapsePuffCount = kCollapseClodCount * kCollapsePuffsPerClod;
     // Shared 1600 x 900 layout coordinates, including letterboxing.
-    static int HitTest(float x, float y, float width, float height);
+    static std::int32_t HitTest(float x, float y, float width, float height);
 private:
     void UpdateAttack(float deltaTime);
     void UpdateSandCollapse(uint32_t seed);
@@ -366,6 +368,6 @@ private:
     double attackTime_ = 0.0;
     double nextShotTime_ = 1.2;
     uint32_t shotSequence_ = 0;
-    int burstShot_ = 0;
+    std::int32_t burstShot_ = 0;
     float muzzleFlashTime_ = 0.0f;
 };

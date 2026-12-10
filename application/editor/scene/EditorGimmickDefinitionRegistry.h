@@ -8,20 +8,20 @@
 namespace editor {
 
 enum class EditorGimmickParameterKind : uint32_t {
-    String = 0,
-    Boolean,
-    Integer,
-    Float,
-    Vector3,
-    Enumeration,
-    EntityReference,
+    kString = 0,
+    kBoolean,
+    kInteger,
+    kFloat,
+    kVector3,
+    kEnumeration,
+    kEntityReference,
 };
 
 struct EditorGimmickParameterDefinition {
     std::string id;
     std::string displayName;
     EditorGimmickParameterKind kind =
-        EditorGimmickParameterKind::String;
+        EditorGimmickParameterKind::kString;
     std::string defaultValue;
     std::vector<std::string> enumValues;
     bool required = true;

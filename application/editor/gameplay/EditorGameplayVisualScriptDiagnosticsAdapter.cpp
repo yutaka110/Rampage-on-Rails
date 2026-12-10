@@ -7,14 +7,14 @@ void EditorGameplayVisualScriptDiagnosticsAdapter::Validate(EditorValidationRepo
     if(provider_==nullptr||documents_==nullptr)return;
     const auto schema=BuildEditorGameplayVisualScriptSchema();
     for(const EditorDocumentRecord* document:documents_->OpenDocuments()){
-        if(document==nullptr||document->id.type!=EditorDocumentTypes::GameplayVisualScript)continue;
+        if(document==nullptr||document->id.type!=EditorDocumentTypes::kGameplayVisualScript)continue;
         const auto* asset=provider_->Asset(document->id);if(asset==nullptr)continue;
         const auto artifact=CompileEditorGameplayVisualScript(*asset,schema);
         for(const auto& diagnostic:artifact.diagnostics){
-            EditorObjectHandle target;target.domain=EditorDomainId::GameplayVisualScriptNode;
+            EditorObjectHandle target;target.domain=EditorDomainId::kGameplayVisualScriptNode;
             target.stableId=diagnostic.nodeId.empty()?asset->assetGuid:diagnostic.nodeId;
             target.displayName=diagnostic.nodeId.empty()?asset->name:"Gameplay Visual Script Node";
-            report.AddIssue({diagnostic.severity==EditorGraphIssueSeverity::Error?EditorValidationSeverity::Error:EditorValidationSeverity::Warning,
+            report.AddIssue({diagnostic.severity==EditorGraphIssueSeverity::kError?EditorValidationSeverity::kError:EditorValidationSeverity::kWarning,
                 std::move(target),diagnostic.nodeId,diagnostic.code,diagnostic.message});
         }
     }

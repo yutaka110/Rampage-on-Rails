@@ -13,13 +13,13 @@ namespace {
 bool IsLivingActor(const CourseEnemyActor& actor) noexcept {
     if(actor.stationaryDormant) return false;
     if (actor.entranceExitState.exitComplete ||
-        actor.entranceExitState.phase == EnemyEntranceExitPhase::Exited) {
+        actor.entranceExitState.phase == EnemyEntranceExitPhase::kExited) {
         return false;
     }
     if (actor.combatState.initialized) {
         return actor.combatState.currentHitPoints > 0.0f &&
-            actor.combatState.phase != EnemyCombatPhase::Dying &&
-            actor.combatState.phase != EnemyCombatPhase::Retired;
+            actor.combatState.phase != EnemyCombatPhase::kDying &&
+            actor.combatState.phase != EnemyCombatPhase::kRetired;
     }
     return actor.desc.hitPoints > 0.0f;
 }
@@ -80,8 +80,8 @@ const EnemyEncounterPacingFrame& EnemyEncounterPacingDirector::Update(
                 completedBeatGuids_.contains(definition.editorGuid) ||
                 (input.waveRuntime && input.waveRuntime->Settings().earlyClearAdvanceEnabled &&
                  input.waveRuntime->Program() && input.waveRuntime->Program()->FindWave(definition.waveGuid) &&
-                 input.waveRuntime->Phase(definition.waveGuid) != CourseGameplayWavePhase::Active) ||
-                (input.waveRuntime && input.waveRuntime->Phase(definition.waveGuid) == CourseGameplayWavePhase::Completed) ||
+                 input.waveRuntime->Phase(definition.waveGuid) != CourseGameplayWavePhase::kActive) ||
+                (input.waveRuntime && input.waveRuntime->Phase(definition.waveGuid) == CourseGameplayWavePhase::kCompleted) ||
                 input.currentDistance + definition.prewarmDistance + 0.001f <
                     effectiveTrigger(definition)) {
                 continue;
@@ -115,7 +115,7 @@ const EnemyEncounterPacingFrame& EnemyEncounterPacingDirector::Update(
     next.encounterId = definition.encounterId;
     next.waveGuid = definition.waveGuid;
     next.displayName = definition.displayName;
-    next.phase = frame_.active ? frame_.phase : EnemyEncounterBeatPhase::Establish;
+    next.phase = frame_.active ? frame_.phase : EnemyEncounterBeatPhase::kEstablish;
     next.phaseElapsedSeconds = frame_.active ? frame_.phaseElapsedSeconds : 0.0f;
     next.totalElapsedSeconds = frame_.active ? frame_.totalElapsedSeconds : 0.0f;
     next.definition = definition;
@@ -133,7 +133,7 @@ const EnemyEncounterPacingFrame& EnemyEncounterPacingDirector::Update(
                 break;
             }
         }
-        if (next.phase != EnemyEncounterBeatPhase::Establish ||
+        if (next.phase != EnemyEncounterBeatPhase::kEstablish ||
             hasEligibleActor) {
             next.phaseElapsedSeconds += dt;
         }
@@ -165,10 +165,10 @@ const EnemyEncounterPacingFrame& EnemyEncounterPacingDirector::Update(
         ? static_cast<float>(next.readableActors) /
             static_cast<float>(next.eligibleActors)
         : 0.0f;
-    next.attackWindowOpen = next.phase == EnemyEncounterBeatPhase::Attack;
+    next.attackWindowOpen = next.phase == EnemyEncounterBeatPhase::kAttack;
     next.cameraCompositionRequested =
-        next.phase != EnemyEncounterBeatPhase::Complete &&
-        next.phase != EnemyEncounterBeatPhase::Failed;
+        next.phase != EnemyEncounterBeatPhase::kComplete &&
+        next.phase != EnemyEncounterBeatPhase::kFailed;
 
     EnemyAttackCoordinatorSettings coordinator = runtime.EnemyAttacks().Settings();
     coordinator.maximumConcurrentAttackers =
@@ -183,71 +183,71 @@ const EnemyEncounterPacingFrame& EnemyEncounterPacingDirector::Update(
     const bool triggerReached =
         input.currentDistance + 0.001f >= definition.triggerRailDistance;
     const bool waveAlreadyCleared = input.waveRuntime &&
-        input.waveRuntime->Phase(definition.waveGuid) == CourseGameplayWavePhase::Completed;
+        input.waveRuntime->Phase(definition.waveGuid) == CourseGameplayWavePhase::kCompleted;
     const bool livingPersistent=std::any_of(runtime.Enemies().begin(),runtime.Enemies().end(),
         [&](const auto& actor) { return MatchesWave(actor,definition) && IsLivingActor(actor) &&
             actor.HoldsCombatPositionUntilResolved(); });
     const bool ongoingPersistentCombat=livingPersistent && !waveAlreadyCleared;
     // A pursuing formation owns combat until defeated, even after the cart
     // leaves its authored scenery interval. Recovery still separates cycles.
-    if (input.gameplayActive && ongoingPersistentCombat && next.phase==EnemyEncounterBeatPhase::ExitResolve) {
-        EnterPhase(EnemyEncounterBeatPhase::Threaten,next,"living formation resumes after restored resolve phase");
+    if (input.gameplayActive && ongoingPersistentCombat && next.phase==EnemyEncounterBeatPhase::kExitResolve) {
+        EnterPhase(EnemyEncounterBeatPhase::kThreaten,next,"living formation resumes after restored resolve phase");
         formationExitRequested_=false;resolveStallReported_=false;
     }
     if (((input.currentDistance >= definition.endRailDistance && !ongoingPersistentCombat) || waveAlreadyCleared) &&
-        (next.phase == EnemyEncounterBeatPhase::Establish ||
-         next.phase == EnemyEncounterBeatPhase::Threaten ||
-         next.phase == EnemyEncounterBeatPhase::Attack)) {
-        EnterPhase(EnemyEncounterBeatPhase::Recovery, next,
+        (next.phase == EnemyEncounterBeatPhase::kEstablish ||
+         next.phase == EnemyEncounterBeatPhase::kThreaten ||
+         next.phase == EnemyEncounterBeatPhase::kAttack)) {
+        EnterPhase(EnemyEncounterBeatPhase::kRecovery, next,
             "authored encounter distance interval ended");
     }
     switch (next.phase) {
-    case EnemyEncounterBeatPhase::Establish:
+    case EnemyEncounterBeatPhase::kEstablish:
         if (triggerReached && next.eligibleActors > 0 &&
             ((next.phaseElapsedSeconds >= definition.establishMinimumSeconds &&
               readableEnough) ||
              next.phaseElapsedSeconds >= definition.establishMaximumSeconds)) {
-            EnterPhase(EnemyEncounterBeatPhase::Threaten, next,
+            EnterPhase(EnemyEncounterBeatPhase::kThreaten, next,
                 readableEnough ? "formation established and readable"
                                : "establish maximum elapsed");
         }
         break;
-    case EnemyEncounterBeatPhase::Threaten:
+    case EnemyEncounterBeatPhase::kThreaten:
         if ((next.phaseElapsedSeconds >= definition.threatenMinimumSeconds &&
              readableEnough) ||
             next.phaseElapsedSeconds >= definition.threatenMaximumSeconds) {
-            EnterPhase(EnemyEncounterBeatPhase::Attack, next,
+            EnterPhase(EnemyEncounterBeatPhase::kAttack, next,
                 readableEnough ? "threat exposure satisfied"
                                : "threaten maximum elapsed");
         }
         break;
-    case EnemyEncounterBeatPhase::Attack:
+    case EnemyEncounterBeatPhase::kAttack:
         if (next.phaseElapsedSeconds >= definition.attackMaximumSeconds ||
             (next.eligibleActors == 0 &&
              next.phaseElapsedSeconds >= definition.attackMinimumSeconds)) {
-            EnterPhase(EnemyEncounterBeatPhase::Recovery, next,
+            EnterPhase(EnemyEncounterBeatPhase::kRecovery, next,
                 next.eligibleActors == 0 ? "encounter actors defeated"
                                          : "attack window elapsed");
         }
         break;
-    case EnemyEncounterBeatPhase::Recovery:
+    case EnemyEncounterBeatPhase::kRecovery:
         if (next.phaseElapsedSeconds >= definition.recoverySeconds) {
-            EnterPhase(ongoingPersistentCombat ? EnemyEncounterBeatPhase::Threaten : EnemyEncounterBeatPhase::ExitResolve, next,
+            EnterPhase(ongoingPersistentCombat ? EnemyEncounterBeatPhase::kThreaten : EnemyEncounterBeatPhase::kExitResolve, next,
                 ongoingPersistentCombat ? "living formation begins its next warning cycle" : "recovery complete");
         }
         break;
-    case EnemyEncounterBeatPhase::ExitResolve: {
+    case EnemyEncounterBeatPhase::kExitResolve: {
         if (definition.exitSurvivorsOnResolve && !formationExitRequested_) {
             formationExitRequested_ =
                 runtime.RequestEnemyFormationExit(
                     definition.waveGuid);
             if (formationExitRequested_) {
                 next.events.push_back({
-                    EnemyEncounterPacingEventKind::FormationExitRequested,
+                    EnemyEncounterPacingEventKind::kFormationExitRequested,
                     definition.editorGuid,
                     definition.encounterId,
-                    EnemyEncounterBeatPhase::ExitResolve,
-                    EnemyEncounterBeatPhase::ExitResolve,
+                    EnemyEncounterBeatPhase::kExitResolve,
+                    EnemyEncounterBeatPhase::kExitResolve,
                     "surviving formation exit requested"});
             }
         }
@@ -256,7 +256,7 @@ const EnemyEncounterPacingFrame& EnemyEncounterPacingDirector::Update(
         const bool canComplete = next.eligibleActors == 0 &&
             (!definition.requireCombatTruthForCompletion || truthClear);
         if (canComplete) {
-            EnterPhase(EnemyEncounterBeatPhase::Complete, next,
+            EnterPhase(EnemyEncounterBeatPhase::kComplete, next,
                 "actors exited and Combat Truth resolved");
         } else if (next.phaseElapsedSeconds >=
                    definition.resolveTimeoutSeconds) {
@@ -264,19 +264,19 @@ const EnemyEncounterPacingFrame& EnemyEncounterPacingDirector::Update(
             if (!resolveStallReported_) {
                 resolveStallReported_ = true;
                 next.events.push_back({
-                    EnemyEncounterPacingEventKind::ResolveStalled,
+                    EnemyEncounterPacingEventKind::kResolveStalled,
                     definition.editorGuid,
                     definition.encounterId,
-                    EnemyEncounterBeatPhase::ExitResolve,
-                    EnemyEncounterBeatPhase::ExitResolve,
+                    EnemyEncounterBeatPhase::kExitResolve,
+                    EnemyEncounterBeatPhase::kExitResolve,
                     "resolve timeout reached; fail-closed until Combat Truth clears"});
             }
         }
         break;
     }
-    case EnemyEncounterBeatPhase::Complete:
-    case EnemyEncounterBeatPhase::Failed:
-    case EnemyEncounterBeatPhase::Dormant:
+    case EnemyEncounterBeatPhase::kComplete:
+    case EnemyEncounterBeatPhase::kFailed:
+    case EnemyEncounterBeatPhase::kDormant:
         break;
     }
 
@@ -286,19 +286,19 @@ const EnemyEncounterPacingFrame& EnemyEncounterPacingDirector::Update(
     for (const CourseEnemyActor& actor : runtime.Enemies()) {
         if (!MatchesWave(actor, definition) || !IsLivingActor(actor)) continue;
         runtime.SetEnemyEncounterPacing(actor.actorId, input.gameplayActive,
-            !input.gameplayActive || next.phase == EnemyEncounterBeatPhase::Attack);
+            !input.gameplayActive || next.phase == EnemyEncounterBeatPhase::kAttack);
         if (!actor.encounterPacingAttackAllowed) ++next.gatedActors;
     }
-    next.attackWindowOpen = next.phase == EnemyEncounterBeatPhase::Attack;
+    next.attackWindowOpen = next.phase == EnemyEncounterBeatPhase::kAttack;
 
-    if (next.phase == EnemyEncounterBeatPhase::Complete) {
+    if (next.phase == EnemyEncounterBeatPhase::kComplete) {
         completedBeatGuids_.insert(definition.editorGuid);
         next.events.push_back({
-            EnemyEncounterPacingEventKind::BeatCompleted,
+            EnemyEncounterPacingEventKind::kBeatCompleted,
             definition.editorGuid,
             definition.encounterId,
             frame_.phase,
-            EnemyEncounterBeatPhase::Complete,
+            EnemyEncounterBeatPhase::kComplete,
             "encounter Beat completed"});
         for (const CourseEnemyActor& actor : runtime.Enemies()) {
             const bool holdForNextBeat = input.gameplayActive &&
@@ -381,13 +381,13 @@ void EnemyEncounterPacingDirector::BeginBeat(
         hasCoordinatorBaseline_ = true;
     }
     next.active = true;
-    next.phase = EnemyEncounterBeatPhase::Establish;
+    next.phase = EnemyEncounterBeatPhase::kEstablish;
     next.events.push_back({
-        EnemyEncounterPacingEventKind::BeatStarted,
+        EnemyEncounterPacingEventKind::kBeatStarted,
         definition.editorGuid,
         definition.encounterId,
-        EnemyEncounterBeatPhase::Dormant,
-        EnemyEncounterBeatPhase::Establish,
+        EnemyEncounterBeatPhase::kDormant,
+        EnemyEncounterBeatPhase::kEstablish,
         "encounter Beat triggered at authored rail distance"});
 }
 
@@ -399,9 +399,9 @@ void EnemyEncounterPacingDirector::EnterPhase(
     next.phase = phase;
     next.phaseElapsedSeconds = 0.0f;
     resolveStallReported_ = false;
-    next.attackWindowOpen = phase == EnemyEncounterBeatPhase::Attack;
+    next.attackWindowOpen = phase == EnemyEncounterBeatPhase::kAttack;
     next.events.push_back({
-        EnemyEncounterPacingEventKind::PhaseChanged,
+        EnemyEncounterPacingEventKind::kPhaseChanged,
         next.activeBeatGuid,
         next.encounterId,
         previous,
@@ -419,12 +419,12 @@ void EnemyEncounterPacingDirector::RestoreCoordinator(
 
 const char* ToString(EnemyEncounterPacingEventKind kind) noexcept {
     switch (kind) {
-    case EnemyEncounterPacingEventKind::BeatStarted: return "BeatStarted";
-    case EnemyEncounterPacingEventKind::PhaseChanged: return "PhaseChanged";
-    case EnemyEncounterPacingEventKind::FormationExitRequested:
+    case EnemyEncounterPacingEventKind::kBeatStarted: return "BeatStarted";
+    case EnemyEncounterPacingEventKind::kPhaseChanged: return "PhaseChanged";
+    case EnemyEncounterPacingEventKind::kFormationExitRequested:
         return "FormationExitRequested";
-    case EnemyEncounterPacingEventKind::BeatCompleted: return "BeatCompleted";
-    case EnemyEncounterPacingEventKind::ResolveStalled: return "ResolveStalled";
+    case EnemyEncounterPacingEventKind::kBeatCompleted: return "BeatCompleted";
+    case EnemyEncounterPacingEventKind::kResolveStalled: return "ResolveStalled";
     }
     return "PhaseChanged";
 }

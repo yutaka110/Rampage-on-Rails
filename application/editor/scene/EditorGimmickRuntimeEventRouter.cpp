@@ -43,7 +43,7 @@ bool EditorGimmickRuntimeEventRouter::Dispatch(
 
     if (!world.Active()) {
         snapshot_.lastDecision =
-            EditorGimmickRuntimeActivationDecisionKind::Reject;
+            EditorGimmickRuntimeActivationDecisionKind::kReject;
         snapshot_.lastReason =
             "Runtime Gimmick World is inactive.";
         snapshot_.lastError = snapshot_.lastReason;
@@ -55,7 +55,7 @@ bool EditorGimmickRuntimeEventRouter::Dispatch(
         world.FindByEntity(event.targetEntityGuid);
     if (target == nullptr) {
         snapshot_.lastDecision =
-            EditorGimmickRuntimeActivationDecisionKind::Reject;
+            EditorGimmickRuntimeActivationDecisionKind::kReject;
         snapshot_.lastReason =
             "Runtime event target does not resolve to a Gimmick.";
         snapshot_.lastError = snapshot_.lastReason;
@@ -70,13 +70,13 @@ bool EditorGimmickRuntimeEventRouter::Dispatch(
     snapshot_.lastCommand = decision.command;
     snapshot_.lastReason = decision.reason;
     if (decision.kind ==
-        EditorGimmickRuntimeActivationDecisionKind::Ignore) {
+        EditorGimmickRuntimeActivationDecisionKind::kIgnore) {
         ++snapshot_.ignoredEventCount;
         if (errorMessage != nullptr) errorMessage->clear();
         return false;
     }
     if (decision.kind ==
-        EditorGimmickRuntimeActivationDecisionKind::Reject) {
+        EditorGimmickRuntimeActivationDecisionKind::kReject) {
         ++snapshot_.rejectedEventCount;
         snapshot_.lastError = decision.reason;
         SetError(errorMessage, snapshot_.lastError);
@@ -92,7 +92,7 @@ bool EditorGimmickRuntimeEventRouter::Dispatch(
         &queueError);
     if (!snapshot_.commandQueued) {
         snapshot_.lastDecision =
-            EditorGimmickRuntimeActivationDecisionKind::Reject;
+            EditorGimmickRuntimeActivationDecisionKind::kReject;
         snapshot_.lastReason =
             "Runtime event command could not be queued.";
         snapshot_.lastError = std::move(queueError);
@@ -219,7 +219,7 @@ bool EditorGimmickRuntimeEventRouter::Broadcast(
             if (alreadyPlaying &&
                 sequence->playbackPolicy ==
                     EditorGimmickEventSequencePlaybackPolicy::
-                        IgnoreWhilePlaying) {
+                        kIgnoreWhilePlaying) {
                 ++sequenceIgnored;
                 // The event was consumed by the playback policy even though
                 // it intentionally created no duplicate schedule.
@@ -229,7 +229,7 @@ bool EditorGimmickRuntimeEventRouter::Broadcast(
             if (alreadyPlaying &&
                 sequence->playbackPolicy ==
                     EditorGimmickEventSequencePlaybackPolicy::
-                        Restart) {
+                        kRestart) {
                 scheduler_->CancelByOwner(sequence->stableId);
             }
             std::vector<

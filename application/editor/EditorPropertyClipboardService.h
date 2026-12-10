@@ -45,8 +45,8 @@ private:
     void Clear();
 
     bool hasValue_ = false;
-    EditorPropertyKind kind_ = EditorPropertyKind::String;
-    EditorAssetKind assetKind_ = EditorAssetKind::Unknown;
+    EditorPropertyKind kind_ = EditorPropertyKind::kString;
+    EditorAssetKind assetKind_ = EditorAssetKind::kUnknown;
     std::string valueType_;
     std::string propertyPath_;
     std::string displayName_;

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorProductionAiWorldPipeline.h"
 
 #include <algorithm>
@@ -117,16 +118,16 @@ uint64_t FileStamp(const std::filesystem::path& path) {
 }
 
 bool ParseGenerator(std::string_view text, EditorEqsGeneratorType& output) {
-    for (EditorEqsGeneratorType value : {EditorEqsGeneratorType::Ring,
-             EditorEqsGeneratorType::Grid, EditorEqsGeneratorType::SmartObjects})
+    for (EditorEqsGeneratorType value : {EditorEqsGeneratorType::kRing,
+             EditorEqsGeneratorType::kGrid, EditorEqsGeneratorType::kSmartObjects})
         if (text == ToString(value)) { output = value; return true; }
     return false;
 }
 
 bool ParseTest(std::string_view text, EditorEqsTestType& output) {
-    for (EditorEqsTestType value : {EditorEqsTestType::Distance,
-             EditorEqsTestType::PathCost, EditorEqsTestType::Visibility,
-             EditorEqsTestType::Crowding, EditorEqsTestType::SmartObjectAvailable})
+    for (EditorEqsTestType value : {EditorEqsTestType::kDistance,
+             EditorEqsTestType::kPathCost, EditorEqsTestType::kVisibility,
+             EditorEqsTestType::kCrowding, EditorEqsTestType::kSmartObjectAvailable})
         if (text == ToString(value)) { output = value; return true; }
     return false;
 }
@@ -144,15 +145,12 @@ EditorEqsAsset MakeDefaultEditorEqsAsset(std::string assetGuid, std::string name
     EditorEqsAsset asset{};
     asset.assetGuid = std::move(assetGuid);
     asset.name = std::move(name);
-    asset.generator = EditorEqsGeneratorType::Ring;
+    asset.generator = EditorEqsGeneratorType::kRing;
     asset.radius = 12.0f;
     asset.spacing = 2.0f;
     asset.candidateCount = 16;
     asset.tests = {
-        {"reachable", EditorEqsTestType::PathCost, 2.0f, 0.0f, 1.0f, true, false},
-        {"distance", EditorEqsTestType::Distance, 1.0f, 0.0f, 1.0f, false, false},
-        {"visibility", EditorEqsTestType::Visibility, 1.0f, 0.0f, 1.0f, false, true},
-        {"crowding", EditorEqsTestType::Crowding, 0.75f, 0.0f, 1.0f, false, false},
+        {"reachable", EditorEqsTestType::kPathCost, 2.0f, 0.0f, 1.0f, true, false}, {"distance", EditorEqsTestType::kDistance, 1.0f, 0.0f, 1.0f, false, false}, {"visibility", EditorEqsTestType::kVisibility, 1.0f, 0.0f, 1.0f, false, true}, {"crowding", EditorEqsTestType::kCrowding, 0.75f, 0.0f, 1.0f, false, false},
     };
     return asset;
 }
@@ -173,7 +171,7 @@ EditorEqsCompileResult CompileEditorEqs(const EditorEqsAsset& asset) {
         issue("candidate-budget", {}, "EQS candidate count is empty or over schema budget.");
     if (asset.tests.empty() || asset.tests.size() > kEditorEqsMaximumTests)
         issue("test-budget", {}, "EQS test count is empty or over schema budget.");
-    if (asset.generator == EditorEqsGeneratorType::SmartObjects &&
+    if (asset.generator == EditorEqsGeneratorType::kSmartObjects &&
         asset.smartObjectType.empty())
         issue("smart-object-type", {}, "Smart Object generator requires a type.");
     std::unordered_set<std::string> testIds;
@@ -184,8 +182,8 @@ EditorEqsCompileResult CompileEditorEqs(const EditorEqsAsset& asset) {
             !std::isfinite(test.minimum) || !std::isfinite(test.maximum) ||
             test.minimum < 0.0f || test.maximum > 1.0f || test.minimum > test.maximum)
             issue("test-range", test.id, "EQS test weight or normalized range is invalid.");
-        if (test.type == EditorEqsTestType::SmartObjectAvailable &&
-            asset.generator != EditorEqsGeneratorType::SmartObjects)
+        if (test.type == EditorEqsTestType::kSmartObjectAvailable &&
+            asset.generator != EditorEqsGeneratorType::kSmartObjects)
             issue("smart-object-test", test.id,
                 "SmartObjectAvailable requires a SmartObjects generator.");
     }
@@ -253,8 +251,8 @@ bool DecodeEditorEqs(
     for (std::size_t index = 0; index < testCount; ++index) {
         EditorEqsTestDefinition test{};
         std::string typeText;
-        int filter = 0;
-        int preferHigher = 0;
+        std::int32_t filter = 0;
+        std::int32_t preferHigher = 0;
         if (!(stream >> token) || token != "test" ||
             !(stream >> std::quoted(test.id) >> typeText >> test.weight >> test.minimum >>
               test.maximum >> filter >> preferHigher) || !ParseTest(typeText, test.type) ||
@@ -446,7 +444,7 @@ bool EditorProductionAiWorldPipeline::Sync(
         if (const EditorAiAgentDebugSnapshot* debug = behavior.DebugSnapshot(entity.guid)) {
             if (!debug->lastPath.empty()) target = debug->lastPath.back();
             else if (const EditorBlackboardValue* value = BlackboardValue(*debug, "TargetLocation");
-                     value != nullptr && value->type == EditorBlackboardValueType::Vector3)
+                     value != nullptr && value->type == EditorBlackboardValueType::kVector3)
                 target = value->vectorValue;
         }
         const float maximumSpeed = (std::max)(0.0f,
@@ -607,11 +605,11 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::QueryAsset(
     std::string* errorMessage) {
     const EditorAssetRecord* record = registry.FindByGuid(assetGuid);
     const ResidentEqsProgram* resident = nullptr;
-    if (record == nullptr || record->kind != EditorAssetKind::EnvironmentQuery ||
+    if (record == nullptr || record->kind != EditorAssetKind::kEnvironmentQuery ||
         record->missing || !ResolveEqsProgram(*record, resident, errorMessage) ||
         resident == nullptr) {
         EditorEqsQueryResult result{};
-        result.status = EditorEqsQueryStatus::InvalidAsset;
+        result.status = EditorEqsQueryStatus::kInvalidAsset;
         return result;
     }
     return Query(resident->program, context, productionScene, navigation);
@@ -634,12 +632,12 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::Query(
         program.tests.size() > policy_.maximumEqsTestsPerQuery;
     if (overBudget) {
         ++stats_.eqsBudgetFailures;
-        result.status = EditorEqsQueryStatus::BudgetExceeded;
+        result.status = EditorEqsQueryStatus::kBudgetExceeded;
         return result;
     }
 
     std::vector<EditorEqsItem> candidates;
-    if (program.generator == EditorEqsGeneratorType::SmartObjects) {
+    if (program.generator == EditorEqsGeneratorType::kSmartObjects) {
         const std::string_view type = context.smartObjectType.empty()
             ? std::string_view(program.smartObjectType) : std::string_view(context.smartObjectType);
         for (const EditorSmartObjectSlot& slot : slots_) {
@@ -653,7 +651,7 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::Query(
             candidates.push_back(std::move(item));
             if (candidates.size() >= program.candidateCount) break;
         }
-    } else if (program.generator == EditorEqsGeneratorType::Ring) {
+    } else if (program.generator == EditorEqsGeneratorType::kRing) {
         for (uint32_t index = 0; index < program.candidateCount; ++index) {
             const float angle = static_cast<float>(index) /
                 static_cast<float>(program.candidateCount) * 6.2831853071795864769f;
@@ -683,7 +681,7 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::Query(
         }
     }
     result.generatedCandidates = static_cast<uint32_t>(candidates.size());
-    if (program.generator != EditorEqsGeneratorType::SmartObjects) {
+    if (program.generator != EditorEqsGeneratorType::kSmartObjects) {
         std::sort(candidates.begin(), candidates.end(), [](const auto& a, const auto& b) {
             if (a.position.x != b.position.x) return a.position.x < b.position.x;
             if (a.position.z != b.position.z) return a.position.z < b.position.z;
@@ -704,10 +702,10 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::Query(
             float normalized = 0.0f;
             bool valid = true;
             switch (test.type) {
-            case EditorEqsTestType::Distance:
+            case EditorEqsTestType::kDistance:
                 normalized = std::clamp(item.distance / program.radius, 0.0f, 1.0f);
                 break;
-            case EditorEqsTestType::PathCost: {
+            case EditorEqsTestType::kPathCost: {
                 ++stats_.eqsNavigationQueries;
                 const EditorNavigationPathResult path = navigation.FindPath(
                     navigationSnapshot, context.origin, item.position);
@@ -717,7 +715,7 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::Query(
                     ? std::clamp(item.pathCost / (program.radius * 2.0f), 0.0f, 1.0f) : 1.0f;
                 break;
             }
-            case EditorEqsTestType::Visibility: {
+            case EditorEqsTestType::kVisibility: {
                 ++stats_.eqsVisibilityQueries;
                 const ge3::Vector3 delta = Subtract(item.position, context.origin);
                 const float distance = Length(delta);
@@ -728,7 +726,7 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::Query(
                 normalized = item.visible ? 1.0f : 0.0f;
                 break;
             }
-            case EditorEqsTestType::Crowding:
+            case EditorEqsTestType::kCrowding:
                 item.nearbyAgents = static_cast<uint32_t>(std::count_if(
                     crowd_.begin(), crowd_.end(), [&](const auto& agent) {
                         return agent.entityGuid != context.ownerEntityGuid &&
@@ -738,7 +736,7 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::Query(
                 normalized = std::clamp(static_cast<float>(item.nearbyAgents) / 8.0f,
                     0.0f, 1.0f);
                 break;
-            case EditorEqsTestType::SmartObjectAvailable:
+            case EditorEqsTestType::kSmartObjectAvailable:
                 normalized = item.smartObjectAvailable ? 1.0f : 0.0f;
                 valid = item.smartObjectAvailable;
                 break;
@@ -775,7 +773,7 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::Query(
         candidates.resize(policy_.maximumEqsResults);
     result.items = std::move(candidates);
     result.status = result.items.empty()
-        ? EditorEqsQueryStatus::NoCandidates : EditorEqsQueryStatus::Succeeded;
+        ? EditorEqsQueryStatus::kNoCandidates : EditorEqsQueryStatus::kSucceeded;
     stats_.eqsTestedCandidates += result.testedCandidates;
     stats_.eqsRejectedCandidates += result.rejectedCandidates;
     stats_.queryGeneration = queryGeneration_;
@@ -887,30 +885,30 @@ const EditorCrowdAgentSnapshot* EditorProductionAiWorldPipeline::CrowdSnapshot(
 
 const char* ToString(EditorEqsGeneratorType value) noexcept {
     switch (value) {
-    case EditorEqsGeneratorType::Ring: return "Ring";
-    case EditorEqsGeneratorType::Grid: return "Grid";
-    case EditorEqsGeneratorType::SmartObjects: return "SmartObjects";
+    case EditorEqsGeneratorType::kRing: return "Ring";
+    case EditorEqsGeneratorType::kGrid: return "Grid";
+    case EditorEqsGeneratorType::kSmartObjects: return "SmartObjects";
     }
     return "Ring";
 }
 
 const char* ToString(EditorEqsTestType value) noexcept {
     switch (value) {
-    case EditorEqsTestType::Distance: return "Distance";
-    case EditorEqsTestType::PathCost: return "PathCost";
-    case EditorEqsTestType::Visibility: return "Visibility";
-    case EditorEqsTestType::Crowding: return "Crowding";
-    case EditorEqsTestType::SmartObjectAvailable: return "SmartObjectAvailable";
+    case EditorEqsTestType::kDistance: return "Distance";
+    case EditorEqsTestType::kPathCost: return "PathCost";
+    case EditorEqsTestType::kVisibility: return "Visibility";
+    case EditorEqsTestType::kCrowding: return "Crowding";
+    case EditorEqsTestType::kSmartObjectAvailable: return "SmartObjectAvailable";
     }
     return "Distance";
 }
 
 const char* ToString(EditorEqsQueryStatus value) noexcept {
     switch (value) {
-    case EditorEqsQueryStatus::Succeeded: return "Succeeded";
-    case EditorEqsQueryStatus::NoCandidates: return "NoCandidates";
-    case EditorEqsQueryStatus::InvalidAsset: return "InvalidAsset";
-    case EditorEqsQueryStatus::BudgetExceeded: return "BudgetExceeded";
+    case EditorEqsQueryStatus::kSucceeded: return "Succeeded";
+    case EditorEqsQueryStatus::kNoCandidates: return "NoCandidates";
+    case EditorEqsQueryStatus::kInvalidAsset: return "InvalidAsset";
+    case EditorEqsQueryStatus::kBudgetExceeded: return "BudgetExceeded";
     }
     return "InvalidAsset";
 }

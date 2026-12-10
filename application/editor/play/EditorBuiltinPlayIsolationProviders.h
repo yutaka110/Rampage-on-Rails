@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "IEditorPlayIsolationProvider.h"
 #include "../../EffectRuntime.h"
 #include "../../PostProcessStack.h"
@@ -28,7 +30,7 @@ public:
 
     std::string_view Id() const noexcept override { return kCoursePlayIsolationProviderId; }
     std::string_view Label() const noexcept override { return "Course"; }
-    int Order() const noexcept override { return 100; }
+    std::int32_t Order() const noexcept override { return 100; }
     bool Available() const noexcept override { return course_ != nullptr; }
     bool Capture(EditorPlaySnapshot& snapshot, EditorError* error) const override;
     bool Restore(const EditorPlaySnapshot& snapshot, EditorError* error) const override;
@@ -48,7 +50,7 @@ public:
 
     std::string_view Id() const noexcept override { return kTerrainPlayIsolationProviderId; }
     std::string_view Label() const noexcept override { return "Terrain"; }
-    int Order() const noexcept override { return 200; }
+    std::int32_t Order() const noexcept override { return 200; }
     bool Available() const noexcept override { return terrain_ != nullptr; }
     bool Capture(EditorPlaySnapshot& snapshot, EditorError* error) const override;
     bool Restore(const EditorPlaySnapshot& snapshot, EditorError* error) const override;
@@ -67,7 +69,7 @@ public:
     void Bind(EffectRuntime* runtime) noexcept { runtime_ = runtime; }
     std::string_view Id() const noexcept override { return kVfxPlayIsolationProviderId; }
     std::string_view Label() const noexcept override { return "VFX Authoring Assets"; }
-    int Order() const noexcept override { return 300; }
+    std::int32_t Order() const noexcept override { return 300; }
     bool Available() const noexcept override { return runtime_ != nullptr; }
     bool Capture(EditorPlaySnapshot& snapshot, EditorError* error) const override;
     bool Restore(const EditorPlaySnapshot& snapshot, EditorError* error) const override;
@@ -82,7 +84,7 @@ public:
     void Bind(PostProcessStack* stack) noexcept { stack_ = stack; }
     std::string_view Id() const noexcept override { return kPostProcessPlayIsolationProviderId; }
     std::string_view Label() const noexcept override { return "Post-process"; }
-    int Order() const noexcept override { return 400; }
+    std::int32_t Order() const noexcept override { return 400; }
     bool Available() const noexcept override { return stack_ != nullptr; }
     bool Capture(EditorPlaySnapshot& snapshot, EditorError* error) const override;
     bool Restore(const EditorPlaySnapshot& snapshot, EditorError* error) const override;

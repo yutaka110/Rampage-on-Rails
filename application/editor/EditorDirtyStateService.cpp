@@ -123,13 +123,13 @@ void EditorDirtyStateService::Touch() {
 
 const char* ToString(EditorDirtyDomain domain) {
     switch (domain) {
-    case EditorDirtyDomain::CourseAuthoring:
+    case EditorDirtyDomain::kCourseAuthoring:
         return "Course";
-    case EditorDirtyDomain::Property:
+    case EditorDirtyDomain::kProperty:
         return "Property";
-    case EditorDirtyDomain::Asset:
+    case EditorDirtyDomain::kAsset:
         return "Asset";
-    case EditorDirtyDomain::Unknown:
+    case EditorDirtyDomain::kUnknown:
         return "Unknown";
     }
     return "Unknown";

@@ -35,7 +35,7 @@ ge3::Vector3 Normalize(ge3::Vector3 value, ge3::Vector3 fallback) {
 } // namespace
 
 bool CourseOverviewMapProjectionSettings::Validate(std::string* errorMessage) const {
-    const bool valid = mode <= CourseOverviewMapProjectionMode::Free &&
+    const bool valid = mode <= CourseOverviewMapProjectionMode::kFree &&
         std::isfinite(zoom) && zoom >= 0.05f && zoom <= 64.0f &&
         std::isfinite(panPixels.x) && std::isfinite(panPixels.y) &&
         std::isfinite(paddingPixels) && paddingPixels >= 0.0f && paddingPixels <= 256.0f &&
@@ -95,7 +95,7 @@ CourseOverviewMapProjectedPoint CourseOverviewMapProjection::ProjectWorld(
     const ge3::Vector3& world) const {
     CourseOverviewMapProjectedPoint result = ProjectWorldScreenOnly(world);
     if (!result.valid || settings_.mode ==
-            CourseOverviewMapProjectionMode::RailUnwrapped) {
+            CourseOverviewMapProjectionMode::kRailUnwrapped) {
         return result;
     }
     // Full editor queries preserve the canonical rail distance used by
@@ -115,7 +115,7 @@ CourseOverviewMapProjection::ProjectWorldScreenOnly(
     float depth = 0.0f;
     ge3::Vector2 raw{};
     float railDistance = 0.0f;
-    if (settings_.mode == CourseOverviewMapProjectionMode::RailUnwrapped) {
+    if (settings_.mode == CourseOverviewMapProjectionMode::kRailUnwrapped) {
         const RailAnchorProjection projected = rail_->Project(world);
         if (!projected.valid) return result;
         railDistance = projected.resolution.railSample.distance + projected.anchor.forwardOffset;
@@ -162,7 +162,7 @@ CourseOverviewMapProjectedPoint CourseOverviewMapProjection::ProjectRail(
         Add(sample.position, Scale(sample.right, lateralOffset)),
         Scale(sample.up, verticalOffset));
     float depth = 0.0f;
-    const ge3::Vector2 raw = settings_.mode == CourseOverviewMapProjectionMode::RailUnwrapped
+    const ge3::Vector2 raw = settings_.mode == CourseOverviewMapProjectionMode::kRailUnwrapped
         ? ge3::Vector2{distance, lateralOffset}
         : ProjectRaw(world, &depth);
     result.valid = true;
@@ -170,7 +170,7 @@ CourseOverviewMapProjectedPoint CourseOverviewMapProjection::ProjectRail(
     result.rawPosition = raw;
     result.worldPosition = world;
     result.railDistance = distance;
-    result.depth = settings_.mode == CourseOverviewMapProjectionMode::RailUnwrapped
+    result.depth = settings_.mode == CourseOverviewMapProjectionMode::kRailUnwrapped
         ? verticalOffset : depth;
     return result;
 }
@@ -181,16 +181,16 @@ ge3::Vector3 CourseOverviewMapProjection::Unproject(
     if (!state_.valid) return {};
     const ge3::Vector2 raw = MapToRaw(mapPosition);
     switch (settings_.mode) {
-    case CourseOverviewMapProjectionMode::Top:
+    case CourseOverviewMapProjectionMode::kTop:
         return {raw.x, depth, raw.y};
-    case CourseOverviewMapProjectionMode::Side:
+    case CourseOverviewMapProjectionMode::kSide:
         return {depth, raw.y, raw.x};
-    case CourseOverviewMapProjectionMode::RailUnwrapped: {
+    case CourseOverviewMapProjectionMode::kRailUnwrapped: {
         const RailPathSample sample = rail_->RuntimePath().Evaluate(
             (std::clamp)(raw.x, 0.0f, rail_->Length()));
         return Add(Add(sample.position, Scale(sample.right, raw.y)), Scale(sample.up, depth));
     }
-    case CourseOverviewMapProjectionMode::Free:
+    case CourseOverviewMapProjectionMode::kFree:
         return Add(Add(Scale(state_.freeRight, raw.x), Scale(state_.freeUp, raw.y)),
             Scale(state_.freeNormal, depth));
     }
@@ -218,15 +218,15 @@ ge3::Vector2 CourseOverviewMapProjection::ProjectRaw(
     const ge3::Vector3& world,
     float* depth) const {
     switch (settings_.mode) {
-    case CourseOverviewMapProjectionMode::Top:
+    case CourseOverviewMapProjectionMode::kTop:
         if (depth != nullptr) *depth = world.y;
         return {world.x, world.z};
-    case CourseOverviewMapProjectionMode::Side:
+    case CourseOverviewMapProjectionMode::kSide:
         if (depth != nullptr) *depth = world.x;
         return {world.z, world.y};
-    case CourseOverviewMapProjectionMode::RailUnwrapped:
+    case CourseOverviewMapProjectionMode::kRailUnwrapped:
         break;
-    case CourseOverviewMapProjectionMode::Free:
+    case CourseOverviewMapProjectionMode::kFree:
         if (depth != nullptr) *depth = Dot(world, state_.freeNormal);
         return {Dot(world, state_.freeRight), Dot(world, state_.freeUp)};
     }
@@ -266,7 +266,7 @@ void CourseOverviewMapProjection::BuildRawBounds() {
             static_cast<float>(index) / static_cast<float>(sampleCount - 1u);
         const RailPathSample sample = boundsRail_->RuntimePath().Evaluate(distance);
         maximumCorridor = (std::max)(maximumCorridor, sample.corridorRadius);
-        if (settings_.mode == CourseOverviewMapProjectionMode::RailUnwrapped) {
+        if (settings_.mode == CourseOverviewMapProjectionMode::kRailUnwrapped) {
             include({distance, -sample.corridorRadius});
             include({distance, sample.corridorRadius});
         } else {
@@ -275,7 +275,7 @@ void CourseOverviewMapProjection::BuildRawBounds() {
     }
     if (additionalFitPoints_ != nullptr) {
         for (const ge3::Vector3& world : *additionalFitPoints_) {
-            if (settings_.mode == CourseOverviewMapProjectionMode::RailUnwrapped) {
+            if (settings_.mode == CourseOverviewMapProjectionMode::kRailUnwrapped) {
                 const RailAnchorProjection projected = rail_->Project(world, 24);
                 if (!projected.valid) continue;
                 include({projected.resolution.railSample.distance +
@@ -286,7 +286,7 @@ void CourseOverviewMapProjection::BuildRawBounds() {
             }
         }
     }
-    if (settings_.mode != CourseOverviewMapProjectionMode::RailUnwrapped) {
+    if (settings_.mode != CourseOverviewMapProjectionMode::kRailUnwrapped) {
         // Rail-anchored actors may legally use the full authored corridor.
         // Keep them inside Frame All even before renderer-specific bounds exist.
         const float expand = (std::max)(1.0f, maximumCorridor);
@@ -310,10 +310,10 @@ void CourseOverviewMapProjection::BuildRawBounds() {
 
 const char* ToString(CourseOverviewMapProjectionMode mode) {
     switch (mode) {
-    case CourseOverviewMapProjectionMode::Top: return "Top";
-    case CourseOverviewMapProjectionMode::Side: return "Side";
-    case CourseOverviewMapProjectionMode::RailUnwrapped: return "Rail Unwrapped";
-    case CourseOverviewMapProjectionMode::Free: return "Free";
+    case CourseOverviewMapProjectionMode::kTop: return "Top";
+    case CourseOverviewMapProjectionMode::kSide: return "Side";
+    case CourseOverviewMapProjectionMode::kRailUnwrapped: return "Rail Unwrapped";
+    case CourseOverviewMapProjectionMode::kFree: return "Free";
     }
     return "Unknown";
 }

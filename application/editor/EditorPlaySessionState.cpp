@@ -3,24 +3,24 @@
 namespace editor {
 
 void EditorPlaySessionState::Play() {
-    Begin(EditorPlaySessionMode::Playing);
+    Begin(EditorPlaySessionMode::kPlaying);
 }
 
 void EditorPlaySessionState::Simulate() {
-    Begin(EditorPlaySessionMode::Simulating);
+    Begin(EditorPlaySessionMode::kSimulating);
 }
 
 void EditorPlaySessionState::Stop() {
-    if (mode_ == EditorPlaySessionMode::Stopped) {
+    if (mode_ == EditorPlaySessionMode::kStopped) {
         return;
     }
 
-    mode_ = EditorPlaySessionMode::Stopped;
+    mode_ = EditorPlaySessionMode::kStopped;
     runtimeIsolationPending_ = false;
     runtimeIsolationSnapshotActive_ = false;
     runtimePaused_ = false;
     runtimeStepRequested_ = false;
-    viewportMode_ = EditorPlaySessionViewportMode::EditorFree;
+    viewportMode_ = EditorPlaySessionViewportMode::kEditorFree;
     ++viewportControlRevision_;
     frameCount_ = 0;
     runtimeFrameCount_ = 0;
@@ -93,13 +93,13 @@ void EditorPlaySessionState::MarkRuntimeReset() {
 
 bool EditorPlaySessionState::EjectViewport() {
     if (!IsActive() ||
-        viewportMode_ != EditorPlaySessionViewportMode::GameCamera) {
+        viewportMode_ != EditorPlaySessionViewportMode::kGameCamera) {
         return false;
     }
-    viewportMode_ = EditorPlaySessionViewportMode::EjectedFree;
+    viewportMode_ = EditorPlaySessionViewportMode::kEjectedFree;
     // Match the Play-in-Editor model: Eject releases gameplay input but does
     // not alter pause/step state or restart the isolated runtime.
-    mode_ = EditorPlaySessionMode::Simulating;
+    mode_ = EditorPlaySessionMode::kSimulating;
     ++viewportControlRevision_;
     ++ejectCount_;
     Touch();
@@ -108,11 +108,11 @@ bool EditorPlaySessionState::EjectViewport() {
 
 bool EditorPlaySessionState::PossessViewport() {
     if (!IsActive() ||
-        viewportMode_ != EditorPlaySessionViewportMode::EjectedFree) {
+        viewportMode_ != EditorPlaySessionViewportMode::kEjectedFree) {
         return false;
     }
-    viewportMode_ = EditorPlaySessionViewportMode::GameCamera;
-    mode_ = EditorPlaySessionMode::Playing;
+    viewportMode_ = EditorPlaySessionViewportMode::kGameCamera;
+    mode_ = EditorPlaySessionMode::kPlaying;
     ++viewportControlRevision_;
     ++possessCount_;
     Touch();
@@ -134,9 +134,9 @@ void EditorPlaySessionState::Begin(EditorPlaySessionMode mode) {
     runtimeIsolationRestored_ = false;
     runtimePaused_ = false;
     runtimeStepRequested_ = false;
-    viewportMode_ = mode == EditorPlaySessionMode::Playing
-        ? EditorPlaySessionViewportMode::GameCamera
-        : EditorPlaySessionViewportMode::EjectedFree;
+    viewportMode_ = mode == EditorPlaySessionMode::kPlaying
+        ? EditorPlaySessionViewportMode::kGameCamera
+        : EditorPlaySessionViewportMode::kEjectedFree;
     ++viewportControlRevision_;
     Touch();
 }
@@ -164,11 +164,11 @@ void EditorPlaySessionState::Touch() {
 
 const char* ToString(EditorPlaySessionMode mode) {
     switch (mode) {
-    case EditorPlaySessionMode::Stopped:
+    case EditorPlaySessionMode::kStopped:
         return "Stopped";
-    case EditorPlaySessionMode::Simulating:
+    case EditorPlaySessionMode::kSimulating:
         return "Simulating";
-    case EditorPlaySessionMode::Playing:
+    case EditorPlaySessionMode::kPlaying:
         return "Playing";
     }
     return "Unknown";
@@ -176,11 +176,11 @@ const char* ToString(EditorPlaySessionMode mode) {
 
 const char* ToString(EditorPlaySessionViewportMode mode) {
     switch (mode) {
-    case EditorPlaySessionViewportMode::EditorFree:
+    case EditorPlaySessionViewportMode::kEditorFree:
         return "Editor Free Camera";
-    case EditorPlaySessionViewportMode::GameCamera:
+    case EditorPlaySessionViewportMode::kGameCamera:
         return "Game Camera (Possessed)";
-    case EditorPlaySessionViewportMode::EjectedFree:
+    case EditorPlaySessionViewportMode::kEjectedFree:
         return "Free Camera (Ejected)";
     }
     return "Unknown";

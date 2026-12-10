@@ -20,7 +20,7 @@ struct RailPlayerVehicleMountRuntimeState final {
     bool occupantMounted = false;
     bool playerMovementSuppressed = false;
     RailVehicleMountedMovementMode movementMode =
-        RailVehicleMountedMovementMode::FreeOffset;
+        RailVehicleMountedMovementMode::kFreeOffset;
     uint64_t transitionIndex = 0;
     uint64_t frameIndex = 0;
     uint64_t revision = 0;

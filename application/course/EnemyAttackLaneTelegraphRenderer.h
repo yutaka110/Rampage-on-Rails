@@ -12,10 +12,10 @@ class RailPath;
 namespace ge3::debug { class DebugDrawSystem; }
 
 enum class EnemyAttackLaneShape : unsigned char {
-    Line,
-    Fan,
-    Homing,
-    Arc,
+    kLine,
+    kFan,
+    kHoming,
+    kArc,
 };
 
 struct EnemyAttackLaneTelegraphRendererSettings final {
@@ -40,9 +40,9 @@ struct EnemyAttackLaneTelegraphProxy final {
     uint32_t actorId = 0;
     uint64_t attackIntentSequence = 0;
     uint64_t attackTokenId = 0;
-    EnemyAttackLaneShape shape = EnemyAttackLaneShape::Line;
-    EnemyAttackTelegraphPhase phase = EnemyAttackTelegraphPhase::None;
-    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::Direct;
+    EnemyAttackLaneShape shape = EnemyAttackLaneShape::kLine;
+    EnemyAttackTelegraphPhase phase = EnemyAttackTelegraphPhase::kNone;
+    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::kDirect;
     ge3::Vector3 startWorld{};
     ge3::Vector3 targetWorld{};
     ge3::Vector3 railRight{1.0f, 0.0f, 0.0f};
@@ -58,7 +58,7 @@ struct EnemyAttackLaneTelegraphProxy final {
     float flowPhase = 0.0f;
     uint32_t readabilityTier = 0;
     uint32_t directionMarkerCount = 3;
-    int projectileCount = 1;
+    std::int32_t projectileCount = 1;
     bool openingCue = false;
     uint32_t sourceEffectInstanceId = 0;
     uint32_t targetEffectInstanceId = 0;

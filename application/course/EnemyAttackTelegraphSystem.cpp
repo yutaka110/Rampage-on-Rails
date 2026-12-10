@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EnemyAttackTelegraphSystem.h"
 #include "../diagnostics/DronePerformanceProfile.h"
 
@@ -56,7 +57,7 @@ ge3::Vector2 NormalizeOr(const ge3::Vector2& value, const ge3::Vector2& fallback
 }
 
 ge3::Vector3 EnemyWorldPosition(const CourseEnemyActor& enemy, const RailPath& railPath) {
-    if (enemy.desc.actorAssetId == RailGatling::CavernWeapon && enemy.weaponMount.ready)
+    if (enemy.desc.actorAssetId == RailGatling::kCavernWeapon && enemy.weaponMount.ready)
         return ResolveEnemyProjectileWorldPosition(railPath, enemy.weaponMount.muzzleRail[0]);
     const RailPathSample sample = railPath.Evaluate(
         enemy.desc.spawnDistance + enemy.desc.distanceOffset);
@@ -148,16 +149,16 @@ ProjectedThreat ProjectThreat(
 
 float PatternSeverity(CourseEnemyFirePattern pattern) {
     switch (pattern) {
-    case CourseEnemyFirePattern::Single: return 0.34f;
-    case CourseEnemyFirePattern::Twin: return 0.50f;
-    case CourseEnemyFirePattern::Spread: return 0.70f;
-    case CourseEnemyFirePattern::BossArc: return 1.00f;
+    case CourseEnemyFirePattern::kSingle: return 0.34f;
+    case CourseEnemyFirePattern::kTwin: return 0.50f;
+    case CourseEnemyFirePattern::kSpread: return 0.70f;
+    case CourseEnemyFirePattern::kBossArc: return 1.00f;
     }
     return 0.34f;
 }
 
 float TelegraphSeverity(const CourseEnemyActor& enemy) {
-    const int extraProjectiles = (std::max)(1, enemy.desc.bulletCount) - 1;
+    const std::int32_t extraProjectiles = (std::max)(1, enemy.desc.bulletCount) - 1;
     return Clamp01(
         PatternSeverity(enemy.desc.firePattern) +
         Clamp01(enemy.desc.bulletDamage / 40.0f) * 0.12f +
@@ -200,7 +201,7 @@ bool IsOccluded(
     query.includeVisualColumns = true;
     const RailAimHit hit = RailWorldRaycast::Query(query);
     return hit.hit &&
-        !(hit.kind == RailAimHitKind::Enemy && hit.actorId == enemy.actorId);
+        !(hit.kind == RailAimHitKind::kEnemy && hit.actorId == enemy.actorId);
 }
 
 bool HigherPriority(
@@ -224,16 +225,15 @@ struct TelegraphPhaseProfile {
 
 constexpr TelegraphPhaseProfile kTelegraphPhaseProfiles[]{
     {
-        .phase = EnemyAttackTelegraphPhase::None,
+        .phase = EnemyAttackTelegraphPhase::kNone,
         .style = {
             .primaryColor = {1.0f, 0.48f, 0.04f, 0.0f},
             .glowAlpha = 0.0f,
             .markerScale = 0.0f,
             .showCountdown = false,
         },
-    },
-    {
-        .phase = EnemyAttackTelegraphPhase::Warming,
+    }, {
+        .phase = EnemyAttackTelegraphPhase::kWarming,
         .style = {
             .label = "予告",
             .primaryColor = {1.0f, 0.82f, 0.16f, 0.74f},
@@ -241,9 +241,8 @@ constexpr TelegraphPhaseProfile kTelegraphPhaseProfiles[]{
             .markerScale = 0.92f,
         },
         .laneOpacity = 0.12f,
-    },
-    {
-        .phase = EnemyAttackTelegraphPhase::Tracking,
+    }, {
+        .phase = EnemyAttackTelegraphPhase::kTracking,
         .style = {
             .label = "予告",
             .primaryColor = {1.0f, 0.48f, 0.04f, 0.88f},
@@ -252,9 +251,8 @@ constexpr TelegraphPhaseProfile kTelegraphPhaseProfiles[]{
             .tier = 1,
         },
         .laneOpacity = 0.20f,
-    },
-    {
-        .phase = EnemyAttackTelegraphPhase::Imminent,
+    }, {
+        .phase = EnemyAttackTelegraphPhase::kImminent,
         .style = {
             .label = "危険",
             .primaryColor = {1.0f, 0.10f, 0.02f, 0.94f},
@@ -264,9 +262,8 @@ constexpr TelegraphPhaseProfile kTelegraphPhaseProfiles[]{
         },
         .laneOpacity = 0.42f,
         .colorPulseScale = 0.06f,
-    },
-    {
-        .phase = EnemyAttackTelegraphPhase::Fired,
+    }, {
+        .phase = EnemyAttackTelegraphPhase::kFired,
         .style = {
             .label = "発射",
             .primaryColor = {1.0f, 0.96f, 0.78f, 1.0f},
@@ -332,7 +329,7 @@ void EnemyAttackTelegraphSystem::CancelActor(uint32_t actorId) {
 
 void EnemyAttackTelegraphSystem::Update(
     const EnemyAttackTelegraphFrameInput& input) {
-    const drone_perf::Scope profile(drone_perf::Stage::Telegraph);
+    const drone_perf::Scope profile(drone_perf::Stage::kTelegraph);
     frame_ = {};
     const float dt = (std::clamp)(input.deltaTime, 0.0f, 0.1f);
     elapsedTime_ += dt;
@@ -357,8 +354,8 @@ void EnemyAttackTelegraphSystem::Update(
             enemy.behaviorState.engagementBandExitRequested ||
             (enemy.entranceExitState.initialized &&
              (enemy.entranceExitState.exitRequested ||
-              enemy.entranceExitState.phase == EnemyEntranceExitPhase::Exiting ||
-              enemy.entranceExitState.phase == EnemyEntranceExitPhase::Exited)) ||
+              enemy.entranceExitState.phase == EnemyEntranceExitPhase::kExiting ||
+              enemy.entranceExitState.phase == EnemyEntranceExitPhase::kExited)) ||
             (enemy.combatState.initialized &&
              !enemy.combatState.canTelegraph)) {
             continue;
@@ -392,7 +389,7 @@ void EnemyAttackTelegraphSystem::Update(
         const auto publishOffscreenAudio = [&](const ProjectedThreat& projected,
                 EnemyAttackTelegraphPhase phase) {
             if (projected.withinViewport) {
-                tracked.lastOffscreenPhase = EnemyAttackTelegraphPhase::None;
+                tracked.lastOffscreenPhase = EnemyAttackTelegraphPhase::kNone;
                 return;
             }
             const auto previousPhase = tracked.lastOffscreenPhase;
@@ -404,19 +401,19 @@ void EnemyAttackTelegraphSystem::Update(
                     enemy.actorId, enemy.fireSequence, kind, TelegraphSeverity(enemy),
                     true, true, horizontalDirection});
             };
-            if (phase == EnemyAttackTelegraphPhase::Fired) {
+            if (phase == EnemyAttackTelegraphPhase::kFired) {
                 if (enemy.fireSequence > tracked.lastOffscreenFireSequence &&
                     enemy.fireSequence > tracked.lastNotifiedFireSequence) {
-                    emit(EnemyAttackTelegraphEventKind::Fired);
+                    emit(EnemyAttackTelegraphEventKind::kFired);
                     tracked.lastOffscreenFireSequence = enemy.fireSequence;
                 }
-            } else if (phase == EnemyAttackTelegraphPhase::Imminent) {
-                if (previousPhase != EnemyAttackTelegraphPhase::Imminent) {
-                    emit(EnemyAttackTelegraphEventKind::Imminent);
+            } else if (phase == EnemyAttackTelegraphPhase::kImminent) {
+                if (previousPhase != EnemyAttackTelegraphPhase::kImminent) {
+                    emit(EnemyAttackTelegraphEventKind::kImminent);
                 }
-            } else if (previousPhase == EnemyAttackTelegraphPhase::None ||
-                       previousPhase == EnemyAttackTelegraphPhase::Fired) {
-                emit(EnemyAttackTelegraphEventKind::Acquired);
+            } else if (previousPhase == EnemyAttackTelegraphPhase::kNone ||
+                       previousPhase == EnemyAttackTelegraphPhase::kFired) {
+                emit(EnemyAttackTelegraphEventKind::kAcquired);
             }
         };
         // The fire-safety pass can withhold a reservation solely because of the
@@ -433,8 +430,8 @@ void EnemyAttackTelegraphSystem::Update(
                     EnemyWorldPosition(enemy, *input.railPath), *input.viewProjection,
                     input.viewportWidth, input.viewportHeight, input.settings.safeAreaPixels),
                     remaining <= imminentSeconds
-                        ? EnemyAttackTelegraphPhase::Imminent
-                        : EnemyAttackTelegraphPhase::Tracking);
+                        ? EnemyAttackTelegraphPhase::kImminent
+                        : EnemyAttackTelegraphPhase::kTracking);
             }
         }
         if(behaviorDriven && !firedFlash &&
@@ -499,12 +496,12 @@ void EnemyAttackTelegraphSystem::Update(
             cue.predictedFlightSeconds =
                 enemy.targetingState.predictedFlightSeconds;
             cue.hasLockedTarget = true;
-            if(enemy.desc.projectileDefinition.trajectory==EnemyProjectileTrajectory::Direct &&
+            if(enemy.desc.projectileDefinition.trajectory==EnemyProjectileTrajectory::kDirect &&
                 enemy.desc.projectileDefinition.acceleration==0.0f) {
-                const int count=(std::clamp)(enemy.desc.bulletCount,1,8);
+                const std::int32_t count=(std::clamp)(enemy.desc.bulletCount,1,8);
                 cue.projectileLaunches.reserve(count);
                 cue.projectileFlightSeconds.reserve(count);
-                for(int index=0;index<count;++index) {
+                for(std::int32_t index=0;index<count;++index) {
                     auto launch = ResolveEnemyProjectileScheduledLaunch(enemy,index,firedFlash ? 0.0f : timeToFire);
                     cue.projectileFlightSeconds.push_back(launch.flightSeconds);
                     cue.projectileLaunches.push_back(std::move(launch.projectile));
@@ -525,12 +522,12 @@ void EnemyAttackTelegraphSystem::Update(
         cue.projectileTrajectory =
             enemy.desc.projectileDefinition.trajectory;
         cue.phase = firedFlash
-            ? EnemyAttackTelegraphPhase::Fired
+            ? EnemyAttackTelegraphPhase::kFired
             : (timeToFire <= imminentSeconds
-                ? EnemyAttackTelegraphPhase::Imminent
+                ? EnemyAttackTelegraphPhase::kImminent
                 : (warming
-                    ? EnemyAttackTelegraphPhase::Warming
-                    : EnemyAttackTelegraphPhase::Tracking));
+                    ? EnemyAttackTelegraphPhase::kWarming
+                    : EnemyAttackTelegraphPhase::kTracking));
         cue.urgency = firedFlash
             ? 1.0f
             : 1.0f - Clamp01(timeToFire / actorLeadSeconds);
@@ -592,7 +589,7 @@ void EnemyAttackTelegraphSystem::Update(
                 break;
             }
         }
-        const bool cavernVisibilityEvaluated = enemy && enemy->desc.actorAssetId == RailGatling::CavernWeapon &&
+        const bool cavernVisibilityEvaluated = enemy && enemy->desc.actorAssetId == RailGatling::kCavernWeapon &&
             enemy->screenPresenceEvaluated;
         if (cavernVisibilityEvaluated) {
             cue.visibilityTested = true;
@@ -619,28 +616,28 @@ void EnemyAttackTelegraphSystem::Update(
 
         TrackedActor& tracked = trackedActors_[cue.actorId];
         cue.newlyPresented = !tracked.wasPresented;
-        if (cue.phase == EnemyAttackTelegraphPhase::Fired &&
+        if (cue.phase == EnemyAttackTelegraphPhase::kFired &&
             cue.fireSequence > tracked.lastNotifiedFireSequence) {
             frame_.events.push_back({
                 cue.actorId,
                 cue.fireSequence,
-                EnemyAttackTelegraphEventKind::Fired,
+                EnemyAttackTelegraphEventKind::kFired,
                 cue.severity,
                 !cue.onScreen});
             tracked.lastNotifiedFireSequence = cue.fireSequence;
-        } else if (cue.phase == EnemyAttackTelegraphPhase::Imminent &&
-                   tracked.lastPresentedPhase != EnemyAttackTelegraphPhase::Imminent) {
+        } else if (cue.phase == EnemyAttackTelegraphPhase::kImminent &&
+                   tracked.lastPresentedPhase != EnemyAttackTelegraphPhase::kImminent) {
             frame_.events.push_back({
                 cue.actorId,
                 cue.fireSequence,
-                EnemyAttackTelegraphEventKind::Imminent,
+                EnemyAttackTelegraphEventKind::kImminent,
                 cue.severity,
                 !cue.onScreen});
         } else if (cue.newlyPresented) {
             frame_.events.push_back({
                 cue.actorId,
                 cue.fireSequence,
-                EnemyAttackTelegraphEventKind::Acquired,
+                EnemyAttackTelegraphEventKind::kAcquired,
                 cue.severity,
                 !cue.onScreen});
         }
@@ -658,7 +655,7 @@ void EnemyAttackTelegraphSystem::Update(
     for (auto& [actorId, tracked] : trackedActors_) {
         tracked.wasPresented = presentedActorIds.contains(actorId);
         if (!tracked.wasPresented) {
-            tracked.lastPresentedPhase = EnemyAttackTelegraphPhase::None;
+            tracked.lastPresentedPhase = EnemyAttackTelegraphPhase::kNone;
         }
     }
     frame_.stats.visibleCues = static_cast<uint32_t>(frame_.cues.size());
@@ -667,11 +664,11 @@ void EnemyAttackTelegraphSystem::Update(
 const char* ToEnemyAttackTelegraphPhaseString(
     EnemyAttackTelegraphPhase phase) {
     switch (phase) {
-    case EnemyAttackTelegraphPhase::None: return "None";
-    case EnemyAttackTelegraphPhase::Warming: return "Warming";
-    case EnemyAttackTelegraphPhase::Tracking: return "Tracking";
-    case EnemyAttackTelegraphPhase::Imminent: return "Imminent";
-    case EnemyAttackTelegraphPhase::Fired: return "Fired";
+    case EnemyAttackTelegraphPhase::kNone: return "None";
+    case EnemyAttackTelegraphPhase::kWarming: return "Warming";
+    case EnemyAttackTelegraphPhase::kTracking: return "Tracking";
+    case EnemyAttackTelegraphPhase::kImminent: return "Imminent";
+    case EnemyAttackTelegraphPhase::kFired: return "Fired";
     }
     return "Unknown";
 }
@@ -679,9 +676,9 @@ const char* ToEnemyAttackTelegraphPhaseString(
 const char* ToEnemyAttackTelegraphEventKindString(
     EnemyAttackTelegraphEventKind kind) {
     switch (kind) {
-    case EnemyAttackTelegraphEventKind::Acquired: return "Acquired";
-    case EnemyAttackTelegraphEventKind::Imminent: return "Imminent";
-    case EnemyAttackTelegraphEventKind::Fired: return "Fired";
+    case EnemyAttackTelegraphEventKind::kAcquired: return "Acquired";
+    case EnemyAttackTelegraphEventKind::kImminent: return "Imminent";
+    case EnemyAttackTelegraphEventKind::kFired: return "Fired";
     }
     return "Unknown";
 }

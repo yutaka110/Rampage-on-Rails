@@ -20,7 +20,7 @@ struct EnemyProjectileRuntimeState final {
     uint64_t deterministicSeed = 0;
     std::string definitionId;
     std::string sourceRole;
-    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::Direct;
+    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::kDirect;
     float spawnDistance = 0.0f;
     float distanceOffset = 0.0f;
     float lateralOffset = 0.0f;
@@ -43,10 +43,10 @@ struct EnemyProjectileRuntimeState final {
     std::string trailEffectId;
     std::string impactEffectId = "ice_impact";
     EnemyAttackDefenseResponse defenseResponses =
-        EnemyAttackDefenseResponse::ShootDown |
-        EnemyAttackDefenseResponse::Interrupt |
-        EnemyAttackDefenseResponse::LeanLeft |
-        EnemyAttackDefenseResponse::LeanRight;
+        EnemyAttackDefenseResponse::kShootDown |
+        EnemyAttackDefenseResponse::kInterrupt |
+        EnemyAttackDefenseResponse::kLeanLeft |
+        EnemyAttackDefenseResponse::kLeanRight;
     float shootDownHitPoints = 1.0f;
     float shootDownMaximumHitPoints = 1.0f;
     float shootDownRadiusScale = 1.65f;
@@ -71,7 +71,7 @@ struct EnemyProjectileRuntimeState final {
 using CourseBulletActor = EnemyProjectileRuntimeState;
 
 // Side-effect-free launch template consumed by both warnings and SpawnVolley.
-EnemyProjectileRuntimeState ResolveEnemyProjectileLaunch(const CourseEnemyActor& actor, int index);
+EnemyProjectileRuntimeState ResolveEnemyProjectileLaunch(const CourseEnemyActor& actor, std::int32_t index);
 struct EnemyProjectileLaunchSolution final {
     EnemyProjectileRuntimeState projectile;
     float flightSeconds = 0.0f;
@@ -79,7 +79,7 @@ struct EnemyProjectileLaunchSolution final {
 // A preview at the scheduled launch time. The execution template above calls
 // this same resolver with delay zero; neither resolver consumes projectile IDs.
 EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
-    const CourseEnemyActor& actor, int index, float launchDelaySeconds);
+    const CourseEnemyActor& actor, std::int32_t index, float launchDelaySeconds);
 // Shared fixed-trajectory sampling/integration. Homing still uses its live
 // lateral/up target in Update; ordinary Direct/Predictive shots never reacquire.
 void AdvanceEnemyProjectileTrajectory(EnemyProjectileRuntimeState& projectile, float deltaTime);

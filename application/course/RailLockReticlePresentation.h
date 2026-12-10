@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "RailLockOnTypes.h"
 #include "RailLockVolley.h"
 #include <algorithm>
@@ -15,7 +17,7 @@ struct RailReticleSegment final {
     float opacity=1.0f,strokeScale=1.0f,highlight=0.0f;
 };
 struct RailLockReticleVisual final {
-    static constexpr float CaptureDuration=0.15f, ReleaseDuration=0.12f;
+    static constexpr float kCaptureDuration=0.15f, kReleaseDuration=0.12f;
     std::array<RailReticleSegment,40> segments{};
     size_t segmentCount=0;
     ge3::Vector2 center{},halfExtent{},ordinalPosition{};
@@ -93,7 +95,7 @@ inline RailLockReticleVisual BuildRailConfirmedReticleVisual(const RailLockToken
         !std::isfinite(scale) || !std::isfinite(bodyRadiusPixels)) return {};
     scale=(std::clamp)(scale,0.5f,2.0f);
     const float age=(std::max)(0.0f,elapsed-token.acquiredTime);
-    const float pulse=(std::max)(0.0f,1.0f-age/RailLockReticleVisual::CaptureDuration);
+    const float pulse=(std::max)(0.0f,1.0f-age/RailLockReticleVisual::kCaptureDuration);
     const float settle=pulse*pulse*pulse;
     const float rest=(std::clamp)((std::max)(23.0f*scale,bodyRadiusPixels*1.12f+5.0f*scale),23.0f*scale,60.0f*scale);
     auto result=BuildRailReticleCorners(token.acquiredScreenPosition,{rest*1.12f+14.0f*scale*settle,rest+3.0f*scale*settle},
@@ -112,9 +114,7 @@ inline RailLockReticleVisual BuildRailConfirmedReticleVisual(const RailLockToken
             const float dx=side*x;
             return ge3::Vector2{result.center.x+side*rx+c*dx-s*y,result.center.y+s*dx+c*y};
         };
-        const std::array<ge3::Vector2,10> jaw{{{-10*scale,-ry},{-4*scale,-ry},{0,-ry+4*scale},
-            {0,-6*scale},{-3*scale,-3*scale},{-3*scale,3*scale},{0,6*scale},
-            {0,ry-4*scale},{-4*scale,ry},{-10*scale,ry}}};
+        const std::array<ge3::Vector2,10> jaw{{{-10*scale,-ry},{-4*scale,-ry},{0,-ry+4*scale}, {0,-6*scale},{-3*scale,-3*scale},{-3*scale,3*scale},{0,6*scale}, {0,ry-4*scale},{-4*scale,ry},{-10*scale,ry}}};
         for(size_t i=1;i<jaw.size();++i) {
             float highlight=0;
             if(age>=0.035f && age<0.12f) {
@@ -169,7 +169,7 @@ void DrawRailConfirmedLockMarkers(
             position.y > static_cast<float>(input.viewportHeight) + margin) {
             continue;
         }
-        const float bodyRadius = token.target.kind == RailLockTargetKind::Enemy
+        const float bodyRadius = token.target.kind == RailLockTargetKind::kEnemy
             ? enemyBodyRadius(token.target.actorId)
             : 0.0f;
         const auto visual = BuildRailConfirmedReticleVisual(
@@ -199,12 +199,12 @@ void DrawRailConfirmedLockMarkers(
 // 登録済みレーザーの経過時間に合わせて、解除枠を開きながら消す。
 inline RailLockReticleVisual BuildRailReleasedReticleVisual(const RailLockToken& token,
         float age,float scale,float opacity,float bodyRadiusPixels=0) {
-    if(!std::isfinite(age) || age<0 || age>=RailLockReticleVisual::ReleaseDuration) return {};
-    auto result=BuildRailConfirmedReticleVisual(token,token.acquiredTime+RailLockReticleVisual::CaptureDuration,
+    if(!std::isfinite(age) || age<0 || age>=RailLockReticleVisual::kReleaseDuration) return {};
+    auto result=BuildRailConfirmedReticleVisual(token,token.acquiredTime+RailLockReticleVisual::kCaptureDuration,
         scale,opacity,bodyRadiusPixels);
     if(!result.visible) return result;
     scale=(std::clamp)(scale,0.5f,2.0f);
-    const float t=age/RailLockReticleVisual::ReleaseDuration,ease=1-(1-t)*(1-t);
+    const float t=age/RailLockReticleVisual::kReleaseDuration,ease=1-(1-t)*(1-t);
     const auto open=[&](ge3::Vector2 point,float side) {
         const ge3::Vector2 pivot{result.center.x+side*result.halfExtent.x,result.center.y};
         const float angle=-side*0.10f*ease,c=std::cos(angle),s=std::sin(angle);
@@ -233,7 +233,7 @@ void DrawRailReleasedLockMarkers(
     constexpr std::size_t kMaxReleasedMarkers = 16;
     std::size_t markerCount = 0;
     for (const RailLockLaser& laser : lasers) {
-        if (laser.age >= RailLockReticleVisual::ReleaseDuration || (laser.resolved && !laser.hit)) {
+        if (laser.age >= RailLockReticleVisual::kReleaseDuration || (laser.resolved && !laser.hit)) {
             continue;
         }
         const std::optional<ge3::Vector2> screenPosition = projectEndpoint(laser.end);
@@ -244,7 +244,7 @@ void DrawRailReleasedLockMarkers(
         RailLockToken token{};
         token.target = laser.target;
         token.acquiredScreenPosition = *screenPosition;
-        const float bodyRadius = laser.target.kind == RailLockTargetKind::Enemy
+        const float bodyRadius = laser.target.kind == RailLockTargetKind::kEnemy
             ? enemyBodyRadius(laser.target.actorId)
             : 0.0f;
         drawFrame(BuildRailReleasedReticleVisual(token, laser.age, hudScale, opacity, bodyRadius));
@@ -263,7 +263,7 @@ struct RailLockCaptureSound final {
 inline RailLockCaptureSound BuildRailLockCaptureSound(
     std::optional<ge3::Vector2> acquiredScreenPosition,
     std::size_t lockCount,
-    int maximumLocks,
+    std::int32_t maximumLocks,
     uint32_t viewportWidth,
     float gameplayDeltaTime) {
     RailLockCaptureSound result;
@@ -275,7 +275,7 @@ inline RailLockCaptureSound BuildRailLockCaptureSound(
     if (!std::isfinite(point.x) || !std::isfinite(point.y)) {
         return result;
     }
-    const int count = static_cast<int>(lockCount);
+    const std::int32_t count = static_cast<std::int32_t>(lockCount);
     result.play = true;
     result.full = count >= (std::max)(1, maximumLocks);
     result.volume = result.full ? 0.30f : 0.25f;

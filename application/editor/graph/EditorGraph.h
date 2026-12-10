@@ -13,15 +13,15 @@ inline constexpr std::size_t kEditorGraphMaxNodes = 4096;
 inline constexpr std::size_t kEditorGraphMaxLinks = 16384;
 
 enum class EditorGraphPinDirection {
-    Input,
-    Output,
+    kInput,
+    kOutput,
 };
 
 struct EditorGraphPinDefinition {
     std::string id;
     std::string label;
     std::string typeId;
-    EditorGraphPinDirection direction = EditorGraphPinDirection::Input;
+    EditorGraphPinDirection direction = EditorGraphPinDirection::kInput;
     bool required = false;
     bool allowMultipleLinks = false;
 };
@@ -57,12 +57,12 @@ struct EditorGraph {
 };
 
 enum class EditorGraphIssueSeverity {
-    Warning,
-    Error,
+    kWarning,
+    kError,
 };
 
 struct EditorGraphIssue {
-    EditorGraphIssueSeverity severity = EditorGraphIssueSeverity::Error;
+    EditorGraphIssueSeverity severity = EditorGraphIssueSeverity::kError;
     std::string code;
     std::string nodeId;
     std::string linkId;

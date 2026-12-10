@@ -21,17 +21,17 @@
 namespace editor {
 
 enum class CourseMapSceneVisualKind : uint8_t {
-    GameplayTerrain,
-    HeroLandmark,
-    VistaBackground,
-    RockCluster,
-    SceneStructure,
-    AuthoredEnemy,
-    EncounterEnemy,
+    kGameplayTerrain,
+    kHeroLandmark,
+    kVistaBackground,
+    kRockCluster,
+    kSceneStructure,
+    kAuthoredEnemy,
+    kEncounterEnemy,
 };
 
 struct CourseMapScenePolygon final {
-    CourseMapSceneVisualKind kind = CourseMapSceneVisualKind::HeroLandmark;
+    CourseMapSceneVisualKind kind = CourseMapSceneVisualKind::kHeroLandmark;
     std::vector<ge3::Vector2> points;
     uint32_t fillColor = 0;
     uint32_t outlineColor = 0xffffffffu;
@@ -42,7 +42,7 @@ struct CourseMapScenePolygon final {
 };
 
 struct CourseMapSceneActorProxy final {
-    CourseMapSceneVisualKind kind = CourseMapSceneVisualKind::EncounterEnemy;
+    CourseMapSceneVisualKind kind = CourseMapSceneVisualKind::kEncounterEnemy;
     ge3::Vector2 center{};
     ge3::Vector2 headingEnd{};
     std::vector<ge3::Vector2> silhouette;
@@ -65,7 +65,7 @@ struct CourseMapSceneActorProxy final {
 // Editor-only billboard layered over true projected geometry. Its radius is
 // expressed in pixels, so long Course assets remain readable at Frame All.
 struct CourseMapScreenSpaceProxy final {
-    CourseMapSceneVisualKind kind = CourseMapSceneVisualKind::SceneStructure;
+    CourseMapSceneVisualKind kind = CourseMapSceneVisualKind::kSceneStructure;
     ge3::Vector2 center{};
     ge3::Vector3 worldPosition{};
     float radiusPixels = 10.0f;
@@ -73,7 +73,7 @@ struct CourseMapScreenSpaceProxy final {
     uint32_t outlineColor = 0xffffffffu;
     std::string stableId;
     std::string displayName;
-    EditorDomainId domain = EditorDomainId::Unknown;
+    EditorDomainId domain = EditorDomainId::kUnknown;
     uint64_t localIndex = 0;
     bool selected = false;
     bool locked = false;
@@ -104,7 +104,7 @@ struct CourseMapSceneVisualizationFrame final {
     std::vector<CourseMapSceneActorProxy> actors;
     std::vector<CourseMapScreenSpaceProxy> screenSpaceProxies;
     std::vector<CourseMapSceneLabel> labels;
-    CourseMapSemanticLODLevel semanticLod = CourseMapSemanticLODLevel::Course;
+    CourseMapSemanticLODLevel semanticLod = CourseMapSemanticLODLevel::kCourse;
     CourseMapSceneVisualizationStats stats{};
     std::string message;
 };

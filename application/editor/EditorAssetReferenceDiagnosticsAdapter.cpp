@@ -10,7 +10,7 @@ namespace {
 
 EditorObjectHandle MakeAssetDiagnosticHandle(const EditorAssetRecord& record) {
     EditorObjectHandle handle{};
-    handle.domain = EditorDomainId::Asset;
+    handle.domain = EditorDomainId::kAsset;
     handle.stableId = BuildEditorAssetDiagnosticStableId(record.kind, record.id);
     handle.displayName = std::string(ToString(record.kind)) + ":" + record.id;
     return handle;
@@ -53,7 +53,7 @@ void EditorAssetReferenceDiagnosticsAdapter::Validate(EditorValidationReport& re
         if (!record.runtimeOnly && (!record.hasMetadata || record.provisionalGuid)) {
             AddIssue(
                 report,
-                EditorValidationSeverity::Warning,
+                EditorValidationSeverity::kWarning,
                 target,
                 "metadataPath",
                 "Asset metadata migration recommended",
@@ -65,7 +65,7 @@ void EditorAssetReferenceDiagnosticsAdapter::Validate(EditorValidationReport& re
         if (!record.guid.empty() && duplicates.find(record.guid) != duplicates.end()) {
             AddIssue(
                 report,
-                EditorValidationSeverity::Error,
+                EditorValidationSeverity::kError,
                 target,
                 "guid",
                 "Duplicate durable Asset GUID",
@@ -76,7 +76,7 @@ void EditorAssetReferenceDiagnosticsAdapter::Validate(EditorValidationReport& re
         if (!record.pathOnlyReferences.empty()) {
             AddIssue(
                 report,
-                EditorValidationSeverity::Warning,
+                EditorValidationSeverity::kWarning,
                 target,
                 "pathOnlyReferences",
                 "Path-only asset reference",
@@ -87,7 +87,7 @@ void EditorAssetReferenceDiagnosticsAdapter::Validate(EditorValidationReport& re
         if (record.missing) {
             AddIssue(
                 report,
-                record.referenceable ? EditorValidationSeverity::Error : EditorValidationSeverity::Warning,
+                record.referenceable ? EditorValidationSeverity::kError : EditorValidationSeverity::kWarning,
                 target,
                 "sourcePath",
                 "Missing asset file",
@@ -103,7 +103,7 @@ void EditorAssetReferenceDiagnosticsAdapter::Validate(EditorValidationReport& re
             if (!ParseEditorAssetDependencyToken(dependency, dependencyToken)) {
                 AddIssue(
                     report,
-                    EditorValidationSeverity::Warning,
+                    EditorValidationSeverity::kWarning,
                     target,
                     "dependencies",
                     "Malformed asset dependency",
@@ -116,7 +116,7 @@ void EditorAssetReferenceDiagnosticsAdapter::Validate(EditorValidationReport& re
             if (referenced == nullptr) {
                 AddIssue(
                     report,
-                    EditorValidationSeverity::Warning,
+                    EditorValidationSeverity::kWarning,
                     target,
                     "dependencies",
                     "Missing asset dependency",
@@ -128,7 +128,7 @@ void EditorAssetReferenceDiagnosticsAdapter::Validate(EditorValidationReport& re
             } else if (referenced->missing) {
                 AddIssue(
                     report,
-                    EditorValidationSeverity::Error,
+                    EditorValidationSeverity::kError,
                     target,
                     "dependencies",
                     "Missing dependency file",
@@ -147,7 +147,7 @@ void EditorAssetReferenceDiagnosticsAdapter::Validate(EditorValidationReport& re
             if (matches.empty()) {
                 AddIssue(
                     report,
-                    EditorValidationSeverity::Error,
+                    EditorValidationSeverity::kError,
                     target,
                     "guidDependencies",
                     "Missing GUID asset reference",
@@ -156,7 +156,7 @@ void EditorAssetReferenceDiagnosticsAdapter::Validate(EditorValidationReport& re
             } else if (matches.size() > 1) {
                 AddIssue(
                     report,
-                    EditorValidationSeverity::Error,
+                    EditorValidationSeverity::kError,
                     target,
                     "guidDependencies",
                     "Ambiguous GUID asset reference",
@@ -172,7 +172,7 @@ void EditorAssetReferenceDiagnosticsAdapter::Validate(EditorValidationReport& re
             placeholder.id = redirect.currentId.empty() ? redirect.oldId : redirect.currentId;
             AddIssue(
                 report,
-                EditorValidationSeverity::Warning,
+                EditorValidationSeverity::kWarning,
                 MakeAssetDiagnosticHandle(placeholder),
                 "redirect",
                 "Stale Asset redirect",

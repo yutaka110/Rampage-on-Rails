@@ -1,4 +1,6 @@
 #pragma once
+
+#include <cstdint>
 #include "CourseAsset.h"
 #include "CourseEventDispatcher.h"
 #include "CourseSpawnRuntime.h"
@@ -22,52 +24,52 @@
 // room as an early clear. No teleport, fake defeat, or fixed-distance clear.
 class RailPostBossSequence final {
 public:
-    static constexpr const char* Marker="post-boss-white-bridge";
-    static constexpr float BridgeStart=112, BridgeLength=4400;
-    static constexpr float AftermathSeconds=2.35f, MinimumVistaSeconds=.55f, MinimumBreather=4.35f;
-    static constexpr float NoticeSeconds=1.8f, TurnSeconds=1.8f;
-    static constexpr float LightningPreviewStartOffset=510.0f;
-    static constexpr float TurnPreviewStartOffset=125.0f;
-    static constexpr float SurvivalGoalSeconds=65, MinimumDamageExitSeconds=28;
-    static constexpr float DamageGoal=2852;
-    static constexpr float TimeBudgetSeconds=99; // Preserve the original margin past the survival goal.
-    enum class Phase { Waiting, Aftermath, Vista, Bridge, Notice, Turning, Combat, Returning, Complete, Escape };
-    static constexpr float FangHullCounterSeconds=RailPursuerCoordination::FangHullCounterSeconds;
+    static constexpr const char* kMarker="post-boss-white-bridge";
+    static constexpr float kBridgeStart=112, kBridgeLength=4400;
+    static constexpr float kAftermathSeconds=2.35f, kMinimumVistaSeconds=.55f, kMinimumBreather=4.35f;
+    static constexpr float kNoticeSeconds=1.8f, kTurnSeconds=1.8f;
+    static constexpr float kLightningPreviewStartOffset=510.0f;
+    static constexpr float kTurnPreviewStartOffset=125.0f;
+    static constexpr float kSurvivalGoalSeconds=65, kMinimumDamageExitSeconds=28;
+    static constexpr float kDamageGoal=2852;
+    static constexpr float kTimeBudgetSeconds=99; // Preserve the original margin past the survival goal.
+    enum class Phase { kWaiting, kAftermath, kVista, kBridge, kNotice, kTurning, kCombat, kReturning, kComplete, kEscape };
+    static constexpr float kFangHullCounterSeconds=RailPursuerCoordination::kFangHullCounterSeconds;
     using BeamPhase = RailVeilRearBeam::Phase;
     using BeamFrame = RailVeilRearBeam::Frame;
     using BeamEvents = RailVeilRearBeam::Events;
     void Reset(){*this={};}
     static bool Enabled(const CourseAsset& course) {
-        return std::any_of(course.events.begin(),course.events.end(),[](const auto& e){return e.id==Marker;}) &&
+        return std::any_of(course.events.begin(),course.events.end(),[](const auto& e){return e.id==kMarker;}) &&
             std::any_of(course.waveDefinitions.begin(),course.waveDefinitions.end(),[](const auto& w){
-                return w.editorGuid==MinibossWaveId && w.enabled;
+                return w.editorGuid==kMinibossWaveId && w.enabled;
             });
     }
     void StartBeforeWarning(float distance, const TerrainEditLayer* preview) {
-        constexpr float leadSeconds = 1.0f;
-        constexpr float cruiseSpeed = 27.0f;
-        constexpr float elapsed = AftermathSeconds - leadSeconds;
+        constexpr float kLeadSeconds = 1.0f;
+        constexpr float kCruiseSpeed = 27.0f;
+        constexpr float kElapsed = kAftermathSeconds - kLeadSeconds;
         Reset();
-        BeginAftermath((std::max)(0.0f, distance - elapsed * cruiseSpeed), preview);
-        age_ = phaseAge_ = elapsed;
+        BeginAftermath((std::max)(0.0f, distance - kElapsed * kCruiseSpeed), preview);
+        age_ = phaseAge_ = kElapsed;
     }
 
     void StartBeforeLightning(float distance, const TerrainEditLayer* preview) {
-        StartBeforeWarning(distance - LightningPreviewStartOffset, preview);
-        Enter(Phase::Combat);
+        StartBeforeWarning(distance - kLightningPreviewStartOffset, preview);
+        Enter(Phase::kCombat);
         coordination_.PrepareLightningPreview();
     }
 
     void StartBeforeCameraTurn(float distance, const TerrainEditLayer* preview) {
-        constexpr float warningLeadSeconds = 1.25f;
-        StartBeforeWarning(distance - TurnPreviewStartOffset, preview);
-        Enter(Phase::Notice);
-        phaseAge_ = NoticeSeconds - warningLeadSeconds;
-        age_ = MinimumBreather + phaseAge_;
+        constexpr float kWarningLeadSeconds = 1.25f;
+        StartBeforeWarning(distance - kTurnPreviewStartOffset, preview);
+        Enter(Phase::kNotice);
+        phaseAge_ = kNoticeSeconds - kWarningLeadSeconds;
+        age_ = kMinimumBreather + phaseAge_;
     }
 
     void Notify(std::span<const EnemyCombatEvent> events) {
-        for(const auto& e:events)if(e.kind==EnemyCombatEventKind::Defeated)
+        for(const auto& e:events)if(e.kind==EnemyCombatEventKind::kDefeated)
             for(size_t i=0;i<ids_.size();++i)if(ids_[i]!=0 && ids_[i]==e.actorId)defeated_[i]=true;
     }
     void Update(float dt,float distance,bool bossDefeated,CourseSpawnRuntime& runtime,
@@ -75,30 +77,29 @@ public:
         if(!std::isfinite(dt) || dt<=0 || !std::isfinite(distance))return;
         dt=(std::min)(dt,.25f);
         const PhaseTick tick{dt, distance, bossDefeated, runtime, preview, realDt, entrySpeed, perception};
-        UpdatePhase(Phase::Waiting,tick);
-        if(phase_==Phase::Waiting)return;
+        UpdatePhase(Phase::kWaiting,tick);
+        if(phase_==Phase::kWaiting)return;
 
         age_+=dt;phaseAge_+=dt;
         // Preserve the original evaluation slots. Bridge admission waits
         // one tick after entering from Vista. Combat and Escape can both
         // execute in the frame that hands control to Escape.
-        UpdatePhase(Phase::Aftermath,tick);
-        if(phase_==Phase::Vista)UpdatePhase(Phase::Vista,tick);
-        else UpdatePhase(Phase::Bridge,tick);
-        UpdatePhase(Phase::Notice,tick);
-        UpdatePhase(Phase::Turning,tick);
-        if(phase_==Phase::Turning || phase_==Phase::Combat) {
+        UpdatePhase(Phase::kAftermath,tick);
+        if(phase_==Phase::kVista)UpdatePhase(Phase::kVista,tick);
+        else UpdatePhase(Phase::kBridge,tick);
+        UpdatePhase(Phase::kNotice,tick);
+        UpdatePhase(Phase::kTurning,tick);
+        if(phase_==Phase::kTurning || phase_==Phase::kCombat) {
             // Spawn outside the moving view. The nearer pursuer enters on
             // the side the camera is turning toward, then its wingman enters
             // from the opposite side as the view settles.
             struct Entrance { float time, gap, lateral, height; };
-            constexpr std::array<Entrance,2> entrances{{
-                {.78f,46.0f,17.0f,8.0f},
-                {1.24f,76.0f,-29.0f,15.0f},
+            constexpr std::array<Entrance,2> kEntrances{{
+                {.78f,46.0f,17.0f,8.0f}, {1.24f,76.0f,-29.0f,15.0f},
             }};
             for(size_t i=0;i<ids_.size();++i) {
-                const auto& entrance=entrances[i];
-                if(ids_[i]!=0 || (phase_==Phase::Turning && phaseAge_<entrance.time))continue;
+                const auto& entrance=kEntrances[i];
+                if(ids_[i]!=0 || (phase_==Phase::kTurning && phaseAge_<entrance.time))continue;
                 const size_t before=runtime.Enemies().size();
                 if(dispatcher.SpawnAuthoredEnemy(i==0?"rear_fang":"rear_veil","post-boss-rear-pair",
                         distance-entrance.gap,entrance.lateral,entrance.height,runtime) &&
@@ -114,17 +115,17 @@ public:
                 hullSmoke_[i].Observe(actor.age,remaining/initialHull_[i]);
             if(i==1)veilSource_=actor.weaponMount.ready?actor.weaponMount.muzzleRail[0]:ge3::Vector3{actor.desc.lateralOffset,actor.desc.verticalOffset,actor.desc.spawnDistance+actor.desc.distanceOffset};
         }
-        UpdatePhase(Phase::Combat,tick);
-        UpdatePhase(Phase::Escape,tick);
+        UpdatePhase(Phase::kCombat,tick);
+        UpdatePhase(Phase::kEscape,tick);
         ApplyAttackGates(runtime);
     }
     void AdvancePanelBoost(float dt) {
-        if(phase_!=Phase::Combat) panelBoostRemaining_=0;
+        if(phase_!=Phase::kCombat) panelBoostRemaining_=0;
         else panelBoostRemaining_=(std::max)(0.0f,panelBoostRemaining_-dt);
         if(panelBoostRemaining_==0) panelBoostStacks_=0;
     }
     bool OnPanelBreaks(std::span<const DamageResult> hits) {
-        if(phase_!=Phase::Combat) return false;
+        if(phase_!=Phase::kCombat) return false;
         bool broke=false;
         for(const auto& hit:hits) {
             if(!hit.rearPanelBroken) continue;
@@ -139,17 +140,17 @@ public:
     }
     float PanelBoostRemaining() const { return panelBoostRemaining_; }
     void ApplyAttackGates(CourseSpawnRuntime& runtime) const {
-        if(ids_[0])runtime.SetEnemyEncounterPacing(ids_[0],true,phase_==Phase::Combat && coordination_.FangCanFire());
+        if(ids_[0])runtime.SetEnemyEncounterPacing(ids_[0],true,phase_==Phase::kCombat && coordination_.FangCanFire());
         // Veil's encounter beam replaces its ordinary projectile attack.
         if(ids_[1])runtime.SetEnemyEncounterPacing(ids_[1],true,false);
     }
     const RailPursuerCoordination& Coordination()const{return coordination_;}
     const RailPursuerCoordination::Crossfire& FangCrossfire()const{return coordination_.FangCrossfire();}
-    bool InterruptFangCrossfire(uint32_t actorId,int panel) {
-        return phase_==Phase::Combat && actorId==ids_[0] && coordination_.InterruptCrossfire(panel);
+    bool InterruptFangCrossfire(uint32_t actorId,std::int32_t panel) {
+        return phase_==Phase::kCombat && actorId==ids_[0] && coordination_.InterruptCrossfire(panel);
     }
     void AdvanceFangCrossfire(CourseSpawnRuntime& runtime,float playerDistance,float playerSpeed,bool canLaunch) {
-        if(phase_!=Phase::Combat || !coordination_.CrossfireRoundDue())return;
+        if(phase_!=Phase::kCombat || !coordination_.CrossfireRoundDue())return;
         const auto& actors=runtime.Enemies();
         const auto fang=std::find_if(actors.begin(),actors.end(),[&](const auto& actor) {
             return actor.actorId==ids_[0] && actor.desc.hitPoints>0 && actor.weaponMount.ready;
@@ -160,17 +161,17 @@ public:
             return;
         }
         const auto& muzzles=fang->weaponMount.muzzleRail;
-        const unsigned barrel=attack.rounds%2;
+        const std::uint32_t barrel=attack.rounds%2;
         const auto& muzzle=muzzles[barrel];
         const auto& style=fang->desc.projectileDefinition;
         const float relativeSpeed=attack.aimVolley ? (std::max)(10.0f,(playerDistance-muzzle.z)/1.12f) :
-            RailPursuerCoordination::CrossfireRelativeSpeed;
+            RailPursuerCoordination::kCrossfireRelativeSpeed;
         const float flight=(std::max)(.10f,(playerDistance-muzzle.z)/relativeSpeed);
         const float alignTime=flight*(attack.aimVolley ? .94f : .48f);
         CourseBulletActor round;
         round.initialized=true;round.ownerActorId=ids_[0];
         round.definitionId=attack.aimVolley ? kFangAimVolleyRound : "enemy_fang_chase";
-        round.sourceRole=attack.aimVolley ? kFangAimVolleyRoles[attack.rounds/RailPursuerCoordination::AimSalvoRounds] :
+        round.sourceRole=attack.aimVolley ? kFangAimVolleyRoles[attack.rounds/RailPursuerCoordination::kAimSalvoRounds] :
             kFangCrossfireRole;
         round.spawnDistance=muzzle.z;round.lateralOffset=round.previousLateralOffset=muzzle.x;
         round.verticalOffset=round.previousVerticalOffset=muzzle.y;
@@ -191,11 +192,11 @@ public:
         round.lockedTargetDistance=muzzle.z+round.forwardSpeed*alignTime;
         round.lockedTargetLateralOffset=lane;round.lockedTargetVerticalOffset=attack.height;
         if(runtime.SpawnProjectile(std::move(round)))
-            coordination_.CrossfireRoundEmitted(attack.aimVolley?RailPursuerCoordination::AimVolleyRoundCount:3u);
+            coordination_.CrossfireRoundEmitted(attack.aimVolley?RailPursuerCoordination::kAimVolleyRoundCount:3u);
         else coordination_.StopCrossfire();
     }
     // Legacy capture counter: completed attack pairs, no alternating cycle.
-    unsigned CompletedCycles() const { return coordination_.AttackCount()/2; }
+    std::uint32_t CompletedCycles() const { return coordination_.AttackCount()/2; }
     uint32_t FangFollowupTarget() const {
         return FangInterceptCounterOpen()?ids_[0]:0;
     }
@@ -203,10 +204,10 @@ public:
         return FangInterceptCounterRemaining()>0.0f;
     }
     float FangInterceptCounterRemaining() const {
-        return phase_==Phase::Combat && !defeated_[0]?fangInterceptCounterRemaining_:0.0f;
+        return phase_==Phase::kCombat && !defeated_[0]?fangInterceptCounterRemaining_:0.0f;
     }
     const CourseBulletActor* FangInterceptLead(const CourseSpawnRuntime& runtime,float distance) const {
-        if(phase_!=Phase::Combat || !ids_[0])return nullptr;
+        if(phase_!=Phase::kCombat || !ids_[0])return nullptr;
         const CourseBulletActor* lead=nullptr;
         float nearest=92.0f;
         for(const auto& round:runtime.Bullets()) {
@@ -221,7 +222,7 @@ public:
     }
     const EnemyProjectileShootDownResult* OnFangIntercepts(std::span<const EnemyProjectileShootDownResult> hits,
             const CourseSpawnRuntime& runtime) {
-        if(phase_!=Phase::Combat || defeated_[0] || !ids_[0])return nullptr;
+        if(phase_!=Phase::kCombat || defeated_[0] || !ids_[0])return nullptr;
         const auto volley=coordination_.AircraftState(0).grants;
         if(fangInterceptVolley_!=volley) {
             fangInterceptVolley_=volley;
@@ -239,7 +240,7 @@ public:
         }
         if(!lastIntercept)return nullptr;
         const auto& crossfire=FangCrossfire();
-        const bool crossfireVolley=crossfire.phase==RailPursuerCoordination::CrossfirePhase::Volley;
+        const bool crossfireVolley=crossfire.phase==RailPursuerCoordination::CrossfirePhase::kVolley;
         if(crossfireVolley && crossfire.rounds<coordination_.CrossfireRoundLimit())return nullptr;
         if(std::any_of(projectiles.begin(),projectiles.end(),[&](const auto& round) {
             return round.ownerActorId==ids_[0] && IsFangChaseRound(round.definitionId) &&
@@ -248,28 +249,28 @@ public:
         for(const auto& actor:runtime.Enemies()) {
             if(actor.actorId!=ids_[0] || actor.desc.hitPoints<=0)continue;
             const auto count=crossfireVolley ?
-                (crossfire.aimVolley ? RailPursuerCoordination::AimVolleyRoundCount : coordination_.CrossfireRoundLimit()) :
-                unsigned(actor.desc.bulletCount);
+                (crossfire.aimVolley ? RailPursuerCoordination::kAimVolleyRoundCount : coordination_.CrossfireRoundLimit()) :
+                std::uint32_t(actor.desc.bulletCount);
             if(fangInterceptedRounds_!=count)return nullptr;
-            fangInterceptCounterRemaining_=FangHullCounterSeconds;
+            fangInterceptCounterRemaining_=kFangHullCounterSeconds;
             return lastIntercept;
         }
         return nullptr;
     }
-    bool VeilSensorExposed() const {return phase_==Phase::Combat && !defeated_[1] &&
+    bool VeilSensorExposed() const {return phase_==Phase::kCombat && !defeated_[1] &&
         !veilLightning_.BeforeFirstStrike() && coordination_.VeilPreparing();}
-    bool VeilInterrupted() const {return phase_==Phase::Combat && coordination_.VeilInterrupted();}
+    bool VeilInterrupted() const {return phase_==Phase::kCombat && coordination_.VeilInterrupted();}
     const RailVeilLightning::Chain& VeilLightning()const{return veilLightning_;}
     uint32_t VeilLightningFollowupTarget()const{
-        return phase_==Phase::Combat && !defeated_[1] && veilLightning_.CounterOpen()?ids_[1]:0;
+        return phase_==Phase::kCombat && !defeated_[1] && veilLightning_.CounterOpen()?ids_[1]:0;
     }
     const BeamFrame& VeilBeam() const { return veilBeam_; }
-    unsigned VeilBeamShots() const { return veilBeamShots_; }
+    std::uint32_t VeilBeamShots() const { return veilBeamShots_; }
     BeamEvents AdvanceVeilBeam(float dt,const CourseSpawnRuntime& runtime,const RailPath& rail,
         const PlayerHitboxRuntimeState& player,const RailVeilAttackFrame& attack,bool lineClear=true) {
-        if(dt<=0 || phase_!=Phase::Combat || veilBeam_.phase==BeamPhase::Inactive)return {};
+        if(dt<=0 || phase_!=Phase::kCombat || veilBeam_.phase==BeamPhase::kInactive)return {};
         BeamEvents events{};
-        if(veilBeam_.phase==BeamPhase::Flash) {
+        if(veilBeam_.phase==BeamPhase::kFlash) {
             events.hit=veilBeam_.Advance(dt,player);
             if(veilBeam_.Fade()==0)veilBeam_={};
             return events;
@@ -281,8 +282,8 @@ public:
         }
         const float remaining=veilBeam_.secondsToFire;
         veilBeam_.secondsToFire=(std::max)(0.0f,remaining-dt);
-        if(veilBeam_.phase==BeamPhase::Tracking && veilBeam_.secondsToFire<=RailVeilRearBeam::LockSeconds+.0001f) {
-            veilBeam_.phase=BeamPhase::Locked;events.locked=true;
+        if(veilBeam_.phase==BeamPhase::kTracking && veilBeam_.secondsToFire<=RailVeilRearBeam::kLockSeconds+.0001f) {
+            veilBeam_.phase=BeamPhase::kLocked;events.locked=true;
         }
         if(veilBeam_.secondsToFire>.0001f)return events;
         const auto actor=std::find_if(runtime.Enemies().begin(),runtime.Enemies().end(),
@@ -307,7 +308,7 @@ public:
         return {project(sample.right),project(sample.up),base+project(sample.tangent)};
     }
     bool InPursuitHandoff() const {
-        return phase_==Phase::Combat && coordination_.AircraftState(0).flight==RailPursuerCoordination::Flight::Recover &&
+        return phase_==Phase::kCombat && coordination_.AircraftState(0).flight==RailPursuerCoordination::Flight::kRecover &&
             coordination_.VeilPreparing() && !defeated_[0] && !defeated_[1];
     }
     const RailBridgeEscape& Escape()const{return escape_;}
@@ -317,12 +318,12 @@ public:
     void ObserveEscapeLockRelease(uint32_t target) { escape_.ObserveRelease(target); }
     bool ConsumeEscapeRetry() { return escape_.TakeRetry(); }
     bool ConsumeEscapeLanding() { return escape_.TakeLanding(); }
-    bool EscapeActive()const{return phase_==Phase::Escape;}
+    bool EscapeActive()const{return phase_==Phase::kEscape;}
     float DamageDealt()const{return damageTaken_[0]+damageTaken_[1];}
     float SurvivalSeconds()const{return combatSeconds_;}
     bool BreakthroughEarned()const {
-        return combatSeconds_>=SurvivalGoalSeconds ||
-            (combatSeconds_>=MinimumDamageExitSeconds && DamageDealt()>=DamageGoal) ||
+        return combatSeconds_>=kSurvivalGoalSeconds ||
+            (combatSeconds_>=kMinimumDamageExitSeconds && DamageDealt()>=kDamageGoal) ||
             (defeated_[0] && defeated_[1]);
     }
     float HullFraction(size_t i)const {
@@ -331,22 +332,22 @@ public:
     const RailRearDamageSmoke::State& HullSmoke(size_t i)const{return hullSmoke_[i];}
     float CameraWeight() const {
         if(EscapeActive())return escape_.RearWeight();
-        if(phase_==Phase::Turning)return Smooth(phaseAge_/TurnSeconds);
-        if(phase_==Phase::Combat)return 1;
-        if(phase_==Phase::Returning)return 1-Smooth((phaseAge_-.9f)/TurnSeconds);
+        if(phase_==Phase::kTurning)return Smooth(phaseAge_/kTurnSeconds);
+        if(phase_==Phase::kCombat)return 1;
+        if(phase_==Phase::kReturning)return 1-Smooth((phaseAge_-.9f)/kTurnSeconds);
         return 0;
     }
     float ViewWeight() const {
         if(EscapeActive())return 1;
-        if(phase_==Phase::Vista)return Smooth(phaseAge_/.24f)*(1-Smooth((phaseAge_-.25f)/.28f));
+        if(phase_==Phase::kVista)return Smooth(phaseAge_/.24f)*(1-Smooth((phaseAge_-.25f)/.28f));
         return CameraWeight();
     }
     CourseCameraViewDefinition View(const RailPath& path, float distance) const {
         if(EscapeActive())return escape_.View();
-        if(phase_!=Phase::Vista) {
+        if(phase_!=Phase::kVista) {
             auto view=RearView();
             const float blend = veilLightning_.CameraBlend();
-            if (phase_==Phase::Combat && blend > 0.0f) {
+            if (phase_==Phase::kCombat && blend > 0.0f) {
                 const auto cart = path.Evaluate(distance);
                 const auto warning = path.EvaluateExtended(veilLightning_.CameraRailDistance(distance));
                 const auto local = [&cart](ge3::Vector3 v) {
@@ -356,18 +357,18 @@ public:
                 const ge3::Vector3 delta{warning.position.x - cart.position.x, warning.position.y - cart.position.y,
                     warning.position.z - cart.position.z};
                 const auto eye = local(RailMothership::Add(delta,
-                    RailMothership::Scale(warning.up, RailVeilLightning::CameraWarningHeight)));
+                    RailMothership::Scale(warning.up, RailVeilLightning::kCameraWarningHeight)));
                 view.positionOffset = RailMothership::Mix(view.positionOffset, eye, blend);
                 const auto look = local(RailMothership::Add(RailMothership::Scale(warning.tangent, -1.0f),
-                    RailMothership::Scale(warning.up, -RailVeilLightning::CameraWarningDownSlope)));
+                    RailMothership::Scale(warning.up, -RailVeilLightning::kCameraWarningDownSlope)));
                 const float yaw = std::atan2(look.x, look.z);
                 view.yaw += std::remainder(yaw - view.yaw, 6.2831853f) * blend;
                 view.pitch = std::lerp(view.pitch, std::atan2(look.y, std::hypot(look.x, look.z)), blend);
-                view.fovY = std::lerp(view.fovY, RailVeilLightning::CameraWarningFovY, blend);
+                view.fovY = std::lerp(view.fovY, RailVeilLightning::kCameraWarningFovY, blend);
             }
             return view;
         }
-        auto view=CourseCameraViewDefinition::Preset(CourseCameraViewMode::Custom);
+        auto view=CourseCameraViewDefinition::Preset(CourseCameraViewMode::kCustom);
         view.positionOffset={-20,15,-28};view.yaw=.09f;view.pitch=-.065f;
         view.fovY=1.012291f;view.hideVehicle=false;
         return view;
@@ -376,28 +377,28 @@ public:
         return Started()?terrainPreview_:fallback;
     }
     static CourseCameraViewDefinition RearView() {
-        auto view=CourseCameraViewDefinition::Preset(CourseCameraViewMode::Rear);
+        auto view=CourseCameraViewDefinition::Preset(CourseCameraViewMode::kRear);
         view.positionOffset={0,7.8f,17};view.pitch=-.08f;
         view.fovY=1.012291f;view.hideVehicle=false;
         return view;
     }
-    bool Started()const{return phase_!=Phase::Waiting;}
-    bool Complete()const{return phase_==Phase::Complete;}
+    bool Started()const{return phase_!=Phase::kWaiting;}
+    bool Complete()const{return phase_==Phase::kComplete;}
     const char* PendingCheckpointId()const {
-        if(phase_==Phase::Bridge && !checkpointCaptured_)return "WHITE BRIDGE";
-        if(phase_==Phase::Notice && !pursuitCheckpointCaptured_)return "REAR PURSUIT";
+        if(phase_==Phase::kBridge && !checkpointCaptured_)return "WHITE BRIDGE";
+        if(phase_==Phase::kNotice && !pursuitCheckpointCaptured_)return "REAR PURSUIT";
         if(EscapeActive() && escape_.CheckpointPending())return "BRIDGE ESCAPE";
         return nullptr;
     }
     bool CheckpointPending()const{return PendingCheckpointId()!=nullptr;}
     void MarkCheckpointCaptured(bool captured){
         if(EscapeActive())escape_.MarkCheckpoint(captured);
-        else if(phase_==Phase::Notice)pursuitCheckpointCaptured_=captured;
-        else if(phase_==Phase::Bridge)checkpointCaptured_=captured;
+        else if(phase_==Phase::kNotice)pursuitCheckpointCaptured_=captured;
+        else if(phase_==Phase::kBridge)checkpointCaptured_=captured;
     }
-    static constexpr const char* MinibossCheckpointId="CARRIER APPROACH";
-    static constexpr const char* MinibossWaveId="short-mothership";
-    static constexpr float MinibossApproachDistance=65;
+    static constexpr const char* kMinibossCheckpointId="CARRIER APPROACH";
+    static constexpr const char* kMinibossWaveId="short-mothership";
+    static constexpr float kMinibossApproachDistance=65;
 
     Phase CurrentPhase()const{return phase_;}
     float Anchor()const{return anchor_;}
@@ -408,13 +409,13 @@ public:
     std::span<const CourseTerrainPlacement> Scenery()const{return scenery_;}
     const char* Label()const {
         switch(phase_) {
-        case Phase::Aftermath:return "CARRIER WITHDRAWAL";
-        case Phase::Vista:return "WHITE BRIDGE VISTA";
-        case Phase::Bridge:return "WHITE BRIDGE";
-        case Phase::Notice:return "PURSUERS APPROACHING";
-        case Phase::Turning:case Phase::Combat:return "REAR INTERCEPT";
-        case Phase::Escape:return "BRIDGE ESCAPE";
-        case Phase::Returning:case Phase::Complete:return "PURSUERS EVADED";
+        case Phase::kAftermath:return "CARRIER WITHDRAWAL";
+        case Phase::kVista:return "WHITE BRIDGE VISTA";
+        case Phase::kBridge:return "WHITE BRIDGE";
+        case Phase::kNotice:return "PURSUERS APPROACHING";
+        case Phase::kTurning:case Phase::kCombat:return "REAR INTERCEPT";
+        case Phase::kEscape:return "BRIDGE ESCAPE";
+        case Phase::kReturning:case Phase::kComplete:return "PURSUERS EVADED";
         default:return "CARRIER ASSAULT";
         }
     }
@@ -457,8 +458,8 @@ private:
         };
         class VistaState final : public PhaseState {
             void Update(RailPostBossSequence& sequence,const PhaseTick& tick) const override {
-                if(tick.distance-sequence.anchor_>=BridgeStart && sequence.phaseAge_>=MinimumVistaSeconds)
-                    sequence.Enter(Phase::Bridge);
+                if(tick.distance-sequence.anchor_>=kBridgeStart && sequence.phaseAge_>=kMinimumVistaSeconds)
+                    sequence.Enter(Phase::kBridge);
             }
         };
         class CombatState final : public PhaseState {
@@ -471,8 +472,8 @@ private:
                 sequence.UpdatePursuers(tick.deltaTime,tick.distance,tick.entrySpeed,
                     earned,tick.runtime,tick.perception);
                 if(earned && sequence.coordination_.SafeToExit() && !sequence.FangInterceptCounterOpen()) {
-                    sequence.Enter(Phase::Escape);
-                    sequence.escape_.Begin(tick.distance,sequence.veilSource_,sequence.anchor_+BridgeStart-10,tick.entrySpeed);
+                    sequence.Enter(Phase::kEscape);
+                    sequence.escape_.Begin(tick.distance,sequence.veilSource_,sequence.anchor_+kBridgeStart-10,tick.entrySpeed);
                     sequence.veilBeam_={};
                     tick.runtime.ClearProjectiles();
                 }
@@ -485,29 +486,29 @@ private:
                 if(sequence.escape_.Complete()) {
                     tick.runtime.RetireEnemies(sequence.ids_,false);
                     tick.runtime.ClearProjectiles();
-                    sequence.Enter(Phase::Complete);
+                    sequence.Enter(Phase::kComplete);
                 }
             }
         };
-        static const WaitingState waiting;
-        static const TimedState aftermath(&RailPostBossSequence::age_,AftermathSeconds,Phase::Vista);
-        static const VistaState vista;
-        static const TimedState bridge(&RailPostBossSequence::age_,MinimumBreather,Phase::Notice);
-        static const TimedState notice(&RailPostBossSequence::phaseAge_,NoticeSeconds,Phase::Turning);
-        static const TimedState turning(&RailPostBossSequence::phaseAge_,TurnSeconds,Phase::Combat);
-        static const CombatState combat;
-        static const EscapeState escape;
+        static const WaitingState sWaiting;
+        static const TimedState sAftermath(&RailPostBossSequence::age_,kAftermathSeconds,Phase::kVista);
+        static const VistaState sVista;
+        static const TimedState sBridge(&RailPostBossSequence::age_,kMinimumBreather,Phase::kNotice);
+        static const TimedState sNotice(&RailPostBossSequence::phaseAge_,kNoticeSeconds,Phase::kTurning);
+        static const TimedState sTurning(&RailPostBossSequence::phaseAge_,kTurnSeconds,Phase::kCombat);
+        static const CombatState sCombat;
+        static const EscapeState sEscape;
         switch(phase) {
-        case Phase::Waiting: return &waiting;
-        case Phase::Aftermath: return &aftermath;
-        case Phase::Vista: return &vista;
-        case Phase::Bridge: return &bridge;
-        case Phase::Notice: return &notice;
-        case Phase::Turning: return &turning;
-        case Phase::Combat: return &combat;
-        case Phase::Escape: return &escape;
-        case Phase::Returning:
-        case Phase::Complete: return nullptr;
+        case Phase::kWaiting: return &sWaiting;
+        case Phase::kAftermath: return &sAftermath;
+        case Phase::kVista: return &sVista;
+        case Phase::kBridge: return &sBridge;
+        case Phase::kNotice: return &sNotice;
+        case Phase::kTurning: return &sTurning;
+        case Phase::kCombat: return &sCombat;
+        case Phase::kEscape: return &sEscape;
+        case Phase::kReturning:
+        case Phase::kComplete: return nullptr;
         }
         return nullptr;
     }
@@ -538,7 +539,7 @@ private:
         }
         for(const auto& bullet:runtime.Bullets())if(bullet.ownerActorId==ids_[0] && !bullet.hitConsumed && bullet.age<bullet.lifetime &&
             (bullet.active || bullet.launchDelayRemaining>0))input.fangThreat=true;
-        input.veilThreat=veilBeam_.phase==BeamPhase::Flash || veilLightning_.Threat();
+        input.veilThreat=veilBeam_.phase==BeamPhase::kFlash || veilLightning_.Threat();
         const auto previousFang=coordination_.AircraftState(0).grants;
         const auto previousVeil=coordination_.AircraftState(1).grants;
         coordination_.Tick(dt,input,FangInterceptCounterRemaining());
@@ -566,23 +567,23 @@ private:
     }
     RailPursuerCoordination coordination_{};
     float lastSpeed_=36.45f;bool hasSpeed_=false;
-    float panelBoostRemaining_=0;unsigned panelBoostStacks_=0;
+    float panelBoostRemaining_=0;std::uint32_t panelBoostStacks_=0;
     float fangInterceptCounterRemaining_=0;
-    unsigned fangInterceptVolley_=0,fangInterceptedRounds_=0;
-    BeamFrame veilBeam_{};unsigned veilBeamShots_=0;
+    std::uint32_t fangInterceptVolley_=0,fangInterceptedRounds_=0;
+    BeamFrame veilBeam_{};std::uint32_t veilBeamShots_=0;
     RailVeilLightning::Chain veilLightning_{};
     static float Smooth(float x){x=(std::clamp)(x,0.0f,1.0f);return x*x*(3-2*x);}
     void Enter(Phase phase){phase_=phase;phaseAge_=0;}
     void BeginAftermath(float anchor, const TerrainEditLayer* preview) {
         anchor_ = anchor;
-        Enter(Phase::Aftermath);
+        Enter(Phase::kAftermath);
         BuildScenery();
         BuildValley(preview);
     }
     void BuildValley(const TerrainEditLayer* preview) {
         terrainPreview_=preview?*preview:TerrainEditLayer{};
         std::vector<TerrainBrushStamp> stamps;
-        for(int i=0;i<=15;++i)for(int side=0;side<3;++side) {
+        for(std::int32_t i=0;i<=15;++i)for(std::int32_t side=0;side<3;++side) {
             TerrainBrushStamp p;p.strokeGuid="postboss-prototype-valley";
             p.stampGuid=p.strokeGuid+"-"+std::to_string(i)+"-"+std::to_string(side);
             p.distance=anchor_+280+float(i)*160;p.angle=side==0?0:side==1?3.14159265f:4.71238898f;
@@ -597,10 +598,10 @@ private:
     }
     void BuildScenery() {
         scenery_.clear();
-        for(int i=0;i<=int(BridgeLength/20);++i) {
+        for(std::int32_t i=0;i<=std::int32_t(kBridgeLength/20);++i) {
             CourseTerrainPlacement p;p.id="postboss-white-bridge-"+std::to_string(i);
-            p.meshId="course_blockout_bridge";p.distance=anchor_+BridgeStart+float(i)*20;
-            if(escape_.Active() && p.distance-10>=escape_.Arc().Landing()+RailBridgeEscape::DepartureRunout)break;
+            p.meshId="course_blockout_bridge";p.distance=anchor_+kBridgeStart+float(i)*20;
+            if(escape_.Active() && p.distance-10>=escape_.Arc().Landing()+RailBridgeEscape::kDepartureRunout)break;
             if(escape_.GapOpen() && p.distance+10>escape_.Arc().start && p.distance-10<escape_.Arc().Landing())continue;
             p.cullAheadDistance=1050;p.cullBehindDistance=340;p.renderPriority=14;
             scenery_.push_back(std::move(p));
@@ -608,7 +609,7 @@ private:
         RailBridgeStructure::Append(escape_,scenery_);
         // Distant shoulders frame the bridge; the runway's existing wide
         // canyon cross-section provides physical clearance below the deck.
-        for(int side:{-1,1})for(int i=0;i<3;++i) {
+        for(std::int32_t side:{-1,1})for(std::int32_t i=0;i<3;++i) {
             CourseTerrainPlacement p;p.id="postboss-valley-"+std::to_string(side)+"-"+std::to_string(i);
             p.meshId="root_spire_column";p.distance=anchor_+180+float(i)*420;
             p.lateralOffset=float(side)*(160+float(i)*35);p.verticalOffset=-20;
@@ -622,7 +623,7 @@ private:
     std::array<RailRearDamageSmoke::State,2> hullSmoke_{};
     float combatSeconds_=0;
     ge3::Vector3 veilSource_{};
-    Phase phase_=Phase::Waiting;
+    Phase phase_=Phase::kWaiting;
     float anchor_=0,age_=0,phaseAge_=0;
     std::array<uint32_t,2> ids_{};
     std::array<bool,2> defeated_{};

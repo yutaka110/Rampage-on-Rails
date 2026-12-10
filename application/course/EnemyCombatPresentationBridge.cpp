@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailTurretGeometry.h"
 #include "RailGroundBatteryAttack.h"
 #include "RailRouteHazards.h"
@@ -41,30 +42,30 @@ float PhaseDuration(
     EnemyCombatPhase phase,
     const EnemyCombatDefinition& definition) noexcept {
     switch (phase) {
-    case EnemyCombatPhase::Spawning: return definition.spawnDurationSeconds;
-    case EnemyCombatPhase::Engaging: return definition.engageDurationSeconds;
-    case EnemyCombatPhase::Telegraphing: return definition.telegraphLeadSeconds;
-    case EnemyCombatPhase::Attacking: return definition.attackCommitSeconds;
-    case EnemyCombatPhase::Recovering: return definition.recoverySeconds;
-    case EnemyCombatPhase::HitReact: return definition.hitReactSeconds;
-    case EnemyCombatPhase::Dying: return definition.deathDurationSeconds;
-    case EnemyCombatPhase::Retired: return 0.0f;
+    case EnemyCombatPhase::kSpawning: return definition.spawnDurationSeconds;
+    case EnemyCombatPhase::kEngaging: return definition.engageDurationSeconds;
+    case EnemyCombatPhase::kTelegraphing: return definition.telegraphLeadSeconds;
+    case EnemyCombatPhase::kAttacking: return definition.attackCommitSeconds;
+    case EnemyCombatPhase::kRecovering: return definition.recoverySeconds;
+    case EnemyCombatPhase::kHitReact: return definition.hitReactSeconds;
+    case EnemyCombatPhase::kDying: return definition.deathDurationSeconds;
+    case EnemyCombatPhase::kRetired: return 0.0f;
     }
     return 0.0f;
 }
 
 EnemyCombatAnimationState ResolveAnimation(EnemyCombatPhase phase) noexcept {
     switch (phase) {
-    case EnemyCombatPhase::Spawning: return EnemyCombatAnimationState::Spawn;
-    case EnemyCombatPhase::Engaging: return EnemyCombatAnimationState::Engage;
-    case EnemyCombatPhase::Telegraphing: return EnemyCombatAnimationState::Telegraph;
-    case EnemyCombatPhase::Attacking: return EnemyCombatAnimationState::Attack;
-    case EnemyCombatPhase::Recovering: return EnemyCombatAnimationState::Recover;
-    case EnemyCombatPhase::HitReact: return EnemyCombatAnimationState::HitReact;
-    case EnemyCombatPhase::Dying: return EnemyCombatAnimationState::Death;
-    case EnemyCombatPhase::Retired: return EnemyCombatAnimationState::Hidden;
+    case EnemyCombatPhase::kSpawning: return EnemyCombatAnimationState::kSpawn;
+    case EnemyCombatPhase::kEngaging: return EnemyCombatAnimationState::kEngage;
+    case EnemyCombatPhase::kTelegraphing: return EnemyCombatAnimationState::kTelegraph;
+    case EnemyCombatPhase::kAttacking: return EnemyCombatAnimationState::kAttack;
+    case EnemyCombatPhase::kRecovering: return EnemyCombatAnimationState::kRecover;
+    case EnemyCombatPhase::kHitReact: return EnemyCombatAnimationState::kHitReact;
+    case EnemyCombatPhase::kDying: return EnemyCombatAnimationState::kDeath;
+    case EnemyCombatPhase::kRetired: return EnemyCombatAnimationState::kHidden;
     }
-    return EnemyCombatAnimationState::Hidden;
+    return EnemyCombatAnimationState::kHidden;
 }
 
 ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) noexcept {
@@ -128,7 +129,7 @@ void ApplyProceduralAnimation(
     output.actorId = actor.actorId;
     output.animation = ResolveAnimation(state.phase);
     output.animationNormalizedTime = progress;
-    output.visible = state.phase != EnemyCombatPhase::Retired &&
+    output.visible = state.phase != EnemyCombatPhase::kRetired &&
         state.presentationAlpha > 0.001f;
     output.scaleMultiplier = 1.0f;
     output.bodyScale = {1.0f, 1.0f, 1.0f};
@@ -147,7 +148,7 @@ void ApplyProceduralAnimation(
     output.attackCommittedThisFrame = actor.attackState.committedThisFrame;
 
     switch (state.phase) {
-    case EnemyCombatPhase::Spawning: {
+    case EnemyCombatPhase::kSpawning: {
         const float reveal = SmoothStep(progress);
         const float arrival = EaseOutBack(progress);
         const float spawnAlpha = (std::max)(
@@ -171,7 +172,7 @@ void ApplyProceduralAnimation(
         output.contrastBackdropStrength = 0.34f + reveal * 0.12f;
         break;
     }
-    case EnemyCombatPhase::Engaging:
+    case EnemyCombatPhase::kEngaging:
         output.verticalOffset = std::sin(ambientPhase) *
             settings.idleBobAmplitude * progress;
         output.rotationOffset.z = std::sin(progress * kPi * 2.0f) * 0.055f;
@@ -183,7 +184,7 @@ void ApplyProceduralAnimation(
         output.emissiveStrength = 0.75f + pulse * 0.55f;
         output.contrastBackdropStrength = 0.42f;
         break;
-    case EnemyCombatPhase::Telegraphing: {
+    case EnemyCombatPhase::kTelegraphing: {
         const float heartbeat = 0.5f + 0.5f * std::sin(ambientPhase * 5.6f);
         output.weaponCharge = Saturate(0.18f + progress * 0.70f + heartbeat * 0.12f);
         output.verticalOffset = std::sin(ambientPhase) * settings.idleBobAmplitude;
@@ -206,7 +207,7 @@ void ApplyProceduralAnimation(
             0.54f + output.weaponCharge * 0.30f;
         break;
     }
-    case EnemyCombatPhase::Attacking: {
+    case EnemyCombatPhase::kAttacking: {
         // The muzzle frame must carry the strongest silhouette change.  A pure
         // sin(progress * pi) envelope starts at zero and made the exact shot
         // frame look neutral even though the projectile and flash had fired.
@@ -227,7 +228,7 @@ void ApplyProceduralAnimation(
         output.contrastBackdropStrength = 0.90f;
         break;
     }
-    case EnemyCombatPhase::Recovering:
+    case EnemyCombatPhase::kRecovering:
         output.verticalOffset = std::sin(ambientPhase) * settings.idleBobAmplitude;
         output.rotationOffset.x = std::sin(progress * kPi) * 0.045f;
         output.bodyScale = {
@@ -238,7 +239,7 @@ void ApplyProceduralAnimation(
         output.coreColor = {0.74f, 0.80f, 1.0f, state.presentationAlpha};
         output.contrastBackdropStrength = 0.48f;
         break;
-    case EnemyCombatPhase::HitReact: {
+    case EnemyCombatPhase::kHitReact: {
         const float decay = 1.0f - progress;
         output.lateralOffset = std::sin(progress * kPi * 7.0f) *
             settings.hitShakeAmplitude * decay;
@@ -258,7 +259,7 @@ void ApplyProceduralAnimation(
         output.contrastBackdropStrength = 0.78f * decay + 0.42f;
         break;
     }
-    case EnemyCombatPhase::Dying:
+    case EnemyCombatPhase::kDying:
         output.verticalOffset = -state.deathProgress * settings.deathDropDistance;
         output.rotationOffset.z = state.deathProgress * 2.2f;
         output.rotationOffset.x = state.deathProgress * 0.55f;
@@ -279,7 +280,7 @@ void ApplyProceduralAnimation(
         output.emissiveStrength = 2.0f + (1.0f - state.deathProgress) * 3.0f;
         output.contrastBackdropStrength = 0.94f;
         break;
-    case EnemyCombatPhase::Retired:
+    case EnemyCombatPhase::kRetired:
         output.visible = false;
         output.scaleMultiplier = 0.0f;
         output.bodyScale = {};
@@ -289,14 +290,14 @@ void ApplyProceduralAnimation(
         break;
     }
     if (actor.behaviorDefinition.choreographedAttackPass &&
-        state.phase != EnemyCombatPhase::Spawning &&
-        state.phase != EnemyCombatPhase::HitReact &&
-        state.phase != EnemyCombatPhase::Dying &&
-        state.phase != EnemyCombatPhase::Retired) {
+        state.phase != EnemyCombatPhase::kSpawning &&
+        state.phase != EnemyCombatPhase::kHitReact &&
+        state.phase != EnemyCombatPhase::kDying &&
+        state.phase != EnemyCombatPhase::kRetired) {
         // Combat may remain in Telegraphing while waiting for an admitted
         // Behavior intent. Waiting escorts must not look like charging guns.
         const EnemyBehaviorRuntimeState& behavior = actor.behaviorState;
-        output.animation = EnemyCombatAnimationState::Engage;
+        output.animation = EnemyCombatAnimationState::kEngage;
         output.forwardOffset = 0.0f;
         output.lateralOffset = 0.0f;
         output.verticalOffset = 0.0f;
@@ -309,17 +310,17 @@ void ApplyProceduralAnimation(
         output.emissiveStrength = 0.50f;
         output.silhouetteSpread = settings.dronePodSpread;
         output.contrastBackdropStrength = 0.48f;
-        if (behavior.state == EnemyBehaviorState::Aiming ||
-            behavior.state == EnemyBehaviorState::RequestingAttack) {
-            const float pose = behavior.state == EnemyBehaviorState::Aiming
+        if (behavior.state == EnemyBehaviorState::kAiming ||
+            behavior.state == EnemyBehaviorState::kRequestingAttack) {
+            const float pose = behavior.state == EnemyBehaviorState::kAiming
                 ? SmoothStep(behavior.stateElapsedSeconds /
                     actor.behaviorDefinition.aimingDurationSeconds) : 1.0f;
-            const float charge = behavior.state == EnemyBehaviorState::RequestingAttack &&
+            const float charge = behavior.state == EnemyBehaviorState::kRequestingAttack &&
                 actor.attackState.tokenReserved
                 ? Saturate(1.0f - behavior.attackTimeRemaining /
                     (std::max)(0.05f, actor.behaviorDefinition.attackLeadSeconds))
                 : 0.0f;
-            output.animation = EnemyCombatAnimationState::Telegraph;
+            output.animation = EnemyCombatAnimationState::kTelegraph;
             output.animationNormalizedTime = charge;
             output.rotationOffset.x = -0.12f * pose;
             output.bodyScale = {1.0f + 0.12f * pose,
@@ -330,17 +331,17 @@ void ApplyProceduralAnimation(
                 0.06f + 0.76f * charge, state.presentationAlpha};
             output.emissiveStrength = 0.8f + charge * 3.6f;
             output.contrastBackdropStrength = 0.62f + charge * 0.20f;
-        } else if (behavior.state == EnemyBehaviorState::Evading) {
+        } else if (behavior.state == EnemyBehaviorState::kEvading) {
             const float recoil = 1.0f - Saturate(behavior.stateElapsedSeconds /
                 actor.behaviorDefinition.attackPassRecoilSeconds);
-            output.animation = EnemyCombatAnimationState::Recover;
+            output.animation = EnemyCombatAnimationState::kRecover;
             output.forwardOffset = settings.attackRecoilDistance * recoil;
             output.rotationOffset.x = -0.10f * recoil;
             output.weaponCharge = recoil;
             output.coreColor = {1.0f, 0.98f, 0.82f, state.presentationAlpha};
             output.emissiveStrength = 0.6f + recoil * 4.2f;
-        } else if (behavior.state == EnemyBehaviorState::Retreating) {
-            output.animation = EnemyCombatAnimationState::Recover;
+        } else if (behavior.state == EnemyBehaviorState::kRetreating) {
+            output.animation = EnemyCombatAnimationState::kRecover;
             output.coreColor = {0.08f, 0.26f, 0.44f, state.presentationAlpha};
         }
     }
@@ -352,19 +353,19 @@ void ApplyProceduralAnimation(
             actor.behaviorState.presentationYawRadians;
         output.rotationOffset.z +=
             actor.behaviorState.presentationBankRadians;
-        if (actor.behaviorState.state == EnemyBehaviorState::Aiming ||
-            actor.behaviorState.state == EnemyBehaviorState::RequestingAttack) {
+        if (actor.behaviorState.state == EnemyBehaviorState::kAiming ||
+            actor.behaviorState.state == EnemyBehaviorState::kRequestingAttack) {
             output.scaleMultiplier *= 1.025f;
         }
         if (actor.attackState.tokenReserved &&
-            actor.attackState.phase != EnemyAttackRuntimePhase::Recovery) {
+            actor.attackState.phase != EnemyAttackRuntimePhase::kRecovery) {
             output.materialColor.x = (std::max)(output.materialColor.x, 0.92f);
             output.materialColor.y *= 0.92f;
             output.materialColor.z *= 0.82f;
             output.weaponCharge = (std::max)(output.weaponCharge, 0.24f);
         }
         if (actor.attackState.committedThisFrame) {
-            output.animation = EnemyCombatAnimationState::Attack;
+            output.animation = EnemyCombatAnimationState::kAttack;
             output.forwardOffset -= settings.attackRecoilDistance;
             output.rotationOffset.x -= 0.12f;
             output.scaleMultiplier *= 1.08f;
@@ -375,12 +376,12 @@ void ApplyProceduralAnimation(
         }
     }
     if (actor.behaviorDefinition.commercialBehavior &&
-        state.phase != EnemyCombatPhase::Spawning &&
-        state.phase != EnemyCombatPhase::Attacking &&
-        state.phase != EnemyCombatPhase::HitReact &&
-        state.phase != EnemyCombatPhase::Dying && state.phase != EnemyCombatPhase::Retired &&
+        state.phase != EnemyCombatPhase::kSpawning &&
+        state.phase != EnemyCombatPhase::kAttacking &&
+        state.phase != EnemyCombatPhase::kHitReact &&
+        state.phase != EnemyCombatPhase::kDying && state.phase != EnemyCombatPhase::kRetired &&
         !actor.attackState.committedThisFrame &&
-        actor.behaviorState.state != EnemyBehaviorState::Evading) {
+        actor.behaviorState.state != EnemyBehaviorState::kEvading) {
         const bool charging = actor.fireEnvironmentReady &&
             actor.behaviorState.attackIntentActive && actor.attackState.tokenReserved &&
             actor.behaviorState.telegraphPresented;
@@ -396,18 +397,18 @@ void ApplyProceduralAnimation(
     if (((actor.behaviorDefinition.maintainForwardEngagementBand &&
           actor.behaviorState.engagementBandExitRequested) ||
          actor.entranceExitState.exitRequested) &&
-        state.phase != EnemyCombatPhase::Dying && state.phase != EnemyCombatPhase::Retired) {
+        state.phase != EnemyCombatPhase::kDying && state.phase != EnemyCombatPhase::kRetired) {
         // Departure is not another charge-up. Combat's pending Telegraphing
         // phase must not leave an apparently armed muzzle on a canceled threat.
-        output.animation = EnemyCombatAnimationState::Recover;
+        output.animation = EnemyCombatAnimationState::kRecover;
         output.weaponCharge = 0.0f;
         output.emissiveStrength = 0.5f;
         output.coreColor = {0.08f, 0.30f, 0.42f, output.materialColor.w};
         output.contrastBackdropStrength = 0.22f;
     }
     if (actor.desc.meshId == "twin_shield_hull" &&
-        state.phase != EnemyCombatPhase::Spawning &&
-        state.phase != EnemyCombatPhase::Dying && state.phase != EnemyCombatPhase::Retired) {
+        state.phase != EnemyCombatPhase::kSpawning &&
+        state.phase != EnemyCombatPhase::kDying && state.phase != EnemyCombatPhase::kRetired) {
         // Rigid floating machinery: charge/recoil move the pose and shields,
         // not the hull's size. Keep banking gentle enough to track and aim.
         output.scaleMultiplier = 1.0f;
@@ -422,7 +423,7 @@ void ApplyProceduralAnimation(
             actor.entranceExitState.presentationAlpha > 0.001f &&
             !actor.entranceExitState.exitComplete;
     }
-    if (state.phase == EnemyCombatPhase::Spawning &&
+    if (state.phase == EnemyCombatPhase::kSpawning &&
         !actor.entranceExitState.exitComplete) {
         output.materialColor.w = (std::max)(
             output.materialColor.w, settings.minimumSpawnAlpha);
@@ -444,8 +445,8 @@ void ApplyProceduralAnimation(
         output.scaleMultiplier=1;output.bodyScale={1,1,1};
         output.forwardOffset=output.lateralOffset=output.verticalOffset=0;output.rotationOffset={};
     }
-    if(actor.terrainIngress.finished && state.phase!=EnemyCombatPhase::Dying &&
-            state.phase!=EnemyCombatPhase::Retired && state.phase!=EnemyCombatPhase::HitReact) {
+    if(actor.terrainIngress.finished && state.phase!=EnemyCombatPhase::kDying &&
+            state.phase!=EnemyCombatPhase::kRetired && state.phase!=EnemyCombatPhase::kHitReact) {
         const auto& entry=actor.terrainIngress;
         const float blend=SmoothStep((entry.elapsed-entry.delay-entry.duration)/0.30f);
         output.rotationOffset=Scale(output.rotationOffset,blend);
@@ -476,15 +477,15 @@ SpatialMix BuildSpatialMix(
     return result;
 }
 
-int EventPriority(EnemyCombatEventKind kind) noexcept {
+std::int32_t EventPriority(EnemyCombatEventKind kind) noexcept {
     switch (kind) {
-    case EnemyCombatEventKind::Defeated: return 0;
-    case EnemyCombatEventKind::HitReacted: return 1;
-    case EnemyCombatEventKind::AttackCommitted: return 2;
-    case EnemyCombatEventKind::Engaged: return 3;
-    case EnemyCombatEventKind::Spawned: return 4;
-    case EnemyCombatEventKind::TelegraphStarted: return 5;
-    case EnemyCombatEventKind::Retired: return 6;
+    case EnemyCombatEventKind::kDefeated: return 0;
+    case EnemyCombatEventKind::kHitReacted: return 1;
+    case EnemyCombatEventKind::kAttackCommitted: return 2;
+    case EnemyCombatEventKind::kEngaged: return 3;
+    case EnemyCombatEventKind::kSpawned: return 4;
+    case EnemyCombatEventKind::kTelegraphStarted: return 5;
+    case EnemyCombatEventKind::kRetired: return 6;
     }
     return 7;
 }
@@ -533,7 +534,7 @@ void EnemyCombatPresentationBridge::Update(
             const float age=burst.age;
             burst.age += std::isfinite(input.deltaTime) ? (std::max)(0.0f,input.deltaTime) : 0.0f;
             if(age<0 && burst.age>=-0.000001f)burst.age=0;
-            const float impactAge=burst.groundTurret.Active()?RailGroundTurretCollapse::Slam:burst.frozenPose.destructionImpactAge;
+            const float impactAge=burst.groundTurret.Active()?RailGroundTurretCollapse::kSlam:burst.frozenPose.destructionImpactAge;
             if((!burst.HasAirframeWreck() && !burst.groundTurret.Active()) || impactAge<0 || burst.age<impactAge || burst.crashEmitted) continue;
             burst.crashEmitted=true;
             // An overdue effect must not replay after a long frame or resume.
@@ -543,7 +544,7 @@ void EnemyCombatPresentationBridge::Update(
             const float reference=(std::max)(1.0f,input.settings.audioReferenceDistance);
             const float attenuation=reference/(reference+distance);
             EnemyCombatPresentationAudioCue cue;
-            cue.kind=EnemyCombatPresentationAudioCueKind::Crash;
+            cue.kind=EnemyCombatPresentationAudioCueKind::kCrash;
             cue.actorId=burst.actorId; cue.worldPosition=burst.crashPosition;
             cue.volume=0.78f*input.settings.masterAudioVolume*attenuation;
             cue.pitch=0.72f+0.025f*float(burst.actorId%5);
@@ -556,9 +557,9 @@ void EnemyCombatPresentationBridge::Update(
         std::erase_if(frame_.destructionBursts,
             [](const EnemyDestructionBurst& burst) {
                 const float impactAge=burst.frozenPose.destructionImpactAge;
-                const float lifetime=burst.HasAirframeWreck() ? (impactAge>=0 ? impactAge+RailEnemyCrash::Lifetime :
-                    TwinShieldDroneSmokePuff::FallbackStop+TwinShieldDroneSmokePuff::Lifetime) : 0.65f;
-                return burst.age>=(burst.groundTurret.Active()?RailGroundTurretCollapse::Lifetime:lifetime);
+                const float lifetime=burst.HasAirframeWreck() ? (impactAge>=0 ? impactAge+RailEnemyCrash::kLifetime :
+                    TwinShieldDroneSmokePuff::kFallbackStop+TwinShieldDroneSmokePuff::kLifetime) : 0.65f;
+                return burst.age>=(burst.groundTurret.Active()?RailGroundTurretCollapse::kLifetime:lifetime);
             });
     }
     frame_.actors.reserve(input.runtime->Enemies().size());
@@ -568,7 +569,7 @@ void EnemyCombatPresentationBridge::Update(
         ApplyProceduralAnimation(output, actor, input.settings);
         const auto hit=std::find_if(input.primaryContacts.rbegin(),input.primaryContacts.rend(),
             [&](const auto& contact){return contact.actorId==actor.actorId;});
-        if(actor.combatState.phase==EnemyCombatPhase::HitReact &&
+        if(actor.combatState.phase==EnemyCombatPhase::kHitReact &&
             (hit!=input.primaryContacts.rend() ||
                 (input.primaryPresentation && input.primaryPresentation->HasPendingContact(actor.actorId)))) {
             output.flashStrength=0.0f;
@@ -586,8 +587,8 @@ void EnemyCombatPresentationBridge::Update(
             const ge3::Vector3 forward = Add(Add(Scale(sample.right,local.x),Scale(sample.up,local.y)),Scale(sample.tangent,local.z));
             output.turretWorldRotation = {std::asin((std::clamp)(forward.y,-1.0f,1.0f)),
                 std::atan2(-forward.x,-forward.z),0};
-            const bool alive = actor.desc.hitPoints > 0 && actor.combatState.phase != EnemyCombatPhase::Dying &&
-                actor.combatState.phase != EnemyCombatPhase::Retired;
+            const bool alive = actor.desc.hitPoints > 0 && actor.combatState.phase != EnemyCombatPhase::kDying &&
+                actor.combatState.phase != EnemyCombatPhase::kRetired;
             const bool warning = alive && actor.fireEnvironmentReady && actor.behaviorState.attackIntentActive &&
                 actor.attackState.tokenReserved && actor.behaviorState.telegraphPresented;
             const bool burstFiring=actor.desc.meshId=="gatling_turret" && std::any_of(
@@ -596,7 +597,7 @@ void EnemyCombatPresentationBridge::Update(
                         (bullet.launchDelayRemaining>0 || (bullet.active && bullet.age<.09f));
                 });
             const bool firing = alive && (burstFiring || actor.attackState.committedThisFrame ||
-                (actor.attackState.phase == EnemyAttackRuntimePhase::Recovery &&
+                (actor.attackState.phase == EnemyAttackRuntimePhase::kRecovery &&
                  actor.behaviorState.stateElapsedSeconds < 0.14f));
             output.turretMuzzleActive = warning || firing;
             output.weaponCharge = warning ? 0.18f + 0.82f*Saturate(1.0f-actor.behaviorState.attackTimeRemaining /
@@ -610,8 +611,8 @@ void EnemyCombatPresentationBridge::Update(
                     if(previousThermals[i].first==actor.actorId && previousThermals[i].second.clock==actor.age)
                         output.batteryThermal=previousThermals[i].second;
                 const auto phase=output.batteryThermal.phase;
-                const bool charge=phase==RailBatteryThermalPhase::Charging || phase==RailBatteryThermalPhase::Imminent;
-                const bool emitted=phase==RailBatteryThermalPhase::Firing;
+                const bool charge=phase==RailBatteryThermalPhase::kCharging || phase==RailBatteryThermalPhase::kImminent;
+                const bool emitted=phase==RailBatteryThermalPhase::kFiring;
                 output.turretMuzzleActive=charge || emitted;
                 output.weaponCharge=charge?.18f+.82f*output.batteryThermal.charge:emitted?1.0f:0;
                 const auto& palette=RailEnemyEnergy::ForActor(actor.desc.actorAssetId);
@@ -663,7 +664,7 @@ void EnemyCombatPresentationBridge::Update(
             const float angle=impulse*(output.turret?.031f:hit->plated?.050f:.102f);
             output.primaryImpactRotation={angle*(.26f+high),angle*side,-angle*side*.75f};
         }
-        if(output.batteryThermal.valid && output.batteryThermal.phase!=RailBatteryThermalPhase::Destroyed &&
+        if(output.batteryThermal.valid && output.batteryThermal.phase!=RailBatteryThermalPhase::kDestroyed &&
             actor.actorId==input.counterHitActorId && input.counterHitAge>=0) {
             auto& thermal=output.batteryThermal;
             const float age=input.counterHitAge;
@@ -694,14 +695,14 @@ void EnemyCombatPresentationBridge::Update(
             const CourseEnemyActor* actor = FindEnemy(*input.runtime, event->actorId);
             if (actor == nullptr) continue;
             if((actor->terrainIngress.waiting || actor->terrainIngress.initialized) &&
-                (event->kind==EnemyCombatEventKind::Spawned || event->kind==EnemyCombatEventKind::Engaged)) continue;
-            if(event->kind==EnemyCombatEventKind::Defeated &&
+                (event->kind==EnemyCombatEventKind::kSpawned || event->kind==EnemyCombatEventKind::kEngaged)) continue;
+            if(event->kind==EnemyCombatEventKind::kDefeated &&
                 std::any_of(frame_.destructionBursts.begin(),frame_.destructionBursts.end(),
                     [&](const auto& burst) {return burst.actorId==event->actorId;})) continue;
             if (actor->desc.hitPoints <= 0 &&
-                (event->kind == EnemyCombatEventKind::AttackCommitted ||
-                 event->kind == EnemyCombatEventKind::TelegraphStarted)) continue;
-            if (event->kind == EnemyCombatEventKind::TelegraphStarted &&
+                (event->kind == EnemyCombatEventKind::kAttackCommitted ||
+                 event->kind == EnemyCombatEventKind::kTelegraphStarted)) continue;
+            if (event->kind == EnemyCombatEventKind::kTelegraphStarted &&
                 actor->behaviorDefinition.commercialBehavior &&
                 !(actor->fireEnvironmentReady && actor->behaviorState.attackIntentActive &&
                   actor->behaviorState.telegraphPresented && actor->attackState.tokenReserved)) {
@@ -710,51 +711,51 @@ void EnemyCombatPresentationBridge::Update(
             const SpatialMix mix = BuildSpatialMix(*actor, input);
             const float rollSign = (actor->actorId & 1u) != 0u ? 1.0f : -1.0f;
             const auto* pendingPrimary=input.primaryPresentation?input.primaryPresentation->FindPending(event->shotId):nullptr;
-            const bool primaryImpact=event->kind==EnemyCombatEventKind::HitReacted &&
+            const bool primaryImpact=event->kind==EnemyCombatEventKind::kHitReacted &&
                 (pendingPrimary || std::any_of(input.primaryContacts.begin(),input.primaryContacts.end(),[&](const auto& hit) {
                     return hit.actorId==event->actorId && hit.age==0;
                 }));
-            const bool primaryKill=event->kind==EnemyCombatEventKind::Defeated && pendingPrimary &&
+            const bool primaryKill=event->kind==EnemyCombatEventKind::kDefeated && pendingPrimary &&
                 RailPrimaryKill::Matches(pendingPrimary->event);
             const bool scoutLockImpact=std::any_of(lockContacts.begin(),lockContacts.end(),[&](const auto& contact) {
                 return contact.scoutImpact && contact.age==0 && contact.shotId==event->shotId;
             });
             switch (event->kind) {
-            case EnemyCombatEventKind::Spawned:
+            case EnemyCombatEventKind::kSpawned:
                 frame_.cameraShakeImpulse = (std::max)(
                     frame_.cameraShakeImpulse, 0.10f);
                 frame_.cameraFovImpulseRadians -= 0.006f;
                 frame_.cameraRollImpulseRadians += rollSign * 0.003f;
                 break;
-            case EnemyCombatEventKind::TelegraphStarted:
+            case EnemyCombatEventKind::kTelegraphStarted:
                 if(IsRailElitePursuer(actor->desc.actorAssetId))break;
                 frame_.cameraShakeImpulse = (std::max)(
                     frame_.cameraShakeImpulse, 0.06f);
                 frame_.cameraFovImpulseRadians -= 0.004f;
                 break;
-            case EnemyCombatEventKind::AttackCommitted:
+            case EnemyCombatEventKind::kAttackCommitted:
                 if(IsRailElitePursuer(actor->desc.actorAssetId))break;
                 frame_.cameraShakeImpulse = (std::max)(
                     frame_.cameraShakeImpulse, 0.22f);
                 frame_.cameraFovImpulseRadians += 0.008f;
                 frame_.cameraRollImpulseRadians += rollSign * 0.006f;
                 break;
-            case EnemyCombatEventKind::HitReacted:
+            case EnemyCombatEventKind::kHitReacted:
                 if(primaryImpact || scoutLockImpact)break;
                 frame_.cameraShakeImpulse = (std::max)(
                     frame_.cameraShakeImpulse, 0.16f);
                 frame_.cameraFovImpulseRadians -= 0.004f;
                 frame_.cameraRollImpulseRadians -= rollSign * 0.005f;
                 break;
-            case EnemyCombatEventKind::Defeated:
+            case EnemyCombatEventKind::kDefeated:
                 if(primaryKill || scoutLockImpact)break;
                 frame_.cameraShakeImpulse = (std::max)(
                     frame_.cameraShakeImpulse, 0.42f);
                 frame_.cameraFovImpulseRadians -= 0.014f;
                 frame_.cameraRollImpulseRadians += rollSign * 0.012f;
                 break;
-            case EnemyCombatEventKind::Engaged:
-            case EnemyCombatEventKind::Retired:
+            case EnemyCombatEventKind::kEngaged:
+            case EnemyCombatEventKind::kRetired:
                 break;
             }
             EnemyCombatPresentationAudioCue cue{};
@@ -763,45 +764,45 @@ void EnemyCombatPresentationBridge::Update(
             cue.pan = mix.pan;
             bool emitAudio = true;
             switch (event->kind) {
-            case EnemyCombatEventKind::Spawned:
-                cue.kind = EnemyCombatPresentationAudioCueKind::Spawn;
+            case EnemyCombatEventKind::kSpawned:
+                cue.kind = EnemyCombatPresentationAudioCueKind::kSpawn;
                 cue.volume = 0.22f;
                 cue.pitch = 1.04f;
                 break;
-            case EnemyCombatEventKind::Engaged:
-                cue.kind = EnemyCombatPresentationAudioCueKind::Engage;
+            case EnemyCombatEventKind::kEngaged:
+                cue.kind = EnemyCombatPresentationAudioCueKind::kEngage;
                 cue.volume = 0.20f;
                 cue.pitch = 0.96f;
                 break;
-            case EnemyCombatEventKind::AttackCommitted:
-                cue.kind = EnemyCombatPresentationAudioCueKind::Attack;
+            case EnemyCombatEventKind::kAttackCommitted:
+                cue.kind = EnemyCombatPresentationAudioCueKind::kAttack;
                 cue.volume = 0.30f;
                 cue.pitch = 1.0f;
                 emitAudio = input.settings.emitAttackAudio;
                 break;
-            case EnemyCombatEventKind::HitReacted:
+            case EnemyCombatEventKind::kHitReacted:
                 if(primaryImpact) {emitAudio=false;break;}
-                cue.kind = EnemyCombatPresentationAudioCueKind::HitReact;
+                cue.kind = EnemyCombatPresentationAudioCueKind::kHitReact;
                 cue.volume = 0.36f;
-                cue.pitch = event->feedbackKind == HitFeedbackKind::WeakPointHit
+                cue.pitch = event->feedbackKind == HitFeedbackKind::kWeakPointHit
                     ? 1.22f : 1.0f;
                 break;
-            case EnemyCombatEventKind::Defeated:
+            case EnemyCombatEventKind::kDefeated:
                 if(primaryKill) {emitAudio=false;break;}
                 if(actor->desc.meshId=="twin_shield_hull") {
-                    cue.kind=EnemyCombatPresentationAudioCueKind::CoreBreak;
+                    cue.kind=EnemyCombatPresentationAudioCueKind::kCoreBreak;
                     const auto simultaneous=std::count_if(frame_.audioCues.begin(),frame_.audioCues.end(),
-                        [](const auto& sound) {return sound.kind==EnemyCombatPresentationAudioCueKind::CoreBreak;});
+                        [](const auto& sound) {return sound.kind==EnemyCombatPresentationAudioCueKind::kCoreBreak;});
                     cue.volume=0.56f/std::sqrt(1.0f+0.60f*float(simultaneous));
                     cue.pitch=0.98f+float(actor->actorId%5u)*0.02f;
                 } else {
-                    cue.kind = EnemyCombatPresentationAudioCueKind::Death;
+                    cue.kind = EnemyCombatPresentationAudioCueKind::kDeath;
                     cue.volume = 0.62f;
                     cue.pitch = 0.88f + static_cast<float>(actor->actorId % 5u) * 0.035f;
                 }
                 break;
-            case EnemyCombatEventKind::TelegraphStarted:
-            case EnemyCombatEventKind::Retired:
+            case EnemyCombatEventKind::kTelegraphStarted:
+            case EnemyCombatEventKind::kRetired:
                 emitAudio = false;
                 break;
             }
@@ -815,18 +816,18 @@ void EnemyCombatPresentationBridge::Update(
                 }
             }
 
-            const bool spawnVfx = event->kind == EnemyCombatEventKind::Spawned &&
+            const bool spawnVfx = event->kind == EnemyCombatEventKind::kSpawned &&
                 actor->combatDefinition.commercialStateMachine;
             const bool chargeVfx =
-                event->kind == EnemyCombatEventKind::TelegraphStarted &&
+                event->kind == EnemyCombatEventKind::kTelegraphStarted &&
                 actor->combatDefinition.commercialStateMachine &&
                 actor->fireEnvironmentReady && actor->behaviorState.attackIntentActive &&
                 actor->behaviorState.telegraphPresented && actor->attackState.tokenReserved;
             const bool attackVfx =
-                event->kind == EnemyCombatEventKind::AttackCommitted &&
+                event->kind == EnemyCombatEventKind::kAttackCommitted &&
                 actor->combatDefinition.commercialStateMachine;
-            const bool deathVfx = event->kind == EnemyCombatEventKind::Defeated;
-            const bool vortexWeapon = actor->desc.actorAssetId == RailCavernVortexCharge::Actor;
+            const bool deathVfx = event->kind == EnemyCombatEventKind::kDefeated;
+            const bool vortexWeapon = actor->desc.actorAssetId == RailCavernVortexCharge::kActor;
             if (spawnVfx || deathVfx || (!vortexWeapon && (chargeVfx || attackVfx))) {
                 EnemyCombatPresentationVfxCommand vfx{};
                 vfx.actorId = actor->actorId;
@@ -850,7 +851,7 @@ void EnemyCombatPresentationBridge::Update(
                             actor->groundPlacementResolved && RailTurret::IsMesh(actor->desc.meshId)) {
                             auto& wreck=burst.groundTurret;
                             wreck.meshId=RailGroundBattery::UsesMarkedPedestal(actor->desc.waveId,actor->desc.spawnDistance)
-                                ? RailTurret::RidgeBatteryWreckMesh : actor->desc.meshId;
+                                ? RailTurret::kRidgeBatteryWreckMesh : actor->desc.meshId;
                             wreck.center=mix.position;
                             const auto rail=input.railPath->Evaluate(actor->desc.spawnDistance+actor->desc.distanceOffset);
                             wreck.baseRotation={0,std::atan2(rail.tangent.x,rail.tangent.z),0};
@@ -870,16 +871,16 @@ void EnemyCombatPresentationBridge::Update(
                                 });
                                 if(feedback!=recent.end())wreck.contact=feedback->worldPosition;
                             }
-                            if(actor->desc.waveId==RailRouteHazards::ShelfBatteryWave && event->shotId!=0 &&
+                            if(actor->desc.waveId==RailRouteHazards::kShelfBatteryWave && event->shotId!=0 &&
                                 std::any_of(input.runtime->Obstacles().begin(),input.runtime->Obstacles().end(),[&](const auto& obstacle) {
                                     return RailRouteHazards::IsShelf(obstacle) &&
                                         RailRouteHazards::SlabTriggerShot(obstacle)==event->shotId;
                                 })) {
                                 // The slab is already bearing down on the head at defeat.
                                 // Start at the end of the hinge travel so the chassis folds on contact.
-                                burst.age=RailGroundTurretCollapse::Slam-.04f;
+                                burst.age=RailGroundTurretCollapse::kSlam-.04f;
                             }
-                            burst.crashPosition=RailGroundTurretCollapse::Evaluate(wreck,RailGroundTurretCollapse::Slam).strike;
+                            burst.crashPosition=RailGroundTurretCollapse::Evaluate(wreck,RailGroundTurretCollapse::kSlam).strike;
                         }
                         if(burst.HasAirframeWreck()) {
                             auto& pose=burst.frozenPose;
@@ -910,7 +911,7 @@ void EnemyCombatPresentationBridge::Update(
                                     return EvaluateTwinShieldDroneGroundProbe(pose,t);
                                 };
                                 auto previous=trajectory(0);
-                                for(int segment=1;segment<=12;++segment) {
+                                for(std::int32_t segment=1;segment<=12;++segment) {
                                     const float endAge=0.25f*float(segment);
                                     const auto next=trajectory(endAge);
                                     ge3::Vector3 contact{},normal{};
@@ -923,7 +924,7 @@ void EnemyCombatPresentationBridge::Update(
                                             float low=endAge-0.25f,high=endAge;
                                             // Refine against the contact plane using the actual
                                             // recoiling/slipping path, without more terrain queries.
-                                            for(int refinement=0;refinement<10;++refinement) {
+                                            for(std::int32_t refinement=0;refinement<10;++refinement) {
                                                 const float middle=(low+high)*0.5f;
                                                 if(Dot(Subtract(trajectory(middle),contact),normal)>0) low=middle;
                                                 else high=middle;
@@ -981,7 +982,7 @@ void EnemyCombatPresentationBridge::Update(
                     vfx.radius = (std::max)(0.82f, actor->desc.radius * 1.08f);
                     vfx.lifetime = 0.48f;
                 } else {
-                    if (actor->desc.actorAssetId == RailCavernLightning::Actor) continue;
+                    if (actor->desc.actorAssetId == RailCavernLightning::kActor) continue;
                     vfx.cueId = "enemy_combat_spawn";
                     vfx.effectName = "enemy_spawn_reveal";
                     vfx.color = {0.24f, 0.82f, 1.0f, 0.76f};
@@ -1014,7 +1015,7 @@ void EnemyCombatPresentationBridge::AppendDestructionPrimitives(
         if(sparkAge<0 || sparkAge>=0.65f) continue;
         const float t = sparkAge / 0.65f;
         const float alpha = (1.0f - t) * (1.0f - t);
-        for (int i = 0; i < 10; ++i) {
+        for (std::int32_t i = 0; i < 10; ++i) {
             const float angle = i * 2.399963f + static_cast<float>(burst.actorId % 13u);
             const float y = -0.75f + 1.5f * static_cast<float>(i) / 9.0f;
             const float radial = std::sqrt(1.0f - y * y);
@@ -1040,27 +1041,27 @@ EnemyCombatPresentationBridge::FindActor(uint32_t actorId) const noexcept {
 
 const char* ToString(EnemyCombatAnimationState state) noexcept {
     switch (state) {
-    case EnemyCombatAnimationState::Spawn: return "Spawn";
-    case EnemyCombatAnimationState::Engage: return "Engage";
-    case EnemyCombatAnimationState::Telegraph: return "Telegraph";
-    case EnemyCombatAnimationState::Attack: return "Attack";
-    case EnemyCombatAnimationState::Recover: return "Recover";
-    case EnemyCombatAnimationState::HitReact: return "HitReact";
-    case EnemyCombatAnimationState::Death: return "Death";
-    case EnemyCombatAnimationState::Hidden: return "Hidden";
+    case EnemyCombatAnimationState::kSpawn: return "Spawn";
+    case EnemyCombatAnimationState::kEngage: return "Engage";
+    case EnemyCombatAnimationState::kTelegraph: return "Telegraph";
+    case EnemyCombatAnimationState::kAttack: return "Attack";
+    case EnemyCombatAnimationState::kRecover: return "Recover";
+    case EnemyCombatAnimationState::kHitReact: return "HitReact";
+    case EnemyCombatAnimationState::kDeath: return "Death";
+    case EnemyCombatAnimationState::kHidden: return "Hidden";
     }
     return "Unknown";
 }
 
 const char* ToString(EnemyCombatPresentationAudioCueKind kind) noexcept {
     switch (kind) {
-    case EnemyCombatPresentationAudioCueKind::Spawn: return "Spawn";
-    case EnemyCombatPresentationAudioCueKind::Engage: return "Engage";
-    case EnemyCombatPresentationAudioCueKind::Attack: return "Attack";
-    case EnemyCombatPresentationAudioCueKind::HitReact: return "HitReact";
-    case EnemyCombatPresentationAudioCueKind::Death: return "Death";
-    case EnemyCombatPresentationAudioCueKind::CoreBreak: return "Core Break";
-    case EnemyCombatPresentationAudioCueKind::Crash: return "Crash";
+    case EnemyCombatPresentationAudioCueKind::kSpawn: return "Spawn";
+    case EnemyCombatPresentationAudioCueKind::kEngage: return "Engage";
+    case EnemyCombatPresentationAudioCueKind::kAttack: return "Attack";
+    case EnemyCombatPresentationAudioCueKind::kHitReact: return "HitReact";
+    case EnemyCombatPresentationAudioCueKind::kDeath: return "Death";
+    case EnemyCombatPresentationAudioCueKind::kCoreBreak: return "Core Break";
+    case EnemyCombatPresentationAudioCueKind::kCrash: return "Crash";
     }
     return "Unknown";
 }

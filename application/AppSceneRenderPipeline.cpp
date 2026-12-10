@@ -61,7 +61,7 @@ void UpdateWeaponScreenBounds(
     bool hasProjectedVertex = false;
 
     for (const ge3::VertexData& vertex : model.model.vertices) {
-        const ge3::Vector4 clip = ge3::TransformToClipSpace(vertex.position, transform.WVP);
+        const ge3::Vector4 clip = ge3::TransformToClipSpace(vertex.position, transform.wvp);
         if (!std::isfinite(clip.x) || !std::isfinite(clip.y) ||
             !std::isfinite(clip.z) || !std::isfinite(clip.w) || clip.w <= 0.00001f) {
             continue;
@@ -306,8 +306,8 @@ private:
 };
 
 SkinningGpuTimingProbe& GetSkinningGpuTimingProbe() {
-    static SkinningGpuTimingProbe probe;
-    return probe;
+    static SkinningGpuTimingProbe sProbe;
+    return sProbe;
 }
 
 void TransitionResource(
@@ -339,11 +339,11 @@ void WriteSkinningComputeProbe(uint32_t vertexCount, uint32_t groupCount) {
         return;
     }
 
-    static bool wrote = false;
-    if (wrote) {
+    static bool sWrote = false;
+    if (sWrote) {
         return;
     }
-    wrote = true;
+    sWrote = true;
 
     std::ofstream log(logPath, std::ios::out | std::ios::trunc);
     if (!log) {
@@ -572,12 +572,12 @@ bool DrawComputeSkinnedModelInstance(
             instance.transformResource->GetGPUVirtualAddress(),
             material->albedoTextureGpu,
             material->normalTextureGpu,
-            ctx.scene->textureSrvHandleGPU2,
-            ctx.scene->skyboxTextureSrvHandleGPU,
-            ctx.scene->directionalLightResource->GetGPUVirtualAddress(),
-            ctx.scene->cameraResource->GetGPUVirtualAddress(),
-            ctx.scene->pointLightResource->GetGPUVirtualAddress(),
-            ctx.scene->spotLightResource->GetGPUVirtualAddress(),
+            ctx.scene->Bindings().textureSrvHandleGPU2,
+            ctx.scene->Bindings().skyboxTextureSrvHandleGPU,
+            ctx.scene->Bindings().directionalLightResource->GetGPUVirtualAddress(),
+            ctx.scene->Bindings().cameraResource->GetGPUVirtualAddress(),
+            ctx.scene->Bindings().pointLightResource->GetGPUVirtualAddress(),
+            ctx.scene->Bindings().spotLightResource->GetGPUVirtualAddress(),
             subMesh.indexCount,
             subMesh.indexStart);
     }
@@ -637,13 +637,13 @@ bool DrawSkinnedModelInstance(
             instance.transformResource->GetGPUVirtualAddress(),
             material->albedoTextureGpu,
             material->normalTextureGpu,
-            ctx.scene->textureSrvHandleGPU2,
-            ctx.scene->skyboxTextureSrvHandleGPU,
+            ctx.scene->Bindings().textureSrvHandleGPU2,
+            ctx.scene->Bindings().skyboxTextureSrvHandleGPU,
             instance.skinCluster.paletteSrvGpu,
-            ctx.scene->directionalLightResource->GetGPUVirtualAddress(),
-            ctx.scene->cameraResource->GetGPUVirtualAddress(),
-            ctx.scene->pointLightResource->GetGPUVirtualAddress(),
-            ctx.scene->spotLightResource->GetGPUVirtualAddress(),
+            ctx.scene->Bindings().directionalLightResource->GetGPUVirtualAddress(),
+            ctx.scene->Bindings().cameraResource->GetGPUVirtualAddress(),
+            ctx.scene->Bindings().pointLightResource->GetGPUVirtualAddress(),
+            ctx.scene->Bindings().spotLightResource->GetGPUVirtualAddress(),
             subMesh.indexCount,
             subMesh.indexStart);
         submitted = true;
@@ -671,14 +671,13 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
     const editor::EditorProductionMeshDrawMode productionDrawMode =
         ctx.productionScenePipeline != nullptr
             ? ctx.productionScenePipeline->DrawMode()
-            : editor::EditorProductionMeshDrawMode::Auto;
+            : editor::EditorProductionMeshDrawMode::kAuto;
     if (ctx.productionGpuDrivenPipeline != nullptr &&
         productionDrawMode !=
-            editor::EditorProductionMeshDrawMode::ForceDirect) {
+            editor::EditorProductionMeshDrawMode::kForceDirect) {
         ctx.renderGraph->AddPass({
             "Visibility.ProductionGpuDriven",
-            ge3::graphics::RenderPassLayer::Geometry,
-            {},
+            ge3::graphics::RenderPassLayer::kGeometry, {},
             "",
             [ctx](ge3::graphics::RenderPassContext& passContext) {
                 D3D12_GPU_DESCRIPTOR_HANDLE hiZ{};
@@ -700,8 +699,7 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
     if (ctx.productionLightingPipeline != nullptr && ctx.productionScenePipeline != nullptr) {
         ctx.renderGraph->AddPass({
             "Lighting.ProductionShadowAtlas",
-            ge3::graphics::RenderPassLayer::Geometry,
-            {},
+            ge3::graphics::RenderPassLayer::kGeometry, {},
             "",
             [ctx](ge3::graphics::RenderPassContext& passContext) {
                 ctx.productionLightingPipeline->RenderShadowMaps(
@@ -716,16 +714,15 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
         0,
         D3D12_RESOURCE_STATE_DEPTH_WRITE);
 
-    const bool enclosedCavern = ctx.scene->mappedCamera != nullptr &&
-        ctx.scene->mappedCamera->railBounceControl.z >= 0.99f;
+    const bool enclosedCavern = ctx.scene->Bindings().mappedCamera != nullptr &&
+        ctx.scene->Bindings().mappedCamera->railBounceControl.z >= 0.99f;
     if (!enclosedCavern && (ctx.runtimeState->showSkybox || ctx.runtimeState->showProceduralBackdrop) &&
-        ctx.scene->skybox.cbvResource &&
-        ctx.scene->skyboxTextureSrvHandleGPU.ptr != 0) {
+        ctx.scene->Bindings().skybox.cbvResource &&
+        ctx.scene->Bindings().skyboxTextureSrvHandleGPU.ptr != 0) {
         ctx.renderGraph->AddPass({
             ctx.runtimeState->showProceduralBackdrop ? "Background.ProceduralBackdrop" : "Background.Skybox",
-            ge3::graphics::RenderPassLayer::Geometry,
-            {
-                {"SceneColor", ge3::graphics::RenderResourceAccessType::WriteRtv},
+            ge3::graphics::RenderPassLayer::kGeometry, {
+                {"SceneColor", ge3::graphics::RenderResourceAccessType::kWriteRtv},
             },
             "",
             [ctx](ge3::graphics::RenderPassContext& passContext) {
@@ -745,20 +742,18 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                     ctx.frameRenderer->DrawSkybox(
                         passContext.commandList,
                         ctx.srvDescriptorHeap,
-                        ctx.scene->skybox.vbv,
-                        ctx.scene->skybox.cbvResource->GetGPUVirtualAddress(),
-                        ctx.scene->skyboxTextureSrvHandleGPU,
-                        ctx.scene->skybox.vertexCount);
+                        ctx.scene->Bindings().skybox.vbv,
+                        ctx.scene->Bindings().skybox.cbvResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().skyboxTextureSrvHandleGPU,
+                        ctx.scene->Bindings().skybox.vertexCount);
                 }
             }});
     }
 
     ctx.renderGraph->AddPass({
         "Geometry.Sprite",
-        ge3::graphics::RenderPassLayer::Geometry,
-        {
-            {"SceneColor", ge3::graphics::RenderResourceAccessType::WriteRtv},
-            {"SceneDepth", ge3::graphics::RenderResourceAccessType::WriteDepth},
+        ge3::graphics::RenderPassLayer::kGeometry, {
+            {"SceneColor", ge3::graphics::RenderResourceAccessType::kWriteRtv}, {"SceneDepth", ge3::graphics::RenderResourceAccessType::kWriteDepth},
         },
         "SceneDepth",
         [ctx](ge3::graphics::RenderPassContext& passContext) {
@@ -774,15 +769,15 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                 ctx.appPipelines->GetSpritePSO());
 
             if (spritePassReady &&
-                ctx.scene->materialResourceSprite &&
-                ctx.scene->transformationMatrixResourceSprite) {
+                ctx.scene->Bindings().materialResourceSprite &&
+                ctx.scene->Bindings().transformationMatrixResourceSprite) {
                 ctx.frameRenderer->DrawSprite(
                     passContext.commandList,
                     ctx.srvDescriptorHeap,
-                    ctx.scene->indexBufferViewSprite,
+                    ctx.scene->Bindings().indexBufferViewSprite,
                     ctx.renderResources->SharedSpriteQuadVertexBufferView(),
-                    ctx.scene->materialResourceSprite->GetGPUVirtualAddress(),
-                    ctx.scene->transformationMatrixResourceSprite->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().materialResourceSprite->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().transformationMatrixResourceSprite->GetGPUVirtualAddress(),
                     ctx.spriteTextureHandle);
             } else {
                 OutputDebugStringA("[AppSceneRenderPipeline] Sprite pass skipped because pipeline or resources are not ready.\n");
@@ -791,10 +786,8 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
 
     ctx.renderGraph->AddPass({
         "Geometry.MainModel",
-        ge3::graphics::RenderPassLayer::Geometry,
-        {
-            {"SceneColor", ge3::graphics::RenderResourceAccessType::WriteRtv},
-            {"SceneDepth", ge3::graphics::RenderResourceAccessType::WriteDepth},
+        ge3::graphics::RenderPassLayer::kGeometry, {
+            {"SceneColor", ge3::graphics::RenderResourceAccessType::kWriteRtv}, {"SceneDepth", ge3::graphics::RenderResourceAccessType::kWriteDepth},
         },
         "SceneDepth",
         [ctx](ge3::graphics::RenderPassContext& passContext) {
@@ -840,12 +833,12 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                         transformAddress,
                         material->albedoTextureGpu,
                         material->normalTextureGpu,
-                        ctx.scene->textureSrvHandleGPU2,
-                        ctx.scene->skyboxTextureSrvHandleGPU,
-                        ctx.scene->directionalLightResource->GetGPUVirtualAddress(),
-                        ctx.scene->cameraResource->GetGPUVirtualAddress(),
-                        ctx.scene->pointLightResource->GetGPUVirtualAddress(),
-                        ctx.scene->spotLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().textureSrvHandleGPU2,
+                        ctx.scene->Bindings().skyboxTextureSrvHandleGPU,
+                        ctx.scene->Bindings().directionalLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().cameraResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().pointLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().spotLightResource->GetGPUVirtualAddress(),
                         subMesh.indexCount,
                         subMesh.indexStart);
                     ++submittedSubMeshCount;
@@ -856,40 +849,40 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
             if (ctx.runtimeState->useMonsterBall && prepareMainPass()) {
                 ctx.frameRenderer->DrawMainModel(
                     passContext.commandList,
-                    ctx.scene->modelMesh.vbv,
-                    ctx.scene->modelMesh.ibv,
-                    ctx.scene->materialResource->GetGPUVirtualAddress(),
-                    ctx.scene->sphere.cbvResource->GetGPUVirtualAddress(),
-                    ctx.scene->textureSrvHandleGPU2,
-                    ctx.scene->textureSrvHandleGPU2,
-                    ctx.scene->textureSrvHandleGPU2,
-                    ctx.scene->skyboxTextureSrvHandleGPU,
-                    ctx.scene->directionalLightResource->GetGPUVirtualAddress(),
-                    ctx.scene->cameraResource->GetGPUVirtualAddress(),
-                    ctx.scene->pointLightResource->GetGPUVirtualAddress(),
-                    ctx.scene->spotLightResource->GetGPUVirtualAddress(),
-                    ctx.scene->modelMesh.indexCount);
+                    ctx.scene->Bindings().modelMesh.vbv,
+                    ctx.scene->Bindings().modelMesh.ibv,
+                    ctx.scene->Bindings().materialResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().sphere.cbvResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().textureSrvHandleGPU2,
+                    ctx.scene->Bindings().textureSrvHandleGPU2,
+                    ctx.scene->Bindings().textureSrvHandleGPU2,
+                    ctx.scene->Bindings().skyboxTextureSrvHandleGPU,
+                    ctx.scene->Bindings().directionalLightResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().cameraResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().pointLightResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().spotLightResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().modelMesh.indexCount);
             }
 
             if (ctx.runtimeState->showAnimatedCube &&
-                ctx.scene->animatedCubeTransformResource &&
-                ctx.scene->animatedCubeTextureSrvHandleGPU.ptr != 0 &&
+                ctx.scene->Bindings().animatedCubeTransformResource &&
+                ctx.scene->Bindings().animatedCubeTextureSrvHandleGPU.ptr != 0 &&
                 prepareMainPass()) {
                 ctx.frameRenderer->DrawMainModel(
                     passContext.commandList,
-                    ctx.scene->animatedCubeMesh.vbv,
-                    ctx.scene->animatedCubeMesh.ibv,
-                    ctx.scene->materialResource->GetGPUVirtualAddress(),
-                    ctx.scene->animatedCubeTransformResource->GetGPUVirtualAddress(),
-                    ctx.scene->animatedCubeTextureSrvHandleGPU,
-                    ctx.scene->textureSrvHandleGPU2,
-                    ctx.scene->textureSrvHandleGPU2,
-                    ctx.scene->skyboxTextureSrvHandleGPU,
-                    ctx.scene->directionalLightResource->GetGPUVirtualAddress(),
-                    ctx.scene->cameraResource->GetGPUVirtualAddress(),
-                    ctx.scene->pointLightResource->GetGPUVirtualAddress(),
-                    ctx.scene->spotLightResource->GetGPUVirtualAddress(),
-                    ctx.scene->animatedCubeMesh.indexCount);
+                    ctx.scene->Bindings().animatedCubeMesh.vbv,
+                    ctx.scene->Bindings().animatedCubeMesh.ibv,
+                    ctx.scene->Bindings().materialResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().animatedCubeTransformResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().animatedCubeTextureSrvHandleGPU,
+                    ctx.scene->Bindings().textureSrvHandleGPU2,
+                    ctx.scene->Bindings().textureSrvHandleGPU2,
+                    ctx.scene->Bindings().skyboxTextureSrvHandleGPU,
+                    ctx.scene->Bindings().directionalLightResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().cameraResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().pointLightResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().spotLightResource->GetGPUVirtualAddress(),
+                    ctx.scene->Bindings().animatedCubeMesh.indexCount);
             }
 
             for (const AppModelObjectInstance& object : ctx.scene->ModelObjectInstances()) {
@@ -1025,13 +1018,13 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                                 ctx.runtimeState->scissorRect,
                                 ctx.appPipelines->GetMainRootSignature(), productionPso)) continue;
                         D3D12_GPU_VIRTUAL_ADDRESS materialAddress = batch.materialAddress != 0
-                            ? batch.materialAddress : ctx.scene->materialResource->GetGPUVirtualAddress();
+                            ? batch.materialAddress : ctx.scene->Bindings().materialResource->GetGPUVirtualAddress();
                         D3D12_GPU_VIRTUAL_ADDRESS directionalAddress =
-                            ctx.scene->directionalLightResource->GetGPUVirtualAddress();
+                            ctx.scene->Bindings().directionalLightResource->GetGPUVirtualAddress();
                         D3D12_GPU_VIRTUAL_ADDRESS pointAddress =
-                            ctx.scene->pointLightResource->GetGPUVirtualAddress();
+                            ctx.scene->Bindings().pointLightResource->GetGPUVirtualAddress();
                         D3D12_GPU_VIRTUAL_ADDRESS spotAddress =
-                            ctx.scene->spotLightResource->GetGPUVirtualAddress();
+                            ctx.scene->Bindings().spotLightResource->GetGPUVirtualAddress();
                         if (ctx.productionMaterialPipeline != nullptr) {
                             const auto& lighting = ctx.productionMaterialPipeline->Lighting();
                             if (lighting.directionalAddress != 0) directionalAddress = lighting.directionalAddress;
@@ -1039,17 +1032,17 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                             if (lighting.spotAddress != 0) spotAddress = lighting.spotAddress;
                         }
                         const D3D12_GPU_DESCRIPTOR_HANDLE albedo = batch.albedoHandle.ptr != 0
-                            ? batch.albedoHandle : ctx.scene->textureSrvHandleGPU2;
+                            ? batch.albedoHandle : ctx.scene->Bindings().textureSrvHandleGPU2;
                         const D3D12_GPU_DESCRIPTOR_HANDLE normal = batch.normalHandle.ptr != 0
-                            ? batch.normalHandle : ctx.scene->textureSrvHandleGPU2;
+                            ? batch.normalHandle : ctx.scene->Bindings().textureSrvHandleGPU2;
                         const bool batchPrepared =
                             ctx.frameRenderer->PrepareIndirectMainBatch(
                                 passContext.commandList, batch.representative.vertexBuffer,
                                 batch.representative.indexBuffer, materialAddress, albedo, normal,
-                                ctx.scene->textureSrvHandleGPU2,
-                                ctx.scene->skyboxTextureSrvHandleGPU,
+                                ctx.scene->Bindings().textureSrvHandleGPU2,
+                                ctx.scene->Bindings().skyboxTextureSrvHandleGPU,
                                 directionalAddress,
-                                ctx.scene->cameraResource->GetGPUVirtualAddress(),
+                                ctx.scene->Bindings().cameraResource->GetGPUVirtualAddress(),
                                 pointAddress, spotAddress,
                                 ctx.productionLightingPipeline ? ctx.productionLightingPipeline->LightBufferAddress() : 0,
                                 ctx.productionLightingPipeline ? ctx.productionLightingPipeline->ClusterRangeBufferAddress() : 0,
@@ -1066,7 +1059,7 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                 if (ctx.productionGpuDrivenPipeline != nullptr &&
                     gpuPipelineReady &&
                     drawMode !=
-                        editor::EditorProductionMeshDrawMode::ForceDirect &&
+                        editor::EditorProductionMeshDrawMode::kForceDirect &&
                     ctx.productionGpuDrivenPipeline->Stats()
                         .dispatchSucceeded) {
                     ctx.productionGpuDrivenPipeline->RecordReadback(passContext.commandList);
@@ -1076,7 +1069,7 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                     directPackets = ctx.productionGpuDrivenPipeline->CpuFallbackPackets();
                 } else if (
                     drawMode !=
-                    editor::EditorProductionMeshDrawMode::ForceGpuDriven) {
+                    editor::EditorProductionMeshDrawMode::kForceGpuDriven) {
                     directPackets = ctx.productionScenePipeline->RenderPackets();
                     if (ctx.worldPartitionPipeline != nullptr) {
                         const auto& hlodPackets = ctx.worldPartitionPipeline->HlodPackets();
@@ -1115,17 +1108,17 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                     D3D12_GPU_VIRTUAL_ADDRESS materialAddress =
                         packet.materialAddressOverride != 0
                             ? packet.materialAddressOverride
-                            : ctx.scene->materialResource->GetGPUVirtualAddress();
+                            : ctx.scene->Bindings().materialResource->GetGPUVirtualAddress();
                     D3D12_GPU_VIRTUAL_ADDRESS directionalAddress =
-                        ctx.scene->directionalLightResource->GetGPUVirtualAddress();
+                        ctx.scene->Bindings().directionalLightResource->GetGPUVirtualAddress();
                     D3D12_GPU_VIRTUAL_ADDRESS pointAddress =
-                        ctx.scene->pointLightResource->GetGPUVirtualAddress();
+                        ctx.scene->Bindings().pointLightResource->GetGPUVirtualAddress();
                     D3D12_GPU_VIRTUAL_ADDRESS spotAddress =
-                        ctx.scene->spotLightResource->GetGPUVirtualAddress();
+                        ctx.scene->Bindings().spotLightResource->GetGPUVirtualAddress();
                     D3D12_GPU_DESCRIPTOR_HANDLE albedoTexture =
-                        ctx.scene->textureSrvHandleGPU2;
+                        ctx.scene->Bindings().textureSrvHandleGPU2;
                     D3D12_GPU_DESCRIPTOR_HANDLE normalTexture =
-                        ctx.scene->textureSrvHandleGPU2;
+                        ctx.scene->Bindings().textureSrvHandleGPU2;
                     if (packet.materialAddressOverride == 0 &&
                         ctx.productionMaterialPipeline != nullptr) {
                         const editor::EditorProductionMaterialBinding* binding =
@@ -1167,10 +1160,10 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                         packet.transformAddress,
                         albedoTexture,
                         normalTexture,
-                        ctx.scene->textureSrvHandleGPU2,
-                        ctx.scene->skyboxTextureSrvHandleGPU,
+                        ctx.scene->Bindings().textureSrvHandleGPU2,
+                        ctx.scene->Bindings().skyboxTextureSrvHandleGPU,
                         directionalAddress,
-                        ctx.scene->cameraResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().cameraResource->GetGPUVirtualAddress(),
                         pointAddress,
                         spotAddress,
                         packet.indexCount,
@@ -1190,7 +1183,7 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
             }
 
             ctx.runtimeState->activeSkinningPath =
-                RuntimeSkinningPath::Unavailable;
+                RuntimeSkinningPath::kUnavailable;
             if (ctx.runtimeState->showSkinnedModel) {
                 if (SkinnedModelInstance* activeSkinnedModel =
                         ctx.scene->GetActiveSkinnedModel()) {
@@ -1202,17 +1195,17 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                         if (DrawComputeSkinnedModelInstance(
                                 ctx, passContext, *activeSkinnedModel)) {
                             ctx.runtimeState->activeSkinningPath =
-                                RuntimeSkinningPath::ComputeShader;
+                                RuntimeSkinningPath::kComputeShader;
                         } else if (DrawSkinnedModelInstance(
                                        ctx, passContext, *activeSkinnedModel)) {
                             ctx.runtimeState->activeSkinningPath =
-                                RuntimeSkinningPath::VertexShader;
+                                RuntimeSkinningPath::kVertexShader;
                         }
                     } else if (!preferComputeSkinning) {
                         if (DrawSkinnedModelInstance(
                                 ctx, passContext, *activeSkinnedModel)) {
                             ctx.runtimeState->activeSkinningPath =
-                                RuntimeSkinningPath::VertexShader;
+                                RuntimeSkinningPath::kVertexShader;
                         }
                     }
                 }
@@ -1226,10 +1219,8 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
 
     ctx.renderGraph->AddPass({
         "Geometry.Terrain",
-        ge3::graphics::RenderPassLayer::Geometry,
-        {
-            {"SceneColor", ge3::graphics::RenderResourceAccessType::WriteRtv},
-            {"SceneDepth", ge3::graphics::RenderResourceAccessType::WriteDepth},
+        ge3::graphics::RenderPassLayer::kGeometry, {
+            {"SceneColor", ge3::graphics::RenderResourceAccessType::kWriteRtv}, {"SceneDepth", ge3::graphics::RenderResourceAccessType::kWriteDepth},
         },
         "SceneDepth",
         [ctx](ge3::graphics::RenderPassContext& passContext) {
@@ -1242,11 +1233,11 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                 ctx.terrainChunkManager != nullptr;
             if ((!drawGameplayTerrain && !hasTitleLandscape) ||
                 ctx.appPipelines->GetTerrainPSO() == nullptr ||
-                ctx.scene->terrainMaterialResource == nullptr ||
-                ctx.scene->directionalLightResource == nullptr ||
-                ctx.scene->cameraResource == nullptr ||
-                ctx.scene->pointLightResource == nullptr ||
-                ctx.scene->spotLightResource == nullptr) {
+                ctx.scene->Bindings().terrainMaterialResource == nullptr ||
+                ctx.scene->Bindings().directionalLightResource == nullptr ||
+                ctx.scene->Bindings().cameraResource == nullptr ||
+                ctx.scene->Bindings().pointLightResource == nullptr ||
+                ctx.scene->Bindings().spotLightResource == nullptr) {
                 return;
             }
 
@@ -1257,7 +1248,7 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                 return;
             }
 
-            const bool wireframe = ctx.runtimeState->terrain.displayMode == TerrainDisplayMode::Wireframe;
+            const bool wireframe = ctx.runtimeState->terrain.displayMode == TerrainDisplayMode::kWireframe;
             ID3D12PipelineState* terrainPipeline = ctx.appPipelines->GetTerrainPSO();
             if (!hasTitleLandscape && wireframe &&
                 ctx.appPipelines->GetTerrainWireframePSO() != nullptr) {
@@ -1280,35 +1271,35 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
             }
 
             const D3D12_GPU_DESCRIPTOR_HANDLE terrainTexture =
-                ctx.scene->terrainAlbedoTextureSrvHandleGPU.ptr != 0
-                    ? ctx.scene->terrainAlbedoTextureSrvHandleGPU
-                    : ctx.scene->textureSrvHandleGPU;
+                ctx.scene->Bindings().terrainAlbedoTextureSrvHandleGPU.ptr != 0
+                    ? ctx.scene->Bindings().terrainAlbedoTextureSrvHandleGPU
+                    : ctx.scene->Bindings().textureSrvHandleGPU;
             const D3D12_GPU_DESCRIPTOR_HANDLE terrainDetailCache =
-                ctx.scene->terrainDetailCacheTextureSrvHandleGPU.ptr != 0
-                    ? ctx.scene->terrainDetailCacheTextureSrvHandleGPU
-                    : ctx.scene->textureSrvHandleGPU2;
+                ctx.scene->Bindings().terrainDetailCacheTextureSrvHandleGPU.ptr != 0
+                    ? ctx.scene->Bindings().terrainDetailCacheTextureSrvHandleGPU
+                    : ctx.scene->Bindings().textureSrvHandleGPU2;
             const D3D12_GPU_DESCRIPTOR_HANDLE terrainDetailNormalMap =
-                ctx.scene->terrainDetailNormalMapTextureSrvHandleGPU.ptr != 0
-                    ? ctx.scene->terrainDetailNormalMapTextureSrvHandleGPU
-                    : ctx.scene->textureSrvHandleGPU2;
-            if (ctx.scene->terrainPbrNormalTextureSrvHandleGPU.ptr != 0 &&
-                ctx.scene->terrainPbrMaterialResource != nullptr) {
+                ctx.scene->Bindings().terrainDetailNormalMapTextureSrvHandleGPU.ptr != 0
+                    ? ctx.scene->Bindings().terrainDetailNormalMapTextureSrvHandleGPU
+                    : ctx.scene->Bindings().textureSrvHandleGPU2;
+            if (ctx.scene->Bindings().terrainPbrNormalTextureSrvHandleGPU.ptr != 0 &&
+                ctx.scene->Bindings().terrainPbrMaterialResource != nullptr) {
                 passContext.commandList->SetGraphicsRootDescriptorTable(
                     18,
-                    ctx.scene->terrainPbrNormalTextureSrvHandleGPU);
+                    ctx.scene->Bindings().terrainPbrNormalTextureSrvHandleGPU);
                 passContext.commandList->SetGraphicsRootConstantBufferView(
                     19,
-                    ctx.scene->terrainPbrMaterialResource->GetGPUVirtualAddress());
+                    ctx.scene->Bindings().terrainPbrMaterialResource->GetGPUVirtualAddress());
             }
-            if (ctx.scene->cascadeShadowResource != nullptr) {
+            if (ctx.scene->Bindings().cascadeShadowResource != nullptr) {
                 passContext.commandList->SetGraphicsRootConstantBufferView(
                     10,
-                    ctx.scene->cascadeShadowResource->GetGPUVirtualAddress());
+                    ctx.scene->Bindings().cascadeShadowResource->GetGPUVirtualAddress());
             }
-            if (ctx.scene->cascadeShadowSrvTableGpu.ptr != 0) {
+            if (ctx.scene->Bindings().cascadeShadowSrvTableGpu.ptr != 0) {
                 passContext.commandList->SetGraphicsRootDescriptorTable(
                     11,
-                    ctx.scene->cascadeShadowSrvTableGpu);
+                    ctx.scene->Bindings().cascadeShadowSrvTableGpu);
             }
             const auto drawAuthoredLandscape = [&] {
                 for (const CourseMeshRenderItem& item : courseItems) {
@@ -1321,16 +1312,16 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                         item.materialResource->GetGPUVirtualAddress(),
                         item.transformResource->GetGPUVirtualAddress(),
                         terrainTexture, terrainDetailCache, terrainDetailNormalMap,
-                        ctx.scene->skyboxTextureSrvHandleGPU,
-                        ctx.scene->directionalLightResource->GetGPUVirtualAddress(),
-                        ctx.scene->cameraResource->GetGPUVirtualAddress(),
-                        ctx.scene->pointLightResource->GetGPUVirtualAddress(),
-                        ctx.scene->spotLightResource->GetGPUVirtualAddress(), model->mesh.indexCount);
+                        ctx.scene->Bindings().skyboxTextureSrvHandleGPU,
+                        ctx.scene->Bindings().directionalLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().cameraResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().pointLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().spotLightResource->GetGPUVirtualAddress(), model->mesh.indexCount);
                 }
             };
             // Let the canyon terrain depth reject hidden parts of the authored scenery.
-            const bool drawCanyonTerrainFirst = drawGameplayTerrain && ctx.scene->mappedCamera &&
-                ctx.scene->mappedCamera->railCanyonGrade.w > 0.0f;
+            const bool drawCanyonTerrainFirst = drawGameplayTerrain && ctx.scene->Bindings().mappedCamera &&
+                ctx.scene->Bindings().mappedCamera->railCanyonGrade.w > 0.0f;
             const auto drawTerrainSurfaces = [&] {
                 if (!drawCanyonTerrainFirst) drawAuthoredLandscape();
                 for (const TerrainRenderChunk& chunk : chunks) {
@@ -1341,16 +1332,16 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                         passContext.commandList,
                         chunk.vbv,
                         chunk.ibv,
-                        ctx.scene->terrainMaterialResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().terrainMaterialResource->GetGPUVirtualAddress(),
                         chunk.transformGpuAddress,
                         terrainTexture,
                         terrainDetailCache,
                         terrainDetailNormalMap,
-                        ctx.scene->skyboxTextureSrvHandleGPU,
-                        ctx.scene->directionalLightResource->GetGPUVirtualAddress(),
-                        ctx.scene->cameraResource->GetGPUVirtualAddress(),
-                        ctx.scene->pointLightResource->GetGPUVirtualAddress(),
-                        ctx.scene->spotLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().skyboxTextureSrvHandleGPU,
+                        ctx.scene->Bindings().directionalLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().cameraResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().pointLightResource->GetGPUVirtualAddress(),
+                        ctx.scene->Bindings().spotLightResource->GetGPUVirtualAddress(),
                         chunk.indexCount);
                 }
                 if (drawCanyonTerrainFirst) drawAuthoredLandscape();
@@ -1405,43 +1396,43 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                     return;
                 }
                 passContext.commandList->SetPipelineState(ctx.appPipelines->GetTerrainDebrisPSO());
-                if (ctx.scene->terrainPbrNormalTextureSrvHandleGPU.ptr != 0 &&
-                    ctx.scene->terrainPbrMaterialResource != nullptr) {
+                if (ctx.scene->Bindings().terrainPbrNormalTextureSrvHandleGPU.ptr != 0 &&
+                    ctx.scene->Bindings().terrainPbrMaterialResource != nullptr) {
                     passContext.commandList->SetGraphicsRootDescriptorTable(
                         18,
-                        ctx.scene->terrainPbrNormalTextureSrvHandleGPU);
+                        ctx.scene->Bindings().terrainPbrNormalTextureSrvHandleGPU);
                     passContext.commandList->SetGraphicsRootConstantBufferView(
                         19,
-                        ctx.scene->terrainPbrMaterialResource->GetGPUVirtualAddress());
+                        ctx.scene->Bindings().terrainPbrMaterialResource->GetGPUVirtualAddress());
                 }
                 passContext.commandList->SetGraphicsRootConstantBufferView(
                     0,
-                    ctx.scene->terrainMaterialResource->GetGPUVirtualAddress());
+                    ctx.scene->Bindings().terrainMaterialResource->GetGPUVirtualAddress());
                 passContext.commandList->SetGraphicsRootDescriptorTable(2, terrainTexture);
                 passContext.commandList->SetGraphicsRootConstantBufferView(
                     3,
-                    ctx.scene->directionalLightResource->GetGPUVirtualAddress());
+                    ctx.scene->Bindings().directionalLightResource->GetGPUVirtualAddress());
                 passContext.commandList->SetGraphicsRootDescriptorTable(4, terrainDetailCache);
                 passContext.commandList->SetGraphicsRootDescriptorTable(5, terrainDetailNormalMap);
                 passContext.commandList->SetGraphicsRootConstantBufferView(
                     6,
-                    ctx.scene->cameraResource->GetGPUVirtualAddress());
+                    ctx.scene->Bindings().cameraResource->GetGPUVirtualAddress());
                 passContext.commandList->SetGraphicsRootConstantBufferView(
                     7,
-                    ctx.scene->pointLightResource->GetGPUVirtualAddress());
+                    ctx.scene->Bindings().pointLightResource->GetGPUVirtualAddress());
                 passContext.commandList->SetGraphicsRootConstantBufferView(
                     8,
-                    ctx.scene->spotLightResource->GetGPUVirtualAddress());
-                passContext.commandList->SetGraphicsRootDescriptorTable(9, ctx.scene->skyboxTextureSrvHandleGPU);
-                if (ctx.scene->cascadeShadowResource != nullptr) {
+                    ctx.scene->Bindings().spotLightResource->GetGPUVirtualAddress());
+                passContext.commandList->SetGraphicsRootDescriptorTable(9, ctx.scene->Bindings().skyboxTextureSrvHandleGPU);
+                if (ctx.scene->Bindings().cascadeShadowResource != nullptr) {
                     passContext.commandList->SetGraphicsRootConstantBufferView(
                         10,
-                        ctx.scene->cascadeShadowResource->GetGPUVirtualAddress());
+                        ctx.scene->Bindings().cascadeShadowResource->GetGPUVirtualAddress());
                 }
-                if (ctx.scene->cascadeShadowSrvTableGpu.ptr != 0) {
+                if (ctx.scene->Bindings().cascadeShadowSrvTableGpu.ptr != 0) {
                     passContext.commandList->SetGraphicsRootDescriptorTable(
                         11,
-                        ctx.scene->cascadeShadowSrvTableGpu);
+                        ctx.scene->Bindings().cascadeShadowSrvTableGpu);
                 }
 
                 ctx.terrainChunkManager->DrawDebrisIndirect(passContext.commandList);
@@ -1450,16 +1441,14 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
 
     ctx.renderGraph->AddPass({
         "Debug.Skeleton",
-        ge3::graphics::RenderPassLayer::Geometry,
-        {
-            {"SceneColor", ge3::graphics::RenderResourceAccessType::WriteRtv},
-            {"SceneDepth", ge3::graphics::RenderResourceAccessType::ReadDepth},
+        ge3::graphics::RenderPassLayer::kGeometry, {
+            {"SceneColor", ge3::graphics::RenderResourceAccessType::kWriteRtv}, {"SceneDepth", ge3::graphics::RenderResourceAccessType::kReadDepth},
         },
         "SceneDepth",
         [ctx](ge3::graphics::RenderPassContext& passContext) {
             if (!ctx.runtimeState->showSkeletonDebug ||
-                ctx.scene->skeletonDebugVertexCount == 0 ||
-                !ctx.scene->skeletonDebugTransformResource) {
+                ctx.scene->Bindings().skeletonDebugVertexCount == 0 ||
+                !ctx.scene->Bindings().skeletonDebugTransformResource) {
                 return;
             }
 
@@ -1476,28 +1465,26 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
 
             ctx.frameRenderer->DrawSkeletonDebugLines(
                 passContext.commandList,
-                ctx.scene->skeletonDebugVBV,
-                ctx.scene->skeletonDebugTransformResource->GetGPUVirtualAddress(),
-                ctx.scene->skeletonDebugVertexCount);
+                ctx.scene->Bindings().skeletonDebugVBV,
+                ctx.scene->Bindings().skeletonDebugTransformResource->GetGPUVirtualAddress(),
+                ctx.scene->Bindings().skeletonDebugVertexCount);
         }});
 
     RegisterEnemyThreatVisualPass(ctx);
 
     ctx.renderGraph->AddPass({
         "Debug.Draw",
-        ge3::graphics::RenderPassLayer::Geometry,
-        {
-            {"SceneColor", ge3::graphics::RenderResourceAccessType::WriteRtv},
-            {"SceneDepth", ge3::graphics::RenderResourceAccessType::ReadDepth},
+        ge3::graphics::RenderPassLayer::kGeometry, {
+            {"SceneColor", ge3::graphics::RenderResourceAccessType::kWriteRtv}, {"SceneDepth", ge3::graphics::RenderResourceAccessType::kReadDepth},
         },
         "SceneDepth",
         [ctx](ge3::graphics::RenderPassContext& passContext) {
             if (!(ctx.runtimeState->terrain.showDebugDraw ||
                   ctx.runtimeState->terrain.showCourseObjectFrame ||
                   ctx.runtimeState->terrain.showCascadeBounds ||
-                  ctx.runtimeState->terrain.displayMode == TerrainDisplayMode::Debug) ||
-                ctx.scene->debugDraw.VertexCount() == 0 ||
-                !ctx.scene->debugDraw.IsReady()) {
+                  ctx.runtimeState->terrain.displayMode == TerrainDisplayMode::kDebug) ||
+                ctx.scene->Bindings().debugDraw.VertexCount() == 0 ||
+                !ctx.scene->Bindings().debugDraw.IsReady()) {
                 return;
             }
 
@@ -1517,9 +1504,9 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
 
             ctx.frameRenderer->DrawSkeletonDebugLines(
                 passContext.commandList,
-                ctx.scene->debugDraw.VertexBufferView(),
-                ctx.scene->debugDraw.TransformBufferAddress(),
-                ctx.scene->debugDraw.VertexCount());
+                ctx.scene->Bindings().debugDraw.VertexBufferView(),
+                ctx.scene->Bindings().debugDraw.TransformBufferAddress(),
+                ctx.scene->Bindings().debugDraw.VertexCount());
         }});
 }
 
@@ -1529,16 +1516,16 @@ void AppSceneRenderPipeline::RegisterEnemyThreatVisualPass(const AppFrameGraphBu
     AppPostProcessPipeline::RegisterWorldVfxPass(ctx,"Gameplay.EnemyThreatVisuals",
         [ctx,hdr](ge3::graphics::RenderPassContext& pass) {
             if(!ctx.scene || !ctx.frameRenderer || !ctx.appPipelines ||
-                ctx.scene->enemyThreatVisualDraw.VertexCount()==0 || !ctx.scene->enemyThreatVisualDraw.IsReady())return;
+                ctx.scene->Bindings().enemyThreatVisualDraw.VertexCount()==0 || !ctx.scene->Bindings().enemyThreatVisualDraw.IsReady())return;
             const auto pipeline=ctx.appPipelines->GetHdrPostProcessPSO(hdr?"EnemyThreatLines":"EnemyThreatLinesLdr");
             if(!pipeline)return;
             if(!ctx.frameRenderer->PrepareMainPass(pass.commandList,ctx.srvDescriptorHeap,
                 ctx.runtimeState->viewport,ctx.runtimeState->scissorRect,
                 ctx.appPipelines->GetSkeletonDebugRootSignature(),pipeline))return;
             ctx.frameRenderer->DrawSkeletonDebugLines(pass.commandList,
-                ctx.scene->enemyThreatVisualDraw.VertexBufferView(),
-                ctx.scene->enemyThreatVisualDraw.TransformBufferAddress(),
-                ctx.scene->enemyThreatVisualDraw.VertexCount());
+                ctx.scene->Bindings().enemyThreatVisualDraw.VertexBufferView(),
+                ctx.scene->Bindings().enemyThreatVisualDraw.TransformBufferAddress(),
+                ctx.scene->Bindings().enemyThreatVisualDraw.VertexCount());
         });
 }
 
@@ -1547,9 +1534,7 @@ void AppSceneRenderPipeline::RegisterRailBoostProtectionPass(const AppFrameGraph
     const float clear[4] = {};
     ctx.renderGraph->DeclareTransientRenderTarget("RailBoostProtection", 1.0f, DXGI_FORMAT_R8_UNORM, clear);
     ctx.renderGraph->AddPass({
-        "Geometry.RailBoostProtection", ge3::graphics::RenderPassLayer::Geometry,
-        {{"SceneDepth", ge3::graphics::RenderResourceAccessType::ReadDepth},
-         {"RailBoostProtection", ge3::graphics::RenderResourceAccessType::WriteRtv}},
+        "Geometry.RailBoostProtection", ge3::graphics::RenderPassLayer::kGeometry, {{"SceneDepth", ge3::graphics::RenderResourceAccessType::kReadDepth}, {"RailBoostProtection", ge3::graphics::RenderResourceAccessType::kWriteRtv}},
         "SceneDepth",
         [ctx](ge3::graphics::RenderPassContext& pass) {
             if (!ctx.frameRenderer->PrepareMainPass(pass.commandList, ctx.srvDescriptorHeap,
@@ -1569,10 +1554,10 @@ void AppSceneRenderPipeline::RegisterRailBoostProtectionPass(const AppFrameGraph
             const auto& occupant = ctx.scene->RailVehicleOccupantObject();
             if (occupant.visible) draw(occupant.modelIndex,occupant.transformResource.Get());
             for (const auto& item : ctx.scene->CourseMeshes().Items())
-                if (item.visible && item.kind == CourseMeshRenderKind::Enemy)
+                if (item.visible && item.kind == CourseMeshRenderKind::kEnemy)
                     draw(item.modelIndex,item.transformResource.Get());
             for (const auto& item : ctx.scene->CourseRailTrackMeshes().Items())
-                if (item.visible && item.kind == CourseMeshRenderKind::VehicleWheel)
+                if (item.visible && item.kind == CourseMeshRenderKind::kVehicleWheel)
                     draw(item.modelIndex,item.transformResource.Get());
         }});
 }

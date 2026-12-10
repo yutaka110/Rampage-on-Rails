@@ -127,20 +127,20 @@ public:
         EditorGimmickRuntimeInstance& instance,
         EditorGimmickRuntimeCommandQueue&) override {
         switch (command.kind) {
-        case EditorGimmickRuntimeCommandKind::Activate:
-        case EditorGimmickRuntimeCommandKind::Toggle:
+        case EditorGimmickRuntimeCommandKind::kActivate:
+        case EditorGimmickRuntimeCommandKind::kToggle:
             if (instance.lifecycle.Activate()) {
                 instance.lifecycle.FinishActivation();
             }
             break;
-        case EditorGimmickRuntimeCommandKind::Deactivate:
+        case EditorGimmickRuntimeCommandKind::kDeactivate:
             instance.lifecycle.Deactivate();
             break;
-        case EditorGimmickRuntimeCommandKind::Reset:
+        case EditorGimmickRuntimeCommandKind::kReset:
             instance.lifecycle.Reset();
             break;
-        case EditorGimmickRuntimeCommandKind::Enable:
-        case EditorGimmickRuntimeCommandKind::Disable:
+        case EditorGimmickRuntimeCommandKind::kEnable:
+        case EditorGimmickRuntimeCommandKind::kDisable:
             break;
         }
     }
@@ -238,47 +238,47 @@ void EditorDoorGimmickRuntimeBehavior::HandleCommand(
     EditorGimmickRuntimeInstance& instance,
     EditorGimmickRuntimeCommandQueue&) {
     switch (command.kind) {
-    case EditorGimmickRuntimeCommandKind::Activate:
+    case EditorGimmickRuntimeCommandKind::kActivate:
         if (locked_) return;
         if (instance.lifecycle.State() ==
-            EditorGimmickRuntimeState::Active) {
+            EditorGimmickRuntimeState::kActive) {
             targetOpen_ = true;
         } else if (instance.lifecycle.Activate()) {
             targetOpen_ = true;
         }
         break;
-    case EditorGimmickRuntimeCommandKind::Deactivate:
+    case EditorGimmickRuntimeCommandKind::kDeactivate:
         if (!targetOpen_ && openFraction_ <= 0.0f) {
             return;
         }
         if (instance.lifecycle.State() ==
-                EditorGimmickRuntimeState::Active ||
+                EditorGimmickRuntimeState::kActive ||
             instance.lifecycle.Activate()) {
             targetOpen_ = false;
         }
         break;
-    case EditorGimmickRuntimeCommandKind::Toggle:
+    case EditorGimmickRuntimeCommandKind::kToggle:
         if (targetOpen_) {
             if (instance.lifecycle.State() ==
-                    EditorGimmickRuntimeState::Active ||
+                    EditorGimmickRuntimeState::kActive ||
                 instance.lifecycle.Activate()) {
                 targetOpen_ = false;
             }
         } else if (!locked_ &&
             (instance.lifecycle.State() ==
-                 EditorGimmickRuntimeState::Active ||
+                 EditorGimmickRuntimeState::kActive ||
              instance.lifecycle.Activate())) {
             targetOpen_ = true;
         }
         break;
-    case EditorGimmickRuntimeCommandKind::Reset:
+    case EditorGimmickRuntimeCommandKind::kReset:
         instance.lifecycle.Reset();
         targetOpen_ = startsOpen_;
         openFraction_ = startsOpen_ ? 1.0f : 0.0f;
         if (startsOpen_) instance.lifecycle.Activate();
         break;
-    case EditorGimmickRuntimeCommandKind::Enable:
-    case EditorGimmickRuntimeCommandKind::Disable:
+    case EditorGimmickRuntimeCommandKind::kEnable:
+    case EditorGimmickRuntimeCommandKind::kDisable:
         break;
     }
 }
@@ -289,7 +289,7 @@ void EditorDoorGimmickRuntimeBehavior::Update(
     EditorGimmickRuntimeCommandQueue&) {
     if (!std::isfinite(deltaTime) || deltaTime <= 0.0f ||
         instance.lifecycle.State() ==
-            EditorGimmickRuntimeState::Disabled) {
+            EditorGimmickRuntimeState::kDisabled) {
         return;
     }
     const float direction = targetOpen_ ? 1.0f : -1.0f;
@@ -360,43 +360,41 @@ void EditorSwitchGimmickRuntimeBehavior::HandleCommand(
     EditorGimmickRuntimeInstance& instance,
     EditorGimmickRuntimeCommandQueue& commands) {
     switch (command.kind) {
-    case EditorGimmickRuntimeCommandKind::Activate:
-    case EditorGimmickRuntimeCommandKind::Toggle:
+    case EditorGimmickRuntimeCommandKind::kActivate:
+    case EditorGimmickRuntimeCommandKind::kToggle:
         if (!instance.lifecycle.Activate()) return;
         commands.Enqueue(
             EditorGimmickRuntimeCommand{
                 0,
                 command.hopCount + 1,
                 toggleTarget_
-                    ? EditorGimmickRuntimeCommandKind::Toggle
-                    : EditorGimmickRuntimeCommandKind::Activate,
+                    ? EditorGimmickRuntimeCommandKind::kToggle
+                    : EditorGimmickRuntimeCommandKind::kActivate,
                 targetEntityGuid_,
-                instance.entityGuid,
-                {}},
+                instance.entityGuid, {}},
             nullptr);
         if (!nextGimmickEntityGuid_.empty()) {
             commands.Enqueue(
                 EditorGimmickRuntimeCommand{
                     0,
                     command.hopCount + 1,
-                    EditorGimmickRuntimeCommandKind::Activate,
+                    EditorGimmickRuntimeCommandKind::kActivate,
                     nextGimmickEntityGuid_,
-                    instance.entityGuid,
-                    {}},
+                    instance.entityGuid, {}},
                 nullptr);
         }
         ++dispatchCount_;
         instance.lifecycle.FinishActivation();
         break;
-    case EditorGimmickRuntimeCommandKind::Reset:
+    case EditorGimmickRuntimeCommandKind::kReset:
         instance.lifecycle.Reset();
         dispatchCount_ = 0;
         break;
-    case EditorGimmickRuntimeCommandKind::Deactivate:
+    case EditorGimmickRuntimeCommandKind::kDeactivate:
         instance.lifecycle.Deactivate();
         break;
-    case EditorGimmickRuntimeCommandKind::Enable:
-    case EditorGimmickRuntimeCommandKind::Disable:
+    case EditorGimmickRuntimeCommandKind::kEnable:
+    case EditorGimmickRuntimeCommandKind::kDisable:
         break;
     }
 }

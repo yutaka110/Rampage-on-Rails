@@ -14,8 +14,8 @@ constexpr uint32_t ParticleComputeGroupCount(uint32_t threadCount) {
 }
 
 struct ParticleForGpuLayout {
-    ge3::Matrix4x4 WVP;
-    ge3::Matrix4x4 World;
+    ge3::Matrix4x4 wvp;
+    ge3::Matrix4x4 world;
     ge3::Vector4 color;
     ge3::Vector4 uvRect;
     uint32_t textureIndex;
@@ -895,17 +895,14 @@ bool AppGpuParticleSystem::Initialize(
             heaps.srv.GetHeap(),
             resetRootSignature,
             resetPipelineState,
-            "ParticleState",
-            {},
+            "ParticleState", {},
             0.0f,
             4.0f,
             0.0f,
             0.0f,
             1.0f,
-            1.0f,
-            {0.0f, 0.0f, 1.0f, 1.0f},
-            1,
-            {0.25f, 0.55f, 1.0f, 1.0f})) {
+            1.0f, {0.0f, 0.0f, 1.0f, 1.0f},
+            1, {0.25f, 0.55f, 1.0f, 1.0f})) {
         if (EnsureInitialStateUpload()) {
             UploadInitialParticleState(
                 commandList,
@@ -1539,8 +1536,7 @@ void AppGpuParticleSystem::FinishGpuManagedParticleFrame(
         1.0f,
         1.0f,
         uvRect,
-        textureIndex,
-        {},
+        textureIndex, {},
         0,
         0,
         0,

@@ -22,14 +22,14 @@ struct RailAimAssistPreset {
 };
 
 enum class RailAimAssistPresetReloadStatus : uint8_t {
-    NoChange,
-    Reloaded,
-    Failed,
+    kNoChange,
+    kReloaded,
+    kFailed,
 };
 
 struct RailAimAssistPresetReloadReport {
     RailAimAssistPresetReloadStatus status =
-        RailAimAssistPresetReloadStatus::NoChange;
+        RailAimAssistPresetReloadStatus::kNoChange;
     uint64_t previousRevision = 0;
     uint64_t currentRevision = 0;
     uint32_t loadedPresetCount = 0;

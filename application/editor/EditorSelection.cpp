@@ -105,59 +105,59 @@ void EditorSelection::Touch() {
 
 const char* ToString(EditorDomainId domain) {
     switch (domain) {
-    case EditorDomainId::Unknown:
+    case EditorDomainId::kUnknown:
         return "Unknown";
-    case EditorDomainId::Asset:
+    case EditorDomainId::kAsset:
         return "Asset";
-    case EditorDomainId::VfxEffectAsset:
+    case EditorDomainId::kVfxEffectAsset:
         return "VFX Effect Asset";
-    case EditorDomainId::VfxEffectInstance:
+    case EditorDomainId::kVfxEffectInstance:
         return "VFX Effect Instance";
-    case EditorDomainId::CourseTerrainPlacement:
+    case EditorDomainId::kCourseTerrainPlacement:
         return "Course Terrain";
-    case EditorDomainId::CourseRockCluster:
+    case EditorDomainId::kCourseRockCluster:
         return "Course Rock Cluster";
-    case EditorDomainId::CourseCameraKey:
+    case EditorDomainId::kCourseCameraKey:
         return "Course Camera Key";
-    case EditorDomainId::CourseEventMarker:
+    case EditorDomainId::kCourseEventMarker:
         return "Course Event";
-    case EditorDomainId::CourseTerrainMaterialPreset:
+    case EditorDomainId::kCourseTerrainMaterialPreset:
         return "Course Terrain Material";
-    case EditorDomainId::TerrainGeneration:
+    case EditorDomainId::kTerrainGeneration:
         return "Terrain Generation";
-    case EditorDomainId::PostProcessPass:
+    case EditorDomainId::kPostProcessPass:
         return "Post Process Pass";
-    case EditorDomainId::RenderPreset:
+    case EditorDomainId::kRenderPreset:
         return "Render Preset";
-    case EditorDomainId::CameraRig:
+    case EditorDomainId::kCameraRig:
         return "Camera Rig";
-    case EditorDomainId::GameplayTuning:
+    case EditorDomainId::kGameplayTuning:
         return "Gameplay Tuning";
-    case EditorDomainId::RenderGraphPass:
+    case EditorDomainId::kRenderGraphPass:
         return "RenderGraph Pass";
-    case EditorDomainId::SceneEntity:
+    case EditorDomainId::kSceneEntity:
         return "Scene Entity";
-    case EditorDomainId::SequencerKey:
+    case EditorDomainId::kSequencerKey:
         return "Sequencer Key";
-    case EditorDomainId::MaterialGraphNode:
+    case EditorDomainId::kMaterialGraphNode:
         return "Material Graph Node";
-    case EditorDomainId::VfxGraphNode:
+    case EditorDomainId::kVfxGraphNode:
         return "VFX Graph Node";
-    case EditorDomainId::AnimationStateMachineNode:
+    case EditorDomainId::kAnimationStateMachineNode:
         return "Animation State Machine Node";
-    case EditorDomainId::GameplayVisualScriptNode:
+    case EditorDomainId::kGameplayVisualScriptNode:
         return "Gameplay Visual Script Node";
-    case EditorDomainId::AiAuthoringNode:
+    case EditorDomainId::kAiAuthoringNode:
         return "AI Authoring Node";
-    case EditorDomainId::NavigationAuthoring:
+    case EditorDomainId::kNavigationAuthoring:
         return "Navigation Authoring";
-    case EditorDomainId::CourseEnemyPlacement:
+    case EditorDomainId::kCourseEnemyPlacement:
         return "Course Enemy Placement";
-    case EditorDomainId::CourseRailControlPoint:
+    case EditorDomainId::kCourseRailControlPoint:
         return "Course Rail Control Point";
-    case EditorDomainId::CourseRailSegment:
+    case EditorDomainId::kCourseRailSegment:
         return "Course Rail Segment";
-    case EditorDomainId::CourseWaveDefinition:
+    case EditorDomainId::kCourseWaveDefinition:
         return "Course Wave";
     }
     return "Unknown";

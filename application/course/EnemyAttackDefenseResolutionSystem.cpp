@@ -20,60 +20,60 @@ const EnemyProjectileRuntimeState* FindProjectile(
 EnemyAttackDefenseMethod PoseMethod(
     RailVehicleMountedDefenseAction action) noexcept {
     switch (action) {
-    case RailVehicleMountedDefenseAction::LeanLeft:
-        return EnemyAttackDefenseMethod::LeanLeft;
-    case RailVehicleMountedDefenseAction::LeanRight:
-        return EnemyAttackDefenseMethod::LeanRight;
-    case RailVehicleMountedDefenseAction::Duck:
-        return EnemyAttackDefenseMethod::Duck;
-    case RailVehicleMountedDefenseAction::None:
+    case RailVehicleMountedDefenseAction::kLeanLeft:
+        return EnemyAttackDefenseMethod::kLeanLeft;
+    case RailVehicleMountedDefenseAction::kLeanRight:
+        return EnemyAttackDefenseMethod::kLeanRight;
+    case RailVehicleMountedDefenseAction::kDuck:
+        return EnemyAttackDefenseMethod::kDuck;
+    case RailVehicleMountedDefenseAction::kNone:
         break;
     }
-    return EnemyAttackDefenseMethod::None;
+    return EnemyAttackDefenseMethod::kNone;
 }
 
 EnemyAttackDefenseResponse ResponseFor(
     EnemyAttackDefenseMethod method) noexcept {
     switch (method) {
-    case EnemyAttackDefenseMethod::LeanLeft:
-        return EnemyAttackDefenseResponse::LeanLeft;
-    case EnemyAttackDefenseMethod::LeanRight:
-        return EnemyAttackDefenseResponse::LeanRight;
-    case EnemyAttackDefenseMethod::Duck:
-        return EnemyAttackDefenseResponse::Duck;
-    case EnemyAttackDefenseMethod::Interrupt:
-        return EnemyAttackDefenseResponse::Interrupt;
-    case EnemyAttackDefenseMethod::ShootDown:
-        return EnemyAttackDefenseResponse::ShootDown;
-    case EnemyAttackDefenseMethod::None:
+    case EnemyAttackDefenseMethod::kLeanLeft:
+        return EnemyAttackDefenseResponse::kLeanLeft;
+    case EnemyAttackDefenseMethod::kLeanRight:
+        return EnemyAttackDefenseResponse::kLeanRight;
+    case EnemyAttackDefenseMethod::kDuck:
+        return EnemyAttackDefenseResponse::kDuck;
+    case EnemyAttackDefenseMethod::kInterrupt:
+        return EnemyAttackDefenseResponse::kInterrupt;
+    case EnemyAttackDefenseMethod::kShootDown:
+        return EnemyAttackDefenseResponse::kShootDown;
+    case EnemyAttackDefenseMethod::kNone:
         break;
     }
-    return EnemyAttackDefenseResponse::None;
+    return EnemyAttackDefenseResponse::kNone;
 }
 }
 
 const char* ToString(EnemyAttackDefenseMethod method) noexcept {
     switch (method) {
-    case EnemyAttackDefenseMethod::None: return "None";
-    case EnemyAttackDefenseMethod::Interrupt: return "Interrupt";
-    case EnemyAttackDefenseMethod::ShootDown: return "ShootDown";
-    case EnemyAttackDefenseMethod::LeanLeft: return "LeanLeft";
-    case EnemyAttackDefenseMethod::LeanRight: return "LeanRight";
-    case EnemyAttackDefenseMethod::Duck: return "Duck";
+    case EnemyAttackDefenseMethod::kNone: return "None";
+    case EnemyAttackDefenseMethod::kInterrupt: return "Interrupt";
+    case EnemyAttackDefenseMethod::kShootDown: return "ShootDown";
+    case EnemyAttackDefenseMethod::kLeanLeft: return "LeanLeft";
+    case EnemyAttackDefenseMethod::kLeanRight: return "LeanRight";
+    case EnemyAttackDefenseMethod::kDuck: return "Duck";
     }
     return "Unknown";
 }
 
 const char* ToString(EnemyAttackDefenseOutcome outcome) noexcept {
-    return outcome == EnemyAttackDefenseOutcome::Success ? "Success" : "Failed";
+    return outcome == EnemyAttackDefenseOutcome::kSuccess ? "Success" : "Failed";
 }
 
 const char* ToString(EnemyAttackDefenseGrade grade) noexcept {
     switch (grade) {
-    case EnemyAttackDefenseGrade::None: return "None";
-    case EnemyAttackDefenseGrade::Late: return "Late";
-    case EnemyAttackDefenseGrade::Good: return "Good";
-    case EnemyAttackDefenseGrade::Perfect: return "Perfect";
+    case EnemyAttackDefenseGrade::kNone: return "None";
+    case EnemyAttackDefenseGrade::kLate: return "Late";
+    case EnemyAttackDefenseGrade::kGood: return "Good";
+    case EnemyAttackDefenseGrade::kPerfect: return "Perfect";
     }
     return "Unknown";
 }
@@ -123,25 +123,25 @@ void EnemyAttackDefenseResolutionSystem::Resolve(
     if (frame_.results.size() >= settings.maximumResultsPerFrame) return;
     result.sequence = state_.nextSequence++;
     result.accepted = true;
-    if (result.outcome == EnemyAttackDefenseOutcome::Success) {
-        if (result.grade == EnemyAttackDefenseGrade::None) {
+    if (result.outcome == EnemyAttackDefenseOutcome::kSuccess) {
+        if (result.grade == EnemyAttackDefenseGrade::kNone) {
             result.grade = result.timingMarginSeconds >= settings.perfectTimingSeconds
-                ? EnemyAttackDefenseGrade::Perfect
+                ? EnemyAttackDefenseGrade::kPerfect
                 : (result.timingMarginSeconds >= settings.goodTimingSeconds
-                    ? EnemyAttackDefenseGrade::Good
-                    : EnemyAttackDefenseGrade::Late);
+                    ? EnemyAttackDefenseGrade::kGood
+                    : EnemyAttackDefenseGrade::kLate);
         }
         ++state_.chain;
         state_.maximumChain = (std::max)(state_.maximumChain, state_.chain);
         state_.chainRemainingSeconds = settings.chainWindowSeconds;
         uint32_t base = settings.poseScore;
-        if (result.method == EnemyAttackDefenseMethod::Interrupt) {
+        if (result.method == EnemyAttackDefenseMethod::kInterrupt) {
             base = settings.interruptScore;
-        } else if (result.method == EnemyAttackDefenseMethod::ShootDown) {
+        } else if (result.method == EnemyAttackDefenseMethod::kShootDown) {
             base = settings.shootDownScore;
         }
-        const float gradeMultiplier = result.grade == EnemyAttackDefenseGrade::Perfect
-            ? 1.5f : (result.grade == EnemyAttackDefenseGrade::Good ? 1.2f : 1.0f);
+        const float gradeMultiplier = result.grade == EnemyAttackDefenseGrade::kPerfect
+            ? 1.5f : (result.grade == EnemyAttackDefenseGrade::kGood ? 1.2f : 1.0f);
         const float chainMultiplier = (std::min)(
             settings.maximumChainMultiplier,
             1.0f + static_cast<float>(state_.chain > 0 ? state_.chain - 1 : 0) *
@@ -152,7 +152,7 @@ void EnemyAttackDefenseResolutionSystem::Resolve(
         frame_.scoreAwarded += result.scoreAwarded;
         ++frame_.successes;
     } else {
-        result.grade = EnemyAttackDefenseGrade::None;
+        result.grade = EnemyAttackDefenseGrade::kNone;
         state_.chain = 0;
         state_.chainRemainingSeconds = 0.0f;
         ++frame_.failures;
@@ -180,14 +180,14 @@ void EnemyAttackDefenseResolutionSystem::Update(
     // A real accepted hit wins arbitration over every passive/pose result.
     for (const PlayerDamageResult& damage : input.damageResults) {
         const uint64_t projectileId = damage.request.sourceProjectileId;
-        if (!damage.accepted || damage.request.kind != PlayerHitKind::EnemyProjectile ||
+        if (!damage.accepted || damage.request.kind != PlayerHitKind::kEnemyProjectile ||
             projectileId == 0 || ProjectileResolved(projectileId)) continue;
         EnemyAttackDefenseResult result{};
         result.actorId = damage.request.sourceActorId;
         result.attackIntentSequence = damage.request.attackIntentSequence;
         result.attackTokenId = damage.request.attackTokenId;
         result.projectileId = projectileId;
-        result.outcome = EnemyAttackDefenseOutcome::Failed;
+        result.outcome = EnemyAttackDefenseOutcome::kFailed;
         result.railDistance = damage.request.railDistance;
         result.lateralOffset = damage.request.lateralOffset;
         result.verticalOffset = damage.request.verticalOffset;
@@ -205,8 +205,8 @@ void EnemyAttackDefenseResolutionSystem::Update(
             EnemyAttackDefenseResult result{};
             result.actorId = shot.ownerActorId;
             result.projectileId = shot.projectileId;
-            result.method = EnemyAttackDefenseMethod::ShootDown;
-            result.outcome = EnemyAttackDefenseOutcome::Success;
+            result.method = EnemyAttackDefenseMethod::kShootDown;
+            result.outcome = EnemyAttackDefenseOutcome::kSuccess;
             if (projectile != nullptr) {
                 result.attackIntentSequence = projectile->attackIntentSequence;
                 result.attackTokenId = projectile->attackTokenId;
@@ -232,11 +232,11 @@ void EnemyAttackDefenseResolutionSystem::Update(
             result.actorId = interrupted.actorId;
             result.attackIntentSequence = interrupted.attackIntentSequence;
             result.attackTokenId = interrupted.attackTokenId;
-            result.method = EnemyAttackDefenseMethod::Interrupt;
-            result.outcome = EnemyAttackDefenseOutcome::Success;
+            result.method = EnemyAttackDefenseMethod::kInterrupt;
+            result.outcome = EnemyAttackDefenseOutcome::kSuccess;
             // The interrupt result currently exposes no normalized telegraph
             // window, so do not fabricate a precision grade from wall time.
-            result.grade = EnemyAttackDefenseGrade::Good;
+            result.grade = EnemyAttackDefenseGrade::kGood;
             RememberToken(result.attackTokenId, settings.historyCapacity);
             Resolve(result, settings);
         }
@@ -245,11 +245,11 @@ void EnemyAttackDefenseResolutionSystem::Update(
     const EnemyAttackDefenseMethod pose = input.mountedDefense != nullptr &&
             input.mountedDefense->state.active
         ? PoseMethod(input.mountedDefense->state.action)
-        : EnemyAttackDefenseMethod::None;
+        : EnemyAttackDefenseMethod::kNone;
     for (const PlayerNearMissResult& nearMiss : input.nearMissResults) {
         const uint64_t projectileId = nearMiss.request.projectileId;
         if (!nearMiss.accepted || projectileId == 0 ||
-            ProjectileResolved(projectileId) || pose == EnemyAttackDefenseMethod::None) {
+            ProjectileResolved(projectileId) || pose == EnemyAttackDefenseMethod::kNone) {
             continue;
         }
         const EnemyProjectileRuntimeState* projectile =
@@ -262,10 +262,10 @@ void EnemyAttackDefenseResolutionSystem::Update(
         result.attackTokenId = nearMiss.request.attackTokenId;
         result.projectileId = projectileId;
         result.method = pose;
-        result.outcome = EnemyAttackDefenseOutcome::Success;
+        result.outcome = EnemyAttackDefenseOutcome::kSuccess;
         result.grade = nearMiss.request.closeness >= kPerfectEvasionCloseness
-            ? EnemyAttackDefenseGrade::Perfect
-            : EnemyAttackDefenseGrade::Good;
+            ? EnemyAttackDefenseGrade::kPerfect
+            : EnemyAttackDefenseGrade::kGood;
         result.closeness = nearMiss.request.closeness;
         result.actionStrength = input.mountedDefense->state.actionStrength;
         result.railDistance = nearMiss.request.railDistance;

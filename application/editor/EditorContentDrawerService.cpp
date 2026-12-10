@@ -15,55 +15,55 @@ constexpr float kVisibleThreshold = 0.001f;
 
 const char* ToString(EditorContentDrawerState state) {
     switch (state) {
-    case EditorContentDrawerState::Closed:
+    case EditorContentDrawerState::kClosed:
         return "Closed";
-    case EditorContentDrawerState::Opening:
+    case EditorContentDrawerState::kOpening:
         return "Opening";
-    case EditorContentDrawerState::Open:
+    case EditorContentDrawerState::kOpen:
         return "Open";
-    case EditorContentDrawerState::Pinned:
+    case EditorContentDrawerState::kPinned:
         return "Pinned";
-    case EditorContentDrawerState::Closing:
+    case EditorContentDrawerState::kClosing:
         return "Closing";
     }
     return "Unknown";
 }
 
 bool EditorContentDrawerService::Open() {
-    if (state_ == EditorContentDrawerState::Open ||
-        state_ == EditorContentDrawerState::Pinned ||
-        state_ == EditorContentDrawerState::Opening) {
+    if (state_ == EditorContentDrawerState::kOpen ||
+        state_ == EditorContentDrawerState::kPinned ||
+        state_ == EditorContentDrawerState::kOpening) {
         return false;
     }
-    state_ = EditorContentDrawerState::Opening;
+    state_ = EditorContentDrawerState::kOpening;
     focusRequested_ = true;
     Touch();
     return true;
 }
 
 bool EditorContentDrawerService::Close() {
-    if (state_ == EditorContentDrawerState::Closed ||
-        state_ == EditorContentDrawerState::Closing) {
+    if (state_ == EditorContentDrawerState::kClosed ||
+        state_ == EditorContentDrawerState::kClosing) {
         return false;
     }
-    state_ = EditorContentDrawerState::Closing;
+    state_ = EditorContentDrawerState::kClosing;
     focusRequested_ = false;
     Touch();
     return true;
 }
 
 bool EditorContentDrawerService::Toggle() {
-    return IsVisible() && state_ != EditorContentDrawerState::Closing
+    return IsVisible() && state_ != EditorContentDrawerState::kClosing
         ? Close()
         : Open();
 }
 
 bool EditorContentDrawerService::SetPinned(bool pinned) {
-    if (!IsVisible() || state_ == EditorContentDrawerState::Closing) {
+    if (!IsVisible() || state_ == EditorContentDrawerState::kClosing) {
         return false;
     }
     const EditorContentDrawerState next =
-        pinned ? EditorContentDrawerState::Pinned : EditorContentDrawerState::Open;
+        pinned ? EditorContentDrawerState::kPinned : EditorContentDrawerState::kOpen;
     if (state_ == next) {
         return false;
     }
@@ -77,7 +77,7 @@ bool EditorContentDrawerService::DockInLayout() {
     if (!IsVisible()) {
         return false;
     }
-    state_ = EditorContentDrawerState::Closed;
+    state_ = EditorContentDrawerState::kClosed;
     openness_ = 0.0f;
     focusRequested_ = false;
     Touch();
@@ -92,17 +92,17 @@ void EditorContentDrawerService::Tick(float deltaSeconds) {
         deltaSeconds / kDrawerTransitionSeconds,
         0.0f,
         1.0f);
-    if (state_ == EditorContentDrawerState::Opening) {
+    if (state_ == EditorContentDrawerState::kOpening) {
         openness_ = (std::min)(1.0f, openness_ + step);
         if (openness_ >= 1.0f) {
-            state_ = EditorContentDrawerState::Open;
+            state_ = EditorContentDrawerState::kOpen;
             Touch();
         }
-    } else if (state_ == EditorContentDrawerState::Closing) {
+    } else if (state_ == EditorContentDrawerState::kClosing) {
         openness_ = (std::max)(0.0f, openness_ - step);
         if (openness_ <= kVisibleThreshold) {
             openness_ = 0.0f;
-            state_ = EditorContentDrawerState::Closed;
+            state_ = EditorContentDrawerState::kClosed;
             Touch();
         }
     }
@@ -145,7 +145,7 @@ bool EditorContentDrawerService::HandleOutsidePointerPress(
     bool primaryPressed,
     bool popupOrModalActive) {
     if (!primaryPressed || popupOrModalActive || IsPinned() ||
-        !IsVisible() || state_ == EditorContentDrawerState::Closing ||
+        !IsVisible() || state_ == EditorContentDrawerState::kClosing ||
         Contains(rect, x, y)) {
         return false;
     }

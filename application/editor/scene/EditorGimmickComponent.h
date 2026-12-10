@@ -14,14 +14,14 @@ inline constexpr std::string_view kEditorGimmickComponentType =
     "gameplay.gimmick";
 
 enum class EditorGimmickActivationMode : uint32_t {
-    Automatic = 0,
-    Interaction,
-    Triggered,
+    kAutomatic = 0,
+    kInteraction,
+    kTriggered,
 };
 
 enum class EditorGimmickValidationPolicy : uint32_t {
-    Authoring = 0,
-    Runtime,
+    kAuthoring = 0,
+    kRuntime,
 };
 
 struct EditorGimmickParameterValue {
@@ -40,7 +40,7 @@ struct EditorGimmickComponent {
 
     std::string definitionId = "gimmick.door";
     EditorGimmickActivationMode activationMode =
-        EditorGimmickActivationMode::Interaction;
+        EditorGimmickActivationMode::kInteraction;
     bool oneShot = false;
     float cooldown = 0.0f;
     std::vector<EditorGimmickParameterValue> parameters;
@@ -58,7 +58,7 @@ struct EditorGimmickComponent {
             BuiltInEditorGimmickDefinitionRegistry(),
         std::string* errorMessage = nullptr,
         EditorGimmickValidationPolicy policy =
-            EditorGimmickValidationPolicy::Runtime) const;
+            EditorGimmickValidationPolicy::kRuntime) const;
     bool RebuildForDefinition(
         std::string definitionTypeId,
         const EditorGimmickDefinitionRegistry& registry =
@@ -73,14 +73,14 @@ struct EditorGimmickComponent {
             BuiltInEditorGimmickDefinitionRegistry(),
         std::string* errorMessage = nullptr,
         EditorGimmickValidationPolicy policy =
-            EditorGimmickValidationPolicy::Runtime);
+            EditorGimmickValidationPolicy::kRuntime);
     bool WriteToSceneComponent(
         EditorSceneComponent& destination,
         const EditorGimmickDefinitionRegistry& registry =
             BuiltInEditorGimmickDefinitionRegistry(),
         std::string* errorMessage = nullptr,
         EditorGimmickValidationPolicy policy =
-            EditorGimmickValidationPolicy::Runtime) const;
+            EditorGimmickValidationPolicy::kRuntime) const;
 };
 
 const char* ToString(

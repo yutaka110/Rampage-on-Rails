@@ -8,24 +8,24 @@
 namespace editor {
 
 enum class EditorAssetPreviewKind {
-    Unknown,
-    Icon,
-    Texture,
-    Mesh,
-    Text,
-    Audio,
+    kUnknown,
+    kIcon,
+    kTexture,
+    kMesh,
+    kText,
+    kAudio,
 };
 
 enum class EditorAssetPreviewReadiness {
-    Missing,
-    Unsupported,
-    Ready,
-    Failed,
+    kMissing,
+    kUnsupported,
+    kReady,
+    kFailed,
 };
 
 struct EditorAssetPreviewInfo {
-    EditorAssetPreviewKind kind = EditorAssetPreviewKind::Icon;
-    EditorAssetPreviewReadiness readiness = EditorAssetPreviewReadiness::Unsupported;
+    EditorAssetPreviewKind kind = EditorAssetPreviewKind::kIcon;
+    EditorAssetPreviewReadiness readiness = EditorAssetPreviewReadiness::kUnsupported;
     std::string label;
     std::string detail;
     std::string format;

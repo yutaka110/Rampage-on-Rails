@@ -11,11 +11,11 @@ struct TerrainGenerationSettings;
 class TerrainEditLayer;
 
 enum class RailVehicleClearanceHitKind : uint8_t {
-    None,
-    DynamicObstacle,
-    TerrainPlacement,
-    ProceduralTerrain,
-    QueryBudgetExceeded,
+    kNone,
+    kDynamicObstacle,
+    kTerrainPlacement,
+    kProceduralTerrain,
+    kQueryBudgetExceeded,
 };
 
 struct RailVehicleOccupantClearanceDefinition final {
@@ -65,7 +65,7 @@ struct RailVehicleOccupantClearanceFrame final {
     float resolvedDistance = 0.0f;
     float resolvedLateralOffset = 0.0f;
     float resolvedVerticalOffset = 0.0f;
-    RailVehicleClearanceHitKind hitKind = RailVehicleClearanceHitKind::None;
+    RailVehicleClearanceHitKind hitKind = RailVehicleClearanceHitKind::kNone;
     uint32_t hitActorId = 0;
     std::string hitStableId;
     uint32_t obstacleCandidatesTested = 0;

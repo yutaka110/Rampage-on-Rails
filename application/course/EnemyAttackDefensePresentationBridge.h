@@ -13,40 +13,40 @@
 class CourseSpawnRuntime;
 
 enum class EnemyAttackDefensePromptAction : uint8_t {
-    None,
-    Interrupt,
-    ShootDown,
-    LeanLeft,
-    LeanRight,
-    Duck,
+    kNone,
+    kInterrupt,
+    kShootDown,
+    kLeanLeft,
+    kLeanRight,
+    kDuck,
 };
 
 enum class EnemyAttackDefenseDecisionPhase : uint8_t {
-    EarlyWarning,
-    FinalCommit,
-    ProjectileInFlight,
+    kEarlyWarning,
+    kFinalCommit,
+    kProjectileInFlight,
 };
 
 enum class EnemyAttackDefenseDecisionStrategy : uint8_t {
-    PreventLaunch,
-    DestroyProjectile,
-    EvadeImpact,
+    kPreventLaunch,
+    kDestroyProjectile,
+    kEvadeImpact,
 };
 
 enum class EnemyAttackDefenseDecisionAvailability : uint8_t {
-    Closed,
-    AvailableNow,
-    AfterLaunch,
-    AtImpact,
+    kClosed,
+    kAvailableNow,
+    kAfterLaunch,
+    kAtImpact,
 };
 
 struct EnemyAttackDefenseDecisionOption final {
     EnemyAttackDefensePromptAction action =
-        EnemyAttackDefensePromptAction::None;
+        EnemyAttackDefensePromptAction::kNone;
     EnemyAttackDefenseDecisionStrategy strategy =
-        EnemyAttackDefenseDecisionStrategy::PreventLaunch;
+        EnemyAttackDefenseDecisionStrategy::kPreventLaunch;
     EnemyAttackDefenseDecisionAvailability availability =
-        EnemyAttackDefenseDecisionAvailability::Closed;
+        EnemyAttackDefenseDecisionAvailability::kClosed;
     bool recommended = false;
     bool actionSatisfied = false;
 };
@@ -61,15 +61,15 @@ struct EnemyAttackDefensePresentationCue final {
     uint32_t actorId = 0;
     uint64_t attackIntentSequence = 0;
     EnemyAttackDefensePromptAction primaryAction =
-        EnemyAttackDefensePromptAction::None;
+        EnemyAttackDefensePromptAction::kNone;
     EnemyAttackDefenseResponse availableResponses =
-        EnemyAttackDefenseResponse::None;
+        EnemyAttackDefenseResponse::kNone;
     EnemyAttackDefenseDecisionPhase decisionPhase =
-        EnemyAttackDefenseDecisionPhase::EarlyWarning;
+        EnemyAttackDefenseDecisionPhase::kEarlyWarning;
     std::array<EnemyAttackDefenseDecisionOption, 3> decisionOptions{};
     uint32_t decisionOptionCount = 0;
     uint32_t availableNowCount = 0;
-    EnemyAttackTelegraphPhase phase = EnemyAttackTelegraphPhase::None;
+    EnemyAttackTelegraphPhase phase = EnemyAttackTelegraphPhase::kNone;
     ge3::Vector2 screenPosition{};
     ge3::Vector2 directionFromCenter{};
     ge3::Vector4 color{0.25f, 0.92f, 1.0f, 1.0f};

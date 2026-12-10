@@ -64,10 +64,10 @@ bool ShouldDrawCluster(const CourseRockCluster& cluster, float currentDistance) 
 }
 
 CourseTerrainLayer LayerForClusterType(CourseRockClusterType type) {
-    if (type == CourseRockClusterType::VistaSilhouette) {
-        return CourseTerrainLayer::VistaBackground;
+    if (type == CourseRockClusterType::kVistaSilhouette) {
+        return CourseTerrainLayer::kVistaBackground;
     }
-    return CourseTerrainLayer::HeroLandmark;
+    return CourseTerrainLayer::kHeroLandmark;
 }
 
 ge3::Vector3 ScaleForCluster(
@@ -79,16 +79,16 @@ ge3::Vector3 ScaleForCluster(
     const float baseScale = minScale + (maxScale - minScale) * Hash01(seed + 17u);
     float typeBias = 1.0f;
     switch (cluster.type) {
-    case CourseRockClusterType::AttachedDebris:
+    case CourseRockClusterType::kAttachedDebris:
         typeBias = 0.38f;
         break;
-    case CourseRockClusterType::HeroFracture:
+    case CourseRockClusterType::kHeroFracture:
         typeBias = 0.78f;
         break;
-    case CourseRockClusterType::FallingDebris:
+    case CourseRockClusterType::kFallingDebris:
         typeBias = 0.54f;
         break;
-    case CourseRockClusterType::VistaSilhouette:
+    case CourseRockClusterType::kVistaSilhouette:
         typeBias = 1.35f;
         break;
     }
@@ -119,31 +119,31 @@ ge3::Vector3 LocalOffsetForCluster(
     const float side = (index % 2u) == 0u ? -1.0f : 1.0f;
 
     switch (cluster.anchor) {
-    case CourseRockClusterAnchor::LeftWall:
+    case CourseRockClusterAnchor::kLeftWall:
         return {
             ClampToLaneEdge(-cluster.clearLaneRadius - cluster.spread.x * 0.92f + x * 0.18f, cluster.clearLaneRadius, -1.0f),
             (std::max)(0.0f, cluster.spread.y * 0.18f + std::abs(y) * 0.24f),
             z * 0.62f,
         };
-    case CourseRockClusterAnchor::RightWall:
+    case CourseRockClusterAnchor::kRightWall:
         return {
             ClampToLaneEdge(cluster.clearLaneRadius + cluster.spread.x * 0.92f + x * 0.18f, cluster.clearLaneRadius, 1.0f),
             (std::max)(0.0f, cluster.spread.y * 0.18f + std::abs(y) * 0.24f),
             z * 0.62f,
         };
-    case CourseRockClusterAnchor::Floor:
+    case CourseRockClusterAnchor::kFloor:
         return {
             ClampToLaneEdge(x, cluster.clearLaneRadius, side),
             (std::max)(0.0f, 0.35f + std::abs(y) * 0.16f),
             z,
         };
-    case CourseRockClusterAnchor::CeilingBreak:
+    case CourseRockClusterAnchor::kCeilingBreak:
         return {
             ClampToLaneEdge(x * 0.72f, cluster.clearLaneRadius * 0.65f, side),
             (std::max)(8.0f, cluster.spread.y * 0.88f + std::abs(y) * 0.62f),
             z,
         };
-    case CourseRockClusterAnchor::VistaWall:
+    case CourseRockClusterAnchor::kVistaWall:
         return {
             ClampToLaneEdge(side * (cluster.clearLaneRadius + cluster.spread.x * 0.85f) + x * 0.40f, cluster.clearLaneRadius, side),
             (std::max)(12.0f, cluster.spread.y * 0.62f + std::abs(y) * 0.55f),
@@ -202,7 +202,7 @@ void DebrisCompositionSystem::BuildVisibleRockInstances(
             instance.id = cluster.id + "_" + std::to_string(index);
             instance.meshId = cluster.meshId;
             instance.layer = LayerForClusterType(cluster.type);
-            instance.collisionMode = CourseTerrainCollisionMode::None;
+            instance.collisionMode = CourseTerrainCollisionMode::kNone;
             instance.sortDistance = sample.distance;
             instance.position = Add(
                 Add(sample.position, Scale(sample.right, offset.x)),
@@ -212,8 +212,7 @@ void DebrisCompositionSystem::BuildVisibleRockInstances(
                 instance.scale = Multiply(instance.scale, transformOverride->scale);
             }
             instance.rotation = Add(
-                Add(RotationFromRailTangent(sample.tangent), cluster.rotation),
-                {
+                Add(RotationFromRailTangent(sample.tangent), cluster.rotation), {
                     DegreesToRadians(SignedHash(seed + 61u) * 18.0f),
                     DegreesToRadians(SignedHash(seed + 67u) * 42.0f),
                     DegreesToRadians(SignedHash(seed + 71u) * 28.0f),

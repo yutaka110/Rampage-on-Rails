@@ -8,8 +8,8 @@
 
 namespace editor {
 
-enum class CourseMapCameraHandle { Eye, Target };
-enum class CourseMapCameraAxis { ViewPlane, X, Y, Z };
+enum class CourseMapCameraHandle { kEye, kTarget };
+enum class CourseMapCameraAxis { kViewPlane, kX, kY, kZ };
 
 struct CourseMapCameraLine {
     ge3::Vector3 start{}, end{};
@@ -21,12 +21,12 @@ struct CourseMapCameraGeometry {
 };
 struct CourseMapCameraPick {
     bool hit = false;
-    CourseMapCameraHandle handle = CourseMapCameraHandle::Eye;
-    CourseMapCameraAxis axis = CourseMapCameraAxis::ViewPlane;
+    CourseMapCameraHandle handle = CourseMapCameraHandle::kEye;
+    CourseMapCameraAxis axis = CourseMapCameraAxis::kViewPlane;
 };
 
-enum class CourseMapCameraEditMode { Range, Create, Composition };
-enum class CourseMapRangeHandle { None, Start, End };
+enum class CourseMapCameraEditMode { kRange, kCreate, kComposition };
+enum class CourseMapRangeHandle { kNone, kStart, kEnd };
 struct CourseMapRailPick {
     bool hit = false;
     float distance = 0;
@@ -37,7 +37,7 @@ struct CourseMapRailPick {
 // sequencer transaction; cancellation never needs to repair authored data.
 class CourseMapCameraRangeTool final {
 public:
-    static constexpr float MinimumLength = 1.0f;
+    static constexpr float kMinimumLength = 1.0f;
     static CourseMapRailPick PickRail(const CourseMap3DFrame& frame, const RailPath& path,
         ge3::Vector2 mouse, float preferredDistance = -1.0f);
     static CourseMapRangeHandle PickHandle(const CourseMap3DFrame& frame, const RailPath& path,
@@ -64,8 +64,8 @@ public:
     CourseMapRangeHandle Handle() const { return handle_; }
     const std::string& ShotId() const { return shotId_; }
 private:
-    CourseMapCameraEditMode mode_ = CourseMapCameraEditMode::Range;
-    CourseMapRangeHandle handle_ = CourseMapRangeHandle::None;
+    CourseMapCameraEditMode mode_ = CourseMapCameraEditMode::kRange;
+    CourseMapRangeHandle handle_ = CourseMapRangeHandle::kNone;
     bool dragging_ = false, creating_ = false;
     float start_ = 0, end_ = 0, anchor_ = 0;
     float originalStart_ = 0, originalEnd_ = 0;
@@ -99,8 +99,8 @@ public:
 
 private:
     bool Intersect(ge3::Vector2 mouse, ge3::Vector3& hit) const;
-    CourseMapCameraHandle selected_ = CourseMapCameraHandle::Eye;
-    CourseMapCameraAxis axis_ = CourseMapCameraAxis::ViewPlane;
+    CourseMapCameraHandle selected_ = CourseMapCameraHandle::kEye;
+    CourseMapCameraAxis axis_ = CourseMapCameraAxis::kViewPlane;
     CourseMap3DCamera dragCamera_{};
     CourseOverviewMapRect dragViewport_{};
     ge3::Vector3 originalEye_{}, originalTarget_{}, origin_{}, normal_{}, pressHit_{};

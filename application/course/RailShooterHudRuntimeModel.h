@@ -59,7 +59,7 @@ struct RailShooterHudRuntimeFrame final {
     uint32_t approachingObstacleActorId = 0;
     bool visible = false;
     bool gameplayActive = false;
-    GameSessionPhase sessionPhase = GameSessionPhase::Uninitialized;
+    GameSessionPhase sessionPhase = GameSessionPhase::kUninitialized;
     uint64_t revision = 0;
     uint64_t sessionRevision = 0;
     uint64_t vehicleRevision = 0;
@@ -96,7 +96,7 @@ struct RailShooterHudRuntimeFrame final {
     std::string combatStatusText;
     uint32_t grazeChain = 0;
     float adrenalineNormalized = 0.0f;
-    ThreatResponseBand threatBand = ThreatResponseBand::Calm;
+    ThreatResponseBand threatBand = ThreatResponseBand::kCalm;
     float threatNormalized = 0.0f;
     uint32_t nearbyThreats = 0;
     uint32_t lockCount = 0;

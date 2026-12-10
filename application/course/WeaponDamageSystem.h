@@ -13,21 +13,21 @@ struct CourseAsset;
 struct CourseObstacleActor;
 
 enum class WeaponDamageType : uint8_t {
-    Kinetic,
-    Energy,
-    Explosive,
-    Ice,
+    kKinetic,
+    kEnergy,
+    kExplosive,
+    kIce,
 };
 
 enum class DamageRejectReason : uint8_t {
-    None,
-    InvalidRequest,
-    DuplicateShot,
-    UnsupportedHitKind,
-    TargetNotFound,
-    TargetAlreadyDestroyed,
-    TargetNotDamageable,
-    Indestructible,
+    kNone,
+    kInvalidRequest,
+    kDuplicateShot,
+    kUnsupportedHitKind,
+    kTargetNotFound,
+    kTargetAlreadyDestroyed,
+    kTargetNotDamageable,
+    kIndestructible,
 };
 
 // Immutable description of a single confirmed weapon contact. Consumers must
@@ -38,8 +38,8 @@ struct WeaponHitRequest {
     uint32_t attackerActorId = 0; // 0 is the local player/system attacker.
     uint32_t targetActorId = 0;
     uint32_t sourceIndex = UINT32_MAX;
-    RailAimHitKind hitKind = RailAimHitKind::None;
-    WeaponDamageType damageType = WeaponDamageType::Kinetic;
+    RailAimHitKind hitKind = RailAimHitKind::kNone;
+    WeaponDamageType damageType = WeaponDamageType::kKinetic;
     ge3::Vector3 rayOrigin{};
     ge3::Vector3 rayDirection{0.0f, 0.0f, 1.0f};
     ge3::Vector3 hitPoint{};
@@ -55,9 +55,9 @@ struct WeaponHitRequest {
 struct DamageResult {
     uint64_t shotId = 0;
     uint32_t targetActorId = 0;
-    RailAimHitKind hitKind = RailAimHitKind::None;
-    WeaponDamageType damageType = WeaponDamageType::Kinetic;
-    DamageRejectReason rejectReason = DamageRejectReason::None;
+    RailAimHitKind hitKind = RailAimHitKind::kNone;
+    WeaponDamageType damageType = WeaponDamageType::kKinetic;
+    DamageRejectReason rejectReason = DamageRejectReason::kNone;
     float requestedDamage = 0.0f;
     float appliedDamage = 0.0f;
     float hitPointsBefore = 0.0f;

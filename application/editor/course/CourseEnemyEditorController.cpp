@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseEnemyEditorController.h"
 
 #include <cstring>
@@ -66,7 +67,7 @@ void CourseEnemyEditorController::Unbind() {
     modelCache_.reset();
     ownedTransactions_.Clear();
     binding_ = {};
-    state_.status = CourseEnemyEditorControllerStatus::Unbound;
+    state_.status = CourseEnemyEditorControllerStatus::kUnbound;
     state_.courseIdentity.clear();
     state_.message.clear();
     state_.mutationRevision = 0;
@@ -114,10 +115,10 @@ bool CourseEnemyEditorController::SynchronizeExternalChanges(
 void CourseEnemyEditorController::SetAuthoringAllowed(bool allowed) {
     binding_.authoringAllowed = allowed;
     state_.authoringAllowed = allowed && state_.bound;
-    if (!state_.bound || state_.status == CourseEnemyEditorControllerStatus::Invalid) return;
+    if (!state_.bound || state_.status == CourseEnemyEditorControllerStatus::kInvalid) return;
     state_.status = allowed
-        ? CourseEnemyEditorControllerStatus::Ready
-        : CourseEnemyEditorControllerStatus::ReadOnly;
+        ? CourseEnemyEditorControllerStatus::kReady
+        : CourseEnemyEditorControllerStatus::kReadOnly;
     state_.message = allowed
         ? "Course enemy editor ready."
         : "Course enemy authoring is read-only.";
@@ -135,7 +136,7 @@ CourseEnemyMutationResult CourseEnemyEditorController::Mutate(
     CourseEnemyMutationResult unavailable{};
     unavailable.revision = state_.mutationRevision;
     if (mutations_ == nullptr ||
-        state_.status == CourseEnemyEditorControllerStatus::Invalid) {
+        state_.status == CourseEnemyEditorControllerStatus::kInvalid) {
         unavailable.message = state_.message.empty()
             ? "Course enemy editor is unavailable." : state_.message;
         return unavailable;
@@ -175,7 +176,7 @@ CourseEnemyMutationResult CourseEnemyEditorController::MutateWave(
     }
 
     CourseEnemyMutationRequest mutation{};
-    mutation.kind = CourseEnemyMutationKind::SetPlacements;
+    mutation.kind = CourseEnemyMutationKind::kSetPlacements;
     mutation.expectedRevision = state_.mutationRevision;
     mutation.allowLocked = request.includeLocked;
     mutation.label = request.label.empty() ? "Edit Enemy Wave" : request.label;
@@ -283,8 +284,8 @@ bool CourseEnemyEditorController::CreateMutationService(
     }
     state_.mutationRevision = mutations_->Revision();
     state_.status = binding_.authoringAllowed
-        ? CourseEnemyEditorControllerStatus::Ready
-        : CourseEnemyEditorControllerStatus::ReadOnly;
+        ? CourseEnemyEditorControllerStatus::kReady
+        : CourseEnemyEditorControllerStatus::kReadOnly;
     state_.message = binding_.authoringAllowed
         ? "Course enemy editor ready."
         : "Course enemy authoring is read-only.";
@@ -350,7 +351,7 @@ void CourseEnemyEditorController::MarkDirty(std::string reason) {
     state_.dirty = true;
     if (binding_.dirtyState != nullptr) {
         binding_.dirtyState->MarkDirty(
-            EditorDirtyDomain::CourseAuthoring,
+            EditorDirtyDomain::kCourseAuthoring,
             "course-enemies:" + state_.courseIdentity,
             "Course Enemies",
             std::move(reason),
@@ -359,17 +360,17 @@ void CourseEnemyEditorController::MarkDirty(std::string reason) {
 }
 
 void CourseEnemyEditorController::SetInvalid(std::string message) {
-    state_.status = CourseEnemyEditorControllerStatus::Invalid;
+    state_.status = CourseEnemyEditorControllerStatus::kInvalid;
     state_.message = std::move(message);
     state_.authoringAllowed = false;
 }
 
 const char* ToString(CourseEnemyEditorControllerStatus status) {
     switch (status) {
-    case CourseEnemyEditorControllerStatus::Unbound: return "Unbound";
-    case CourseEnemyEditorControllerStatus::Ready: return "Ready";
-    case CourseEnemyEditorControllerStatus::ReadOnly: return "ReadOnly";
-    case CourseEnemyEditorControllerStatus::Invalid: return "Invalid";
+    case CourseEnemyEditorControllerStatus::kUnbound: return "Unbound";
+    case CourseEnemyEditorControllerStatus::kReady: return "Ready";
+    case CourseEnemyEditorControllerStatus::kReadOnly: return "ReadOnly";
+    case CourseEnemyEditorControllerStatus::kInvalid: return "Invalid";
     }
     return "Unknown";
 }

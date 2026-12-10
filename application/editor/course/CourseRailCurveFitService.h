@@ -9,14 +9,14 @@
 namespace editor {
 
 enum class CourseRailCurveFitDiagnosticSeverity : uint8_t {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 struct CourseRailCurveFitDiagnostic final {
     CourseRailCurveFitDiagnosticSeverity severity =
-        CourseRailCurveFitDiagnosticSeverity::Info;
+        CourseRailCurveFitDiagnosticSeverity::kInfo;
     std::string code;
     std::string message;
 };

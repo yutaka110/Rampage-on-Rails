@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAssetFolderIndexer.h"
 
 #include "EditorAssetImportService.h"
@@ -76,7 +77,7 @@ EditorAssetFolderIndexResult IndexEditorAssetsFromFolder(
         ++result.scannedFiles;
         const EditorAssetKind kind =
             EditorAssetKindForImportPath(discoveredPath, importOptions);
-        if (kind == EditorAssetKind::Unknown) {
+        if (kind == EditorAssetKind::kUnknown) {
             ++result.skippedFiles;
             continue;
         }

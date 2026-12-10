@@ -6,15 +6,15 @@
 #include "utils/math/Vector.h"
 
 enum class RailAimHitKind : uint8_t {
-    None,
-    Enemy,
-    Obstacle,
-    TerrainPlacement,
-    ProceduralTerrain,
+    kNone,
+    kEnemy,
+    kObstacle,
+    kTerrainPlacement,
+    kProceduralTerrain,
 };
 
 struct RailAimHit {
-    RailAimHitKind kind = RailAimHitKind::None;
+    RailAimHitKind kind = RailAimHitKind::kNone;
     ge3::Vector3 position{};
     ge3::Vector3 normal{};
     float distance = 0.0f;
@@ -35,7 +35,7 @@ struct RailAimState {
     ge3::Vector3 worldAimNormal{};
     float maxDistance = 0.0f;
     float aimDistance = 0.0f;
-    RailAimHitKind hitKind = RailAimHitKind::None;
+    RailAimHitKind hitKind = RailAimHitKind::kNone;
     uint32_t hitActorId = 0;
     uint32_t hitSourceIndex = UINT32_MAX;
     bool hasWorldHit = false;

@@ -24,7 +24,7 @@ public:
         auto* service = dynamic_cast<EditorSequencerService*>(context.Find(EditorSequencerService::kServiceId));
         if (service == nullptr) {
             return EditorUndoResult::Failure(
-                EditorErrorCode::MissingService,
+                EditorErrorCode::kMissingService,
                 "Sequencer execution service is unavailable.");
         }
         return service->ApplyFromCommand(mutations_, mode);
@@ -155,9 +155,9 @@ bool EditorSequencerService::ApplyMutations(
     std::unordered_map<std::string, std::vector<EditorSequencerKeyMutation>> grouped;
     for (const EditorSequencerKeyMutation& mutation : mutations) {
         const EditorSequencerKeyState& state =
-            mode == EditorTransactionApplyMode::Undo ? mutation.before : mutation.after;
+            mode == EditorTransactionApplyMode::kUndo ? mutation.before : mutation.after;
         const EditorSequencerKeyState& fallback =
-            mode == EditorTransactionApplyMode::Undo ? mutation.after : mutation.before;
+            mode == EditorTransactionApplyMode::kUndo ? mutation.after : mutation.before;
         const std::string& providerId = state.handle.providerId.empty()
             ? fallback.handle.providerId
             : state.handle.providerId;
@@ -172,9 +172,9 @@ bool EditorSequencerService::ApplyMutations(
         }
         if (!provider->ApplyMutations(providerMutations, mode, errorMessage)) {
             const EditorTransactionApplyMode rollbackMode =
-                mode == EditorTransactionApplyMode::Undo
-                    ? EditorTransactionApplyMode::Redo
-                    : EditorTransactionApplyMode::Undo;
+                mode == EditorTransactionApplyMode::kUndo
+                    ? EditorTransactionApplyMode::kRedo
+                    : EditorTransactionApplyMode::kUndo;
             for (auto rollback = applied.rbegin(); rollback != applied.rend(); ++rollback) {
                 std::string rollbackError;
                 rollback->first->ApplyMutations(*rollback->second, rollbackMode, rollbackError);
@@ -205,7 +205,7 @@ bool EditorSequencerService::PreviewInteractiveMove(double delta, std::string& e
         after.time = SnapTime(before.time + delta);
         mutations.push_back({before, std::move(after)});
     }
-    return ApplyMutations(mutations, EditorTransactionApplyMode::Redo, false, errorMessage);
+    return ApplyMutations(mutations, EditorTransactionApplyMode::kRedo, false, errorMessage);
 }
 
 bool EditorSequencerService::CommitInteractiveEdit(
@@ -231,7 +231,7 @@ bool EditorSequencerService::CommitInteractiveEdit(
         std::string rollbackError;
         ApplyMutations(
             rollbackMutations,
-            EditorTransactionApplyMode::Undo,
+            EditorTransactionApplyMode::kUndo,
             false,
             rollbackError);
         return false;
@@ -249,7 +249,7 @@ bool EditorSequencerService::CancelInteractiveEdit(std::string& errorMessage) {
         if (provider == nullptr || !provider->CaptureKey(before.handle, current, errorMessage)) return false;
         mutations.push_back({before, std::move(current)});
     }
-    const bool restored = ApplyMutations(mutations, EditorTransactionApplyMode::Undo, false, errorMessage);
+    const bool restored = ApplyMutations(mutations, EditorTransactionApplyMode::kUndo, false, errorMessage);
     interactiveActive_ = false;
     interactiveBefore_.clear();
     return restored;
@@ -287,14 +287,14 @@ bool EditorSequencerService::CommitKeyStateChange(
     }
     std::vector<EditorSequencerKeyMutation> mutations{{before, after}};
     if (!ApplyMutations(
-            mutations, EditorTransactionApplyMode::Redo, false, errorMessage)) {
+            mutations, EditorTransactionApplyMode::kRedo, false, errorMessage)) {
         return false;
     }
     const auto rollback = mutations;
     if (!PushMutationCommand(label, std::move(mutations), errorMessage)) {
         std::string rollbackError;
         ApplyMutations(
-            rollback, EditorTransactionApplyMode::Undo, false, rollbackError);
+            rollback, EditorTransactionApplyMode::kUndo, false, rollbackError);
         return false;
     }
     if (mutationCallback_) mutationCallback_(label);
@@ -326,10 +326,10 @@ bool EditorSequencerService::PasteAt(double position, std::string& errorMessage)
         mutations.push_back({std::move(absent), duplicate});
         pastedSelection.push_back(duplicate.handle);
     }
-    if (!ApplyMutations(mutations, EditorTransactionApplyMode::Redo, false, errorMessage)) return false;
+    if (!ApplyMutations(mutations, EditorTransactionApplyMode::kRedo, false, errorMessage)) return false;
     if (!PushMutationCommand("Paste Sequencer Keys", mutations, errorMessage)) {
         std::string rollbackError;
-        ApplyMutations(mutations, EditorTransactionApplyMode::Undo, false, rollbackError);
+        ApplyMutations(mutations, EditorTransactionApplyMode::kUndo, false, rollbackError);
         return false;
     }
     selection_ = std::move(pastedSelection);
@@ -346,7 +346,7 @@ bool EditorSequencerService::PushMutationCommand(
         return false;
     }
     EditorObjectHandle target;
-    target.domain = EditorDomainId::SequencerKey;
+    target.domain = EditorDomainId::kSequencerKey;
     target.stableId = selection_.empty() ? "sequencer" : selection_.front().keyId;
     target.displayName = "Sequencer Keys";
     EditorError error;
@@ -364,21 +364,21 @@ EditorUndoResult EditorSequencerService::ApplyFromCommand(
     EditorTransactionApplyMode mode) {
     std::string errorMessage;
     if (!ApplyMutations(mutations, mode, true, errorMessage)) {
-        return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, std::move(errorMessage));
+        return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, std::move(errorMessage));
     }
     return EditorUndoResult::Success();
 }
 
 const char* ToString(EditorSequencerTrackKind kind) {
     switch (kind) {
-    case EditorSequencerTrackKind::Event: return "Event";
-    case EditorSequencerTrackKind::Placement: return "Placement";
-    case EditorSequencerTrackKind::Camera: return "Camera";
-    case EditorSequencerTrackKind::Lighting: return "Lighting";
-    case EditorSequencerTrackKind::Material: return "Material";
-    case EditorSequencerTrackKind::Vfx: return "VFX";
-    case EditorSequencerTrackKind::GameplayTrigger: return "Gameplay Trigger";
-    case EditorSequencerTrackKind::Custom: return "Custom";
+    case EditorSequencerTrackKind::kEvent: return "Event";
+    case EditorSequencerTrackKind::kPlacement: return "Placement";
+    case EditorSequencerTrackKind::kCamera: return "Camera";
+    case EditorSequencerTrackKind::kLighting: return "Lighting";
+    case EditorSequencerTrackKind::kMaterial: return "Material";
+    case EditorSequencerTrackKind::kVfx: return "VFX";
+    case EditorSequencerTrackKind::kGameplayTrigger: return "Gameplay Trigger";
+    case EditorSequencerTrackKind::kCustom: return "Custom";
     }
     return "Custom";
 }

@@ -28,19 +28,19 @@ void CopyText(std::array<char, N>& destination, const std::string& source) {
 
 const char* CompletionLabel(CourseWaveCompletionCondition value) {
     switch (value) {
-    case CourseWaveCompletionCondition::AllEnemiesDefeated: return "敵をすべて倒す";
-    case CourseWaveCompletionCondition::Timeout: return "制限時間に達する";
-    case CourseWaveCompletionCondition::ReachRailDistance: return "指定距離に到達";
-    case CourseWaveCompletionCondition::ScriptedEvent: return "指定イベントの発生";
+    case CourseWaveCompletionCondition::kAllEnemiesDefeated: return "敵をすべて倒す";
+    case CourseWaveCompletionCondition::kTimeout: return "制限時間に達する";
+    case CourseWaveCompletionCondition::kReachRailDistance: return "指定距離に到達";
+    case CourseWaveCompletionCondition::kScriptedEvent: return "指定イベントの発生";
     }
     return "不明";
 }
 
 const char* PolicyLabel(CourseWaveExecutionPolicy value) {
     switch (value) {
-    case CourseWaveExecutionPolicy::Parallel: return "並行して実行";
-    case CourseWaveExecutionPolicy::Sequential: return "順番に実行";
-    case CourseWaveExecutionPolicy::Exclusive: return "単独で実行";
+    case CourseWaveExecutionPolicy::kParallel: return "並行して実行";
+    case CourseWaveExecutionPolicy::kSequential: return "順番に実行";
+    case CourseWaveExecutionPolicy::kExclusive: return "単独で実行";
     }
     return "不明";
 }
@@ -50,7 +50,7 @@ const char* PolicyLabel(CourseWaveExecutionPolicy value) {
 bool CourseWaveDetailsPanel::HandlesSelection(const EditorSelection* selection) const {
     const EditorObjectHandle* primary = selection != nullptr ? selection->Primary() : nullptr;
     return primary != nullptr &&
-        primary->domain == EditorDomainId::CourseWaveDefinition &&
+        primary->domain == EditorDomainId::kCourseWaveDefinition &&
         primary->stableId.starts_with(kWavePrefix);
 }
 
@@ -144,12 +144,12 @@ void CourseWaveDetailsPanel::Draw(const CourseWaveDetailsPanelContext& context) 
     }
 
     if (ImGui::BeginCombo("終了条件", CompletionLabel(buffer_.completionCondition))) {
-        constexpr CourseWaveCompletionCondition values[]{
-            CourseWaveCompletionCondition::AllEnemiesDefeated,
-            CourseWaveCompletionCondition::Timeout,
-            CourseWaveCompletionCondition::ReachRailDistance,
-            CourseWaveCompletionCondition::ScriptedEvent};
-        for (const auto value : values) {
+        constexpr CourseWaveCompletionCondition kValues[]{
+            CourseWaveCompletionCondition::kAllEnemiesDefeated,
+            CourseWaveCompletionCondition::kTimeout,
+            CourseWaveCompletionCondition::kReachRailDistance,
+            CourseWaveCompletionCondition::kScriptedEvent};
+        for (const auto value : kValues) {
             if (ImGui::Selectable(CompletionLabel(value), value == buffer_.completionCondition)) {
                 CourseWaveDefinition changed = buffer_;
                 changed.completionCondition = value;
@@ -159,11 +159,11 @@ void CourseWaveDetailsPanel::Draw(const CourseWaveDetailsPanelContext& context) 
         ImGui::EndCombo();
     }
     if (ImGui::BeginCombo("実行方法", PolicyLabel(buffer_.executionPolicy))) {
-        constexpr CourseWaveExecutionPolicy values[]{
-            CourseWaveExecutionPolicy::Parallel,
-            CourseWaveExecutionPolicy::Sequential,
-            CourseWaveExecutionPolicy::Exclusive};
-        for (const auto value : values) {
+        constexpr CourseWaveExecutionPolicy kValues[]{
+            CourseWaveExecutionPolicy::kParallel,
+            CourseWaveExecutionPolicy::kSequential,
+            CourseWaveExecutionPolicy::kExclusive};
+        for (const auto value : kValues) {
             if (ImGui::Selectable(PolicyLabel(value), value == buffer_.executionPolicy)) {
                 CourseWaveDefinition changed = buffer_;
                 changed.executionPolicy = value;
@@ -207,19 +207,19 @@ void CourseWaveDetailsPanel::Draw(const CourseWaveDetailsPanelContext& context) 
     bool enabled = buffer_.enabled;
     ImGui::BeginDisabled(buffer_.editorLocked || !context.canMutateAuthoring);
     if (ImGui::Checkbox("ゲーム内で有効", &enabled)) {
-        CommitBulkState(context, CourseWaveMutationKind::SetEnabled,
+        CommitBulkState(context, CourseWaveMutationKind::kSetEnabled,
             enabled, "Set Course Wave Gameplay State");
     }
     ImGui::EndDisabled();
     bool visible = buffer_.editorVisible;
     ImGui::BeginDisabled(!context.canMutateAuthoring);
     if (ImGui::Checkbox("マップに表示", &visible)) {
-        CommitBulkState(context, CourseWaveMutationKind::SetVisible,
+        CommitBulkState(context, CourseWaveMutationKind::kSetVisible,
             visible, "Set Course Wave Visibility");
     }
     bool locked = buffer_.editorLocked;
     if (ImGui::Checkbox("編集をロック", &locked)) {
-        CommitBulkState(context, CourseWaveMutationKind::SetLocked,
+        CommitBulkState(context, CourseWaveMutationKind::kSetLocked,
             locked, "Set Course Wave Lock");
     }
 
@@ -313,7 +313,7 @@ void CourseWaveDetailsPanel::CommitContinuousEdit(
     previewModel_.reset();
     previewCourse_ = {};
     CourseWaveMutationRequest request{};
-    request.kind = CourseWaveMutationKind::SetWaves;
+    request.kind = CourseWaveMutationKind::kSetWaves;
     request.expectedRevision = editExpectedRevision_;
     request.waves.push_back(buffer_);
     request.label = std::move(label);
@@ -332,7 +332,7 @@ bool CourseWaveDetailsPanel::CommitWave(
     const CourseWaveDefinition& wave,
     std::string label) {
     CourseWaveMutationRequest request{};
-    request.kind = CourseWaveMutationKind::SetWaves;
+    request.kind = CourseWaveMutationKind::kSetWaves;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.waves.push_back(wave);
     request.label = std::move(label);
@@ -367,7 +367,7 @@ bool CourseWaveDetailsPanel::CommitBulkState(
 void CourseWaveDetailsPanel::DuplicateSelection(
     const CourseWaveDetailsPanelContext& context) {
     CourseWaveMutationRequest request{};
-    request.kind = CourseWaveMutationKind::DuplicateWaves;
+    request.kind = CourseWaveMutationKind::kDuplicateWaves;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.waveGuids = SelectedGuids(context.selection);
     request.label = "Duplicate Course Waves";
@@ -401,7 +401,7 @@ void CourseWaveDetailsPanel::AddWave(
         ? (std::clamp)(baseDistance + spacing, 0.0f, rail.Length())
         : 0.0f;
     CourseWaveMutationRequest request{};
-    request.kind = CourseWaveMutationKind::AddWaves;
+    request.kind = CourseWaveMutationKind::kAddWaves;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.waves.push_back(std::move(wave));
     request.label = "出現グループを追加";
@@ -415,12 +415,12 @@ void CourseWaveDetailsPanel::AddWave(
 void CourseWaveDetailsPanel::RemoveSelection(
     const CourseWaveDetailsPanelContext& context) {
     CourseWaveMutationRequest request{};
-    request.kind = CourseWaveMutationKind::RemoveWaves;
+    request.kind = CourseWaveMutationKind::kRemoveWaves;
     request.expectedRevision = context.controller->State().mutationRevision;
     request.waveGuids = SelectedGuids(context.selection);
     request.referencePolicy = clearReferencesOnDelete_
-        ? CourseWaveReferencePolicy::ClearReferences
-        : CourseWaveReferencePolicy::Reject;
+        ? CourseWaveReferencePolicy::kClearReferences
+        : CourseWaveReferencePolicy::kReject;
     request.label = "Delete Course Waves";
     const CourseWaveMutationResult result = context.controller->Mutate(request);
     lastMessage_ = result.message;
@@ -439,7 +439,7 @@ void CourseWaveDetailsPanel::SelectWave(
     const std::optional<std::size_t> index = context.controller->Model()->FindIndex(guid);
     if (wave == nullptr || !index.has_value()) return;
     context.selection->SetPrimary({
-        EditorDomainId::CourseWaveDefinition,
+        EditorDomainId::kCourseWaveDefinition,
         std::string(kWavePrefix) + std::string(guid),
         *index,
         static_cast<uint32_t>(context.controller->State().mutationRevision),
@@ -461,7 +461,7 @@ void CourseWaveDetailsPanel::SelectMembers(
             });
         if (found == course->enemyPlacements.end()) continue;
         handles.push_back({
-            EditorDomainId::CourseEnemyPlacement,
+            EditorDomainId::kCourseEnemyPlacement,
             std::string(kEnemyPrefix) + member->editorGuid,
             static_cast<uint64_t>(found - course->enemyPlacements.begin()),
             static_cast<uint32_t>(context.controller->State().mutationRevision),
@@ -475,7 +475,7 @@ std::vector<std::string> CourseWaveDetailsPanel::SelectedGuids(
     std::vector<std::string> result;
     if (selection == nullptr) return result;
     for (const EditorObjectHandle& handle : selection->Handles()) {
-        if (handle.domain == EditorDomainId::CourseWaveDefinition &&
+        if (handle.domain == EditorDomainId::kCourseWaveDefinition &&
             handle.stableId.starts_with(kWavePrefix)) {
             result.push_back(handle.stableId.substr(kWavePrefix.size()));
         }

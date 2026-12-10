@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseTerrainProductionMeshResolver.h"
 
 #include "../mesh/EditorObjProductionImportBridge.h"
@@ -32,9 +33,9 @@ std::string PathStem(const std::string& value) {
     return std::filesystem::path(value).stem().string();
 }
 
-int MatchScore(const EditorAssetRecord& record, std::string_view requested,
+std::int32_t MatchScore(const EditorAssetRecord& record, std::string_view requested,
     std::string_view normalized) {
-    if (record.kind != EditorAssetKind::Mesh || record.missing) return 0;
+    if (record.kind != EditorAssetKind::kMesh || record.missing) return 0;
     if (record.id == requested) return 1000;
     if (NormalizeAlias(record.id) == normalized) return 900;
     if (!record.sourcePath.empty() &&
@@ -52,17 +53,17 @@ const EditorAssetRecord* ResolveAliasRecord(
     bool& normalizedAlias,
     bool& ambiguous) {
     const EditorAssetReferenceResolution direct = assets.ResolveReference(
-        EditorAssetKind::Mesh, requested);
+        EditorAssetKind::kMesh, requested);
     if (direct.resolved && direct.record != nullptr && !direct.record->missing) {
         return direct.record;
     }
     const std::string normalized = NormalizeAlias(requested);
     if (normalized.empty()) return nullptr;
     const EditorAssetRecord* best = nullptr;
-    int bestScore = 0;
-    for (const EditorAssetRecord* candidate : assets.List(EditorAssetKind::Mesh)) {
+    std::int32_t bestScore = 0;
+    for (const EditorAssetRecord* candidate : assets.List(EditorAssetKind::kMesh)) {
         if (candidate == nullptr) continue;
-        const int score = MatchScore(*candidate, requested, normalized);
+        const std::int32_t score = MatchScore(*candidate, requested, normalized);
         if (score > bestScore) {
             best = candidate;
             bestScore = score;
@@ -85,7 +86,7 @@ const EditorAssetRecord* FindProductionAsset(
         std::filesystem::path(source.sourcePath).extension().string());
     if (sourceExtension == ".mesh") return &source;
     const EditorAssetRecord* best = nullptr;
-    for (const EditorAssetRecord* candidate : assets.List(EditorAssetKind::Mesh)) {
+    for (const EditorAssetRecord* candidate : assets.List(EditorAssetKind::kMesh)) {
         if (candidate == nullptr || !EditorObjProductionImportBridge::
                 IsProductionForSource(*candidate, source, projectRoot)) {
             continue;
@@ -125,7 +126,7 @@ CourseTerrainProductionMeshResolver::Resolve(
     if (resolved.ambiguous) ++stats_.ambiguous;
     if (!resolved.Resolved()) ++stats_.unresolved;
     else if (resolved.source ==
-        CourseTerrainMeshResolutionSource::ProductionAsset) {
+        CourseTerrainMeshResolutionSource::kProductionAsset) {
         ++stats_.productionAssets;
     } else {
         ++stats_.importedAuthoringSources;
@@ -159,9 +160,9 @@ CourseTerrainProductionMeshResolver::ResolveUncached(
     }
     result.canonicalMeshId = source->id;
     const EditorAssetReferenceResolution reference = assets.ResolveReference(
-        EditorAssetKind::Mesh, source->id);
+        EditorAssetKind::kMesh, source->id);
     result.referenceSource = normalizedAlias
-        ? EditorAssetReferenceResolutionSource::Id : reference.source;
+        ? EditorAssetReferenceResolutionSource::kId : reference.source;
 
     const EditorAssetRecord* production = FindProductionAsset(
         assets, *source, projectRoot_);
@@ -170,7 +171,7 @@ CourseTerrainProductionMeshResolver::ResolveUncached(
         const EditorProductionMeshEditableSourceLoadResult loaded =
             loader.Load(assets, production->guid);
         if (loaded.Succeeded()) {
-            result.source = CourseTerrainMeshResolutionSource::ProductionAsset;
+            result.source = CourseTerrainMeshResolutionSource::kProductionAsset;
             result.resolvedAssetId = production->id;
             result.resolvedAssetGuid = production->guid;
             result.sourcePath = loaded.source.sourcePath;
@@ -190,7 +191,7 @@ CourseTerrainProductionMeshResolver::ResolveUncached(
             *source, projectRoot_, result.geometry, &fileHash,
             nullptr, &diagnostics, &importError)) {
         result.source =
-            CourseTerrainMeshResolutionSource::ImportedAuthoringSource;
+            CourseTerrainMeshResolutionSource::kImportedAuthoringSource;
         result.resolvedAssetId = source->id;
         result.resolvedAssetGuid = source->guid;
         result.sourcePath = source->sourcePath;
@@ -219,10 +220,10 @@ void CourseTerrainProductionMeshResolver::Invalidate() const {
 
 const char* ToString(CourseTerrainMeshResolutionSource source) noexcept {
     switch (source) {
-    case CourseTerrainMeshResolutionSource::None: return "None";
-    case CourseTerrainMeshResolutionSource::ProductionAsset:
+    case CourseTerrainMeshResolutionSource::kNone: return "None";
+    case CourseTerrainMeshResolutionSource::kProductionAsset:
         return "Production Asset";
-    case CourseTerrainMeshResolutionSource::ImportedAuthoringSource:
+    case CourseTerrainMeshResolutionSource::kImportedAuthoringSource:
         return "Production Import Source";
     }
     return "Unknown";

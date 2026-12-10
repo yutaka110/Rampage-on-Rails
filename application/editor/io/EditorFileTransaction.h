@@ -12,16 +12,16 @@
 namespace editor {
 
 enum class EditorFileTransactionFailurePoint {
-    None,
-    AfterPrepare,
-    AfterJournalPrepared,
-    BeforeOperation,
-    AfterOperation,
-    BeforeCommit,
+    kNone,
+    kAfterPrepare,
+    kAfterJournalPrepared,
+    kBeforeOperation,
+    kAfterOperation,
+    kBeforeCommit,
 };
 
 struct EditorFileTransactionOptions {
-    EditorFileTransactionFailurePoint failurePoint = EditorFileTransactionFailurePoint::None;
+    EditorFileTransactionFailurePoint failurePoint = EditorFileTransactionFailurePoint::kNone;
     std::size_t operationIndex = 0;
     bool simulateCrash = false;
 };

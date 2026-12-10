@@ -1,3 +1,4 @@
+#include <cstdint>
 #include"utils/math/MathUtils.h"
 #include <algorithm>
 #include <cmath>
@@ -5,8 +6,7 @@
 
 namespace ge3 {
 
-Matrix4x4 MakeIdentity4x4()
-{
+Matrix4x4 MakeIdentity4x4() {
 	Matrix4x4 result;
 
 	result.m[0][0] = 1; result.m[0][1] = 0; result.m[0][2] = 0; result.m[0][3] = 0;
@@ -17,8 +17,7 @@ Matrix4x4 MakeIdentity4x4()
 	return result;
 }
 
-Matrix4x4 Multiply(const Matrix4x4& m1, const Matrix4x4& m2)
-{
+Matrix4x4 Multiply(const Matrix4x4& m1, const Matrix4x4& m2) {
 	Matrix4x4 result;
 
 	float a11 = m1.m[0][0]; float a12 = m1.m[0][1]; float a13 = m1.m[0][2]; float a14 = m1.m[0][3];
@@ -55,8 +54,8 @@ Vector4 TransformToClipSpace(const Vector4& position, const Matrix4x4& matrix) n
 Matrix4x4 Transpose(const Matrix4x4& mat) {
 	Matrix4x4 result;
 
-	for (int row = 0; row < 4; ++row) {
-		for (int col = 0; col < 4; ++col) {
+	for (std::int32_t row = 0; row < 4; ++row) {
+		for (std::int32_t col = 0; col < 4; ++col) {
 			result.m[row][col] = mat.m[col][row]; // ← 行と列を入れ替える
 		}
 	}
@@ -217,8 +216,7 @@ Matrix3x3 MakeRotateZMatrix3x3(float angleRad) {
 }
 
 
-Matrix4x4 MakeRotateXMatrix4x4(float radian)
-{
+Matrix4x4 MakeRotateXMatrix4x4(float radian) {
 	Matrix4x4 result = {};
 
 	result.m[0][0] = 1.0f;
@@ -230,8 +228,7 @@ Matrix4x4 MakeRotateXMatrix4x4(float radian)
 
 	return result;
 }
-Matrix4x4 MakeRotateYMatrix4x4(float radian)
-{
+Matrix4x4 MakeRotateYMatrix4x4(float radian) {
 	Matrix4x4 result = {};
 
 	result.m[0][0] = std::cosf(radian);
@@ -243,8 +240,7 @@ Matrix4x4 MakeRotateYMatrix4x4(float radian)
 
 	return result;
 }
-Matrix4x4 MakeRotateZMatrix4x4(float radian)
-{
+Matrix4x4 MakeRotateZMatrix4x4(float radian) {
 	Matrix4x4 result = {};
 
 	result.m[0][0] = std::cosf(radian);
@@ -257,8 +253,7 @@ Matrix4x4 MakeRotateZMatrix4x4(float radian)
 	return result;
 }
 
-Matrix4x4 MakeAffineMatrix(const Vector3& scale, const Vector3& rotate, const Vector3& translate)
-{
+Matrix4x4 MakeAffineMatrix(const Vector3& scale, const Vector3& rotate, const Vector3& translate) {
 
 	Matrix4x4 scaleMatrix = {};
 	scaleMatrix.m[0][0] = scale.x;
@@ -369,17 +364,15 @@ Matrix4x4 Inverse(const Matrix4x4& m) {
 	det = a[0] * cof[0] + a[1] * cof[4] + a[2] * cof[8] + a[3] * cof[12];
 
 
-	for (int i = 0; i < 4; ++i)
-		for (int j = 0; j < 4; ++j)
-		{
+	for (std::int32_t i = 0; i < 4; ++i)
+		for (std::int32_t j = 0; j < 4; ++j) {
 			result.m[i][j] = cof[i * 4 + j] / det;
 		}
 
 	return result;
 }
 
-Matrix4x4 MakePerspectiveFovMatrix(float fovY, float aspectRatio, float nearClip, float farClip)
-{
+Matrix4x4 MakePerspectiveFovMatrix(float fovY, float aspectRatio, float nearClip, float farClip) {
 	Matrix4x4 result;
 	result.m[0][0] = (1.0f / aspectRatio) * (1.0f / tanf(fovY / 2.0f)); result.m[0][1] = 0.0f;    result.m[0][2] = 0.0f;    result.m[0][3] = 0;
 	result.m[1][0] = 0.0f;    result.m[1][1] = 1.0f / tanf(fovY / 2.0f); result.m[1][2] = 0.0f;    result.m[1][3] = 0;
@@ -389,8 +382,7 @@ Matrix4x4 MakePerspectiveFovMatrix(float fovY, float aspectRatio, float nearClip
 	return result;
 }
 
-Matrix4x4 MakeOrthographicMatrix(float left, float top, float right, float bottom, float nearClip, float farClip)
-{
+Matrix4x4 MakeOrthographicMatrix(float left, float top, float right, float bottom, float nearClip, float farClip) {
 	Matrix4x4 result;
 	result.m[0][0] = 2.0f / (right - left); result.m[0][1] = 0.0f;    result.m[0][2] = 0.0f;    result.m[0][3] = 0;
 	result.m[1][0] = 0.0f;    result.m[1][1] = 2.0f / (top - bottom); result.m[1][2] = 0.0f;    result.m[1][3] = 0;

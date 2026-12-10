@@ -40,13 +40,13 @@ struct EditorSaveApplyPolicyInput;
 struct EditorValidationReport;
 
 enum class ExistingFeatureStatus {
-    Ok,
-    Attention,
-    Blocked,
+    kOk,
+    kAttention,
+    kBlocked,
 };
 
 struct ExistingFeatureCheck {
-    ExistingFeatureStatus status = ExistingFeatureStatus::Ok;
+    ExistingFeatureStatus status = ExistingFeatureStatus::kOk;
     std::string area;
     std::string name;
     std::string detail;

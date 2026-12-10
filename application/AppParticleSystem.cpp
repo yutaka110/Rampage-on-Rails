@@ -37,8 +37,8 @@ void AppParticleSystem::InitializeInstancingBuffer(
     }
 
     for (uint32_t i = 0; i < maxInstances_; ++i) {
-        instancingData_[i].World = ge3::MakeIdentity4x4();
-        instancingData_[i].WVP = ge3::MakeIdentity4x4();
+        instancingData_[i].world = ge3::MakeIdentity4x4();
+        instancingData_[i].wvp = ge3::MakeIdentity4x4();
         instancingData_[i].uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
         instancingData_[i].textureIndex = 1;
     }
@@ -180,8 +180,8 @@ uint32_t AppParticleSystem::UpdateInstances(
             it->transform.scale,
             it->transform.rotate,
             it->transform.translate);
-        instancingData_[numInstances].World = world;
-        instancingData_[numInstances].WVP = ge3::Multiply(world, viewProj);
+        instancingData_[numInstances].world = world;
+        instancingData_[numInstances].wvp = ge3::Multiply(world, viewProj);
 
         const float normalizedAge = it->currentTime / it->lifeTime;
         const float alpha = 1.0f - (normalizedAge * normalizedAge);

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorToolbar.h"
 
 #include "EditorCommandRegistry.h"
@@ -91,13 +92,13 @@ bool ToolbarItemActive(
     if (context.transformGizmo == nullptr) return false;
     const EditorTransformGizmoState& state = context.transformGizmo->State();
     if (item.commandId == "editor.transform.translate") {
-        return state.mode == EditorTransformGizmoMode::Translate;
+        return state.mode == EditorTransformGizmoMode::kTranslate;
     }
     if (item.commandId == "editor.transform.rotate") {
-        return state.mode == EditorTransformGizmoMode::Rotate;
+        return state.mode == EditorTransformGizmoMode::kRotate;
     }
     if (item.commandId == "editor.transform.scale") {
-        return state.mode == EditorTransformGizmoMode::Scale;
+        return state.mode == EditorTransformGizmoMode::kScale;
     }
     if (item.commandId == "editor.transform.toggleSnap") return state.snapEnabled;
     return false;
@@ -138,33 +139,15 @@ void RegisterDefaultEditorToolbar(EditorToolRegistry& registry) {
         const char* id = nullptr;
         const char* commandId = nullptr;
         const char* label = nullptr;
-        int order = 0;
+        std::int32_t order = 0;
         bool separatorAfter = false;
     };
 
-    constexpr DefaultToolbarCommand commands[] = {
-        {"toolbar.editor.saveAll", "editor.saveAll", "Save", 100, true},
-        {"toolbar.editor.undo", "editor.undo", "Undo", 200, false},
-        {"toolbar.editor.redo", "editor.redo", "Redo", 210, true},
-        {"toolbar.editor.translate", "editor.transform.translate", "Move", 300, false},
-        {"toolbar.editor.rotate", "editor.transform.rotate", "Rotate", 310, false},
-        {"toolbar.editor.scale", "editor.transform.scale", "Scale", 320, false},
-        {"toolbar.editor.space", "editor.transform.toggleSpace", "Local", 330, false},
-        {"toolbar.editor.snap", "editor.transform.toggleSnap", "Snap Off", 340, true},
-        {"toolbar.editor.play", "editor.play", "Play", 400, false},
-        {"toolbar.editor.simulate", "editor.simulate", "Sim", 410, false},
-        {"toolbar.editor.stop", "editor.stop", "Stop", 420, false},
-        {"toolbar.editor.pauseRuntime", "editor.pauseRuntime", "Freeze", 430, false},
-        {"toolbar.editor.resumeRuntime", "editor.resumeRuntime", "Resume", 440, false},
-        {"toolbar.editor.stepRuntime", "editor.stepRuntime", "Step", 450, false},
-        {"toolbar.editor.viewportPossession", "editor.toggleViewportPossession", "Eject", 460, true},
-        {"toolbar.course.previewFreeze", "course.previewFreeze", "Course Freeze", 500, false},
-        {"toolbar.course.apply", "course.apply", "Apply", 510, false},
-        {"toolbar.course.reload", "course.reload", "Reload", 520, true},
-        {"toolbar.editor.commandPalette", "editor.commandPalette", "Palette", 900, false},
+    constexpr DefaultToolbarCommand kCommands[] = {
+        {"toolbar.editor.saveAll", "editor.saveAll", "Save", 100, true}, {"toolbar.editor.undo", "editor.undo", "Undo", 200, false}, {"toolbar.editor.redo", "editor.redo", "Redo", 210, true}, {"toolbar.editor.translate", "editor.transform.translate", "Move", 300, false}, {"toolbar.editor.rotate", "editor.transform.rotate", "Rotate", 310, false}, {"toolbar.editor.scale", "editor.transform.scale", "Scale", 320, false}, {"toolbar.editor.space", "editor.transform.toggleSpace", "Local", 330, false}, {"toolbar.editor.snap", "editor.transform.toggleSnap", "Snap Off", 340, true}, {"toolbar.editor.play", "editor.play", "Play", 400, false}, {"toolbar.editor.simulate", "editor.simulate", "Sim", 410, false}, {"toolbar.editor.stop", "editor.stop", "Stop", 420, false}, {"toolbar.editor.pauseRuntime", "editor.pauseRuntime", "Freeze", 430, false}, {"toolbar.editor.resumeRuntime", "editor.resumeRuntime", "Resume", 440, false}, {"toolbar.editor.stepRuntime", "editor.stepRuntime", "Step", 450, false}, {"toolbar.editor.viewportPossession", "editor.toggleViewportPossession", "Eject", 460, true}, {"toolbar.course.previewFreeze", "course.previewFreeze", "Course Freeze", 500, false}, {"toolbar.course.apply", "course.apply", "Apply", 510, false}, {"toolbar.course.reload", "course.reload", "Reload", 520, true}, {"toolbar.editor.commandPalette", "editor.commandPalette", "Palette", 900, false},
     };
 
-    for (const DefaultToolbarCommand& command : commands) {
+    for (const DefaultToolbarCommand& command : kCommands) {
         EditorToolbarItemDescriptor item{
                 {},
                 command.id,
@@ -175,7 +158,7 @@ void RegisterDefaultEditorToolbar(EditorToolRegistry& registry) {
                 true,
                 true};
         if (std::string_view(command.id).find("toolbar.course.") == 0) {
-            item.contextualDocumentType = std::string(EditorDocumentTypes::Course);
+            item.contextualDocumentType = std::string(EditorDocumentTypes::kCourse);
         }
         if (std::string_view(command.id) == "toolbar.course.previewFreeze") {
             item.contextualDocumentType.clear();
@@ -193,7 +176,7 @@ void DrawEditorToolbar(EditorContext& context) {
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
     const ImVec2 workPos = viewport ? viewport->WorkPos : ImVec2(0.0f, 0.0f);
     const ImVec2 workSize = viewport ? viewport->WorkSize : ImGui::GetIO().DisplaySize;
-    constexpr ImGuiWindowFlags flags =
+    constexpr ImGuiWindowFlags kFlags =
         ImGuiWindowFlags_NoDecoration |
         ImGuiWindowFlags_NoMove |
         ImGuiWindowFlags_NoSavedSettings |
@@ -210,7 +193,7 @@ void DrawEditorToolbar(EditorContext& context) {
 
     ImGui::SetNextWindowPos(ImVec2(workPos.x, workPos.y + toolbarTop), ImGuiCond_Always);
     ImGui::SetNextWindowSize(ImVec2(workSize.x, toolbarHeight), ImGuiCond_Always);
-    if (!ImGui::Begin("Editor Toolbar", nullptr, flags)) {
+    if (!ImGui::Begin("Editor Toolbar", nullptr, kFlags)) {
         ImGui::End();
         return;
     }

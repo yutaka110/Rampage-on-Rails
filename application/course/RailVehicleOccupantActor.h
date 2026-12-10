@@ -35,7 +35,7 @@ struct RailVehicleOccupantActorFrame final {
     ge3::Matrix4x4 worldMatrix = ge3::MakeIdentity4x4();
     ge3::Vector3 position{};
     RailVehicleOccupantPosePhase posePhase =
-        RailVehicleOccupantPosePhase::MountedIdle;
+        RailVehicleOccupantPosePhase::kMountedIdle;
     float poseWeight = 0.0f;
     float afterimageAlpha = 0.0f;
     float distanceFromCamera = 0.0f;

@@ -22,7 +22,7 @@ EditorUndoResult CourseEditorExecutionService::ApplyPropertyChanges(
     EditorTransactionApplyMode mode) {
     if (changes.empty()) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             "Course property command does not contain any changes.");
     }
 
@@ -31,8 +31,8 @@ EditorUndoResult CourseEditorExecutionService::ApplyPropertyChanges(
     transaction.label = "Course Property Command";
     transaction.target = changes.front().target;
     transaction.payload.kind = changes.size() == 1
-        ? EditorTransactionPayloadKind::PropertyDelta
-        : EditorTransactionPayloadKind::MultiPropertyDelta;
+        ? EditorTransactionPayloadKind::kPropertyDelta
+        : EditorTransactionPayloadKind::kMultiPropertyDelta;
     if (changes.size() == 1) {
         const CoursePropertyUndoChange& change = changes.front();
         transaction.payload.propertyPath = change.propertyPath;
@@ -67,7 +67,7 @@ EditorUndoResult CourseEditorExecutionService::ApplyPropertyChanges(
             "course.transaction"});
     if (!result.applied) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::ApplyFailed,
+            EditorErrorCode::kApplyFailed,
             result.message.empty()
                 ? std::string("Course property command apply failed.")
                 : result.message);

@@ -47,7 +47,7 @@ EditorWorldObjectRecord MakeVirtual(
     record.typeName = "Folder";
     record.sortKey = std::move(sortKey);
     record.handle = MakeHandle(
-        document, provider, guid, EditorDomainId::Unknown, 0, record.displayName);
+        document, provider, guid, EditorDomainId::kUnknown, 0, record.displayName);
     record.parent = parent;
     record.virtualNode = true;
     return record;
@@ -55,12 +55,12 @@ EditorWorldObjectRecord MakeVirtual(
 
 EditorWorldObjectCapabilities CourseEditableCapabilities(bool rename, bool transform) {
     EditorWorldObjectCapabilities value =
-        EditorWorldObjectCapability::Duplicate |
-        EditorWorldObjectCapability::Delete |
-        EditorWorldObjectCapability::Visibility |
-        EditorWorldObjectCapability::Lock;
-    if (rename) value = value | EditorWorldObjectCapability::Rename;
-    if (transform) value = value | EditorWorldObjectCapability::Transform;
+        EditorWorldObjectCapability::kDuplicate |
+        EditorWorldObjectCapability::kDelete |
+        EditorWorldObjectCapability::kVisibility |
+        EditorWorldObjectCapability::kLock;
+    if (rename) value = value | EditorWorldObjectCapability::kRename;
+    if (transform) value = value | EditorWorldObjectCapability::kTransform;
     return value;
 }
 
@@ -211,25 +211,25 @@ bool CourseWorldObjectProvider::Enumerate(
     };
     for (std::size_t index = 0; index < course_->terrainPlacements.size(); ++index) {
         const CourseTerrainPlacement& value = course_->terrainPlacements[index];
-        append(value.editorGuid, EditorDomainId::CourseTerrainPlacement, index,
+        append(value.editorGuid, EditorDomainId::kCourseTerrainPlacement, index,
             value.id, "Terrain Placement", "01", terrainParent,
             true, true, value.editorVisible, value.editorLocked);
     }
     for (std::size_t index = 0; index < course_->rockClusters.size(); ++index) {
         const CourseRockCluster& value = course_->rockClusters[index];
-        append(value.editorGuid, EditorDomainId::CourseRockCluster, index,
+        append(value.editorGuid, EditorDomainId::kCourseRockCluster, index,
             value.id, "Rock Cluster", "02", rockParent,
             true, true, value.editorVisible, value.editorLocked);
     }
     for (std::size_t index = 0; index < course_->cameraKeys.size(); ++index) {
         const CourseCameraKey& value = course_->cameraKeys[index];
-        append(value.editorGuid, EditorDomainId::CourseCameraKey, index,
+        append(value.editorGuid, EditorDomainId::kCourseCameraKey, index,
             "Camera Key " + std::to_string(index), "Camera Key", "03", cameraParent,
             false, true, value.editorVisible, value.editorLocked);
     }
     for (std::size_t index = 0; index < course_->events.size(); ++index) {
         const CourseEventMarker& value = course_->events[index];
-        append(value.editorGuid, EditorDomainId::CourseEventMarker, index,
+        append(value.editorGuid, EditorDomainId::kCourseEventMarker, index,
             value.id, "Event Marker", "04", eventParent,
             true, false, value.editorVisible, value.editorLocked);
     }
@@ -257,13 +257,13 @@ bool CourseWorldObjectProvider::BuildMutation(
         if (errorMessage != nullptr) *errorMessage = "Course World mutation target is unavailable.";
         return false;
     }
-    if (request.kind == EditorWorldMutationKind::Reparent) {
+    if (request.kind == EditorWorldMutationKind::kReparent) {
         if (errorMessage != nullptr) {
             *errorMessage = "Course object categories are fixed and cannot be reparented.";
         }
         return false;
     }
-    if (request.kind == EditorWorldMutationKind::Rename &&
+    if (request.kind == EditorWorldMutationKind::kRename &&
         (request.name.empty() || request.name.find_first_of("|\r\n") != std::string::npos)) {
         if (errorMessage != nullptr) *errorMessage = "Course object name is empty or invalid.";
         return false;
@@ -282,7 +282,7 @@ bool CourseWorldObjectProvider::BuildMutation(
         auto terrain = FindGuid(after->terrain, target.objectGuid);
         if (terrain != after->terrain.end()) {
             found = true;
-            if (request.kind == EditorWorldMutationKind::Rename) {
+            if (request.kind == EditorWorldMutationKind::kRename) {
                 if (NameExists(after->terrain, request.name, target.objectGuid)) {
                     if (errorMessage != nullptr) {
                         *errorMessage = "A Terrain Placement with that name already exists.";
@@ -291,15 +291,15 @@ bool CourseWorldObjectProvider::BuildMutation(
                 }
                 terrain->id = request.name;
             }
-            if (request.kind == EditorWorldMutationKind::SetVisibility) terrain->editorVisible = request.value;
-            if (request.kind == EditorWorldMutationKind::SetLocked) terrain->editorLocked = request.value;
-            if (request.kind == EditorWorldMutationKind::Duplicate) {
+            if (request.kind == EditorWorldMutationKind::kSetVisibility) terrain->editorVisible = request.value;
+            if (request.kind == EditorWorldMutationKind::kSetLocked) terrain->editorLocked = request.value;
+            if (request.kind == EditorWorldMutationKind::kDuplicate) {
                 CourseTerrainPlacement copy = *terrain;
                 copy.editorGuid = GenerateEditorWorldGuid();
                 copy.id = UniqueCopyName(after->terrain, terrain->id);
                 terrain = after->terrain.insert(terrain + 1, std::move(copy));
                 selection.push_back(MakeId(document_, ProviderId(), terrain->editorGuid));
-            } else if (request.kind == EditorWorldMutationKind::Delete) {
+            } else if (request.kind == EditorWorldMutationKind::kDelete) {
                 after->terrain.erase(terrain);
             } else {
                 selection.push_back(target);
@@ -308,7 +308,7 @@ bool CourseWorldObjectProvider::BuildMutation(
         auto rock = FindGuid(after->rocks, target.objectGuid);
         if (!found && rock != after->rocks.end()) {
             found = true;
-            if (request.kind == EditorWorldMutationKind::Rename) {
+            if (request.kind == EditorWorldMutationKind::kRename) {
                 if (NameExists(after->rocks, request.name, target.objectGuid)) {
                     if (errorMessage != nullptr) {
                         *errorMessage = "A Rock Cluster with that name already exists.";
@@ -317,15 +317,15 @@ bool CourseWorldObjectProvider::BuildMutation(
                 }
                 rock->id = request.name;
             }
-            if (request.kind == EditorWorldMutationKind::SetVisibility) rock->editorVisible = request.value;
-            if (request.kind == EditorWorldMutationKind::SetLocked) rock->editorLocked = request.value;
-            if (request.kind == EditorWorldMutationKind::Duplicate) {
+            if (request.kind == EditorWorldMutationKind::kSetVisibility) rock->editorVisible = request.value;
+            if (request.kind == EditorWorldMutationKind::kSetLocked) rock->editorLocked = request.value;
+            if (request.kind == EditorWorldMutationKind::kDuplicate) {
                 CourseRockCluster copy = *rock;
                 copy.editorGuid = GenerateEditorWorldGuid();
                 copy.id = UniqueCopyName(after->rocks, rock->id);
                 rock = after->rocks.insert(rock + 1, std::move(copy));
                 selection.push_back(MakeId(document_, ProviderId(), rock->editorGuid));
-            } else if (request.kind == EditorWorldMutationKind::Delete) {
+            } else if (request.kind == EditorWorldMutationKind::kDelete) {
                 after->rocks.erase(rock);
             } else {
                 selection.push_back(target);
@@ -334,18 +334,18 @@ bool CourseWorldObjectProvider::BuildMutation(
         auto camera = FindGuid(after->cameras, target.objectGuid);
         if (!found && camera != after->cameras.end()) {
             found = true;
-            if (request.kind == EditorWorldMutationKind::Rename) {
+            if (request.kind == EditorWorldMutationKind::kRename) {
                 if (errorMessage != nullptr) *errorMessage = "Course Camera Keys cannot be renamed.";
                 return false;
             }
-            if (request.kind == EditorWorldMutationKind::SetVisibility) camera->editorVisible = request.value;
-            if (request.kind == EditorWorldMutationKind::SetLocked) camera->editorLocked = request.value;
-            if (request.kind == EditorWorldMutationKind::Duplicate) {
+            if (request.kind == EditorWorldMutationKind::kSetVisibility) camera->editorVisible = request.value;
+            if (request.kind == EditorWorldMutationKind::kSetLocked) camera->editorLocked = request.value;
+            if (request.kind == EditorWorldMutationKind::kDuplicate) {
                 CourseCameraKey copy = *camera;
                 copy.editorGuid = GenerateEditorWorldGuid();
                 camera = after->cameras.insert(camera + 1, std::move(copy));
                 selection.push_back(MakeId(document_, ProviderId(), camera->editorGuid));
-            } else if (request.kind == EditorWorldMutationKind::Delete) {
+            } else if (request.kind == EditorWorldMutationKind::kDelete) {
                 after->cameras.erase(camera);
             } else {
                 selection.push_back(target);
@@ -354,7 +354,7 @@ bool CourseWorldObjectProvider::BuildMutation(
         auto event = FindGuid(after->events, target.objectGuid);
         if (!found && event != after->events.end()) {
             found = true;
-            if (request.kind == EditorWorldMutationKind::Rename) {
+            if (request.kind == EditorWorldMutationKind::kRename) {
                 if (NameExists(after->events, request.name, target.objectGuid)) {
                     if (errorMessage != nullptr) {
                         *errorMessage = "A Course Event with that name already exists.";
@@ -363,15 +363,15 @@ bool CourseWorldObjectProvider::BuildMutation(
                 }
                 event->id = request.name;
             }
-            if (request.kind == EditorWorldMutationKind::SetVisibility) event->editorVisible = request.value;
-            if (request.kind == EditorWorldMutationKind::SetLocked) event->editorLocked = request.value;
-            if (request.kind == EditorWorldMutationKind::Duplicate) {
+            if (request.kind == EditorWorldMutationKind::kSetVisibility) event->editorVisible = request.value;
+            if (request.kind == EditorWorldMutationKind::kSetLocked) event->editorLocked = request.value;
+            if (request.kind == EditorWorldMutationKind::kDuplicate) {
                 CourseEventMarker copy = *event;
                 copy.editorGuid = GenerateEditorWorldGuid();
                 copy.id = UniqueCopyName(after->events, event->id);
                 event = after->events.insert(event + 1, std::move(copy));
                 selection.push_back(MakeId(document_, ProviderId(), event->editorGuid));
-            } else if (request.kind == EditorWorldMutationKind::Delete) {
+            } else if (request.kind == EditorWorldMutationKind::kDelete) {
                 after->events.erase(event);
             } else {
                 selection.push_back(target);

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppFrameCoordinator.h"
 #include "../AppLogFile.h"
 
@@ -66,7 +67,7 @@ void LogFenceFailure(
         static_cast<unsigned long long>(target),
         static_cast<unsigned long long>(completed),
         WaitResultName(waitResult),
-        static_cast<unsigned int>(removedReason));
+        static_cast<std::uint32_t>(removedReason));
     OutputDebugStringA(message);
     std::ofstream log = app::OpenRotatingLog("logs/gpu_fence_wait.log");
     if (log) {

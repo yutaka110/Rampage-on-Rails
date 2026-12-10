@@ -10,7 +10,7 @@ namespace ge3::core {
 
     using Microsoft::WRL::ComPtr;
 
-    enum class HeapKind { RTV, DSV, CBV_SRV_UAV };
+    enum class HeapKind { kRtv, kDsv, kCbvSrvUav };
 
     struct DescriptorHandle {
         D3D12_CPU_DESCRIPTOR_HANDLE cpu{};
@@ -61,9 +61,9 @@ namespace ge3::core {
         DescriptorHeap srv;       // shaderVisible=true
 
         void Initialize(ID3D12Device* device, uint32_t rtvCount, uint32_t dsvCount, uint32_t srvCount) {
-            rtv.Initialize(device, HeapKind::RTV, rtvCount, false);
-            dsv.Initialize(device, HeapKind::DSV, dsvCount, false);
-            srv.Initialize(device, HeapKind::CBV_SRV_UAV, srvCount, true);
+            rtv.Initialize(device, HeapKind::kRtv, rtvCount, false);
+            dsv.Initialize(device, HeapKind::kDsv, dsvCount, false);
+            srv.Initialize(device, HeapKind::kCbvSrvUav, srvCount, true);
         }
         void Finalize() { rtv.Finalize(); dsv.Finalize(); srv.Finalize(); }
     };

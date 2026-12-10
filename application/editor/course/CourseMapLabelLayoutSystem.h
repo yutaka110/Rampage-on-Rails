@@ -9,13 +9,13 @@
 namespace editor {
 
 enum class CourseMapLabelPriority : uint16_t {
-    Decoration = 50,
-    Structure = 150,
-    Enemy = 250,
-    Wave = 350,
-    Landmark = 450,
-    Warning = 700,
-    Selected = 1000,
+    kDecoration = 50,
+    kStructure = 150,
+    kEnemy = 250,
+    kWave = 350,
+    kLandmark = 450,
+    kWarning = 700,
+    kSelected = 1000,
 };
 
 struct CourseMapLabelCandidate final {
@@ -24,7 +24,7 @@ struct CourseMapLabelCandidate final {
     uint32_t color = 0xffffffffu;
     std::string text;
     std::string stableId;
-    CourseMapLabelPriority priority = CourseMapLabelPriority::Decoration;
+    CourseMapLabelPriority priority = CourseMapLabelPriority::kDecoration;
     bool selected = false;
     bool allowLeaderLine = true;
 };
@@ -38,7 +38,7 @@ struct CourseMapPlacedLabel final {
     uint32_t color = 0xffffffffu;
     std::string text;
     std::string stableId;
-    CourseMapLabelPriority priority = CourseMapLabelPriority::Decoration;
+    CourseMapLabelPriority priority = CourseMapLabelPriority::kDecoration;
     bool selected = false;
     bool drawLeaderLine = false;
 };

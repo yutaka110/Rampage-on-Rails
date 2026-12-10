@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailTrackFeedbackDirector.h"
 
 #include <algorithm>
@@ -83,7 +84,7 @@ const RailTrackFeedbackFrame& RailTrackFeedbackDirector::Update(
     }
     const float speedNormalized = (std::clamp)(
         input.speed / (std::max)(1.0f, input.maximumSpeed), 0.0f, 1.0f);
-    int overridePriority = -1001;
+    std::int32_t overridePriority = -1001;
 
     for (const CourseRailRideEventDefinition& event :
          input.course->railRideEvents) {
@@ -92,16 +93,16 @@ const RailTrackFeedbackFrame& RailTrackFeedbackDirector::Update(
         const float intensity = SpeedIntensity(event, speedNormalized);
         if (weight > 0.0f && event.IsContinuous()) {
             next.active = true;
-            if (event.bankMode == CourseRailRideBankMode::Override &&
+            if (event.bankMode == CourseRailRideBankMode::kOverride &&
                 event.priority >= overridePriority) {
                 overridePriority = event.priority;
                 next.bankOverrideActive = true;
                 next.bankOverrideDegrees = event.bankDegrees;
                 next.bankOverrideBlend = weight;
-            } else if (event.bankMode == CourseRailRideBankMode::Additive) {
+            } else if (event.bankMode == CourseRailRideBankMode::kAdditive) {
                 next.additiveBankDegrees += event.bankDegrees * weight;
             }
-            if (event.type == CourseRailRideEventType::Rumble) {
+            if (event.type == CourseRailRideEventType::kRumble) {
                 const float phase = elapsedSeconds_ * event.rumbleFrequencyHz *
                     2.0f * kPi;
                 next.suspensionOffset += std::sin(phase) *
@@ -143,17 +144,17 @@ const RailTrackFeedbackFrame& RailTrackFeedbackDirector::Update(
             : 0.0f;
         const CourseRailRideEventDefinition& event = impulse.event;
         next.active = true;
-        if (event.bankMode == CourseRailRideBankMode::Override &&
+        if (event.bankMode == CourseRailRideBankMode::kOverride &&
             event.priority >= overridePriority) {
             overridePriority = event.priority;
             next.bankOverrideActive = true;
             next.bankOverrideDegrees = event.bankDegrees;
             next.bankOverrideBlend = envelope;
-        } else if (event.bankMode == CourseRailRideBankMode::Additive) {
+        } else if (event.bankMode == CourseRailRideBankMode::kAdditive) {
             next.additiveBankDegrees += event.bankDegrees * envelope;
         }
         float suspensionSign = 1.0f;
-        if (event.type == CourseRailRideEventType::Drop) suspensionSign = -1.0f;
+        if (event.type == CourseRailRideEventType::kDrop) suspensionSign = -1.0f;
         next.suspensionOffset += event.suspensionAmplitude *
             suspensionSign * envelope * impulse.intensity;
         next.cameraShake = (std::max)(

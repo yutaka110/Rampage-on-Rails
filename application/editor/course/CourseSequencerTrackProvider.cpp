@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseSequencerTrackProvider.h"
 
 #include "../world/CourseWorldIdentity.h"
@@ -109,7 +110,7 @@ std::string CourseSequencerTrackProvider::EncodeCameraShot(
         << shot.lateralOffset << ' ' << shot.lookAheadOffset << ' '
         << shot.lookUpOffset << ' ' << shot.lookForwardOffset << ' '
         << shot.fovOffset << ' ' << shot.rollOffset << ' ' << shot.shakeAmount << ' '
-        << static_cast<int>(shot.view.mode) << ' '
+        << static_cast<std::int32_t>(shot.view.mode) << ' '
         << shot.view.positionOffset.x << ' ' << shot.view.positionOffset.y << ' ' << shot.view.positionOffset.z << ' '
         << shot.view.yaw << ' ' << shot.view.pitch << ' ' << shot.view.fovY << ' '
         << shot.view.hideVehicle << ' ' << shot.view.priority;
@@ -135,10 +136,10 @@ bool CourseSequencerTrackProvider::DecodeCameraShot(
     }
     shot.view = {};
     if (version == "camera-shot-v2") {
-        int mode = 0, hidden = 0;
+        std::int32_t mode = 0, hidden = 0;
         if (!(stream >> mode >> shot.view.positionOffset.x >> shot.view.positionOffset.y >> shot.view.positionOffset.z
             >> shot.view.yaw >> shot.view.pitch >> shot.view.fovY >> hidden >> shot.view.priority) ||
-            mode < 0 || mode > static_cast<int>(CourseCameraViewMode::Custom) || hidden < 0 || hidden > 1) {
+            mode < 0 || mode > static_cast<std::int32_t>(CourseCameraViewMode::kCustom) || hidden < 0 || hidden > 1) {
             errorMessage = "Malformed Camera View payload.";
             return false;
         }
@@ -171,13 +172,7 @@ EditorSequencerKeyState CourseSequencerTrackProvider::BuildCameraShotState(
 
 std::vector<EditorSequencerTrack> CourseSequencerTrackProvider::BuildTracks() const {
     std::vector<EditorSequencerTrack> tracks{
-        {kEventTrack, "Course Events", EditorSequencerTrackKind::Event, 0xff5ad2ffu},
-        {kPlacementTrack, "Course Placements", EditorSequencerTrackKind::Placement, 0xff74c365u},
-        {kCameraTrack, "Camera", EditorSequencerTrackKind::Camera, 0xffffbe5fu},
-        {kLightingTrack, "Lighting", EditorSequencerTrackKind::Lighting, 0xfff0d060u},
-        {kMaterialTrack, "Material", EditorSequencerTrackKind::Material, 0xffc080ffu},
-        {kVfxTrack, "VFX", EditorSequencerTrackKind::Vfx, 0xffff7090u},
-        {kGameplayTrack, "Gameplay Triggers", EditorSequencerTrackKind::GameplayTrigger, 0xff6080ffu},
+        {kEventTrack, "Course Events", EditorSequencerTrackKind::kEvent, 0xff5ad2ffu}, {kPlacementTrack, "Course Placements", EditorSequencerTrackKind::kPlacement, 0xff74c365u}, {kCameraTrack, "Camera", EditorSequencerTrackKind::kCamera, 0xffffbe5fu}, {kLightingTrack, "Lighting", EditorSequencerTrackKind::kLighting, 0xfff0d060u}, {kMaterialTrack, "Material", EditorSequencerTrackKind::kMaterial, 0xffc080ffu}, {kVfxTrack, "VFX", EditorSequencerTrackKind::kVfx, 0xffff7090u}, {kGameplayTrack, "Gameplay Triggers", EditorSequencerTrackKind::kGameplayTrigger, 0xff6080ffu},
     };
     if (course_ == nullptr) return tracks;
     const auto track = [&tracks](std::string_view id) -> EditorSequencerTrack& {
@@ -488,9 +483,9 @@ bool CourseSequencerTrackProvider::ApplyMutations(
     const CourseAsset backup = *course_;
     for (const EditorSequencerKeyMutation& mutation : mutations) {
         const EditorSequencerKeyState& desired =
-            mode == EditorTransactionApplyMode::Undo ? mutation.before : mutation.after;
+            mode == EditorTransactionApplyMode::kUndo ? mutation.before : mutation.after;
         const EditorSequencerKeyState& previous =
-            mode == EditorTransactionApplyMode::Undo ? mutation.after : mutation.before;
+            mode == EditorTransactionApplyMode::kUndo ? mutation.after : mutation.before;
         bool applied = false;
         if (!desired.exists) {
             applied = RemoveKey(previous.handle, errorMessage);

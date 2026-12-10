@@ -6,19 +6,19 @@
 #include "utils/math/Vector.h"
 
 enum class EnemyProjectileTrajectory : uint8_t {
-    Direct,
-    Predictive,
-    Homing,
-    Arc,
+    kDirect,
+    kPredictive,
+    kHoming,
+    kArc,
 };
 
 enum class EnemyAttackDefenseResponse : uint32_t {
-    None = 0,
-    ShootDown = 1u << 0u,
-    Interrupt = 1u << 1u,
-    LeanLeft = 1u << 2u,
-    LeanRight = 1u << 3u,
-    Duck = 1u << 4u,
+    kNone = 0,
+    kShootDown = 1u << 0u,
+    kInterrupt = 1u << 1u,
+    kLeanLeft = 1u << 2u,
+    kLeanRight = 1u << 3u,
+    kDuck = 1u << 4u,
 };
 
 constexpr EnemyAttackDefenseResponse operator|(
@@ -39,7 +39,7 @@ constexpr bool HasDefenseResponse(
 struct EnemyProjectileDefinitionAsset final {
     std::string id;
     std::string displayName;
-    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::Direct;
+    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::kDirect;
     float initialSpeed = 48.0f;
     float acceleration = 0.0f;
     float maximumSpeed = 48.0f;
@@ -54,10 +54,10 @@ struct EnemyProjectileDefinitionAsset final {
     std::string trailEffectId = "enemy_projectile_trail";
     std::string impactEffectId = "ice_impact";
     EnemyAttackDefenseResponse defenseResponses =
-        EnemyAttackDefenseResponse::ShootDown |
-        EnemyAttackDefenseResponse::Interrupt |
-        EnemyAttackDefenseResponse::LeanLeft |
-        EnemyAttackDefenseResponse::LeanRight;
+        EnemyAttackDefenseResponse::kShootDown |
+        EnemyAttackDefenseResponse::kInterrupt |
+        EnemyAttackDefenseResponse::kLeanLeft |
+        EnemyAttackDefenseResponse::kLeanRight;
     float shootDownHitPoints = 1.0f;
     float shootDownRadiusScale = 1.65f;
 

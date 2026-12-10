@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EnemyEntranceExitDirector.h"
 
 #include <algorithm>
@@ -18,8 +19,8 @@ float SmoothStep(float value) noexcept {
     return t * t * (3.0f - 2.0f * t);
 }
 bool UsesBridgeDeparture(const CourseEnemyActor& actor) {
-    return actor.desc.waveId == RailMothership::BridgeLookoutWave ||
-        (actor.desc.waveId == RailMothership::BridgeEscortWave && actor.carrierDeployment.finished);
+    return actor.desc.waveId == RailMothership::kBridgeLookoutWave ||
+        (actor.desc.waveId == RailMothership::kBridgeEscortWave && actor.carrierDeployment.finished);
 }
 std::string FormationId(const CourseEnemyActor& actor) {
     if (actor.formationState.initialized &&
@@ -63,23 +64,23 @@ struct TransitOffsetScale {
 };
 
 constexpr auto kEntranceScales = [] {
-    std::array<TransitOffsetScale, static_cast<size_t>(EnemyEntranceStyle::RearChase) + 1> scales{};
-    scales[static_cast<size_t>(EnemyEntranceStyle::FromAhead)] = {1.0f, 0.20f, 0.0f, true};
-    scales[static_cast<size_t>(EnemyEntranceStyle::SweepLeft)] = {0.35f, -1.0f, 0.0f};
-    scales[static_cast<size_t>(EnemyEntranceStyle::SweepRight)] = {0.35f, 1.0f, 0.0f};
-    scales[static_cast<size_t>(EnemyEntranceStyle::Dive)] = {0.25f, 0.0f, 1.0f};
-    scales[static_cast<size_t>(EnemyEntranceStyle::Rise)] = {0.25f, 0.0f, -1.0f};
-    scales[static_cast<size_t>(EnemyEntranceStyle::RearChase)] = {-1.0f, 0.35f, 0.0f, true};
+    std::array<TransitOffsetScale, static_cast<size_t>(EnemyEntranceStyle::kRearChase) + 1> scales{};
+    scales[static_cast<size_t>(EnemyEntranceStyle::kFromAhead)] = {1.0f, 0.20f, 0.0f, true};
+    scales[static_cast<size_t>(EnemyEntranceStyle::kSweepLeft)] = {0.35f, -1.0f, 0.0f};
+    scales[static_cast<size_t>(EnemyEntranceStyle::kSweepRight)] = {0.35f, 1.0f, 0.0f};
+    scales[static_cast<size_t>(EnemyEntranceStyle::kDive)] = {0.25f, 0.0f, 1.0f};
+    scales[static_cast<size_t>(EnemyEntranceStyle::kRise)] = {0.25f, 0.0f, -1.0f};
+    scales[static_cast<size_t>(EnemyEntranceStyle::kRearChase)] = {-1.0f, 0.35f, 0.0f, true};
     return scales;
 }();
 
 constexpr auto kExitScales = [] {
-    std::array<TransitOffsetScale, static_cast<size_t>(EnemyExitStyle::RearRetreat) + 1> scales{};
-    scales[static_cast<size_t>(EnemyExitStyle::ForwardBreak)] = {1.0f, 0.0f, 0.0f};
-    scales[static_cast<size_t>(EnemyExitStyle::SplitSides)] = {0.35f, 1.0f, 0.0f, true};
-    scales[static_cast<size_t>(EnemyExitStyle::Climb)] = {0.20f, 0.0f, 1.0f};
-    scales[static_cast<size_t>(EnemyExitStyle::Dive)] = {0.20f, 0.0f, -1.0f};
-    scales[static_cast<size_t>(EnemyExitStyle::RearRetreat)] = {-1.0f, 0.30f, 0.0f, true};
+    std::array<TransitOffsetScale, static_cast<size_t>(EnemyExitStyle::kRearRetreat) + 1> scales{};
+    scales[static_cast<size_t>(EnemyExitStyle::kForwardBreak)] = {1.0f, 0.0f, 0.0f};
+    scales[static_cast<size_t>(EnemyExitStyle::kSplitSides)] = {0.35f, 1.0f, 0.0f, true};
+    scales[static_cast<size_t>(EnemyExitStyle::kClimb)] = {0.20f, 0.0f, 1.0f};
+    scales[static_cast<size_t>(EnemyExitStyle::kDive)] = {0.20f, 0.0f, -1.0f};
+    scales[static_cast<size_t>(EnemyExitStyle::kRearRetreat)] = {-1.0f, 0.30f, 0.0f, true};
     return scales;
 }();
 
@@ -102,7 +103,7 @@ void ExitOffset(const EnemyFormationDefinition& definition,
         ? (actor.behaviorState.authoredLateralOffset < -0.1f ? -1.0f : 1.0f)
         : ((actor.formationState.slotIndex & 1u) != 0u ? -1.0f : 1.0f);
     forward = 0.0f; lateral = 0.0f; vertical = 0.0f;
-    const int scout = RailNeedlesPatrol::Slot(actor.desc.waveId);
+    const std::int32_t scout = RailNeedlesPatrol::Slot(actor.desc.waveId);
     if (scout >= 0) {
         forward = 11.0f * progress;
         lateral = (scout == 0 ? -30.0f : 30.0f) * progress;
@@ -155,16 +156,16 @@ void EnemyEntranceExitDirector::BeginFrameActors(std::span<CourseEnemyActor> act
         if (actor.HoldsCombatPositionUntilResolved() && actor.desc.hitPoints > 0.0f) {
             state.exitRequested = false;
             state.exitComplete = false;
-            if (state.phase == EnemyEntranceExitPhase::Exiting || state.phase == EnemyEntranceExitPhase::Exited) {
-                state.phase = EnemyEntranceExitPhase::Active;
+            if (state.phase == EnemyEntranceExitPhase::kExiting || state.phase == EnemyEntranceExitPhase::kExited) {
+                state.phase = EnemyEntranceExitPhase::kActive;
                 state.phaseElapsedSeconds = 0.0f;
                 state.presentationAlpha = state.presentationScale = 1.0f;
                 state.targetable = true;
                 state.attackSuppressed = false;
             }
             actor.behaviorState.engagementBandExitRequested = false;
-            if (actor.behaviorState.state == EnemyBehaviorState::Retreating) {
-                actor.behaviorState.state = EnemyBehaviorState::Positioning;
+            if (actor.behaviorState.state == EnemyBehaviorState::kRetreating) {
+                actor.behaviorState.state = EnemyBehaviorState::kPositioning;
                 actor.behaviorState.stateElapsedSeconds = 0.0f;
             }
         }
@@ -218,7 +219,7 @@ void EnemyEntranceExitDirector::UpdateActors(std::span<CourseEnemyActor> actors,
         const bool firstWave = actor.desc.waveId == "short_fire";
         const bool lockPractice = actor.desc.waveId == "short_lock";
         if(firstWave || lockPractice) {
-            definition.entranceStyle = EnemyEntranceStyle::FromAhead;
+            definition.entranceStyle = EnemyEntranceStyle::kFromAhead;
             definition.entranceForwardDistance = firstWave ? 18.0f : 14.0f;
             definition.entranceSideDistance = 10.0f;
             definition.entranceDurationSeconds = .90f;
@@ -227,7 +228,7 @@ void EnemyEntranceExitDirector::UpdateActors(std::span<CourseEnemyActor> actors,
         if (!state.initialized) {
             state = {};
             state.initialized = true;
-            state.phase = EnemyEntranceExitPhase::Pending;
+            state.phase = EnemyEntranceExitPhase::kPending;
             state.delayRemainingSeconds = definition.entranceStaggerSeconds *
                 static_cast<float>(actor.formationState.slotIndex);
             if(firstWave && actor.formationState.slotIndex>0)
@@ -241,30 +242,30 @@ void EnemyEntranceExitDirector::UpdateActors(std::span<CourseEnemyActor> actors,
             actor.desc.lifetime > definition.exitDurationSeconds &&
             actor.age >= actor.desc.lifetime - definition.exitDurationSeconds;
         if ((requested || lifetimeExit) &&
-            state.phase != EnemyEntranceExitPhase::Exiting &&
-            state.phase != EnemyEntranceExitPhase::Exited) {
-            state.phase = EnemyEntranceExitPhase::Exiting;
+            state.phase != EnemyEntranceExitPhase::kExiting &&
+            state.phase != EnemyEntranceExitPhase::kExited) {
+            state.phase = EnemyEntranceExitPhase::kExiting;
             state.phaseElapsedSeconds = 0.0f;
             state.exitRequested = true;
             state.attackSuppressed = true;
             state.targetable = false;
-            QueueEvent(EnemyEntranceExitEventKind::ExitStarted,
+            QueueEvent(EnemyEntranceExitEventKind::kExitStarted,
                 actor.actorId, formationId);
         }
 
         switch (state.phase) {
-        case EnemyEntranceExitPhase::Pending:
+        case EnemyEntranceExitPhase::kPending:
             state.delayRemainingSeconds = (std::max)(
                 0.0f, state.delayRemainingSeconds - dt);
             if (state.delayRemainingSeconds <= 0.0f) {
-                state.phase = EnemyEntranceExitPhase::Entering;
+                state.phase = EnemyEntranceExitPhase::kEntering;
                 state.phaseElapsedSeconds = 0.0f;
-                QueueEvent(EnemyEntranceExitEventKind::EntranceStarted,
+                QueueEvent(EnemyEntranceExitEventKind::kEntranceStarted,
                     actor.actorId, formationId);
             }
             [[fallthrough]];
-        case EnemyEntranceExitPhase::Entering: {
-            if (state.phase != EnemyEntranceExitPhase::Entering) break;
+        case EnemyEntranceExitPhase::kEntering: {
+            if (state.phase != EnemyEntranceExitPhase::kEntering) break;
             state.phaseElapsedSeconds += dt;
             const float progress = SmoothStep(
                 state.phaseElapsedSeconds / definition.entranceDurationSeconds);
@@ -277,25 +278,25 @@ void EnemyEntranceExitDirector::UpdateActors(std::span<CourseEnemyActor> actors,
             state.attackSuppressed = progress < 0.98f;
             ++frame_.enteringActors;
             if (progress >= 1.0f) {
-                state.phase = EnemyEntranceExitPhase::Active;
+                state.phase = EnemyEntranceExitPhase::kActive;
                 state.phaseElapsedSeconds = 0.0f;
                 state.presentationAlpha = 1.0f;
                 state.presentationScale = 1.0f;
                 state.attackSuppressed = false;
                 state.targetable = true;
-                QueueEvent(EnemyEntranceExitEventKind::EntranceCompleted,
+                QueueEvent(EnemyEntranceExitEventKind::kEntranceCompleted,
                     actor.actorId, formationId);
             }
             break;
         }
-        case EnemyEntranceExitPhase::Active:
+        case EnemyEntranceExitPhase::kActive:
             state.presentationAlpha = 1.0f;
             state.presentationScale = 1.0f;
             state.attackSuppressed = false;
             state.targetable = true;
             ++frame_.activeActors;
             break;
-        case EnemyEntranceExitPhase::Exiting: {
+        case EnemyEntranceExitPhase::kExiting: {
             state.phaseElapsedSeconds += dt;
             if (actor.desc.waveId == "short_lock") {
                 const float side = actor.behaviorState.authoredLateralOffset < 0 ? -1.0f : 1.0f;
@@ -303,9 +304,9 @@ void EnemyEntranceExitDirector::UpdateActors(std::span<CourseEnemyActor> actors,
                 // Gain height before moving toward the canyon walls. Integrating
                 // the speed ramp gives the plane a continuous departure path.
                 const auto travel = [](float seconds) {
-                    constexpr float ramp = 0.74f;
-                    const float u = Saturate(seconds / ramp);
-                    return ramp * u*u*u * (1.0f - 0.5f*u) + (std::max)(0.0f, seconds - ramp);
+                    constexpr float kRamp = 0.74f;
+                    const float u = Saturate(seconds / kRamp);
+                    return kRamp * u*u*u * (1.0f - 0.5f*u) + (std::max)(0.0f, seconds - kRamp);
                 };
                 state.appliedForwardOffset = 10.0f * travel(time);
                 state.appliedLateralOffset = side * 32.0f * travel(time - 0.25f);
@@ -317,8 +318,8 @@ void EnemyEntranceExitDirector::UpdateActors(std::span<CourseEnemyActor> actors,
                 break;
             }
             const bool bridgePeel = UsesBridgeDeparture(actor);
-            const int scout = RailNeedlesPatrol::Slot(actor.desc.waveId);
-            const float bridgeExitDuration = actor.desc.waveId == RailMothership::BridgeLookoutWave ? .9f : 1.2f;
+            const std::int32_t scout = RailNeedlesPatrol::Slot(actor.desc.waveId);
+            const float bridgeExitDuration = actor.desc.waveId == RailMothership::kBridgeLookoutWave ? .9f : 1.2f;
             float exitDuration = definition.exitDurationSeconds;
             if (bridgePeel) exitDuration = bridgeExitDuration;
             if (scout >= 0) exitDuration = .72f;
@@ -338,7 +339,7 @@ void EnemyEntranceExitDirector::UpdateActors(std::span<CourseEnemyActor> actors,
             // Keep a departing body visible during its initial movement,
             // then fade near the end of encounter cleanup.
             state.presentationAlpha = (bridgePeel || scout >= 0 || actor.HoldsCombatPositionUntilResolved() ||
-                definition.exitStyle == EnemyExitStyle::SplitSides)
+                definition.exitStyle == EnemyExitStyle::kSplitSides)
                 ? 1.0f - SmoothStep((progress - 0.60f) / 0.40f)
                 : 1.0f - progress;
             state.presentationScale = 1.0f - progress * 0.18f;
@@ -346,16 +347,16 @@ void EnemyEntranceExitDirector::UpdateActors(std::span<CourseEnemyActor> actors,
             state.targetable = false;
             ++frame_.exitingActors;
             if (progress >= 1.0f) {
-                state.phase = EnemyEntranceExitPhase::Exited;
+                state.phase = EnemyEntranceExitPhase::kExited;
                 state.exitComplete = true;
                 state.presentationAlpha = 0.0f;
                 state.presentationScale = 0.0f;
-                QueueEvent(EnemyEntranceExitEventKind::ExitCompleted,
+                QueueEvent(EnemyEntranceExitEventKind::kExitCompleted,
                     actor.actorId, formationId);
             }
             break;
         }
-        case EnemyEntranceExitPhase::Exited:
+        case EnemyEntranceExitPhase::kExited:
             state.attackSuppressed = true;
             state.targetable = false;
             state.exitComplete = true;
@@ -374,21 +375,21 @@ void EnemyEntranceExitDirector::UpdateActors(std::span<CourseEnemyActor> actors,
 
 const char* ToString(EnemyEntranceExitPhase phase) noexcept {
     switch (phase) {
-    case EnemyEntranceExitPhase::Pending: return "Pending";
-    case EnemyEntranceExitPhase::Entering: return "Entering";
-    case EnemyEntranceExitPhase::Active: return "Active";
-    case EnemyEntranceExitPhase::Exiting: return "Exiting";
-    case EnemyEntranceExitPhase::Exited: return "Exited";
+    case EnemyEntranceExitPhase::kPending: return "Pending";
+    case EnemyEntranceExitPhase::kEntering: return "Entering";
+    case EnemyEntranceExitPhase::kActive: return "Active";
+    case EnemyEntranceExitPhase::kExiting: return "Exiting";
+    case EnemyEntranceExitPhase::kExited: return "Exited";
     }
     return "Unknown";
 }
 
 const char* ToString(EnemyEntranceExitEventKind kind) noexcept {
     switch (kind) {
-    case EnemyEntranceExitEventKind::EntranceStarted: return "EntranceStarted";
-    case EnemyEntranceExitEventKind::EntranceCompleted: return "EntranceCompleted";
-    case EnemyEntranceExitEventKind::ExitStarted: return "ExitStarted";
-    case EnemyEntranceExitEventKind::ExitCompleted: return "ExitCompleted";
+    case EnemyEntranceExitEventKind::kEntranceStarted: return "EntranceStarted";
+    case EnemyEntranceExitEventKind::kEntranceCompleted: return "EntranceCompleted";
+    case EnemyEntranceExitEventKind::kExitStarted: return "ExitStarted";
+    case EnemyEntranceExitEventKind::kExitCompleted: return "ExitCompleted";
     }
     return "Unknown";
 }

@@ -11,21 +11,21 @@
 class CourseSpawnRuntime;
 
 enum class HitFeedbackKind : uint8_t {
-    None,
-    Blocked,
-    NormalHit,
-    WeakPointHit,
-    ArmorHit,
-    Destroyed,
+    kNone,
+    kBlocked,
+    kNormalHit,
+    kWeakPointHit,
+    kArmorHit,
+    kDestroyed,
 };
 
 enum class WeaponFeedbackRejectReason : uint8_t {
-    None,
-    InvalidPayload,
-    DamageRejected,
-    UnresolvedTarget,
-    DuplicateShot,
-    NoFeedback,
+    kNone,
+    kInvalidPayload,
+    kDamageRejected,
+    kUnresolvedTarget,
+    kDuplicateShot,
+    kNoFeedback,
 };
 
 // Presentation-ready event derived exclusively from DamageResult. Spatial data
@@ -34,9 +34,9 @@ struct WeaponFeedbackEvent {
     uint64_t sequence = 0;
     uint64_t shotId = 0;
     uint32_t targetActorId = 0;
-    RailAimHitKind hitKind = RailAimHitKind::None;
-    WeaponDamageType damageType = WeaponDamageType::Kinetic;
-    HitFeedbackKind feedbackKind = HitFeedbackKind::None;
+    RailAimHitKind hitKind = RailAimHitKind::kNone;
+    WeaponDamageType damageType = WeaponDamageType::kKinetic;
+    HitFeedbackKind feedbackKind = HitFeedbackKind::kNone;
     ge3::Vector3 worldPosition{};
     ge3::Vector3 worldNormal{};
     ge3::Vector3 incomingDirection{};
@@ -66,7 +66,7 @@ struct WeaponFeedbackEvent {
 };
 
 struct WeaponFeedbackDispatchResult {
-    WeaponFeedbackRejectReason rejectReason = WeaponFeedbackRejectReason::None;
+    WeaponFeedbackRejectReason rejectReason = WeaponFeedbackRejectReason::kNone;
     WeaponFeedbackEvent event{};
     bool accepted = false;
     bool duplicate = false;

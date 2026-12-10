@@ -4,19 +4,19 @@
 #include <cmath>
 
 namespace RailVeilRearBeam {
-inline constexpr float TrackingSeconds = 1.10f;
-inline constexpr float LockSeconds = .70f;
-inline constexpr float ChargeSeconds = TrackingSeconds + LockSeconds;
-inline constexpr float FadeSeconds = .22f;
-inline constexpr float Speed = 135.0f;
-inline constexpr float HalfWidth = 2.70f;
-inline constexpr float HalfHeight = 1.60f;
+inline constexpr float kTrackingSeconds = 1.10f;
+inline constexpr float kLockSeconds = .70f;
+inline constexpr float kChargeSeconds = kTrackingSeconds + kLockSeconds;
+inline constexpr float kFadeSeconds = .22f;
+inline constexpr float kSpeed = 135.0f;
+inline constexpr float kHalfWidth = 2.70f;
+inline constexpr float kHalfHeight = 1.60f;
 
-enum class Phase { Inactive, Tracking, Locked, Flash };
+enum class Phase { kInactive, kTracking, kLocked, kFlash };
 struct Events { bool locked=false, fired=false, hit=false; };
 
 struct Frame {
-    Phase phase = Phase::Inactive;
+    Phase phase = Phase::kInactive;
     ge3::Vector3 source{}; // Lateral offset, height and rail distance of the discharge socket.
     float height = 1.4f;
     float end = 0, front = 0, secondsToFire = 0, flashAge = 0;
@@ -26,17 +26,17 @@ struct Frame {
 
     void Begin(float playerDistance, float playerHeight) {
         *this = {};
-        phase = Phase::Tracking;
+        phase = Phase::kTracking;
         height = playerHeight;
         // Cruising reaches the advancing front before this mark. A cart
         // that builds speed during the charge can get beyond it first.
-        end = playerDistance + 36.45f * ChargeSeconds + 12.0f;
+        end = playerDistance + 36.45f * kChargeSeconds + 12.0f;
         firstChargeFrame = true;
-        secondsToFire = ChargeSeconds;
+        secondsToFire = kChargeSeconds;
     }
 
-    bool Charging() const { return phase==Phase::Tracking || phase==Phase::Locked; }
-    float Fade() const { return 1-(std::min)(1.0f,fadeAge/FadeSeconds); }
+    bool Charging() const { return phase==Phase::kTracking || phase==Phase::kLocked; }
+    float Fade() const { return 1-(std::min)(1.0f,fadeAge/kFadeSeconds); }
 
     ge3::Vector2 Center(float distance,ge3::Vector3 muzzle) const {
         // The short aperture taper joins the muzzle to the centerline.
@@ -48,16 +48,16 @@ struct Frame {
     ge3::Vector2 Center(float distance) const { return Center(distance,source); }
 
     void Launch(ge3::Vector3 muzzle) {
-        phase=Phase::Flash;
+        phase=Phase::kFlash;
         source=muzzle;
         front=muzzle.z;
         secondsToFire=0;
     }
 
     bool Advance(float dt,const PlayerHitboxRuntimeState& player,float frameStart=0) {
-        const float uncapped=front+dt*Speed;
+        const float uncapped=front+dt*kSpeed;
         const float lastFront=front;
-        const float untilEnd=(std::clamp)((end-lastFront)/Speed,0.0f,dt);
+        const float untilEnd=(std::clamp)((end-lastFront)/kSpeed,0.0f,dt);
         flashAge+=dt;
         front=(std::min)(uncapped,end);
         fadeAge+=dt-untilEnd;
@@ -77,8 +77,8 @@ struct Frame {
         const auto center=Center(distance);
         const float x=std::lerp(player.previousLateralOffset,player.lateralOffset,motionT)-center.x;
         const float y=std::lerp(player.previousVerticalOffset,player.verticalOffset,motionT)-center.y;
-        const float outsideX=(std::max)(0.0f,std::abs(x)-HalfWidth);
-        const float outsideY=(std::max)(0.0f,std::abs(y)-HalfHeight);
+        const float outsideX=(std::max)(0.0f,std::abs(x)-kHalfWidth);
+        const float outsideY=(std::max)(0.0f,std::abs(y)-kHalfHeight);
         contacted=std::hypot(outsideX,outsideY)<=player.hurtRadius;
         return contacted;
     }

@@ -13,17 +13,17 @@ inline constexpr uint32_t kCourseMapVisualAssetSchemaVersion = 1;
 inline constexpr uint32_t kCourseMapVisualBakerVersion = 1;
 
 enum class CourseMapVisualLayer : uint8_t {
-    GameplayTerrain,
-    HeroLandmark,
-    VistaBackground,
-    RockMass,
-    SceneStructure,
+    kGameplayTerrain,
+    kHeroLandmark,
+    kVistaBackground,
+    kRockMass,
+    kSceneStructure,
 };
 
 struct CourseMapVisualPrimitive final {
     std::string stableId;
     std::string sourceMeshId;
-    CourseMapVisualLayer layer = CourseMapVisualLayer::HeroLandmark;
+    CourseMapVisualLayer layer = CourseMapVisualLayer::kHeroLandmark;
     std::vector<ge3::Vector3> worldCorners;
     ge3::Vector3 worldCenter{};
     float minimumHeight = 0.0f;

@@ -14,11 +14,11 @@
 namespace editor {
 
 enum class CourseTerrainMapBakeStatus : uint8_t {
-    Missing,
-    Building,
-    Current,
-    Stale,
-    Failed,
+    kMissing,
+    kBuilding,
+    kCurrent,
+    kStale,
+    kFailed,
 };
 
 struct CourseTerrainMapBakeSettings final {
@@ -53,7 +53,7 @@ struct CourseTerrainMapBakeStats final {
 };
 
 struct CourseTerrainMapBakeResult final {
-    CourseTerrainMapBakeStatus status = CourseTerrainMapBakeStatus::Missing;
+    CourseTerrainMapBakeStatus status = CourseTerrainMapBakeStatus::kMissing;
     bool assetAvailable = false;
     bool builtThisCall = false;
     bool loadedFromCache = false;

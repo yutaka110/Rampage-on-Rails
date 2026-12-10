@@ -82,8 +82,8 @@ bool PlayerOverlapsObstacle(
 bool PlayerOverlapsTerrainPlacement(
     const CourseCollisionPlayerState& player,
     const CourseTerrainPlacement& placement) {
-    if (placement.layer != CourseTerrainLayer::GameplayCollision ||
-        placement.collisionMode == CourseTerrainCollisionMode::None) {
+    if (placement.layer != CourseTerrainLayer::kGameplayCollision ||
+        placement.collisionMode == CourseTerrainCollisionMode::kNone) {
         return false;
     }
 
@@ -116,7 +116,7 @@ void CourseCollisionSystem::Reset() {
     lastShotVerticalOffset_ = 0.0f;
     lastShotWorldPoint_ = {};
     lastShotWorldNormal_ = {};
-    lastShotHitKind_ = RailAimHitKind::None;
+    lastShotHitKind_ = RailAimHitKind::kNone;
     lastShotHitActorId_ = 0;
     lastShotHasWorldPoint_ = false;
     lastShotHasWorldHit_ = false;
@@ -161,12 +161,12 @@ EnemyProjectileShootDownResult CourseCollisionSystem::ApplyProjectileLockHit(Cou
     uint64_t projectileId,const WeaponShot& shot,ge3::Vector3 muzzle,const CourseAsset* course,
     const TerrainGenerationSettings* terrainSettings,const TerrainEditLayer* terrainPreview) {
     EnemyProjectileShootDownResult rejected;rejected.shotId=shot.shotId;
-    rejected.rejectReason=EnemyProjectileShootDownRejectReason::InvalidShot;
+    rejected.rejectReason=EnemyProjectileShootDownRejectReason::kInvalidShot;
     const auto found=std::find_if(runtime.Bullets().begin(),runtime.Bullets().end(),
         [projectileId](const auto& bullet){return bullet.projectileId==projectileId;});
     const auto* p=found==runtime.Bullets().end()?nullptr:&*found;
     if(!p || !p->active || p->hitConsumed || p->age>=p->lifetime || !p->shootDownEnabled ||
-        !RailHeavy::IsProjectile(p->definitionId) || shot.shotId==0 || shot.damageType!=WeaponDamageType::Ice ||
+        !RailHeavy::IsProjectile(p->definitionId) || shot.shotId==0 || shot.damageType!=WeaponDamageType::kIce ||
         !Finite(muzzle) || !std::isfinite(shot.damage) || shot.damage<=0 || !std::isfinite(shot.range) || shot.range<=0)return rejected;
     const auto target=ResolveEnemyProjectileWorldPosition(rail,{p->lateralOffset,p->verticalOffset,p->spawnDistance+p->distanceOffset});
     const auto delta=Add(target,Scale(muzzle,-1));const float distance=std::sqrt(LengthSquared(delta));
@@ -198,7 +198,7 @@ DamageResult CourseCollisionSystem::ApplyWeaponHit(
     const WeaponHitRequest& contact,
     bool nativePrimaryImpact) {
     WeaponHitRequest request=contact;
-    if(request.hitKind==RailAimHitKind::Enemy && request.sourceIndex==UINT32_MAX) {
+    if(request.hitKind==RailAimHitKind::kEnemy && request.sourceIndex==UINT32_MAX) {
         for(const auto& actor:runtime.Enemies()) {
             if(actor.actorId!=request.targetActorId) continue;
             if(actor.rearArmor.exposedRemaining>0) request.baseDamage*=1.7f;
@@ -207,7 +207,7 @@ DamageResult CourseCollisionSystem::ApplyWeaponHit(
     }
     lastWeaponHitRequest_ = request;
     lastDamageResult_ = damageReceiver_.Apply(runtime, course, request);
-    const bool subsystemContact=request.hitKind==RailAimHitKind::Enemy &&
+    const bool subsystemContact=request.hitKind==RailAimHitKind::kEnemy &&
         (IsRearSubsystemHit(request.sourceIndex) || IsRearPanelHit(request.sourceIndex));
     if (!subsystemContact && attackInterruptSystem_.Submit(runtime,lastDamageResult_).interrupted)
         ++lastFrameStats_.enemyAttacksInterrupted;
@@ -303,7 +303,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
     weapon_.muzzleRadius = (std::max)(0.05f, input.weapon.muzzleRadius);
     weapon_.tracerRadius = (std::max)(0.05f, input.weapon.tracerRadius);
     if (const WeaponDefinitionAsset* pulseCannon =
-            weaponDefinitionRegistry_.Find(RailWeaponIds::PulseCannon)) {
+            weaponDefinitionRegistry_.Find(RailWeaponIds::kPulseCannon)) {
         weapon_.shotInterval = pulseCannon->definition.shotInterval;
         weapon_.range = pulseCannon->definition.range;
         weapon_.damage = pulseCannon->definition.baseDamage;
@@ -317,7 +317,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
     // Resolve the player's authorized pulses before projectile/body contact.
     // A round dispersed on this frame cannot also damage the cart this frame.
     WeaponFireInput fireInput{};
-    fireInput.weaponId = RailWeaponIds::PulseCannon;
+    fireInput.weaponId = RailWeaponIds::kPulseCannon;
     fireInput.deltaTime = dt;
     fireInput.enabled = weapon_.enabled;
     fireInput.triggerHeld = weapon_.triggerHeld;
@@ -342,16 +342,14 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
             continue;
         }
         if (cavernShield && cavernShield->Active() && input.railPath && bullet.damage > 0.0f) {
-            const auto start = ResolveEnemyProjectileWorldPosition(*input.railPath,
-                {bullet.previousLateralOffset, bullet.previousVerticalOffset, bullet.spawnDistance + bullet.previousDistanceOffset});
-            const auto end = ResolveEnemyProjectileWorldPosition(*input.railPath,
-                {bullet.lateralOffset, bullet.verticalOffset, bullet.spawnDistance + bullet.distanceOffset});
+            const auto start = ResolveEnemyProjectileWorldPosition(*input.railPath, {bullet.previousLateralOffset, bullet.previousVerticalOffset, bullet.spawnDistance + bullet.previousDistanceOffset});
+            const auto end = ResolveEnemyProjectileWorldPosition(*input.railPath, {bullet.lateralOffset, bullet.verticalOffset, bullet.spawnDistance + bullet.distanceOffset});
             RailCavernShield::Contact shieldContact;
             if (cavernShield->Intersect(start, end, shieldContact) && runtime.ConsumeProjectile(bullet.projectileId)) {
                 cavernShield->Record(shieldContact, bullet.damage);
-                if (bullet.definitionId == RailCavernLightning::Projectile) {
+                if (bullet.definitionId == RailCavernLightning::kProjectile) {
                     EnemyProjectilePresentationEvent event{};
-                    event.kind = EnemyProjectilePresentationEventKind::Impacted;
+                    event.kind = EnemyProjectilePresentationEventKind::kImpacted;
                     event.projectileId = bullet.projectileId;
                     event.ownerActorId = bullet.ownerActorId;
                     event.definitionId = bullet.definitionId;
@@ -370,18 +368,18 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
         }
         auto contact = playerHitboxSystem_.EvaluateProjectile(bullet);
         const bool crossfire = bullet.sourceRole==kFangCrossfireRole;
-        if (crossfire && contact.kind==PlayerProjectileContactKind::Hit) {
+        if (crossfire && contact.kind==PlayerProjectileContactKind::kHit) {
             const float previous=bullet.spawnDistance+bullet.previousDistanceOffset-hitbox.previousDistance;
             const float current=bullet.spawnDistance+bullet.distanceOffset-hitbox.distance;
             if (previous>0 || current<0 || current<=previous) {
-                contact.kind=PlayerProjectileContactKind::None;
+                contact.kind=PlayerProjectileContactKind::kNone;
             } else {
                 // Sample the occupant as the round crosses their rail plane.
                 // The warning edges are the lateral bounds for this attack.
                 const float t=-previous/(current-previous);
                 const float lane=std::lerp(hitbox.previousLateralOffset,hitbox.lateralOffset,t);
                 if(std::abs(lane-bullet.lockedTargetLateralOffset)>kFangCrossfireHalfWidth) {
-                    contact.kind=PlayerProjectileContactKind::NearMiss;
+                    contact.kind=PlayerProjectileContactKind::kNearMiss;
                     contact.nearMissCloseness=1.0f;
                 }
             }
@@ -405,7 +403,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
             const float length=std::sqrt(LengthSquared(travel));
             const auto recordImpact = [&](ge3::Vector3 position, ge3::Vector3 normal, bool surface) {
                 EnemyProjectilePresentationEvent event{};
-                event.kind = EnemyProjectilePresentationEventKind::Impacted;
+                event.kind = EnemyProjectilePresentationEventKind::kImpacted;
                 event.projectileId = bullet.projectileId;
                 event.ownerActorId = bullet.ownerActorId;
                 event.definitionId = bullet.definitionId;
@@ -419,7 +417,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
                 event.bodyRadius = bullet.radius;
                 projectileContacts_.push_back(std::move(event));
             };
-            if (length > .001f && (armour || contact.kind != PlayerProjectileContactKind::Hit)) {
+            if (length > .001f && (armour || contact.kind != PlayerProjectileContactKind::kHit)) {
                 RailAimState aim;
                 aim.valid=true;
                 aim.worldRayOrigin=start;
@@ -434,9 +432,9 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
                 auto hit=RailWorldRaycast::Query(query);
                 // The white bridge is placed procedurally for this encounter.
                 // Its deck mesh is 8 units wide at -0.4 in the rail frame.
-                constexpr float deck=-.4f;
-                if(bullet.previousVerticalOffset>deck && bullet.verticalOffset<=deck) {
-                    const float t=(bullet.previousVerticalOffset-deck)/
+                constexpr float kDeck=-.4f;
+                if(bullet.previousVerticalOffset>kDeck && bullet.verticalOffset<=kDeck) {
+                    const float t=(bullet.previousVerticalOffset-kDeck)/
                         (bullet.previousVerticalOffset-bullet.verticalOffset);
                     const float distance=std::lerp(previous,current,t);
                     const float lane=std::lerp(bullet.previousLateralOffset,bullet.lateralOffset,t);
@@ -444,7 +442,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
                         std::abs(lane)<=4 && (!hit.hit || t*length<hit.distance)) {
                         hit.hit=true;
                         hit.distance=t*length;
-                        hit.position=point(distance,lane,deck);
+                        hit.position=point(distance,lane,kDeck);
                         hit.normal=input.railPath->Evaluate(distance).up;
                     }
                 }
@@ -462,10 +460,10 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
         }
         // A successful lean can still leave the hull in the projectile path.
         const bool armourCanDamage = armour && !input.player.dodgeActive;
-        if (!armourCanDamage && contact.kind == PlayerProjectileContactKind::None) {
+        if (!armourCanDamage && contact.kind == PlayerProjectileContactKind::kNone) {
             continue;
         }
-        if (!armourCanDamage && contact.kind == PlayerProjectileContactKind::NearMiss) {
+        if (!armourCanDamage && contact.kind == PlayerProjectileContactKind::kNearMiss) {
             if (bullet.damage<=0.0f) continue;
             PlayerNearMissRequest nearMiss{};
             nearMiss.projectileId = bullet.projectileId;
@@ -490,7 +488,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
         }
 
         PlayerHitRequest request{};
-        request.kind = PlayerHitKind::EnemyProjectile;
+        request.kind = PlayerHitKind::kEnemyProjectile;
         request.sourceActorId = bullet.ownerActorId;
         request.sourceProjectileId = bullet.projectileId;
         request.attackIntentSequence = bullet.attackIntentSequence;
@@ -564,7 +562,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
 
             constexpr float kObstacleContactDamage = 24.0f;
             PlayerHitRequest request{};
-            request.kind = PlayerHitKind::ObstacleContact;
+            request.kind = PlayerHitKind::kObstacleContact;
             request.sourceActorId = obstacle.actorId;
             request.sourceId = obstacle.desc.id;
             request.impactEffectId = "hit_ring";
@@ -591,7 +589,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
 
                 constexpr float kTerrainContactDamage = 20.0f;
                 PlayerHitRequest request{};
-                request.kind = PlayerHitKind::TerrainContact;
+                request.kind = PlayerHitKind::kTerrainContact;
                 request.sourceId = placement.editorGuid.empty()
                     ? placement.id
                     : placement.editorGuid;
@@ -648,7 +646,7 @@ PlayerDamageResult CourseCollisionSystem::ApplyPlayerHit(
     const PlayerHitRequest& request) {
     const PlayerDamageResult result = SubmitPlayerHit(request);
     if (result.accepted) {
-        if(request.kind!=PlayerHitKind::ScriptedHazard)++lastFrameStats_.obstacleHits;
+        if(request.kind!=PlayerHitKind::kScriptedHazard)++lastFrameStats_.obstacleHits;
         lastFrameStats_.playerDamage += result.appliedDamage;
     } else {
         ++lastFrameStats_.playerHitsRejected;
@@ -670,7 +668,7 @@ void CourseCollisionSystem::FirePlayerShot(
     lastShotLateralOffset_ = aimLateral;
     lastShotVerticalOffset_ = aimVertical;
     lastShotWorldNormal_ = {};
-    lastShotHitKind_ = RailAimHitKind::None;
+    lastShotHitKind_ = RailAimHitKind::kNone;
     lastShotHitActorId_ = 0;
     lastShotHasWorldPoint_ = false;
     lastShotHasWorldHit_ = false;
@@ -709,8 +707,7 @@ void CourseCollisionSystem::FirePlayerShot(
                 RailHeavy::IsProjectile(bullet.definitionId))continue;
             const bool gatling=RailGatling::IsProjectile(bullet.definitionId);
             if(gatling && !input.convergePrimaryOnGatling)continue;
-            const auto center=ResolveEnemyProjectileWorldPosition(*input.railPath,
-                {bullet.lateralOffset,bullet.verticalOffset,bullet.spawnDistance+bullet.distanceOffset});
+            const auto center=ResolveEnemyProjectileWorldPosition(*input.railPath, {bullet.lateralOffset,bullet.verticalOffset,bullet.spawnDistance+bullet.distanceOffset});
             const auto delta=RailSceneryImpact::Sub(center,shotAim.worldRayOrigin);
             const float along=RailSceneryImpact::Dot(delta,cameraAxis);
             const auto closest=Add(shotAim.worldRayOrigin,Scale(cameraAxis,along));
@@ -798,7 +795,7 @@ void CourseCollisionSystem::FirePlayerShot(
             return;
         }
     }
-    if (!aim->hasWorldHit || aim->hitKind == RailAimHitKind::None ||
+    if (!aim->hasWorldHit || aim->hitKind == RailAimHitKind::kNone ||
         !Finite(aim->worldAimPoint) || !Finite(aim->worldAimNormal) ||
         !std::isfinite(aim->aimDistance) || aim->aimDistance < 0.0f ||
         aim->aimDistance > shot.range + 0.001f) {
@@ -819,7 +816,7 @@ void CourseCollisionSystem::FirePlayerShot(
     request.hitNormal = aim->worldAimNormal;
     request.hitDistance = aim->aimDistance;
     request.baseDamage = shot.damage;
-    if(request.hitKind==RailAimHitKind::Enemy && request.targetActorId!=0) {
+    if(request.hitKind==RailAimHitKind::kEnemy && request.targetActorId!=0) {
         const bool fangHull=request.sourceIndex==UINT32_MAX &&
             request.targetActorId==input.fangHullCounterTargetActorId;
         const bool bonus=request.targetActorId==input.bonusTargetActorId &&
@@ -836,14 +833,14 @@ void CourseCollisionSystem::FirePlayerShot(
         return;
     }
 
-    if (aim->hitKind == RailAimHitKind::Enemy &&
+    if (aim->hitKind == RailAimHitKind::kEnemy &&
         lastDamageResult_.damageApplied) {
         lastFrameStats_.playerShotEnemyHits++;
-    } else if (aim->hitKind == RailAimHitKind::Obstacle &&
+    } else if (aim->hitKind == RailAimHitKind::kObstacle &&
                lastDamageResult_.damageApplied) {
         lastFrameStats_.playerShotObstacleHits++;
-    } else if (aim->hitKind == RailAimHitKind::TerrainPlacement ||
-               aim->hitKind == RailAimHitKind::ProceduralTerrain) {
+    } else if (aim->hitKind == RailAimHitKind::kTerrainPlacement ||
+               aim->hitKind == RailAimHitKind::kProceduralTerrain) {
         lastFrameStats_.playerShotTerrainHits++;
     }
 
@@ -880,8 +877,7 @@ void CourseCollisionSystem::AppendDebugDraw(
         playerCenter,
         playerSample.right,
         playerSample.up,
-        hitbox.nearMissOuterRadius,
-        {0.18f, 0.62f, 1.0f, 0.28f},
+        hitbox.nearMissOuterRadius, {0.18f, 0.62f, 1.0f, 0.28f},
         32);
     debugDraw.AddCircle(
         playerCenter,

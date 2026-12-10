@@ -19,7 +19,7 @@ struct RailAirframeReviewAim {
 // 機体レビューのモード2以上で、対象メッシュから照準位置と通常弾の入力を求める。
 // 対象が見つからなければ、呼び出し側の入力をそのまま使う。
 std::optional<RailAirframeReviewAim> EvaluateRailAirframeReviewAim(
-    unsigned reviewMode,
+    std::uint32_t reviewMode,
     float reviewAge,
     const std::vector<CourseMeshRenderItem>& meshItems,
     const std::vector<CourseEnemyActor>& enemies,

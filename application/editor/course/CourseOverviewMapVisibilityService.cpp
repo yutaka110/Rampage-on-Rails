@@ -115,16 +115,16 @@ bool SameSettings(
         lhs.pixelsPerLabel == rhs.pixelsPerLabel;
 }
 
-int LabelPriority(const CourseOverviewMapLabel& label) {
+std::int32_t LabelPriority(const CourseOverviewMapLabel& label) {
     if (label.selected) return 10000;
     switch (label.kind) {
-    case CourseOverviewMapItemKind::Wave: return 300;
-    case CourseOverviewMapItemKind::EnemyPlacement: return 200;
+    case CourseOverviewMapItemKind::kWave: return 300;
+    case CourseOverviewMapItemKind::kEnemyPlacement: return 200;
     default: return 100;
     }
 }
 
-uint64_t CellKey(int x, int y) {
+uint64_t CellKey(std::int32_t x, std::int32_t y) {
     return (static_cast<uint64_t>(static_cast<uint32_t>(x)) << 32u) |
         static_cast<uint32_t>(y);
 }
@@ -178,10 +178,10 @@ const CourseOverviewMapVisibleFrame& CourseOverviewMapVisibilityService::Build(
             continue;
         }
         ++frame_.stats.visibleLines;
-        if (line.kind != CourseOverviewMapItemKind::RailSegment) {
+        if (line.kind != CourseOverviewMapItemKind::kRailSegment) {
             flushRail();
             CourseOverviewMapDrawBatch batch{};
-            batch.topology = CourseOverviewMapDrawBatchTopology::Segment;
+            batch.topology = CourseOverviewMapDrawBatchTopology::kSegment;
             batch.kind = line.kind;
             batch.color = line.color;
             batch.thickness = line.thickness;
@@ -192,7 +192,7 @@ const CourseOverviewMapVisibleFrame& CourseOverviewMapVisibilityService::Build(
         if (railBatch.points.empty() || previousRail == nullptr ||
             !SameRailBatch(railBatch, line, *previousRail)) {
             flushRail();
-            railBatch.topology = CourseOverviewMapDrawBatchTopology::Polyline;
+            railBatch.topology = CourseOverviewMapDrawBatchTopology::kPolyline;
             railBatch.kind = line.kind;
             railBatch.color = line.color;
             railBatch.thickness = line.thickness;
@@ -245,18 +245,18 @@ const CourseOverviewMapVisibleFrame& CourseOverviewMapVisibilityService::Build(
             settings_.labelPaddingPixels * 2.0f;
         const float height = settings_.estimatedLabelHeight +
             settings_.labelPaddingPixels * 2.0f;
-        const int firstX = static_cast<int>(std::floor(
+        const std::int32_t firstX = static_cast<std::int32_t>(std::floor(
             (label.position.x - settings_.labelPaddingPixels) / cellSize));
-        const int lastX = static_cast<int>(std::floor(
+        const std::int32_t lastX = static_cast<std::int32_t>(std::floor(
             (label.position.x + width) / cellSize));
-        const int firstY = static_cast<int>(std::floor(
+        const std::int32_t firstY = static_cast<std::int32_t>(std::floor(
             (label.position.y - settings_.labelPaddingPixels) / cellSize));
-        const int lastY = static_cast<int>(std::floor(
+        const std::int32_t lastY = static_cast<std::int32_t>(std::floor(
             (label.position.y + height) / cellSize));
         bool collides = false;
         if (!label.selected) {
-            for (int y = firstY; y <= lastY && !collides; ++y) {
-                for (int x = firstX; x <= lastX; ++x) {
+            for (std::int32_t y = firstY; y <= lastY && !collides; ++y) {
+                for (std::int32_t x = firstX; x <= lastX; ++x) {
                     if (occupied.find(CellKey(x, y)) != occupied.end()) {
                         collides = true;
                         break;
@@ -266,8 +266,8 @@ const CourseOverviewMapVisibleFrame& CourseOverviewMapVisibilityService::Build(
         }
         if (collides) continue;
         frame_.labelIndices.push_back(index);
-        for (int y = firstY; y <= lastY; ++y) {
-            for (int x = firstX; x <= lastX; ++x) {
+        for (std::int32_t y = firstY; y <= lastY; ++y) {
+            for (std::int32_t x = firstX; x <= lastX; ++x) {
                 occupied.insert(CellKey(x, y));
             }
         }

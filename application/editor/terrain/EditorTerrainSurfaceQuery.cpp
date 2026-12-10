@@ -95,11 +95,11 @@ LocalPoint FindNearestRailPoint(
 
 const char* ToString(EditorTerrainHitFailure failure) {
     switch (failure) {
-    case EditorTerrainHitFailure::None: return "None";
-    case EditorTerrainHitFailure::OutsideViewport: return "Outside Viewport";
-    case EditorTerrainHitFailure::InvalidWorldRay: return "Invalid World Ray";
-    case EditorTerrainHitFailure::MissingRail: return "Missing Course Rail";
-    case EditorTerrainHitFailure::NoSurfaceIntersection: return "No Terrain Surface Intersection";
+    case EditorTerrainHitFailure::kNone: return "None";
+    case EditorTerrainHitFailure::kOutsideViewport: return "Outside Viewport";
+    case EditorTerrainHitFailure::kInvalidWorldRay: return "Invalid World Ray";
+    case EditorTerrainHitFailure::kMissingRail: return "Missing Course Rail";
+    case EditorTerrainHitFailure::kNoSurfaceIntersection: return "No Terrain Surface Intersection";
     }
     return "Unknown";
 }
@@ -114,16 +114,16 @@ EditorTerrainSurfaceHit EditorTerrainSurfaceQueryService::Query(
     const TerrainEditLayer* preview) const {
     EditorTerrainSurfaceHit result{};
     if (railPath.Length() <= 0.0f) {
-        result.failure = EditorTerrainHitFailure::MissingRail;
+        result.failure = EditorTerrainHitFailure::kMissingRail;
         return result;
     }
     if (!coordinates.DisplayPointInside(displayX, displayY)) {
-        result.failure = EditorTerrainHitFailure::OutsideViewport;
+        result.failure = EditorTerrainHitFailure::kOutsideViewport;
         return result;
     }
     const EditorViewportWorldRay ray = coordinates.DisplayToWorldRay(displayX, displayY);
     if (!ray.valid) {
-        result.failure = EditorTerrainHitFailure::InvalidWorldRay;
+        result.failure = EditorTerrainHitFailure::kInvalidWorldRay;
         return result;
     }
 
@@ -182,7 +182,7 @@ EditorTerrainSurfaceHit EditorTerrainSurfaceQueryService::Query(
     result.position = field.SurfacePoint(
         result.railDistance, result.angle, &result.normal);
     result.valid = true;
-    result.failure = EditorTerrainHitFailure::None;
+    result.failure = EditorTerrainHitFailure::kNone;
     return result;
 }
 

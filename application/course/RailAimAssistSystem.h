@@ -8,21 +8,21 @@
 #include "RailWorldRaycast.h"
 
 enum class RailAimAssistInputDevice : uint8_t {
-    MouseKeyboard,
-    Gamepad,
+    kMouseKeyboard,
+    kGamepad,
 };
 
 enum class RailAimAssistRejectReason : uint8_t {
-    None,
-    Disabled,
-    LockModeActive,
-    InvalidAim,
-    InvalidTarget,
-    OutOfRange,
-    OutsideAssistCone,
-    RegistryOccluded,
-    WorldOccluded,
-    VisibilityBudget,
+    kNone,
+    kDisabled,
+    kLockModeActive,
+    kInvalidAim,
+    kInvalidTarget,
+    kOutOfRange,
+    kOutsideAssistCone,
+    kRegistryOccluded,
+    kWorldOccluded,
+    kVisibilityBudget,
 };
 
 struct RailAimAssistSettings {
@@ -63,7 +63,7 @@ struct RailAimAssistCandidate {
     float forwardScore = 0.0f;
     float priorityScore = 0.0f;
     float score = 0.0f;
-    RailAimAssistRejectReason rejectReason = RailAimAssistRejectReason::None;
+    RailAimAssistRejectReason rejectReason = RailAimAssistRejectReason::kNone;
     bool retainedTarget = false;
     bool visibilityTested = false;
     bool eligible = false;
@@ -74,7 +74,7 @@ struct RailAimAssistFrameInput {
     const RailAimState* rawAim = nullptr;
     const std::vector<RailLockAnchor>* anchors = nullptr;
     const RailWorldRaycastInput* visibilityQuery = nullptr;
-    RailAimAssistInputDevice inputDevice = RailAimAssistInputDevice::MouseKeyboard;
+    RailAimAssistInputDevice inputDevice = RailAimAssistInputDevice::kMouseKeyboard;
     RailAimAssistSettings settings{};
     float deltaTime = 0.016f;
     float reticleSpeedPixelsPerSecond = 0.0f;
@@ -93,7 +93,7 @@ struct RailAimAssistFrame {
     float appliedStrength = 0.0f;
     float inputFrictionScale = 1.0f;
     uint32_t visibilityQueries = 0;
-    RailAimAssistInputDevice inputDevice = RailAimAssistInputDevice::MouseKeyboard;
+    RailAimAssistInputDevice inputDevice = RailAimAssistInputDevice::kMouseKeyboard;
     bool active = false;
     bool frictionActive = false;
     bool retainedTarget = false;

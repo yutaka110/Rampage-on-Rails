@@ -18,34 +18,34 @@ class EditorTransactionStack;
 inline constexpr uint32_t kEditorMaterialGraphSchemaVersion = 2;
 
 enum class EditorMaterialDomain {
-    Surface,
-    PostProcess,
+    kSurface,
+    kPostProcess,
 };
 
 enum class EditorMaterialBlendMode {
-    Opaque,
-    Masked,
-    Translucent,
+    kOpaque,
+    kMasked,
+    kTranslucent,
 };
 
 enum class EditorMaterialShadingModel {
-    Lit,
-    Unlit,
+    kLit,
+    kUnlit,
 };
 
 struct EditorMaterialGraphAsset {
     uint32_t schemaVersion = kEditorMaterialGraphSchemaVersion;
     std::string assetGuid;
     std::string name;
-    EditorMaterialDomain domain = EditorMaterialDomain::Surface;
-    EditorMaterialBlendMode blendMode = EditorMaterialBlendMode::Opaque;
-    EditorMaterialShadingModel shadingModel = EditorMaterialShadingModel::Lit;
+    EditorMaterialDomain domain = EditorMaterialDomain::kSurface;
+    EditorMaterialBlendMode blendMode = EditorMaterialBlendMode::kOpaque;
+    EditorMaterialShadingModel shadingModel = EditorMaterialShadingModel::kLit;
     EditorGraph graph;
     uint64_t revision = 0;
 };
 
 struct EditorMaterialCompileDiagnostic {
-    EditorGraphIssueSeverity severity = EditorGraphIssueSeverity::Error;
+    EditorGraphIssueSeverity severity = EditorGraphIssueSeverity::kError;
     std::string code;
     std::string nodeId;
     std::string message;

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "platform/Window.h"
 #include <shellscalingapi.h> // SetProcessDpiAwareness
 #pragma comment(lib, "Shcore.lib")
@@ -36,10 +37,10 @@ bool Window::CreateHwnd(const WindowDesc& d) {
     RECT rc{ 0, 0, LONG(d.width), LONG(d.height) };
     AdjustWindowRect(&rc, style, FALSE);
 
-    int w = rc.right - rc.left;
-    int h = rc.bottom - rc.top;
+    std::int32_t w = rc.right - rc.left;
+    std::int32_t h = rc.bottom - rc.top;
 
-    int x = CW_USEDEFAULT, y = CW_USEDEFAULT;
+    std::int32_t x = CW_USEDEFAULT, y = CW_USEDEFAULT;
     if (d.center) {
         RECT sr{}; GetClientRect(GetDesktopWindow(), &sr);
         x = (sr.right - w) / 2;

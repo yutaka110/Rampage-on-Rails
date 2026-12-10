@@ -59,9 +59,9 @@ void MarkWorldMutationDirty(
     if (!document.IsValid()) return;
     if (dirtyState != nullptr) {
         dirtyState->MarkDirty(
-            document.type == EditorDocumentTypes::Course
-                ? EditorDirtyDomain::CourseAuthoring
-                : EditorDirtyDomain::Unknown,
+            document.type == EditorDocumentTypes::kCourse
+                ? EditorDirtyDomain::kCourseAuthoring
+                : EditorDirtyDomain::kUnknown,
             "world:" + document.assetGuid,
             document.type + " World",
             reason,
@@ -114,7 +114,7 @@ EditorCommandResult UndoEditorTransaction(
             const bool applied = transactions->Undo(*interactiveExecution, &error);
             if (!applied && notifications != nullptr) {
                 notifications->Push(
-                    EditorNotificationSeverity::Error, "Transaction", error.message);
+                    EditorNotificationSeverity::kError, "Transaction", error.message);
             }
             return EditorCommandResult{
                 applied, applied ? "Terrain stroke undo completed." : error.message};
@@ -187,7 +187,7 @@ EditorCommandResult UndoEditorTransaction(
         EditorError error;
         const bool applied = transactions->Undo(execution, &error);
         if (!applied && notifications != nullptr) {
-            notifications->Push(EditorNotificationSeverity::Error, "Transaction", error.message);
+            notifications->Push(EditorNotificationSeverity::kError, "Transaction", error.message);
         }
         if (applied && worldCommand) {
             MarkWorldMutationDirty(
@@ -247,7 +247,7 @@ EditorCommandResult RedoEditorTransaction(
             const bool applied = transactions->Redo(*interactiveExecution, &error);
             if (!applied && notifications != nullptr) {
                 notifications->Push(
-                    EditorNotificationSeverity::Error, "Transaction", error.message);
+                    EditorNotificationSeverity::kError, "Transaction", error.message);
             }
             return EditorCommandResult{
                 applied, applied ? "Terrain stroke redo completed." : error.message};
@@ -320,7 +320,7 @@ EditorCommandResult RedoEditorTransaction(
         EditorError error;
         const bool applied = transactions->Redo(execution, &error);
         if (!applied && notifications != nullptr) {
-            notifications->Push(EditorNotificationSeverity::Error, "Transaction", error.message);
+            notifications->Push(EditorNotificationSeverity::kError, "Transaction", error.message);
         }
         if (applied && worldCommand) {
             MarkWorldMutationDirty(
@@ -351,8 +351,7 @@ void RegisterAppEditorStartupToolModules(
                 "editor.module.startup.properties",
                 "Built-in Property Descriptors",
                 0,
-                false,
-                {}},
+                false, {}},
             [](EditorToolModuleRegistrationContext& moduleContext) {
                 if (moduleContext.propertyRegistry != nullptr &&
                     moduleContext.propertyRegistry->Count() == 0) {
@@ -367,8 +366,7 @@ void RegisterAppEditorStartupToolModules(
                 "editor.module.startup.detailsSections",
                 "Built-in Details Section Providers",
                 10,
-                false,
-                {}},
+                false, {}},
             [](EditorToolModuleRegistrationContext& moduleContext) {
                 if (moduleContext.detailsSectionProviders != nullptr &&
                     moduleContext.detailsSectionProviders->Count() == 0) {
@@ -405,8 +403,7 @@ void RegisterAppEditorFrameProviderToolModules(
                 "editor.module.assets",
                 "Editor Asset Providers",
                 0,
-                false,
-                {}},
+                false, {}},
             [](EditorToolModuleRegistrationContext& moduleContext) {
                 if (moduleContext.tools == nullptr) {
                     return;
@@ -417,8 +414,7 @@ void RegisterAppEditorFrameProviderToolModules(
                         "editor.asset.provider.registry",
                         "Editor Asset Registry",
                         "Asset",
-                        true,
-                        {}});
+                        true, {}});
             }},
         diagnostics);
     modules.Register(
@@ -428,8 +424,7 @@ void RegisterAppEditorFrameProviderToolModules(
                 "editor.module.properties",
                 "Editor Property Accessors",
                 10,
-                false,
-                {}},
+                false, {}},
             [input](EditorToolModuleRegistrationContext& moduleContext) {
                 if (moduleContext.tools == nullptr || moduleContext.propertyAccessors == nullptr ||
                     moduleContext.previewPropertyAccessors == nullptr) {
@@ -441,8 +436,7 @@ void RegisterAppEditorFrameProviderToolModules(
                         "course.propertyAccessor.authoring",
                         input.coursePropertyAccessor,
                         0,
-                        true,
-                        {}},
+                        true, {}},
                     *moduleContext.propertyAccessors);
                 moduleContext.tools->RegisterPropertyAccessor(
                     EditorPropertyAccessorRegistrationDescriptor{
@@ -450,8 +444,7 @@ void RegisterAppEditorFrameProviderToolModules(
                         "production.propertyAccessor.authoring",
                         input.productionPropertyAccessor,
                         10,
-                        true,
-                        {}},
+                        true, {}},
                     *moduleContext.propertyAccessors);
                 moduleContext.tools->RegisterPropertyAccessor(
                     EditorPropertyAccessorRegistrationDescriptor{
@@ -461,7 +454,7 @@ void RegisterAppEditorFrameProviderToolModules(
                         0,
                         true,
                         EditorToolFeatureGate{
-                            EditorToolFeatureState::Hidden,
+                            EditorToolFeatureState::kHidden,
                             "editor.previewPropertyAccessor",
                             true}},
                     *moduleContext.previewPropertyAccessors);
@@ -473,7 +466,7 @@ void RegisterAppEditorFrameProviderToolModules(
                         10,
                         true,
                         EditorToolFeatureGate{
-                            EditorToolFeatureState::Hidden,
+                            EditorToolFeatureState::kHidden,
                             "editor.previewPropertyAccessor",
                             true}},
                     *moduleContext.previewPropertyAccessors);
@@ -486,8 +479,7 @@ void RegisterAppEditorFrameProviderToolModules(
                 "editor.module.validation",
                 "Editor Validation Adapters",
                 20,
-                false,
-                {}},
+                false, {}},
             [input](EditorToolModuleRegistrationContext& moduleContext) {
                 if (moduleContext.tools == nullptr || moduleContext.validation == nullptr) {
                     return;
@@ -498,8 +490,7 @@ void RegisterAppEditorFrameProviderToolModules(
                         "course.validation.objects",
                         input.courseValidation,
                         0,
-                        true,
-                        {}},
+                        true, {}},
                     *moduleContext.validation);
                 if (input.materialGraphValidation != nullptr) {
                     moduleContext.tools->RegisterValidationAdapter(
@@ -508,8 +499,7 @@ void RegisterAppEditorFrameProviderToolModules(
                             "material.validation.graph",
                             input.materialGraphValidation,
                             40,
-                            true,
-                            {}},
+                            true, {}},
                         *moduleContext.validation);
                 }
                 if (input.vfxGraphValidation != nullptr) {
@@ -519,8 +509,7 @@ void RegisterAppEditorFrameProviderToolModules(
                             "vfx.validation.graph",
                             input.vfxGraphValidation,
                             45,
-                            true,
-                            {}},
+                            true, {}},
                         *moduleContext.validation);
                 }
                 if (input.animationStateMachineValidation != nullptr) {
@@ -543,8 +532,7 @@ void RegisterAppEditorFrameProviderToolModules(
                         "vfx.validation.effects",
                         input.vfxValidation,
                         10,
-                        true,
-                        {}},
+                        true, {}},
                     *moduleContext.validation);
                 moduleContext.tools->RegisterValidationAdapter(
                     EditorValidationAdapterRegistrationDescriptor{
@@ -552,8 +540,7 @@ void RegisterAppEditorFrameProviderToolModules(
                         "asset.validation.references",
                         input.assetReferenceValidation,
                         20,
-                        true,
-                        {}},
+                        true, {}},
                     *moduleContext.validation);
                 moduleContext.tools->RegisterValidationAdapter(
                     EditorValidationAdapterRegistrationDescriptor{
@@ -561,8 +548,7 @@ void RegisterAppEditorFrameProviderToolModules(
                         "asset.validation.thumbnails",
                         input.assetThumbnailValidation,
                         30,
-                        true,
-                        {}},
+                        true, {}},
                     *moduleContext.validation);
             }},
         diagnostics);
@@ -573,8 +559,7 @@ void RegisterAppEditorFrameProviderToolModules(
                 "editor.module.runtimeWatch",
                 "Editor Runtime Watch Providers",
                 30,
-                false,
-                {}},
+                false, {}},
             [](EditorToolModuleRegistrationContext& moduleContext) {
                 if (moduleContext.tools != nullptr) {
                     RegisterDefaultEditorRuntimeWatchProvider(*moduleContext.tools);
@@ -607,8 +592,7 @@ void RegisterAppEditorCommandToolModules(
                 "editor.module.commands.course",
                 "Course Editor Commands",
                 0,
-                false,
-                {}},
+                false, {}},
             [input](EditorToolModuleRegistrationContext&) {
                 if (!HasCommandPipelineInput(input)) {
                     return;
@@ -640,8 +624,7 @@ void RegisterAppEditorCommandToolModules(
                 "editor.module.commands.builtin",
                 "Built-in Editor Commands",
                 10,
-                false,
-                {}},
+                false, {}},
             [input](EditorToolModuleRegistrationContext&) {
                 if (!HasCommandPipelineInput(input) ||
                     input.playSessionLifecycle == nullptr ||
@@ -929,7 +912,7 @@ void RegisterAppEditorCommandToolModules(
                                 confirmService->Request(
                                     EditorModalConfirmRequest{
                                         0,
-                                        EditorModalConfirmSeverity::Warning,
+                                        EditorModalConfirmSeverity::kWarning,
                                         "Runtime Apply",
                                         "Apply Runtime Changes",
                                         "Apply the current Play/Sim runtime authoring state to the editable authoring snapshot. Stop will keep the applied runtime changes; later runtime changes remain isolated unless applied again.",
@@ -1003,8 +986,7 @@ void RegisterAppEditorCommandToolModules(
                 "editor.module.commands.blenderSceneImport",
                 "Blender Scene Import Commands",
                 15,
-                false,
-                {}},
+                false, {}},
             [input](EditorToolModuleRegistrationContext&) {
                 if (!HasCommandPipelineInput(input)) {
                     return;
@@ -1020,8 +1002,7 @@ void RegisterAppEditorCommandToolModules(
                 "editor.module.commands.assets",
                 "Asset Editor Commands",
                 20,
-                false,
-                {}},
+                false, {}},
             [input](EditorToolModuleRegistrationContext&) {
                 if (!HasCommandPipelineInput(input)) {
                     return;
@@ -1037,8 +1018,7 @@ void RegisterAppEditorCommandToolModules(
                 "editor.module.commands.presentation",
                 "Editor Command Presentation",
                 30,
-                false,
-                {}},
+                false, {}},
             [input](EditorToolModuleRegistrationContext&) {
                 if (!HasCommandPipelineInput(input) || input.editorContext->tools == nullptr) {
                     return;

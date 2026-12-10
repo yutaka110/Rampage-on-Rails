@@ -13,22 +13,22 @@
 namespace editor {
 
 enum class EditorGameplaySpawnKind {
-    Player,
-    Enemy,
+    kPlayer,
+    kEnemy,
 };
 
 enum class EditorGameplayEnemyType {
-    None,
-    Drone,
-    Turret,
-    Boss,
+    kNone,
+    kDrone,
+    kTurret,
+    kBoss,
 };
 
 struct EditorGameplayRailSpawnPoint {
     std::string entityGuid;
     std::string entityName;
-    EditorGameplaySpawnKind kind = EditorGameplaySpawnKind::Player;
-    EditorGameplayEnemyType enemyType = EditorGameplayEnemyType::None;
+    EditorGameplaySpawnKind kind = EditorGameplaySpawnKind::kPlayer;
+    EditorGameplayEnemyType enemyType = EditorGameplayEnemyType::kNone;
     ge3::Vector3 worldPosition{};
     float railDistance = 0.0f;
     float lateralOffset = 0.0f;

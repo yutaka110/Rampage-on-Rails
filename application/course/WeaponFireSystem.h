@@ -8,39 +8,39 @@
 #include "WeaponDamageSystem.h"
 
 namespace RailWeaponIds {
-inline constexpr char PulseCannon[] = "rail.pulse_cannon";
-inline constexpr char LockOnIce[] = "rail.lock_on_ice";
+inline constexpr char kPulseCannon[] = "rail.pulse_cannon";
+inline constexpr char kLockOnIce[] = "rail.lock_on_ice";
 } // namespace RailWeaponIds
 
 enum class WeaponFireMode : uint8_t {
-    SemiAutomatic,
-    Automatic,
-    Burst,
-    ChargeRelease,
-    ReleaseVolley,
+    kSemiAutomatic,
+    kAutomatic,
+    kBurst,
+    kChargeRelease,
+    kReleaseVolley,
 };
 
 enum class WeaponFireRejectReason : uint8_t {
-    None,
-    Disabled,
-    UnknownWeapon,
-    InvalidDefinition,
-    TriggerNotActivated,
-    Cooldown,
-    Reloading,
-    OutOfAmmo,
-    Overheated,
-    ChargeInsufficient,
-    NoProjectiles,
-    InvalidInput,
+    kNone,
+    kDisabled,
+    kUnknownWeapon,
+    kInvalidDefinition,
+    kTriggerNotActivated,
+    kCooldown,
+    kReloading,
+    kOutOfAmmo,
+    kOverheated,
+    kChargeInsufficient,
+    kNoProjectiles,
+    kInvalidInput,
 };
 
 // Authoring-time weapon data. Zero magazineCapacity means unlimited ammunition;
 // zero heatCapacity disables heat. Runtime state never belongs in this object.
 struct WeaponDefinition {
     std::string weaponId;
-    WeaponFireMode fireMode = WeaponFireMode::SemiAutomatic;
-    WeaponDamageType damageType = WeaponDamageType::Kinetic;
+    WeaponFireMode fireMode = WeaponFireMode::kSemiAutomatic;
+    WeaponDamageType damageType = WeaponDamageType::kKinetic;
     float baseDamage = 1.0f;
     float range = 100.0f;
     float shotInterval = 0.12f;
@@ -95,7 +95,7 @@ struct WeaponFireInput {
 struct WeaponShot {
     uint64_t shotId = 0;
     uint32_t projectileIndex = 0;
-    WeaponDamageType damageType = WeaponDamageType::Kinetic;
+    WeaponDamageType damageType = WeaponDamageType::kKinetic;
     float damage = 0.0f;
     float range = 0.0f;
     float chargeRatio = 0.0f;
@@ -104,7 +104,7 @@ struct WeaponShot {
 
 struct WeaponFireResult {
     std::string weaponId;
-    WeaponFireRejectReason rejectReason = WeaponFireRejectReason::None;
+    WeaponFireRejectReason rejectReason = WeaponFireRejectReason::kNone;
     std::vector<WeaponShot> shots;
     float cooldownRemaining = 0.0f;
     float reloadRemaining = 0.0f;

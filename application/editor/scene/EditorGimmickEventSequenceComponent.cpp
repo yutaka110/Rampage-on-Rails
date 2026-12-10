@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorGimmickEventSequenceComponent.h"
 
 #include <algorithm>
@@ -44,8 +45,7 @@ void SetProperty(
             return property.name == name;
         });
     if (found == component.properties.end()) {
-        component.properties.push_back(
-            {std::move(name), std::move(value)});
+        component.properties.push_back( {std::move(name), std::move(value)});
     } else {
         found->value = std::move(value);
     }
@@ -99,12 +99,12 @@ bool ParseCommand(
     std::string_view text,
     EditorGimmickRuntimeCommandKind& output) noexcept {
     for (EditorGimmickRuntimeCommandKind candidate : {
-             EditorGimmickRuntimeCommandKind::Activate,
-             EditorGimmickRuntimeCommandKind::Deactivate,
-             EditorGimmickRuntimeCommandKind::Toggle,
-             EditorGimmickRuntimeCommandKind::Reset,
-             EditorGimmickRuntimeCommandKind::Enable,
-             EditorGimmickRuntimeCommandKind::Disable}) {
+             EditorGimmickRuntimeCommandKind::kActivate,
+             EditorGimmickRuntimeCommandKind::kDeactivate,
+             EditorGimmickRuntimeCommandKind::kToggle,
+             EditorGimmickRuntimeCommandKind::kReset,
+             EditorGimmickRuntimeCommandKind::kEnable,
+             EditorGimmickRuntimeCommandKind::kDisable}) {
         if (text == ToString(candidate)) {
             output = candidate;
             return true;
@@ -117,17 +117,17 @@ bool ParseEvent(
     std::string_view text,
     EditorGimmickRuntimeEventKind& output) noexcept {
     for (EditorGimmickRuntimeEventKind candidate : {
-             EditorGimmickRuntimeEventKind::Automatic,
-             EditorGimmickRuntimeEventKind::InteractionPressed,
-             EditorGimmickRuntimeEventKind::TriggerEntered,
-             EditorGimmickRuntimeEventKind::TriggerStayed,
-             EditorGimmickRuntimeEventKind::TriggerExited,
-             EditorGimmickRuntimeEventKind::ActivateRequested,
-             EditorGimmickRuntimeEventKind::DeactivateRequested,
-             EditorGimmickRuntimeEventKind::ToggleRequested,
-             EditorGimmickRuntimeEventKind::ResetRequested,
-             EditorGimmickRuntimeEventKind::EnableRequested,
-             EditorGimmickRuntimeEventKind::DisableRequested}) {
+             EditorGimmickRuntimeEventKind::kAutomatic,
+             EditorGimmickRuntimeEventKind::kInteractionPressed,
+             EditorGimmickRuntimeEventKind::kTriggerEntered,
+             EditorGimmickRuntimeEventKind::kTriggerStayed,
+             EditorGimmickRuntimeEventKind::kTriggerExited,
+             EditorGimmickRuntimeEventKind::kActivateRequested,
+             EditorGimmickRuntimeEventKind::kDeactivateRequested,
+             EditorGimmickRuntimeEventKind::kToggleRequested,
+             EditorGimmickRuntimeEventKind::kResetRequested,
+             EditorGimmickRuntimeEventKind::kEnableRequested,
+             EditorGimmickRuntimeEventKind::kDisableRequested}) {
         if (text == ToString(candidate)) {
             output = candidate;
             return true;
@@ -140,11 +140,11 @@ bool ParsePlayback(
     std::string_view text,
     EditorGimmickEventSequencePlaybackPolicy& output) noexcept {
     for (EditorGimmickEventSequencePlaybackPolicy candidate : {
-             EditorGimmickEventSequencePlaybackPolicy::Restart,
+             EditorGimmickEventSequencePlaybackPolicy::kRestart,
              EditorGimmickEventSequencePlaybackPolicy::
-                 IgnoreWhilePlaying,
+                 kIgnoreWhilePlaying,
              EditorGimmickEventSequencePlaybackPolicy::
-                 AllowParallel}) {
+                 kAllowParallel}) {
         if (text == ToString(candidate)) {
             output = candidate;
             return true;
@@ -310,8 +310,7 @@ bool EditorGimmickEventSequenceComponent::WriteToSceneComponent(
     for (const EditorGimmickEventSequenceStep& step : steps) {
         destination.references.push_back({
             EditorGimmickEventSequenceReferenceProperty(step.id),
-            step.targetEntityGuid,
-            {}});
+            step.targetEntityGuid, {}});
     }
     if (errorMessage != nullptr) errorMessage->clear();
     return true;
@@ -320,12 +319,12 @@ bool EditorGimmickEventSequenceComponent::WriteToSceneComponent(
 const char* ToString(
     EditorGimmickEventSequencePlaybackPolicy policy) noexcept {
     switch (policy) {
-    case EditorGimmickEventSequencePlaybackPolicy::Restart:
+    case EditorGimmickEventSequencePlaybackPolicy::kRestart:
         return "RESTART";
     case EditorGimmickEventSequencePlaybackPolicy::
-        IgnoreWhilePlaying:
+        kIgnoreWhilePlaying:
         return "IGNORE_WHILE_PLAYING";
-    case EditorGimmickEventSequencePlaybackPolicy::AllowParallel:
+    case EditorGimmickEventSequencePlaybackPolicy::kAllowParallel:
         return "ALLOW_PARALLEL";
     }
     return "UNKNOWN";

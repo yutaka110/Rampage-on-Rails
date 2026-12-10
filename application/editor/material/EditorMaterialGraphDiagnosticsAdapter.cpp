@@ -11,19 +11,19 @@ void EditorMaterialGraphDiagnosticsAdapter::Validate(EditorValidationReport& rep
     if (provider_ == nullptr || documents_ == nullptr) return;
     const EditorGraphSchema schema = BuildEditorMaterialGraphSchema();
     for (const EditorDocumentRecord* document : documents_->OpenDocuments()) {
-        if (document == nullptr || document->id.type != EditorDocumentTypes::MaterialGraph) continue;
+        if (document == nullptr || document->id.type != EditorDocumentTypes::kMaterialGraph) continue;
         const EditorMaterialGraphAsset* asset = provider_->Asset(document->id);
         if (asset == nullptr) continue;
         const EditorMaterialCompileArtifact artifact = CompileEditorMaterialGraph(*asset, schema);
         for (const EditorMaterialCompileDiagnostic& diagnostic : artifact.diagnostics) {
             EditorObjectHandle target;
-            target.domain = EditorDomainId::MaterialGraphNode;
+            target.domain = EditorDomainId::kMaterialGraphNode;
             target.stableId = diagnostic.nodeId.empty() ? asset->assetGuid : diagnostic.nodeId;
             target.displayName = diagnostic.nodeId.empty() ? asset->name : "Material Graph Node";
             report.AddIssue({
-                diagnostic.severity == EditorGraphIssueSeverity::Error
-                    ? EditorValidationSeverity::Error
-                    : EditorValidationSeverity::Warning,
+                diagnostic.severity == EditorGraphIssueSeverity::kError
+                    ? EditorValidationSeverity::kError
+                    : EditorValidationSeverity::kWarning,
                 std::move(target),
                 diagnostic.nodeId,
                 diagnostic.code,
@@ -32,13 +32,13 @@ void EditorMaterialGraphDiagnosticsAdapter::Validate(EditorValidationReport& rep
         if (assets_ == nullptr) continue;
         for (const std::string& textureGuid : artifact.textureAssetGuids) {
             const EditorAssetRecord* texture = assets_->FindByGuid(textureGuid);
-            if (texture != nullptr && texture->kind == EditorAssetKind::Texture && !texture->missing) continue;
+            if (texture != nullptr && texture->kind == EditorAssetKind::kTexture && !texture->missing) continue;
             EditorObjectHandle target;
-            target.domain = EditorDomainId::MaterialGraphNode;
+            target.domain = EditorDomainId::kMaterialGraphNode;
             target.stableId = asset->assetGuid;
             target.displayName = asset->name;
             report.AddIssue({
-                EditorValidationSeverity::Error,
+                EditorValidationSeverity::kError,
                 std::move(target),
                 "textureAssetGuid",
                 "material.texture_reference",

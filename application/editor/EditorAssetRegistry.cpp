@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAssetRegistry.h"
 
 #include "io/EditorFileTransaction.h"
@@ -28,12 +29,12 @@ std::string StableKeyForRecord(const EditorAssetRecord& record) {
 }
 
 bool IsTextScannableAssetKind(EditorAssetKind kind) {
-    return kind == EditorAssetKind::Course || kind == EditorAssetKind::Effect ||
-        kind == EditorAssetKind::Prefab || kind == EditorAssetKind::MaterialGraph ||
-        kind == EditorAssetKind::MaterialInstance ||
-        kind == EditorAssetKind::VfxGraph || kind == EditorAssetKind::AnimationStateMachine ||
-        kind == EditorAssetKind::GameplayVisualScript || kind == EditorAssetKind::BehaviorTree ||
-        kind == EditorAssetKind::EnvironmentQuery || kind == EditorAssetKind::NavigationData;
+    return kind == EditorAssetKind::kCourse || kind == EditorAssetKind::kEffect ||
+        kind == EditorAssetKind::kPrefab || kind == EditorAssetKind::kMaterialGraph ||
+        kind == EditorAssetKind::kMaterialInstance ||
+        kind == EditorAssetKind::kVfxGraph || kind == EditorAssetKind::kAnimationStateMachine ||
+        kind == EditorAssetKind::kGameplayVisualScript || kind == EditorAssetKind::kBehaviorTree ||
+        kind == EditorAssetKind::kEnvironmentQuery || kind == EditorAssetKind::kNavigationData;
 }
 
 bool AppendUnique(std::vector<std::string>& values, const std::string& value) {
@@ -91,19 +92,19 @@ std::string FormatProvisionalGuid(uint64_t a, uint64_t b) {
 }
 
 EditorAssetKind AssetKindFromText(std::string_view text) {
-    for (EditorAssetKind kind : {EditorAssetKind::Mesh, EditorAssetKind::Effect,
-             EditorAssetKind::Course, EditorAssetKind::Prefab, EditorAssetKind::MaterialGraph,
-             EditorAssetKind::MaterialInstance,
-             EditorAssetKind::VfxGraph,
-             EditorAssetKind::AnimationStateMachine,
-             EditorAssetKind::GameplayVisualScript,
-             EditorAssetKind::BehaviorTree,
-             EditorAssetKind::EnvironmentQuery,
-             EditorAssetKind::NavigationData,
-             EditorAssetKind::Texture, EditorAssetKind::Audio}) {
+    for (EditorAssetKind kind : {EditorAssetKind::kMesh, EditorAssetKind::kEffect,
+             EditorAssetKind::kCourse, EditorAssetKind::kPrefab, EditorAssetKind::kMaterialGraph,
+             EditorAssetKind::kMaterialInstance,
+             EditorAssetKind::kVfxGraph,
+             EditorAssetKind::kAnimationStateMachine,
+             EditorAssetKind::kGameplayVisualScript,
+             EditorAssetKind::kBehaviorTree,
+             EditorAssetKind::kEnvironmentQuery,
+             EditorAssetKind::kNavigationData,
+             EditorAssetKind::kTexture, EditorAssetKind::kAudio}) {
         if (text == ToString(kind)) return kind;
     }
-    return EditorAssetKind::Unknown;
+    return EditorAssetKind::kUnknown;
 }
 
 std::string SerializeRedirects(const std::vector<EditorAssetRedirect>& redirects) {
@@ -152,7 +153,7 @@ bool ParseRedirects(
             return false;
         }
         redirect.kind = AssetKindFromText(kind);
-        if (redirect.kind == EditorAssetKind::Unknown || !IsDurableEditorAssetGuid(redirect.guid)) {
+        if (redirect.kind == EditorAssetKind::kUnknown || !IsDurableEditorAssetGuid(redirect.guid)) {
             if (errorMessage != nullptr) *errorMessage = "Asset redirect identity is invalid.";
             return false;
         }
@@ -199,7 +200,7 @@ void EditorAssetRegistry::Clear() {
 }
 
 bool EditorAssetRegistry::Register(EditorAssetRecord record) {
-    if (record.id.empty() || record.kind == EditorAssetKind::Unknown) {
+    if (record.id.empty() || record.kind == EditorAssetKind::kUnknown) {
         return false;
     }
     EnsureEditorAssetIdentity(record);
@@ -226,9 +227,9 @@ bool EditorAssetRegistry::Replace(
     std::string_view oldId,
     EditorAssetRecord record) {
     if (oldId.empty() ||
-        oldKind == EditorAssetKind::Unknown ||
+        oldKind == EditorAssetKind::kUnknown ||
         record.id.empty() ||
-        record.kind == EditorAssetKind::Unknown) {
+        record.kind == EditorAssetKind::kUnknown) {
         return false;
     }
     EnsureEditorAssetIdentity(record);
@@ -261,7 +262,7 @@ bool EditorAssetRegistry::Replace(
 }
 
 bool EditorAssetRegistry::Remove(EditorAssetKind kind, std::string_view id) {
-    if (id.empty() || kind == EditorAssetKind::Unknown) {
+    if (id.empty() || kind == EditorAssetKind::kUnknown) {
         return false;
     }
 
@@ -319,7 +320,7 @@ EditorAssetReferenceResolution EditorAssetRegistry::ResolveReference(
     EditorAssetReferenceResolution result{};
     if (reference.empty()) return result;
     const auto kindMatches = [&](const EditorAssetRecord& record) {
-        return expectedKind == EditorAssetKind::Unknown || record.kind == expectedKind;
+        return expectedKind == EditorAssetKind::kUnknown || record.kind == expectedKind;
     };
     const auto publish = [&](const EditorAssetRecord& record,
                              EditorAssetReferenceResolutionSource source,
@@ -330,15 +331,15 @@ EditorAssetReferenceResolution EditorAssetRegistry::ResolveReference(
         result.resolved = true;
         result.requiresRepair = repair;
     };
-    if (expectedKind != EditorAssetKind::Unknown) {
+    if (expectedKind != EditorAssetKind::kUnknown) {
         if (const EditorAssetRecord* record = Find(expectedKind, reference)) {
-            publish(*record, EditorAssetReferenceResolutionSource::Id, true);
+            publish(*record, EditorAssetReferenceResolutionSource::kId, true);
             return result;
         }
     } else {
         for (const EditorAssetRecord& record : records_) {
             if (record.id == reference) {
-                publish(record, EditorAssetReferenceResolutionSource::Id, true);
+                publish(record, EditorAssetReferenceResolutionSource::kId, true);
                 return result;
             }
         }
@@ -348,30 +349,30 @@ EditorAssetReferenceResolution EditorAssetRegistry::ResolveReference(
     if (guid.rfind(kGuidPrefix, 0) == 0) guid.remove_prefix(kGuidPrefix.size());
     for (const EditorAssetRecord* record : FindAllByGuid(guid)) {
         if (record != nullptr && kindMatches(*record)) {
-            publish(*record, EditorAssetReferenceResolutionSource::Guid, false);
+            publish(*record, EditorAssetReferenceResolutionSource::kGuid, false);
             return result;
         }
     }
     for (const EditorAssetRecord& record : records_) {
         if (!kindMatches(record)) continue;
         if (!record.logicalPath.empty() && record.logicalPath == reference) {
-            publish(record, EditorAssetReferenceResolutionSource::LogicalPath, true);
+            publish(record, EditorAssetReferenceResolutionSource::kLogicalPath, true);
             return result;
         }
         if (!record.sourcePath.empty() && record.sourcePath == reference) {
-            publish(record, EditorAssetReferenceResolutionSource::SourcePath, true);
+            publish(record, EditorAssetReferenceResolutionSource::kSourcePath, true);
             return result;
         }
     }
     for (const EditorAssetRedirect& redirect : redirects_) {
-        if (expectedKind != EditorAssetKind::Unknown && redirect.kind != expectedKind) continue;
+        if (expectedKind != EditorAssetKind::kUnknown && redirect.kind != expectedKind) continue;
         if (reference != redirect.oldId && reference != redirect.oldLogicalPath &&
             reference != redirect.oldSourcePath && reference != redirect.guid) {
             continue;
         }
         for (const EditorAssetRecord* record : FindAllByGuid(redirect.guid)) {
             if (record != nullptr && kindMatches(*record)) {
-                publish(*record, EditorAssetReferenceResolutionSource::Redirect, true);
+                publish(*record, EditorAssetReferenceResolutionSource::kRedirect, true);
                 return result;
             }
         }
@@ -394,7 +395,7 @@ bool EditorAssetRegistry::RepairPathOnlyReferences(
     bool changed = false;
     for (const std::string& reference : owner->pathOnlyReferences) {
         const EditorAssetReferenceResolution resolution = ResolveReference(
-            EditorAssetKind::Unknown, reference);
+            EditorAssetKind::kUnknown, reference);
         if (!resolution.resolved || resolution.record == nullptr ||
             !IsDurableEditorAssetGuid(resolution.record->guid)) {
             unresolved.push_back(reference);
@@ -528,14 +529,14 @@ std::size_t EditorAssetRegistry::CountWithDependencies() const {
 std::size_t EditorAssetRegistry::CountMetadataEligibleAssets() const {
     return static_cast<std::size_t>(std::count_if(records_.begin(), records_.end(),
         [](const EditorAssetRecord& record) {
-            return !record.runtimeOnly && !record.missing && record.kind != EditorAssetKind::Unknown;
+            return !record.runtimeOnly && !record.missing && record.kind != EditorAssetKind::kUnknown;
         }));
 }
 
 std::size_t EditorAssetRegistry::CountDurableAssets() const {
     return static_cast<std::size_t>(std::count_if(records_.begin(), records_.end(),
         [](const EditorAssetRecord& record) {
-            return !record.runtimeOnly && !record.missing && record.kind != EditorAssetKind::Unknown &&
+            return !record.runtimeOnly && !record.missing && record.kind != EditorAssetKind::kUnknown &&
                 record.hasMetadata && !record.provisionalGuid &&
                 IsDurableEditorAssetGuid(record.guid);
         }));
@@ -684,35 +685,35 @@ void EditorAssetRegistry::Touch() {
 
 const char* ToString(EditorAssetKind kind) {
     switch (kind) {
-    case EditorAssetKind::Unknown:
+    case EditorAssetKind::kUnknown:
         return "Unknown";
-    case EditorAssetKind::Mesh:
+    case EditorAssetKind::kMesh:
         return "Mesh";
-    case EditorAssetKind::Effect:
+    case EditorAssetKind::kEffect:
         return "Effect";
-    case EditorAssetKind::Course:
+    case EditorAssetKind::kCourse:
         return "Course";
-    case EditorAssetKind::Prefab:
+    case EditorAssetKind::kPrefab:
         return "Prefab";
-    case EditorAssetKind::MaterialGraph:
+    case EditorAssetKind::kMaterialGraph:
         return "MaterialGraph";
-    case EditorAssetKind::MaterialInstance:
+    case EditorAssetKind::kMaterialInstance:
         return "MaterialInstance";
-    case EditorAssetKind::VfxGraph:
+    case EditorAssetKind::kVfxGraph:
         return "VfxGraph";
-    case EditorAssetKind::AnimationStateMachine:
+    case EditorAssetKind::kAnimationStateMachine:
         return "AnimationStateMachine";
-    case EditorAssetKind::GameplayVisualScript:
+    case EditorAssetKind::kGameplayVisualScript:
         return "GameplayVisualScript";
-    case EditorAssetKind::BehaviorTree:
+    case EditorAssetKind::kBehaviorTree:
         return "BehaviorTree";
-    case EditorAssetKind::EnvironmentQuery:
+    case EditorAssetKind::kEnvironmentQuery:
         return "EnvironmentQuery";
-    case EditorAssetKind::NavigationData:
+    case EditorAssetKind::kNavigationData:
         return "NavigationData";
-    case EditorAssetKind::Texture:
+    case EditorAssetKind::kTexture:
         return "Texture";
-    case EditorAssetKind::Audio:
+    case EditorAssetKind::kAudio:
         return "Audio";
     }
     return "Unknown";
@@ -738,41 +739,41 @@ bool ParseEditorAssetDependencyToken(
     }
 
     const std::string_view kindText = token.substr(0, separator);
-    if (kindText == ToString(EditorAssetKind::Mesh)) {
-        outToken.kind = EditorAssetKind::Mesh;
-    } else if (kindText == ToString(EditorAssetKind::Effect)) {
-        outToken.kind = EditorAssetKind::Effect;
-    } else if (kindText == ToString(EditorAssetKind::Course)) {
-        outToken.kind = EditorAssetKind::Course;
-    } else if (kindText == ToString(EditorAssetKind::Prefab)) {
-        outToken.kind = EditorAssetKind::Prefab;
-    } else if (kindText == ToString(EditorAssetKind::MaterialGraph)) {
-        outToken.kind = EditorAssetKind::MaterialGraph;
-    } else if (kindText == ToString(EditorAssetKind::MaterialInstance)) {
-        outToken.kind = EditorAssetKind::MaterialInstance;
-    } else if (kindText == ToString(EditorAssetKind::VfxGraph)) {
-        outToken.kind = EditorAssetKind::VfxGraph;
-    } else if (kindText == ToString(EditorAssetKind::AnimationStateMachine)) {
-        outToken.kind = EditorAssetKind::AnimationStateMachine;
-    } else if (kindText == ToString(EditorAssetKind::GameplayVisualScript)) {
-        outToken.kind = EditorAssetKind::GameplayVisualScript;
-    } else if (kindText == ToString(EditorAssetKind::BehaviorTree)) {
-        outToken.kind = EditorAssetKind::BehaviorTree;
-    } else if (kindText == ToString(EditorAssetKind::EnvironmentQuery)) {
-        outToken.kind = EditorAssetKind::EnvironmentQuery;
-    } else if (kindText == ToString(EditorAssetKind::NavigationData)) {
-        outToken.kind = EditorAssetKind::NavigationData;
-    } else if (kindText == ToString(EditorAssetKind::Texture)) {
-        outToken.kind = EditorAssetKind::Texture;
-    } else if (kindText == ToString(EditorAssetKind::Audio)) {
-        outToken.kind = EditorAssetKind::Audio;
+    if (kindText == ToString(EditorAssetKind::kMesh)) {
+        outToken.kind = EditorAssetKind::kMesh;
+    } else if (kindText == ToString(EditorAssetKind::kEffect)) {
+        outToken.kind = EditorAssetKind::kEffect;
+    } else if (kindText == ToString(EditorAssetKind::kCourse)) {
+        outToken.kind = EditorAssetKind::kCourse;
+    } else if (kindText == ToString(EditorAssetKind::kPrefab)) {
+        outToken.kind = EditorAssetKind::kPrefab;
+    } else if (kindText == ToString(EditorAssetKind::kMaterialGraph)) {
+        outToken.kind = EditorAssetKind::kMaterialGraph;
+    } else if (kindText == ToString(EditorAssetKind::kMaterialInstance)) {
+        outToken.kind = EditorAssetKind::kMaterialInstance;
+    } else if (kindText == ToString(EditorAssetKind::kVfxGraph)) {
+        outToken.kind = EditorAssetKind::kVfxGraph;
+    } else if (kindText == ToString(EditorAssetKind::kAnimationStateMachine)) {
+        outToken.kind = EditorAssetKind::kAnimationStateMachine;
+    } else if (kindText == ToString(EditorAssetKind::kGameplayVisualScript)) {
+        outToken.kind = EditorAssetKind::kGameplayVisualScript;
+    } else if (kindText == ToString(EditorAssetKind::kBehaviorTree)) {
+        outToken.kind = EditorAssetKind::kBehaviorTree;
+    } else if (kindText == ToString(EditorAssetKind::kEnvironmentQuery)) {
+        outToken.kind = EditorAssetKind::kEnvironmentQuery;
+    } else if (kindText == ToString(EditorAssetKind::kNavigationData)) {
+        outToken.kind = EditorAssetKind::kNavigationData;
+    } else if (kindText == ToString(EditorAssetKind::kTexture)) {
+        outToken.kind = EditorAssetKind::kTexture;
+    } else if (kindText == ToString(EditorAssetKind::kAudio)) {
+        outToken.kind = EditorAssetKind::kAudio;
     } else {
-        outToken.kind = EditorAssetKind::Unknown;
+        outToken.kind = EditorAssetKind::kUnknown;
     }
 
     const std::string_view id = token.substr(separator + 1);
     outToken.id.assign(id.data(), id.size());
-    return outToken.kind != EditorAssetKind::Unknown && !outToken.id.empty();
+    return outToken.kind != EditorAssetKind::kUnknown && !outToken.id.empty();
 }
 
 std::string BuildEditorAssetProvisionalGuid(EditorAssetKind kind, std::string_view stableKey) {
@@ -785,8 +786,8 @@ std::string BuildEditorAssetProvisionalGuid(EditorAssetKind kind, std::string_vi
 }
 
 std::string GenerateEditorAssetGuid() {
-    static std::atomic<uint64_t> sequence{1};
-    const uint64_t counter = sequence.fetch_add(1, std::memory_order_relaxed);
+    static std::atomic<uint64_t> sSequence{1};
+    const uint64_t counter = sSequence.fetch_add(1, std::memory_order_relaxed);
     const uint64_t ticks = static_cast<uint64_t>(
         std::chrono::high_resolution_clock::now().time_since_epoch().count());
     const std::string seed = std::to_string(ticks) + ":" + std::to_string(counter);
@@ -830,12 +831,12 @@ void EnsureEditorAssetIdentity(EditorAssetRecord& record) {
 
 const char* ToString(EditorAssetReferenceResolutionSource source) {
     switch (source) {
-    case EditorAssetReferenceResolutionSource::None: return "None";
-    case EditorAssetReferenceResolutionSource::Id: return "Id";
-    case EditorAssetReferenceResolutionSource::Guid: return "Guid";
-    case EditorAssetReferenceResolutionSource::LogicalPath: return "LogicalPath";
-    case EditorAssetReferenceResolutionSource::SourcePath: return "SourcePath";
-    case EditorAssetReferenceResolutionSource::Redirect: return "Redirect";
+    case EditorAssetReferenceResolutionSource::kNone: return "None";
+    case EditorAssetReferenceResolutionSource::kId: return "Id";
+    case EditorAssetReferenceResolutionSource::kGuid: return "Guid";
+    case EditorAssetReferenceResolutionSource::kLogicalPath: return "LogicalPath";
+    case EditorAssetReferenceResolutionSource::kSourcePath: return "SourcePath";
+    case EditorAssetReferenceResolutionSource::kRedirect: return "Redirect";
     }
     return "None";
 }

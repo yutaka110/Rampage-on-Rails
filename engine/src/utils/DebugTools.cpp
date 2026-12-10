@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "utils/DebugTools.h"
 
 #include <cassert>
@@ -36,9 +37,9 @@ namespace ge3::debugtools {
 	std::string ConvertString(const std::wstring& wstr) {
 		if (wstr.empty()) { return {}; }
 
-		int sizeNeeded = WideCharToMultiByte(
+		std::int32_t sizeNeeded = WideCharToMultiByte(
 			CP_UTF8, 0,
-			wstr.data(), (int)wstr.size(),
+			wstr.data(), (std::int32_t)wstr.size(),
 			nullptr, 0,
 			nullptr, nullptr
 		);
@@ -47,7 +48,7 @@ namespace ge3::debugtools {
 		std::string out(sizeNeeded, '\0');
 		WideCharToMultiByte(
 			CP_UTF8, 0,
-			wstr.data(), (int)wstr.size(),
+			wstr.data(), (std::int32_t)wstr.size(),
 			out.data(), sizeNeeded,
 			nullptr, nullptr
 		);
@@ -58,9 +59,9 @@ namespace ge3::debugtools {
 	std::wstring ConvertString(const std::string& str) {
 		if (str.empty()) { return {}; }
 
-		int sizeNeeded = MultiByteToWideChar(
+		std::int32_t sizeNeeded = MultiByteToWideChar(
 			CP_UTF8, 0,
-			str.data(), (int)str.size(),
+			str.data(), (std::int32_t)str.size(),
 			nullptr, 0
 		);
 		if (sizeNeeded <= 0) { return {}; }
@@ -68,7 +69,7 @@ namespace ge3::debugtools {
 		std::wstring out(sizeNeeded, L'\0');
 		MultiByteToWideChar(
 			CP_UTF8, 0,
-			str.data(), (int)str.size(),
+			str.data(), (std::int32_t)str.size(),
 			out.data(), sizeNeeded
 		);
 		return out;

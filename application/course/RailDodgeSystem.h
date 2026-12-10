@@ -4,10 +4,10 @@
 #include <string>
 
 enum class RailDodgePhase : uint8_t {
-    Ready,
-    Active,
-    Recovery,
-    Cooldown,
+    kReady,
+    kActive,
+    kRecovery,
+    kCooldown,
 };
 
 struct RailDodgeDefinition final {
@@ -28,7 +28,7 @@ struct RailDodgeDefinition final {
 
 // Serializable and safe to embed in a retry checkpoint.
 struct RailDodgeRuntimeState final {
-    RailDodgePhase phase = RailDodgePhase::Ready;
+    RailDodgePhase phase = RailDodgePhase::kReady;
     float phaseElapsedSeconds = 0.0f;
     float cooldownRemainingSeconds = 0.0f;
     float invulnerabilityRemainingSeconds = 0.0f;

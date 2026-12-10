@@ -1,4 +1,6 @@
 #pragma once
+
+#include <cstdint>
 #include "utils/math/MathUtils.h"
 #include <cmath>
 
@@ -17,14 +19,14 @@ inline ge3::Vector3 Turn(ge3::Vector3 v,ge3::Vector3 axis,float radians) {
 inline ge3::Matrix4x4 Apply(ge3::Matrix4x4 world,ge3::Vector3 pivot,ge3::Vector3 up,float degrees,float lift,float pitchDegrees=0) {
     if(!std::isfinite(degrees) || !std::isfinite(lift) || !std::isfinite(pitchDegrees))return world;
     const float radians=degrees*.01745329251994329577f;
-    for(int row=0;row<3;++row) {
+    for(std::int32_t row=0;row<3;++row) {
         const auto v=Turn({world.m[row][0],world.m[row][1],world.m[row][2]},up,radians);
         world.m[row][0]=v.x;world.m[row][1]=v.y;world.m[row][2]=v.z;
     }
     const auto p=Turn({world.m[3][0]-pivot.x,world.m[3][1]-pivot.y,world.m[3][2]-pivot.z},up,radians);
     world.m[3][0]=pivot.x+p.x+up.x*lift;world.m[3][1]=pivot.y+p.y+up.y*lift;world.m[3][2]=pivot.z+p.z+up.z*lift;
     const ge3::Vector3 right{world.m[0][0],world.m[0][1],world.m[0][2]};
-    for(int row=0;row<3;++row) {
+    for(std::int32_t row=0;row<3;++row) {
         const auto v=Turn({world.m[row][0],world.m[row][1],world.m[row][2]},right,pitchDegrees*.01745329251994329577f);
         world.m[row][0]=v.x;world.m[row][1]=v.y;world.m[row][2]=v.z;
     }

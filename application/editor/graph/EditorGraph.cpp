@@ -29,7 +29,7 @@ void AddIssue(
 
 bool EditorGraphValidationReport::HasErrors() const noexcept {
     return std::any_of(issues.begin(), issues.end(), [](const EditorGraphIssue& issue) {
-        return issue.severity == EditorGraphIssueSeverity::Error;
+        return issue.severity == EditorGraphIssueSeverity::kError;
     });
 }
 
@@ -135,22 +135,22 @@ EditorGraphValidationReport ValidateEditorGraph(
     const EditorGraphSchema& schema) {
     EditorGraphValidationReport report;
     if (graph.nodes.size() > kEditorGraphMaxNodes) {
-        AddIssue(report, EditorGraphIssueSeverity::Error, "graph.node_limit", {}, {},
+        AddIssue(report, EditorGraphIssueSeverity::kError, "graph.node_limit", {}, {},
             "Graph exceeds the 4096 node safety limit.");
     }
     if (graph.links.size() > kEditorGraphMaxLinks) {
-        AddIssue(report, EditorGraphIssueSeverity::Error, "graph.link_limit", {}, {},
+        AddIssue(report, EditorGraphIssueSeverity::kError, "graph.link_limit", {}, {},
             "Graph exceeds the 16384 link safety limit.");
     }
 
     std::unordered_set<std::string> nodeIds;
     for (const EditorGraphNode& node : graph.nodes) {
         if (node.id.empty() || !nodeIds.insert(node.id).second) {
-            AddIssue(report, EditorGraphIssueSeverity::Error, "graph.node_identity", node.id, {},
+            AddIssue(report, EditorGraphIssueSeverity::kError, "graph.node_identity", node.id, {},
                 "Graph node identity is empty or duplicated.");
         }
         if (schema.FindNodeType(node.typeId) == nullptr) {
-            AddIssue(report, EditorGraphIssueSeverity::Error, "graph.node_type", node.id, {},
+            AddIssue(report, EditorGraphIssueSeverity::kError, "graph.node_type", node.id, {},
                 "Graph node type is unavailable: " + node.typeId);
         }
     }
@@ -159,33 +159,33 @@ EditorGraphValidationReport ValidateEditorGraph(
     std::set<std::pair<std::string, std::string>> singleInputs;
     for (const EditorGraphLink& link : graph.links) {
         if (link.id.empty() || !linkIds.insert(link.id).second) {
-            AddIssue(report, EditorGraphIssueSeverity::Error, "graph.link_identity", {}, link.id,
+            AddIssue(report, EditorGraphIssueSeverity::kError, "graph.link_identity", {}, link.id,
                 "Graph link identity is empty or duplicated.");
             continue;
         }
         const EditorGraphNode* fromNode = FindEditorGraphNode(graph, link.fromNodeId);
         const EditorGraphNode* toNode = FindEditorGraphNode(graph, link.toNodeId);
         if (fromNode == nullptr || toNode == nullptr) {
-            AddIssue(report, EditorGraphIssueSeverity::Error, "graph.link_endpoint", {}, link.id,
+            AddIssue(report, EditorGraphIssueSeverity::kError, "graph.link_endpoint", {}, link.id,
                 "Graph link references a missing node.");
             continue;
         }
         const EditorGraphPinDefinition* fromPin = schema.FindPin(fromNode->typeId, link.fromPinId);
         const EditorGraphPinDefinition* toPin = schema.FindPin(toNode->typeId, link.toPinId);
         if (fromPin == nullptr || toPin == nullptr ||
-            fromPin->direction != EditorGraphPinDirection::Output ||
-            toPin->direction != EditorGraphPinDirection::Input) {
-            AddIssue(report, EditorGraphIssueSeverity::Error, "graph.link_pin", {}, link.id,
+            fromPin->direction != EditorGraphPinDirection::kOutput ||
+            toPin->direction != EditorGraphPinDirection::kInput) {
+            AddIssue(report, EditorGraphIssueSeverity::kError, "graph.link_pin", {}, link.id,
                 "Graph link references an unavailable or incorrectly directed pin.");
             continue;
         }
         if (!schema.CanConnect(fromPin->typeId, toPin->typeId)) {
-            AddIssue(report, EditorGraphIssueSeverity::Error, "graph.link_type", toNode->id, link.id,
+            AddIssue(report, EditorGraphIssueSeverity::kError, "graph.link_type", toNode->id, link.id,
                 "Graph link type mismatch: " + fromPin->typeId + " -> " + toPin->typeId + ".");
         }
         const auto input = std::make_pair(toNode->id, toPin->id);
         if (!toPin->allowMultipleLinks && !singleInputs.insert(input).second) {
-            AddIssue(report, EditorGraphIssueSeverity::Error, "graph.input_cardinality", toNode->id, link.id,
+            AddIssue(report, EditorGraphIssueSeverity::kError, "graph.input_cardinality", toNode->id, link.id,
                 "Graph input pin has more than one incoming link.");
         }
     }
@@ -214,7 +214,7 @@ EditorGraphValidationReport ValidateEditorGraph(
         }
     }
     if (!schema.CyclesAllowed() && visitedCount != indegree.size()) {
-        AddIssue(report, EditorGraphIssueSeverity::Error, "graph.cycle", {}, {},
+        AddIssue(report, EditorGraphIssueSeverity::kError, "graph.cycle", {}, {},
             "Graph contains a dependency cycle.");
     }
 
@@ -222,9 +222,9 @@ EditorGraphValidationReport ValidateEditorGraph(
         const EditorGraphNodeTypeDefinition* type = schema.FindNodeType(node.typeId);
         if (type == nullptr) continue;
         for (const EditorGraphPinDefinition& pin : type->pins) {
-            if (pin.direction == EditorGraphPinDirection::Input && pin.required &&
+            if (pin.direction == EditorGraphPinDirection::kInput && pin.required &&
                 FindEditorGraphIncomingLink(graph, node.id, pin.id) == nullptr) {
-                AddIssue(report, EditorGraphIssueSeverity::Error, "graph.required_input", node.id, {},
+                AddIssue(report, EditorGraphIssueSeverity::kError, "graph.required_input", node.id, {},
                     "Required input is not connected: " + pin.label + ".");
             }
         }
@@ -248,10 +248,10 @@ bool RemoveEditorGraphNode(EditorGraph& graph, std::string_view nodeId) {
 }
 
 std::string MakeEditorGraphElementId(std::string_view prefix) {
-    static std::atomic<uint64_t> nextId{1};
+    static std::atomic<uint64_t> sNextId{1};
     std::ostringstream stream;
     stream << prefix << '-' << std::hex << std::setfill('0') << std::setw(16)
-           << nextId.fetch_add(1, std::memory_order_relaxed);
+           << sNextId.fetch_add(1, std::memory_order_relaxed);
     return stream.str();
 }
 

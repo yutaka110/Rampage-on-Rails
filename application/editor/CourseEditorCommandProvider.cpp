@@ -49,22 +49,22 @@ void CourseEditorCommandProvider::RegisterCommands(EditorContext& context) const
             "Ctrl+S",
             [policyInput]() {
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::SaveCourse,
+                    EditorSaveApplyAction::kSaveCourse,
                     policyInput).allowed;
             },
             [policyInput]() {
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::SaveCourse,
+                    EditorSaveApplyAction::kSaveCourse,
                     policyInput).reason;
             },
             [input, dirtyState, documentManager, documentSaveService]() {
                 if (documentManager != nullptr && documentSaveService != nullptr) {
                     for (const EditorDocumentRecord& document : documentManager->Documents()) {
-                        if (document.open && document.id.type == EditorDocumentTypes::Course) {
+                        if (document.open && document.id.type == EditorDocumentTypes::kCourse) {
                             const EditorDocumentSaveResult result =
                                 documentSaveService->Save(document.id);
                             if (result.succeeded && dirtyState != nullptr) {
-                                dirtyState->ClearDomain(EditorDirtyDomain::CourseAuthoring);
+                                dirtyState->ClearDomain(EditorDirtyDomain::kCourseAuthoring);
                             }
                             return EditorCommandResult{result.succeeded, result.message};
                         }
@@ -73,7 +73,7 @@ void CourseEditorCommandProvider::RegisterCommands(EditorContext& context) const
                 std::string error;
                 const bool saved = input.saveCourse && input.saveCourse(&error);
                 if (saved && dirtyState != nullptr) {
-                    dirtyState->ClearDomain(EditorDirtyDomain::CourseAuthoring);
+                    dirtyState->ClearDomain(EditorDirtyDomain::kCourseAuthoring);
                 }
                 return EditorCommandResult{
                     saved,
@@ -105,7 +105,7 @@ void CourseEditorCommandProvider::RegisterCommands(EditorContext& context) const
                 }
                 const EditorDocumentSaveResult result = documentSaveService->SaveAll();
                 if (result.succeeded && dirtyState != nullptr) {
-                    dirtyState->ClearDomain(EditorDirtyDomain::CourseAuthoring);
+                    dirtyState->ClearDomain(EditorDirtyDomain::kCourseAuthoring);
                 }
                 return EditorCommandResult{result.succeeded, result.message};
             }});
@@ -119,12 +119,12 @@ void CourseEditorCommandProvider::RegisterCommands(EditorContext& context) const
             "",
             [policyInput]() {
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::ApplyCourse,
+                    EditorSaveApplyAction::kApplyCourse,
                     policyInput).allowed;
             },
             [policyInput]() {
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::ApplyCourse,
+                    EditorSaveApplyAction::kApplyCourse,
                     policyInput).reason;
             },
             [input]() {
@@ -147,7 +147,7 @@ void CourseEditorCommandProvider::RegisterCommands(EditorContext& context) const
                     return documentLifecycle->CanReloadCourse(static_cast<bool>(input.reloadCourse));
                 }
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::ReloadCourse,
+                    EditorSaveApplyAction::kReloadCourse,
                     policyInput).allowed;
             },
             [documentLifecycle, input, policyInput]() {
@@ -156,7 +156,7 @@ void CourseEditorCommandProvider::RegisterCommands(EditorContext& context) const
                         static_cast<bool>(input.reloadCourse));
                 }
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::ReloadCourse,
+                    EditorSaveApplyAction::kReloadCourse,
                     policyInput).reason;
             },
             [input, dirtyState, documentLifecycle]() {
@@ -173,7 +173,7 @@ void CourseEditorCommandProvider::RegisterCommands(EditorContext& context) const
                 }
                 input.reloadCourse();
                 if (dirtyState != nullptr) {
-                    dirtyState->ClearDomain(EditorDirtyDomain::CourseAuthoring);
+                    dirtyState->ClearDomain(EditorDirtyDomain::kCourseAuthoring);
                 }
                 return EditorCommandResult{true, "Reloaded course from disk."};
             }});
@@ -190,7 +190,7 @@ void CourseEditorCommandProvider::RegisterCommands(EditorContext& context) const
                     return documentLifecycle->CanCloseCourse(static_cast<bool>(input.closeCourse));
                 }
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::CloseCourse,
+                    EditorSaveApplyAction::kCloseCourse,
                     policyInput).allowed &&
                     static_cast<bool>(input.closeCourse);
             },
@@ -203,7 +203,7 @@ void CourseEditorCommandProvider::RegisterCommands(EditorContext& context) const
                     return std::string("Close course document callback is unavailable.");
                 }
                 return EvaluateEditorSaveApplyPolicy(
-                    EditorSaveApplyAction::CloseCourse,
+                    EditorSaveApplyAction::kCloseCourse,
                     policyInput).reason;
             },
             [input, documentLifecycle]() {

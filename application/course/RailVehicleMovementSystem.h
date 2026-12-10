@@ -12,8 +12,8 @@
 // VehicleMounted is the mine-cart default: the vehicle mount is authoritative
 // and free-flight movement is suspended without destroying its runtime state.
 enum class RailVehicleMountedMovementMode : uint8_t {
-    FreeOffset,
-    VehicleMounted,
+    kFreeOffset,
+    kVehicleMounted,
 };
 
 struct RailVehicleMountDefinition final {
@@ -28,7 +28,7 @@ struct RailVehicleMountDefinition final {
 struct RailVehicleDefinition final {
     std::string vehicleId = "rail_vehicle.mine_cart";
     RailVehicleMountedMovementMode mountedMovementMode =
-        RailVehicleMountedMovementMode::VehicleMounted;
+        RailVehicleMountedMovementMode::kVehicleMounted;
     ge3::Vector3 collisionHalfExtents{2.4f, 1.4f, 4.0f};
     float bodyVerticalOffset = 1.4f;
     float maximumSpeed = 68.0f;

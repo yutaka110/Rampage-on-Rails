@@ -72,7 +72,7 @@ bool RailVehicleMountedEvasionSystem::Initialize(
 
 void RailVehicleMountedEvasionSystem::Reset() {
     state_ = {};
-    state_.phase = RailVehicleMountedEvasionPhase::Ready;
+    state_.phase = RailVehicleMountedEvasionPhase::kReady;
     ++state_.revision;
     frame_ = {};
     frame_.state = state_;
@@ -82,7 +82,7 @@ bool RailVehicleMountedEvasionSystem::RestoreState(
     const RailVehicleMountedEvasionRuntimeState& restored,
     std::string* errorMessage) {
     if (!initialized_ || restored.phase >
-            RailVehicleMountedEvasionPhase::Cooldown ||
+            RailVehicleMountedEvasionPhase::kCooldown ||
         !Finite(restored.phaseElapsedSeconds) ||
         !Finite(restored.cooldownRemainingSeconds) ||
         !Finite(restored.invulnerabilityRemainingSeconds) ||
@@ -111,7 +111,7 @@ bool RailVehicleMountedEvasionSystem::RestoreState(
 
 bool RailVehicleMountedEvasionSystem::CanEvade() const noexcept {
     return initialized_ &&
-        state_.phase == RailVehicleMountedEvasionPhase::Ready &&
+        state_.phase == RailVehicleMountedEvasionPhase::kReady &&
         state_.cooldownRemainingSeconds <= 0.0f;
 }
 
@@ -124,12 +124,12 @@ RailVehicleMountedEvasionSystem::Update(
         input.vehicleDefinition != nullptr && input.vehicleState != nullptr &&
         input.vehicleState->initialized &&
         input.vehicleDefinition->mountedMovementMode ==
-            RailVehicleMountedMovementMode::VehicleMounted;
+            RailVehicleMountedMovementMode::kVehicleMounted;
     const float totalDelta = Finite(input.deltaTime)
         ? (std::clamp)(input.deltaTime, 0.0f, 0.25f)
         : 0.0f;
     if (!mounted) {
-        if (state_.phase != RailVehicleMountedEvasionPhase::Ready ||
+        if (state_.phase != RailVehicleMountedEvasionPhase::kReady ||
             state_.lateralOffset != 0.0f || state_.verticalOffset != 0.0f) {
             Reset();
         }
@@ -145,8 +145,8 @@ RailVehicleMountedEvasionSystem::Update(
         BeginEvasion(input);
         frame_.startedThisFrame = true;
     }
-    if (state_.phase == RailVehicleMountedEvasionPhase::Evading ||
-        state_.phase == RailVehicleMountedEvasionPhase::Recovering) {
+    if (state_.phase == RailVehicleMountedEvasionPhase::kEvading ||
+        state_.phase == RailVehicleMountedEvasionPhase::kRecovering) {
         const float maximumDistanceScale = Finite(input.maximumDistanceScale)
             ? (std::clamp)(input.maximumDistanceScale, 0.0f, 1.0f)
             : 0.0f;
@@ -161,9 +161,9 @@ RailVehicleMountedEvasionSystem::Update(
         Advance(step);
         remaining -= step;
     }
-    if (state_.phase == RailVehicleMountedEvasionPhase::Cooldown &&
+    if (state_.phase == RailVehicleMountedEvasionPhase::kCooldown &&
         state_.cooldownRemainingSeconds <= 0.0f) {
-        state_.phase = RailVehicleMountedEvasionPhase::Ready;
+        state_.phase = RailVehicleMountedEvasionPhase::kReady;
         state_.phaseElapsedSeconds = 0.0f;
         state_.distanceScale = 1.0f;
         frame_.becameReadyThisFrame = true;
@@ -195,7 +195,7 @@ void RailVehicleMountedEvasionSystem::BeginEvasion(
     }
     state_.directionX = x / length;
     state_.directionY = y / length;
-    state_.phase = RailVehicleMountedEvasionPhase::Evading;
+    state_.phase = RailVehicleMountedEvasionPhase::kEvading;
     state_.phaseElapsedSeconds = 0.0f;
     state_.cooldownRemainingSeconds = definition_.cooldownSeconds;
     state_.invulnerabilityRemainingSeconds =
@@ -208,7 +208,7 @@ void RailVehicleMountedEvasionSystem::BeginEvasion(
 }
 
 void RailVehicleMountedEvasionSystem::Advance(float deltaTime) {
-    if (state_.phase == RailVehicleMountedEvasionPhase::Evading) {
+    if (state_.phase == RailVehicleMountedEvasionPhase::kEvading) {
         state_.phaseElapsedSeconds += deltaTime;
         const float progress = (std::clamp)(
             state_.phaseElapsedSeconds / definition_.evadeDurationSeconds,
@@ -222,12 +222,12 @@ void RailVehicleMountedEvasionSystem::Advance(float deltaTime) {
             state_.distanceScale * strength;
         if (progress >= 1.0f) {
             state_.phase = definition_.recoveryDurationSeconds > 0.0f
-                ? RailVehicleMountedEvasionPhase::Recovering
-                : RailVehicleMountedEvasionPhase::Cooldown;
+                ? RailVehicleMountedEvasionPhase::kRecovering
+                : RailVehicleMountedEvasionPhase::kCooldown;
             state_.phaseElapsedSeconds = 0.0f;
             frame_.endedThisFrame = true;
         }
-    } else if (state_.phase == RailVehicleMountedEvasionPhase::Recovering) {
+    } else if (state_.phase == RailVehicleMountedEvasionPhase::kRecovering) {
         state_.phaseElapsedSeconds += deltaTime;
         const float progress = (std::clamp)(
             state_.phaseElapsedSeconds /
@@ -244,11 +244,11 @@ void RailVehicleMountedEvasionSystem::Advance(float deltaTime) {
             state_.lateralOffset = 0.0f;
             state_.verticalOffset = 0.0f;
             state_.phase = state_.cooldownRemainingSeconds > 0.0f
-                ? RailVehicleMountedEvasionPhase::Cooldown
-                : RailVehicleMountedEvasionPhase::Ready;
+                ? RailVehicleMountedEvasionPhase::kCooldown
+                : RailVehicleMountedEvasionPhase::kReady;
             state_.phaseElapsedSeconds = 0.0f;
             frame_.becameReadyThisFrame =
-                state_.phase == RailVehicleMountedEvasionPhase::Ready;
+                state_.phase == RailVehicleMountedEvasionPhase::kReady;
         }
     }
 }
@@ -260,12 +260,12 @@ void RailVehicleMountedEvasionSystem::BuildFrame(
         input.vehicleDefinition != nullptr && input.vehicleState != nullptr &&
         input.vehicleState->initialized &&
         input.vehicleDefinition->mountedMovementMode ==
-            RailVehicleMountedMovementMode::VehicleMounted;
+            RailVehicleMountedMovementMode::kVehicleMounted;
     // Only the outward evade compresses the combat hitbox. The occupant still
     // returns through the authored offset during Recovering, but that movement
     // must not silently extend the dodge window beyond its active phase.
     frame_.active = frame_.mounted &&
-        state_.phase == RailVehicleMountedEvasionPhase::Evading;
+        state_.phase == RailVehicleMountedEvasionPhase::kEvading;
     frame_.invulnerable = frame_.mounted &&
         state_.invulnerabilityRemainingSeconds > 0.0f;
     const float lateralDenominator = (std::max)(0.001f, definition_.lateralDistance);
@@ -289,10 +289,10 @@ void RailVehicleMountedEvasionSystem::BuildFrame(
 
 const char* ToString(RailVehicleMountedEvasionPhase phase) noexcept {
     switch (phase) {
-    case RailVehicleMountedEvasionPhase::Ready: return "Ready";
-    case RailVehicleMountedEvasionPhase::Evading: return "Evading";
-    case RailVehicleMountedEvasionPhase::Recovering: return "Recovering";
-    case RailVehicleMountedEvasionPhase::Cooldown: return "Cooldown";
+    case RailVehicleMountedEvasionPhase::kReady: return "Ready";
+    case RailVehicleMountedEvasionPhase::kEvading: return "Evading";
+    case RailVehicleMountedEvasionPhase::kRecovering: return "Recovering";
+    case RailVehicleMountedEvasionPhase::kCooldown: return "Cooldown";
     }
     return "Unknown";
 }

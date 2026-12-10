@@ -16,14 +16,14 @@ namespace editor {
 class EditorTransactionStack;
 
 enum class EditorSequencerTrackKind {
-    Event,
-    Placement,
-    Camera,
-    Lighting,
-    Material,
-    Vfx,
-    GameplayTrigger,
-    Custom,
+    kEvent,
+    kPlacement,
+    kCamera,
+    kLighting,
+    kMaterial,
+    kVfx,
+    kGameplayTrigger,
+    kCustom,
 };
 
 struct EditorSequencerKeyHandle {
@@ -55,7 +55,7 @@ struct EditorSequencerKeyMutation {
 struct EditorSequencerTrack {
     std::string id;
     std::string label;
-    EditorSequencerTrackKind kind = EditorSequencerTrackKind::Custom;
+    EditorSequencerTrackKind kind = EditorSequencerTrackKind::kCustom;
     uint32_t colorRgba = 0xffffffffu;
     bool visible = true;
     bool locked = false;

@@ -73,8 +73,8 @@ bool RailVehicleDefinition::Validate(std::string* errorMessage) const {
         return false;
     }
     switch (mountedMovementMode) {
-    case RailVehicleMountedMovementMode::FreeOffset:
-    case RailVehicleMountedMovementMode::VehicleMounted:
+    case RailVehicleMountedMovementMode::kFreeOffset:
+    case RailVehicleMountedMovementMode::kVehicleMounted:
         break;
     default:
         SetError(errorMessage, "Rail vehicle mounted movement mode is invalid.");
@@ -86,8 +86,8 @@ bool RailVehicleDefinition::Validate(std::string* errorMessage) const {
 
 const char* ToString(RailVehicleMountedMovementMode mode) noexcept {
     switch (mode) {
-    case RailVehicleMountedMovementMode::FreeOffset: return "FreeOffset";
-    case RailVehicleMountedMovementMode::VehicleMounted: return "VehicleMounted";
+    case RailVehicleMountedMovementMode::kFreeOffset: return "FreeOffset";
+    case RailVehicleMountedMovementMode::kVehicleMounted: return "VehicleMounted";
     }
     return "Unknown";
 }
@@ -143,7 +143,7 @@ bool RailVehicleMovementSystem::RestoreState(
         !Finite(restored.impactSpeedMultiplier) ||
         !Finite(restored.impactSlowdownRemainingSeconds) ||
         restored.distance < 0.0f ||
-        restored.speed < 0.0f || restored.speed > definition_.maximumSpeed * RailManualBoost::MaximumMultiplier + 0.001f ||
+        restored.speed < 0.0f || restored.speed > definition_.maximumSpeed * RailManualBoost::kMaximumMultiplier + 0.001f ||
         restored.impactSpeedMultiplier <= 0.0f ||
         restored.impactSpeedMultiplier > 1.0f ||
         restored.impactSlowdownRemainingSeconds < 0.0f ||

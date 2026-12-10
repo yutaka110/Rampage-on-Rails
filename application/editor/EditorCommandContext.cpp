@@ -119,7 +119,7 @@ EditorCommandContext BuildEditorCommandContext(const EditorCommandContextInput& 
                 context.canMutateAuthoring &&
                 !descriptor->readOnly &&
                 supportsSelectionEdit &&
-                descriptor->kind == EditorPropertyKind::AssetRef &&
+                descriptor->kind == EditorPropertyKind::kAssetRef &&
                 descriptor->assetKind == selectedAsset->kind) {
                 context.detailsCanUseSelectedAsset = true;
             }

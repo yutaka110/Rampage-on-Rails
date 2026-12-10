@@ -21,7 +21,7 @@ public:
     const EditorDocumentId& Document() const noexcept { return before_.document; }
 
 private:
-    EditorWorldMutationKind kind_ = EditorWorldMutationKind::Rename;
+    EditorWorldMutationKind kind_ = EditorWorldMutationKind::kRename;
     EditorWorldMutationState before_;
     EditorWorldMutationState after_;
 };

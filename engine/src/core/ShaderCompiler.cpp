@@ -224,8 +224,7 @@ Microsoft::WRL::ComPtr<IDxcBlob> ShaderCompiler::CompileFromFile(
     const std::wstring& filePath,
     const std::wstring& entryPoint,
     const std::wstring& targetProfile,
-    const std::vector<LPCWSTR>& extraArgs)
-{
+    const std::vector<LPCWSTR>& extraArgs) {
     ComPtr<IDxcBlob> resultBlob;
     lastError_ = S_OK;
 

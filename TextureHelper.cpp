@@ -12,8 +12,7 @@ using Microsoft::WRL::ComPtr;
 // 例外や ThrowIfFailed を使わない方針なので HRESULT をチェックして失敗時は nullptr を返す
 
 // ComPtr<ID3D12Resource> CreateTextureResourceResolution(ComPtr<ID3D12Device> device, UINT w, UINT h, DXGI_FORMAT fmt)
-ComPtr<ID3D12Resource> CreateTextureResourceResolution(ComPtr<ID3D12Device> device, UINT w, UINT h, DXGI_FORMAT fmt)
-{
+ComPtr<ID3D12Resource> CreateTextureResourceResolution(ComPtr<ID3D12Device> device, UINT w, UINT h, DXGI_FORMAT fmt) {
     ComPtr<ID3D12Resource> tex;
 
     D3D12_RESOURCE_DESC desc = {};
@@ -46,8 +45,7 @@ ComPtr<ID3D12Resource> CreateTextureResourceResolution(ComPtr<ID3D12Device> devi
 }
 
 // void CreateTextureSRV(ComPtr<ID3D12Device> device, ComPtr<ID3D12Resource> res, D3D12_CPU_DESCRIPTOR_HANDLE handle)
-void CreateTextureSRV(ComPtr<ID3D12Device> device, ComPtr<ID3D12Resource> res, D3D12_CPU_DESCRIPTOR_HANDLE handle)
-{
+void CreateTextureSRV(ComPtr<ID3D12Device> device, ComPtr<ID3D12Resource> res, D3D12_CPU_DESCRIPTOR_HANDLE handle) {
     if (!device || !res) return;
 
     D3D12_SHADER_RESOURCE_VIEW_DESC sd = {};
@@ -63,8 +61,7 @@ void CreateTextureSRV(ComPtr<ID3D12Device> device, ComPtr<ID3D12Resource> res, D
 }
 
 // ComPtr<ID3D12Resource> CreateTextureWithUAV(ComPtr<ID3D12Device> device, UINT w, UINT h, DXGI_FORMAT fmt)
-ComPtr<ID3D12Resource> CreateTextureWithUAV(ComPtr<ID3D12Device> device, UINT w, UINT h, DXGI_FORMAT fmt)
-{
+ComPtr<ID3D12Resource> CreateTextureWithUAV(ComPtr<ID3D12Device> device, UINT w, UINT h, DXGI_FORMAT fmt) {
     ComPtr<ID3D12Resource> tex;
 
     D3D12_RESOURCE_DESC desc = {};

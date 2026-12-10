@@ -46,7 +46,7 @@ CourseSequencerWaveTrackBridge::BuildTracks() const {
     EditorSequencerTrack track{
         std::string(kTrackId),
         "Encounter Waves",
-        EditorSequencerTrackKind::GameplayTrigger,
+        EditorSequencerTrackKind::kGameplayTrigger,
         0xffffb84fu};
     if (controller_ != nullptr && controller_->Model() != nullptr) {
         for (const CourseWaveDefinition& wave : controller_->Model()->Waves()) {
@@ -128,9 +128,9 @@ bool CourseSequencerWaveTrackBridge::ApplyMutations(
 
     for (const EditorSequencerKeyMutation& mutation : mutations) {
         const EditorSequencerKeyState& desired =
-            mode == EditorTransactionApplyMode::Undo ? mutation.before : mutation.after;
+            mode == EditorTransactionApplyMode::kUndo ? mutation.before : mutation.after;
         const EditorSequencerKeyState& fallback =
-            mode == EditorTransactionApplyMode::Undo ? mutation.after : mutation.before;
+            mode == EditorTransactionApplyMode::kUndo ? mutation.after : mutation.before;
         const EditorSequencerKeyHandle& handle = desired.handle.Valid()
             ? desired.handle : fallback.handle;
         if (handle.providerId != ProviderId() || handle.trackId != kTrackId ||
@@ -168,7 +168,7 @@ bool CourseSequencerWaveTrackBridge::ApplyMutations(
     }
 
     CourseWaveMutationRequest request{};
-    request.kind = CourseWaveMutationKind::ReplaceWaves;
+    request.kind = CourseWaveMutationKind::kReplaceWaves;
     request.expectedRevision = controller_->State().mutationRevision;
     request.waves = std::move(waves);
     request.label = "Edit Course Waves in Sequencer";

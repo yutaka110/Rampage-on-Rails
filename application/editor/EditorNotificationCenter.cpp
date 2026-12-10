@@ -40,11 +40,11 @@ void EditorNotificationCenter::Touch() {
 
 const char* ToString(EditorNotificationSeverity severity) {
     switch (severity) {
-    case EditorNotificationSeverity::Info:
+    case EditorNotificationSeverity::kInfo:
         return "Info";
-    case EditorNotificationSeverity::Warning:
+    case EditorNotificationSeverity::kWarning:
         return "Warning";
-    case EditorNotificationSeverity::Error:
+    case EditorNotificationSeverity::kError:
         return "Error";
     }
     return "Unknown";

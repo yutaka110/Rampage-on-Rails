@@ -79,10 +79,10 @@ struct BeamDedicatedOperationalHealthSummary {
 
 struct AppVfxRuntimeState {
     enum class ShowcaseEffect : uint32_t {
-        ElectricOrbStrike = 0,
-        IceProjectile = 1,
-        BlackHole = 2,
-        Count = 3,
+        kElectricOrbStrike = 0,
+        kIceProjectile = 1,
+        kBlackHole = 2,
+        kCount = 3,
     };
 
     struct ShowcaseTuning {
@@ -147,8 +147,8 @@ struct AppVfxRuntimeState {
     bool showcaseHudVisible = true;
     bool showcaseTuningVisible = true;
     float showcaseAutoTimer = 0.0f;
-    ShowcaseEffect showcaseEffect = ShowcaseEffect::ElectricOrbStrike;
-    std::array<ShowcaseTuning, static_cast<size_t>(ShowcaseEffect::Count)> showcaseTuning{};
+    ShowcaseEffect showcaseEffect = ShowcaseEffect::kElectricOrbStrike;
+    std::array<ShowcaseTuning, static_cast<size_t>(ShowcaseEffect::kCount)> showcaseTuning{};
     bool iceProjectileClickToFire = true;
     bool electricOrbStrikeActive = false;
     bool electricOrbStrikeLoop = false;

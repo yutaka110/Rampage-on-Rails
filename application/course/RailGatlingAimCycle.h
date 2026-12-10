@@ -1,9 +1,9 @@
 #pragma once
 #include "RailMinibossCombatDirector.h"
 
-enum class RailGatlingAimPhase { None, Guard, Counter };
+enum class RailGatlingAimPhase { kNone, kGuard, kCounter };
 struct RailGatlingAimCue {
-    RailGatlingAimPhase phase=RailGatlingAimPhase::None;
+    RailGatlingAimPhase phase=RailGatlingAimPhase::kNone;
     ge3::Vector3 world{};
     uint32_t owner=0;
     float progress=0;
@@ -18,12 +18,12 @@ inline RailGatlingAimCue BuildRailGatlingAimCue(const RailMinibossCombatDirector
     if(cycle.GatlingGuardPoint(playerDistance,guard)) {
         if(std::none_of(runtime.Enemies().begin(),runtime.Enemies().end(),[&](const auto& actor){
             return actor.actorId==cycle.VolleyOwner() && actor.desc.hitPoints>0;}))return cue;
-        cue.phase=RailGatlingAimPhase::Guard;cue.owner=cycle.VolleyOwner();
+        cue.phase=RailGatlingAimPhase::kGuard;cue.owner=cycle.VolleyOwner();
         cue.world=ResolveEnemyProjectileWorldPosition(rail,guard);
-        cue.progress=float(cycle.InterceptedCount())/RailGatling::Rounds;
+        cue.progress=float(cycle.InterceptedCount())/RailGatling::kRounds;
     } else if(cycle.CounterRemaining()>0) {
         for(const auto& actor:runtime.Enemies())if(actor.actorId==cycle.CounterOwner() && actor.desc.hitPoints>0) {
-            cue.phase=RailGatlingAimPhase::Counter;cue.owner=actor.actorId;
+            cue.phase=RailGatlingAimPhase::kCounter;cue.owner=actor.actorId;
             cue.world=ResolveEnemyProjectileWorldPosition(rail,{actor.desc.lateralOffset,
                 actor.desc.verticalOffset,actor.desc.spawnDistance+actor.desc.distanceOffset});
             cue.progress=cycle.CounterRemaining()/cycle.CounterDuration();break;

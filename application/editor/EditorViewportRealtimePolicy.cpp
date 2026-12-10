@@ -37,30 +37,30 @@ EditorViewportRealtimeSnapshot EditorViewportRealtimePolicy::Evaluate(
     snapshot.revision = revision_;
     if (input.playSessionActive) {
         snapshot.continuous = true;
-        snapshot.reason = EditorViewportRealtimeReason::PlaySession;
+        snapshot.reason = EditorViewportRealtimeReason::kPlaySession;
     } else if (input.viewportInteractionActive) {
         snapshot.continuous = true;
-        snapshot.reason = EditorViewportRealtimeReason::ViewportInteraction;
+        snapshot.reason = EditorViewportRealtimeReason::kViewportInteraction;
     } else if (input.interactiveToolActive) {
         snapshot.continuous = true;
-        snapshot.reason = EditorViewportRealtimeReason::InteractiveTool;
+        snapshot.reason = EditorViewportRealtimeReason::kInteractiveTool;
     } else if (realtimeEnabled_) {
         snapshot.continuous = true;
-        snapshot.reason = EditorViewportRealtimeReason::UserEnabled;
+        snapshot.reason = EditorViewportRealtimeReason::kUserEnabled;
     } else {
         snapshot.continuous = false;
-        snapshot.reason = EditorViewportRealtimeReason::Disabled;
+        snapshot.reason = EditorViewportRealtimeReason::kDisabled;
     }
     return snapshot;
 }
 
 const char* ToString(EditorViewportRealtimeReason reason) {
     switch (reason) {
-    case EditorViewportRealtimeReason::Disabled: return "Realtime Off";
-    case EditorViewportRealtimeReason::UserEnabled: return "Realtime On";
-    case EditorViewportRealtimeReason::PlaySession: return "Play / Sim";
-    case EditorViewportRealtimeReason::ViewportInteraction: return "Viewport Interaction";
-    case EditorViewportRealtimeReason::InteractiveTool: return "Interactive Tool";
+    case EditorViewportRealtimeReason::kDisabled: return "Realtime Off";
+    case EditorViewportRealtimeReason::kUserEnabled: return "Realtime On";
+    case EditorViewportRealtimeReason::kPlaySession: return "Play / Sim";
+    case EditorViewportRealtimeReason::kViewportInteraction: return "Viewport Interaction";
+    case EditorViewportRealtimeReason::kInteractiveTool: return "Interactive Tool";
     default: return "Unknown";
     }
 }

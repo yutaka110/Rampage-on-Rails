@@ -14,7 +14,7 @@ struct CourseMap3DPickSettings final {
 
 struct CourseMap3DPickResult final {
     bool hit = false;
-    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
+    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::kNone;
     EditorObjectHandle handle{};
     std::string guid;
     CourseMap3DRay ray{};

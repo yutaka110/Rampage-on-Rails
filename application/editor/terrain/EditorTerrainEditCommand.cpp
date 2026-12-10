@@ -27,27 +27,27 @@ EditorUndoResult EditorTerrainEditExecutionService::ApplyTerrainStroke(
     EditorTransactionApplyMode mode) {
     if (layer_ == nullptr || documentKey.empty() || documentKey != documentKey_) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Active Course Terrain Edit Layer does not match the command document.");
     }
     if (stamps.empty()) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             "Terrain edit command contains no brush stamps.");
     }
     std::string error;
     const TerrainEditDirtyRegion dirty = layer_->DirtyRegionFor(stamps);
-    const bool succeeded = mode == EditorTransactionApplyMode::Redo
+    const bool succeeded = mode == EditorTransactionApplyMode::kRedo
         ? layer_->ApplyStroke(stamps, &error)
         : layer_->RemoveStroke(stamps.front().strokeGuid, &error);
     if (!succeeded) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::ApplyFailed,
+            EditorErrorCode::kApplyFailed,
             error.empty() ? "Terrain stroke could not be applied." : error);
     }
     if (onChanged_) onChanged_(dirty);
     return EditorUndoResult::Success(
-        mode == EditorTransactionApplyMode::Redo
+        mode == EditorTransactionApplyMode::kRedo
             ? "Terrain stroke applied." : "Terrain stroke removed.");
 }
 
@@ -58,18 +58,18 @@ EditorUndoResult EditorTerrainEditExecutionService::ApplyTerrainSnapshot(
     EditorTransactionApplyMode mode) {
     if (layer_ == nullptr || documentKey.empty() || documentKey != documentKey_) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Active Course Terrain Edit Layer does not match the command document.");
     }
     std::string error;
     if (!layer_->ReplaceFromSnapshot(snapshot, &error)) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::ApplyFailed,
+            EditorErrorCode::kApplyFailed,
             error.empty() ? "Terrain snapshot could not be restored." : error);
     }
     if (onChanged_) onChanged_(dirty);
     return EditorUndoResult::Success(
-        mode == EditorTransactionApplyMode::Redo
+        mode == EditorTransactionApplyMode::kRedo
             ? "Terrain stroke snapshot applied."
             : "Terrain stroke snapshot restored.");
 }
@@ -94,12 +94,12 @@ EditorUndoResult EditorTerrainEditUndoCommand::Apply(
     auto* service = dynamic_cast<IEditorTerrainEditExecutionService*>(untyped);
     if (service == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Terrain edit execution service is unavailable.");
     }
     return service->ApplyTerrainSnapshot(
         documentKey_,
-        mode == EditorTransactionApplyMode::Redo
+        mode == EditorTransactionApplyMode::kRedo
             ? afterSnapshot_
             : beforeSnapshot_,
         dirty_,

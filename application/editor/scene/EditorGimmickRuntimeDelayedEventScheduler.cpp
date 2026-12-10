@@ -428,7 +428,7 @@ bool EditorGimmickRuntimeDelayedEventScheduler::Update(
         std::string dispatchError;
         bool dispatched = false;
         if (firing.delivery ==
-            EditorGimmickRuntimeScheduledDelivery::Broadcast) {
+            EditorGimmickRuntimeScheduledDelivery::kBroadcast) {
             dispatched = router.Broadcast(
                 world,
                 firing.event.targetEntityGuid,

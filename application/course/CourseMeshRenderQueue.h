@@ -32,15 +32,15 @@ struct CourseMeshModelBinding {
 };
 
 enum class CourseMeshRenderKind {
-    Enemy,
-    Obstacle,
-    GameplayTerrain,
-    HeroLandmark,
-    VistaBackground,
-    TrackRail,
-    TrackSleeper,
-    TrackSupport,
-    VehicleWheel,
+    kEnemy,
+    kObstacle,
+    kGameplayTerrain,
+    kHeroLandmark,
+    kVistaBackground,
+    kTrackRail,
+    kTrackSleeper,
+    kTrackSupport,
+    kVehicleWheel,
 };
 
 // ball and animated_cube are intentionally rejected for authored scenery,
@@ -70,11 +70,11 @@ float RailStartupRearFloorHeight(float forwardDistance);
 std::array<RailStartupRearScenery,3> BuildRailStartupRearScenery(const RailPath& railPath);
 
 struct CourseMeshRenderItem {
-    CourseMeshRenderKind kind = CourseMeshRenderKind::Obstacle;
+    CourseMeshRenderKind kind = CourseMeshRenderKind::kObstacle;
     std::string name;
     std::string meshId;
-    CourseTerrainLayer terrainLayer = CourseTerrainLayer::HeroLandmark;
-    CourseTerrainCollisionMode collisionMode = CourseTerrainCollisionMode::None;
+    CourseTerrainLayer terrainLayer = CourseTerrainLayer::kHeroLandmark;
+    CourseTerrainCollisionMode collisionMode = CourseTerrainCollisionMode::kNone;
     uint32_t sourceActorId = 0;
     uint32_t modelIndex = 0;
     float sortDistance = 0.0f;

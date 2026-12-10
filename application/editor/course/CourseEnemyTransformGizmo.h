@@ -14,19 +14,19 @@
 namespace editor {
 
 enum class CourseEnemyGizmoHandle {
-    None,
-    X,
-    Y,
-    Z,
-    XY,
-    YZ,
-    ZX,
-    Uniform,
+    kNone,
+    kX,
+    kY,
+    kZ,
+    kXy,
+    kYz,
+    kZx,
+    kUniform,
 };
 
 struct CourseEnemyTransformGizmoSettings final {
-    EditorTransformGizmoMode mode = EditorTransformGizmoMode::Translate;
-    EditorTransformGizmoSpace space = EditorTransformGizmoSpace::Local;
+    EditorTransformGizmoMode mode = EditorTransformGizmoMode::kTranslate;
+    EditorTransformGizmoSpace space = EditorTransformGizmoSpace::kLocal;
     bool snapEnabled = false;
     float translationSnap = 1.0f;
     float rotationSnapDegrees = 15.0f;
@@ -57,8 +57,8 @@ struct CourseEnemyTransformGizmoState final {
     bool canMutate = false;
     bool containsLockedPlacement = false;
     uint32_t selectedPlacementCount = 0;
-    CourseEnemyGizmoHandle hovered = CourseEnemyGizmoHandle::None;
-    CourseEnemyGizmoHandle active = CourseEnemyGizmoHandle::None;
+    CourseEnemyGizmoHandle hovered = CourseEnemyGizmoHandle::kNone;
+    CourseEnemyGizmoHandle active = CourseEnemyGizmoHandle::kNone;
     ge3::Vector3 pivot{};
     std::string message;
     uint64_t editRevision = 0;
@@ -79,7 +79,7 @@ public:
     }
     const CourseEnemyTransformGizmoState& State() const noexcept { return state_; }
     bool WantsPointer() const noexcept {
-        return state_.dragging || state_.hovered != CourseEnemyGizmoHandle::None;
+        return state_.dragging || state_.hovered != CourseEnemyGizmoHandle::kNone;
     }
     const CourseEnemyAuthoringModel* PreviewModel() const noexcept {
         return previewModel_.has_value() ? &*previewModel_ : nullptr;

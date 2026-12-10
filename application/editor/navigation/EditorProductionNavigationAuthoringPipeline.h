@@ -36,7 +36,7 @@ public:
     std::string_view ServiceId() const noexcept override { return kServiceId; }
     std::string_view Id() const override { return kServiceId; }
     EditorViewportOverlayLayerId Layer() const override {
-        return EditorViewportOverlayLayerId::CourseNavigation;
+        return EditorViewportOverlayLayerId::kCourseNavigation;
     }
     void Build(const EditorViewportOverlayFrameContext& context,
         EditorViewportOverlayCommandSink& sink) const override;

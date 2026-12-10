@@ -6,17 +6,17 @@ namespace EffectAuthoringUi {
 
 inline const char* ComponentTypeLabel(EffectComponentType type) {
     switch (type) {
-    case EffectComponentType::Particle:
+    case EffectComponentType::kParticle:
         return "Particle";
-    case EffectComponentType::Trail:
+    case EffectComponentType::kTrail:
         return "Trail";
-    case EffectComponentType::Beam:
+    case EffectComponentType::kBeam:
         return "Beam";
-    case EffectComponentType::Distortion:
+    case EffectComponentType::kDistortion:
         return "Distortion";
-    case EffectComponentType::Ring:
+    case EffectComponentType::kRing:
         return "Ring";
-    case EffectComponentType::Cylinder:
+    case EffectComponentType::kCylinder:
         return "Cylinder";
     }
     return "Unknown";
@@ -28,17 +28,17 @@ inline const char* EffectTypeLabel(EffectComponentType type) {
 
 inline const char* TechniqueLabel(EffectTechnique technique) {
     switch (technique) {
-    case EffectTechnique::ParticleAdditive:
+    case EffectTechnique::kParticleAdditive:
         return "ParticleAdditive";
-    case EffectTechnique::TrailRibbon:
+    case EffectTechnique::kTrailRibbon:
         return "TrailRibbon";
-    case EffectTechnique::BeamLightning:
+    case EffectTechnique::kBeamLightning:
         return "BeamLightning";
-    case EffectTechnique::DistortionSprite:
+    case EffectTechnique::kDistortionSprite:
         return "DistortionSprite";
-    case EffectTechnique::RingMesh:
+    case EffectTechnique::kRingMesh:
         return "RingMesh";
-    case EffectTechnique::CylinderMesh:
+    case EffectTechnique::kCylinderMesh:
         return "CylinderMesh";
     }
     return "Unknown";
@@ -50,17 +50,17 @@ inline const char* EffectTechniqueLabel(EffectTechnique technique) {
 
 inline const char* RendererTypeLabel(EffectRendererType type) {
     switch (type) {
-    case EffectRendererType::ParticleRenderer:
+    case EffectRendererType::kParticleRenderer:
         return "ParticleRenderer";
-    case EffectRendererType::TrailRenderer:
+    case EffectRendererType::kTrailRenderer:
         return "TrailRenderer";
-    case EffectRendererType::BeamRenderer:
+    case EffectRendererType::kBeamRenderer:
         return "BeamRenderer";
-    case EffectRendererType::DistortionRenderer:
+    case EffectRendererType::kDistortionRenderer:
         return "DistortionRenderer";
-    case EffectRendererType::RingRenderer:
+    case EffectRendererType::kRingRenderer:
         return "RingRenderer";
-    case EffectRendererType::CylinderRenderer:
+    case EffectRendererType::kCylinderRenderer:
         return "CylinderRenderer";
     }
     return "Unknown";
@@ -72,13 +72,13 @@ inline const char* EffectRendererTypeLabel(EffectRendererType type) {
 
 inline const char* SimulationTypeLabel(EffectSimulationType type) {
     switch (type) {
-    case EffectSimulationType::CpuSpawnGpuSim:
+    case EffectSimulationType::kCpuSpawnGpuSim:
         return "CpuSpawnGpuSim";
-    case EffectSimulationType::CpuTimeline:
+    case EffectSimulationType::kCpuTimeline:
         return "CpuTimeline";
-    case EffectSimulationType::GpuSimulation:
+    case EffectSimulationType::kGpuSimulation:
         return "GpuSimulation";
-    case EffectSimulationType::None:
+    case EffectSimulationType::kNone:
         return "None";
     }
     return "Unknown";
@@ -90,11 +90,11 @@ inline const char* EffectSimulationTypeLabel(EffectSimulationType type) {
 
 inline const char* MetadataSourceLabel(EffectTechniqueMetadataSource source) {
     switch (source) {
-    case EffectTechniqueMetadataSource::Component:
+    case EffectTechniqueMetadataSource::kComponent:
         return "componentOverride";
-    case EffectTechniqueMetadataSource::Asset:
+    case EffectTechniqueMetadataSource::kAsset:
         return "assetOverride";
-    case EffectTechniqueMetadataSource::Registry:
+    case EffectTechniqueMetadataSource::kRegistry:
         return "registry";
     }
     return "registry";

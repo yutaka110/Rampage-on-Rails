@@ -25,40 +25,40 @@ struct EditorToolDescriptorVersion {
 };
 
 enum class EditorToolDescriptorKind {
-    Command,
-    Panel,
-    ToolbarItem,
-    MenuSection,
-    MenuItem,
-    AssetProvider,
-    PropertyAccessor,
-    ValidationAdapter,
-    RuntimeWatchProvider,
-    Module,
+    kCommand,
+    kPanel,
+    kToolbarItem,
+    kMenuSection,
+    kMenuItem,
+    kAssetProvider,
+    kPropertyAccessor,
+    kValidationAdapter,
+    kRuntimeWatchProvider,
+    kModule,
 };
 
 enum class EditorToolDiagnosticSeverity {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 enum class EditorToolFeatureState {
-    Production,
-    Experimental,
-    Hidden,
-    Disabled,
+    kProduction,
+    kExperimental,
+    kHidden,
+    kDisabled,
 };
 
 struct EditorToolFeatureGate {
-    EditorToolFeatureState state = EditorToolFeatureState::Production;
+    EditorToolFeatureState state = EditorToolFeatureState::kProduction;
     std::string flag;
     bool enabled = true;
 };
 
 struct EditorToolRegistrationDiagnostic {
-    EditorToolDiagnosticSeverity severity = EditorToolDiagnosticSeverity::Info;
-    EditorToolDescriptorKind kind = EditorToolDescriptorKind::Command;
+    EditorToolDiagnosticSeverity severity = EditorToolDiagnosticSeverity::kInfo;
+    EditorToolDescriptorKind kind = EditorToolDescriptorKind::kCommand;
     std::string id;
     std::string message;
 };
@@ -84,7 +84,7 @@ struct EditorToolbarItemDescriptor {
     std::string id;
     std::string commandId;
     std::string label;
-    int sortOrder = 0;
+    std::int32_t sortOrder = 0;
     bool separatorAfter = false;
     bool visible = true;
     bool allowReplace = true;
@@ -98,7 +98,7 @@ struct EditorMenuSectionDescriptor {
     EditorToolDescriptorVersion version{};
     std::string id;
     std::string label;
-    int sortOrder = 0;
+    std::int32_t sortOrder = 0;
     bool visible = true;
     bool allowReplace = true;
     EditorToolFeatureGate feature{};
@@ -110,7 +110,7 @@ struct EditorMenuItemDescriptor {
     std::string sectionId;
     std::string commandId;
     std::string label;
-    int sortOrder = 0;
+    std::int32_t sortOrder = 0;
     bool separatorAfter = false;
     bool visible = true;
     bool allowReplace = true;
@@ -131,7 +131,7 @@ struct EditorPropertyAccessorRegistrationDescriptor {
     EditorToolDescriptorVersion version{};
     std::string id;
     EditorPropertyAccessor* accessor = nullptr;
-    int priority = 0;
+    std::int32_t priority = 0;
     bool allowReplace = true;
     EditorToolFeatureGate feature{};
 };
@@ -140,7 +140,7 @@ struct EditorValidationAdapterRegistrationDescriptor {
     EditorToolDescriptorVersion version{};
     std::string id;
     const EditorValidationAdapter* adapter = nullptr;
-    int priority = 0;
+    std::int32_t priority = 0;
     bool allowReplace = true;
     EditorToolFeatureGate feature{};
 };
@@ -149,7 +149,7 @@ struct EditorRuntimeWatchProviderDescriptor {
     EditorToolDescriptorVersion version{};
     std::string id;
     std::string label;
-    int priority = 0;
+    std::int32_t priority = 0;
     std::function<void(const EditorRuntimeWatchBuildInput&)> build;
     bool allowReplace = true;
     EditorToolFeatureGate feature{};
@@ -159,7 +159,7 @@ struct EditorToolModuleDescriptor {
     EditorToolDescriptorVersion version{};
     std::string id;
     std::string label;
-    int loadOrder = 0;
+    std::int32_t loadOrder = 0;
     bool allowReplace = true;
     EditorToolFeatureGate feature{};
 };

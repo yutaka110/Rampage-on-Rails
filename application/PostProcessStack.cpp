@@ -118,7 +118,7 @@ bool PostProcessStack::ConfigurePass(const PostProcessPass& candidate, std::stri
         }
         pass = candidate;
         // 遷移の進行値はコントローラーが管理し、編集用コピーからは上書きしない。
-        SyncWarpTunnelPasses_(); SyncDissolvePasses_();
+        SyncWarpTunnelPasses(); SyncDissolvePasses();
         return true;
     }
     if (errorMessage != nullptr) *errorMessage = "Post-process pass was not found.";
@@ -130,13 +130,13 @@ bool PostProcessStack::ReplacePasses(std::vector<PostProcessPass> passes, std::s
     passes_ = std::move(passes);
     // Complete authoring restoration cancels transient controller state.
     const bool warpEnabled = IsEnabled("WarpTunnelGenerate") && IsEnabled("WarpTunnelComposite");
-    warpTunnelPhase_ = warpEnabled ? WarpTunnelPhase::Cruise : WarpTunnelPhase::Idle;
+    warpTunnelPhase_ = warpEnabled ? WarpTunnelPhase::kCruise : WarpTunnelPhase::kIdle;
     warpTunnelTransition_ = warpEnabled ? 1.0f : 0.0f;
     warpTunnelFlash_ = warpTunnelPhaseElapsed_ = 0.0f;
-    dissolvePhase_ = DissolvePhase::Idle;
+    dissolvePhase_ = DissolvePhase::kIdle;
     dissolveThreshold_ = dissolvePhaseElapsed_ = 0.0f;
     dissolveSwitchRequested_ = false;
-    SyncWarpTunnelPasses_(); SyncDissolvePasses_();
+    SyncWarpTunnelPasses(); SyncDissolvePasses();
     return true;
 }
 
@@ -157,19 +157,19 @@ bool PostProcessStack::ConfigurePasses(const std::vector<PostProcessPass>& candi
     }
     // Live tuning preserves the transition phase and elapsed time.
     passes_ = candidates;
-    SyncWarpTunnelPasses_(); SyncDissolvePasses_();
+    SyncWarpTunnelPasses(); SyncDissolvePasses();
     return true;
 }
 
 void PostProcessStack::ResetToVfxDefaults() {
     passes_.clear();
-    warpTunnelPhase_ = WarpTunnelPhase::Idle;
+    warpTunnelPhase_ = WarpTunnelPhase::kIdle;
     warpTunnelTransition_ = 0.0f;
     warpTunnelFlash_ = 0.0f;
     warpTunnelPhaseElapsed_ = 0.0f;
     warpTunnelEnterDuration_ = 0.65f;
     warpTunnelExitDuration_ = 0.55f;
-    dissolvePhase_ = DissolvePhase::Idle;
+    dissolvePhase_ = DissolvePhase::kIdle;
     dissolveThreshold_ = 0.0f;
     dissolvePhaseElapsed_ = 0.0f;
     dissolveOutDuration_ = 0.80f;
@@ -570,7 +570,7 @@ void PostProcessStack::ResetToVfxDefaults() {
     random.intensity = 1.0f;
     random.resolutionScale = 1.0f;
     passes_.push_back(random);
-    SyncDissolvePasses_();
+    SyncDissolvePasses();
 }
 
 void PostProcessStack::SetEnabled(const std::string& name, bool enabled) {
@@ -619,25 +619,25 @@ float PostProcessStack::Intensity(const std::string& name) const {
 }
 
 void PostProcessStack::StartWarpTunnel() {
-    if (warpTunnelPhase_ == WarpTunnelPhase::Enter ||
-        warpTunnelPhase_ == WarpTunnelPhase::Cruise) {
-        SyncWarpTunnelPasses_();
+    if (warpTunnelPhase_ == WarpTunnelPhase::kEnter ||
+        warpTunnelPhase_ == WarpTunnelPhase::kCruise) {
+        SyncWarpTunnelPasses();
         return;
     }
-    warpTunnelPhase_ = WarpTunnelPhase::Enter;
+    warpTunnelPhase_ = WarpTunnelPhase::kEnter;
     warpTunnelPhaseElapsed_ = 0.0f;
-    SyncWarpTunnelPasses_();
+    SyncWarpTunnelPasses();
 }
 
 void PostProcessStack::StopWarpTunnel() {
-    if (warpTunnelPhase_ == WarpTunnelPhase::Idle ||
-        warpTunnelPhase_ == WarpTunnelPhase::Exit) {
-        SyncWarpTunnelPasses_();
+    if (warpTunnelPhase_ == WarpTunnelPhase::kIdle ||
+        warpTunnelPhase_ == WarpTunnelPhase::kExit) {
+        SyncWarpTunnelPasses();
         return;
     }
-    warpTunnelPhase_ = WarpTunnelPhase::Exit;
+    warpTunnelPhase_ = WarpTunnelPhase::kExit;
     warpTunnelPhaseElapsed_ = 0.0f;
-    SyncWarpTunnelPasses_();
+    SyncWarpTunnelPasses();
 }
 
 void PostProcessStack::UpdateWarpTunnel(float deltaTime) {
@@ -647,11 +647,11 @@ void PostProcessStack::UpdateWarpTunnel(float deltaTime) {
     warpTunnelPhaseElapsed_ += safeDeltaTime;
 
     switch (warpTunnelPhase_) {
-    case WarpTunnelPhase::Idle:
+    case WarpTunnelPhase::kIdle:
         warpTunnelTransition_ = 0.0f;
         warpTunnelFlash_ = 0.0f;
         break;
-    case WarpTunnelPhase::Enter: {
+    case WarpTunnelPhase::kEnter: {
         warpTunnelTransition_ = (std::min)(
             1.0f,
             warpTunnelTransition_ + safeDeltaTime / (std::max)(0.05f, warpTunnelEnterDuration_));
@@ -661,17 +661,17 @@ void PostProcessStack::UpdateWarpTunnel(float deltaTime) {
             1.0f);
         warpTunnelFlash_ = std::sin(phaseProgress * kPi) * 1.15f;
         if (warpTunnelTransition_ >= 1.0f) {
-            warpTunnelPhase_ = WarpTunnelPhase::Cruise;
+            warpTunnelPhase_ = WarpTunnelPhase::kCruise;
             warpTunnelPhaseElapsed_ = 0.0f;
             warpTunnelFlash_ = 0.0f;
         }
         break;
     }
-    case WarpTunnelPhase::Cruise:
+    case WarpTunnelPhase::kCruise:
         warpTunnelTransition_ = 1.0f;
         warpTunnelFlash_ = 0.0f;
         break;
-    case WarpTunnelPhase::Exit: {
+    case WarpTunnelPhase::kExit: {
         warpTunnelTransition_ = (std::max)(
             0.0f,
             warpTunnelTransition_ - safeDeltaTime / (std::max)(0.05f, warpTunnelExitDuration_));
@@ -681,7 +681,7 @@ void PostProcessStack::UpdateWarpTunnel(float deltaTime) {
             1.0f);
         warpTunnelFlash_ = std::sin(phaseProgress * kPi) * 0.85f;
         if (warpTunnelTransition_ <= 0.0f) {
-            warpTunnelPhase_ = WarpTunnelPhase::Idle;
+            warpTunnelPhase_ = WarpTunnelPhase::kIdle;
             warpTunnelPhaseElapsed_ = 0.0f;
             warpTunnelFlash_ = 0.0f;
         }
@@ -689,7 +689,7 @@ void PostProcessStack::UpdateWarpTunnel(float deltaTime) {
     }
     }
 
-    SyncWarpTunnelPasses_();
+    SyncWarpTunnelPasses();
 }
 
 void PostProcessStack::SetWarpTunnelDurations(float enterDuration, float exitDuration) {
@@ -699,8 +699,8 @@ void PostProcessStack::SetWarpTunnelDurations(float enterDuration, float exitDur
     warpTunnelExitDuration_ = exitDuration;
 }
 
-void PostProcessStack::SyncWarpTunnelPasses_() {
-    const bool enabled = warpTunnelPhase_ != WarpTunnelPhase::Idle;
+void PostProcessStack::SyncWarpTunnelPasses() {
+    const bool enabled = warpTunnelPhase_ != WarpTunnelPhase::kIdle;
     for (PostProcessPass& pass : passes_) {
         if (pass.pipeline != "WarpTunnelGenerate" && pass.pipeline != "WarpTunnelComposite") {
             continue;
@@ -712,22 +712,22 @@ void PostProcessStack::SyncWarpTunnelPasses_() {
 }
 
 void PostProcessStack::StartDissolveTransition() {
-    if (dissolvePhase_ != DissolvePhase::Idle) {
+    if (dissolvePhase_ != DissolvePhase::kIdle) {
         return;
     }
-    dissolvePhase_ = DissolvePhase::DissolveOut;
+    dissolvePhase_ = DissolvePhase::kDissolveOut;
     dissolveThreshold_ = 0.0f;
     dissolvePhaseElapsed_ = 0.0f;
     dissolveSwitchRequested_ = false;
-    SyncDissolvePasses_();
+    SyncDissolvePasses();
 }
 
 void PostProcessStack::CancelDissolveTransition() {
-    dissolvePhase_ = DissolvePhase::Idle;
+    dissolvePhase_ = DissolvePhase::kIdle;
     dissolveThreshold_ = 0.0f;
     dissolvePhaseElapsed_ = 0.0f;
     dissolveSwitchRequested_ = false;
-    SyncDissolvePasses_();
+    SyncDissolvePasses();
 }
 
 void PostProcessStack::UpdateDissolve(float deltaTime) {
@@ -736,14 +736,14 @@ void PostProcessStack::UpdateDissolve(float deltaTime) {
     dissolvePhaseElapsed_ += safeDeltaTime;
 
     switch (dissolvePhase_) {
-    case DissolvePhase::Idle:
+    case DissolvePhase::kIdle:
         dissolveThreshold_ = 0.0f;
         break;
-    case DissolvePhase::DissolveOut: {
+    case DissolvePhase::kDissolveOut: {
         const float progress = dissolvePhaseElapsed_ / (std::max)(0.05f, dissolveOutDuration_);
         dissolveThreshold_ = SmoothStep01(progress);
         if (progress >= 1.0f) {
-            dissolvePhase_ = DissolvePhase::Switch;
+            dissolvePhase_ = DissolvePhase::kSwitch;
             dissolveThreshold_ = 1.0f;
             dissolvePhaseElapsed_ = 0.0f;
             // This one-shot request is the safe point for a stage, camera,
@@ -752,18 +752,18 @@ void PostProcessStack::UpdateDissolve(float deltaTime) {
         }
         break;
     }
-    case DissolvePhase::Switch:
+    case DissolvePhase::kSwitch:
         dissolveThreshold_ = 1.0f;
         if (dissolvePhaseElapsed_ >= (std::max)(0.0f, dissolveSwitchDuration_)) {
-            dissolvePhase_ = DissolvePhase::DissolveIn;
+            dissolvePhase_ = DissolvePhase::kDissolveIn;
             dissolvePhaseElapsed_ = 0.0f;
         }
         break;
-    case DissolvePhase::DissolveIn: {
+    case DissolvePhase::kDissolveIn: {
         const float progress = dissolvePhaseElapsed_ / (std::max)(0.05f, dissolveInDuration_);
         dissolveThreshold_ = 1.0f - SmoothStep01(progress);
         if (progress >= 1.0f) {
-            dissolvePhase_ = DissolvePhase::Idle;
+            dissolvePhase_ = DissolvePhase::kIdle;
             dissolveThreshold_ = 0.0f;
             dissolvePhaseElapsed_ = 0.0f;
         }
@@ -771,7 +771,7 @@ void PostProcessStack::UpdateDissolve(float deltaTime) {
     }
     }
 
-    SyncDissolvePasses_();
+    SyncDissolvePasses();
 }
 
 void PostProcessStack::SetDissolveDurations(
@@ -792,8 +792,8 @@ bool PostProcessStack::ConsumeDissolveSwitchRequest() {
     return requested;
 }
 
-void PostProcessStack::SyncDissolvePasses_() {
-    const bool enabled = dissolvePhase_ != DissolvePhase::Idle;
+void PostProcessStack::SyncDissolvePasses() {
+    const bool enabled = dissolvePhase_ != DissolvePhase::kIdle;
     for (PostProcessPass& pass : passes_) {
         if (pass.pipeline != "DissolveMask" && pass.pipeline != "Dissolve") {
             continue;

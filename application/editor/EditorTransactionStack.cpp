@@ -79,7 +79,7 @@ bool EditorTransactionStack::SetMemoryBudgetBytes(
     if (busy_) {
         SetEditorError(
             error,
-            EditorErrorCode::Busy,
+            EditorErrorCode::kBusy,
             "Transaction history budget cannot change during undo or redo.");
         return false;
     }
@@ -101,7 +101,7 @@ bool EditorTransactionStack::PushCommand(
     record.id = nextId_;
     record.label = label.empty() ? std::string(command->TypeId()) : std::move(label);
     record.target = std::move(target);
-    record.payload.kind = EditorTransactionPayloadKind::Command;
+    record.payload.kind = EditorTransactionPayloadKind::kCommand;
     record.payload.beforeSummary = "undo:" + std::string(command->TypeId());
     record.payload.afterSummary = "redo:" + std::string(command->TypeId());
     record.command = std::move(command);
@@ -120,27 +120,27 @@ bool EditorTransactionStack::CanPushCommand(
     EditorError* error) const {
     ClearEditorError(error);
     if (busy_) {
-        SetEditorError(error, EditorErrorCode::Busy, "A transaction cannot be registered during undo or redo.");
+        SetEditorError(error, EditorErrorCode::kBusy, "A transaction cannot be registered during undo or redo.");
         return false;
     }
     if (command == nullptr) {
-        SetEditorError(error, EditorErrorCode::InvalidArgument, "Transaction command is null.");
+        SetEditorError(error, EditorErrorCode::kInvalidArgument, "Transaction command is null.");
         return false;
     }
     if (command->DomainId().empty() || command->TypeId().empty()) {
-        SetEditorError(error, EditorErrorCode::InvalidArgument, "Transaction command domain id and type id are required.");
+        SetEditorError(error, EditorErrorCode::kInvalidArgument, "Transaction command domain id and type id are required.");
         return false;
     }
     EditorTransactionRecord record{};
     record.label = label.empty() ? std::string(command->TypeId()) : label;
     record.target = target;
-    record.payload.kind = EditorTransactionPayloadKind::Command;
+    record.payload.kind = EditorTransactionPayloadKind::kCommand;
     record.payload.beforeSummary = "undo:" + std::string(command->TypeId());
     record.payload.afterSummary = "redo:" + std::string(command->TypeId());
     record.command = command;
     record.estimatedBytes = EstimateRecordBytes(record);
     if (!memoryBudget_.AcceptsSingleRecord(record.estimatedBytes)) {
-        SetEditorError(error, EditorErrorCode::MemoryBudgetExceeded, "Transaction command exceeds the history memory budget.");
+        SetEditorError(error, EditorErrorCode::kMemoryBudgetExceeded, "Transaction command exceeds the history memory budget.");
         return false;
     }
     return true;
@@ -155,7 +155,7 @@ void EditorTransactionStack::PushSnapshot(
     record.id = nextId_++;
     record.label = std::move(label);
     record.target = std::move(target);
-    record.payload.kind = EditorTransactionPayloadKind::Snapshot;
+    record.payload.kind = EditorTransactionPayloadKind::kSnapshot;
     record.payload.beforeSummary = std::move(beforeSummary);
     record.payload.afterSummary = std::move(afterSummary);
 
@@ -173,7 +173,7 @@ void EditorTransactionStack::PushPropertyDelta(
     record.id = nextId_++;
     record.label = std::move(label);
     record.target = std::move(target);
-    record.payload.kind = EditorTransactionPayloadKind::PropertyDelta;
+    record.payload.kind = EditorTransactionPayloadKind::kPropertyDelta;
     record.payload.propertyPath = std::move(propertyPath);
     record.payload.valueType = std::move(valueType);
     record.payload.beforeSummary = std::move(beforeValue);
@@ -205,7 +205,7 @@ void EditorTransactionStack::PushMultiPropertyDelta(
     record.id = nextId_++;
     record.label = std::move(label);
     record.target = std::move(target);
-    record.payload.kind = EditorTransactionPayloadKind::MultiPropertyDelta;
+    record.payload.kind = EditorTransactionPayloadKind::kMultiPropertyDelta;
     record.payload.propertyChanges = std::move(changes);
 
     PushRecord(std::move(record), false);
@@ -254,7 +254,7 @@ bool EditorTransactionStack::Undo(const ApplyCallback& apply) {
     {
         TransactionBusyGuard guard(busy_);
         try {
-            if (apply && !apply(record, EditorTransactionApplyMode::Undo)) {
+            if (apply && !apply(record, EditorTransactionApplyMode::kUndo)) {
                 return false;
             }
         } catch (...) {
@@ -285,7 +285,7 @@ bool EditorTransactionStack::Redo(const ApplyCallback& apply) {
     {
         TransactionBusyGuard guard(busy_);
         try {
-            if (apply && !apply(record, EditorTransactionApplyMode::Redo)) {
+            if (apply && !apply(record, EditorTransactionApplyMode::kRedo)) {
                 return false;
             }
         } catch (...) {
@@ -353,7 +353,7 @@ bool EditorTransactionStack::PushRecord(
     if (busy_) {
         SetEditorError(
             error,
-            EditorErrorCode::Busy,
+            EditorErrorCode::kBusy,
             "A transaction cannot be registered during undo or redo.");
         return false;
     }
@@ -364,7 +364,7 @@ bool EditorTransactionStack::PushRecord(
         !memoryBudget_.AcceptsSingleRecord(record.estimatedBytes)) {
         SetEditorError(
             error,
-            EditorErrorCode::MemoryBudgetExceeded,
+            EditorErrorCode::kMemoryBudgetExceeded,
             "Transaction command exceeds the history memory budget.");
         return false;
     }
@@ -383,7 +383,7 @@ bool EditorTransactionStack::ApplyCommand(
     EditorError* error) {
     ClearEditorError(error);
     if (busy_) {
-        SetEditorError(error, EditorErrorCode::Busy, "Undo/redo is already in progress.");
+        SetEditorError(error, EditorErrorCode::kBusy, "Undo/redo is already in progress.");
         return false;
     }
 
@@ -392,7 +392,7 @@ bool EditorTransactionStack::ApplyCommand(
     if (source.empty()) {
         SetEditorError(
             error,
-            EditorErrorCode::NotAvailable,
+            EditorErrorCode::kNotAvailable,
             undo ? "No transaction is available to undo." : "No transaction is available to redo.");
         return false;
     }
@@ -400,7 +400,7 @@ bool EditorTransactionStack::ApplyCommand(
     if (record.command == nullptr) {
         SetEditorError(
             error,
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             "The next transaction is a legacy payload and requires the legacy apply callback.");
         return false;
     }
@@ -410,20 +410,20 @@ bool EditorTransactionStack::ApplyCommand(
         TransactionBusyGuard guard(busy_);
         try {
             result = record.command->Apply(
-                undo ? EditorTransactionApplyMode::Undo : EditorTransactionApplyMode::Redo,
+                undo ? EditorTransactionApplyMode::kUndo : EditorTransactionApplyMode::kRedo,
                 context);
         } catch (const std::exception& exception) {
-            result = EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, exception.what());
+            result = EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, exception.what());
         } catch (...) {
             result = EditorUndoResult::Failure(
-                EditorErrorCode::ApplyFailed,
+                EditorErrorCode::kApplyFailed,
                 "Transaction command threw an unknown exception.");
         }
     }
     if (!result.succeeded) {
         SetEditorError(
             error,
-            result.code == EditorErrorCode::None ? EditorErrorCode::ApplyFailed : result.code,
+            result.code == EditorErrorCode::kNone ? EditorErrorCode::kApplyFailed : result.code,
             result.message.empty() ? std::string("Transaction command apply failed.") : result.message);
         return false;
     }
@@ -486,13 +486,13 @@ void EditorTransactionStack::TrimUndoHistory() {
 
 const char* ToString(EditorTransactionPayloadKind kind) {
     switch (kind) {
-    case EditorTransactionPayloadKind::Snapshot:
+    case EditorTransactionPayloadKind::kSnapshot:
         return "Snapshot";
-    case EditorTransactionPayloadKind::PropertyDelta:
+    case EditorTransactionPayloadKind::kPropertyDelta:
         return "PropertyDelta";
-    case EditorTransactionPayloadKind::MultiPropertyDelta:
+    case EditorTransactionPayloadKind::kMultiPropertyDelta:
         return "MultiPropertyDelta";
-    case EditorTransactionPayloadKind::Command:
+    case EditorTransactionPayloadKind::kCommand:
         return "Command";
     }
     return "Unknown";
@@ -500,9 +500,9 @@ const char* ToString(EditorTransactionPayloadKind kind) {
 
 const char* ToString(EditorTransactionApplyMode mode) {
     switch (mode) {
-    case EditorTransactionApplyMode::Undo:
+    case EditorTransactionApplyMode::kUndo:
         return "Undo";
-    case EditorTransactionApplyMode::Redo:
+    case EditorTransactionApplyMode::kRedo:
         return "Redo";
     }
     return "Unknown";

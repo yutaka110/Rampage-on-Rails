@@ -9,13 +9,13 @@
 namespace editor {
 
 enum class EditorValidationSeverity {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 struct EditorValidationIssue {
-    EditorValidationSeverity severity = EditorValidationSeverity::Info;
+    EditorValidationSeverity severity = EditorValidationSeverity::kInfo;
     EditorObjectHandle target;
     std::string propertyPath;
     std::string title;

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorGeometryMesh.h"
 
 #include "../world/EditorWorldObjectRecord.h"
@@ -10,6 +11,7 @@
 #include <sstream>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 
 namespace editor {
 namespace {
@@ -134,9 +136,14 @@ bool ParseUInt64(std::string_view text, uint64_t& output) {
 } // namespace
 
 bool EditorGeneratedCollision::Valid() const noexcept {
-    return kind != Kind::None && Finite(center) && Finite(extents) &&
+    return kind != Kind::kNone && Finite(center) && Finite(extents) &&
         extents.x > 0.0f && extents.y > 0.0f && extents.z > 0.0f;
 }
+
+EditorGeometryMesh::EditorGeometryMesh(
+    std::vector<EditorGeometryVertex> vertices,
+    std::vector<EditorGeometryTriangle> triangles) noexcept
+    : vertices_(std::move(vertices)), triangles_(std::move(triangles)) {}
 
 EditorGeometryMesh EditorGeometryMesh::MakeBox(const ge3::Vector3& extents) {
     EditorGeometryMesh mesh;
@@ -144,17 +151,14 @@ EditorGeometryMesh EditorGeometryMesh::MakeBox(const ge3::Vector3& extents) {
     const float y = (std::max)(0.001f, std::abs(extents.y));
     const float z = (std::max)(0.001f, std::abs(extents.z));
     const ge3::Vector3 positions[] = {
-        {-x, -y, -z}, {x, -y, -z}, {x, y, -z}, {-x, y, -z},
-        {-x, -y, z}, {x, -y, z}, {x, y, z}, {-x, y, z}};
+        {-x, -y, -z}, {x, -y, -z}, {x, y, -z}, {-x, y, -z}, {-x, -y, z}, {x, -y, z}, {x, y, z}, {-x, y, z}};
     for (const ge3::Vector3& position : positions) {
-        mesh.vertices.push_back({GenerateEditorWorldGuid(), position});
+        mesh.vertices_.push_back({GenerateEditorWorldGuid(), position});
     }
     const uint32_t indices[][3] = {
-        {0, 2, 1}, {0, 3, 2}, {4, 5, 6}, {4, 6, 7},
-        {0, 1, 5}, {0, 5, 4}, {3, 7, 6}, {3, 6, 2},
-        {0, 4, 7}, {0, 7, 3}, {1, 2, 6}, {1, 6, 5}};
+        {0, 2, 1}, {0, 3, 2}, {4, 5, 6}, {4, 6, 7}, {0, 1, 5}, {0, 5, 4}, {3, 7, 6}, {3, 6, 2}, {0, 4, 7}, {0, 7, 3}, {1, 2, 6}, {1, 6, 5}};
     for (const auto& triangle : indices) {
-        mesh.triangles.push_back(MakeTriangle(triangle[0], triangle[1], triangle[2]));
+        mesh.triangles_.push_back(MakeTriangle(triangle[0], triangle[1], triangle[2]));
     }
     mesh.RecalculateNormals();
     return mesh;
@@ -162,12 +166,12 @@ EditorGeometryMesh EditorGeometryMesh::MakeBox(const ge3::Vector3& extents) {
 
 EditorGeometryValidationReport EditorGeometryMesh::Validate() const {
     EditorGeometryValidationReport report{};
-    if (vertices.empty()) report.errors.push_back("Geometry has no vertices.");
-    if (triangles.empty()) report.errors.push_back("Geometry has no triangles.");
-    if (vertices.size() > kMaxVertices) report.errors.push_back("Geometry exceeds 65535 vertices.");
-    if (triangles.size() > kMaxTriangles) report.errors.push_back("Geometry exceeds 131072 triangles.");
+    if (vertices_.empty()) report.errors.push_back("Geometry has no vertices.");
+    if (triangles_.empty()) report.errors.push_back("Geometry has no triangles.");
+    if (vertices_.size() > kMaxVertices) report.errors.push_back("Geometry exceeds 65535 vertices.");
+    if (triangles_.size() > kMaxTriangles) report.errors.push_back("Geometry exceeds 131072 triangles.");
     std::unordered_set<std::string> vertexGuids;
-    for (const EditorGeometryVertex& vertex : vertices) {
+    for (const EditorGeometryVertex& vertex : vertices_) {
         if (vertex.guid.empty() || !vertexGuids.insert(vertex.guid).second) {
             report.errors.push_back("Geometry vertex GUID is empty or duplicated.");
         }
@@ -178,12 +182,12 @@ EditorGeometryValidationReport EditorGeometryMesh::Validate() const {
     }
     std::unordered_set<std::string> triangleGuids;
     std::unordered_map<uint64_t, uint32_t> edgeUse;
-    for (const EditorGeometryTriangle& triangle : triangles) {
+    for (const EditorGeometryTriangle& triangle : triangles_) {
         if (triangle.guid.empty() || !triangleGuids.insert(triangle.guid).second) {
             report.errors.push_back("Geometry triangle GUID is empty or duplicated.");
         }
-        if (triangle.vertices[0] >= vertices.size() || triangle.vertices[1] >= vertices.size() ||
-            triangle.vertices[2] >= vertices.size()) {
+        if (triangle.vertices[0] >= vertices_.size() || triangle.vertices[1] >= vertices_.size() ||
+            triangle.vertices[2] >= vertices_.size()) {
             report.errors.push_back("Geometry triangle references an invalid vertex.");
             continue;
         }
@@ -194,11 +198,11 @@ EditorGeometryValidationReport EditorGeometryMesh::Validate() const {
             continue;
         }
         const ge3::Vector3 edgeA = Subtract(
-            vertices[triangle.vertices[1]].position,
-            vertices[triangle.vertices[0]].position);
+            vertices_[triangle.vertices[1]].position,
+            vertices_[triangle.vertices[0]].position);
         const ge3::Vector3 edgeB = Subtract(
-            vertices[triangle.vertices[2]].position,
-            vertices[triangle.vertices[0]].position);
+            vertices_[triangle.vertices[2]].position,
+            vertices_[triangle.vertices[0]].position);
         if (Dot(Cross(edgeA, edgeB), Cross(edgeA, edgeB)) <= 1.0e-12f) {
             ++report.degenerateTriangles;
         }
@@ -224,25 +228,25 @@ EditorGeometryValidationReport EditorGeometryMesh::Validate() const {
 }
 
 bool EditorGeometryMesh::RecalculateNormals(std::string* errorMessage) {
-    if (vertices.empty() || triangles.empty()) {
+    if (vertices_.empty() || triangles_.empty()) {
         SetError(errorMessage, "Normal generation requires vertices and triangles.");
         return false;
     }
-    for (EditorGeometryVertex& vertex : vertices) vertex.normal = {};
-    for (const EditorGeometryTriangle& triangle : triangles) {
-        if (triangle.vertices[0] >= vertices.size() || triangle.vertices[1] >= vertices.size() ||
-            triangle.vertices[2] >= vertices.size()) {
+    for (EditorGeometryVertex& vertex : vertices_) vertex.normal = {};
+    for (const EditorGeometryTriangle& triangle : triangles_) {
+        if (triangle.vertices[0] >= vertices_.size() || triangle.vertices[1] >= vertices_.size() ||
+            triangle.vertices[2] >= vertices_.size()) {
             SetError(errorMessage, "Normal generation found an invalid triangle index.");
             return false;
         }
         const ge3::Vector3 normal = Cross(
-            Subtract(vertices[triangle.vertices[1]].position, vertices[triangle.vertices[0]].position),
-            Subtract(vertices[triangle.vertices[2]].position, vertices[triangle.vertices[0]].position));
+            Subtract(vertices_[triangle.vertices[1]].position, vertices_[triangle.vertices[0]].position),
+            Subtract(vertices_[triangle.vertices[2]].position, vertices_[triangle.vertices[0]].position));
         for (uint32_t index : triangle.vertices) {
-            vertices[index].normal = Add(vertices[index].normal, normal);
+            vertices_[index].normal = Add(vertices_[index].normal, normal);
         }
     }
-    for (EditorGeometryVertex& vertex : vertices) vertex.normal = Normalize(vertex.normal);
+    for (EditorGeometryVertex& vertex : vertices_) vertex.normal = Normalize(vertex.normal);
     return true;
 }
 
@@ -256,8 +260,8 @@ bool EditorGeometryMesh::ExtrudeFaces(
     }
     std::unordered_set<std::string> selected(faceGuids.begin(), faceGuids.end());
     std::vector<uint32_t> selectedTriangles;
-    for (uint32_t index = 0; index < triangles.size(); ++index) {
-        if (selected.contains(triangles[index].guid)) selectedTriangles.push_back(index);
+    for (uint32_t index = 0; index < triangles_.size(); ++index) {
+        if (selected.contains(triangles_[index].guid)) selectedTriangles.push_back(index);
     }
     if (selectedTriangles.empty()) {
         SetError(errorMessage, "Selected Geometry faces no longer exist.");
@@ -267,10 +271,10 @@ bool EditorGeometryMesh::ExtrudeFaces(
     std::unordered_map<uint64_t, uint32_t> edgeUse;
     std::unordered_map<uint64_t, std::pair<uint32_t, uint32_t>> directedEdges;
     for (uint32_t triangleIndex : selectedTriangles) {
-        const EditorGeometryTriangle& triangle = triangles[triangleIndex];
+        const EditorGeometryTriangle& triangle = triangles_[triangleIndex];
         const ge3::Vector3 normal = Normalize(Cross(
-            Subtract(vertices[triangle.vertices[1]].position, vertices[triangle.vertices[0]].position),
-            Subtract(vertices[triangle.vertices[2]].position, vertices[triangle.vertices[0]].position)));
+            Subtract(vertices_[triangle.vertices[1]].position, vertices_[triangle.vertices[0]].position),
+            Subtract(vertices_[triangle.vertices[2]].position, vertices_[triangle.vertices[0]].position)));
         for (uint32_t index : triangle.vertices) {
             accumulatedNormals[index] = Add(accumulatedNormals[index], normal);
         }
@@ -284,21 +288,21 @@ bool EditorGeometryMesh::ExtrudeFaces(
     }
     const std::size_t boundaryCount = std::count_if(
         edgeUse.begin(), edgeUse.end(), [](const auto& value) { return value.second == 1; });
-    if (vertices.size() + accumulatedNormals.size() > kMaxVertices ||
-        triangles.size() + selectedTriangles.size() + boundaryCount * 2 > kMaxTriangles) {
+    if (vertices_.size() + accumulatedNormals.size() > kMaxVertices ||
+        triangles_.size() + selectedTriangles.size() + boundaryCount * 2 > kMaxTriangles) {
         SetError(errorMessage, "Extrude exceeds the bounded Geometry budget.");
         return false;
     }
     std::unordered_map<uint32_t, uint32_t> extruded;
     for (const auto& [sourceIndex, normal] : accumulatedNormals) {
-        EditorGeometryVertex vertex = vertices[sourceIndex];
+        EditorGeometryVertex vertex = vertices_[sourceIndex];
         vertex.guid = GenerateEditorWorldGuid();
         vertex.position = Add(vertex.position, Scale(Normalize(normal), distance));
-        extruded[sourceIndex] = static_cast<uint32_t>(vertices.size());
-        vertices.push_back(std::move(vertex));
+        extruded[sourceIndex] = static_cast<uint32_t>(vertices_.size());
+        vertices_.push_back(std::move(vertex));
     }
-    const std::vector<EditorGeometryTriangle> originalTriangles = triangles;
-    std::erase_if(triangles, [&](const EditorGeometryTriangle& triangle) {
+    const std::vector<EditorGeometryTriangle> originalTriangles = triangles_;
+    std::erase_if(triangles_, [&](const EditorGeometryTriangle& triangle) {
         return selected.contains(triangle.guid);
     });
     for (uint32_t triangleIndex : selectedTriangles) {
@@ -306,15 +310,15 @@ bool EditorGeometryMesh::ExtrudeFaces(
         EditorGeometryTriangle top = source;
         top.guid = GenerateEditorWorldGuid();
         for (uint32_t edge = 0; edge < 3; ++edge) top.vertices[edge] = extruded[source.vertices[edge]];
-        triangles.push_back(std::move(top));
+        triangles_.push_back(std::move(top));
     }
     for (const auto& [key, use] : edgeUse) {
         if (use != 1) continue;
         const auto [a, b] = directedEdges[key];
         const uint32_t extrudedA = extruded[a];
         const uint32_t extrudedB = extruded[b];
-        triangles.push_back(MakeTriangle(a, b, extrudedB));
-        triangles.push_back(MakeTriangle(a, extrudedB, extrudedA));
+        triangles_.push_back(MakeTriangle(a, b, extrudedB));
+        triangles_.push_back(MakeTriangle(a, extrudedB, extrudedA));
     }
     return RecalculateNormals(errorMessage);
 }
@@ -327,15 +331,15 @@ bool EditorGeometryMesh::DeleteFaces(
         return false;
     }
     const std::unordered_set<std::string> selected(faceGuids.begin(), faceGuids.end());
-    const std::size_t before = triangles.size();
-    std::erase_if(triangles, [&](const EditorGeometryTriangle& triangle) {
+    const std::size_t before = triangles_.size();
+    std::erase_if(triangles_, [&](const EditorGeometryTriangle& triangle) {
         return selected.contains(triangle.guid);
     });
-    if (triangles.size() == before) {
+    if (triangles_.size() == before) {
         SetError(errorMessage, "Selected Geometry faces no longer exist.");
         return false;
     }
-    if (triangles.empty()) {
+    if (triangles_.empty()) {
         SetError(errorMessage, "Delete would remove every Geometry face.");
         return false;
     }
@@ -344,27 +348,27 @@ bool EditorGeometryMesh::DeleteFaces(
 }
 
 void EditorGeometryMesh::CompactUnusedVertices() {
-    std::vector<bool> used(vertices.size(), false);
-    for (const EditorGeometryTriangle& triangle : triangles) {
+    std::vector<bool> used(vertices_.size(), false);
+    for (const EditorGeometryTriangle& triangle : triangles_) {
         for (uint32_t index : triangle.vertices) if (index < used.size()) used[index] = true;
     }
-    std::vector<uint32_t> remap(vertices.size(), 0);
+    std::vector<uint32_t> remap(vertices_.size(), 0);
     std::vector<EditorGeometryVertex> compact;
-    compact.reserve(vertices.size());
-    for (uint32_t index = 0; index < vertices.size(); ++index) {
+    compact.reserve(vertices_.size());
+    for (uint32_t index = 0; index < vertices_.size(); ++index) {
         if (!used[index]) continue;
         remap[index] = static_cast<uint32_t>(compact.size());
-        compact.push_back(std::move(vertices[index]));
+        compact.push_back(std::move(vertices_[index]));
     }
-    for (EditorGeometryTriangle& triangle : triangles) {
+    for (EditorGeometryTriangle& triangle : triangles_) {
         for (uint32_t& index : triangle.vertices) index = remap[index];
     }
-    vertices = std::move(compact);
+    vertices_ = std::move(compact);
 }
 
 uint64_t EditorGeometryMesh::ContentHash() const noexcept {
     uint64_t hash = Mix(1469598103934665603ull, kSchemaVersion);
-    for (const EditorGeometryVertex& vertex : vertices) {
+    for (const EditorGeometryVertex& vertex : vertices_) {
         hash = Mix(hash, HashText(vertex.guid));
         hash = Mix(hash, FloatBits(vertex.position.x));
         hash = Mix(hash, FloatBits(vertex.position.y));
@@ -375,7 +379,7 @@ uint64_t EditorGeometryMesh::ContentHash() const noexcept {
         hash = Mix(hash, FloatBits(vertex.u));
         hash = Mix(hash, FloatBits(vertex.v));
     }
-    for (const EditorGeometryTriangle& triangle : triangles) {
+    for (const EditorGeometryTriangle& triangle : triangles_) {
         hash = Mix(hash, HashText(triangle.guid));
         hash = Mix(hash, triangle.vertices[0]);
         hash = Mix(hash, triangle.vertices[1]);
@@ -393,16 +397,16 @@ bool EditorGeometryMesh::Serialize(std::string& output, std::string* errorMessag
     }
     std::ostringstream stream;
     stream << std::setprecision(9) << "GM1|";
-    for (std::size_t index = 0; index < vertices.size(); ++index) {
-        const EditorGeometryVertex& vertex = vertices[index];
+    for (std::size_t index = 0; index < vertices_.size(); ++index) {
+        const EditorGeometryVertex& vertex = vertices_[index];
         if (index != 0) stream << ';';
         stream << vertex.guid << ',' << vertex.position.x << ',' << vertex.position.y << ','
                << vertex.position.z << ',' << vertex.normal.x << ',' << vertex.normal.y << ','
                << vertex.normal.z << ',' << vertex.u << ',' << vertex.v;
     }
     stream << '|';
-    for (std::size_t index = 0; index < triangles.size(); ++index) {
-        const EditorGeometryTriangle& triangle = triangles[index];
+    for (std::size_t index = 0; index < triangles_.size(); ++index) {
+        const EditorGeometryTriangle& triangle = triangles_[index];
         if (index != 0) stream << ';';
         stream << triangle.guid << ',' << triangle.vertices[0] << ',' << triangle.vertices[1]
                << ',' << triangle.vertices[2] << ',' << triangle.materialSlot;
@@ -437,7 +441,7 @@ bool EditorGeometryMesh::Deserialize(
                 return false;
             }
             vertex.guid = std::string(values[0]);
-            decoded.vertices.push_back(std::move(vertex));
+            decoded.vertices_.push_back(std::move(vertex));
         }
     }
     if (!sections[2].empty()) {
@@ -453,7 +457,7 @@ bool EditorGeometryMesh::Deserialize(
                 return false;
             }
             triangle.guid = std::string(values[0]);
-            decoded.triangles.push_back(std::move(triangle));
+            decoded.triangles_.push_back(std::move(triangle));
         }
     }
     const EditorGeometryValidationReport validation = decoded.Validate();
@@ -468,10 +472,10 @@ bool EditorGeometryMesh::Deserialize(
 EditorGeneratedCollision GenerateEditorGeometryBoxCollision(
     const EditorGeometryMesh& mesh) {
     EditorGeneratedCollision collision{};
-    if (mesh.vertices.empty()) return collision;
-    ge3::Vector3 minimum = mesh.vertices.front().position;
+    if (mesh.Vertices().empty()) return collision;
+    ge3::Vector3 minimum = mesh.Vertices().front().position;
     ge3::Vector3 maximum = minimum;
-    for (const EditorGeometryVertex& vertex : mesh.vertices) {
+    for (const EditorGeometryVertex& vertex : mesh.Vertices()) {
         minimum.x = (std::min)(minimum.x, vertex.position.x);
         minimum.y = (std::min)(minimum.y, vertex.position.y);
         minimum.z = (std::min)(minimum.z, vertex.position.z);
@@ -479,7 +483,7 @@ EditorGeneratedCollision GenerateEditorGeometryBoxCollision(
         maximum.y = (std::max)(maximum.y, vertex.position.y);
         maximum.z = (std::max)(maximum.z, vertex.position.z);
     }
-    collision.kind = EditorGeneratedCollision::Kind::Box;
+    collision.kind = EditorGeneratedCollision::Kind::kBox;
     collision.center = Scale(Add(minimum, maximum), 0.5f);
     collision.extents = Scale(Subtract(maximum, minimum), 0.5f);
     collision.sourceHash = mesh.ContentHash();
@@ -508,7 +512,7 @@ bool DeserializeEditorGeneratedCollision(
     const auto center = Split(sections[2], ',');
     const auto extents = Split(sections[3], ',');
     EditorGeneratedCollision decoded{};
-    decoded.kind = EditorGeneratedCollision::Kind::Box;
+    decoded.kind = EditorGeneratedCollision::Kind::kBox;
     if (center.size() != 3 || extents.size() != 3 ||
         !ParseFloat(center[0], decoded.center.x) || !ParseFloat(center[1], decoded.center.y) ||
         !ParseFloat(center[2], decoded.center.z) || !ParseFloat(extents[0], decoded.extents.x) ||

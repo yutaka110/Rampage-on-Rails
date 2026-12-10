@@ -13,21 +13,21 @@
 namespace editor {
 
 enum class EditorAssetThumbnailStatus {
-    Missing,
-    Unsupported,
-    Pending,
-    Ready,
-    Failed,
+    kMissing,
+    kUnsupported,
+    kPending,
+    kReady,
+    kFailed,
 };
 
 struct EditorAssetThumbnailEntry {
     std::string key;
-    EditorAssetKind kind = EditorAssetKind::Unknown;
+    EditorAssetKind kind = EditorAssetKind::kUnknown;
     std::string assetId;
     std::string sourcePath;
     std::string label;
     std::string detail;
-    EditorAssetPreviewKind previewKind = EditorAssetPreviewKind::Icon;
+    EditorAssetPreviewKind previewKind = EditorAssetPreviewKind::kIcon;
     std::string previewFormat;
     uint64_t byteSize = 0;
     uint32_t width = 0;
@@ -43,10 +43,10 @@ struct EditorAssetThumbnailEntry {
     float previewLightDirection[3] = {0.35f, -0.85f, 0.38f};
     uint64_t sourceTimestamp = 0;
     uint32_t generation = 0;
-    EditorAssetThumbnailStatus status = EditorAssetThumbnailStatus::Pending;
-    EditorAssetPreviewJobStatus jobStatus = EditorAssetPreviewJobStatus::Queued;
+    EditorAssetThumbnailStatus status = EditorAssetThumbnailStatus::kPending;
+    EditorAssetPreviewJobStatus jobStatus = EditorAssetPreviewJobStatus::kQueued;
     uint32_t jobAttempts = 0;
-    EditorAssetGpuThumbnailStatus gpuStatus = EditorAssetGpuThumbnailStatus::NotRequested;
+    EditorAssetGpuThumbnailStatus gpuStatus = EditorAssetGpuThumbnailStatus::kNotRequested;
     uint32_t gpuRenderRevision = 0;
     uint32_t gpuWidth = 0;
     uint32_t gpuHeight = 0;

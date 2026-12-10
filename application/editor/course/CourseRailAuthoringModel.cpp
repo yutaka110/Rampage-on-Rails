@@ -52,7 +52,7 @@ CourseRailAuthoringModel::CourseRailAuthoringModel(const CourseAsset& course)
             !Finite(point.outgoingTangent) || !std::isfinite(point.corridorRadius) ||
             !std::isfinite(point.speed) || point.corridorRadius <= 0.0f || point.speed < 0.0f ||
             static_cast<uint32_t>(point.tangentMode) >
-                static_cast<uint32_t>(RailPathTangentMode::Broken)) {
+                static_cast<uint32_t>(RailPathTangentMode::kBroken)) {
             validationError_ = "Course rail contains a non-finite or out-of-range control point.";
             return;
         }

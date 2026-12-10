@@ -54,17 +54,17 @@ struct EditorSceneEntity {
 };
 
 enum class EditorScenePrefabInstanceStatus : uint32_t {
-    Connected = 0,
-    MissingAsset = 1,
-    Disconnected = 2,
+    kConnected = 0,
+    kMissingAsset = 1,
+    kDisconnected = 2,
 };
 
 enum class EditorScenePrefabOverrideKind : uint32_t {
-    Property = 0,
-    AddedEntity = 1,
-    RemovedEntity = 2,
-    AddedComponent = 3,
-    RemovedComponent = 4,
+    kProperty = 0,
+    kAddedEntity = 1,
+    kRemovedEntity = 2,
+    kAddedComponent = 3,
+    kRemovedComponent = 4,
 };
 
 struct EditorScenePrefabEntityBinding {
@@ -74,7 +74,7 @@ struct EditorScenePrefabEntityBinding {
 
 struct EditorScenePrefabOverride {
     std::string id;
-    EditorScenePrefabOverrideKind kind = EditorScenePrefabOverrideKind::Property;
+    EditorScenePrefabOverrideKind kind = EditorScenePrefabOverrideKind::kProperty;
     std::string sourceEntityGuid;
     std::string instanceEntityGuid;
     std::string componentTypeId;
@@ -88,7 +88,7 @@ struct EditorScenePrefabInstance {
     std::string prefabAssetGuid;
     std::string rootEntityGuid;
     uint32_t sourceSchemaVersion = 0;
-    EditorScenePrefabInstanceStatus status = EditorScenePrefabInstanceStatus::Connected;
+    EditorScenePrefabInstanceStatus status = EditorScenePrefabInstanceStatus::kConnected;
     std::vector<EditorScenePrefabEntityBinding> bindings;
     std::vector<EditorScenePrefabOverride> overrides;
 };

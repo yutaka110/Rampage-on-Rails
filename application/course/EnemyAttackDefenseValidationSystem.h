@@ -7,13 +7,13 @@
 class CourseSpawnRuntime;
 
 enum class EnemyAttackDefenseValidationSeverity : uint8_t {
-    Warning,
-    Error,
+    kWarning,
+    kError,
 };
 
 struct EnemyAttackDefenseValidationIssue final {
     EnemyAttackDefenseValidationSeverity severity =
-        EnemyAttackDefenseValidationSeverity::Error;
+        EnemyAttackDefenseValidationSeverity::kError;
     uint32_t actorId = 0;
     std::string projectileDefinitionId;
     std::string message;

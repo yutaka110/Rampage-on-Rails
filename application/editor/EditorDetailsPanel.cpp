@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorDetailsPanel.h"
 
 #include "prefab/EditorPrefabService.h"
@@ -67,14 +68,14 @@ DetailsDeltaView FindDeltaView(
     }
 
     if (const EditorTransactionRecord* last = transactions->LastTransaction()) {
-        if (last->payload.kind == EditorTransactionPayloadKind::PropertyDelta &&
+        if (last->payload.kind == EditorTransactionPayloadKind::kPropertyDelta &&
             MatchesProperty(last->target, last->payload.propertyPath, selected, descriptor)) {
             view.state = "last delta";
             view.beforeValue = last->payload.beforeSummary;
             view.afterValue = last->payload.afterSummary;
             return view;
         }
-        if (last->payload.kind == EditorTransactionPayloadKind::MultiPropertyDelta) {
+        if (last->payload.kind == EditorTransactionPayloadKind::kMultiPropertyDelta) {
             for (const EditorPropertyChange& change : last->payload.propertyChanges) {
                 if (MatchesProperty(change.target, change.propertyPath, selected, descriptor)) {
                     view.state = "last batch";
@@ -211,21 +212,21 @@ void DrawSelectedObjectHeader(
         selected.displayName.empty() ? selected.stableId.c_str() : selected.displayName.c_str());
     ImGui::Text(
         "Selected: %u  Domain: %s  StableId: %s  Index: %llu  Generation: %u  Properties: %u",
-        static_cast<unsigned int>(selectedObjects.size()),
+        static_cast<std::uint32_t>(selectedObjects.size()),
         ToString(selected.domain),
         selected.stableId.c_str(),
         static_cast<unsigned long long>(selected.localIndex),
         selected.generation,
-        static_cast<unsigned int>(propertyCount));
+        static_cast<std::uint32_t>(propertyCount));
 }
 
 ImVec4 ColorForValidationSeverity(EditorValidationSeverity severity) {
     switch (severity) {
-    case EditorValidationSeverity::Info:
+    case EditorValidationSeverity::kInfo:
         return ImVec4(0.48f, 0.78f, 1.0f, 1.0f);
-    case EditorValidationSeverity::Warning:
+    case EditorValidationSeverity::kWarning:
         return ImVec4(1.0f, 0.72f, 0.22f, 1.0f);
-    case EditorValidationSeverity::Error:
+    case EditorValidationSeverity::kError:
         return ImVec4(1.0f, 0.25f, 0.22f, 1.0f);
     }
     return ImVec4(0.48f, 0.78f, 1.0f, 1.0f);
@@ -320,30 +321,30 @@ DetailsPropertyWidgetResult DrawPropertyEditor(
     const EditorAssetRegistry* assetRegistry,
     const EditorWorldModel* worldModel) {
     switch (descriptor.kind) {
-    case EditorPropertyKind::Bool:
+    case EditorPropertyKind::kBool:
         return CaptureImmediateWidgetResult(ImGui::Checkbox("##value", &value.boolValue));
-    case EditorPropertyKind::Int:
+    case EditorPropertyKind::kInt:
         return CaptureContinuousWidgetResult(
             ImGui::DragInt(
                 "##value",
                 &value.intValue,
                 1.0f,
-                descriptor.hasRange ? static_cast<int>(descriptor.minValue) : 0,
-                descriptor.hasRange ? static_cast<int>(descriptor.maxValue) : 0));
-    case EditorPropertyKind::UInt: {
-        int editValue = static_cast<int>(value.uintValue);
+                descriptor.hasRange ? static_cast<std::int32_t>(descriptor.minValue) : 0,
+                descriptor.hasRange ? static_cast<std::int32_t>(descriptor.maxValue) : 0));
+    case EditorPropertyKind::kUInt: {
+        std::int32_t editValue = static_cast<std::int32_t>(value.uintValue);
         const bool changed = ImGui::DragInt(
             "##value",
             &editValue,
             1.0f,
-            descriptor.hasRange ? static_cast<int>(descriptor.minValue) : 0,
-            descriptor.hasRange ? static_cast<int>(descriptor.maxValue) : 0);
+            descriptor.hasRange ? static_cast<std::int32_t>(descriptor.minValue) : 0,
+            descriptor.hasRange ? static_cast<std::int32_t>(descriptor.maxValue) : 0);
         if (changed) {
             value.uintValue = static_cast<uint32_t>((std::max)(editValue, 0));
         }
         return CaptureContinuousWidgetResult(changed);
     }
-    case EditorPropertyKind::Float:
+    case EditorPropertyKind::kFloat:
         return CaptureContinuousWidgetResult(
             ImGui::DragFloat(
                 "##value",
@@ -352,10 +353,10 @@ DetailsPropertyWidgetResult DrawPropertyEditor(
                 descriptor.hasRange ? descriptor.minValue : 0.0f,
                 descriptor.hasRange ? descriptor.maxValue : 0.0f,
                 "%.3f"));
-    case EditorPropertyKind::Vec2:
-    case EditorPropertyKind::Vec3:
-    case EditorPropertyKind::Vec4:
-    case EditorPropertyKind::Color: {
+    case EditorPropertyKind::kVec2:
+    case EditorPropertyKind::kVec3:
+    case EditorPropertyKind::kVec4:
+    case EditorPropertyKind::kColor: {
         float values[3] = {value.vec3Value.x, value.vec3Value.y, value.vec3Value.z};
         const bool changed = ImGui::DragFloat3(
             "##value",
@@ -369,8 +370,8 @@ DetailsPropertyWidgetResult DrawPropertyEditor(
         }
         return CaptureContinuousWidgetResult(changed);
     }
-    case EditorPropertyKind::AssetRef:
-        if (assetRegistry != nullptr && descriptor.assetKind != EditorAssetKind::Unknown) {
+    case EditorPropertyKind::kAssetRef:
+        if (assetRegistry != nullptr && descriptor.assetKind != EditorAssetKind::kUnknown) {
             const std::vector<const EditorAssetRecord*> assets = assetRegistry->List(descriptor.assetKind);
             if (!assets.empty()) {
                 bool changed = false;
@@ -442,7 +443,7 @@ DetailsPropertyWidgetResult DrawPropertyEditor(
             }
         }
         [[fallthrough]];
-    case EditorPropertyKind::ObjectRef: {
+    case EditorPropertyKind::kObjectRef: {
         bool changed = false;
         if (worldModel != nullptr && ImGui::BeginCombo(
                 "##value", value.stringValue.empty() ? "<unset>" : value.stringValue.c_str())) {
@@ -467,9 +468,9 @@ DetailsPropertyWidgetResult DrawPropertyEditor(
         }
         return CaptureImmediateWidgetResult(changed);
     }
-    case EditorPropertyKind::Array:
-    case EditorPropertyKind::Map:
-    case EditorPropertyKind::Struct: {
+    case EditorPropertyKind::kArray:
+    case EditorPropertyKind::kMap:
+    case EditorPropertyKind::kStruct: {
         std::array<char, 1024> buffer{};
         std::snprintf(buffer.data(), buffer.size(), "%s", value.stringValue.c_str());
         const bool changed = ImGui::InputTextMultiline(
@@ -477,7 +478,7 @@ DetailsPropertyWidgetResult DrawPropertyEditor(
         if (changed) value.stringValue = buffer.data();
         return CaptureContinuousWidgetResult(changed);
     }
-    case EditorPropertyKind::String: {
+    case EditorPropertyKind::kString: {
         std::array<char, 256> buffer{};
         std::snprintf(buffer.data(), buffer.size(), "%s", value.stringValue.c_str());
         if (ImGui::InputText("##value", buffer.data(), buffer.size())) {
@@ -486,7 +487,7 @@ DetailsPropertyWidgetResult DrawPropertyEditor(
         }
         return CaptureContinuousWidgetResult(false);
     }
-    case EditorPropertyKind::Enum:
+    case EditorPropertyKind::kEnum:
         if (!descriptor.enumOptions.empty()) {
             bool changed = false;
             const char* preview = value.stringValue.empty() ? "<unset>" : value.stringValue.c_str();
@@ -523,8 +524,8 @@ bool DrawSelectedAssetApplyButton(
     const EditorPropertyValue& currentValue,
     bool mixedValue,
     EditorPropertyValue& requestedValue) {
-    if (descriptor.kind != EditorPropertyKind::AssetRef ||
-        descriptor.assetKind == EditorAssetKind::Unknown ||
+    if (descriptor.kind != EditorPropertyKind::kAssetRef ||
+        descriptor.assetKind == EditorAssetKind::kUnknown ||
         context.assetSelection == nullptr) {
         return false;
     }
@@ -798,7 +799,7 @@ const EditorValidationIssue* FindPropertyValidationIssue(
             selectedObjects.begin(), selectedObjects.end(),
             [&](const EditorObjectHandle& object) { return issue.target.SameObject(object); });
         if (!targetSelected) continue;
-        if (best == nullptr || static_cast<int>(issue.severity) > static_cast<int>(best->severity)) {
+        if (best == nullptr || static_cast<std::int32_t>(issue.severity) > static_cast<std::int32_t>(best->severity)) {
             best = &issue;
         }
     }
@@ -913,9 +914,9 @@ void DrawEditorDetailsPanel(const EditorDetailsPanelContext& context) {
         ImGui::TextUnformatted("Property edit session unavailable.");
         return;
     }
-    static EditorDetailsViewState fallbackViewState;
+    static EditorDetailsViewState sFallbackViewState;
     EditorDetailsViewState& viewState =
-        context.viewState != nullptr ? *context.viewState : fallbackViewState;
+        context.viewState != nullptr ? *context.viewState : sFallbackViewState;
     viewState.EnsureLoaded();
 
     const std::vector<EditorObjectHandle>& selectedObjects = context.selection->Handles();
@@ -950,16 +951,16 @@ void DrawEditorDetailsPanel(const EditorDetailsPanelContext& context) {
             ImGui::CollapsingHeader("Prefab Instance", ImGuiTreeNodeFlags_DefaultOpen)) {
             ImGui::Text("Asset: %s", instance->prefabAssetGuid.c_str());
             const char* status = "Connected";
-            if (instance->status == EditorScenePrefabInstanceStatus::MissingAsset) {
+            if (instance->status == EditorScenePrefabInstanceStatus::kMissingAsset) {
                 status = "Missing Asset";
-            } else if (instance->status == EditorScenePrefabInstanceStatus::Disconnected) {
+            } else if (instance->status == EditorScenePrefabInstanceStatus::kDisconnected) {
                 status = "Disconnected";
             }
             ImGui::Text("Status: %s | Overrides: %zu", status, instance->overrides.size());
             ImGui::BeginDisabled(!context.canMutateAuthoring);
             EditorPrefabOperationResult operation{};
             bool executed = false;
-            if (instance->status == EditorScenePrefabInstanceStatus::MissingAsset) {
+            if (instance->status == EditorScenePrefabInstanceStatus::kMissingAsset) {
                 if (ImGui::Button("Recover Missing Prefab")) {
                     operation = context.prefabService->RecoverMissingInstance(instance->instanceGuid);
                     executed = true;
@@ -981,8 +982,8 @@ void DrawEditorDetailsPanel(const EditorDetailsPanelContext& context) {
             if (executed && context.notifications != nullptr) {
                 context.notifications->Push(
                     operation.succeeded
-                        ? EditorNotificationSeverity::Info
-                        : EditorNotificationSeverity::Error,
+                        ? EditorNotificationSeverity::kInfo
+                        : EditorNotificationSeverity::kError,
                     "Prefab", operation.message);
             }
             ImGui::Separator();
@@ -1218,7 +1219,7 @@ void DrawEditorDetailsPanel(const EditorDetailsPanelContext& context) {
                         selectedObjects.front(), *descriptor, &error) &&
                     context.notifications != nullptr) {
                     context.notifications->Push(
-                        EditorNotificationSeverity::Error,
+                        EditorNotificationSeverity::kError,
                         "Prefab Override",
                         error);
                 }

@@ -2,7 +2,7 @@
 #include "utils/math/Vector.h"
 #include <array>
 namespace RailSideRockGeometry {
-inline constexpr std::array<ge3::Vector3,8> Pivots{{
+inline constexpr std::array<ge3::Vector3,8> kPivots{{
     ge3::Vector3{0.4440774f,0.3828690f,0.4217106f},
     ge3::Vector3{0.3328384f,0.4765530f,-0.2979620f},
     ge3::Vector3{0.6129038f,-0.4833418f,0.3434681f},

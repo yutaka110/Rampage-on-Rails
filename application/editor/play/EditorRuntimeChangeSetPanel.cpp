@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorRuntimeChangeSetPanel.h"
 
 #include "../EditorCommandRegistry.h"
@@ -20,7 +21,7 @@ void DrawEditorRuntimeChangeSetPanel(
     EditorCommandRegistry& commands) {
     ImGui::Text(
         "Runtime Changes  Providers %u  Session %llu",
-        static_cast<unsigned int>(isolation.ProviderCount()),
+        static_cast<std::uint32_t>(isolation.ProviderCount()),
         static_cast<unsigned long long>(session.SessionSerial()));
     ImGui::Separator();
 
@@ -72,8 +73,8 @@ void DrawEditorRuntimeChangeSetPanel(
     ImGui::SameLine();
     ImGui::TextDisabled(
         "%u / %u selected",
-        static_cast<unsigned int>(changes.SelectedCount()),
-        static_cast<unsigned int>(changes.Count()));
+        static_cast<std::uint32_t>(changes.SelectedCount()),
+        static_cast<std::uint32_t>(changes.Count()));
 }
 
 } // namespace editor

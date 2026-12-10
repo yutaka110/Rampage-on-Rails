@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorPrefabDocumentProvider.h"
 
 #include "EditorSceneDocumentProvider.h"
@@ -45,7 +46,7 @@ bool EditorPrefabDocumentProvider::ReadSource(
             return false;
         }
         EditorPrefabAsset asset{};
-        asset.assetGuid = MakeEditorDocumentGuid(EditorDocumentTypes::Prefab, path);
+        asset.assetGuid = MakeEditorDocumentGuid(EditorDocumentTypes::kPrefab, path);
         asset.name = path.stem().string().empty() ? "Prefab" : path.stem().string();
         EditorSceneEntity* root = asset.templateScene.CreateEntity("Prefab Root");
         asset.rootEntityGuid = root != nullptr ? root->guid : std::string{};
@@ -90,22 +91,22 @@ EditorDocumentValidationReport EditorPrefabDocumentProvider::Validate(
     const EditorDocumentContent& content) const {
     EditorDocumentValidationReport report{};
     if (content.bytes.size() > 64u * 1024u * 1024u) {
-        AddIssue(report, EditorDocumentIssueSeverity::Error, "prefab.size",
+        AddIssue(report, EditorDocumentIssueSeverity::kError, "prefab.size",
             "Prefab exceeds the 64 MiB safety limit.");
         return report;
     }
     EditorPrefabAsset asset{};
     std::string error;
     if (!Decode(content, &asset, &error)) {
-        AddIssue(report, EditorDocumentIssueSeverity::Error, "prefab.parse", std::move(error));
+        AddIssue(report, EditorDocumentIssueSeverity::kError, "prefab.parse", std::move(error));
         return report;
     }
     const EditorPrefabValidationReport validation = asset.Validate();
     for (const std::string& message : validation.errors) {
-        AddIssue(report, EditorDocumentIssueSeverity::Error, "prefab.model", message);
+        AddIssue(report, EditorDocumentIssueSeverity::kError, "prefab.model", message);
     }
     for (const std::string& message : validation.warnings) {
-        AddIssue(report, EditorDocumentIssueSeverity::Warning, "prefab.model", message);
+        AddIssue(report, EditorDocumentIssueSeverity::kWarning, "prefab.model", message);
     }
     return report;
 }
@@ -169,16 +170,16 @@ const EditorPrefabAsset* EditorPrefabDocumentProvider::FindByAssetGuid(std::stri
 EditorDocumentId EditorPrefabDocumentProvider::DocumentForAssetGuid(std::string_view assetGuid) const {
     for (const auto& [key, asset] : assets_) {
         if (asset.assetGuid != assetGuid) continue;
-        const std::string prefix = std::string(EditorDocumentTypes::Prefab) + ":";
+        const std::string prefix = std::string(EditorDocumentTypes::kPrefab) + ":";
         if (key.rfind(prefix, 0) == 0) {
-            return {key.substr(prefix.size()), std::string(EditorDocumentTypes::Prefab)};
+            return {key.substr(prefix.size()), std::string(EditorDocumentTypes::kPrefab)};
         }
     }
     return {};
 }
 
 bool EditorPrefabDocumentProvider::Publish(const EditorDocumentId& id, EditorPrefabAsset asset) {
-    if (!id.IsValid() || id.type != EditorDocumentTypes::Prefab || !asset.Validate().Succeeded()) {
+    if (!id.IsValid() || id.type != EditorDocumentTypes::kPrefab || !asset.Validate().Succeeded()) {
         return false;
     }
     assets_[id.Key()] = std::move(asset);

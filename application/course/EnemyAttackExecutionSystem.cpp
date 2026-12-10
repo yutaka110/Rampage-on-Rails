@@ -34,7 +34,7 @@ void EnemyAttackExecutionSystem::UpdateActors(std::span<CourseEnemyActor> actors
         const uint64_t tokenId = actor.attackState.tokenId;
         if (!coordinator.NotifyExecutionStarted(actor)) continue;
         frame_.events.push_back({
-            EnemyAttackExecutionEventKind::Started,
+            EnemyAttackExecutionEventKind::kStarted,
             actor.actorId,
             intentSequence,
             tokenId,
@@ -43,9 +43,9 @@ void EnemyAttackExecutionSystem::UpdateActors(std::span<CourseEnemyActor> actors
         const uint32_t emitted = runtime.CommitEnemyVolley(actor.actorId, intentSequence, tokenId);
         if (emitted == 0) {
             coordinator.CancelActor(
-                actor, EnemyAttackCancelReason::ActorUnavailable);
+                actor, EnemyAttackCancelReason::kActorUnavailable);
             frame_.events.push_back({
-                EnemyAttackExecutionEventKind::Cancelled,
+                EnemyAttackExecutionEventKind::kCancelled,
                 actor.actorId,
                 intentSequence,
                 tokenId,
@@ -55,13 +55,13 @@ void EnemyAttackExecutionSystem::UpdateActors(std::span<CourseEnemyActor> actors
         if (!coordinator.NotifyExecutionCommitted(actor, emitted) ||
             !behaviorSystem.NotifyAttackCommitted(actor)) {
             coordinator.CancelActor(
-                actor, EnemyAttackCancelReason::IntentSuperseded);
+                actor, EnemyAttackCancelReason::kIntentSuperseded);
             continue;
         }
         ++frame_.committedVolleys;
         frame_.emittedProjectiles += emitted;
         frame_.events.push_back({
-            EnemyAttackExecutionEventKind::VolleyEmitted,
+            EnemyAttackExecutionEventKind::kVolleyEmitted,
             actor.actorId,
             intentSequence,
             tokenId,
@@ -72,9 +72,9 @@ void EnemyAttackExecutionSystem::UpdateActors(std::span<CourseEnemyActor> actors
 
 const char* ToString(EnemyAttackExecutionEventKind kind) noexcept {
     switch (kind) {
-    case EnemyAttackExecutionEventKind::Started: return "Started";
-    case EnemyAttackExecutionEventKind::VolleyEmitted: return "VolleyEmitted";
-    case EnemyAttackExecutionEventKind::Cancelled: return "Cancelled";
+    case EnemyAttackExecutionEventKind::kStarted: return "Started";
+    case EnemyAttackExecutionEventKind::kVolleyEmitted: return "VolleyEmitted";
+    case EnemyAttackExecutionEventKind::kCancelled: return "Cancelled";
     }
     return "Unknown";
 }

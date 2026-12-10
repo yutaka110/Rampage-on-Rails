@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAiDocumentProviders.h"
 
 #include <algorithm>
@@ -54,7 +55,7 @@ bool EditorBehaviorTreeDocumentProvider::ReadSource(const std::filesystem::path&
     std::error_code error;
     if (!std::filesystem::exists(path, error)) {
         EditorBehaviorTreeAsset asset = MakeDefaultEditorBehaviorTree(
-            MakeEditorDocumentGuid(EditorDocumentTypes::BehaviorTree, path), path.stem().string());
+            MakeEditorDocumentGuid(EditorDocumentTypes::kBehaviorTree, path), path.stem().string());
         std::string encoded;
         if (!EncodeEditorBehaviorTree(asset, encoded, errorMessage)) return false;
         SetText(content, kEditorBehaviorTreeSchemaVersion, encoded);
@@ -91,11 +92,11 @@ EditorDocumentValidationReport EditorBehaviorTreeDocumentProvider::Validate(
     EditorBehaviorTreeAsset asset;
     std::string error;
     if (!DecodeEditorBehaviorTree(Text(content), asset, &error)) {
-        report.issues.push_back({EditorDocumentIssueSeverity::Error, "ai.behavior.parse", std::move(error)});
+        report.issues.push_back({EditorDocumentIssueSeverity::kError, "ai.behavior.parse", std::move(error)});
         return report;
     }
     for (const auto& issue : CompileEditorBehaviorTree(asset).diagnostics)
-        report.issues.push_back({EditorDocumentIssueSeverity::Error, issue.code, issue.message});
+        report.issues.push_back({EditorDocumentIssueSeverity::kError, issue.code, issue.message});
     return report;
 }
 
@@ -125,7 +126,7 @@ const EditorBehaviorTreeAsset* EditorBehaviorTreeDocumentProvider::Asset(const E
 }
 bool EditorBehaviorTreeDocumentProvider::Publish(const EditorDocumentId& id,
     EditorBehaviorTreeAsset asset) {
-    if (!id.IsValid() || id.type != EditorDocumentTypes::BehaviorTree ||
+    if (!id.IsValid() || id.type != EditorDocumentTypes::kBehaviorTree ||
         !CompileEditorBehaviorTree(asset).succeeded) return false;
     assets_[id.Key()] = std::move(asset);
     return true;
@@ -141,7 +142,7 @@ bool EditorEqsDocumentProvider::ReadSource(const std::filesystem::path& path,
     std::error_code error;
     if (!std::filesystem::exists(path, error)) {
         EditorEqsAsset asset = MakeDefaultEditorEqsAsset(
-            MakeEditorDocumentGuid(EditorDocumentTypes::EnvironmentQuery, path), path.stem().string());
+            MakeEditorDocumentGuid(EditorDocumentTypes::kEnvironmentQuery, path), path.stem().string());
         std::string encoded;
         if (!EncodeEditorEqs(asset, encoded, errorMessage)) return false;
         SetText(content, kEditorEqsSchemaVersion, encoded);
@@ -177,11 +178,11 @@ EditorDocumentValidationReport EditorEqsDocumentProvider::Validate(
     EditorEqsAsset asset;
     std::string error;
     if (!DecodeEditorEqs(Text(content), asset, &error)) {
-        report.issues.push_back({EditorDocumentIssueSeverity::Error, "ai.eqs.parse", std::move(error)});
+        report.issues.push_back({EditorDocumentIssueSeverity::kError, "ai.eqs.parse", std::move(error)});
         return report;
     }
     for (const auto& issue : CompileEditorEqs(asset).diagnostics)
-        report.issues.push_back({EditorDocumentIssueSeverity::Error, issue.code, issue.message});
+        report.issues.push_back({EditorDocumentIssueSeverity::kError, issue.code, issue.message});
     return report;
 }
 
@@ -210,7 +211,7 @@ const EditorEqsAsset* EditorEqsDocumentProvider::Asset(const EditorDocumentId& i
     return const_cast<EditorEqsDocumentProvider*>(this)->Asset(id);
 }
 bool EditorEqsDocumentProvider::Publish(const EditorDocumentId& id, EditorEqsAsset asset) {
-    if (!id.IsValid() || id.type != EditorDocumentTypes::EnvironmentQuery ||
+    if (!id.IsValid() || id.type != EditorDocumentTypes::kEnvironmentQuery ||
         !CompileEditorEqs(asset).succeeded) return false;
     assets_[id.Key()] = std::move(asset);
     return true;

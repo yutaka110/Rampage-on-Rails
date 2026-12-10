@@ -166,13 +166,13 @@ bool GrazeScoreSystem::RestoreState(
 float GrazeScoreSystem::TrajectoryMultiplier(
     EnemyProjectileTrajectory trajectory) const noexcept {
     switch (trajectory) {
-    case EnemyProjectileTrajectory::Predictive:
+    case EnemyProjectileTrajectory::kPredictive:
         return definition_.predictiveMultiplier;
-    case EnemyProjectileTrajectory::Homing:
+    case EnemyProjectileTrajectory::kHoming:
         return definition_.homingMultiplier;
-    case EnemyProjectileTrajectory::Arc:
+    case EnemyProjectileTrajectory::kArc:
         return definition_.arcMultiplier;
-    case EnemyProjectileTrajectory::Direct:
+    case EnemyProjectileTrajectory::kDirect:
     default:
         return 1.0f;
     }

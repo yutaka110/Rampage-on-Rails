@@ -13,24 +13,24 @@ inline constexpr uint32_t kCourseRuntimeCompilerVersion = 7;
 inline constexpr uint32_t kCourseRuntimeAuthoringSchemaVersion = 7;
 
 enum class CourseRuntimeBuildConfiguration : uint8_t {
-    Debug,
-    Release,
+    kDebug,
+    kRelease,
 };
 
 enum class CourseRuntimeDependencyKind : uint8_t {
-    ActorAsset,
-    BulletPattern,
-    EnemyProjectile,
+    kActorAsset,
+    kBulletPattern,
+    kEnemyProjectile,
 };
 
 enum class CourseRuntimeProgramDiagnosticSeverity : uint8_t {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 struct CourseRuntimeProgramDependency final {
-    CourseRuntimeDependencyKind kind = CourseRuntimeDependencyKind::ActorAsset;
+    CourseRuntimeDependencyKind kind = CourseRuntimeDependencyKind::kActorAsset;
     std::string id;
     std::string sourcePath;
     uint64_t contentHash = 0;
@@ -38,7 +38,7 @@ struct CourseRuntimeProgramDependency final {
 
 struct CourseRuntimeProgramDiagnostic final {
     CourseRuntimeProgramDiagnosticSeverity severity =
-        CourseRuntimeProgramDiagnosticSeverity::Info;
+        CourseRuntimeProgramDiagnosticSeverity::kInfo;
     std::string code;
     std::string objectGuid;
     std::string message;
@@ -62,9 +62,9 @@ struct CourseRuntimeWaveNode final {
     float prewarmDistance = 0.0f;
     float timeoutSeconds = 0.0f;
     CourseWaveCompletionCondition completionCondition =
-        CourseWaveCompletionCondition::AllEnemiesDefeated;
+        CourseWaveCompletionCondition::kAllEnemiesDefeated;
     CourseWaveExecutionPolicy executionPolicy =
-        CourseWaveExecutionPolicy::Parallel;
+        CourseWaveExecutionPolicy::kParallel;
     int32_t nextWaveIndex = -1;
     std::string triggerEventId;
     std::vector<uint32_t> actorIndices;
@@ -79,7 +79,7 @@ struct CourseRuntimeProgramAsset final {
     uint32_t schemaVersion = kCourseRuntimeAuthoringSchemaVersion;
     uint32_t compilerVersion = kCourseRuntimeCompilerVersion;
     CourseRuntimeBuildConfiguration buildConfiguration =
-        CourseRuntimeBuildConfiguration::Debug;
+        CourseRuntimeBuildConfiguration::kDebug;
     std::string sourceCourseName;
     uint64_t sourceAssetHash = 0;
     uint64_t sourceFingerprint = 0;

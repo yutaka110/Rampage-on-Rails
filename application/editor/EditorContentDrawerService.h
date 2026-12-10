@@ -7,11 +7,11 @@
 namespace editor {
 
 enum class EditorContentDrawerState {
-    Closed,
-    Opening,
-    Open,
-    Pinned,
-    Closing,
+    kClosed,
+    kOpening,
+    kOpen,
+    kPinned,
+    kClosing,
 };
 
 const char* ToString(EditorContentDrawerState state);
@@ -39,14 +39,14 @@ public:
         bool popupOrModalActive);
 
     bool IsVisible() const {
-        return state_ != EditorContentDrawerState::Closed;
+        return state_ != EditorContentDrawerState::kClosed;
     }
     bool IsPinned() const {
-        return state_ == EditorContentDrawerState::Pinned;
+        return state_ == EditorContentDrawerState::kPinned;
     }
     bool IsTransitioning() const {
-        return state_ == EditorContentDrawerState::Opening ||
-            state_ == EditorContentDrawerState::Closing;
+        return state_ == EditorContentDrawerState::kOpening ||
+            state_ == EditorContentDrawerState::kClosing;
     }
     bool BlocksViewportPointer(
         const EditorPanelRect& rect,
@@ -62,7 +62,7 @@ public:
 private:
     void Touch();
 
-    EditorContentDrawerState state_ = EditorContentDrawerState::Closed;
+    EditorContentDrawerState state_ = EditorContentDrawerState::kClosed;
     float openness_ = 0.0f;
     bool focusRequested_ = false;
     uint32_t revision_ = 0;

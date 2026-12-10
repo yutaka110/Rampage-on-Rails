@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorModePanels.h"
 
 #include "../../AppLogFile.h"
@@ -36,12 +37,12 @@ std::size_t ResolveEditorInteractiveToolChoiceIndex(
 
     try {
         std::size_t consumed = 0;
-        const int parsed = std::stoi(property.value, &consumed);
+        const std::int32_t parsed = std::stoi(property.value, &consumed);
         if (consumed == property.value.size()) {
             return static_cast<std::size_t>((std::clamp)(
                 parsed,
                 0,
-                static_cast<int>(property.choices.size() - 1)));
+                static_cast<std::int32_t>(property.choices.size() - 1)));
         }
     } catch (...) {
     }
@@ -87,7 +88,7 @@ EditorInteractiveToolEnvironment BuildEnvironment(const EditorContext& context) 
 void ReportActivation(EditorContext& context, bool succeeded, const std::string& message) {
     if (succeeded || context.notifications == nullptr || message.empty()) return;
     context.notifications->Push(
-        EditorNotificationSeverity::Warning, "Interactive Tools", message);
+        EditorNotificationSeverity::kWarning, "Interactive Tools", message);
 }
 
 } // namespace
@@ -209,16 +210,16 @@ void DrawEditorToolPropertiesPanel(EditorContext& context) {
             std::string serialized = property.value;
             ImGui::SetNextItemWidth(property.previewColor != 0 ? -30.0f : -1.0f);
             switch (property.editKind) {
-            case EditorInteractiveToolPropertyEditKind::ReadOnly:
+            case EditorInteractiveToolPropertyEditKind::kReadOnly:
                 ImGui::TextUnformatted(property.value.c_str());
                 break;
-            case EditorInteractiveToolPropertyEditKind::Boolean: {
+            case EditorInteractiveToolPropertyEditKind::kBoolean: {
                 bool value = property.value == "true" || property.value == "1";
                 changed = ImGui::Checkbox("##value", &value);
                 serialized = value ? "true" : "false";
                 break;
             }
-            case EditorInteractiveToolPropertyEditKind::Float: {
+            case EditorInteractiveToolPropertyEditKind::kFloat: {
                 float value = 0.0f;
                 try { value = std::stof(property.value); } catch (...) {}
                 const float minimum = property.minimum;
@@ -228,17 +229,17 @@ void DrawEditorToolPropertiesPanel(EditorContext& context) {
                 serialized = std::to_string(value);
                 break;
             }
-            case EditorInteractiveToolPropertyEditKind::Integer: {
-                int value = 0;
+            case EditorInteractiveToolPropertyEditKind::kInteger: {
+                std::int32_t value = 0;
                 try { value = std::stoi(property.value); } catch (...) {}
-                const int minimum = static_cast<int>(property.minimum);
-                const int maximum = property.maximum > property.minimum
-                    ? static_cast<int>(property.maximum) : minimum + 100;
+                const std::int32_t minimum = static_cast<std::int32_t>(property.minimum);
+                const std::int32_t maximum = property.maximum > property.minimum
+                    ? static_cast<std::int32_t>(property.maximum) : minimum + 100;
                 changed = ImGui::SliderInt("##value", &value, minimum, maximum);
                 serialized = std::to_string(value);
                 break;
             }
-            case EditorInteractiveToolPropertyEditKind::Text: {
+            case EditorInteractiveToolPropertyEditKind::kText: {
                 std::array<char, 192> buffer{};
                 const std::size_t length = (std::min)(property.value.size(), buffer.size() - 1);
                 std::copy_n(property.value.data(), length, buffer.data());
@@ -246,13 +247,13 @@ void DrawEditorToolPropertiesPanel(EditorContext& context) {
                 serialized = buffer.data();
                 break;
             }
-            case EditorInteractiveToolPropertyEditKind::Choice: {
-                int selected = static_cast<int>(
+            case EditorInteractiveToolPropertyEditKind::kChoice: {
+                std::int32_t selected = static_cast<std::int32_t>(
                     ResolveEditorInteractiveToolChoiceIndex(property));
                 const char* preview = property.choices.empty()
                     ? property.value.c_str() : property.choices[selected].c_str();
                 if (ImGui::BeginCombo("##value", preview)) {
-                    for (int index = 0; index < static_cast<int>(property.choices.size()); ++index) {
+                    for (std::int32_t index = 0; index < static_cast<std::int32_t>(property.choices.size()); ++index) {
                         const bool active = index == selected;
                         if (ImGui::Selectable(property.choices[index].c_str(), active)) {
                             selected = index;
@@ -286,7 +287,7 @@ void DrawEditorToolPropertiesPanel(EditorContext& context) {
                         property.name, serialized, error) &&
                     context.notifications != nullptr) {
                     context.notifications->Push(
-                        EditorNotificationSeverity::Warning,
+                        EditorNotificationSeverity::kWarning,
                         "Tool Properties",
                         error.empty() ? "Interactive tool rejected a property edit." : error);
                 }

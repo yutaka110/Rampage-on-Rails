@@ -75,7 +75,7 @@ void RailVehicleCameraMountBridge::Update(
         input.vehicleDefinition == nullptr || input.vehicleState == nullptr ||
         !input.vehicleState->initialized ||
         input.vehicleDefinition->mountedMovementMode !=
-            RailVehicleMountedMovementMode::VehicleMounted) {
+            RailVehicleMountedMovementMode::kVehicleMounted) {
         return;
     }
     const RailVehicleRuntimeState& vehicle = *input.vehicleState;

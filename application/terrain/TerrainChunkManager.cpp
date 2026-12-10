@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "TerrainChunkManager.h"
 #include "../AppLogFile.h"
 #include "../../Resources/TerrainSurfaceEncoding.hlsli"
@@ -24,20 +25,20 @@ TerrainChunkPresentationMatch ClassifyTerrainChunkPresentationMatch(
         std::abs(resident.startDistance - requested.startDistance) <= 0.001f &&
         std::abs(resident.endDistance - requested.endDistance) <= 0.001f;
     if (!sameSpatialIdentity) {
-        return TerrainChunkPresentationMatch::None;
+        return TerrainChunkPresentationMatch::kNone;
     }
 
     const bool currentContent = resident.editHash == requested.editHash;
     const bool currentLod = resident.lodTier == requested.lodTier;
     if (currentContent && currentLod) {
-        return TerrainChunkPresentationMatch::Exact;
+        return TerrainChunkPresentationMatch::kExact;
     }
     if (currentContent) {
-        return TerrainChunkPresentationMatch::CurrentContentDifferentLod;
+        return TerrainChunkPresentationMatch::kCurrentContentDifferentLod;
     }
     return currentLod
-        ? TerrainChunkPresentationMatch::StaleContentSameLod
-        : TerrainChunkPresentationMatch::StaleContentDifferentLod;
+        ? TerrainChunkPresentationMatch::kStaleContentSameLod
+        : TerrainChunkPresentationMatch::kStaleContentDifferentLod;
 }
 
 bool TerrainChunkBuildRequestMatches(
@@ -537,7 +538,7 @@ void PushMaskedGridIndices(
     bool floorConnected = false,
     float rimDepth = 0.0f,
     bool twoSided = false) {
-    constexpr float threshold=0.42f;
+    constexpr float kThreshold=0.42f;
     const uint32_t cellRows=rows-1u, cellColumns=columns-1u;
     std::vector<bool> connected(static_cast<size_t>(cellRows)*cellColumns,!floorConnected);
     if(floorConnected) {
@@ -546,25 +547,25 @@ void PushMaskedGridIndices(
         std::vector<uint32_t> queue;
         auto visit=[&](uint32_t y,uint32_t x) {
             const uint32_t i=y*cellColumns+x,a=y*columns+x;
-            if(connected[i] || (openingMasks[a]>=threshold && openingMasks[a+1]>=threshold &&
-                openingMasks[a+columns]>=threshold && openingMasks[a+columns+1]>=threshold)) return;
+            if(connected[i] || (openingMasks[a]>=kThreshold && openingMasks[a+1]>=kThreshold &&
+                openingMasks[a+columns]>=kThreshold && openingMasks[a+columns+1]>=kThreshold)) return;
             connected[i]=true;queue.push_back(i);
         };
         for(uint32_t y=0;y<cellRows;++y) for(uint32_t x=0;x<cellColumns;++x)
             if(std::sin(6.28318530718f*(static_cast<float>(x)+0.5f)/cellColumns)<0.05f) visit(y,x);
         for(size_t i=0;i<queue.size();++i) {
             const uint32_t y=queue[i]/cellColumns,x=queue[i]%cellColumns,a=y*columns+x;
-            if(y>0 && (openingMasks[a]<threshold || openingMasks[a+1]<threshold)) visit(y-1,x);
-            if(y+1<cellRows && (openingMasks[a+columns]<threshold || openingMasks[a+columns+1]<threshold)) visit(y+1,x);
-            if(openingMasks[a]<threshold || openingMasks[a+columns]<threshold) visit(y,(x+cellColumns-1)%cellColumns);
-            if(openingMasks[a+1]<threshold || openingMasks[a+columns+1]<threshold) visit(y,(x+1)%cellColumns);
+            if(y>0 && (openingMasks[a]<kThreshold || openingMasks[a+1]<kThreshold)) visit(y-1,x);
+            if(y+1<cellRows && (openingMasks[a+columns]<kThreshold || openingMasks[a+columns+1]<kThreshold)) visit(y+1,x);
+            if(openingMasks[a]<kThreshold || openingMasks[a+columns]<kThreshold) visit(y,(x+cellColumns-1)%cellColumns);
+            if(openingMasks[a+1]<kThreshold || openingMasks[a+columns+1]<kThreshold) visit(y,(x+1)%cellColumns);
         }
     }
     std::unordered_map<uint64_t,uint32_t> intersections;
     auto intersect=[&](uint32_t a,uint32_t b) {
         const uint64_t key=(static_cast<uint64_t>((std::min)(a,b))<<32)|(std::max)(a,b);
         if(const auto found=intersections.find(key);found!=intersections.end()) return found->second;
-        const float t=(std::clamp)((threshold-openingMasks[a])/(openingMasks[b]-openingMasks[a]),0.0f,1.0f);
+        const float t=(std::clamp)((kThreshold-openingMasks[a])/(openingMasks[b]-openingMasks[a]),0.0f,1.0f);
         const ge3::VertexData va=mesh.vertices[base+a],vb=mesh.vertices[base+b];
         ge3::VertexData v=va;
         v.position={std::lerp(va.position.x,vb.position.x,t),std::lerp(va.position.y,vb.position.y,t),
@@ -591,7 +592,7 @@ void PushMaskedGridIndices(
         const uint32_t input[3]={a,b,c};uint32_t polygon[4]{},cut[2]{},count=0,cuts=0;
         for(uint32_t i=0;i<3;++i) {
             const uint32_t p=input[i],q=input[(i+1)%3];
-            const bool inside=openingMasks[p]<threshold,nextInside=openingMasks[q]<threshold;
+            const bool inside=openingMasks[p]<kThreshold,nextInside=openingMasks[q]<kThreshold;
             if(inside) polygon[count++]=base+p;
             if(inside!=nextInside) {const uint32_t v=intersect(p,q);polygon[count++]=v;cut[cuts++]=v;}
         }
@@ -671,8 +672,7 @@ TerrainCpuMesh BuildDebrisBaseMesh() {
             vertices[lat][lon] = PushVertex(
                 mesh,
                 position,
-                NormalizeOr(position, {0.0f, 1.0f, 0.0f}),
-                {u, v});
+                NormalizeOr(position, {0.0f, 1.0f, 0.0f}), {u, v});
         }
     }
 
@@ -901,8 +901,7 @@ void AppendSubdividedMesaPatch(
             PushVertex(
                 mesh,
                 p,
-                n,
-                {uvOrigin.x + uvSpan.x * u, uvOrigin.y + uvSpan.y * v},
+                n, {uvOrigin.x + uvSpan.x * u, uvOrigin.y + uvSpan.y * v},
                 contactAo,
                 rockVariation);
         }
@@ -983,9 +982,7 @@ void AppendDistantMesaBlock(
             axisUp,
             seed + i * 197u,
             frontFace ? 8u : (sideFace ? 5u : 4u),
-            frontFace ? 7u : 5u,
-            {uvSeed + static_cast<float>(i) * 1.7f, 0.0f},
-            {uvScale, uvScale * 1.35f},
+            frontFace ? 7u : 5u, {uvSeed + static_cast<float>(i) * 1.7f, 0.0f}, {uvScale, uvScale * 1.35f},
             faceAo,
             rockVariation,
             height * (frontFace ? 0.045f : 0.028f),
@@ -998,9 +995,7 @@ void AppendDistantMesaBlock(
         top[2],
         top[1],
         top[0],
-        axisUp,
-        {uvSeed + 8.0f, 0.0f},
-        {uvScale * 1.2f, uvScale * 0.72f},
+        axisUp, {uvSeed + 8.0f, 0.0f}, {uvScale * 1.2f, uvScale * 0.72f},
         (std::clamp)(faceAo * 0.78f, 0.0f, 1.0f),
         rockVariation);
 
@@ -1026,9 +1021,7 @@ void AppendDistantMesaBlock(
         axisUp,
         seed + 379u,
         8u,
-        3u,
-        {uvSeed + 12.0f, 0.0f},
-        {uvScale * 1.5f, uvScale * 0.58f},
+        3u, {uvSeed + 12.0f, 0.0f}, {uvScale * 1.5f, uvScale * 0.58f},
         (std::clamp)(faceAo + 0.08f, 0.0f, 1.0f),
         rockVariation,
         height * 0.030f,
@@ -1060,9 +1053,7 @@ void AppendDistantMesaBlock(
         axisUp,
         seed + 409u,
         8u,
-        5u,
-        {uvSeed + 15.0f, 0.0f},
-        {uvScale * 1.7f, uvScale * 0.86f},
+        5u, {uvSeed + 15.0f, 0.0f}, {uvScale * 1.7f, uvScale * 0.86f},
         (std::clamp)(faceAo + 0.20f, 0.0f, 1.0f),
         (std::clamp)(rockVariation + 0.08f, 0.0f, 1.0f),
         height * 0.040f,
@@ -1346,8 +1337,7 @@ void AppendOpenCanyonMegaCliffWall(
             PushVertex(
                 mesh,
                 p,
-                normal,
-                {distances[x] * 0.0042f, v * 4.2f},
+                normal, {distances[x] * 0.0042f, v * 4.2f},
                 0.20f + v * 0.10f,
                 0.46f);
         }
@@ -1406,8 +1396,7 @@ void AppendOpenCanyonMegaCliffWall(
                 PushVertex(
                     mesh,
                     p,
-                    normal,
-                    {distances[x] * 0.0046f + 10.0f + static_cast<float>(ledgeIndex) * 1.7f, r},
+                    normal, {distances[x] * 0.0046f + 10.0f + static_cast<float>(ledgeIndex) * 1.7f, r},
                     0.22f,
                     0.38f);
             }
@@ -1455,8 +1444,7 @@ void AppendOpenCanyonMegaCliffWall(
             PushVertex(
                 mesh,
                 p,
-                normal,
-                {distances[x] * 0.0045f + 7.0f, v * 1.5f},
+                normal, {distances[x] * 0.0045f + 7.0f, v * 1.5f},
                 0.58f,
                 0.40f);
         }
@@ -1589,8 +1577,7 @@ void AppendOpenCanyonSideVeil(
             PushVertex(
                 mesh,
                 p,
-                normal,
-                {distances[x] * 0.0037f + layer * 4.0f + u * 1.4f, v * 2.1f},
+                normal, {distances[x] * 0.0037f + layer * 4.0f + u * 1.4f, v * 2.1f},
                 0.015f + layer * 0.012f,
                 rockVariation);
         }
@@ -1637,8 +1624,7 @@ void AppendOpenCanyonSideVeil(
             PushVertex(
                 mesh,
                 p,
-                talusNormal,
-                {distances[x] * 0.0038f + 3.0f + u * 1.6f, v * 1.05f},
+                talusNormal, {distances[x] * 0.0038f + 3.0f + u * 1.6f, v * 1.05f},
                 0.10f + layer * 0.04f,
                 (std::clamp)(rockVariation - 0.10f, 0.0f, 1.0f));
         }
@@ -1699,8 +1685,7 @@ void AppendErodedArchFloorGuide(
             PushVertex(
                 mesh,
                 p,
-                sample.up,
-                {d * 0.0062f, tv * 1.2f},
+                sample.up, {d * 0.0062f, tv * 1.2f},
                 0.06f,
                 0.78f);
         }
@@ -2006,8 +1991,7 @@ void AppendIrregularRockAsset(
             vertices[lat][lon] = PushVertex(
                 mesh,
                 position,
-                normal,
-                {uvOffset + static_cast<float>(lon) / static_cast<float>(kLongitudes),
+                normal, {uvOffset + static_cast<float>(lon) / static_cast<float>(kLongitudes),
                  static_cast<float>(lat) / static_cast<float>(kLatitudes)},
                 contactAo * (0.35f + 0.65f * (v * 0.5f + 0.5f)),
                 rockVariation);
@@ -2101,8 +2085,7 @@ void AppendChippedArchFlakeAsset(
             vertices[lat][lon] = PushVertex(
                 mesh,
                 position,
-                normal,
-                {uvOffset + static_cast<float>(lon) / static_cast<float>(kLongitudes),
+                normal, {uvOffset + static_cast<float>(lon) / static_cast<float>(kLongitudes),
                  static_cast<float>(lat) / static_cast<float>(kLatitudes)},
                 (std::min)(1.0f, clampedContact * (0.42f + topWeight * 0.46f) + edgeAo * assimilation),
                 assimilatedVariation);
@@ -2181,8 +2164,7 @@ void AppendRootShadowPatch(
     const uint32_t centerIndex = PushVertex(
         mesh,
         center,
-        inward,
-        {uvOffset, 0.5f},
+        inward, {uvOffset, 0.5f},
         (std::min)(1.0f, 0.72f * strength),
         rockVariation);
 
@@ -2198,8 +2180,7 @@ void AppendRootShadowPatch(
         ring[i] = PushVertex(
             mesh,
             position,
-            inward,
-            {uvOffset + static_cast<float>(i) * 0.071f, 0.0f},
+            inward, {uvOffset + static_cast<float>(i) * 0.071f, 0.0f},
             (std::min)(1.0f, 0.18f * strength),
             rockVariation);
     }
@@ -2260,8 +2241,7 @@ void AppendMotherRockBlendCollar(
             rings[ring][segment] = PushVertex(
                 mesh,
                 position,
-                normal,
-                {uvOffset + static_cast<float>(segment) * 0.041f, static_cast<float>(ring) * 0.37f},
+                normal, {uvOffset + static_cast<float>(segment) * 0.041f, static_cast<float>(ring) * 0.37f},
                 (std::min)(1.0f, aoScale[ring] * strength),
                 rockVariation);
         }
@@ -2475,8 +2455,7 @@ void AppendArchErosionPocket(
             vertices[ring][segment] = PushVertex(
                 mesh,
                 position,
-                normal,
-                {uvOffset + static_cast<float>(segment) * 0.037f, t},
+                normal, {uvOffset + static_cast<float>(segment) * 0.037f, t},
                 contactAo,
                 rockVariation);
         }
@@ -2720,8 +2699,7 @@ void AppendArchBackMotherVolume(
             vertices[row][segment] = PushVertex(
                 mesh,
                 position,
-                normal,
-                {static_cast<float>(segment) * 0.075f, rowT},
+                normal, {static_cast<float>(segment) * 0.075f, rowT},
                 contactAo,
                 motherVariation);
         }
@@ -2858,8 +2836,7 @@ void AppendArchCrownMotherIntegration(
             vertices[row][segment] = PushVertex(
                 mesh,
                 position,
-                normal,
-                {4.8f + static_cast<float>(segment) * 0.061f, rowT},
+                normal, {4.8f + static_cast<float>(segment) * 0.061f, rowT},
                 contactAo,
                 motherVariation);
         }
@@ -2960,8 +2937,7 @@ void AppendArchCeilingOverhangMass(
             underside[row][segment] = PushVertex(
                 mesh,
                 lowerPosition,
-                normal,
-                {5.9f + static_cast<float>(segment) * 0.065f, rowT},
+                normal, {5.9f + static_cast<float>(segment) * 0.065f, rowT},
                 (std::min)(1.0f, 0.70f + rootShadowStrength * 0.20f + crownWeight * 0.10f),
                 0.32f + Hash01(seed + segment * 199u + row * 83u + 41u) * 0.10f);
         }
@@ -2999,8 +2975,7 @@ void AppendArchCeilingOverhangMass(
                 skirt[row][segment] = PushVertex(
                     mesh,
                     position,
-                    normal,
-                    {6.7f + static_cast<float>(segment) * 0.057f, t},
+                    normal, {6.7f + static_cast<float>(segment) * 0.057f, t},
                     (std::min)(1.0f, 0.58f + rootShadowStrength * 0.16f + (1.0f - t) * 0.16f),
                     0.34f + Hash01(seed + side * 509u + segment * 211u + row * 89u) * 0.11f);
             }
@@ -3438,8 +3413,7 @@ void AppendOneSidedCliffOverhang(
             underside[row][segment] = PushVertex(
                 mesh,
                 position,
-                normal,
-                {7.5f + segT * 1.35f, rowT},
+                normal, {7.5f + segT * 1.35f, rowT},
                 (std::min)(1.0f, 0.50f + settings.rockRootShadowStrength * 0.20f + protrudeT * 0.18f),
                 0.34f + Hash01(seed + segment * 211u + row * 97u + 37u) * 0.16f);
         }
@@ -3713,8 +3687,7 @@ TerrainCpuMesh BuildChunkMesh(
             }
             ge3::VertexData vertex{};
             vertex.position = {position.x, position.y, position.z, 1.0f};
-            vertex.texcoord = PackTerrainSurfaceAttributes(
-                {distance * 0.018f, at * 3.0f},
+            vertex.texcoord = PackTerrainSurfaceAttributes( {distance * 0.018f, at * 3.0f},
                 0.0f,
                 volumeField.PaintVariation(distance, angle));
             vertex.normal = Scale(normal, -1.0f);
@@ -3870,9 +3843,9 @@ void UploadMeshToChunk(
     chunk.ibv.Format = DXGI_FORMAT_R32_UINT;
 
     if (chunk.mappedTransform != nullptr) {
-        chunk.mappedTransform->World = ge3::MakeIdentity4x4();
-        chunk.mappedTransform->WVP = ge3::MakeIdentity4x4();
-        chunk.mappedTransform->WorldInverseTranspose = ge3::MakeIdentity4x4();
+        chunk.mappedTransform->world = ge3::MakeIdentity4x4();
+        chunk.mappedTransform->wvp = ge3::MakeIdentity4x4();
+        chunk.mappedTransform->worldInverseTranspose = ge3::MakeIdentity4x4();
     }
 }
 
@@ -3944,9 +3917,9 @@ void PrepareTerrainChunkGpuResources(ID3D12Device* device, TerrainChunkCpuBuild&
             build.terrainMappedTransform =
                 reinterpret_cast<ge3::TransformationMatrix*>(mapped + build.terrainTransformOffset);
             *build.terrainMappedTransform = {};
-            build.terrainMappedTransform->World = ge3::MakeIdentity4x4();
-            build.terrainMappedTransform->WVP = ge3::MakeIdentity4x4();
-            build.terrainMappedTransform->WorldInverseTranspose = ge3::MakeIdentity4x4();
+            build.terrainMappedTransform->world = ge3::MakeIdentity4x4();
+            build.terrainMappedTransform->wvp = ge3::MakeIdentity4x4();
+            build.terrainMappedTransform->worldInverseTranspose = ge3::MakeIdentity4x4();
         }
     }
 
@@ -5012,7 +4985,7 @@ void TerrainChunkManager::RebuildRenderChunks(
     for (const TerrainChunkDebugInfo& debugChunk : chunks_) {
         size_t presentationFallbackIndex = reusableChunks.size();
         TerrainChunkPresentationMatch presentationFallbackMatch =
-            TerrainChunkPresentationMatch::None;
+            TerrainChunkPresentationMatch::kNone;
         for (size_t index = 0; index < reusableChunks.size(); ++index) {
             if (reused[index]) {
                 continue;
@@ -5020,7 +4993,7 @@ void TerrainChunkManager::RebuildRenderChunks(
             TerrainRenderChunk& candidate = reusableChunks[index];
             const TerrainChunkPresentationMatch match =
                 ClassifyTerrainChunkPresentationMatch(candidate, debugChunk);
-            if (match == TerrainChunkPresentationMatch::Exact) {
+            if (match == TerrainChunkPresentationMatch::kExact) {
                 renderChunks_.push_back(std::move(candidate));
                 reused[index] = true;
                 ++reusedExactCount;
@@ -5036,7 +5009,7 @@ void TerrainChunkManager::RebuildRenderChunks(
         if (!renderChunks_.empty()) {
             const TerrainRenderChunk& lastChunk = renderChunks_.back();
             if (ClassifyTerrainChunkPresentationMatch(lastChunk, debugChunk) ==
-                TerrainChunkPresentationMatch::Exact) {
+                TerrainChunkPresentationMatch::kExact) {
                 continue;
             }
         }
@@ -5313,7 +5286,7 @@ void TerrainChunkManager::DispatchDebrisCulling(
     const ge3::Vector3& cameraPosition,
     const ge3::Matrix4x4& viewProjection,
     float maxVisibleDistance,
-    int occlusionMip,
+    std::int32_t occlusionMip,
     float occlusionStrength,
     float occlusionDepthBias) {
     lastDebrisCullingStats_ = {};
@@ -5456,7 +5429,7 @@ void TerrainChunkManager::DispatchDebrisCulling(
                 0);
             commandList->SetComputeRootDescriptorTable(1, chunk.debrisInstanceSrv.gpu);
             const uint32_t debrisOcclusionHiZLevel =
-                static_cast<uint32_t>((std::clamp)(occlusionMip, 0, static_cast<int>(kHiZMipCount - 1u)));
+                static_cast<uint32_t>((std::clamp)(occlusionMip, 0, static_cast<std::int32_t>(kHiZMipCount - 1u)));
             commandList->SetComputeRootDescriptorTable(2, hiZSrvs_[debrisOcclusionHiZLevel].gpu);
             commandList->SetComputeRootDescriptorTable(3, chunk.debrisVisibleInstanceUav.gpu);
             commandList->SetComputeRootDescriptorTable(4, chunk.debrisIndirectArgsUav.gpu);
@@ -5597,9 +5570,9 @@ void SyncTerrainRenderChunkCamera(std::span<TerrainRenderChunk> chunks,const ge3
         if (chunk.mappedTransform == nullptr) {
             continue;
         }
-        chunk.mappedTransform->World = ge3::MakeIdentity4x4();
-        chunk.mappedTransform->WVP = viewProjection;
-        chunk.mappedTransform->WorldInverseTranspose = ge3::MakeIdentity4x4();
+        chunk.mappedTransform->world = ge3::MakeIdentity4x4();
+        chunk.mappedTransform->wvp = viewProjection;
+        chunk.mappedTransform->worldInverseTranspose = ge3::MakeIdentity4x4();
     }
 }
 

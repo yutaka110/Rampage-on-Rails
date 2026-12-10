@@ -11,8 +11,8 @@
 namespace editor {
 
 enum class EditorSplineRouteDistanceMode : uint32_t {
-    Clamp = 0,
-    Wrap,
+    kClamp = 0,
+    kWrap,
 };
 
 struct EditorSplineRouteArcLengthEntry {
@@ -56,21 +56,21 @@ public:
     EditorSplineRouteSample EvaluateDistance(
         float distance,
         EditorSplineRouteDistanceMode mode =
-            EditorSplineRouteDistanceMode::Clamp) const;
+            EditorSplineRouteDistanceMode::kClamp) const;
     EditorSplineRouteSample EvaluateNormalized(float normalizedDistance) const;
 
     ge3::Vector3 EvaluatePosition(
         float distance,
         EditorSplineRouteDistanceMode mode =
-            EditorSplineRouteDistanceMode::Clamp) const;
+            EditorSplineRouteDistanceMode::kClamp) const;
     ge3::Vector3 EvaluateTangent(
         float distance,
         EditorSplineRouteDistanceMode mode =
-            EditorSplineRouteDistanceMode::Clamp) const;
+            EditorSplineRouteDistanceMode::kClamp) const;
     ge3::Quaternion EvaluateRotation(
         float distance,
         EditorSplineRouteDistanceMode mode =
-            EditorSplineRouteDistanceMode::Clamp) const;
+            EditorSplineRouteDistanceMode::kClamp) const;
 
     float FindNearestDistance(
         const ge3::Vector3& localPosition,

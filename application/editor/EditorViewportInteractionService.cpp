@@ -6,12 +6,12 @@ namespace editor {
 
 const char* ToString(EditorViewportPointerOwner owner) {
     switch (owner) {
-    case EditorViewportPointerOwner::None: return "None";
-    case EditorViewportPointerOwner::ViewportSurface: return "Viewport Surface";
-    case EditorViewportPointerOwner::ViewportCamera: return "Viewport Camera";
-    case EditorViewportPointerOwner::InteractiveTool: return "Interactive Tool";
-    case EditorViewportPointerOwner::EditorUi: return "Editor UI";
-    case EditorViewportPointerOwner::PopupOrModal: return "Popup / Modal";
+    case EditorViewportPointerOwner::kNone: return "None";
+    case EditorViewportPointerOwner::kViewportSurface: return "Viewport Surface";
+    case EditorViewportPointerOwner::kViewportCamera: return "Viewport Camera";
+    case EditorViewportPointerOwner::kInteractiveTool: return "Interactive Tool";
+    case EditorViewportPointerOwner::kEditorUi: return "Editor UI";
+    case EditorViewportPointerOwner::kPopupOrModal: return "Popup / Modal";
     }
     return "Unknown";
 }
@@ -60,18 +60,18 @@ void EditorViewportInteractionService::Update(const EditorViewportInteractionInp
     state_.viewportCameraCaptureReleased = false;
     state_.viewportCameraCaptureCancelled = false;
 
-    if (primaryCaptureOwner_ == EditorViewportPointerOwner::InteractiveTool &&
+    if (primaryCaptureOwner_ == EditorViewportPointerOwner::kInteractiveTool &&
         !input.interactiveToolActive) {
-        primaryCaptureOwner_ = EditorViewportPointerOwner::None;
+        primaryCaptureOwner_ = EditorViewportPointerOwner::kNone;
     }
 
     const bool routingAvailable =
         input.applicationFocused && CanMutateAuthoring() &&
         ViewportAvailable() && state_.mouseAvailable;
-    if (primaryCaptureOwner_ != EditorViewportPointerOwner::None &&
+    if (primaryCaptureOwner_ != EditorViewportPointerOwner::kNone &&
         (!routingAvailable || state_.popupOrModalActive)) {
         state_.primaryCaptureCancelled = true;
-        primaryCaptureOwner_ = EditorViewportPointerOwner::None;
+        primaryCaptureOwner_ = EditorViewportPointerOwner::kNone;
     }
 
     const bool cameraRoutingAvailable =
@@ -94,53 +94,53 @@ void EditorViewportInteractionService::Update(const EditorViewportInteractionInp
         cameraRoutingAvailable && state_.mouseInsideViewport &&
         !state_.viewportUiBlocked && !state_.popupOrModalActive &&
         (!state_.imguiWantsMouse || state_.viewportOwnsMouse);
-    EditorViewportPointerOwner hoverOwner = EditorViewportPointerOwner::None;
+    EditorViewportPointerOwner hoverOwner = EditorViewportPointerOwner::kNone;
     if (state_.popupOrModalActive) {
-        hoverOwner = EditorViewportPointerOwner::PopupOrModal;
+        hoverOwner = EditorViewportPointerOwner::kPopupOrModal;
     } else if (state_.viewportUiBlocked ||
         (state_.imguiWantsMouse && !state_.viewportOwnsMouse)) {
-        hoverOwner = EditorViewportPointerOwner::EditorUi;
+        hoverOwner = EditorViewportPointerOwner::kEditorUi;
     } else if (surfaceCanOwnPointer) {
         hoverOwner = input.interactiveToolActive
-            ? EditorViewportPointerOwner::InteractiveTool
-            : EditorViewportPointerOwner::ViewportSurface;
+            ? EditorViewportPointerOwner::kInteractiveTool
+            : EditorViewportPointerOwner::kViewportSurface;
     }
 
     EditorViewportPointerOwner eventOwner = primaryCaptureOwner_ !=
-            EditorViewportPointerOwner::None
+            EditorViewportPointerOwner::kNone
         ? primaryCaptureOwner_
         : hoverOwner;
     const bool eventOwnerIsViewport =
-        eventOwner == EditorViewportPointerOwner::ViewportSurface ||
-        eventOwner == EditorViewportPointerOwner::InteractiveTool;
+        eventOwner == EditorViewportPointerOwner::kViewportSurface ||
+        eventOwner == EditorViewportPointerOwner::kInteractiveTool;
     if (input.primaryPressed && eventOwnerIsViewport &&
         !viewportCameraCaptureActive_) {
         primaryCaptureOwner_ = eventOwner;
         state_.viewportPrimaryPressed = true;
     }
-    if (primaryCaptureOwner_ != EditorViewportPointerOwner::None) {
+    if (primaryCaptureOwner_ != EditorViewportPointerOwner::kNone) {
         eventOwner = primaryCaptureOwner_;
         state_.viewportPrimaryDown = input.primaryDown;
         state_.viewportPrimaryReleased = input.primaryReleased;
     }
 
     if (input.cameraCapturePressed && cameraSurfaceCanOwnPointer &&
-        primaryCaptureOwner_ == EditorViewportPointerOwner::None &&
+        primaryCaptureOwner_ == EditorViewportPointerOwner::kNone &&
         !viewportCameraCaptureActive_) {
         viewportCameraCaptureActive_ = true;
         state_.viewportCameraCaptureStarted = true;
     }
     if (viewportCameraCaptureActive_) {
-        eventOwner = EditorViewportPointerOwner::ViewportCamera;
+        eventOwner = EditorViewportPointerOwner::kViewportCamera;
         state_.viewportCameraCaptureDown = input.cameraCaptureDown;
         state_.viewportCameraCaptureReleased = input.cameraCaptureReleased;
     }
     state_.pointerOwner = eventOwner;
     state_.captureOwner = viewportCameraCaptureActive_
-        ? EditorViewportPointerOwner::ViewportCamera
+        ? EditorViewportPointerOwner::kViewportCamera
         : primaryCaptureOwner_;
-    if (input.primaryReleased && primaryCaptureOwner_ != EditorViewportPointerOwner::None) {
-        primaryCaptureOwner_ = EditorViewportPointerOwner::None;
+    if (input.primaryReleased && primaryCaptureOwner_ != EditorViewportPointerOwner::kNone) {
+        primaryCaptureOwner_ = EditorViewportPointerOwner::kNone;
     }
     if (input.cameraCaptureReleased && viewportCameraCaptureActive_) {
         viewportCameraCaptureActive_ = false;
@@ -158,15 +158,15 @@ bool EditorViewportInteractionService::CanUseViewportInput() const {
 }
 
 bool EditorViewportInteractionService::CanUseInteractiveToolInput() const {
-    return state_.pointerOwner == EditorViewportPointerOwner::InteractiveTool;
+    return state_.pointerOwner == EditorViewportPointerOwner::kInteractiveTool;
 }
 
 bool EditorViewportInteractionService::CanUseViewportCameraInput() const {
-    return state_.pointerOwner == EditorViewportPointerOwner::ViewportCamera;
+    return state_.pointerOwner == EditorViewportPointerOwner::kViewportCamera;
 }
 
 bool EditorViewportInteractionService::CanUseSceneInput() const {
-    return state_.pointerOwner == EditorViewportPointerOwner::ViewportSurface;
+    return state_.pointerOwner == EditorViewportPointerOwner::kViewportSurface;
 }
 
 const char* EditorViewportInteractionService::BoundaryLabel() const {

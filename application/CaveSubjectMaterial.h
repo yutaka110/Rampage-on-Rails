@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "utils/math/MathUtils.h"
 #include <algorithm>
 #include <cstddef>
@@ -7,7 +9,7 @@
 static_assert(offsetof(ge3::Material, padding2) + sizeof(float) == 112);
 static_assert(sizeof(ge3::Material) >= 172); // Rail origin / distance and distance gradient.
 
-enum class CourseSurfaceProfile { CartPaint=1, RunningGear, SafetyTrim, Rail, Sleeper, Wheel, Turret, Structure };
+enum class CourseSurfaceProfile { kCartPaint=1, kRunningGear, kSafetyTrim, kRail, kSleeper, kWheel, kTurret, kStructure };
 
 inline ge3::Material WithCourseSurfaceProfile(ge3::Material material, CourseSurfaceProfile profile) {
     material.padding2[8] = static_cast<float>(profile);
@@ -25,7 +27,7 @@ inline ge3::Material WithCaveSurfaceLighting(ge3::Material material, ge3::Vector
     material.padding2[4] = std::clamp(roughness, 0.35f, 0.90f);
     material.padding2[5] = std::clamp(metalness, 0.0f, 1.0f);
     material.padding2[6] = std::clamp(contactVisibility, 0.0f, 1.0f);
-    for (int index = 7; index < 16; ++index) material.padding2[index] = 0.0f;
+    for (std::int32_t index = 7; index < 16; ++index) material.padding2[index] = 0.0f;
     return material;
 }
 
@@ -42,7 +44,7 @@ inline ge3::Material WithContinuousRailLighting(ge3::Material material, const ge
         world.m[2][1] * world.m[2][1] + world.m[2][2] * world.m[2][2];
     const float scale = lengthSquared > 0.000001f
         ? (endDistance - startDistance) / lengthSquared : 0.0f;
-    for (int axis = 0; axis < 3; ++axis)
+    for (std::int32_t axis = 0; axis < 3; ++axis)
         material.padding2[13 + axis] = world.m[2][axis] * scale;
     return material;
 }

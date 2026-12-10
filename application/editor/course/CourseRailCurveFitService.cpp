@@ -139,14 +139,14 @@ CourseRailCurveFitResult CourseRailCurveFitService::Fit(
         filtered.push_back(sample);
     }
     if (samples.size() > inputLimit) {
-        result.diagnostics.push_back({CourseRailCurveFitDiagnosticSeverity::Warning,
+        result.diagnostics.push_back({CourseRailCurveFitDiagnosticSeverity::kWarning,
             "stroke.input_cap", "Stroke samples were deterministically reduced to the safety limit."});
     }
     result.filteredPoints = static_cast<uint32_t>(filtered.size());
     result.sourceLength = PolylineLength(filtered);
     if (filtered.size() < 2 || result.sourceLength < settings.minimumSegmentLength) {
         result.message = "Rail stroke is too short to form a valid curve.";
-        result.diagnostics.push_back({CourseRailCurveFitDiagnosticSeverity::Error,
+        result.diagnostics.push_back({CourseRailCurveFitDiagnosticSeverity::kError,
             "stroke.too_short", result.message});
         return result;
     }
@@ -184,7 +184,7 @@ CourseRailCurveFitResult CourseRailCurveFitService::Fit(
             capped.push_back(resampled[sourceIndex]);
         }
         resampled = std::move(capped);
-        result.diagnostics.push_back({CourseRailCurveFitDiagnosticSeverity::Warning,
+        result.diagnostics.push_back({CourseRailCurveFitDiagnosticSeverity::kWarning,
             "curve.point_cap", "Curve was reduced to the configured control-point limit."});
     }
 
@@ -210,7 +210,7 @@ CourseRailCurveFitResult CourseRailCurveFitService::Fit(
     }
     if (result.minimumObservedRadius > 0.0f &&
         result.minimumObservedRadius < settings.minimumTurnRadius) {
-        result.diagnostics.push_back({CourseRailCurveFitDiagnosticSeverity::Warning,
+        result.diagnostics.push_back({CourseRailCurveFitDiagnosticSeverity::kWarning,
             "curve.tight_radius", "Fitted stroke contains a turn below the recommended radius."});
     }
 
@@ -220,7 +220,7 @@ CourseRailCurveFitResult CourseRailCurveFitService::Fit(
         point.position = position;
         point.corridorRadius = corridorRadius;
         point.speed = speed;
-        point.tangentMode = RailPathTangentMode::Auto;
+        point.tangentMode = RailPathTangentMode::kAuto;
         result.controlPoints.push_back(std::move(point));
     }
     result.fittedLength = PolylineLength(resampled);
@@ -233,9 +233,9 @@ CourseRailCurveFitResult CourseRailCurveFitService::Fit(
 
 const char* ToString(CourseRailCurveFitDiagnosticSeverity severity) {
     switch (severity) {
-    case CourseRailCurveFitDiagnosticSeverity::Info: return "Info";
-    case CourseRailCurveFitDiagnosticSeverity::Warning: return "Warning";
-    case CourseRailCurveFitDiagnosticSeverity::Error: return "Error";
+    case CourseRailCurveFitDiagnosticSeverity::kInfo: return "Info";
+    case CourseRailCurveFitDiagnosticSeverity::kWarning: return "Warning";
+    case CourseRailCurveFitDiagnosticSeverity::kError: return "Error";
     }
     return "Unknown";
 }

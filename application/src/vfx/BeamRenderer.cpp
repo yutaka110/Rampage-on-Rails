@@ -119,8 +119,7 @@ BeamRendererOperationalStatus EvaluateBeamRendererOperationalStatus(
 }
 } // namespace vfx
 
-static XMMATRIX ToXmmatrix(const ge3::Matrix4x4& matrix)
-{
+static XMMATRIX ToXmmatrix(const ge3::Matrix4x4& matrix) {
     return XMMatrixSet(
         matrix.m[0][0], matrix.m[0][1], matrix.m[0][2], matrix.m[0][3],
         matrix.m[1][0], matrix.m[1][1], matrix.m[1][2], matrix.m[1][3],
@@ -131,8 +130,7 @@ static XMMATRIX ToXmmatrix(const ge3::Matrix4x4& matrix)
 void BeamRenderer::Draw(
     ID3D12GraphicsCommandList* cmdList,
     const BeamRenderInput& input,
-    const VfxRenderContext& context)
-{
+    const VfxRenderContext& context) {
     if (cmdList == nullptr ||
         context.srvDescriptorHeap == nullptr ||
         context.frameState == nullptr ||
@@ -170,7 +168,7 @@ void BeamRenderer::RegisterPasses(
     const vfx::VfxTypedResourceSet vfxResources = resources;
     ctx.renderGraph->AddPass({
         vfxResources.beam.routing.drawPass,
-        ge3::graphics::RenderPassLayer::Vfx,
+        ge3::graphics::RenderPassLayer::kVfx,
         vfx::DrawAccesses(vfxResources.beam.renderer),
         vfxResources.beam.routing.depthTarget,
         [this, ctx, vfxResources](ge3::graphics::RenderPassContext& passContext) {
@@ -194,7 +192,7 @@ void BeamRenderer::RegisterDedicatedPasses(
     if (beam.routing.simulationPass[0] != '\0') {
         ctx.renderGraph->AddPass({
             beam.routing.simulationPass,
-            ge3::graphics::RenderPassLayer::Vfx,
+            ge3::graphics::RenderPassLayer::kVfx,
             vfx::SimulationAccesses(beam.simulation),
             "",
             [this, ctx, vfxResources](ge3::graphics::RenderPassContext& passContext) {
@@ -208,7 +206,7 @@ void BeamRenderer::RegisterDedicatedPasses(
     if (beam.routing.drawPass[0] != '\0') {
         ctx.renderGraph->AddPass({
             beam.routing.drawPass,
-            ge3::graphics::RenderPassLayer::Vfx,
+            ge3::graphics::RenderPassLayer::kVfx,
             vfx::DrawAccesses(beam.renderer),
             beam.routing.depthTarget,
             [ctx, vfxResources](ge3::graphics::RenderPassContext& passContext) {
@@ -313,20 +311,17 @@ void BeamRenderer::Simulate(
         args);
 }
 
-static void ThrowIfFailed(HRESULT hr)
-{
+static void ThrowIfFailed(HRESULT hr) {
     if (FAILED(hr)) { throw std::runtime_error("D3D12 error"); }
 }
 
 // 鬆らせ繝輔か繝ｼ繝槭ャ繝・
-struct BeamVertex
-{
+struct BeamVertex {
     XMFLOAT3 pos;
     XMFLOAT2 uv;
 };
 
-BeamRenderer::~BeamRenderer()
-{
+BeamRenderer::~BeamRenderer() {
     Shutdown();
 }
 
@@ -338,8 +333,7 @@ void BeamRenderer::Initialize(
     D3D12_CPU_DESCRIPTOR_HANDLE noiseCpuHandle,
     DXGI_FORMAT rtvFormat,
     DXGI_FORMAT dsvFormat
-)
-{
+) {
     //==============================
     // 1) RootSignature 菴懈・
     //==============================
@@ -701,15 +695,13 @@ void BeamRenderer::Initialize(
     srvTableGpuStart_.ptr += static_cast<SIZE_T>(srvDescriptorSize) * baseIndex;
 }
 
-void BeamRenderer::SetTime(float t)
-{
+void BeamRenderer::SetTime(float t) {
     if (psCbMapped_) {
         psCbMapped_->time = t;
     }
 }
 
-void BeamRenderer::Shutdown()
-{
+void BeamRenderer::Shutdown() {
     if (vsCb_ && vsCbMapped_) {
         vsCb_->Unmap(0, nullptr);
     }
@@ -740,8 +732,7 @@ void BeamRenderer::DrawTest(
     const XMMATRIX& worldViewProj,
     const XMFLOAT4& baseColor,
     float intensity
-)
-{
+) {
     // RootSignature / PSO
     cmdList->SetGraphicsRootSignature(rootSig_.Get());
     cmdList->SetPipelineState(pso_.Get());

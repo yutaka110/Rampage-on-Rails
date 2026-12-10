@@ -5,14 +5,14 @@
 #include <string_view>
 
 enum class EnemyEncounterBeatPhase : uint8_t {
-    Dormant,
-    Establish,
-    Threaten,
-    Attack,
-    Recovery,
-    ExitResolve,
-    Complete,
-    Failed,
+    kDormant,
+    kEstablish,
+    kThreaten,
+    kAttack,
+    kRecovery,
+    kExitResolve,
+    kComplete,
+    kFailed,
 };
 
 // Schema-v13 persistent encounter choreography. A Beat references the same
@@ -42,7 +42,7 @@ struct EnemyEncounterBeatDefinition final {
     float cameraFocusWeight = 0.72f;
     float cameraFovOffsetDegrees = 2.5f;
     float cameraBackDistanceOffset = 1.8f;
-    int priority = 0;
+    std::int32_t priority = 0;
     bool exitSurvivorsOnResolve = true;
     bool requireCombatTruthForCompletion = true;
     bool enabled = true;

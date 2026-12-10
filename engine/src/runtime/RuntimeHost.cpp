@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "runtime/RuntimeHost.h"
 
 #include <Windows.h>
@@ -20,7 +21,7 @@
 namespace ge3::runtime {
 namespace {
 
-RuntimeResult Failure(RuntimeFailureStage stage, int exitCode, uint32_t framesPresented = 0) {
+RuntimeResult Failure(RuntimeFailureStage stage, std::int32_t exitCode, uint32_t framesPresented = 0) {
     return RuntimeResult{false, exitCode, framesPresented, stage};
 }
 
@@ -43,7 +44,7 @@ bool WaitForGpu(ge3::core::Device& device, uint64_t fenceValue, HANDLE fenceEven
 
 RuntimeResult RuntimeHost::Run(const RuntimeConfig& config) const {
     if (config.width == 0 || config.height == 0) {
-        return Failure(RuntimeFailureStage::Window, 2);
+        return Failure(RuntimeFailureStage::kWindow, 2);
     }
 
     ge3::platform::Window window;
@@ -52,7 +53,7 @@ RuntimeResult RuntimeHost::Run(const RuntimeConfig& config) const {
     windowDescription.width = config.width;
     windowDescription.height = config.height;
     if (!window.Create(windowDescription)) {
-        return Failure(RuntimeFailureStage::Window, 2);
+        return Failure(RuntimeFailureStage::kWindow, 2);
     }
     if (config.hidden) {
         ShowWindow(window.Handle(), SW_HIDE);
@@ -61,25 +62,25 @@ RuntimeResult RuntimeHost::Run(const RuntimeConfig& config) const {
     ge3::core::Device device;
     if (!device.Initialize(config.enableGraphicsDebugLayer)) {
         window.Destroy();
-        return Failure(RuntimeFailureStage::Device, 3);
+        return Failure(RuntimeFailureStage::kDevice, 3);
     }
 
     ge3::graphics::SwapChain swapChain;
     if (!swapChain.Create(device, window.Handle(), window.Width(), window.Height(), 3)) {
         window.Destroy();
-        return Failure(RuntimeFailureStage::SwapChain, 4);
+        return Failure(RuntimeFailureStage::kSwapChain, 4);
     }
 
     ge3::core::CommandListPool commandLists;
     if (!commandLists.Initialize(device, swapChain.BufferCount())) {
         window.Destroy();
-        return Failure(RuntimeFailureStage::CommandLists, 5);
+        return Failure(RuntimeFailureStage::kCommandLists, 5);
     }
 
     HANDLE fenceEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!fenceEvent) {
         window.Destroy();
-        return Failure(RuntimeFailureStage::FenceEvent, 6);
+        return Failure(RuntimeFailureStage::kFenceEvent, 6);
     }
 
     uint64_t fenceValue = 0;
@@ -90,7 +91,7 @@ RuntimeResult RuntimeHost::Run(const RuntimeConfig& config) const {
         if (!commandList) {
             CloseHandle(fenceEvent);
             window.Destroy();
-            return Failure(RuntimeFailureStage::BeginFrame, 7, framesPresented);
+            return Failure(RuntimeFailureStage::kBeginFrame, 7, framesPresented);
         }
 
         D3D12_RESOURCE_BARRIER toRenderTarget{};
@@ -102,9 +103,9 @@ RuntimeResult RuntimeHost::Run(const RuntimeConfig& config) const {
         commandList->ResourceBarrier(1, &toRenderTarget);
 
         const D3D12_CPU_DESCRIPTOR_HANDLE renderTarget = swapChain.RTV(frameIndex);
-        constexpr float clearColor[4] = {0.025f, 0.04f, 0.075f, 1.0f};
+        constexpr float kClearColor[4] = {0.025f, 0.04f, 0.075f, 1.0f};
         commandList->OMSetRenderTargets(1, &renderTarget, FALSE, nullptr);
-        commandList->ClearRenderTargetView(renderTarget, clearColor, 0, nullptr);
+        commandList->ClearRenderTargetView(renderTarget, kClearColor, 0, nullptr);
 
         D3D12_RESOURCE_BARRIER toPresent = toRenderTarget;
         toPresent.Transition.StateBefore = D3D12_RESOURCE_STATE_RENDER_TARGET;
@@ -115,13 +116,13 @@ RuntimeResult RuntimeHost::Run(const RuntimeConfig& config) const {
         if (!commandLists.EndAndExecute(device) || FAILED(swapChain.Present(device, syncInterval))) {
             CloseHandle(fenceEvent);
             window.Destroy();
-            return Failure(RuntimeFailureStage::Present, 8, framesPresented);
+            return Failure(RuntimeFailureStage::kPresent, 8, framesPresented);
         }
         ++framesPresented;
         if (!WaitForGpu(device, ++fenceValue, fenceEvent)) {
             CloseHandle(fenceEvent);
             window.Destroy();
-            return Failure(RuntimeFailureStage::GpuFence, 9, framesPresented);
+            return Failure(RuntimeFailureStage::kGpuFence, 9, framesPresented);
         }
         if (config.maximumFrames != 0 && framesPresented >= config.maximumFrames) {
             break;
@@ -131,23 +132,23 @@ RuntimeResult RuntimeHost::Run(const RuntimeConfig& config) const {
     CloseHandle(fenceEvent);
     window.Destroy();
     if (config.maximumFrames != 0 && framesPresented != config.maximumFrames) {
-        return Failure(RuntimeFailureStage::FrameLimit, 10, framesPresented);
+        return Failure(RuntimeFailureStage::kFrameLimit, 10, framesPresented);
     }
-    return RuntimeResult{true, 0, framesPresented, RuntimeFailureStage::None};
+    return RuntimeResult{true, 0, framesPresented, RuntimeFailureStage::kNone};
 }
 
 const char* RuntimeFailureStageName(RuntimeFailureStage stage) noexcept {
     switch (stage) {
-    case RuntimeFailureStage::None: return "";
-    case RuntimeFailureStage::Window: return "window";
-    case RuntimeFailureStage::Device: return "device";
-    case RuntimeFailureStage::SwapChain: return "swapChain";
-    case RuntimeFailureStage::CommandLists: return "commandLists";
-    case RuntimeFailureStage::FenceEvent: return "fenceEvent";
-    case RuntimeFailureStage::BeginFrame: return "beginFrame";
-    case RuntimeFailureStage::Present: return "present";
-    case RuntimeFailureStage::GpuFence: return "gpuFence";
-    case RuntimeFailureStage::FrameLimit: return "frameLimit";
+    case RuntimeFailureStage::kNone: return "";
+    case RuntimeFailureStage::kWindow: return "window";
+    case RuntimeFailureStage::kDevice: return "device";
+    case RuntimeFailureStage::kSwapChain: return "swapChain";
+    case RuntimeFailureStage::kCommandLists: return "commandLists";
+    case RuntimeFailureStage::kFenceEvent: return "fenceEvent";
+    case RuntimeFailureStage::kBeginFrame: return "beginFrame";
+    case RuntimeFailureStage::kPresent: return "present";
+    case RuntimeFailureStage::kGpuFence: return "gpuFence";
+    case RuntimeFailureStage::kFrameLimit: return "frameLimit";
     }
     return "unknown";
 }

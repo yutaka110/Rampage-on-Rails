@@ -21,8 +21,8 @@ inline float Smooth(float x) { x=(std::clamp)(x,0.0f,1.0f); return x*x*(3-2*x); 
 
 // Shared by the physical exhaust housings and the body-attached VFX.
 struct RailBoostExhaust final {
-    static constexpr float RootX=2.55f, RootY=0.02f, RootZ=0.70f;
-    static ge3::Vector3 Root(float side) { return {side*RootX,RootY,RootZ}; }
+    static constexpr float kRootX=2.55f, kRootY=0.02f, kRootZ=0.70f;
+    static ge3::Vector3 Root(float side) { return {side*kRootX,kRootY,kRootZ}; }
 };
 
 struct RailBoostPresentationInput final {
@@ -58,8 +58,8 @@ struct RailBoostGroundMark final {
 struct RailBoostPresentationFrame final {
     // Enough world streaks to cover their approach at the full 2x speed;
     // premature recycling used to remove them before reaching the near field.
-    static constexpr size_t MaximumWindRibbons=96;
-    std::array<RailBoostRibbon,MaximumWindRibbons+4> ribbons{};
+    static constexpr size_t kMaximumWindRibbons=96;
+    std::array<RailBoostRibbon,kMaximumWindRibbons+4> ribbons{};
     std::array<RailBoostDust,40> dust{};
     std::array<RailBoostGroundMark,32> groundMarks{};
     size_t ribbonCount=0, dustCount=0;
@@ -77,9 +77,9 @@ struct RailBoostPresentationFrame final {
 // the world. No collision queries, gameplay actors or per-enemy work.
 class RailBoostPresentation final {
 public:
-    static constexpr float IgnitionShockSeconds=0.12f;
-    static constexpr float ManualFlameSeconds=.60f;
-    static constexpr float ManualWakeSeconds=.43f;
+    static constexpr float kIgnitionShockSeconds=0.12f;
+    static constexpr float kManualFlameSeconds=.60f;
+    static constexpr float kManualWakeSeconds=.43f;
     void Reset() { *this=RailBoostPresentation{}; }
     bool Visible() const {
         return frame_.ribbonCount>0 || frame_.dustCount>0 || frame_.groundMarkCount>0 || frame_.manualFlame>0;
@@ -99,16 +99,16 @@ public:
             manualWake_.jets = {frame_.ribbons[0], frame_.ribbons[1]};
             manualWake_.edges = frame_.ignitionFlames;
             manualWake_.edgeRight = frame_.ignitionFlameRight;
-            manualWake_.edgeOpacity = manualIgnitionAge_ < ManualFlameSeconds ? frame_.manualFlame : 0.0f;
+            manualWake_.edgeOpacity = manualIgnitionAge_ < kManualFlameSeconds ? frame_.manualFlame : 0.0f;
             manualWake_.edgeDissolve = frame_.manualFlameDissolve;
             // Carry the spent jet along the release tangent at a lower speed than the cart.
             manualWake_.velocity = rail_boost_detail::Mul(in.forward, (std::max)(0.0f, in.speed - 9.0f));
             manualWake_.age = 0.0f;
             manualCoreBlend_ = 0.0f;
-            manualIgnitionAge_ = ManualFlameSeconds;
+            manualIgnitionAge_ = kManualFlameSeconds;
         }
         manualWasHeld_ = in.manualBoostHeld;
-        manualWake_.age = (std::min)(ManualWakeSeconds, manualWake_.age + dt);
+        manualWake_.age = (std::min)(kManualWakeSeconds, manualWake_.age + dt);
         const float ignition=std::isfinite(in.ignition) ? (std::clamp)(in.ignition,0.0f,1.0f) : 0;
         const float target=(std::max)(ignition*0.65f,
             std::isfinite(in.strength) ? (std::clamp)(in.strength,0.0f,1.0f) : 0.0f);
@@ -132,16 +132,16 @@ public:
         }
         if(nearStrength_>.05f && travel>0 && in.speed>1) {
             const float total=nearDistance_+travel;
-            const unsigned count=(std::min)(6u,unsigned(total/1.1f));
-            for(unsigned i=0;i<count;++i)for(float side:{-1.0f,1.0f})SpawnGround(in,side);
+            const std::uint32_t count=(std::min)(6u,std::uint32_t(total/1.1f));
+            for(std::uint32_t i=0;i<count;++i)for(float side:{-1.0f,1.0f})SpawnGround(in,side);
             nearDistance_=std::fmod(total,1.1f);
         }else nearDistance_=0;
         if (strength_>0.05f && travel>0 && in.speed>1) {
             const auto emitAlong=[&](float& remainder,float spacing,bool wind) {
                 const float total=remainder+travel;
-                const int count=(std::min)(12,int(total/spacing));
+                const std::int32_t count=(std::min)(12,std::int32_t(total/spacing));
                 const float first=spacing-remainder;
-                for (int i=0;i<count;++i) {
+                for (std::int32_t i=0;i<count;++i) {
                     const float f=(std::clamp)((first+i*spacing)/travel,0.0f,1.0f);
                     const auto ground=rail_boost_detail::Add(from,rail_boost_detail::Mul(
                         rail_boost_detail::Add(in.ground,rail_boost_detail::Mul(from,-1)),f));
@@ -163,15 +163,15 @@ public:
         }
         // Reuse the real ignition clock. Rendering at a higher rate, pausing,
         // or holding the key cannot retrigger the brief optical response.
-        const float ignitionAge=RailManualBoost::IgnitionSeconds*(1.0f-std::sqrt(ignition));
-        const float shock=(std::clamp)(1.0f-ignitionAge/IgnitionShockSeconds,0.0f,1.0f);
+        const float ignitionAge=RailManualBoost::kIgnitionSeconds*(1.0f-std::sqrt(ignition));
+        const float shock=(std::clamp)(1.0f-ignitionAge/kIgnitionShockSeconds,0.0f,1.0f);
         frame_.ignitionShock=shock*shock;
         frame_.exhaustRight={in.bodyWorld.m[0][0],in.bodyWorld.m[0][1],in.bodyWorld.m[0][2]};
         frame_.exhaustUp={in.bodyWorld.m[1][0],in.bodyWorld.m[1][1],in.bodyWorld.m[1][2]};
         frame_.ignitionFlameRight = frame_.exhaustRight;
         frame_.animationUvY=2*float(uint32_t(clock_*60.0f)%64);
-        manualIgnitionAge_ = in.manualBoostStarted ? 0.0f : (std::min)(ManualFlameSeconds, manualIgnitionAge_ + dt);
-        const bool igniting = manualIgnitionAge_ < ManualFlameSeconds;
+        manualIgnitionAge_ = in.manualBoostStarted ? 0.0f : (std::min)(kManualFlameSeconds, manualIgnitionAge_ + dt);
+        const bool igniting = manualIgnitionAge_ < kManualFlameSeconds;
         if (in.manualBoostStarted) {
             manualCoreBlend_ = 1.0f;
         } else if (in.manualBoostSustaining) {
@@ -183,10 +183,10 @@ public:
         frame_.nozzleOpacity = (std::min)(1.0f, exhaustStrength_ + ignition * .65f);
         if (igniting) {
             using rail_boost_detail::Smooth;
-            constexpr float peakAge = .12f;
-            constexpr float settleAge = .20f;
-            const float spread = Smooth(manualIgnitionAge_ / peakAge);
-            const float settle = Smooth((manualIgnitionAge_ - settleAge) / (ManualFlameSeconds - settleAge));
+            constexpr float kPeakAge = .12f;
+            constexpr float kSettleAge = .20f;
+            const float spread = Smooth(manualIgnitionAge_ / kPeakAge);
+            const float settle = Smooth((manualIgnitionAge_ - kSettleAge) / (kManualFlameSeconds - kSettleAge));
             const float flare = .28f + .72f * spread;
             frame_.manualFlash = 1.0f - Smooth(manualIgnitionAge_ / .076f);
             frame_.manualFlame = (1.0f - settle) * (.69f + .31f * spread);
@@ -211,8 +211,7 @@ public:
             const float rearLength = std::lerp(length, (std::max)(length, 5.85f), core);
             const float rearWidth = std::lerp(width, .67f + .25f * frame_.manualFlame, core);
             const float opacity = std::lerp(frame_.nozzleOpacity, (std::max)(frame_.nozzleOpacity, .66f), core);
-            const auto tail=rail_boost_detail::Point(
-                {root.x + side * (.45f + .22f * exhaustStrength_) * (1.0f - core),
+            const auto tail=rail_boost_detail::Point( {root.x + side * (.45f + .22f * exhaustStrength_) * (1.0f - core),
                     root.y - .12f * (1.0f - core), root.z - rearLength}, in.bodyWorld);
             frame_.ribbons[frame_.ribbonCount++]={head,tail,rearWidth,opacity,true};
             // Small unshadowed lights stay outside the hull; their six-unit
@@ -220,9 +219,9 @@ public:
             const auto light=rail_boost_detail::Point({root.x+side*0.16f,root.y+0.10f,root.z-0.32f},in.bodyWorld);
             frame_.lights[side<0 ? 0:1]={light.x,light.y,light.z,0.95f*exhaustStrength_+2.0f*ignition+1.2f*thrust};
         }
-        if (manualWake_.age < ManualWakeSeconds) {
+        if (manualWake_.age < kManualWakeSeconds) {
             using namespace rail_boost_detail;
-            const float progress = manualWake_.age / ManualWakeSeconds;
+            const float progress = manualWake_.age / kManualWakeSeconds;
             const float fade = 1.0f - Smooth(progress);
             const float drain = .66f * Smooth(progress);
             const auto carry = Mul(manualWake_.velocity, manualWake_.age);
@@ -257,7 +256,7 @@ public:
         }
     }
 private:
-    float manualIgnitionAge_ = ManualFlameSeconds;
+    float manualIgnitionAge_ = kManualFlameSeconds;
     float manualCoreBlend_ = 0.0f;
     float exhaustStrength_ = 0.0f;
     bool manualWasHeld_ = false;
@@ -267,7 +266,7 @@ private:
         ge3::Vector3 edgeRight{1,0,0};
         ge3::Vector3 velocity{};
         float edgeOpacity=0, edgeDissolve=0;
-        float age=ManualWakeSeconds;
+        float age=kManualWakeSeconds;
     } manualWake_;
     struct Particle {
         ge3::Vector3 origin{},velocity{},direction{};
@@ -317,7 +316,7 @@ private:
     }
     struct GroundParticle {RailBoostGroundMark mark{};float age=0,life=1;bool live=false;};
     std::array<GroundParticle,32> ground_{};
-    std::array<Particle,40+RailBoostPresentationFrame::MaximumWindRibbons> particles_{};
+    std::array<Particle,40+RailBoostPresentationFrame::kMaximumWindRibbons> particles_{};
     RailBoostPresentationFrame frame_{};
     ge3::Vector3 previousGround_{};
     float previousDistance_=0, strength_=0,nearStrength_=0,clock_=0,dustDistance_=0,windDistance_=0,nearDistance_=0;

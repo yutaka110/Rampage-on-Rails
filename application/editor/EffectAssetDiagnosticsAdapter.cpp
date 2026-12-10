@@ -10,14 +10,14 @@ namespace {
 
 EditorValidationSeverity ToEditorSeverity(EffectAssetDiagnosticSeverity severity) {
     switch (severity) {
-    case EffectAssetDiagnosticSeverity::Info:
-        return EditorValidationSeverity::Info;
-    case EffectAssetDiagnosticSeverity::Warning:
-        return EditorValidationSeverity::Warning;
-    case EffectAssetDiagnosticSeverity::Error:
-        return EditorValidationSeverity::Error;
+    case EffectAssetDiagnosticSeverity::kInfo:
+        return EditorValidationSeverity::kInfo;
+    case EffectAssetDiagnosticSeverity::kWarning:
+        return EditorValidationSeverity::kWarning;
+    case EffectAssetDiagnosticSeverity::kError:
+        return EditorValidationSeverity::kError;
     }
-    return EditorValidationSeverity::Warning;
+    return EditorValidationSeverity::kWarning;
 }
 
 std::string NormalizePathText(const std::filesystem::path& path) {
@@ -26,7 +26,7 @@ std::string NormalizePathText(const std::filesystem::path& path) {
 
 EditorObjectHandle MakeEffectAssetHandle(const LoadedEffectAsset& loaded, uint64_t index) {
     EditorObjectHandle handle{};
-    handle.domain = EditorDomainId::VfxEffectAsset;
+    handle.domain = EditorDomainId::kVfxEffectAsset;
     handle.stableId = NormalizePathText(loaded.path);
     handle.localIndex = index;
     handle.displayName = loaded.path.empty()

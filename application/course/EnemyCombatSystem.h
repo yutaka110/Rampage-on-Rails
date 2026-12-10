@@ -12,14 +12,14 @@ struct CourseEnemyActor;
 struct CourseEnemyActorDesc;
 
 enum class EnemyCombatPhase : uint8_t {
-    Spawning,
-    Engaging,
-    Telegraphing,
-    Attacking,
-    Recovering,
-    HitReact,
-    Dying,
-    Retired,
+    kSpawning,
+    kEngaging,
+    kTelegraphing,
+    kAttacking,
+    kRecovering,
+    kHitReact,
+    kDying,
+    kRetired,
 };
 
 // Immutable, runtime-resolved combat contract for one enemy actor. Production
@@ -48,8 +48,8 @@ struct EnemyCombatDefinition final {
 };
 
 struct EnemyCombatRuntimeState final {
-    EnemyCombatPhase phase = EnemyCombatPhase::Spawning;
-    EnemyCombatPhase resumePhase = EnemyCombatPhase::Telegraphing;
+    EnemyCombatPhase phase = EnemyCombatPhase::kSpawning;
+    EnemyCombatPhase resumePhase = EnemyCombatPhase::kTelegraphing;
     float phaseElapsedSeconds = 0.0f;
     float currentHitPoints = 0.0f;
     float presentationScale = 1.0f;
@@ -68,17 +68,17 @@ struct EnemyCombatRuntimeState final {
 };
 
 enum class EnemyCombatEventKind : uint8_t {
-    Spawned,
-    Engaged,
-    TelegraphStarted,
-    AttackCommitted,
-    HitReacted,
-    Defeated,
-    Retired,
+    kSpawned,
+    kEngaged,
+    kTelegraphStarted,
+    kAttackCommitted,
+    kHitReacted,
+    kDefeated,
+    kRetired,
 };
 
 struct EnemyCombatEvent final {
-    EnemyCombatEventKind kind = EnemyCombatEventKind::Spawned;
+    EnemyCombatEventKind kind = EnemyCombatEventKind::kSpawned;
     uint32_t actorId = 0;
     uint64_t shotId = 0;
     std::string definitionId;
@@ -87,7 +87,7 @@ struct EnemyCombatEvent final {
     std::string waveId;
     float appliedDamage = 0.0f;
     float remainingHitPoints = 0.0f;
-    HitFeedbackKind feedbackKind = HitFeedbackKind::None;
+    HitFeedbackKind feedbackKind = HitFeedbackKind::kNone;
 };
 
 struct EnemyCombatFrameStats final {
@@ -154,7 +154,7 @@ private:
         EnemyCombatEventKind kind,
         uint64_t shotId = 0,
         float appliedDamage = 0.0f,
-        HitFeedbackKind feedbackKind = HitFeedbackKind::None);
+        HitFeedbackKind feedbackKind = HitFeedbackKind::kNone);
 
     std::vector<EnemyCombatEvent> pendingEvents_;
     EnemyCombatFrameStats frameStats_{};

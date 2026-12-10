@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "core/CommandListPool.h"
 #include "core/Device.h"
 #include "utils/Logger.h"
@@ -12,7 +13,7 @@ namespace ge3::core {
 
 static std::string HexHR(HRESULT hr) {
     std::ostringstream oss;
-    oss << "0x" << std::uppercase << std::hex << (unsigned)(hr & 0xFFFFFFFF);
+    oss << "0x" << std::uppercase << std::hex << (std::uint32_t)(hr & 0xFFFFFFFF);
     return oss.str();
 }
 
@@ -28,8 +29,8 @@ public:
 class CommandListPool::UnavailableState final : public State {
 public:
     static const UnavailableState& Instance() noexcept {
-        static const UnavailableState state;
-        return state;
+        static const UnavailableState sState;
+        return sState;
     }
 
     bool Initialize(CommandListPool& pool, Device& dev, UINT frameCount) const override;
@@ -38,8 +39,8 @@ public:
 class CommandListPool::ReadyState final : public State {
 public:
     static const ReadyState& Instance() noexcept {
-        static const ReadyState state;
-        return state;
+        static const ReadyState sState;
+        return sState;
     }
 
     bool Initialize(CommandListPool& pool, Device& dev, UINT frameCount) const override {
@@ -53,8 +54,8 @@ public:
 class CommandListPool::RecordingState final : public State {
 public:
     static const RecordingState& Instance() noexcept {
-        static const RecordingState state;
-        return state;
+        static const RecordingState sState;
+        return sState;
     }
 
     bool EndAndExecute(CommandListPool& pool, Device& dev) const override;

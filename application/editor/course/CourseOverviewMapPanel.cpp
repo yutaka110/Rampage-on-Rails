@@ -1,4 +1,5 @@
-﻿#include "CourseOverviewMapPanel.h"
+﻿#include <cstdint>
+#include "CourseOverviewMapPanel.h"
 
 #if defined(_MSC_VER)
 #pragma execution_character_set("utf-8")
@@ -15,14 +16,14 @@ namespace {
 
 const char* MapItemLabel(CourseOverviewMapItemKind kind) {
     switch (kind) {
-    case CourseOverviewMapItemKind::RailSegment: return "レール区間";
-    case CourseOverviewMapItemKind::RailControlPoint: return "レール制御点";
-    case CourseOverviewMapItemKind::EnemyPlacement: return "敵の配置";
-    case CourseOverviewMapItemKind::Wave: return "出現グループ";
-    case CourseOverviewMapItemKind::WavePrewarm: return "出現の事前準備";
-    case CourseOverviewMapItemKind::WaveTransition: return "出現グループの遷移";
-    case CourseOverviewMapItemKind::Playhead: return "現在のコース位置";
-    case CourseOverviewMapItemKind::None: return "なし";
+    case CourseOverviewMapItemKind::kRailSegment: return "レール区間";
+    case CourseOverviewMapItemKind::kRailControlPoint: return "レール制御点";
+    case CourseOverviewMapItemKind::kEnemyPlacement: return "敵の配置";
+    case CourseOverviewMapItemKind::kWave: return "出現グループ";
+    case CourseOverviewMapItemKind::kWavePrewarm: return "出現の事前準備";
+    case CourseOverviewMapItemKind::kWaveTransition: return "出現グループの遷移";
+    case CourseOverviewMapItemKind::kPlayhead: return "現在のコース位置";
+    case CourseOverviewMapItemKind::kNone: return "なし";
     }
     return "不明";
 }
@@ -48,7 +49,7 @@ bool IsMapPanButtonDown() {
 }
 
 ge3::Vector2 MapPanPressPosition(const ImGuiIO& io) {
-    const int button = ImGui::IsMouseDown(ImGuiMouseButton_Right)
+    const std::int32_t button = ImGui::IsMouseDown(ImGuiMouseButton_Right)
         ? ImGuiMouseButton_Right : ImGuiMouseButton_Middle;
     return {io.MouseClickedPos[button].x, io.MouseClickedPos[button].y};
 }
@@ -187,10 +188,10 @@ void DrawToolbar(
         if (selected) ImGui::PopStyleColor();
         ImGui::SameLine();
     };
-    modeButton("上から", CourseOverviewMapProjectionMode::Top);
-    modeButton("横から", CourseOverviewMapProjectionMode::Side);
-    modeButton("距離で表示", CourseOverviewMapProjectionMode::RailUnwrapped);
-    modeButton("自由投影", CourseOverviewMapProjectionMode::Free);
+    modeButton("上から", CourseOverviewMapProjectionMode::kTop);
+    modeButton("横から", CourseOverviewMapProjectionMode::kSide);
+    modeButton("距離で表示", CourseOverviewMapProjectionMode::kRailUnwrapped);
+    modeButton("自由投影", CourseOverviewMapProjectionMode::kFree);
     if (viewport3D != nullptr) {
         const bool selected = viewport3D->State().active;
         if (selected) ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(55, 115, 145, 255));
@@ -225,14 +226,14 @@ void DrawToolbar(
             if (selected) ImGui::PopStyleColor();
             ImGui::SameLine();
         };
-        toolButton("選択・移動", CourseOverviewMapEditMode::SelectMove);
-        if (category != CourseMapEditCategory::Encounters) toolButton("制御点を追加", CourseOverviewMapEditMode::AddRailPoint);
-        if (category != CourseMapEditCategory::Course) toolButton("敵を追加", CourseOverviewMapEditMode::AddEnemy);
-        if (category != CourseMapEditCategory::Course) toolButton("出現グループを追加", CourseOverviewMapEditMode::AddWave);
-        toolButton("削除", CourseOverviewMapEditMode::Delete);
+        toolButton("選択・移動", CourseOverviewMapEditMode::kSelectMove);
+        if (category != CourseMapEditCategory::kEncounters) toolButton("制御点を追加", CourseOverviewMapEditMode::kAddRailPoint);
+        if (category != CourseMapEditCategory::kCourse) toolButton("敵を追加", CourseOverviewMapEditMode::kAddEnemy);
+        if (category != CourseMapEditCategory::kCourse) toolButton("出現グループを追加", CourseOverviewMapEditMode::kAddWave);
+        toolButton("削除", CourseOverviewMapEditMode::kDelete);
         ImGui::NewLine();
     }
-    if (sketch != nullptr && category != CourseMapEditCategory::Encounters) {
+    if (sketch != nullptr && category != CourseMapEditCategory::kEncounters) {
         const bool sketchActive = sketch->State().active;
         if (sketchActive) {
             ImGui::PushStyleColor(ImGuiCol_Button, IM_COL32(138, 84, 42, 255));
@@ -253,9 +254,9 @@ void DrawToolbar(
                 if (selected) ImGui::PopStyleColor();
                 ImGui::SameLine();
             };
-            sketchButton("終端に追加", CourseRailSketchMode::Append);
-            sketchButton("始端に追加", CourseRailSketchMode::Prepend);
-            sketchButton("区間を置き換え", CourseRailSketchMode::ReplaceSegment);
+            sketchButton("終端に追加", CourseRailSketchMode::kAppend);
+            sketchButton("始端に追加", CourseRailSketchMode::kPrepend);
+            sketchButton("区間を置き換え", CourseRailSketchMode::kReplaceSegment);
             ImGui::TextDisabled("入力 %u / 制御点 %u / 長さ %.1f / 最小半径 %.1f",
                 sketch->State().rawSamples,
                 sketch->State().fittedControlPoints,
@@ -390,8 +391,8 @@ void DrawCartography(
          first += kTriangleBatchSize) {
         const std::size_t count = (std::min)(
             kTriangleBatchSize, frame->triangles.size() - first);
-        draw->PrimReserve(static_cast<int>(count * 3u),
-            static_cast<int>(count * 3u));
+        draw->PrimReserve(static_cast<std::int32_t>(count * 3u),
+            static_cast<std::int32_t>(count * 3u));
         for (std::size_t index = first; index < first + count; ++index) {
             const CourseMapCartographyTriangle& triangle =
                 frame->triangles[index];
@@ -414,15 +415,13 @@ void DrawCartography(
         if (outline.glowColor != 0u) {
             draw->PathClear();
             for (ge3::Vector2 point : outline.points) {
-                draw->PathLineTo(ToIm(
-                    {point.x + offset.x, point.y + offset.y}));
+                draw->PathLineTo(ToIm( {point.x + offset.x, point.y + offset.y}));
             }
             draw->PathStroke(outline.glowColor, flags, outline.glowThickness);
         }
         draw->PathClear();
         for (ge3::Vector2 point : outline.points) {
-            draw->PathLineTo(ToIm(
-                {point.x + offset.x, point.y + offset.y}));
+            draw->PathLineTo(ToIm( {point.x + offset.x, point.y + offset.y}));
         }
         draw->PathStroke(outline.locked
                 ? IM_COL32(214, 122, 255, 235) : outline.color,
@@ -441,8 +440,8 @@ void DrawTerrainMap(
          first += kTriangleBatchSize) {
         const std::size_t count = (std::min)(
             kTriangleBatchSize, frame->triangles.size() - first);
-        draw->PrimReserve(static_cast<int>(count * 3u),
-            static_cast<int>(count * 3u));
+        draw->PrimReserve(static_cast<std::int32_t>(count * 3u),
+            static_cast<std::int32_t>(count * 3u));
         for (std::size_t index = first; index < first + count; ++index) {
             const CourseTerrainMapTriangle& triangle = frame->triangles[index];
             const ImDrawIdx base = static_cast<ImDrawIdx>(draw->_VtxCurrentIdx);
@@ -523,12 +522,12 @@ void DrawSceneVisualizationBackground(
     const ImVec2 maximum{frame->rect.x + frame->rect.width,
         frame->rect.y + frame->rect.height};
     if (hologramGrid) {
-        constexpr float spacing = 64.0f;
-        for (float x = frame->rect.x + spacing; x < maximum.x; x += spacing) {
+        constexpr float kSpacing = 64.0f;
+        for (float x = frame->rect.x + kSpacing; x < maximum.x; x += kSpacing) {
             draw->AddLine({x, minimum.y}, {x, maximum.y},
                 IM_COL32(39, 112, 126, 28), 1.0f);
         }
-        for (float y = frame->rect.y + spacing; y < maximum.y; y += spacing) {
+        for (float y = frame->rect.y + kSpacing; y < maximum.y; y += kSpacing) {
             draw->AddLine({minimum.x, y}, {maximum.x, y},
                 IM_COL32(39, 112, 126, 28), 1.0f);
         }
@@ -559,19 +558,13 @@ void DrawSceneVisualizationForeground(
     for (const CourseMapScreenSpaceProxy& proxy : frame->screenSpaceProxies) {
         const ImVec2 center = ToIm(WithOffset(proxy.center, presentationOffset));
         const float radius = proxy.radiusPixels;
-        if (proxy.kind == CourseMapSceneVisualKind::SceneStructure) {
-            draw->AddRectFilled({center.x - radius, center.y - radius},
-                {center.x + radius, center.y + radius}, proxy.fillColor, 2.0f);
-            draw->AddRect({center.x - radius, center.y - radius},
-                {center.x + radius, center.y + radius}, proxy.outlineColor,
+        if (proxy.kind == CourseMapSceneVisualKind::kSceneStructure) {
+            draw->AddRectFilled({center.x - radius, center.y - radius}, {center.x + radius, center.y + radius}, proxy.fillColor, 2.0f);
+            draw->AddRect({center.x - radius, center.y - radius}, {center.x + radius, center.y + radius}, proxy.outlineColor,
                 2.0f, 0, proxy.selected ? 2.4f : 1.4f);
         } else {
-            draw->AddQuadFilled({center.x, center.y - radius},
-                {center.x + radius, center.y}, {center.x, center.y + radius},
-                {center.x - radius, center.y}, proxy.fillColor);
-            draw->AddQuad({center.x, center.y - radius},
-                {center.x + radius, center.y}, {center.x, center.y + radius},
-                {center.x - radius, center.y}, proxy.outlineColor,
+            draw->AddQuadFilled({center.x, center.y - radius}, {center.x + radius, center.y}, {center.x, center.y + radius}, {center.x - radius, center.y}, proxy.fillColor);
+            draw->AddQuad({center.x, center.y - radius}, {center.x + radius, center.y}, {center.x, center.y + radius}, {center.x - radius, center.y}, proxy.outlineColor,
                 proxy.selected ? 2.4f : 1.4f);
         }
         if (proxy.selected) {
@@ -579,8 +572,7 @@ void DrawSceneVisualizationForeground(
                 IM_COL32(232, 255, 240, 245), 24, 2.0f);
         }
         if (proxy.locked) {
-            draw->AddLine({center.x - radius * 0.6f, center.y + radius * 0.6f},
-                {center.x + radius * 0.6f, center.y - radius * 0.6f},
+            draw->AddLine({center.x - radius * 0.6f, center.y + radius * 0.6f}, {center.x + radius * 0.6f, center.y - radius * 0.6f},
                 IM_COL32(224, 132, 255, 235), 1.8f);
         }
     }
@@ -653,21 +645,14 @@ void DrawCourseMap3DFrame(
             marker.handle.SameObject(hovered.handle);
         const float radius = marker.radiusPixels + (hot ? 2.0f : 0.0f);
         const ImVec2 point = ToIm(marker.screen);
-        if (marker.visualKind == CourseMapSceneVisualKind::SceneStructure) {
-            draw->AddRectFilled({point.x - radius, point.y - radius},
-                {point.x + radius, point.y + radius}, marker.color, 2.0f);
-        } else if (marker.visualKind == CourseMapSceneVisualKind::HeroLandmark) {
-            draw->AddQuadFilled({point.x, point.y - radius},
-                {point.x + radius, point.y}, {point.x, point.y + radius},
-                {point.x - radius, point.y}, marker.color);
-        } else if (marker.kind == CourseOverviewMapItemKind::Wave) {
-            draw->AddQuadFilled({point.x, point.y - radius},
-                {point.x + radius, point.y}, {point.x, point.y + radius},
-                {point.x - radius, point.y}, marker.color);
-        } else if (marker.kind == CourseOverviewMapItemKind::EnemyPlacement) {
-            draw->AddTriangleFilled({point.x, point.y - radius},
-                {point.x + radius, point.y + radius},
-                {point.x - radius, point.y + radius}, marker.color);
+        if (marker.visualKind == CourseMapSceneVisualKind::kSceneStructure) {
+            draw->AddRectFilled({point.x - radius, point.y - radius}, {point.x + radius, point.y + radius}, marker.color, 2.0f);
+        } else if (marker.visualKind == CourseMapSceneVisualKind::kHeroLandmark) {
+            draw->AddQuadFilled({point.x, point.y - radius}, {point.x + radius, point.y}, {point.x, point.y + radius}, {point.x - radius, point.y}, marker.color);
+        } else if (marker.kind == CourseOverviewMapItemKind::kWave) {
+            draw->AddQuadFilled({point.x, point.y - radius}, {point.x + radius, point.y}, {point.x, point.y + radius}, {point.x - radius, point.y}, marker.color);
+        } else if (marker.kind == CourseOverviewMapItemKind::kEnemyPlacement) {
+            draw->AddTriangleFilled({point.x, point.y - radius}, {point.x + radius, point.y + radius}, {point.x - radius, point.y + radius}, marker.color);
         } else {
             draw->AddCircleFilled(point, radius, marker.color, 18);
         }
@@ -676,8 +661,7 @@ void DrawCourseMap3DFrame(
                 IM_COL32(255, 255, 255, 235), 20, 1.7f);
         }
         if (marker.locked) {
-            draw->AddLine({point.x - radius * 0.65f, point.y + radius * 0.65f},
-                {point.x + radius * 0.65f, point.y - radius * 0.65f},
+            draw->AddLine({point.x - radius * 0.65f, point.y + radius * 0.65f}, {point.x + radius * 0.65f, point.y - radius * 0.65f},
                 IM_COL32(224, 132, 255, 235), 1.5f);
         }
     }
@@ -696,11 +680,8 @@ void DrawCourseMap3DFrame(
         const float rx = -fy;
         const float ry = fx;
         const float radius = overlay->player.radiusPixels;
-        draw->AddTriangleFilled(
-            {center.x + fx * radius, center.y + fy * radius},
-            {center.x - fx * radius * 0.7f + rx * radius * 0.75f,
-                center.y - fy * radius * 0.7f + ry * radius * 0.75f},
-            {center.x - fx * radius * 0.7f - rx * radius * 0.75f,
+        draw->AddTriangleFilled( {center.x + fx * radius, center.y + fy * radius}, {center.x - fx * radius * 0.7f + rx * radius * 0.75f,
+                center.y - fy * radius * 0.7f + ry * radius * 0.75f}, {center.x - fx * radius * 0.7f - rx * radius * 0.75f,
                 center.y - fy * radius * 0.7f - ry * radius * 0.75f},
             overlay->player.color);
         draw->AddCircle(center, radius + 3.0f,
@@ -724,8 +705,8 @@ void DrawMapCameraRangeOverlay(const CourseMap3DFrame& frame,
     draw->PushClipRect({rect.x,rect.y},{rect.x+rect.width,rect.y+rect.height},true);
     const auto range=[&](float start,float end,ImU32 color,float width) {
         auto a=ProjectCourseMap3DPoint(path.Evaluate(start).position,frame.camera,rect);
-        const int count=(std::clamp)(int(std::ceil(std::abs(end-start)/3)),16,1024);
-        for (int i=1;i<=count;++i) {
+        const std::int32_t count=(std::clamp)(std::int32_t(std::ceil(std::abs(end-start)/3)),16,1024);
+        for (std::int32_t i=1;i<=count;++i) {
             const auto b=ProjectCourseMap3DPoint(path.Evaluate(start+(end-start)*i/count).position,frame.camera,rect);
             if (a.valid && b.valid) draw->AddLine(ToIm(a.screen),ToIm(b.screen),color,width);
             a=b;
@@ -739,7 +720,7 @@ void DrawMapCameraRangeOverlay(const CourseMap3DFrame& frame,
         const float start=tool.Dragging()?tool.Start():selected->startDistance;
         const float end=tool.Dragging()?tool.End():selected->endDistance;
         range(start,end,tool.Dragging()?IM_COL32(255,204,80,255):IM_COL32(94,166,255,255),6);
-        if (tool.Mode()==CourseMapCameraEditMode::Range) {
+        if (tool.Mode()==CourseMapCameraEditMode::kRange) {
             const auto hot=CourseMapCameraRangeTool::PickHandle(frame,path,*selected,mouse);
             const auto endpoint=[&](float distance,bool isStart) {
                 const auto p=ProjectCourseMap3DPoint(path.Evaluate(distance).position,frame.camera,rect);
@@ -749,8 +730,8 @@ void DrawMapCameraRangeOverlay(const CourseMap3DFrame& frame,
                 draw->AddLine(ToIm(p.screen),point,color,2);
                 if (isStart) draw->AddCircleFilled(point,9,color,20);
                 else draw->AddRectFilled({point.x-8,point.y-8},{point.x+8,point.y+8},color,2);
-                if (hot==(isStart?CourseMapRangeHandle::Start:CourseMapRangeHandle::End) ||
-                    (tool.Dragging() && tool.Handle()==(isStart?CourseMapRangeHandle::Start:CourseMapRangeHandle::End)))
+                if (hot==(isStart?CourseMapRangeHandle::kStart:CourseMapRangeHandle::kEnd) ||
+                    (tool.Dragging() && tool.Handle()==(isStart?CourseMapRangeHandle::kStart:CourseMapRangeHandle::kEnd)))
                     draw->AddCircle(point,13,IM_COL32(255,255,255,255),20,2);
                 char label[80];snprintf(label,sizeof(label),isStart?"開始 %.1f m":"終了 %.1f m",distance);
                 draw->AddText({(std::min)(point.x+15,rect.x+rect.width-125),point.y-9},color,label);
@@ -758,7 +739,7 @@ void DrawMapCameraRangeOverlay(const CourseMap3DFrame& frame,
             endpoint(start,true);endpoint(end,false);
         }
     }
-    if (tool.Mode()==CourseMapCameraEditMode::Create) {
+    if (tool.Mode()==CourseMapCameraEditMode::kCreate) {
         if (tool.Creating()) {
             const auto anchor=ProjectCourseMap3DPoint(path.Evaluate(tool.Anchor()).position,frame.camera,rect);
             if (anchor.valid) { draw->AddCircleFilled(ToIm(anchor.screen),9,IM_COL32(100,245,150,255),20);
@@ -774,9 +755,9 @@ void DrawMapCameraRangeOverlay(const CourseMap3DFrame& frame,
             }
         }
     }
-    if (tool.Mode()!=CourseMapCameraEditMode::Composition)
+    if (tool.Mode()!=CourseMapCameraEditMode::kComposition)
         draw->AddText({rect.x+9,rect.y+28},IM_COL32(255,225,145,255),context.preview && context.preview->IsPlaying()
-            ? "再生中: 一時停止すると区間の範囲を調整できます" : tool.Mode()==CourseMapCameraEditMode::Create
+            ? "再生中: 一時停止すると区間の範囲を調整できます" : tool.Mode()==CourseMapCameraEditMode::kCreate
             ? (tool.Creating()?"終了位置をクリック（1m以上 / Escで取消）":"レール上の開始位置をクリック")
             : "区間をクリックして選択 / 緑の開始・赤の終了をドラッグ / Escで取消");
     draw->PopClipRect();
@@ -788,7 +769,7 @@ void DrawMapCameraOverlay(const CourseMap3DFrame& frame,
     const auto& composition=context.cameraPanel->Composition();
     const auto geometry=CourseMapCameraEditTool::BuildGeometry(composition);
     if (!geometry.valid || !context.cameraPanel->SelectedShot() ||
-        (context.cameraRangeTool && context.cameraRangeTool->Mode()!=CourseMapCameraEditMode::Composition)) return;
+        (context.cameraRangeTool && context.cameraRangeTool->Mode()!=CourseMapCameraEditMode::kComposition)) return;
     auto* draw=ImGui::GetWindowDrawList();
     const auto& rect=frame.viewport;
     draw->PushClipRect({rect.x,rect.y},{rect.x+rect.width,rect.y+rect.height},true);
@@ -804,9 +785,9 @@ void DrawMapCameraOverlay(const CourseMap3DFrame& frame,
     const auto marker=[&](ge3::Vector3 world,CourseMapCameraHandle handle,const char* name,ImU32 color) {
         const auto p=ProjectCourseMap3DPoint(world,frame.camera,rect);
         if (!p.valid) return;
-        const bool hovered=hot.hit && hot.handle==handle && hot.axis==CourseMapCameraAxis::ViewPlane;
+        const bool hovered=hot.hit && hot.handle==handle && hot.axis==CourseMapCameraAxis::kViewPlane;
         const auto pos=ToIm(p.screen);
-        if (handle==CourseMapCameraHandle::Eye)
+        if (handle==CourseMapCameraHandle::kEye)
             draw->AddRectFilled({pos.x-8,pos.y-6},{pos.x+8,pos.y+6},color,2);
         else {
             draw->AddCircleFilled(pos,7,color,20);
@@ -816,22 +797,22 @@ void DrawMapCameraOverlay(const CourseMap3DFrame& frame,
         if (hovered || selected==handle) draw->AddCircle(pos,12,IM_COL32(255,255,255,240),20,1.5f);
         draw->AddText({pos.x+14,pos.y+9},color,name);
     };
-    marker(geometry.eye,CourseMapCameraHandle::Eye,"撮影位置",IM_COL32(100,240,255,255));
-    marker(geometry.target,CourseMapCameraHandle::Target,"注視点",IM_COL32(255,195,85,255));
+    marker(geometry.eye,CourseMapCameraHandle::kEye,"撮影位置",IM_COL32(100,240,255,255));
+    marker(geometry.target,CourseMapCameraHandle::kTarget,"注視点",IM_COL32(255,195,85,255));
     if (composition.Ready() && context.cameraContext.canMutateAuthoring) {
-        const auto origin=selected==CourseMapCameraHandle::Eye?geometry.eye:geometry.target;
+        const auto origin=selected==CourseMapCameraHandle::kEye?geometry.eye:geometry.target;
         const float length=CourseMapCameraEditTool::AxisLength(frame,origin);
-        for (auto axis:{CourseMapCameraAxis::X,CourseMapCameraAxis::Y,CourseMapCameraAxis::Z}) {
+        for (auto axis:{CourseMapCameraAxis::kX,CourseMapCameraAxis::kY,CourseMapCameraAxis::kZ}) {
             const auto direction=CourseMapCameraEditTool::AxisDirection(axis);
             const ge3::Vector3 end{origin.x+direction.x*length,origin.y+direction.y*length,origin.z+direction.z*length};
-            const ImU32 color=axis==CourseMapCameraAxis::X?IM_COL32(255,100,100,255):
-                axis==CourseMapCameraAxis::Y?IM_COL32(110,255,135,255):IM_COL32(105,155,255,255);
+            const ImU32 color=axis==CourseMapCameraAxis::kX?IM_COL32(255,100,100,255):
+                axis==CourseMapCameraAxis::kY?IM_COL32(110,255,135,255):IM_COL32(105,155,255,255);
             line(origin,end,color,hot.hit && hot.axis==axis?4.0f:2.5f);
             const auto p=ProjectCourseMap3DPoint(end,frame.camera,rect);
             if (p.valid) {
                 draw->AddCircleFilled(ToIm(p.screen),4,color,12);
                 draw->AddText({p.screen.x+5,p.screen.y-12},color,
-                    axis==CourseMapCameraAxis::X?"X":axis==CourseMapCameraAxis::Y?"Y":"Z");
+                    axis==CourseMapCameraAxis::kX?"X":axis==CourseMapCameraAxis::kY?"Y":"Z");
             }
         }
     }
@@ -865,7 +846,7 @@ void DrawFrame(
     DrawSceneVisualizationForeground(sceneFrame, presentationOffset);
     for (const CourseOverviewMapDrawBatch& batch : visible.lineBatches) {
         if (batch.points.size() < 2u) continue;
-        if (batch.topology == CourseOverviewMapDrawBatchTopology::Segment) {
+        if (batch.topology == CourseOverviewMapDrawBatchTopology::kSegment) {
             draw->AddLine(ToIm(WithOffset(batch.points[0], presentationOffset)),
                 ToIm(WithOffset(batch.points[1], presentationOffset)),
                 batch.color, batch.thickness);
@@ -883,12 +864,10 @@ void DrawFrame(
         const bool hot = hovered.hit && marker.handle.SameObject(hovered.handle);
         const float radius = marker.radius + (hot ? 2.5f : 0.0f);
         const ImVec2 p = ToIm(WithOffset(marker.position, presentationOffset));
-        if (marker.kind == CourseOverviewMapItemKind::Wave) {
-            draw->AddQuadFilled({p.x, p.y - radius}, {p.x + radius, p.y},
-                {p.x, p.y + radius}, {p.x - radius, p.y}, marker.color);
-        } else if (marker.kind == CourseOverviewMapItemKind::EnemyPlacement) {
-            draw->AddTriangleFilled({p.x, p.y - radius}, {p.x + radius, p.y + radius},
-                {p.x - radius, p.y + radius}, marker.color);
+        if (marker.kind == CourseOverviewMapItemKind::kWave) {
+            draw->AddQuadFilled({p.x, p.y - radius}, {p.x + radius, p.y}, {p.x, p.y + radius}, {p.x - radius, p.y}, marker.color);
+        } else if (marker.kind == CourseOverviewMapItemKind::kEnemyPlacement) {
+            draw->AddTriangleFilled({p.x, p.y - radius}, {p.x + radius, p.y + radius}, {p.x - radius, p.y + radius}, marker.color);
         } else {
             draw->AddCircleFilled(p, radius, marker.color, 16);
         }
@@ -910,9 +889,7 @@ void DrawPlayheadOverlay(
     ge3::Vector2 presentationOffset = {}) {
     if (!overlay.valid || !overlay.visible) return;
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    draw->PushClipRect(
-        {overlay.rect.x, overlay.rect.y},
-        {overlay.rect.x + overlay.rect.width, overlay.rect.y + overlay.rect.height},
+    draw->PushClipRect( {overlay.rect.x, overlay.rect.y}, {overlay.rect.x + overlay.rect.width, overlay.rect.y + overlay.rect.height},
         true);
     const ImVec2 position = ToIm(WithOffset(overlay.position, presentationOffset));
     draw->AddCircleFilled(position, overlay.radius, overlay.color, 16);
@@ -961,9 +938,9 @@ void DrawConstraintIssues(
         const auto projected =
             projection.ProjectWorldScreenOnly(issue.worldPosition);
         if (!projected.valid) continue;
-        const ImU32 color = issue.severity == CourseRailConstraintSeverity::Error
+        const ImU32 color = issue.severity == CourseRailConstraintSeverity::kError
             ? IM_COL32(255, 74, 74, 235)
-            : issue.severity == CourseRailConstraintSeverity::Warning
+            : issue.severity == CourseRailConstraintSeverity::kWarning
                 ? IM_COL32(255, 183, 70, 225) : IM_COL32(116, 213, 160, 210);
         draw->AddCircle(ToIm(WithOffset(
             projected.mapPosition, presentationOffset)), 7.0f, color, 16, 2.0f);
@@ -1001,12 +978,9 @@ void DrawElevationPlayheadOverlay(
     const CourseRailElevationDynamicPlayheadOverlay& overlay) {
     if (!overlay.valid || !overlay.visible) return;
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    draw->PushClipRect(
-        {overlay.rect.x, overlay.rect.y},
-        {overlay.rect.x + overlay.rect.width, overlay.rect.y + overlay.rect.height},
+    draw->PushClipRect( {overlay.rect.x, overlay.rect.y}, {overlay.rect.x + overlay.rect.width, overlay.rect.y + overlay.rect.height},
         true);
-    draw->AddLine({overlay.position.x, overlay.rect.y},
-        {overlay.position.x, overlay.rect.y + overlay.rect.height},
+    draw->AddLine({overlay.position.x, overlay.rect.y}, {overlay.position.x, overlay.rect.y + overlay.rect.height},
         IM_COL32(255, 255, 255, 180), 1.5f);
     draw->AddCircleFilled(ToIm(overlay.position), 3.5f,
         IM_COL32(255, 255, 255, 225), 12);
@@ -1128,13 +1102,13 @@ void DrawMultiView(
         ImGui::TextWrapped("%s", error.c_str());
         return;
     }
-    constexpr float gap = 6.0f;
+    constexpr float kGap = 6.0f;
     const float mapHeight = (std::max)(80.0f, canvasRect.height * 0.62f);
     const CourseOverviewMapRect mapRect{canvasRect.x, canvasRect.y,
         canvasRect.width, mapHeight};
     const CourseOverviewMapRect elevationRect{canvasRect.x,
-        canvasRect.y + mapHeight + gap, canvasRect.width,
-        (std::max)(40.0f, canvasRect.height - mapHeight - gap)};
+        canvasRect.y + mapHeight + kGap, canvasRect.width,
+        (std::max)(40.0f, canvasRect.height - mapHeight - kGap)};
 
     // Input consumes the retained frame built at the end of the previous UI
     // frame. This keeps hit testing stable and avoids a speculative rebuild
@@ -1146,10 +1120,10 @@ void DrawMultiView(
     const bool panActive = canvasActive && IsMapPanButtonDown();
     const ge3::Vector2 panOrigin = panActive ? MapPanPressPosition(io) : mouse;
     const CourseOverviewMapViewId panView = panActive
-        ? multi.ViewAt(panOrigin) : CourseOverviewMapViewId::None;
+        ? multi.ViewAt(panOrigin) : CourseOverviewMapViewId::kNone;
     const bool panElevation = panActive && elevation.Frame().valid &&
         elevation.Frame().rect.Contains(panOrigin);
-    if (!elevation.State().dragging && panView != CourseOverviewMapViewId::None) {
+    if (!elevation.State().dragging && panView != CourseOverviewMapViewId::kNone) {
         multi.BeginInteractivePan(panView);
         multi.Pan(panView, {io.MouseDelta.x, io.MouseDelta.y});
         ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
@@ -1165,7 +1139,7 @@ void DrawMultiView(
             ImGui::IsMouseDown(ImGuiMouseButton_Left),
             ImGui::IsMouseReleased(ImGuiMouseButton_Left),
             ImGui::IsKeyPressed(ImGuiKey_Escape)});
-    } else if (view != CourseOverviewMapViewId::None) {
+    } else if (view != CourseOverviewMapViewId::kNone) {
         multi.HoverAt(mouse);
         if (io.MouseWheel != 0.0f) {
             multi.ZoomAt(view, mouse, io.MouseWheel > 0.0f ? 1.12f : 1.0f / 1.12f);
@@ -1185,19 +1159,19 @@ void DrawMultiView(
             ImGui::IsKeyPressed(ImGuiKey_Escape)});
     }
 
-    const bool mapFocusGesture = view != CourseOverviewMapViewId::None &&
+    const bool mapFocusGesture = view != CourseOverviewMapViewId::kNone &&
         !io.WantTextInput && (ImGui::IsKeyPressed(ImGuiKey_F) ||
             ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left));
     if (mapFocusGesture) {
         const CourseOverviewMapProjectionMode mode =
-            view == CourseOverviewMapViewId::Top
-            ? CourseOverviewMapProjectionMode::Top
-            : CourseOverviewMapProjectionMode::Side;
+            view == CourseOverviewMapViewId::kTop
+            ? CourseOverviewMapProjectionMode::kTop
+            : CourseOverviewMapProjectionMode::kSide;
         const CourseMapSceneVisualizationFrame* retained =
             context.sceneVisualization != nullptr
             ? context.sceneVisualization->CurrentFrame(mode) : nullptr;
         const CourseOverviewMapFrame& overview =
-            view == CourseOverviewMapViewId::Top
+            view == CourseOverviewMapViewId::kTop
             ? multi.TopFrame() : multi.SideFrame();
         multi.FrameMapPoints(view,
             SelectedMapPoints(overview, retained, context.selection));
@@ -1248,11 +1222,9 @@ void DrawMultiView(
             context.terrainMapBake->CurrentAsset();
         if (terrain != nullptr) {
             topTerrain = &context.terrainMapRenderer->Build(
-                terrain, multi.TopProjection(),
-                {panActive && panView == CourseOverviewMapViewId::Top});
+                terrain, multi.TopProjection(), {panActive && panView == CourseOverviewMapViewId::kTop});
             sideTerrain = &context.terrainMapRenderer->Build(
-                terrain, multi.SideProjection(),
-                {panActive && panView == CourseOverviewMapViewId::Side});
+                terrain, multi.SideProjection(), {panActive && panView == CourseOverviewMapViewId::kSide});
         }
     }
     if (context.visualBake != nullptr) {
@@ -1269,12 +1241,10 @@ void DrawMultiView(
             context.cartographyRenderer != nullptr) {
             topCartography = &context.cartographyRenderer->Build(
                 context.cartographyBake->CurrentAsset(), cartographyBake->status,
-                multi.TopProjection(),
-                {panActive && panView == CourseOverviewMapViewId::Top});
+                multi.TopProjection(), {panActive && panView == CourseOverviewMapViewId::kTop});
             sideCartography = &context.cartographyRenderer->Build(
                 context.cartographyBake->CurrentAsset(), cartographyBake->status,
-                multi.SideProjection(),
-                {panActive && panView == CourseOverviewMapViewId::Side});
+                multi.SideProjection(), {panActive && panView == CourseOverviewMapViewId::kSide});
         }
         topComposition = ComposeHybridCartography(
             context.hybridCompositor, topCartography);
@@ -1315,28 +1285,28 @@ void DrawMultiView(
         context.sceneVisualization->Settings().hologramGrid;
 
     DrawFrame(multi.TopFrame(), multi.TopVisibleFrame(),
-        multi.State().hoveredView == CourseOverviewMapViewId::Top
+        multi.State().hoveredView == CourseOverviewMapViewId::kTop
         ? multi.State().hovered : CourseOverviewMapPickResult{},
         topTerrain, topCartography, topHologram, topScene, hologramGrid,
-        multi.PresentationOffset(CourseOverviewMapViewId::Top));
+        multi.PresentationOffset(CourseOverviewMapViewId::kTop));
     DrawFrame(multi.SideFrame(), multi.SideVisibleFrame(),
-        multi.State().hoveredView == CourseOverviewMapViewId::Side
+        multi.State().hoveredView == CourseOverviewMapViewId::kSide
         ? multi.State().hovered : CourseOverviewMapPickResult{},
         sideTerrain, sideCartography, sideHologram, sideScene, hologramGrid,
-        multi.PresentationOffset(CourseOverviewMapViewId::Side));
+        multi.PresentationOffset(CourseOverviewMapViewId::kSide));
     DrawConstraintIssues(*constraints, multi.TopProjection(),
-        multi.PresentationOffset(CourseOverviewMapViewId::Top));
+        multi.PresentationOffset(CourseOverviewMapViewId::kTop));
     DrawConstraintIssues(*constraints, multi.SideProjection(),
-        multi.PresentationOffset(CourseOverviewMapViewId::Side));
+        multi.PresentationOffset(CourseOverviewMapViewId::kSide));
     DrawPlayheadOverlay(multi.TopPlayheadOverlay(),
-        multi.PresentationOffset(CourseOverviewMapViewId::Top));
+        multi.PresentationOffset(CourseOverviewMapViewId::kTop));
     DrawPlayheadOverlay(multi.SidePlayheadOverlay(),
-        multi.PresentationOffset(CourseOverviewMapViewId::Side));
+        multi.PresentationOffset(CourseOverviewMapViewId::kSide));
     if (multi.State().crosshair.valid) {
         DrawCrosshair(multi.State().crosshair.topPosition, multi.TopFrame().rect,
-            multi.PresentationOffset(CourseOverviewMapViewId::Top));
+            multi.PresentationOffset(CourseOverviewMapViewId::kTop));
         DrawCrosshair(multi.State().crosshair.sidePosition, multi.SideFrame().rect,
-            multi.PresentationOffset(CourseOverviewMapViewId::Side));
+            multi.PresentationOffset(CourseOverviewMapViewId::kSide));
     }
     ImDrawList* draw = ImGui::GetWindowDrawList();
     draw->AddText({multi.TopFrame().rect.x + 8.0f, multi.TopFrame().rect.y + 6.0f},
@@ -1371,8 +1341,7 @@ void DrawCourseOverviewMapPanel(
         ImGui::TextWrapped("%s", bindingError.c_str());
         return;
     }
-    if (context.viewport3D != nullptr && !context.viewport3D->Bind(
-            {context.rail, context.enemies, context.waves, context.selection},
+    if (context.viewport3D != nullptr && !context.viewport3D->Bind( {context.rail, context.enemies, context.waves, context.selection},
             &bindingError)) {
         ImGui::TextWrapped("%s", bindingError.c_str());
         return;
@@ -1390,8 +1359,8 @@ void DrawCourseOverviewMapPanel(
     }
 
     if (context.editTool) context.editTool->SetEditableKinds(
-        context.editCategory != CourseMapEditCategory::Encounters,
-        context.editCategory != CourseMapEditCategory::Course);
+        context.editCategory != CourseMapEditCategory::kEncounters,
+        context.editCategory != CourseMapEditCategory::kCourse);
     if (context.cameraEditing && context.cameraTool) {
         ImGui::TextUnformatted("3Dマップで区間と構図を編集");
         if (context.cameraRangeTool && context.cameraPanel) {
@@ -1399,22 +1368,22 @@ void DrawCourseOverviewMapPanel(
             const auto mode=[&](const char* label,CourseMapCameraEditMode value) {
                 if (ImGui::RadioButton(label,range.Mode()==value)) {
                     context.cameraTool->Cancel(composition);range.SetMode(value);
-                    if (value!=CourseMapCameraEditMode::Composition) {
+                    if (value!=CourseMapCameraEditMode::kComposition) {
                         composition.Stop();
                         if (context.preview && context.preview->IsPlaying()) context.preview->Pause();
                     }
                 }
             };
             ImGui::BeginDisabled(composition.Changed() || range.Dragging());
-            mode("区間を選択・調整",CourseMapCameraEditMode::Range);
-            ImGui::SameLine();mode("2点で区間を作成",CourseMapCameraEditMode::Create);
-            ImGui::SameLine();mode("構図を移動",CourseMapCameraEditMode::Composition);
+            mode("区間を選択・調整",CourseMapCameraEditMode::kRange);
+            ImGui::SameLine();mode("2点で区間を作成",CourseMapCameraEditMode::kCreate);
+            ImGui::SameLine();mode("構図を移動",CourseMapCameraEditMode::kComposition);
             ImGui::EndDisabled();
         } else {
-            bool camera=context.cameraTool->SelectedHandle()==CourseMapCameraHandle::Eye;
-            if (ImGui::RadioButton("撮影位置を動かす",camera)) context.cameraTool->SelectHandle(CourseMapCameraHandle::Eye);
+            bool camera=context.cameraTool->SelectedHandle()==CourseMapCameraHandle::kEye;
+            if (ImGui::RadioButton("撮影位置を動かす",camera)) context.cameraTool->SelectHandle(CourseMapCameraHandle::kEye);
             ImGui::SameLine();
-            if (ImGui::RadioButton("注視点を動かす",!camera)) context.cameraTool->SelectHandle(CourseMapCameraHandle::Target);
+            if (ImGui::RadioButton("注視点を動かす",!camera)) context.cameraTool->SelectHandle(CourseMapCameraHandle::kTarget);
         }
     } else DrawToolbar(controller, context.viewport3D, context.rail, context.selection,
         context.editTool, context.snapping, context.sketchTool,
@@ -1474,11 +1443,11 @@ void DrawCourseOverviewMapPanel(
         }
         const bool focusGesture = !cameraDragging && hoveredCanvas && !io.WantTextInput &&
             (ImGui::IsKeyPressed(ImGuiKey_F) ||
-                ((!context.cameraRangeTool || context.cameraRangeTool->Mode()!=CourseMapCameraEditMode::Create) &&
+                ((!context.cameraRangeTool || context.cameraRangeTool->Mode()!=CourseMapCameraEditMode::kCreate) &&
                     ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)));
         if (focusGesture) {
             if (context.cameraEditing && context.cameraPanel && context.cameraRangeTool &&
-                context.cameraRangeTool->Mode()!=CourseMapCameraEditMode::Composition && context.cameraPanel->SelectedShot() && context.rail && context.rail->Model()) {
+                context.cameraRangeTool->Mode()!=CourseMapCameraEditMode::kComposition && context.cameraPanel->SelectedShot() && context.rail && context.rail->Model()) {
                 const auto& shot=*context.cameraPanel->SelectedShot();
                 viewport3D.ConfigureCamera(CourseMapCameraRangeTool::FocusRange(context.rail->Model()->RuntimePath(),
                     shot.startDistance,shot.endDistance,viewport3D.Camera(),available.x/available.y));
@@ -1492,8 +1461,7 @@ void DrawCourseOverviewMapPanel(
         controller.Rebuild(context.courseDistance, nullptr);
         if (context.sceneVisualization != nullptr && controller.Frame().valid) {
             semanticScene = &context.sceneVisualization->Build(
-                MakeSceneVisualizationInput(context, controller.Projection(),
-                    {true, true, true}));
+                MakeSceneVisualizationInput(context, controller.Projection(), {true, true, true}));
         }
         viewport3D.Rebuild(terrain, semanticScene);
         const float playheadDistance = context.preview != nullptr &&
@@ -1509,16 +1477,16 @@ void DrawCourseOverviewMapPanel(
             const bool cancelled=io.AppFocusLost || io.WantTextInput ||
                 ImGui::IsPopupOpen(nullptr,ImGuiPopupFlags_AnyPopupId|ImGuiPopupFlags_AnyPopupLevel) || ImGui::IsKeyPressed(ImGuiKey_Escape);
             if (cancelled || !canEdit || (range.Dragging() && !range.Matches(viewport3D.Frame(),panel.SelectedShot()))) range.Cancel();
-            if (range.Mode()!=CourseMapCameraEditMode::Composition) {
+            if (range.Mode()!=CourseMapCameraEditMode::kComposition) {
                 range.SetHover(hoveredCanvas?CourseMapCameraRangeTool::PickRail(viewport3D.Frame(),path,mouse):CourseMapRailPick{});
                 if (canEdit && hoveredCanvas && !focusGesture && !cancelled && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
-                    if (range.Mode()==CourseMapCameraEditMode::Create) {
+                    if (range.Mode()==CourseMapCameraEditMode::kCreate) {
                         if (range.ClickCreate(range.Hover(),path.Length()) && panel.AddMapSection(context.cameraContext,range.Start(),range.End()))
-                            range.SetMode(CourseMapCameraEditMode::Range);
+                            range.SetMode(CourseMapCameraEditMode::kRange);
                     } else {
                         const auto* shot=panel.SelectedShot();
-                        const auto handle=shot?CourseMapCameraRangeTool::PickHandle(viewport3D.Frame(),path,*shot,mouse):CourseMapRangeHandle::None;
-                        if (shot && handle!=CourseMapRangeHandle::None) range.BeginDrag(viewport3D.Frame(),*shot,handle);
+                        const auto handle=shot?CourseMapCameraRangeTool::PickHandle(viewport3D.Frame(),path,*shot,mouse):CourseMapRangeHandle::kNone;
+                        if (shot && handle!=CourseMapRangeHandle::kNone) range.BeginDrag(viewport3D.Frame(),*shot,handle);
                         else if (range.Hover().hit && context.cameraContext.course) {
                             const CourseCinematicCameraShot* found=nullptr;
                             for (const auto& candidate:context.cameraContext.course->cinematicCameraShots) {
@@ -1533,7 +1501,7 @@ void DrawCourseOverviewMapPanel(
                 if (range.Dragging()) {
                     if (ImGui::IsMouseDown(ImGuiMouseButton_Left) || ImGui::IsMouseReleased(ImGuiMouseButton_Left)) range.Drag(path,mouse);
                     if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) {
-                        panel.SetMapSectionRange(context.cameraContext,range.ShotId(),range.Start(),range.End(),range.Handle()==CourseMapRangeHandle::Start);
+                        panel.SetMapSectionRange(context.cameraContext,range.ShotId(),range.Start(),range.End(),range.Handle()==CourseMapRangeHandle::kStart);
                         range.EndDrag();
                     } else if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) range.Cancel();
                     ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
@@ -1541,7 +1509,7 @@ void DrawCourseOverviewMapPanel(
             }
         }
         if (context.cameraEditing && context.cameraTool && context.cameraPanel &&
-            (!context.cameraRangeTool || context.cameraRangeTool->Mode()==CourseMapCameraEditMode::Composition)) {
+            (!context.cameraRangeTool || context.cameraRangeTool->Mode()==CourseMapCameraEditMode::kComposition)) {
             auto& tool=*context.cameraTool;
             auto& composition=context.cameraPanel->Composition();
             const auto& dragRect=tool.DragViewport();
@@ -1602,8 +1570,7 @@ void DrawCourseOverviewMapPanel(
         if (context.editTool != nullptr && context.editTool->State().dragging) {
             context.editTool->Cancel("Overview drag cancelled when Multi View took input ownership.");
         }
-        DrawMultiView(controller, context, mouse,
-            {origin.x, origin.y, available.x, available.y}, context.courseDistance,
+        DrawMultiView(controller, context, mouse, {origin.x, origin.y, available.x, available.y}, context.courseDistance,
             activeCanvas);
         return;
     }
@@ -1652,7 +1619,7 @@ void DrawCourseOverviewMapPanel(
         !io.WantTextInput && (ImGui::IsKeyPressed(ImGuiKey_F) ||
             ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left));
     if (!sketchActive && primaryPressed && (context.editTool == nullptr ||
-            context.editTool->State().mode == CourseOverviewMapEditMode::SelectMove)) {
+            context.editTool->State().mode == CourseOverviewMapEditMode::kSelectMove)) {
         if (hot.hit) {
             controller.SelectAt(mouse, io.KeyCtrl, io.KeyAlt, io.KeyShift);
         } else if (proxyHot != nullptr && context.selection != nullptr) {
@@ -1692,8 +1659,7 @@ void DrawCourseOverviewMapPanel(
         if (const ImGuiPayload* raw = ImGui::AcceptDragDropPayload(kEditorAssetDragDropPayloadId)) {
             if (raw->Data != nullptr && raw->DataSize == sizeof(EditorAssetDragDropPayload)) {
                 const auto& payload = *static_cast<const EditorAssetDragDropPayload*>(raw->Data);
-                const auto result = context.dragDrop->DropActorAsset(
-                    {context.assets, payload.guid.data(), mouse}, controller.Projection());
+                const auto result = context.dragDrop->DropActorAsset( {context.assets, payload.guid.data(), mouse}, controller.Projection());
                 if (result.succeeded && context.assetSelection != nullptr) {
                     if (const EditorAssetRecord* record = context.assets->FindByGuid(payload.guid.data())) {
                         context.assetSelection->SetPrimary(
@@ -1746,8 +1712,7 @@ void DrawCourseOverviewMapPanel(
                 context.cartographyRenderer != nullptr) {
                 cartographyFrame = &context.cartographyRenderer->Build(
                     context.cartographyBake->CurrentAsset(),
-                    cartographyBake->status, controller.Projection(),
-                    {mapPanActive});
+                    cartographyBake->status, controller.Projection(), {mapPanActive});
             }
             composition = ComposeHybridCartography(
                 context.hybridCompositor, cartographyFrame);
@@ -1791,8 +1756,8 @@ void DrawCourseOverviewMapPanel(
         ImGui::BeginTooltip();
         if (hot.hit) {
             ImGui::TextUnformatted(MapItemLabel(hot.kind));
-            if (hot.kind != CourseOverviewMapItemKind::RailSegment &&
-                hot.kind != CourseOverviewMapItemKind::RailControlPoint)
+            if (hot.kind != CourseOverviewMapItemKind::kRailSegment &&
+                hot.kind != CourseOverviewMapItemKind::kRailControlPoint)
                 ImGui::TextDisabled("%s", hot.handle.displayName.c_str());
             ImGui::TextDisabled("%s", hot.handle.stableId.c_str());
         } else {

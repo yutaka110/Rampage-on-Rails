@@ -9,14 +9,14 @@
 namespace editor {
 
 enum class EditorModalConfirmSeverity {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 struct EditorModalConfirmRequest {
     uint64_t id = 0;
-    EditorModalConfirmSeverity severity = EditorModalConfirmSeverity::Warning;
+    EditorModalConfirmSeverity severity = EditorModalConfirmSeverity::kWarning;
     std::string source;
     std::string title;
     std::string message;

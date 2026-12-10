@@ -42,9 +42,7 @@ public:
     std::vector<EditorInteractiveToolProperty> Properties() const override {
         return {
             {"Selection Count", std::to_string(selectionCount_),
-                "Selection captured when the tool was activated."},
-            {"Primary", primary_.empty() ? "None" : primary_, {}},
-            {"Domain", domain_.empty() ? "Unknown" : domain_, {}}};
+                "Selection captured when the tool was activated."}, {"Primary", primary_.empty() ? "None" : primary_, {}}, {"Domain", domain_.empty() ? "Unknown" : domain_, {}}};
     }
 
 private:
@@ -143,7 +141,7 @@ std::vector<const EditorInteractiveToolDescriptor*> EditorModeRegistry::ToolsFor
 
 void EditorModeRegistry::AddError(std::string id, std::string message) {
     diagnostics_.push_back(EditorModeRegistryDiagnostic{
-        EditorModeRegistryDiagnosticSeverity::Error,
+        EditorModeRegistryDiagnosticSeverity::kError,
         std::move(id), std::move(message)});
 }
 
@@ -169,14 +167,14 @@ void RegisterDefaultEditorModes(EditorModeRegistry& registry) {
         false,
         false,
         true,
-        EditorInteractiveToolTransactionPolicy::None,
+        EditorInteractiveToolTransactionPolicy::kNone,
         []() { return std::make_unique<EditorSelectionInspectorTool>(); }});
 }
 
 const char* ToString(EditorModeRegistryDiagnosticSeverity severity) {
     switch (severity) {
-    case EditorModeRegistryDiagnosticSeverity::Warning: return "Warning";
-    case EditorModeRegistryDiagnosticSeverity::Error: return "Error";
+    case EditorModeRegistryDiagnosticSeverity::kWarning: return "Warning";
+    case EditorModeRegistryDiagnosticSeverity::kError: return "Error";
     }
     return "Unknown";
 }

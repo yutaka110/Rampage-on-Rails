@@ -8,16 +8,15 @@ namespace {
 EditorGimmickRuntimeActivationDecision Route(
     EditorGimmickRuntimeCommandKind command) {
     return {
-        EditorGimmickRuntimeActivationDecisionKind::Route,
-        command,
-        {}};
+        EditorGimmickRuntimeActivationDecisionKind::kRoute,
+        command, {}};
 }
 
 EditorGimmickRuntimeActivationDecision Ignore(
     EditorGimmickRuntimeCommandKind command,
     std::string reason) {
     return {
-        EditorGimmickRuntimeActivationDecisionKind::Ignore,
+        EditorGimmickRuntimeActivationDecisionKind::kIgnore,
         command,
         std::move(reason)};
 }
@@ -25,8 +24,8 @@ EditorGimmickRuntimeActivationDecision Ignore(
 EditorGimmickRuntimeActivationDecision Reject(
     std::string reason) {
     return {
-        EditorGimmickRuntimeActivationDecisionKind::Reject,
-        EditorGimmickRuntimeCommandKind::Activate,
+        EditorGimmickRuntimeActivationDecisionKind::kReject,
+        EditorGimmickRuntimeCommandKind::kActivate,
         std::move(reason)};
 }
 
@@ -34,20 +33,20 @@ bool EventMatchesActivationMode(
     EditorGimmickActivationMode mode,
     EditorGimmickRuntimeEventKind eventKind) noexcept {
     switch (eventKind) {
-    case EditorGimmickRuntimeEventKind::Automatic:
-        return mode == EditorGimmickActivationMode::Automatic;
-    case EditorGimmickRuntimeEventKind::InteractionPressed:
-        return mode == EditorGimmickActivationMode::Interaction;
-    case EditorGimmickRuntimeEventKind::TriggerEntered:
-    case EditorGimmickRuntimeEventKind::TriggerStayed:
-    case EditorGimmickRuntimeEventKind::TriggerExited:
-        return mode == EditorGimmickActivationMode::Triggered;
-    case EditorGimmickRuntimeEventKind::ActivateRequested:
-    case EditorGimmickRuntimeEventKind::DeactivateRequested:
-    case EditorGimmickRuntimeEventKind::ToggleRequested:
-    case EditorGimmickRuntimeEventKind::ResetRequested:
-    case EditorGimmickRuntimeEventKind::EnableRequested:
-    case EditorGimmickRuntimeEventKind::DisableRequested:
+    case EditorGimmickRuntimeEventKind::kAutomatic:
+        return mode == EditorGimmickActivationMode::kAutomatic;
+    case EditorGimmickRuntimeEventKind::kInteractionPressed:
+        return mode == EditorGimmickActivationMode::kInteraction;
+    case EditorGimmickRuntimeEventKind::kTriggerEntered:
+    case EditorGimmickRuntimeEventKind::kTriggerStayed:
+    case EditorGimmickRuntimeEventKind::kTriggerExited:
+        return mode == EditorGimmickActivationMode::kTriggered;
+    case EditorGimmickRuntimeEventKind::kActivateRequested:
+    case EditorGimmickRuntimeEventKind::kDeactivateRequested:
+    case EditorGimmickRuntimeEventKind::kToggleRequested:
+    case EditorGimmickRuntimeEventKind::kResetRequested:
+    case EditorGimmickRuntimeEventKind::kEnableRequested:
+    case EditorGimmickRuntimeEventKind::kDisableRequested:
         return true;
     }
     return false;
@@ -56,27 +55,27 @@ bool EventMatchesActivationMode(
 EditorGimmickRuntimeActivationDecision EvaluateActivate(
     const EditorGimmickRuntimeInstance& instance) {
     switch (instance.lifecycle.State()) {
-    case EditorGimmickRuntimeState::Ready:
-        return Route(EditorGimmickRuntimeCommandKind::Activate);
-    case EditorGimmickRuntimeState::Active:
+    case EditorGimmickRuntimeState::kReady:
+        return Route(EditorGimmickRuntimeCommandKind::kActivate);
+    case EditorGimmickRuntimeState::kActive:
         return Ignore(
-            EditorGimmickRuntimeCommandKind::Activate,
+            EditorGimmickRuntimeCommandKind::kActivate,
             "Gimmick is already active.");
-    case EditorGimmickRuntimeState::Cooldown:
+    case EditorGimmickRuntimeState::kCooldown:
         return Ignore(
-            EditorGimmickRuntimeCommandKind::Activate,
+            EditorGimmickRuntimeCommandKind::kActivate,
             "Gimmick is cooling down.");
-    case EditorGimmickRuntimeState::Completed:
+    case EditorGimmickRuntimeState::kCompleted:
         return Ignore(
-            EditorGimmickRuntimeCommandKind::Activate,
+            EditorGimmickRuntimeCommandKind::kActivate,
             "One-shot Gimmick is already completed.");
-    case EditorGimmickRuntimeState::Disabled:
+    case EditorGimmickRuntimeState::kDisabled:
         return Ignore(
-            EditorGimmickRuntimeCommandKind::Activate,
+            EditorGimmickRuntimeCommandKind::kActivate,
             "Gimmick is disabled.");
-    case EditorGimmickRuntimeState::Dormant:
+    case EditorGimmickRuntimeState::kDormant:
         return Ignore(
-            EditorGimmickRuntimeCommandKind::Activate,
+            EditorGimmickRuntimeCommandKind::kActivate,
             "Gimmick is dormant.");
     }
     return Reject("Gimmick has an unknown Lifecycle state.");
@@ -85,36 +84,36 @@ EditorGimmickRuntimeActivationDecision EvaluateActivate(
 EditorGimmickRuntimeActivationDecision EvaluateDeactivate(
     const EditorGimmickRuntimeInstance& instance) {
     if (instance.lifecycle.State() ==
-        EditorGimmickRuntimeState::Active) {
+        EditorGimmickRuntimeState::kActive) {
         return Route(
-            EditorGimmickRuntimeCommandKind::Deactivate);
+            EditorGimmickRuntimeCommandKind::kDeactivate);
     }
     return Ignore(
-        EditorGimmickRuntimeCommandKind::Deactivate,
+        EditorGimmickRuntimeCommandKind::kDeactivate,
         "Gimmick is not active.");
 }
 
 EditorGimmickRuntimeActivationDecision EvaluateToggle(
     const EditorGimmickRuntimeInstance& instance) {
     switch (instance.lifecycle.State()) {
-    case EditorGimmickRuntimeState::Ready:
-    case EditorGimmickRuntimeState::Active:
-        return Route(EditorGimmickRuntimeCommandKind::Toggle);
-    case EditorGimmickRuntimeState::Cooldown:
+    case EditorGimmickRuntimeState::kReady:
+    case EditorGimmickRuntimeState::kActive:
+        return Route(EditorGimmickRuntimeCommandKind::kToggle);
+    case EditorGimmickRuntimeState::kCooldown:
         return Ignore(
-            EditorGimmickRuntimeCommandKind::Toggle,
+            EditorGimmickRuntimeCommandKind::kToggle,
             "Gimmick is cooling down.");
-    case EditorGimmickRuntimeState::Completed:
+    case EditorGimmickRuntimeState::kCompleted:
         return Ignore(
-            EditorGimmickRuntimeCommandKind::Toggle,
+            EditorGimmickRuntimeCommandKind::kToggle,
             "One-shot Gimmick is already completed.");
-    case EditorGimmickRuntimeState::Disabled:
+    case EditorGimmickRuntimeState::kDisabled:
         return Ignore(
-            EditorGimmickRuntimeCommandKind::Toggle,
+            EditorGimmickRuntimeCommandKind::kToggle,
             "Gimmick is disabled.");
-    case EditorGimmickRuntimeState::Dormant:
+    case EditorGimmickRuntimeState::kDormant:
         return Ignore(
-            EditorGimmickRuntimeCommandKind::Toggle,
+            EditorGimmickRuntimeCommandKind::kToggle,
             "Gimmick is dormant.");
     }
     return Reject("Gimmick has an unknown Lifecycle state.");
@@ -140,37 +139,37 @@ EditorGimmickRuntimeActivationPolicy::Evaluate(
     }
 
     switch (eventKind) {
-    case EditorGimmickRuntimeEventKind::Automatic:
-    case EditorGimmickRuntimeEventKind::TriggerEntered:
-    case EditorGimmickRuntimeEventKind::ActivateRequested:
+    case EditorGimmickRuntimeEventKind::kAutomatic:
+    case EditorGimmickRuntimeEventKind::kTriggerEntered:
+    case EditorGimmickRuntimeEventKind::kActivateRequested:
         return EvaluateActivate(instance);
-    case EditorGimmickRuntimeEventKind::InteractionPressed:
-    case EditorGimmickRuntimeEventKind::ToggleRequested:
+    case EditorGimmickRuntimeEventKind::kInteractionPressed:
+    case EditorGimmickRuntimeEventKind::kToggleRequested:
         return EvaluateToggle(instance);
-    case EditorGimmickRuntimeEventKind::TriggerExited:
-    case EditorGimmickRuntimeEventKind::DeactivateRequested:
+    case EditorGimmickRuntimeEventKind::kTriggerExited:
+    case EditorGimmickRuntimeEventKind::kDeactivateRequested:
         return EvaluateDeactivate(instance);
-    case EditorGimmickRuntimeEventKind::TriggerStayed:
+    case EditorGimmickRuntimeEventKind::kTriggerStayed:
         return Ignore(
-            EditorGimmickRuntimeCommandKind::Activate,
+            EditorGimmickRuntimeCommandKind::kActivate,
             "Trigger Stay is observational and does not repeat "
             "activation.");
-    case EditorGimmickRuntimeEventKind::ResetRequested:
-        return Route(EditorGimmickRuntimeCommandKind::Reset);
-    case EditorGimmickRuntimeEventKind::EnableRequested:
+    case EditorGimmickRuntimeEventKind::kResetRequested:
+        return Route(EditorGimmickRuntimeCommandKind::kReset);
+    case EditorGimmickRuntimeEventKind::kEnableRequested:
         if (instance.lifecycle.Enabled()) {
             return Ignore(
-                EditorGimmickRuntimeCommandKind::Enable,
+                EditorGimmickRuntimeCommandKind::kEnable,
                 "Gimmick is already enabled.");
         }
-        return Route(EditorGimmickRuntimeCommandKind::Enable);
-    case EditorGimmickRuntimeEventKind::DisableRequested:
+        return Route(EditorGimmickRuntimeCommandKind::kEnable);
+    case EditorGimmickRuntimeEventKind::kDisableRequested:
         if (!instance.lifecycle.Enabled()) {
             return Ignore(
-                EditorGimmickRuntimeCommandKind::Disable,
+                EditorGimmickRuntimeCommandKind::kDisable,
                 "Gimmick is already disabled.");
         }
-        return Route(EditorGimmickRuntimeCommandKind::Disable);
+        return Route(EditorGimmickRuntimeCommandKind::kDisable);
     }
     return Reject("Runtime event kind is unknown.");
 }
@@ -178,27 +177,27 @@ EditorGimmickRuntimeActivationPolicy::Evaluate(
 const char* ToString(
     EditorGimmickRuntimeEventKind kind) noexcept {
     switch (kind) {
-    case EditorGimmickRuntimeEventKind::Automatic:
+    case EditorGimmickRuntimeEventKind::kAutomatic:
         return "AUTOMATIC";
-    case EditorGimmickRuntimeEventKind::InteractionPressed:
+    case EditorGimmickRuntimeEventKind::kInteractionPressed:
         return "INTERACTION_PRESSED";
-    case EditorGimmickRuntimeEventKind::TriggerEntered:
+    case EditorGimmickRuntimeEventKind::kTriggerEntered:
         return "TRIGGER_ENTERED";
-    case EditorGimmickRuntimeEventKind::TriggerStayed:
+    case EditorGimmickRuntimeEventKind::kTriggerStayed:
         return "TRIGGER_STAYED";
-    case EditorGimmickRuntimeEventKind::TriggerExited:
+    case EditorGimmickRuntimeEventKind::kTriggerExited:
         return "TRIGGER_EXITED";
-    case EditorGimmickRuntimeEventKind::ActivateRequested:
+    case EditorGimmickRuntimeEventKind::kActivateRequested:
         return "ACTIVATE_REQUESTED";
-    case EditorGimmickRuntimeEventKind::DeactivateRequested:
+    case EditorGimmickRuntimeEventKind::kDeactivateRequested:
         return "DEACTIVATE_REQUESTED";
-    case EditorGimmickRuntimeEventKind::ToggleRequested:
+    case EditorGimmickRuntimeEventKind::kToggleRequested:
         return "TOGGLE_REQUESTED";
-    case EditorGimmickRuntimeEventKind::ResetRequested:
+    case EditorGimmickRuntimeEventKind::kResetRequested:
         return "RESET_REQUESTED";
-    case EditorGimmickRuntimeEventKind::EnableRequested:
+    case EditorGimmickRuntimeEventKind::kEnableRequested:
         return "ENABLE_REQUESTED";
-    case EditorGimmickRuntimeEventKind::DisableRequested:
+    case EditorGimmickRuntimeEventKind::kDisableRequested:
         return "DISABLE_REQUESTED";
     }
     return "UNKNOWN";
@@ -207,11 +206,11 @@ const char* ToString(
 const char* ToString(
     EditorGimmickRuntimeActivationDecisionKind kind) noexcept {
     switch (kind) {
-    case EditorGimmickRuntimeActivationDecisionKind::Route:
+    case EditorGimmickRuntimeActivationDecisionKind::kRoute:
         return "ROUTE";
-    case EditorGimmickRuntimeActivationDecisionKind::Ignore:
+    case EditorGimmickRuntimeActivationDecisionKind::kIgnore:
         return "IGNORE";
-    case EditorGimmickRuntimeActivationDecisionKind::Reject:
+    case EditorGimmickRuntimeActivationDecisionKind::kReject:
         return "REJECT";
     }
     return "UNKNOWN";

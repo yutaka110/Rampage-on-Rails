@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailTitleScene.h"
 #include "../ModelLoaderAssimp.h"
 #include "CourseSpawnRuntime.h"
@@ -18,16 +19,16 @@ ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) {
 // The title has one static cave and one cinematic wall shot. Cache the imported
 // geometry, and intersect it only when Start is confirmed, never every frame.
 bool TraceTitleTunnel(ge3::Vector3 origin, ge3::Vector3 end, ge3::Vector3& contact, ge3::Vector3& normal) {
-    static const auto mesh=LoadModelWithAssimp("Resources/course_meshes/TitleLandscape","TitleTunnel.obj");
+    static const auto sMesh=LoadModelWithAssimp("Resources/course_meshes/TitleLandscape","TitleTunnel.obj");
     const auto direction=Add(end,Scale(origin,-1));
     float nearest=1.0f;
     bool found=false;
-    for(size_t i=0;i+2<mesh.indices.size();i+=3) {
+    for(size_t i=0;i+2<sMesh.indices.size();i+=3) {
         const auto point=[&](uint32_t index) {
-            const auto& p=mesh.vertices[index].position;
+            const auto& p=sMesh.vertices[index].position;
             return ge3::Vector3{p.x,p.y,p.z};
         };
-        const auto a=point(mesh.indices[i]), b=point(mesh.indices[i+1]), c=point(mesh.indices[i+2]);
+        const auto a=point(sMesh.indices[i]), b=point(sMesh.indices[i+1]), c=point(sMesh.indices[i+2]);
         const auto e1=Add(b,Scale(a,-1)), e2=Add(c,Scale(a,-1));
         const auto p=Cross(direction,e2);
         const float determinant=Dot(e1,p);
@@ -66,25 +67,25 @@ bool RailTitleScene::Initialize() {
     sandCollapse_={}; renderScenery_={};
     attackTime_ = 0.0; nextShotTime_ = 1.2;
     shotSequence_ = 0; burstShot_ = 0; muzzleFlashTime_ = 0.0f;
-    constexpr int segments = 24;
-    constexpr float radius = 70.0f;
-    const float handle = radius * (4.0f/3.0f) * std::tan(kPi/(2.0f*segments));
+    constexpr std::int32_t kSegments = 24;
+    constexpr float kRadius = 70.0f;
+    const float handle = kRadius * (4.0f/3.0f) * std::tan(kPi/(2.0f*kSegments));
     std::vector<RailPathControlPoint> points;
     // Repeat the closed path so the contact solver can sample both sides of
     // the wrap. Only one local rail window is rendered, avoiding overlap.
-    for (int i=0;i<=segments*3;++i) {
-        const float angle = (i%segments) * (2.0f*kPi/segments);
+    for (std::int32_t i=0;i<=kSegments*3;++i) {
+        const float angle = (i%kSegments) * (2.0f*kPi/kSegments);
         RailPathControlPoint p;
-        p.position = {radius*std::cos(angle),0.0f,radius*std::sin(angle)};
-        p.speed = Speed;
-        p.tangentMode = RailPathTangentMode::Mirrored;
+        p.position = {kRadius*std::cos(angle),0.0f,kRadius*std::sin(angle)};
+        p.speed = kSpeed;
+        p.tangentMode = RailPathTangentMode::kMirrored;
         p.outgoingTangent = {-handle*std::sin(angle),0.0f,handle*std::cos(angle)};
         p.incomingTangent = Scale(p.outgoingTangent,-1.0f);
         points.push_back(p);
     }
     path_.SetControlPoints(std::move(points));
-    lapStart_ = path_.SegmentStartDistance(segments);
-    lapLength_ = path_.SegmentStartDistance(segments*2)-lapStart_;
+    lapStart_ = path_.SegmentStartDistance(kSegments);
+    lapLength_ = path_.SegmentStartDistance(kSegments*2)-lapStart_;
     auto trackDefinition = CourseRailTrackDefinitionAsset::MineCartDefaults();
     trackDefinition.assetId = "title_loop";
     trackDefinition.renderAheadDistance = 220.0f;
@@ -130,25 +131,23 @@ bool RailTitleScene::Initialize() {
     place("title_rock_e", "title_boulder", 0.92f, 55.0f, -1.4f, {3.8f,2.4f,5.0f}, -0.8f);
     // Camera-side foreground markers provide parallax without changing travel
     // speed. A complete, fixed ring avoids spawning/popping at the lap seam.
-    for(int i=0;i<24;++i) {
+    for(std::int32_t i=0;i<24;++i) {
         const std::string id="title_roadside_stake_"+std::to_string(i);
         const float variation=float((i*7)%11)/10.0f;
-        place(id.c_str(),"title_stake",(i+0.35f)/24.0f,9.6f+variation*1.0f,-0.35f,
-            {0.85f+variation*0.18f,0.85f+variation*0.20f,0.90f},0.12f*std::sin(float(i)*1.7f));
+        place(id.c_str(),"title_stake",(i+0.35f)/24.0f,9.6f+variation*1.0f,-0.35f, {0.85f+variation*0.18f,0.85f+variation*0.20f,0.90f},0.12f*std::sin(float(i)*1.7f));
         scenery_.terrainPlacements.back().rotation.z=0.035f*std::sin(float(i)*2.3f);
     }
-    for(int i=0;i<36;++i) {
+    for(std::int32_t i=0;i<36;++i) {
         const std::string id="title_roadside_rock_"+std::to_string(i);
         const float variation=float((i*13)%17)/16.0f;
         const float fraction=(i+0.55f+0.20f*std::sin(float(i)*2.1f))/36.0f;
-        place(id.c_str(),"title_boulder",fraction,12.0f+5.0f*variation,-0.40f,
-            {0.35f+variation*0.40f,0.28f+variation*0.30f,0.30f+(1-variation)*0.50f},float(i)*2.399963f);
+        place(id.c_str(),"title_boulder",fraction,12.0f+5.0f*variation,-0.40f, {0.35f+variation*0.40f,0.28f+variation*0.30f,0.30f+(1-variation)*0.50f},float(i)*2.399963f);
     }
     state_ = {};
     state_.initialized = true;
     state_.vehicleId = definition_.vehicleId;
     state_.hitPoints = definition_.maximumHitPoints;
-    state_.speed = Speed;
+    state_.speed = kSpeed;
     Update(0.0f);
     return true;
 }
@@ -161,10 +160,10 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
     if (lapLength_ <= 0.0f) return;
     const float dt = std::isfinite(deltaTime) ? (std::clamp)(deltaTime,0.0f,0.05f) : 0.0f;
     if(starting_) {
-        startTime_ = (std::min)(StartDuration,startTime_+dt);
+        startTime_ = (std::min)(kStartDuration,startTime_+dt);
         // Keep the idle rolling speed throughout the approach.
-        travel_=startTravel_+Speed*double(startTime_);
-    } else travel_ += dt*Speed;
+        travel_=startTravel_+kSpeed*double(startTime_);
+    } else travel_ += dt*kSpeed;
     age_ += dt;
     state_.speed=CurrentSpeed();
     state_.previousDistance = state_.distance;
@@ -211,7 +210,7 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
             Scale(sample.right,std::sin(angle)*radius)));
         cameraPosition_.y += 8.0f+(departureRig.verticalOffset-8.0f)*blend;
         // Keep the distant cave centered along the straight departure rail.
-        const float remaining=TunnelLead-static_cast<float>(travel_-startTravel_);
+        const float remaining=kTunnelLead-static_cast<float>(travel_-startTravel_);
         const float lookAhead=(std::clamp)(remaining,departureRig.lookAheadDistance,38.0f);
         const ge3::Vector3 chaseTarget = Add(path_.Evaluate(state_.distance+lookAhead).position,
             ge3::Vector3{0,departureRig.lookUpOffset,0});
@@ -252,9 +251,9 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
     if(starting_) pursuer_.position=DepartureDronePosition(startTime_);
     // Lead the moving cart, then deliberately miss onto the flat sand corridor.
     // Alternate sides of the rail, keeping every impact away from the sleepers.
-    constexpr float lanes[]{-5.0f,5.5f,-4.5f};
-    const auto aim = path_.Evaluate(state_.distance+Speed*0.78f-2.0f+burstShot_*1.2f);
-    pursuerAimTarget_ = Add(aim.position,Scale(aim.right,lanes[burstShot_]));
+    constexpr float kLanes[]{-5.0f,5.5f,-4.5f};
+    const auto aim = path_.Evaluate(state_.distance+kSpeed*0.78f-2.0f+burstShot_*1.2f);
+    pursuerAimTarget_ = Add(aim.position,Scale(aim.right,kLanes[burstShot_]));
     pursuerAimTarget_.y = -0.27f; // Ground top is y=-0.30 in this corridor.
     if(starting_) {
         pursuerAimTarget_=DepartureImpactTarget();
@@ -264,7 +263,7 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
     // Imported model points along -Z. Aim at the cart rather than the camera.
     const ge3::Vector3 desiredRotation{std::asin((std::clamp)(direction.y/(std::max)(length,0.001f),-1.0f,1.0f)),
         std::atan2(-direction.x,-direction.z),starting_ ? 0.05f*std::sin(startTime_*3.0f) : 0.16f*std::sin(age_*0.8f)};
-    if(state_.revision<=1 || (starting_ && startTime_>=OrbitDuration)) pursuer_.rotation=desiredRotation;
+    if(state_.revision<=1 || (starting_ && startTime_>=kOrbitDuration)) pursuer_.rotation=desiredRotation;
     else {
         const float blend=1.0f-std::exp(-14.0f*dt);
         pursuer_.rotation.x+=(desiredRotation.x-pursuer_.rotation.x)*blend;
@@ -280,15 +279,15 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
 
 void RailTitleScene::UpdateSandCollapse(uint32_t seed) {
     if(!starting_) return;
-    sandCollapse_.active=seed!=0 && startTime_>=CollapseBegin;
+    sandCollapse_.active=seed!=0 && startTime_>=kCollapseBegin;
     sandCollapse_.seed=seed;
-    sandCollapse_.age=(std::max)(0.0f,startTime_-CollapseBegin);
+    sandCollapse_.age=(std::max)(0.0f,startTime_-kCollapseBegin);
     // Reuse the fixed scenery coordinate frame. Dynamic clods never enter the
     // playable terrain/collision system or modify the authored placements.
     renderScenery_.terrainPlacements.resize(scenery_.terrainPlacements.size());
     if(!sandCollapse_.active) return;
     const auto basis=sceneryPath_.Evaluate(400.0f);
-    for(uint32_t i=0;i<CollapseClodCount;++i) {
+    for(uint32_t i=0;i<kCollapseClodCount;++i) {
         const auto clod=EvaluateSandClod(sandCollapse_,i);
         if(!clod.visible) continue;
         const ge3::Vector3 delta=Add(clod.position,Scale(basis.position,-1));
@@ -307,7 +306,7 @@ void RailTitleScene::UpdateSandCollapse(uint32_t seed) {
 
 RailTitleSandClod RailTitleScene::EvaluateSandClod(const RailTitleSandCollapse& collapse, uint32_t index) {
     RailTitleSandClod clod;
-    if(!collapse.active || index>=CollapseClodCount) return clod;
+    if(!collapse.active || index>=kCollapseClodCount) return clod;
     const auto rnd=[&](uint32_t channel){return CollapseRandom(collapse.seed,index,channel);};
     const float band=float(index/8);
     const float side=index%2==0 ? -1.0f : 1.0f;
@@ -347,10 +346,10 @@ RailTitleSandClod RailTitleScene::EvaluateSandClod(const RailTitleSandCollapse& 
 
 RailTitleSandGrain RailTitleScene::EvaluateCollapseGrain(const RailTitleSandCollapse& collapse, uint32_t index) {
     RailTitleSandGrain grain;
-    if(!collapse.active || index>=CollapseGrainCount) return grain;
-    const auto clod=EvaluateSandClod(collapse,index/CollapseGrainsPerClod);
+    if(!collapse.active || index>=kCollapseGrainCount) return grain;
+    const auto clod=EvaluateSandClod(collapse,index/kCollapseGrainsPerClod);
     const auto rnd=[&](uint32_t channel){return CollapseRandom(collapse.seed,index+113,channel);};
-    const bool falling=index%CollapseGrainsPerClod<6;
+    const bool falling=index%kCollapseGrainsPerClod<6;
     const float age=falling ? clod.emissionAge-0.035f*rnd(0) : clod.impactAge-0.035f*rnd(0);
     if(age<0.0f) return grain;
     const float angle=rnd(1)*2*kPi;
@@ -379,10 +378,10 @@ RailTitleSandGrain RailTitleScene::EvaluateCollapseGrain(const RailTitleSandColl
 
 RailTitleCollapsePuff RailTitleScene::EvaluateCollapsePuff(const RailTitleSandCollapse& collapse, uint32_t index) {
     RailTitleCollapsePuff puff;
-    if(!collapse.active || index>=CollapsePuffCount) return puff;
-    const auto clod=EvaluateSandClod(collapse,index/CollapsePuffsPerClod);
+    if(!collapse.active || index>=kCollapsePuffCount) return puff;
+    const auto clod=EvaluateSandClod(collapse,index/kCollapsePuffsPerClod);
     const auto rnd=[&](uint32_t channel){return CollapseRandom(collapse.seed,index+397,channel);};
-    const uint32_t layer=index%CollapsePuffsPerClod;
+    const uint32_t layer=index%kCollapsePuffsPerClod;
     // Suspended powder sheds from the ceiling after the first grains; lower
     // billows still wait for ground contact. This gives the storm vertical depth.
     const bool ceiling=layer==3;
@@ -408,7 +407,7 @@ RailTitleCollapsePuff RailTitleScene::EvaluateCollapsePuff(const RailTitleSandCo
 float RailTitleScene::CollapseDustStrength() const {
     if(!sandCollapse_.active) return 0.0f;
     float density=0.0f;
-    for(uint32_t i=0;i<CollapsePuffCount;++i) {
+    for(uint32_t i=0;i<kCollapsePuffCount;++i) {
         const auto puff=EvaluateCollapsePuff(sandCollapse_,i);
         const auto delta=Add(puff.position,Scale(cameraPosition_,-1));
         const float distance=std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z);
@@ -422,30 +421,30 @@ float RailTitleScene::CollapseDustStrength() const {
 void RailTitleScene::UpdateAttack(float deltaTime) {
     attackCues_.clear();
     if(railImpact_.active) {
-        railImpact_.age=(std::max)(0.0f,startTime_-DepartureImpactTime);
+        railImpact_.age=(std::max)(0.0f,startTime_-kDepartureImpactTime);
         if(railImpact_.age>=0.72f) railImpact_.active=false;
     }
     for(auto& cloud:dustClouds_) cloud.age+=deltaTime;
-    std::erase_if(dustClouds_,[](const auto& cloud){return cloud.age>=RailTitleDustCloud::Lifetime;});
+    std::erase_if(dustClouds_,[](const auto& cloud){return cloud.age>=RailTitleDustCloud::kLifetime;});
     muzzleFlashTime_ = (std::max)(0.0f,muzzleFlashTime_-deltaTime);
     // Existing shots continue in world space while the cart/camera moves.
     for(auto& shot : shots_) {
-        shot.age = shot.railStrike ? (std::max)(0.0f,startTime_-DepartureShotTime) : shot.age+deltaTime;
+        shot.age = shot.railStrike ? (std::max)(0.0f,startTime_-kDepartureShotTime) : shot.age+deltaTime;
         const float t = (std::clamp)(shot.age/shot.duration,0.0f,1.0f);
         shot.position = Add(Scale(shot.origin,1-t),Scale(shot.target,t));
-        if(shot.railStrike && !shot.nearMissNotified && startTime_>=DepartureNearMissTime) {
+        if(shot.railStrike && !shot.nearMissNotified && startTime_>=kDepartureNearMissTime) {
             shot.nearMissNotified=true;
-            attackCues_.push_back({RailTitleAttackCueKind::NearMiss,shot.position});
+            attackCues_.push_back({RailTitleAttackCueKind::kNearMiss,shot.position});
         }
         if(t>=1.0f) {
             if(shot.railStrike) {
-                railImpact_={shot.target,(std::max)(0.0f,startTime_-DepartureImpactTime),shot.id,true};
+                railImpact_={shot.target,(std::max)(0.0f,startTime_-kDepartureImpactTime),shot.id,true};
                 railImpact_.wall=departureWallHit_;
                 railImpact_.normal=departureWallNormal_;
-                attackCues_.push_back({departureWallHit_ ? RailTitleAttackCueKind::WallImpact :
-                    RailTitleAttackCueKind::RailImpact,shot.target});
+                attackCues_.push_back({departureWallHit_ ? RailTitleAttackCueKind::kWallImpact :
+                    RailTitleAttackCueKind::kRailImpact,shot.target});
             } else {
-                attackCues_.push_back({RailTitleAttackCueKind::GroundImpact,shot.target});
+                attackCues_.push_back({RailTitleAttackCueKind::kGroundImpact,shot.target});
                 dustClouds_.push_back({shot.target,0.0f,shot.id});
             }
         }
@@ -453,30 +452,30 @@ void RailTitleScene::UpdateAttack(float deltaTime) {
     std::erase_if(shots_,[](const auto& shot){return shot.age>=shot.duration;});
     if(Blackout()>=0.2f) { shots_.clear(); attackCues_.clear(); dustClouds_.clear(); }
     attackTime_ += deltaTime;
-    if(starting_ && !departureShotFired_ && deltaTime>0.0f && startTime_>=DepartureShotTime) {
+    if(starting_ && !departureShotFired_ && deltaTime>0.0f && startTime_>=kDepartureShotTime) {
         departureShotFired_=true;
         RailTitleShot shot;
         shot.id=++shotSequence_; shot.railStrike=true;
-        shot.duration=DepartureImpactTime-DepartureShotTime;
+        shot.duration=kDepartureImpactTime-kDepartureShotTime;
         shot.target=DepartureImpactTarget();
         // Evaluate the authored firing pose at its exact clock time. Neither
         // the muzzle nor the target depends on the frame that crosses it.
-        const ge3::Vector3 position=DepartureDronePosition(DepartureShotTime);
+        const ge3::Vector3 position=DepartureDronePosition(kDepartureShotTime);
         const ge3::Vector3 delta=Add(shot.target,Scale(position,-1));
         const float length=std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z);
         const ge3::Vector3 rotation{std::asin(delta.y/length),std::atan2(-delta.x,-delta.z),
-            0.05f*std::sin(DepartureShotTime*3.0f)};
+            0.05f*std::sin(kDepartureShotTime*3.0f)};
         const auto world=ge3::MakeAffineMatrix(pursuer_.scale,rotation,position);
         const ge3::Vector3 local{0.30f,-0.61f,-0.99f};
         shot.origin={local.x*world.m[0][0]+local.y*world.m[1][0]+local.z*world.m[2][0]+world.m[3][0],
             local.x*world.m[0][1]+local.y*world.m[1][1]+local.z*world.m[2][1]+world.m[3][1],
             local.x*world.m[0][2]+local.y*world.m[1][2]+local.z*world.m[2][2]+world.m[3][2]};
         if(departureWallHit_) shot.origin=departureShotOrigin_;
-        shot.age=startTime_-DepartureShotTime;
+        shot.age=startTime_-kDepartureShotTime;
         const float t=shot.age/shot.duration;
         shot.position=Add(Scale(shot.origin,1-t),Scale(shot.target,t));
         shots_.push_back(shot);
-        attackCues_.push_back({RailTitleAttackCueKind::Muzzle,shot.origin});
+        attackCues_.push_back({RailTitleAttackCueKind::kMuzzle,shot.origin});
         muzzleFlashTime_=0.12f;
     }
     if(!starting_ && deltaTime>0.0f && attackTime_+0.000001>=nextShotTime_) {
@@ -493,7 +492,7 @@ void RailTitleScene::UpdateAttack(float deltaTime) {
         const float t = shot.age/shot.duration;
         shot.position = Add(Scale(shot.origin,1-t),Scale(shot.target,t));
         shots_.push_back(shot);
-        attackCues_.push_back({RailTitleAttackCueKind::Muzzle,shot.origin});
+        attackCues_.push_back({RailTitleAttackCueKind::kMuzzle,shot.origin});
         muzzleFlashTime_ = 0.12f;
         ++burstShot_;
         if(burstShot_==3) { burstShot_=0; nextShotTime_+=4.24; }
@@ -531,7 +530,7 @@ RailTitleSandGrain RailTitleScene::EvaluateRailSpark(const RailTitleRailImpact& 
         return float((bits>>22u)^bits)/float(UINT32_MAX);
     };
     const float age=(std::max)(0.0f,impact.age);
-    const float life=0.34f+0.005f*float(index%RailImpactSparkCount);
+    const float life=0.34f+0.005f*float(index%kRailImpactSparkCount);
     const float angle=2.0f*kPi*random(0);
     const float speed=3.8f+4.2f*random(1),lift=7.0f+4.5f*random(2);
     const float drag=std::exp(-1.8f*age),spread=speed*(1-drag)/1.8f;
@@ -558,47 +557,47 @@ RailTitleSandGrain RailTitleScene::EvaluateRailSpark(const RailTitleRailImpact& 
 }
 
 void RailTitleMenu::Reset() {
-    selection_ = Item::Start;
+    selection_ = Item::kStart;
     controlsVisible_ = false;
 }
 
-RailTitleMenu::Action RailTitleMenu::HandlePointer(int hitItem, bool activate) {
-    const bool itemHit = hitItem >= 0 && hitItem <= static_cast<int>(Item::Exit);
+RailTitleMenu::Action RailTitleMenu::HandlePointer(std::int32_t hitItem, bool activate) {
+    const bool itemHit = hitItem >= 0 && hitItem <= static_cast<std::int32_t>(Item::kExit);
     if (!controlsVisible_ && itemHit) selection_ = static_cast<Item>(hitItem);
-    return activate && (controlsVisible_ || itemHit) ? Activate() : Action::None;
+    return activate && (controlsVisible_ || itemHit) ? Activate() : Action::kNone;
 }
 
 RailTitleMenu::Action RailTitleMenu::HandleKey(Key key) {
-    if (key == Key::Confirm) return Activate();
-    if (key == Key::Cancel) {
+    if (key == Key::kConfirm) return Activate();
+    if (key == Key::kCancel) {
         if (controlsVisible_) controlsVisible_ = false;
-        else selection_ = Item::Exit;
+        else selection_ = Item::kExit;
     } else if (!controlsVisible_) {
-        constexpr int count = static_cast<int>(Item::Exit) + 1;
-        const int step = key == Key::Up ? count - 1 : 1;
-        selection_ = static_cast<Item>((Selection() + step) % count);
+        constexpr std::int32_t kCount = static_cast<std::int32_t>(Item::kExit) + 1;
+        const std::int32_t step = key == Key::kUp ? kCount - 1 : 1;
+        selection_ = static_cast<Item>((Selection() + step) % kCount);
     }
-    return Action::None;
+    return Action::kNone;
 }
 
 RailTitleMenu::Action RailTitleMenu::Activate() {
     if (controlsVisible_) {
         controlsVisible_ = false;
-    } else if (selection_ == Item::Controls) {
+    } else if (selection_ == Item::kControls) {
         controlsVisible_ = true;
     } else {
-        return selection_ == Item::Exit ? Action::Exit : Action::Start;
+        return selection_ == Item::kExit ? Action::kExit : Action::kStart;
     }
-    return Action::None;
+    return Action::kNone;
 }
 
-int RailTitleScene::HitTest(float x,float y,float width,float height) {
+std::int32_t RailTitleScene::HitTest(float x,float y,float width,float height) {
     const float s = (std::min)(width/1600.0f,height/900.0f);
     if (s<=0.0f) return -1;
     x = (x-(width-1600.0f*s)*0.5f)/s;
     y = (y-(height-900.0f*s)*0.5f)/s;
     if (x<96.0f || x>560.0f) return -1;
-    for (int i=0;i<3;++i) if (y>=480.0f+i*82.0f && y<=548.0f+i*82.0f) return i;
+    for (std::int32_t i=0;i<3;++i) if (y>=480.0f+i*82.0f && y<=548.0f+i*82.0f) return i;
     return -1;
 }
 
@@ -621,20 +620,20 @@ void RailTitleScene::BeginStart() {
     const ge3::Vector3 d=lerp(a,b),e=lerp(b,c),cut=lerp(d,e);
     retained.resize(segment+1);
     RailPathControlPoint join;
-    join.position=cut;join.speed=Speed;join.tangentMode=RailPathTangentMode::Broken;
+    join.position=cut;join.speed=kSpeed;join.tangentMode=RailPathTangentMode::kBroken;
     join.incomingTangent=Add(d,Scale(cut,-1));
     if(t>0.000001f) {
-        retained.back().tangentMode=RailPathTangentMode::Broken;
+        retained.back().tangentMode=RailPathTangentMode::kBroken;
         retained.back().outgoingTangent=Add(a,Scale(p0,-1));
         retained.push_back(join);
     }
     // At an exact control point, keep the original incoming curve handle.
-    retained.back().tangentMode=RailPathTangentMode::Broken;
+    retained.back().tangentMode=RailPathTangentMode::kBroken;
     retained.back().outgoingTangent=Scale(departure.tangent,400.0f/3.0f);
     const auto joinIndex=static_cast<uint32_t>(retained.size()-1);
     RailPathControlPoint endPoint;
     endPoint.position=Add(departure.position,Scale(departure.tangent,400.0f));
-    endPoint.speed=Speed;endPoint.tangentMode=RailPathTangentMode::Broken;
+    endPoint.speed=kSpeed;endPoint.tangentMode=RailPathTangentMode::kBroken;
     endPoint.incomingTangent=Scale(departure.tangent,-400.0f/3.0f);
     retained.push_back(endPoint);
     // Preserve scenery in world space before replacing the looping rail.
@@ -649,14 +648,14 @@ void RailTitleScene::BeginStart() {
         p.rotation.y+=std::atan2(old.tangent.x,old.tangent.z)-departureYaw;
     }
     std::vector<RailPathControlPoint> straight;
-    constexpr float end=400.0f;
-    for(float offset:{-end,0.0f,end}) {
+    constexpr float kEnd=400.0f;
+    for(float offset:{-kEnd,0.0f,kEnd}) {
         RailPathControlPoint p;
         p.position=Add(departure.position,Scale(departure.tangent,offset));
-        p.speed=Speed;
-        p.tangentMode=RailPathTangentMode::Mirrored;
-        p.incomingTangent=Scale(departure.tangent,-end/3.0f);
-        p.outgoingTangent=Scale(departure.tangent,end/3.0f);
+        p.speed=kSpeed;
+        p.tangentMode=RailPathTangentMode::kMirrored;
+        p.incomingTangent=Scale(departure.tangent,-kEnd/3.0f);
+        p.outgoingTangent=Scale(departure.tangent,kEnd/3.0f);
         straight.push_back(p);
     }
     // A separate straight coordinate frame keeps scenery fixed in world space,
@@ -674,17 +673,17 @@ void RailTitleScene::BeginStart() {
     startTravel_=travel_; startDistance_=state_.distance;
     CourseTerrainPlacement tunnel;
     tunnel.id="title_start_tunnel"; tunnel.meshId="title_tunnel";
-    tunnel.distance=400.0f+TunnelLead;
+    tunnel.distance=400.0f+kTunnelLead;
     tunnel.scale={1,1,1};
     tunnel.cullAheadDistance=tunnel.cullBehindDistance=5000.0f;
     scenery_.terrainPlacements.push_back(tunnel);
     PrepareDepartureWallShot();
     renderScenery_=scenery_;
-    const auto collapseSite=sceneryPath_.Evaluate(400.0f+TunnelLead+14.0f);
+    const auto collapseSite=sceneryPath_.Evaluate(400.0f+kTunnelLead+14.0f);
     sandCollapse_={Add(collapseSite.position,{0,-0.30f,0}),
         collapseSite.right,collapseSite.tangent,0.0f,0,false};
 }
-float RailTitleScene::StartProgress() const { return (std::clamp)(startTime_/OrbitDuration,0.0f,1.0f); }
+float RailTitleScene::StartProgress() const { return (std::clamp)(startTime_/kOrbitDuration,0.0f,1.0f); }
 RailTitleColors RailTitleScene::Colors(ge3::Vector4 gameplaySunColor) const {
     RailTitleColors result;
     const auto luminance=[](ge3::Vector3 c) {return c.x*0.2126f+c.y*0.7152f+c.z*0.0722f;};
@@ -713,26 +712,26 @@ float RailTitleScene::MenuOpacity() const {
     return 1.0f-t*t*(3.0f-2.0f*t);
 }
 float RailTitleScene::Blackout() const {
-    return starting_ ? SandCoverageAtAge(startTime_-CollapseBegin) : 0.0f;
+    return starting_ ? SandCoverageAtAge(startTime_-kCollapseBegin) : 0.0f;
 }
 float RailTitleScene::SandCoverageAtAge(float age) {
     // Wait until the chase camera has crossed the mouth, not just the cart.
     // Preserve the readable spread at its existing speed. Once the screen is
     // mostly covered, finish the peripheral pockets without a long black hold.
-    const float coverDelay=(TunnelLead+DepartureCameraRig().backDistance)/Speed+FilmBurnDelay-CollapseBegin;
+    const float coverDelay=(kTunnelLead+DepartureCameraRig().backDistance)/kSpeed+kFilmBurnDelay-kCollapseBegin;
     const float elapsed=age-coverDelay;
-    const float tailStart=FilmBurnDuration*FilmBurnTailBegin;
+    const float tailStart=kFilmBurnDuration*kFilmBurnTailBegin;
     if(elapsed<=tailStart)
-        return (std::clamp)(elapsed/FilmBurnDuration,0.0f,FilmBurnTailBegin);
-    const float tail=(std::clamp)((elapsed-tailStart)/FilmBurnTailDuration,0.0f,1.0f);
-    return FilmBurnTailBegin+(1.0f-FilmBurnTailBegin)*tail;
+        return (std::clamp)(elapsed/kFilmBurnDuration,0.0f,kFilmBurnTailBegin);
+    const float tail=(std::clamp)((elapsed-tailStart)/kFilmBurnTailDuration,0.0f,1.0f);
+    return kFilmBurnTailBegin+(1.0f-kFilmBurnTailBegin)*tail;
 }
 float RailTitleScene::TunnelCameraDepth() const {
-    return starting_ ? static_cast<float>(travel_-startTravel_)-TunnelLead-ChaseDistance() : -TunnelLead;
+    return starting_ ? static_cast<float>(travel_-startTravel_)-kTunnelLead-ChaseDistance() : -kTunnelLead;
 }
 float RailTitleScene::TunnelShade() const {
     if(!starting_) return 0.0f;
-    const float t=(std::clamp)((static_cast<float>(travel_-startTravel_)-TunnelLead)/12.0f,0.0f,1.0f);
+    const float t=(std::clamp)((static_cast<float>(travel_-startTravel_)-kTunnelLead)/12.0f,0.0f,1.0f);
     return t*t*(3.0f-2.0f*t);
 }
 float RailTitleScene::AmbienceGain() const {
@@ -747,7 +746,7 @@ float RailTitleScene::RollingGain() const {
 
 ge3::Vector2 RailTitleScene::LightSweep() const {
     if(!railImpact_.active) return {};
-    const float p=railImpact_.age/LightSweepDuration;
+    const float p=railImpact_.age/kLightSweepDuration;
     if(p<=0.0f || p>=1.0f) return {};
     const float pulse=std::sin(kPi*p);
     return {-8.0f+16.0f*p,pulse*pulse};
@@ -766,15 +765,15 @@ float RailTitleScene::LightSweepIllumination(ge3::Vector3 worldPosition) const {
 }
 float RailTitleScene::RailReflectionOpacity() const {
     if(!railImpact_.active) return 0.0f;
-    const float p=(railImpact_.age-ReflectionDelay)/ReflectionDuration;
+    const float p=(railImpact_.age-kReflectionDelay)/kReflectionDuration;
     if(p<=0.0f || p>=1.0f) return 0.0f;
     // The reflection precedes the burn, so it is not hidden by its mask.
     const float pulse=std::sin(kPi*p);
     return 1.50f*pulse*pulse;
 }
 float RailTitleScene::RailReflectionDistance() const {
-    const float p=(std::clamp)((railImpact_.age-ReflectionDelay)/ReflectionDuration,0.0f,1.0f);
-    return DepartureImpactAhead-(DepartureImpactAhead-3.0f)*p;
+    const float p=(std::clamp)((railImpact_.age-kReflectionDelay)/kReflectionDuration,0.0f,1.0f);
+    return kDepartureImpactAhead-(kDepartureImpactAhead-3.0f)*p;
 }
 float RailTitleScene::RailImpactLight() const {
     if(!railImpact_.active) return 0.0f;
@@ -784,7 +783,7 @@ float RailTitleScene::RailImpactLight() const {
 }
 float RailTitleScene::LensLeakAge() const {
     return starting_ && railImpact_.seed != 0
-        ? (std::max)(0.0f,startTime_-DepartureImpactTime) : 0.0f;
+        ? (std::max)(0.0f,startTime_-kDepartureImpactTime) : 0.0f;
 }
 float RailTitleScene::LensLeakStrength() const {
     // Only a confirmed scripted impact can expose the lens. Its afterimage
@@ -798,12 +797,12 @@ float RailTitleScene::LensLeakStrength() const {
 ge3::Vector3 RailTitleScene::DepartureDronePosition(float elapsed) const {
     const float age=departureAge_+elapsed;
     const float gap=32.0f+3.0f*std::sin(age*0.55f);
-    const auto behind=path_.Evaluate(startDistance_+Speed*elapsed-gap);
+    const auto behind=path_.Evaluate(startDistance_+kSpeed*elapsed-gap);
     ge3::Vector3 position=Add(behind.position,Scale(behind.right,-10.0f+2.4f*std::sin(age*0.8f)));
     position.y+=3.6f+0.65f*std::sin(age*1.7f);
     // Ease into the entrance corridor before firing at the opposite left wall.
     // Keep the retained rail's longitudinal motion and all existing hover.
-    const auto entrance=sceneryPath_.Evaluate(400.0f+TunnelLead);
+    const auto entrance=sceneryPath_.Evaluate(400.0f+kTunnelLead);
     const float lateral=Dot(Add(position,Scale(entrance.position,-1)),entrance.right);
     const float t=(std::clamp)(elapsed/1.45f,0.0f,1.0f);
     position=Add(position,Scale(entrance.right,-lateral*t*t*(3.0f-2.0f*t)));
@@ -811,14 +810,14 @@ ge3::Vector3 RailTitleScene::DepartureDronePosition(float elapsed) const {
 }
 ge3::Vector3 RailTitleScene::DepartureImpactTarget() const {
     if(departureWallHit_) return departureWallTarget_;
-    const auto sample=path_.Evaluate(startDistance_+Speed*DepartureImpactTime+DepartureImpactAhead);
+    const auto sample=path_.Evaluate(startDistance_+kSpeed*kDepartureImpactTime+kDepartureImpactAhead);
     const auto& track=track_.Result().definition;
     return Add(sample.position,Add(Scale(sample.right,-track.trackGauge*0.5f),
         Scale(sample.up,track.railHeadVerticalOffset+track.railHeadHeight*0.5f+0.012f)));
 }
 void RailTitleScene::PrepareDepartureWallShot() {
     departureWallHit_=false;
-    const auto frame=sceneryPath_.Evaluate(400.0f+TunnelLead);
+    const auto frame=sceneryPath_.Evaluate(400.0f+kTunnelLead);
     const auto toWorld=[&](ge3::Vector3 p) {
         return Add(frame.position,Add(Scale(frame.right,p.x),Add(Scale(frame.up,p.y),Scale(frame.tangent,p.z))));
     };
@@ -829,12 +828,12 @@ void RailTitleScene::PrepareDepartureWallShot() {
     // Aim beyond the upper left wall. The first mesh intersection owns the
     // contact, including the irregular mouth, regardless of title lap phase.
     ge3::Vector3 target=toWorld({-12.0f,7.0f,50.0f});
-    const auto position=DepartureDronePosition(DepartureShotTime);
-    for(int iteration=0;iteration<5;++iteration) {
+    const auto position=DepartureDronePosition(kDepartureShotTime);
+    for(std::int32_t iteration=0;iteration<5;++iteration) {
         const auto delta=Add(target,Scale(position,-1));
         const float length=std::sqrt(Dot(delta,delta));
         const ge3::Vector3 rotation{std::asin(delta.y/length),std::atan2(-delta.x,-delta.z),
-            0.05f*std::sin(DepartureShotTime*3.0f)};
+            0.05f*std::sin(kDepartureShotTime*3.0f)};
         const auto world=ge3::MakeAffineMatrix(ge3::Vector3{1.25f,1.25f,1.25f},rotation,position);
         const ge3::Vector3 local{0.30f,-0.61f,-0.99f};
         const ge3::Vector3 origin{local.x*world.m[0][0]+local.y*world.m[1][0]+local.z*world.m[2][0]+world.m[3][0],
@@ -874,12 +873,12 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,uint32_t droneIn
     const float t=std::isfinite(elapsed) ? (std::max)(0.0f,elapsed) : 0.0f;
     const bool wingman=droneIndex==1;
     const float side=wingman?-1.0f:1.0f;
-    const float approachBegin=wingman?RailTitleGameplayEntry::WingmanReadyBegin:0.64f;
+    const float approachBegin=wingman?RailTitleGameplayEntry::kWingmanReadyBegin:0.64f;
     const float passEnd=wingman?2.38f:2.15f;
     const float passDelay=passEnd-2.15f;
-    const float turnBegin=wingman?3.32f:RailTitleGameplayEntry::DroneTurnBegin;
-    const float turnEnd=wingman?4.46f:RailTitleGameplayEntry::DroneTurnEnd;
-    const float brakeEnd=wingman?4.76f:RailTitleGameplayEntry::DroneBrakeEnd;
+    const float turnBegin=wingman?3.32f:RailTitleGameplayEntry::kDroneTurnBegin;
+    const float turnEnd=wingman?4.46f:RailTitleGameplayEntry::kDroneTurnEnd;
+    const float brakeEnd=wingman?4.76f:RailTitleGameplayEntry::kDroneBrakeEnd;
     const float startForward=wingman?-80.0f:-66.0f;
     const float hoverForward=wingman?44.0f:34.0f;
     const float startSide=wingman?1.8f:1.2f;
@@ -908,9 +907,9 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,uint32_t droneIn
     const float turnDuration=turnEnd-turnBegin;
     const float brakeDuration=brakeEnd-turnEnd;
     const float turnSpeed=kPi*turnRadius/turnDuration;
-    const float brakeRelativeSpeed=turnSpeed+RailTitleScene::Speed;
+    const float brakeRelativeSpeed=turnSpeed+RailTitleScene::kSpeed;
     const float turnExitForward=hoverForward+brakeRelativeSpeed*brakeDuration*0.5f;
-    const float turnEntryForward=turnExitForward+RailTitleScene::Speed*turnDuration;
+    const float turnEntryForward=turnExitForward+RailTitleScene::kSpeed*turnDuration;
     RailReadyDroneFlight flight;
     // Start as a distant pursuer in the rail lane. The lateral clearance is
     // needed only for the brief pass, not for the whole approach.
@@ -918,18 +917,18 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,uint32_t droneIn
     else if(t<passEnd) flight.forward=hermite(approachBegin,passEnd,startForward,14.0f,0.0f,36.0f);
     else if(t<turnBegin)
         flight.forward=hermite(passEnd,turnBegin,
-            14.0f,turnEntryForward,36.0f,turnSpeed-RailTitleScene::Speed);
+            14.0f,turnEntryForward,36.0f,turnSpeed-RailTitleScene::kSpeed);
     const float pass=smooth(1.15f+passDelay,2.05f+passDelay);
     const float widen=smooth(passEnd,turnBegin);
     flight.lateral=side*(startSide+(passSide-startSide)*pass+(turnOuterSide-passSide)*widen);
     flight.vertical=approachHeight;
     ge3::Vector3 velocity{side*((passSide-startSide)*smoothSpeed(1.15f+passDelay,2.05f+passDelay)+
-        (turnOuterSide-passSide)*smoothSpeed(passEnd,turnBegin)),0,RailTitleScene::Speed};
+        (turnOuterSide-passSide)*smoothSpeed(passEnd,turnBegin)),0,RailTitleScene::kSpeed};
     if(t>=approachBegin && t<passEnd)
         velocity.z+=hermiteSpeed(approachBegin,passEnd,startForward,14.0f,0.0f,36.0f);
     else if(t>=passEnd && t<turnBegin)
         velocity.z+=hermiteSpeed(passEnd,turnBegin,
-            14.0f,turnEntryForward,36.0f,turnSpeed-RailTitleScene::Speed);
+            14.0f,turnEntryForward,36.0f,turnSpeed-RailTitleScene::kSpeed);
     // Define a moving semicircle in world travel, subtracting cart travel
     // only when writing the relative rail distance. Nose and bank belong to
     // this same curve; the drone actually flies back before braking to hover.
@@ -938,7 +937,7 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,uint32_t droneIn
         const float angle=kPi*turn;
         flight.lateral=side*(turnOuterSide-turnRadius+turnRadius*std::cos(angle));
         flight.forward=turnEntryForward+turnRadius*std::sin(angle)-
-            RailTitleScene::Speed*(std::min)(t-turnBegin,turnDuration);
+            RailTitleScene::kSpeed*(std::min)(t-turnBegin,turnDuration);
         flight.vertical=approachHeight-turn*turn*(3.0f-2.0f*turn);
         velocity={-side*turnSpeed*std::sin(angle),-6.0f*turn*(1.0f-turn)/turnDuration,
             turnSpeed*std::cos(angle)};
@@ -966,10 +965,10 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,uint32_t droneIn
 RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,const RailPath& rail,
         float playerDistance,float playerSpeed,uint32_t droneIndex) {
     auto flight=EvaluateRailReadyDroneFlight(elapsed,droneIndex);
-    const float turnEnd=droneIndex==1?4.46f:RailTitleGameplayEntry::DroneTurnEnd;
+    const float turnEnd=droneIndex==1?4.46f:RailTitleGameplayEntry::kDroneTurnEnd;
     if(!std::isfinite(elapsed) || !std::isfinite(playerDistance) || !std::isfinite(playerSpeed) ||
             rail.Length()<=0.0f || elapsed>=turnEnd) return flight;
-    constexpr float h=0.002f;
+    constexpr float kH=0.002f;
     const auto position=[&](float step) {
         const auto adjacent=EvaluateRailReadyDroneFlight(elapsed+step,droneIndex);
         const float distance=playerDistance+playerSpeed*step+adjacent.forward;
@@ -977,7 +976,7 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,const RailPath& 
         return Add(sample.position,Add(Scale(sample.tangent,(std::min)(0.0f,distance)),
             Add(Scale(sample.right,adjacent.lateral),Scale(sample.up,adjacent.vertical))));
     };
-    const auto velocity=Scale(Add(position(h),Scale(position(-h),-1.0f)),0.5f/h);
+    const auto velocity=Scale(Add(position(kH),Scale(position(-kH),-1.0f)),0.5f/kH);
     if(Dot(velocity,velocity)<0.0001f) return flight;
     const auto frame=rail.Evaluate(playerDistance+flight.forward);
     const ge3::Vector3 local{Dot(velocity,frame.right),Dot(velocity,frame.up),Dot(velocity,frame.tangent)};
@@ -1016,17 +1015,17 @@ ge3::Vector3 RailReadyDroneSalvo::Muzzle(const TwinShieldDronePose& pose,uint32_
 
 RailReadyDroneFlight RailReadyDroneSalvo::Flight(float elapsed,float playerDistance,
         const RailPath& rail,float radius) const {
-    auto flight=EvaluateRailReadyDroneFlight(elapsed,rail,playerDistance,RailTitleScene::Speed);
+    auto flight=EvaluateRailReadyDroneFlight(elapsed,rail,playerDistance,RailTitleScene::kSpeed);
     if((!planned_[0] && !planned_[1]) || !std::isfinite(elapsed)) return flight;
     const auto smooth=[](float t,float a,float b) {
         const float u=(std::clamp)((t-a)/(b-a),0.0f,1.0f); return u*u*(3-2*u);
     };
-    const float first=planned_[0]?ShotTimes[0]:ShotTimes[1];
-    const float last=planned_[1]?ShotTimes[1]:ShotTimes[0];
+    const float first=planned_[0]?kShotTimes[0]:kShotTimes[1];
+    const float last=planned_[1]?kShotTimes[1]:kShotTimes[0];
     const float weight=smooth(elapsed,first-0.28f,first-0.07f)*
         (1-smooth(elapsed,last+0.08f,last+0.30f));
     if(weight<=0) return flight;
-    const float mix=planned_[0] && planned_[1] ? smooth(elapsed,ShotTimes[0],ShotTimes[1]) :
+    const float mix=planned_[0] && planned_[1] ? smooth(elapsed,kShotTimes[0],kShotTimes[1]) :
         (planned_[1]?1.0f:0.0f);
     const auto target=planned_[0] && planned_[1] ? Add(Scale(targets_[0],1-mix),Scale(targets_[1],mix)) :
         targets_[planned_[1]?1:0];
@@ -1034,7 +1033,7 @@ RailReadyDroneFlight RailReadyDroneSalvo::Flight(float elapsed,float playerDista
     const auto base=flight.rotation;
     // Aim the rigid aircraft briefly while it continues its flight path. The
     // same pose drives the rendered hull, the gun lips and the actual shot.
-    for(int iteration=0;iteration<4;++iteration) {
+    for(std::int32_t iteration=0;iteration<4;++iteration) {
         const auto pose=BuildRailReadyDronePose(rail,playerDistance+flight.forward,
             flight.lateral,flight.vertical,flight.rotation,radius);
         const auto origin=Add(Scale(Muzzle(pose,0),1-mix),Scale(Muzzle(pose,1),mix));
@@ -1051,7 +1050,7 @@ RailReadyDroneFlight RailReadyDroneSalvo::Flight(float elapsed,float playerDista
 
 bool RailReadyDroneSalvo::TraceVehicleNearMiss(const RailWorldRaycastInput& terrain,ge3::Vector3 origin,
         float launchDistance,uint32_t index,ge3::Vector3& contact,ge3::Vector3& normal) {
-    if(!terrain.railPath || !terrain.terrainSettings || index>=ShotTimes.size() ||
+    if(!terrain.railPath || !terrain.terrainSettings || index>=kShotTimes.size() ||
         !std::isfinite(launchDistance) || !std::isfinite(origin.x) ||
         !std::isfinite(origin.y) || !std::isfinite(origin.z)) return false;
     const auto& rail=*terrain.railPath;
@@ -1062,11 +1061,11 @@ bool RailReadyDroneSalvo::TraceVehicleNearMiss(const RailWorldRaycastInput& terr
     // like unrelated sideways fire while the pursuit camera swings around.
     // Stay on the gun's side so the miss cannot cut through the cart en route.
     float arrival=0.0f;ge3::Vector3 pass{};
-    for(int iteration=0;iteration<8;++iteration) {
-        const auto cart=rail.Evaluate(launchDistance+RailTitleScene::Speed*arrival);
+    for(std::int32_t iteration=0;iteration<8;++iteration) {
+        const auto cart=rail.Evaluate(launchDistance+RailTitleScene::kSpeed*arrival);
         pass=Add(cart.position,Add(Scale(cart.right,side*clearance),Scale(cart.up,4.2f)));
         const auto delta=Add(pass,Scale(origin,-1));
-        arrival=std::sqrt(Dot(delta,delta))/ShotSpeed;
+        arrival=std::sqrt(Dot(delta,delta))/kShotSpeed;
     }
     const auto delta=Add(pass,Scale(origin,-1));
     const float passDistance=std::sqrt(Dot(delta,delta));
@@ -1077,16 +1076,16 @@ bool RailReadyDroneSalvo::TraceVehicleNearMiss(const RailWorldRaycastInput& terr
     // aimed at its wall. Keep the ray straight, and leave time for the real
     // impact and its dust to finish before the bounded READY clock stops.
     aim.maxDistance=(std::min)(300.0f,
-        ShotSpeed*(RailTitleGameplayEntry::GoEnd-ShotTimes[index]-1.55f));
+        kShotSpeed*(RailTitleGameplayEntry::kGoEnd-kShotTimes[index]-1.55f));
     auto query=terrain;
     query.aim=&aim;query.playerDistance=launchDistance;
     query.spawnRuntime=nullptr;query.course=nullptr;query.includeVisualColumns=false;
     // Continue that one straight ray to its first real terrain contact. Do not
     // bend a projectile after it passes the cart or invent a visible impact.
     const auto hit=RailWorldRaycast::Query(query);
-    if(!hit.hit || hit.kind!=RailAimHitKind::ProceduralTerrain || hit.distance<passDistance+1.0f ||
+    if(!hit.hit || hit.kind!=RailAimHitKind::kProceduralTerrain || hit.distance<passDistance+1.0f ||
         Dot(hit.normal,hit.normal)<0.5f) return false;
-    RailTitleShot test;test.origin=origin;test.target=hit.position;test.duration=hit.distance/ShotSpeed;
+    RailTitleShot test;test.origin=origin;test.target=hit.position;test.duration=hit.distance/kShotSpeed;
     if(!ClearsVehicle(test,rail,launchDistance)) return false;
     contact=hit.position;normal=hit.normal;return true;
 }
@@ -1094,9 +1093,9 @@ bool RailReadyDroneSalvo::TraceVehicleNearMiss(const RailWorldRaycastInput& terr
 bool RailReadyDroneSalvo::ClearsVehicle(const RailTitleShot& shot,const RailPath& rail,float playerDistanceAtLaunch) {
     // Sweep the moving cart corridor, including passenger height and a margin
     // around the projectile. Never rely on disabling damage to hide a hit.
-    for(int i=0;i<=96;++i) {
+    for(std::int32_t i=0;i<=96;++i) {
         const float u=float(i)/96.0f;
-        const auto cart=rail.Evaluate(playerDistanceAtLaunch+RailTitleScene::Speed*shot.duration*u);
+        const auto cart=rail.Evaluate(playerDistanceAtLaunch+RailTitleScene::kSpeed*shot.duration*u);
         const auto point=Add(shot.origin,Scale(Add(shot.target,Scale(shot.origin,-1)),u));
         const auto delta=Add(point,Scale(cart.position,-1));
         if(std::abs(Dot(delta,cart.right))<4.4f && std::abs(Dot(delta,cart.tangent))<7.0f &&
@@ -1111,23 +1110,23 @@ void RailReadyDroneSalvo::Update(float elapsed,float playerDistance,const RailPa
     if(!std::isfinite(elapsed) || !std::isfinite(playerDistance) || !std::isfinite(radius) || radius<=0 || rail.Length()<=0) return;
     // Cache wall contacts before the shot, so the aircraft has time to aim.
     // Terrain is queried at most twice per shot, never for every READY frame.
-    for(size_t i=0;i<ShotTimes.size();++i) {
-        if(planAttempted_[i] || elapsed<ShotTimes[i]-0.28f) continue;
+    for(size_t i=0;i<kShotTimes.size();++i) {
+        if(planAttempted_[i] || elapsed<kShotTimes[i]-0.28f) continue;
         planAttempted_[i]=true;
-        if(elapsed>ShotTimes[i] || !trace) continue;
-        const float d=playerDistance+RailTitleScene::Speed*(ShotTimes[i]-elapsed);
-        const auto f=EvaluateRailReadyDroneFlight(ShotTimes[i],rail,d,RailTitleScene::Speed);
+        if(elapsed>kShotTimes[i] || !trace) continue;
+        const float d=playerDistance+RailTitleScene::kSpeed*(kShotTimes[i]-elapsed);
+        const auto f=EvaluateRailReadyDroneFlight(kShotTimes[i],rail,d,RailTitleScene::kSpeed);
         const auto pose=BuildRailReadyDronePose(rail,d+f.forward,f.lateral,f.vertical,f.rotation,radius);
         planned_[i]=trace(Muzzle(pose,static_cast<uint32_t>(i)),d,static_cast<uint32_t>(i),targets_[i],normals_[i]);
     }
-    for(size_t i=0;i<ShotTimes.size();++i) {
-        const float age=elapsed-ShotTimes[i];
+    for(size_t i=0;i<kShotTimes.size();++i) {
+        const float age=elapsed-kShotTimes[i];
         if(age>=0 && age<0.09f && launched_[i]) muzzleFlash_=(std::max)(muzzleFlash_,1.0f-age/0.09f);
-        if(attempted_[i] || elapsed<ShotTimes[i]) continue;
+        if(attempted_[i] || elapsed<kShotTimes[i]) continue;
         attempted_[i]=true;
-        if(elapsed>=RailTitleGameplayEntry::Duration || age>0.10f || !trace || !planned_[i]) continue;
-        const float launchDistance=playerDistance-RailTitleScene::Speed*age;
-        auto flight=Flight(ShotTimes[i],launchDistance,rail,radius);
+        if(elapsed>=RailTitleGameplayEntry::kDuration || age>0.10f || !trace || !planned_[i]) continue;
+        const float launchDistance=playerDistance-RailTitleScene::kSpeed*age;
+        auto flight=Flight(kShotTimes[i],launchDistance,rail,radius);
         auto pose=BuildRailReadyDronePose(rail,launchDistance+flight.forward,
             flight.lateral,flight.vertical,flight.rotation,radius);
         auto origin=Muzzle(pose,static_cast<uint32_t>(i));
@@ -1137,31 +1136,31 @@ void RailReadyDroneSalvo::Update(float elapsed,float playerDistance,const RailPa
         if(Dot(delta,delta)<16 || !std::isfinite(Dot(delta,delta)) || Dot(normal,normal)<0.5f) continue;
         // Reconcile the small muzzle displacement caused by aiming the body.
         targets_[i]=target;
-        flight=Flight(ShotTimes[i],launchDistance,rail,radius);
+        flight=Flight(kShotTimes[i],launchDistance,rail,radius);
         pose=BuildRailReadyDronePose(rail,launchDistance+flight.forward,
             flight.lateral,flight.vertical,flight.rotation,radius);
         origin=Muzzle(pose,static_cast<uint32_t>(i));
         RailTitleShot shot;
         shot.id=static_cast<uint32_t>(i+1); shot.origin=shot.position=origin; shot.target=target;
-        shot.duration=std::sqrt(Dot(Add(target,Scale(origin,-1)),Add(target,Scale(origin,-1))))/ShotSpeed;
+        shot.duration=std::sqrt(Dot(Add(target,Scale(origin,-1)),Add(target,Scale(origin,-1))))/kShotSpeed;
         shot.age=age;
         if(!ClearsVehicle(shot,rail,launchDistance)) continue;
         normals_[i]=normal; durations_[i]=shot.duration; launched_[i]=true; shots_.push_back(shot);
-        cues_.push_back({RailTitleAttackCueKind::Muzzle,origin}); muzzleFlash_=1;
+        cues_.push_back({RailTitleAttackCueKind::kMuzzle,origin}); muzzleFlash_=1;
     }
     for(auto& shot:shots_) {
-        shot.age=elapsed-ShotTimes[shot.id-1];
+        shot.age=elapsed-kShotTimes[shot.id-1];
         const float u=(std::clamp)(shot.age/shot.duration,0.0f,1.0f);
         shot.position=Add(shot.origin,Scale(Add(shot.target,Scale(shot.origin,-1)),u));
         if(shot.age>=shot.duration) {
             auto& impact=impacts_[shot.id-1];
             impact={shot.target,shot.age-shot.duration,8041u+shot.id,true,normals_[shot.id-1],true};
-            cues_.push_back({RailTitleAttackCueKind::WallImpact,shot.target});
+            cues_.push_back({RailTitleAttackCueKind::kWallImpact,shot.target});
         }
     }
     std::erase_if(shots_,[](const auto& shot){return shot.age>=shot.duration;});
     for(size_t i=0;i<impacts_.size();++i) if(impacts_[i].seed) {
-        impacts_[i].age=elapsed-ShotTimes[i]-durations_[i];
+        impacts_[i].age=elapsed-kShotTimes[i]-durations_[i];
         impacts_[i].active=impacts_[i].age<1.5f;
     }
     if(muzzleFlash_>0) {
@@ -1186,16 +1185,16 @@ RailReadyCameraShot EvaluateRailReadyCameraShot(float elapsed) {
     // forward lens lets their bank and nose direction remain readable.
     const float radius=8.0f+6.0f*reveal;
     shot.eyeOffset={std::sin(angle)*radius,
-        5.2f+2.0f*reveal+1.3f*smooth(1.80f,RailTitleGameplayEntry::CameraSettleEnd),
+        5.2f+2.0f*reveal+1.3f*smooth(1.80f,RailTitleGameplayEntry::kCameraSettleEnd),
         -std::cos(angle)*radius};
     const auto flight=EvaluateRailReadyDroneFlight(t);
     shot.droneOffset={flight.lateral,flight.vertical,flight.forward};
     const auto wingman=EvaluateRailReadyDroneFlight(t,1);
     shot.wingmanOffset={wingman.lateral,wingman.vertical,wingman.forward};
     shot.focusBlend=reveal;
-    shot.weight=1.0f-smooth(RailTitleGameplayEntry::CameraReleaseBegin,
-        RailTitleGameplayEntry::CameraReleaseEnd);
-    shot.fovY=0.70f+0.28f*reveal-0.22f*smooth(2.20f,RailTitleGameplayEntry::CameraSettleEnd);
+    shot.weight=1.0f-smooth(RailTitleGameplayEntry::kCameraReleaseBegin,
+        RailTitleGameplayEntry::kCameraReleaseEnd);
+    shot.fovY=0.70f+0.28f*reveal-0.22f*smooth(2.20f,RailTitleGameplayEntry::kCameraSettleEnd);
     return shot;
 }
 
@@ -1219,7 +1218,7 @@ CourseEnemyActorDesc BuildRailReadyDrone(float startDistance,uint32_t droneIndex
     desc.combatDefinition.maximumHitPoints = desc.hitPoints;
     desc.combatDefinition.spawnDurationSeconds = 0.0f;
     desc.combatDefinition.engageDurationSeconds = 0.4f;
-    desc.behaviorDefinition = EnemyBehaviorDefinition::Commercial(EnemyBehaviorArchetype::Assault);
+    desc.behaviorDefinition = EnemyBehaviorDefinition::Commercial(EnemyBehaviorArchetype::kAssault);
     desc.behaviorDefinition.entryDurationSeconds = 0.0f;
     desc.behaviorDefinition.maintainForwardEngagementBand = true;
     desc.behaviorDefinition.lateralAmplitude = 1.4f;
@@ -1250,7 +1249,7 @@ void RailTitleGameplayEntry::Update(float deltaTime, bool shortDemo) {
     frame_.travelDeltaTime=0.0f;
     if(!begun_ || !frame_.active) return;
     const double previous=elapsed_;
-    const double end = shortDemo ? SandRevealDuration : GoEnd;
+    const double end = shortDemo ? kSandRevealDuration : kGoEnd;
     if(std::isfinite(deltaTime)) elapsed_=(std::min)(end,
         elapsed_+double((std::clamp)(deltaTime,0.0f,0.05f)));
     const auto ramp=[&](double from,double to) {
@@ -1259,7 +1258,7 @@ void RailTitleGameplayEntry::Update(float deltaTime, bool shortDemo) {
     };
     if (shortDemo) frame_ = {};
     frame_.blackout=1.0f-static_cast<float>((std::clamp)(
-        (elapsed_-RevealBegin)/double(RevealEnd-RevealBegin),0.0,1.0));
+        (elapsed_-kRevealBegin)/double(kRevealEnd-kRevealBegin),0.0,1.0));
     if (shortDemo) {
         const double readyBegin = end - .57;
         frame_.active = frame_.blockingGameplay = elapsed_ < end;
@@ -1267,26 +1266,26 @@ void RailTitleGameplayEntry::Update(float deltaTime, bool shortDemo) {
         frame_.readyStarted = previous < readyBegin + .03 && elapsed_ >= readyBegin + .03;
         return;
     }
-    frame_.travelDeltaTime=static_cast<float>((std::min)(elapsed_,double(Duration))-
-        (std::min)(previous,double(Duration)));
+    frame_.travelDeltaTime=static_cast<float>((std::min)(elapsed_,double(kDuration))-
+        (std::min)(previous,double(kDuration)));
     // Begin while the falling veil is still dense. Camera recovery and rail
     // motion overlap the reveal rather than waiting for a clear, frozen scene.
-    frame_.cameraHandoffWeight=1.0f-ramp(double(CameraBegin),double(CameraEnd));
+    frame_.cameraHandoffWeight=1.0f-ramp(double(kCameraBegin),double(kCameraEnd));
     frame_.reticleProgress=ramp(0.82,1.38);
     frame_.gaugeProgress=ramp(1.08,1.74);
     frame_.informationOpacity=ramp(1.60,2.25);
-    frame_.rollingHandoff=ramp(0.12,double(Duration));
+    frame_.rollingHandoff=ramp(0.12,double(kDuration));
     frame_.reticleStarted=previous<0.82 && elapsed_>=0.82;
     frame_.gaugesStarted=previous<1.08 && elapsed_>=1.08;
-    frame_.readyProgress=ramp(double(ReadyBegin),double(Duration));
-    frame_.readyOpacity=ramp(double(ReadyBegin),double(ReadyBegin+0.18f))*(1.0f-ramp(double(Duration-0.20f),double(Duration)));
-    frame_.goOpacity=elapsed_>=double(Duration) ? 1.0f-ramp(double(Duration+0.18f),double(Duration+0.50f)) : 0.0f;
-    frame_.droneTurnProgress=ramp(double(DroneTurnBegin),double(DroneTurnEnd));
-    frame_.readyStarted=previous<double(ReadyBegin) && elapsed_>=double(ReadyBegin);
-    frame_.goStarted=previous<double(Duration) && elapsed_>=double(Duration);
-    frame_.blockingGameplay=elapsed_<double(Duration);
-    frame_.enemyFireAllowed=elapsed_>=double(EnemyFireBegin);
-    frame_.active=elapsed_<double(GoEnd);
+    frame_.readyProgress=ramp(double(kReadyBegin),double(kDuration));
+    frame_.readyOpacity=ramp(double(kReadyBegin),double(kReadyBegin+0.18f))*(1.0f-ramp(double(kDuration-0.20f),double(kDuration)));
+    frame_.goOpacity=elapsed_>=double(kDuration) ? 1.0f-ramp(double(kDuration+0.18f),double(kDuration+0.50f)) : 0.0f;
+    frame_.droneTurnProgress=ramp(double(kDroneTurnBegin),double(kDroneTurnEnd));
+    frame_.readyStarted=previous<double(kReadyBegin) && elapsed_>=double(kReadyBegin);
+    frame_.goStarted=previous<double(kDuration) && elapsed_>=double(kDuration);
+    frame_.blockingGameplay=elapsed_<double(kDuration);
+    frame_.enemyFireAllowed=elapsed_>=double(kEnemyFireBegin);
+    frame_.active=elapsed_<double(kGoEnd);
 }
 std::vector<CourseEventMarker> RailTitleGameplayEntry::DispatchCourseEvents(
     const std::vector<CourseEventMarker>& crossed, bool gameplayEnabled) {
@@ -1298,59 +1297,59 @@ std::vector<CourseEventMarker> RailTitleGameplayEntry::DispatchCourseEvents(
 }
 
 void RailTransitionDemo::BeginGameplay() {
-    phase_=Phase::Playing; playTime_=transitionTime_=0.0; travelDeltaTime_=0.0f;
+    phase_=Phase::kPlaying; playTime_=transitionTime_=0.0; travelDeltaTime_=0.0f;
     startupComplete_=false;
 }
 void RailTransitionDemo::Update(float deltaTime, bool startupComplete) {
     travelDeltaTime_=0.0f;
     const double dt=std::isfinite(deltaTime) ? double((std::clamp)(deltaTime,0.0f,0.05f)) : 0.0;
-    if(phase_==Phase::Playing) {
+    if(phase_==Phase::kPlaying) {
         startupComplete_ |= startupComplete;
         if(startupComplete_) playTime_+=dt;
     }
-    if(phase_==Phase::Covering) {
+    if(phase_==Phase::kCovering) {
         const double previous=transitionTime_;
-        transitionTime_=(std::min)(double(CoverDuration),transitionTime_+dt);
+        transitionTime_=(std::min)(double(kCoverDuration),transitionTime_+dt);
         travelDeltaTime_=static_cast<float>(transitionTime_-previous);
-    } else if(phase_==Phase::Revealing) {
-        transitionTime_=(std::min)(double(RevealDuration),transitionTime_+dt);
-        if(transitionTime_>=double(RevealDuration)) phase_=Phase::Title;
+    } else if(phase_==Phase::kRevealing) {
+        transitionTime_=(std::min)(double(kRevealDuration),transitionTime_+dt);
+        if(transitionTime_>=double(kRevealDuration)) phase_=Phase::kTitle;
     }
 }
 bool RailTransitionDemo::RequestReturn(bool fromResult) {
     if(Returning() || (!fromResult && !ButtonVisible())) return false;
-    phase_=Phase::Covering; transitionTime_=0.0; travelDeltaTime_=0.0f;
+    phase_=Phase::kCovering; transitionTime_=0.0; travelDeltaTime_=0.0f;
     return true;
 }
 bool RailTransitionDemo::NeedsTitleSwap() const {
-    return phase_==Phase::Covering && transitionTime_>=double(CoverDuration) && Coverage()>=0.999f;
+    return phase_==Phase::kCovering && transitionTime_>=double(kCoverDuration) && Coverage()>=0.999f;
 }
 void RailTransitionDemo::CommitTitleSwap() {
     if(!NeedsTitleSwap()) return;
-    phase_=Phase::Revealing; transitionTime_=0.0; travelDeltaTime_=0.0f;
+    phase_=Phase::kRevealing; transitionTime_=0.0; travelDeltaTime_=0.0f;
 }
-bool RailTransitionDemo::Returning() const { return phase_==Phase::Covering || phase_==Phase::Revealing; }
-bool RailTransitionDemo::RevealingTitle() const { return phase_==Phase::Revealing; }
-bool RailTransitionDemo::ButtonVisible() const { return phase_==Phase::Playing && startupComplete_; }
+bool RailTransitionDemo::Returning() const { return phase_==Phase::kCovering || phase_==Phase::kRevealing; }
+bool RailTransitionDemo::RevealingTitle() const { return phase_==Phase::kRevealing; }
+bool RailTransitionDemo::ButtonVisible() const { return phase_==Phase::kPlaying && startupComplete_; }
 float RailTransitionDemo::ButtonOpacity() const {
     if(!ButtonVisible()) return 0.0f;
     const float t=static_cast<float>((std::clamp)(playTime_/0.25,0.0,1.0));
     return t*t*(3.0f-2.0f*t);
 }
 float RailTransitionDemo::Coverage() const {
-    if(phase_==Phase::Covering) return RailTitleScene::SandCoverageAtAge(static_cast<float>(transitionTime_));
-    if(phase_==Phase::Revealing) return 1.0f-static_cast<float>((std::clamp)(
-        (transitionTime_-RailTitleGameplayEntry::RevealBegin)/
-        double(RailTitleGameplayEntry::RevealEnd-RailTitleGameplayEntry::RevealBegin),0.0,1.0));
+    if(phase_==Phase::kCovering) return RailTitleScene::SandCoverageAtAge(static_cast<float>(transitionTime_));
+    if(phase_==Phase::kRevealing) return 1.0f-static_cast<float>((std::clamp)(
+        (transitionTime_-RailTitleGameplayEntry::kRevealBegin)/
+        double(RailTitleGameplayEntry::kRevealEnd-RailTitleGameplayEntry::kRevealBegin),0.0,1.0));
     return 0.0f;
 }
 float RailTransitionDemo::SandAge() const {
-    return phase_==Phase::Revealing || phase_==Phase::Title
-        ? CoverDuration+static_cast<float>(transitionTime_) : static_cast<float>(transitionTime_);
+    return phase_==Phase::kRevealing || phase_==Phase::kTitle
+        ? kCoverDuration+static_cast<float>(transitionTime_) : static_cast<float>(transitionTime_);
 }
 float RailTransitionDemo::DustStrength() const {
-    if(phase_==Phase::Revealing) return 0.68f*(std::clamp)(Coverage()/0.65f,0.0f,1.0f);
-    if(phase_!=Phase::Covering) return 0.0f;
+    if(phase_==Phase::kRevealing) return 0.68f*(std::clamp)(Coverage()/0.65f,0.0f,1.0f);
+    if(phase_!=Phase::kCovering) return 0.0f;
     const float t=(std::clamp)((static_cast<float>(transitionTime_)-0.10f)/1.10f,0.0f,1.0f);
     return 0.68f*t*t*(3.0f-2.0f*t);
 }

@@ -165,7 +165,7 @@ private:
     Microsoft::WRL::ComPtr<IDxcBlob> resetShader_;
     Microsoft::WRL::ComPtr<IDxcBlob> cullShader_;
     std::array<std::unique_ptr<FrameResources>, 3> frames_{};
-    int activeFrame_ = -1;
+    std::int32_t activeFrame_ = -1;
     uint64_t scheduledFenceValue_ = 0;
     EditorProductionGpuDrivenPolicy policy_{};
     std::vector<EditorProductionGpuDrivenBatch> batches_;

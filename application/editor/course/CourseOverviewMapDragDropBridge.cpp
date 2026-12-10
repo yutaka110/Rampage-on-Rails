@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseOverviewMapDragDropBridge.h"
 
 #include "../../course/CourseActorAsset.h"
@@ -47,7 +48,7 @@ CourseOverviewMapAssetDropResult CourseOverviewMapDragDropBridge::DropActorAsset
         return fail("Only a valid .actor Asset can be dropped onto Course Overview Map.");
     }
     if (!enemies_->State().bound || !enemies_->State().authoringAllowed ||
-        enemies_->State().status != CourseEnemyEditorControllerStatus::Ready ||
+        enemies_->State().status != CourseEnemyEditorControllerStatus::kReady ||
         enemies_->Model() == nullptr) {
         return fail("Course enemy authoring is read-only or unavailable.", true);
     }
@@ -71,7 +72,7 @@ CourseOverviewMapAssetDropResult CourseOverviewMapDragDropBridge::DropActorAsset
     placement.actorAssetId = actor.id;
     placement.railAnchor = snapped.railAnchor;
     CourseEnemyMutationRequest mutation{};
-    mutation.kind = CourseEnemyMutationKind::AddPlacements;
+    mutation.kind = CourseEnemyMutationKind::kAddPlacements;
     mutation.expectedRevision = enemies_->State().mutationRevision;
     mutation.label = "Place ActorAsset From Overview Map";
     mutation.placements.push_back(std::move(placement));
@@ -85,7 +86,7 @@ CourseOverviewMapAssetDropResult CourseOverviewMapDragDropBridge::DropActorAsset
     lastResult_.placementGuid = result.affectedPlacementGuids.front();
     if (selection_ != nullptr) {
         const auto index = enemies_->Model()->FindIndex(lastResult_.placementGuid);
-        selection_->SetPrimary({EditorDomainId::CourseEnemyPlacement,
+        selection_->SetPrimary({EditorDomainId::kCourseEnemyPlacement,
             "course-enemy-placement:" + lastResult_.placementGuid,
             index.has_value() ? static_cast<uint64_t>(*index) : 0,
             enemies_->State().bindingGeneration,

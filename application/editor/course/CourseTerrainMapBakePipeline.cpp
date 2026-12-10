@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseTerrainMapBakePipeline.h"
 #include "../EditorSettingsValidation.h"
 
@@ -169,7 +170,7 @@ const CourseTerrainMapBakeResult& CourseTerrainMapBakePipeline::Ensure(
     std::string error;
     Snapshot snapshot{};
     if (!MakeSnapshot(input, forceRebuild_, snapshot, &error)) {
-        lastResult_.status = CourseTerrainMapBakeStatus::Failed;
+        lastResult_.status = CourseTerrainMapBakeStatus::kFailed;
         lastResult_.message = std::move(error);
         lastResult_.stats = lifetimeStats_;
         return lastResult_;
@@ -182,7 +183,7 @@ const CourseTerrainMapBakeResult& CourseTerrainMapBakePipeline::Ensure(
         asset_.IsSourceCurrent(snapshot.sourceFingerprint);
     if (current && !forceRebuild_ && !pendingFingerprint_.has_value()) {
         ++lifetimeStats_.currentHits;
-        lastResult_.status = CourseTerrainMapBakeStatus::Current;
+        lastResult_.status = CourseTerrainMapBakeStatus::kCurrent;
         lastResult_.assetAvailable = true;
         lastResult_.message = "Course Terrain Map asset is current.";
         lastResult_.stats = lifetimeStats_;
@@ -191,8 +192,8 @@ const CourseTerrainMapBakeResult& CourseTerrainMapBakePipeline::Ensure(
     if (!pendingFingerprint_.has_value()) {
         if (!settings_.autoBake && !forceRebuild_) {
             lastResult_.status = asset_.Empty()
-                ? CourseTerrainMapBakeStatus::Missing
-                : CourseTerrainMapBakeStatus::Stale;
+                ? CourseTerrainMapBakeStatus::kMissing
+                : CourseTerrainMapBakeStatus::kStale;
             lastResult_.assetAvailable = !asset_.Empty();
             lastResult_.message = "Course Terrain Map is stale; request a terrain rebake.";
             lastResult_.stats = lifetimeStats_;
@@ -202,8 +203,8 @@ const CourseTerrainMapBakeResult& CourseTerrainMapBakePipeline::Ensure(
         forceRebuild_ = false;
     }
     lastResult_.status = asset_.Empty()
-        ? CourseTerrainMapBakeStatus::Building
-        : CourseTerrainMapBakeStatus::Stale;
+        ? CourseTerrainMapBakeStatus::kBuilding
+        : CourseTerrainMapBakeStatus::kStale;
     lastResult_.assetAvailable = !asset_.Empty();
     lastResult_.message = asset_.Empty()
         ? "Building full-course terrain map in the background."
@@ -218,7 +219,7 @@ CourseTerrainMapBakeResult CourseTerrainMapBakePipeline::Bake(
     Snapshot snapshot{};
     std::string error;
     if (!MakeSnapshot(input, true, snapshot, &error)) {
-        result.status = CourseTerrainMapBakeStatus::Failed;
+        result.status = CourseTerrainMapBakeStatus::kFailed;
         result.message = std::move(error);
         return result;
     }
@@ -227,7 +228,7 @@ CourseTerrainMapBakeResult CourseTerrainMapBakePipeline::Bake(
     result.expectedFingerprint = worker.sourceFingerprint;
     result.cachePath = CachePath(input.courseName);
     if (!worker.succeeded) {
-        result.status = CourseTerrainMapBakeStatus::Failed;
+        result.status = CourseTerrainMapBakeStatus::kFailed;
         result.message = std::move(worker.message);
         return result;
     }
@@ -236,7 +237,7 @@ CourseTerrainMapBakeResult CourseTerrainMapBakePipeline::Bake(
     ++lifetimeStats_.buildsCompleted;
     if (worker.wroteCache) ++lifetimeStats_.cacheWrites;
     RefreshAssetStats();
-    result.status = CourseTerrainMapBakeStatus::Current;
+    result.status = CourseTerrainMapBakeStatus::kCurrent;
     result.assetAvailable = true;
     result.builtThisCall = true;
     result.message = std::move(worker.message);
@@ -252,10 +253,10 @@ CourseTerrainMapBakeStatus CourseTerrainMapBakePipeline::Assess(
     const uint64_t expected = ResolveFingerprint(input);
     if (expectedFingerprint != nullptr) *expectedFingerprint = expected;
     std::string error;
-    if (!asset.Validate(&error)) return CourseTerrainMapBakeStatus::Failed;
+    if (!asset.Validate(&error)) return CourseTerrainMapBakeStatus::kFailed;
     return asset.IsSourceCurrent(expected)
-        ? CourseTerrainMapBakeStatus::Current
-        : CourseTerrainMapBakeStatus::Stale;
+        ? CourseTerrainMapBakeStatus::kCurrent
+        : CourseTerrainMapBakeStatus::kStale;
 }
 
 void CourseTerrainMapBakePipeline::RequestRebuild() noexcept {
@@ -480,11 +481,11 @@ std::filesystem::path CourseTerrainMapBakePipeline::CachePath(
 
 const char* ToString(CourseTerrainMapBakeStatus status) noexcept {
     switch (status) {
-    case CourseTerrainMapBakeStatus::Missing: return "Missing";
-    case CourseTerrainMapBakeStatus::Building: return "Building";
-    case CourseTerrainMapBakeStatus::Current: return "Current";
-    case CourseTerrainMapBakeStatus::Stale: return "Stale";
-    case CourseTerrainMapBakeStatus::Failed: return "Failed";
+    case CourseTerrainMapBakeStatus::kMissing: return "Missing";
+    case CourseTerrainMapBakeStatus::kBuilding: return "Building";
+    case CourseTerrainMapBakeStatus::kCurrent: return "Current";
+    case CourseTerrainMapBakeStatus::kStale: return "Stale";
+    case CourseTerrainMapBakeStatus::kFailed: return "Failed";
     }
     return "Unknown";
 }

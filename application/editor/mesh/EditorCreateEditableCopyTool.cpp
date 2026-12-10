@@ -66,8 +66,8 @@ bool EditorCreateEditableCopyCommitRequest::Validate(
             "Create Editable Copy Geometry no longer matches its source snapshot.");
         return false;
     }
-    if (decoded.vertices.size() != vertexCount ||
-        decoded.triangles.size() != triangleCount) {
+    if (decoded.Vertices().size() != vertexCount ||
+        decoded.Triangles().size() != triangleCount) {
         SetError(
             errorMessage,
             "Create Editable Copy Geometry counts do not match its payload.");
@@ -96,7 +96,7 @@ EditorUndoResult EditorCreateEditableCopyUndoCommand::Apply(
     std::string error;
     if (!request_.Validate(&error)) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::InvalidArgument,
+            EditorErrorCode::kInvalidArgument,
             error.empty()
                 ? "Create Editable Copy transaction request is invalid."
                 : std::move(error));
@@ -107,13 +107,13 @@ EditorUndoResult EditorCreateEditableCopyUndoCommand::Apply(
         dynamic_cast<IEditorGeometryExecutionService*>(untyped);
     if (service == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Geometry execution service is unavailable.");
     }
     return service->ApplyGeometryState(
         request_.documentKey,
         request_.entityGuid,
-        mode == EditorTransactionApplyMode::Redo ? after_ : before_);
+        mode == EditorTransactionApplyMode::kRedo ? after_ : before_);
 }
 
 std::size_t
@@ -219,18 +219,18 @@ bool EditorCreateEditableCopyTool::Activate(
         loaded.source.sourceGeometryHash};
     request.editableGeometry = std::move(serializedGeometry);
     request.editableGeometryHash = loaded.source.geometry.ContentHash();
-    if (loaded.source.geometry.vertices.size() >
+    if (loaded.source.geometry.Vertices().size() >
             (std::numeric_limits<uint32_t>::max)() ||
-        loaded.source.geometry.triangles.size() >
+        loaded.source.geometry.Triangles().size() >
             (std::numeric_limits<uint32_t>::max)()) {
         outError =
             "Production Mesh source exceeds editable Geometry count limits.";
         return false;
     }
     request.vertexCount =
-        static_cast<uint32_t>(loaded.source.geometry.vertices.size());
+        static_cast<uint32_t>(loaded.source.geometry.Vertices().size());
     request.triangleCount =
-        static_cast<uint32_t>(loaded.source.geometry.triangles.size());
+        static_cast<uint32_t>(loaded.source.geometry.Triangles().size());
     if (!request.Validate(&outError)) {
         return false;
     }
@@ -339,18 +339,18 @@ void EditorCreateEditableCopyTool::BuildViewportOverlay(
     }
 
     auto sink =
-        overlay.Sink(EditorViewportOverlayLayerId::AuthoringHelpers);
-    for (const EditorGeometryTriangle& triangle : mesh->triangles) {
-        if (triangle.vertices[0] >= mesh->vertices.size() ||
-            triangle.vertices[1] >= mesh->vertices.size() ||
-            triangle.vertices[2] >= mesh->vertices.size()) {
+        overlay.Sink(EditorViewportOverlayLayerId::kAuthoringHelpers);
+    for (const EditorGeometryTriangle& triangle : mesh->Triangles()) {
+        if (triangle.vertices[0] >= mesh->Vertices().size() ||
+            triangle.vertices[1] >= mesh->Vertices().size() ||
+            triangle.vertices[2] >= mesh->Vertices().size()) {
             continue;
         }
         EditorViewportProjectedPoint points[3];
         for (uint32_t index = 0; index < 3; ++index) {
             points[index] = coordinates_->ProjectWorld(
                 binding_->workspace->Transform().TransformPoint(
-                    mesh->vertices[triangle.vertices[index]].position));
+                    mesh->Vertices()[triangle.vertices[index]].position));
         }
         for (uint32_t edge = 0; edge < 3; ++edge) {
             const EditorViewportProjectedPoint& a = points[edge];
@@ -379,22 +379,14 @@ std::vector<EditorInteractiveToolProperty>
 EditorCreateEditableCopyTool::Properties() const {
     return {
         {"Operation", "Create Editable Copy",
-            "Clones retained Production Mesh authoring source; no GPU readback."},
-        {"Source Asset", previewState_.assetId,
-            "Production Mesh Asset identifier."},
-        {"Source GUID", previewState_.assetGuid,
-            "Durable source Asset identity."},
-        {"Source Path", previewState_.sourcePath.generic_string(),
-            "Resolved project-local .mesh authoring source."},
-        {"Source Hash", FormatHash(previewState_.sourceGeometryHash),
-            "Immutable source Geometry snapshot hash."},
-        {"Preview Hash", FormatHash(previewState_.previewGeometryHash),
-            "In-memory Dynamic Geometry clone hash."},
-        {"Vertices", std::to_string(previewState_.vertexCount),
-            "Editable vertex count."},
-        {"Triangles", std::to_string(previewState_.triangleCount),
-            "Editable triangle count."},
-        {"Destination Entity",
+            "Clones retained Production Mesh authoring source; no GPU readback."}, {"Source Asset", previewState_.assetId,
+            "Production Mesh Asset identifier."}, {"Source GUID", previewState_.assetGuid,
+            "Durable source Asset identity."}, {"Source Path", previewState_.sourcePath.generic_string(),
+            "Resolved project-local .mesh authoring source."}, {"Source Hash", FormatHash(previewState_.sourceGeometryHash),
+            "Immutable source Geometry snapshot hash."}, {"Preview Hash", FormatHash(previewState_.previewGeometryHash),
+            "In-memory Dynamic Geometry clone hash."}, {"Vertices", std::to_string(previewState_.vertexCount),
+            "Editable vertex count."}, {"Triangles", std::to_string(previewState_.triangleCount),
+            "Editable triangle count."}, {"Destination Entity",
             commitRequest_.has_value() ? commitRequest_->entityGuid
                                        : std::string{},
             "Scene Entity that will receive editable Geometry on commit."}};
@@ -426,9 +418,9 @@ CreateEditorCreateEditableCopyToolDescriptor(
     descriptor.requiresAuthoring = true;
     descriptor.cancelOnSelectionChange = true;
     descriptor.transactionPolicy =
-        EditorInteractiveToolTransactionPolicy::SingleCommandOnAccept;
+        EditorInteractiveToolTransactionPolicy::kSingleCommandOnAccept;
     descriptor.selectionBoundary =
-        EditorInteractiveToolSelectionBoundary::PrimaryObjectChange;
+        EditorInteractiveToolSelectionBoundary::kPrimaryObjectChange;
     descriptor.build = [binding]() {
         return std::make_unique<EditorCreateEditableCopyTool>(binding);
     };

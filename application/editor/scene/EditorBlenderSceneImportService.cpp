@@ -130,9 +130,7 @@ Matrix3 RotationX(double radians) {
     const double cosine = std::cos(radians);
     const double sine = std::sin(radians);
     return Matrix3{{
-        {1.0, 0.0, 0.0},
-        {0.0, cosine, -sine},
-        {0.0, sine, cosine},
+        {1.0, 0.0, 0.0}, {0.0, cosine, -sine}, {0.0, sine, cosine},
     }};
 }
 
@@ -140,9 +138,7 @@ Matrix3 RotationY(double radians) {
     const double cosine = std::cos(radians);
     const double sine = std::sin(radians);
     return Matrix3{{
-        {cosine, 0.0, sine},
-        {0.0, 1.0, 0.0},
-        {-sine, 0.0, cosine},
+        {cosine, 0.0, sine}, {0.0, 1.0, 0.0}, {-sine, 0.0, cosine},
     }};
 }
 
@@ -150,9 +146,7 @@ Matrix3 RotationZ(double radians) {
     const double cosine = std::cos(radians);
     const double sine = std::sin(radians);
     return Matrix3{{
-        {cosine, -sine, 0.0},
-        {sine, cosine, 0.0},
-        {0.0, 0.0, 1.0},
+        {cosine, -sine, 0.0}, {sine, cosine, 0.0}, {0.0, 0.0, 1.0},
     }};
 }
 
@@ -206,9 +200,7 @@ BlenderLevelVector3 ConvertRotation(
         Multiply(RotationZ(sourceRadians.z), RotationY(sourceRadians.y)),
         RotationX(sourceRadians.x));
     const Matrix3 sourceToEngine{{
-        {1.0, 0.0, 0.0},
-        {0.0, 0.0, 1.0},
-        {0.0, -1.0, 0.0},
+        {1.0, 0.0, 0.0}, {0.0, 0.0, 1.0}, {0.0, -1.0, 0.0},
     }};
     const Matrix3 engine = Multiply(
         Multiply(sourceToEngine, source),
@@ -269,9 +261,7 @@ EditorSceneComponent MakeTransformComponent(
     EditorSceneComponent component{};
     component.typeId = std::string(kEditorTransformComponentType);
     component.properties = {
-        {"translation", FormatVector(transform.translation)},
-        {"rotation", FormatVector(transform.rotationRadians)},
-        {"scale", FormatVector(transform.scaling)},
+        {"translation", FormatVector(transform.translation)}, {"rotation", FormatVector(transform.rotationRadians)}, {"scale", FormatVector(transform.scaling)},
     };
     return component;
 }
@@ -283,13 +273,7 @@ EditorSceneComponent MakeSceneSourceComponent(
     EditorSceneComponent component{};
     component.typeId = std::string(kEditorBlenderSceneSourceComponentType);
     component.properties = {
-        {"scene_guid", level.sceneGuid},
-        {"scene_name", level.name},
-        {"source_path", sourcePath.generic_string()},
-        {"schema_version", std::to_string(level.schemaVersion)},
-        {"unit_scale_meters", FormatNumber(level.coordinateSystem.unitScaleMeters)},
-        {"world_units_per_meter", FormatNumber(worldUnitsPerMeter)},
-        {"coordinate_mapping", "X=+X Y=+Z Z=-Y"},
+        {"scene_guid", level.sceneGuid}, {"scene_name", level.name}, {"source_path", sourcePath.generic_string()}, {"schema_version", std::to_string(level.schemaVersion)}, {"unit_scale_meters", FormatNumber(level.coordinateSystem.unitScaleMeters)}, {"world_units_per_meter", FormatNumber(worldUnitsPerMeter)}, {"coordinate_mapping", "X=+X Y=+Z Z=-Y"},
     };
     return component;
 }
@@ -300,12 +284,7 @@ EditorSceneComponent MakeObjectSourceComponent(
     EditorSceneComponent component{};
     component.typeId = std::string(kEditorBlenderObjectSourceComponentType);
     component.properties = {
-        {"scene_guid", level.sceneGuid},
-        {"object_guid", object.guid},
-        {"blender_type", object.blenderType},
-        {"source_name", object.name},
-        {"file_name", object.fileName.value_or(std::string{})},
-        {"connected", "true"},
+        {"scene_guid", level.sceneGuid}, {"object_guid", object.guid}, {"blender_type", object.blenderType}, {"source_name", object.name}, {"file_name", object.fileName.value_or(std::string{})}, {"connected", "true"},
     };
     return component;
 }
@@ -314,9 +293,7 @@ EditorSceneComponent MakeSpawnComponent(const BlenderLevelObject& object) {
     EditorSceneComponent component{};
     component.typeId = std::string(kEditorGameplaySpawnPointComponentType);
     component.properties = {
-        {"kind", ge3::level::ToString(object.spawnKind)},
-        {"enemy_type", ge3::level::ToString(object.enemyType)},
-        {"blender_managed", "true"},
+        {"kind", ge3::level::ToString(object.spawnKind)}, {"enemy_type", ge3::level::ToString(object.enemyType)}, {"blender_managed", "true"},
     };
     return component;
 }
@@ -328,10 +305,8 @@ EditorSceneComponent MakeColliderComponent(
     component.typeId = std::string(kEditorBoxColliderComponentType);
     component.properties = {
         {"center", FormatVector(ConvertPosition(
-            object.collider->center, unitsPerBlenderUnit))},
-        {"size", FormatVector(ConvertSize(
-            object.collider->size, unitsPerBlenderUnit))},
-        {"blender_managed", "true"},
+            object.collider->center, unitsPerBlenderUnit))}, {"size", FormatVector(ConvertSize(
+            object.collider->size, unitsPerBlenderUnit))}, {"blender_managed", "true"},
     };
     return component;
 }
@@ -392,7 +367,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::ImportFile(
     EditorScene& scene,
     const EditorBlenderSceneImportOptions& options) const {
     return LoadAndApply(
-        EditorBlenderSceneImportMode::Import, sourcePath, scene, options);
+        EditorBlenderSceneImportMode::kImport, sourcePath, scene, options);
 }
 
 EditorBlenderSceneImportResult EditorBlenderSceneImportService::ReimportFile(
@@ -400,7 +375,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::ReimportFile(
     EditorScene& scene,
     const EditorBlenderSceneImportOptions& options) const {
     return LoadAndApply(
-        EditorBlenderSceneImportMode::Reimport, sourcePath, scene, options);
+        EditorBlenderSceneImportMode::kReimport, sourcePath, scene, options);
 }
 
 EditorBlenderSceneImportResult
@@ -409,7 +384,7 @@ EditorBlenderSceneImportService::ImportOrReimportFile(
     EditorScene& scene,
     const EditorBlenderSceneImportOptions& options) const {
     return LoadAndApply(
-        EditorBlenderSceneImportMode::ImportOrReimport,
+        EditorBlenderSceneImportMode::kImportOrReimport,
         sourcePath,
         scene,
         options);
@@ -421,7 +396,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Import(
     EditorScene& scene,
     const EditorBlenderSceneImportOptions& options) const {
     return Apply(
-        EditorBlenderSceneImportMode::Import,
+        EditorBlenderSceneImportMode::kImport,
         level,
         sourcePath,
         scene,
@@ -434,7 +409,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Reimport(
     EditorScene& scene,
     const EditorBlenderSceneImportOptions& options) const {
     return Apply(
-        EditorBlenderSceneImportMode::Reimport,
+        EditorBlenderSceneImportMode::kReimport,
         level,
         sourcePath,
         scene,
@@ -448,7 +423,7 @@ EditorBlenderSceneImportService::ImportOrReimport(
     EditorScene& scene,
     const EditorBlenderSceneImportOptions& options) const {
     return Apply(
-        EditorBlenderSceneImportMode::ImportOrReimport,
+        EditorBlenderSceneImportMode::kImportOrReimport,
         level,
         sourcePath,
         scene,
@@ -464,9 +439,8 @@ EditorBlenderSceneImportService::LoadAndApply(
     ge3::level::BlenderLevelLoadResult loaded = loader_.LoadFile(sourcePath);
     if (!loaded.Succeeded()) {
         EditorBlenderSceneImportResult result = Failure(
-            EditorBlenderSceneImportErrorCode::LoadFailed,
-            sourcePath,
-            {},
+            EditorBlenderSceneImportErrorCode::kLoadFailed,
+            sourcePath, {},
             loaded.error.has_value()
                 ? "Blender Level JSON load failed: " + loaded.error->message
                 : "Blender Level JSON load failed.");
@@ -486,7 +460,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
         options.worldUnitsPerMeter <= 0.0 ||
         options.worldUnitsPerMeter > 1.0e9) {
         return Failure(
-            EditorBlenderSceneImportErrorCode::InvalidArgument,
+            EditorBlenderSceneImportErrorCode::kInvalidArgument,
             sourcePath,
             level.sceneGuid,
             "worldUnitsPerMeter must be finite and within (0, 1e9].");
@@ -503,7 +477,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
         !std::isfinite(level.coordinateSystem.unitScaleMeters) ||
         level.coordinateSystem.unitScaleMeters <= 0.0) {
         return Failure(
-            EditorBlenderSceneImportErrorCode::InvalidArgument,
+            EditorBlenderSceneImportErrorCode::kInvalidArgument,
             sourcePath,
             level.sceneGuid,
             "Blender Level data does not satisfy the typed schema v1 contract.");
@@ -511,7 +485,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
     if (options.requireExactlyOnePlayerSpawn &&
         level.PlayerSpawnCount() != 1) {
         return Failure(
-            EditorBlenderSceneImportErrorCode::PlayabilityViolation,
+            EditorBlenderSceneImportErrorCode::kPlayabilityViolation,
             sourcePath,
             level.sceneGuid,
             "A playable Blender Level import requires exactly one Player spawn.");
@@ -519,7 +493,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
     if (!options.destinationParentGuid.empty() &&
         scene.FindEntity(options.destinationParentGuid) == nullptr) {
         return Failure(
-            EditorBlenderSceneImportErrorCode::InvalidArgument,
+            EditorBlenderSceneImportErrorCode::kInvalidArgument,
             sourcePath,
             level.sceneGuid,
             "The requested destination parent Entity does not exist.");
@@ -535,7 +509,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
         unitsPerBlenderUnit >
             static_cast<double>((std::numeric_limits<float>::max)())) {
         return Failure(
-            EditorBlenderSceneImportErrorCode::InvalidArgument,
+            EditorBlenderSceneImportErrorCode::kInvalidArgument,
             sourcePath,
             level.sceneGuid,
             "The combined Blender-to-GE3 unit scale is outside the finite float range.");
@@ -545,25 +519,25 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
     for (const SourceObjectEntry& entry : sourceObjects) {
         const BlenderLevelObject& object = *entry.object;
         const bool spawnValid =
-            object.spawnKind == BlenderSpawnKind::None ||
-            object.spawnKind == BlenderSpawnKind::Player ||
-            object.spawnKind == BlenderSpawnKind::Enemy;
+            object.spawnKind == BlenderSpawnKind::kNone ||
+            object.spawnKind == BlenderSpawnKind::kPlayer ||
+            object.spawnKind == BlenderSpawnKind::kEnemy;
         const bool enemyTypeValid =
-            object.enemyType == BlenderEnemyType::None ||
-            object.enemyType == BlenderEnemyType::Drone ||
-            object.enemyType == BlenderEnemyType::Turret ||
-            object.enemyType == BlenderEnemyType::Boss;
+            object.enemyType == BlenderEnemyType::kNone ||
+            object.enemyType == BlenderEnemyType::kDrone ||
+            object.enemyType == BlenderEnemyType::kTurret ||
+            object.enemyType == BlenderEnemyType::kBoss;
         if (!IsLowerHexGuid(object.guid) ||
             !sourceObjectGuids.insert(object.guid).second ||
             object.name.empty() ||
             object.blenderType.empty() ||
             !spawnValid ||
             !enemyTypeValid ||
-            (object.spawnKind == BlenderSpawnKind::Enemy &&
-                object.enemyType == BlenderEnemyType::None) ||
+            (object.spawnKind == BlenderSpawnKind::kEnemy &&
+                object.enemyType == BlenderEnemyType::kNone) ||
             (object.collider.has_value() && object.collider->type != "BOX")) {
             return Failure(
-                EditorBlenderSceneImportErrorCode::InvalidArgument,
+                EditorBlenderSceneImportErrorCode::kInvalidArgument,
                 sourcePath,
                 level.sceneGuid,
                 "Blender Object does not satisfy the typed schema v1 contract: " +
@@ -575,7 +549,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
             !IsRepresentable(converted.rotationRadians) ||
             !IsRepresentable(converted.scaling)) {
             return Failure(
-                EditorBlenderSceneImportErrorCode::InvalidArgument,
+                EditorBlenderSceneImportErrorCode::kInvalidArgument,
                 sourcePath,
                 level.sceneGuid,
                 "Converted Transform exceeds the GE3 finite float range: " +
@@ -589,7 +563,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
             if (!IsRepresentable(center) || !IsRepresentable(size) ||
                 size.x <= 0.0 || size.y <= 0.0 || size.z <= 0.0) {
                 return Failure(
-                    EditorBlenderSceneImportErrorCode::InvalidArgument,
+                    EditorBlenderSceneImportErrorCode::kInvalidArgument,
                     sourcePath,
                     level.sceneGuid,
                     "Converted BOX collider is invalid: " + entry.object->name);
@@ -608,7 +582,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
         }
         if (anchor != nullptr) {
             return Failure(
-                EditorBlenderSceneImportErrorCode::IdentityConflict,
+                EditorBlenderSceneImportErrorCode::kIdentityConflict,
                 sourcePath,
                 level.sceneGuid,
                 "Multiple Blender Scene anchors use the same scene_guid.");
@@ -617,16 +591,16 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
     }
 
     const bool hasExistingImport = anchor != nullptr;
-    if (mode == EditorBlenderSceneImportMode::Import && hasExistingImport) {
+    if (mode == EditorBlenderSceneImportMode::kImport && hasExistingImport) {
         return Failure(
-            EditorBlenderSceneImportErrorCode::SourceAlreadyImported,
+            EditorBlenderSceneImportErrorCode::kSourceAlreadyImported,
             sourcePath,
             level.sceneGuid,
             "This Blender Scene is already imported; use Reimport.");
     }
-    if (mode == EditorBlenderSceneImportMode::Reimport && !hasExistingImport) {
+    if (mode == EditorBlenderSceneImportMode::kReimport && !hasExistingImport) {
         return Failure(
-            EditorBlenderSceneImportErrorCode::SourceNotImported,
+            EditorBlenderSceneImportErrorCode::kSourceNotImported,
             sourcePath,
             level.sceneGuid,
             "No imported Blender Scene with this scene_guid exists.");
@@ -641,7 +615,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
         const std::string anchorGuid = MakeAnchorGuid(level.sceneGuid);
         if (working.FindEntity(anchorGuid) != nullptr) {
             return Failure(
-                EditorBlenderSceneImportErrorCode::IdentityConflict,
+                EditorBlenderSceneImportErrorCode::kIdentityConflict,
                 sourcePath,
                 level.sceneGuid,
                 "The deterministic Blender Scene anchor GUID conflicts with an existing Entity.");
@@ -652,7 +626,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
             anchorGuid);
         if (anchor == nullptr) {
             return Failure(
-                EditorBlenderSceneImportErrorCode::IdentityConflict,
+                EditorBlenderSceneImportErrorCode::kIdentityConflict,
                 sourcePath,
                 level.sceneGuid,
                 "Could not create the Blender Scene anchor Entity.");
@@ -664,7 +638,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
             if (options.destinationParentGuid == anchorGuid ||
                 working.IsDescendant(options.destinationParentGuid, anchorGuid)) {
                 return Failure(
-                    EditorBlenderSceneImportErrorCode::InvalidArgument,
+                    EditorBlenderSceneImportErrorCode::kInvalidArgument,
                     sourcePath,
                     level.sceneGuid,
                     "The destination parent would create an Entity hierarchy cycle.");
@@ -693,7 +667,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
         if (objectGuid.empty() ||
             !existingByObjectGuid.emplace(objectGuid, entity.guid).second) {
             return Failure(
-                EditorBlenderSceneImportErrorCode::IdentityConflict,
+                EditorBlenderSceneImportErrorCode::kIdentityConflict,
                 sourcePath,
                 level.sceneGuid,
                 "Imported Blender Object identity is missing or duplicated.");
@@ -713,7 +687,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
             entityGuid = MakeObjectGuid(level.sceneGuid, object.guid);
             if (working.FindEntity(entityGuid) != nullptr) {
                 return Failure(
-                    EditorBlenderSceneImportErrorCode::IdentityConflict,
+                    EditorBlenderSceneImportErrorCode::kIdentityConflict,
                     sourcePath,
                     level.sceneGuid,
                     "A deterministic Blender Object Entity GUID conflicts with an existing Entity.");
@@ -723,7 +697,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
                 : entityByObjectGuid.at(entry.parentObjectGuid);
             if (working.CreateEntity(object.name, parentGuid, entityGuid) == nullptr) {
                 return Failure(
-                    EditorBlenderSceneImportErrorCode::IdentityConflict,
+                    EditorBlenderSceneImportErrorCode::kIdentityConflict,
                     sourcePath,
                     level.sceneGuid,
                     "Could not create an Entity for Blender Object: " + object.name);
@@ -735,7 +709,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
         EditorSceneEntity* entity = working.FindEntity(entityGuid);
         if (entity == nullptr) {
             return Failure(
-                EditorBlenderSceneImportErrorCode::IdentityConflict,
+                EditorBlenderSceneImportErrorCode::kIdentityConflict,
                 sourcePath,
                 level.sceneGuid,
                 "Imported Blender Object Entity unexpectedly disappeared.");
@@ -751,7 +725,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
             MakeTransformComponent(ConvertTransform(
                 object.transform, unitsPerBlenderUnit)));
         SetComponent(*entity, MakeObjectSourceComponent(level, object));
-        if (object.spawnKind == BlenderSpawnKind::None) {
+        if (object.spawnKind == BlenderSpawnKind::kNone) {
             RemoveComponent(*entity, kEditorGameplaySpawnPointComponentType);
         } else {
             SetComponent(*entity, MakeSpawnComponent(object));
@@ -779,7 +753,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
                 *object.fileName);
         } else {
             const EditorAssetReferenceResolution resolution =
-                assets_->ResolveReference(EditorAssetKind::Mesh, *object.fileName);
+                assets_->ResolveReference(EditorAssetKind::kMesh, *object.fileName);
             if (!resolution.resolved || resolution.record == nullptr) {
                 ++result.unresolvedMeshCount;
                 result.warnings.push_back(
@@ -794,8 +768,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
                 EditorSceneComponent managedMesh{};
                 managedMesh.typeId = std::string(kEditorMeshRendererComponentType);
                 managedMesh.properties = {
-                    {"blender_managed", "true"},
-                    {"source_file_name", *object.fileName},
+                    {"blender_managed", "true"}, {"source_file_name", *object.fileName},
                 };
                 managedMesh.references = {
                     {"asset", {}, resolution.record->guid},
@@ -820,7 +793,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
     if (!staleEntityGuids.empty() && options.removeMissingSourceObjects) {
         if (ReferencesRemovedEntity(working, staleEntityGuids)) {
             return Failure(
-                EditorBlenderSceneImportErrorCode::IdentityConflict,
+                EditorBlenderSceneImportErrorCode::kIdentityConflict,
                 sourcePath,
                 level.sceneGuid,
                 "A stale Blender Object is owned by a Prefab instance and cannot be removed safely.");
@@ -888,7 +861,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
     const EditorSceneValidationReport validation = working.Validate();
     if (!validation.Succeeded()) {
         return Failure(
-            EditorBlenderSceneImportErrorCode::SceneValidationFailed,
+            EditorBlenderSceneImportErrorCode::kSceneValidationFailed,
             sourcePath,
             level.sceneGuid,
             "Imported EditorScene validation failed: " +
@@ -901,7 +874,7 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
     working.revision = scene.revision + 1;
     scene = std::move(working);
     result.succeeded = true;
-    result.errorCode = EditorBlenderSceneImportErrorCode::None;
+    result.errorCode = EditorBlenderSceneImportErrorCode::kNone;
     result.message = result.reimported
         ? "Reimported Blender Scene into EditorScene."
         : "Imported Blender Scene into EditorScene.";
@@ -910,18 +883,18 @@ EditorBlenderSceneImportResult EditorBlenderSceneImportService::Apply(
 
 const char* ToString(EditorBlenderSceneImportErrorCode value) noexcept {
     switch (value) {
-    case EditorBlenderSceneImportErrorCode::None: return "None";
-    case EditorBlenderSceneImportErrorCode::LoadFailed: return "LoadFailed";
-    case EditorBlenderSceneImportErrorCode::InvalidArgument: return "InvalidArgument";
-    case EditorBlenderSceneImportErrorCode::PlayabilityViolation:
+    case EditorBlenderSceneImportErrorCode::kNone: return "None";
+    case EditorBlenderSceneImportErrorCode::kLoadFailed: return "LoadFailed";
+    case EditorBlenderSceneImportErrorCode::kInvalidArgument: return "InvalidArgument";
+    case EditorBlenderSceneImportErrorCode::kPlayabilityViolation:
         return "PlayabilityViolation";
-    case EditorBlenderSceneImportErrorCode::SourceAlreadyImported:
+    case EditorBlenderSceneImportErrorCode::kSourceAlreadyImported:
         return "SourceAlreadyImported";
-    case EditorBlenderSceneImportErrorCode::SourceNotImported:
+    case EditorBlenderSceneImportErrorCode::kSourceNotImported:
         return "SourceNotImported";
-    case EditorBlenderSceneImportErrorCode::IdentityConflict:
+    case EditorBlenderSceneImportErrorCode::kIdentityConflict:
         return "IdentityConflict";
-    case EditorBlenderSceneImportErrorCode::SceneValidationFailed:
+    case EditorBlenderSceneImportErrorCode::kSceneValidationFailed:
         return "SceneValidationFailed";
     }
     return "Unknown";

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailSideRock.h"
 #include "RailRearPursuitRules.h"
 #include "RailGroundBatteryAttack.h"
@@ -43,7 +44,7 @@ bool ValidEnemyDescription(const CourseEnemyActorDesc& d) {
         d.localScale.x, d.localScale.y, d.localScale.z, d.stationaryActivationDistance}) &&
         d.stationaryActivationDistance >= -1.0f &&
         d.hitPoints >= 0.0f && d.lifetime > 0.0f && d.radius > 0.0f &&
-        d.entrySource<=EnemyEntrySource::LocalApproach && d.energyShield.Validate();
+        d.entrySource<=EnemyEntrySource::kLocalApproach && d.energyShield.Validate();
 }
 
 bool ValidObstacleDescription(const CourseObstacleActorDesc& d) {
@@ -112,21 +113,15 @@ struct RoleValueRule {
 // Each table uses the first matching rule. In particular, a turret chaser
 // uses the turret pattern and interval, and the chase projectile speed.
 constexpr RoleWeaponRule kRoleWeaponRules[]{
-    {kBossRole, "gatekeeper_boss", CourseEnemyFirePattern::BossArc, 0.72f},
-    {kEmplacementRole, "cliff_turret", CourseEnemyFirePattern::Spread, 0.58f},
-    {kChaseRole, "drone_chaser", CourseEnemyFirePattern::Twin, 0.46f},
+    {kBossRole, "gatekeeper_boss", CourseEnemyFirePattern::kBossArc, 0.72f}, {kEmplacementRole, "cliff_turret", CourseEnemyFirePattern::kSpread, 0.58f}, {kChaseRole, "drone_chaser", CourseEnemyFirePattern::kTwin, 0.46f},
 };
 
 constexpr RoleValueRule kRoleHitPoints[]{
-    {kBossRole, 520.0f},
-    {kTurretRole, 90.0f},
-    {kLeaderRole, 45.0f},
+    {kBossRole, 520.0f}, {kTurretRole, 90.0f}, {kLeaderRole, 45.0f},
 };
 
 constexpr RoleValueRule kRoleBulletSpeeds[]{
-    {kBossRole, 58.0f},
-    {kChaseRole, 64.0f},
-    {kEmplacementRole, 52.0f},
+    {kBossRole, 58.0f}, {kChaseRole, 64.0f}, {kEmplacementRole, 52.0f},
 };
 
 // Indexed by CourseEnemyFirePattern. A zero vertical speed means no override.
@@ -172,8 +167,8 @@ CourseEnemyRoleDefaults ResolveCourseEnemyRoleDefaults(std::string_view role) no
 bool CourseEnemyActor::HoldsCombatPositionUntilResolved() const {
     if (!behaviorDefinition.commercialBehavior || !behaviorDefinition.maintainForwardEngagementBand) return false;
     // The cavern gunships repeat the same aim, attack and recoil choreography.
-    if (desc.actorAssetId == RailGatling::CavernWeapon || desc.actorAssetId == RailCavernLightning::Actor ||
-        desc.actorAssetId == RailCavernVortexCharge::Actor) return true;
+    if (desc.actorAssetId == RailGatling::kCavernWeapon || desc.actorAssetId == RailCavernLightning::kActor ||
+        desc.actorAssetId == RailCavernVortexCharge::kActor) return true;
     return !behaviorDefinition.choreographedAttackPass &&
         (desc.meshId == "twin_shield_hull" || desc.actorAssetId == "short_interceptor" ||
             desc.meshId == "combat_sniper_hull" || RailMothership::IsCombatActor(desc.actorAssetId));
@@ -201,7 +196,7 @@ uint32_t CourseSpawnRuntime::CommitEnemyVolley(
     for (CourseEnemyActor& actor : enemies_) {
         if (actor.actorId != actorId) continue;
         if (!actor.fireSafetyAllowed || !actor.attackState.tokenReserved ||
-            actor.attackState.phase != EnemyAttackRuntimePhase::Executing ||
+            actor.attackState.phase != EnemyAttackRuntimePhase::kExecuting ||
             intentSequence == 0 || tokenId == 0 ||
             actor.attackState.intentSequence != intentSequence ||
             actor.attackState.tokenId != tokenId ||
@@ -386,13 +381,13 @@ void CourseSpawnRuntime::BeginLockPracticeDeparture(float playerSpeed) {
 }
 
 void CourseSpawnRuntime::PeelBridgeEscort(float playerDistance) {
-    if(playerDistance<RailNeedlesPatrol::PeelDistance)return;
+    if(playerDistance<RailNeedlesPatrol::kPeelDistance)return;
     for(auto& actor:enemies_) {
         const bool scout=RailNeedlesPatrol::Slot(actor.desc.waveId)>=0;
-        const bool sentry=playerDistance>=RailMothership::BridgeLookoutPeelDistance &&
-            actor.desc.waveId==RailMothership::BridgeLookoutWave && actor.terrainIngress.finished;
-        const bool escort = actor.desc.waveId==RailMothership::BridgeEscortWave && actor.carrierDeployment.finished &&
-            playerDistance>=RailMothership::BridgeEscortPeelDistance;
+        const bool sentry=playerDistance>=RailMothership::kBridgeLookoutPeelDistance &&
+            actor.desc.waveId==RailMothership::kBridgeLookoutWave && actor.terrainIngress.finished;
+        const bool escort = actor.desc.waveId==RailMothership::kBridgeEscortWave && actor.carrierDeployment.finished &&
+            playerDistance>=RailMothership::kBridgeEscortPeelDistance;
         if ((!scout && !sentry && !escort) || actor.desc.hitPoints<=0.0f || actor.entranceExitState.exitRequested)continue;
         if(scout) {
             actor.terrainIngress.finished=true;
@@ -496,16 +491,16 @@ bool CourseSpawnRuntime::ValidateCheckpoint(
     for (const CourseEnemyActor& actor : checkpoint.enemies) {
         valid = valid && validId(actor.actorId) && ValidEnemyDescription(actor.desc) && actor.energyShield.Validate(actor.desc.energyShield) &&
             FiniteValues({actor.rearArmor.rebuildRemaining,actor.rearArmor.exposedRemaining}) &&
-            actor.rearArmor.intact<=RailRearArmor::FullMask &&
+            actor.rearArmor.intact<=RailRearArmor::kFullMask &&
             actor.rearArmor.rebuildRemaining>=0 &&
             actor.rearArmor.rebuildRemaining<=(actor.desc.actorAssetId=="rear_fang" ?
-                RailRearArmor::FangWingRebuildSeconds : RailRearArmor::RebuildSeconds) &&
-            actor.rearArmor.exposedRemaining>=0 && actor.rearArmor.exposedRemaining<=RailRearArmor::ExposedSeconds &&
+                RailRearArmor::kFangWingRebuildSeconds : RailRearArmor::kRebuildSeconds) &&
+            actor.rearArmor.exposedRemaining>=0 && actor.rearArmor.exposedRemaining<=RailRearArmor::kExposedSeconds &&
             FiniteValues({actor.veilSensorHitPoints,actor.veilDescentAim.x,actor.veilDescentAim.y}) &&
             actor.veilSensorHitPoints>=0 && actor.veilSensorHitPoints<=kVeilSensorHitPoints &&
             FiniteValues({actor.age, actor.fireTimer, actor.fireVisibleTime}) && actor.age >= 0.0f &&
             FiniteValues({actor.turretMotion.rotorAngle,actor.turretMotion.rotorSpeed,actor.turretMotion.lastFireAge}) &&
-            actor.turretMotion.rotorSpeed>=0 && actor.turretMotion.rotorSpeed<=RailTurret::SpinSpeed+.001f &&
+            actor.turretMotion.rotorSpeed>=0 && actor.turretMotion.rotorSpeed<=RailTurret::kSpinSpeed+.001f &&
             ValidateRailEnemyIngress(actor.terrainIngress) &&
             (!actor.carrierDeployment.initialized ||
                 (FiniteValues({actor.carrierDeployment.elapsed,actor.carrierDeployment.delay,
@@ -582,7 +577,7 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
 }
 
 void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFrameInput& safetyInput, uint32_t lateralHoldActorId) {
-    const drone_perf::Scope profile(drone_perf::Stage::Spawn);
+    const drone_perf::Scope profile(drone_perf::Stage::kSpawn);
     const float dt = (std::max)(0.0f, deltaTime);
     fireSafetyStats_ = {};
     for(auto& enemy:enemies_) {
@@ -591,7 +586,7 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
             safetyInput.playerDistance<enemy.desc.stationaryActivationDistance;
         if(enemy.stationaryDormant || wasDormant) {
             auto& staging=enemy.entranceExitState;
-            staging.initialized=true;staging.phase=EnemyEntranceExitPhase::Active;
+            staging.initialized=true;staging.phase=EnemyEntranceExitPhase::kActive;
             staging.presentationAlpha=staging.presentationScale=1.0f;
             staging.targetable=!enemy.stationaryDormant && enemy.groundPlacementResolved;
             staging.attackSuppressed=!staging.targetable;
@@ -610,9 +605,9 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
         for (auto& actor : enemies_) {
             if (RailMothership::PartIndex(actor.desc.actorAssetId)<0 || actor.desc.hitPoints<=0) continue;
             auto& state=actor.behaviorState;
-            actor.desc.distanceOffset=safetyInput.playerDistance+RailMothership::PartForwardDistance-actor.desc.spawnDistance;
+            actor.desc.distanceOffset=safetyInput.playerDistance+RailMothership::kPartForwardDistance-actor.desc.spawnDistance;
             state.integratedForwardOffset=actor.desc.distanceOffset-state.authoredForwardOffset-state.behaviorForwardOffset;
-            state.engagementBandForwardDistance=RailMothership::PartForwardDistance;
+            state.engagementBandForwardDistance=RailMothership::kPartForwardDistance;
             state.engagementBandVelocity=(std::max)(0.0f,safetyInput.playerSpeed);
             actor.desc.lateralOffset=state.authoredLateralOffset;
             actor.desc.verticalOffset=state.authoredVerticalOffset;
@@ -672,7 +667,7 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
                     }
                 }
                 auto& staging=enemy.entranceExitState;
-                staging.initialized=true;staging.phase=EnemyEntranceExitPhase::Active;
+                staging.initialized=true;staging.phase=EnemyEntranceExitPhase::kActive;
                 staging.targetable=placed;staging.attackSuppressed=!placed;staging.presentationAlpha=placed?1.0f:0.0f;
                 if(!placed) { enemy.fireEnvironmentReady=false;InvalidateEnemyAttackWarning(enemy.actorId);continue; }
                 enemy.groundPlacementResolved=true;
@@ -705,7 +700,7 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
     enemyEntranceExitDirector_.Update(*this, dt);
     for(auto& actor:enemies_) {
         auto& staging=actor.entranceExitState;
-        if(actor.desc.waveId!="short_lock" || staging.phase!=EnemyEntranceExitPhase::Exiting)continue;
+        if(actor.desc.waveId!="short_lock" || staging.phase!=EnemyEntranceExitPhase::kExiting)continue;
         // Use the full hull's clearance, including banking and presentation scale.
         if(safetyInput.railPath && safetyInput.viewProjection) {
             const auto position=ResolveRailLocal(*safetyInput.railPath,actor.desc.spawnDistance,
@@ -713,7 +708,7 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
             const auto& m=safetyInput.viewProjection->m;
             const float radius=actor.desc.radius*3.0f*
                 (std::max)({actor.desc.localScale.x,actor.desc.localScale.y,actor.desc.localScale.z})+2.0f;
-            const auto outside=[&](int axis,float sign) {
+            const auto outside=[&](std::int32_t axis,float sign) {
                 const ge3::Vector3 normal{m[0][3]+sign*m[0][axis],m[1][3]+sign*m[1][axis],m[2][3]+sign*m[2][axis]};
                 const float planeDistance=position.x*normal.x+position.y*normal.y+position.z*normal.z+
                     m[3][3]+sign*m[3][axis];
@@ -759,13 +754,13 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
 
     enemyAttackCoordinator_.Update(*this, enemyBehaviorSystem_.Frame(), dt);
     for(auto& actor:enemies_) {
-        const bool cavernGatling = actor.desc.actorAssetId == RailGatling::CavernWeapon;
+        const bool cavernGatling = actor.desc.actorAssetId == RailGatling::kCavernWeapon;
         const bool rotating = actor.desc.meshId == "gatling_turret" || cavernGatling;
         if (!rotating && !RailTurret::ForMesh(actor.desc.meshId).movingMesh) continue;
-        const bool alive=actor.desc.hitPoints>0 && actor.combatState.phase!=EnemyCombatPhase::Dying && actor.combatState.phase!=EnemyCombatPhase::Retired;
+        const bool alive=actor.desc.hitPoints>0 && actor.combatState.phase!=EnemyCombatPhase::kDying && actor.combatState.phase!=EnemyCombatPhase::kRetired;
         const bool warning=actor.fireEnvironmentReady && actor.behaviorState.attackIntentActive && actor.attackState.tokenReserved;
-        const float spinAfterFire = cavernGatling ? actor.desc.bulletCount * RailGatling::CavernShotInterval :
-            RailTurret::DefaultSpinAfterFire;
+        const float spinAfterFire = cavernGatling ? actor.desc.bulletCount * RailGatling::kCavernShotInterval :
+            RailTurret::kDefaultSpinAfterFire;
         RailTurret::UpdateMotion(actor.turretMotion,actor.age,actor.fireSequence,dt,warning,alive,rotating,spinAfterFire);
     }
     EnemyTargetingFrameInput targetingInput{};
@@ -785,7 +780,7 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
     fireSafetyStats_.bulletsEmitted +=
         enemyAttackExecutionSystem_.Frame().emittedProjectiles;
     for(auto& actor:enemies_)
-        if(RailTurret::ForMesh(actor.desc.meshId).movingMesh || actor.desc.actorAssetId==RailGatling::CavernWeapon)
+        if(RailTurret::ForMesh(actor.desc.meshId).movingMesh || actor.desc.actorAssetId==RailGatling::kCavernWeapon)
             RailTurret::ObserveFire(actor.turretMotion,actor.age,actor.fireSequence);
 
     EnemyProjectileFrameInput projectileInput{};
@@ -802,24 +797,24 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
             const float previousAge=obstacle.age;
             obstacle.age+=SlabAdvance(obstacle,safetyInput.playerDistance,dt);
             if(IsRavineSlab(obstacle))continue;
-            if(previousAge>=GroundImpact || obstacle.age<SupportBreak)continue;
+            if(previousAge>=kGroundImpact || obstacle.age<kSupportBreak)continue;
             const auto stone=Stone(obstacle,obstacle.age).rail;
             const auto extents=obstacle.desc.halfExtents;
             const float rockBottom=stone.y-extents.y;
             const uint64_t shotId=SlabTriggerShot(obstacle);
-            const auto batteryWave=IsShelf(obstacle)?ShelfBatteryWave:ArchBatteryWave;
+            const auto batteryWave=IsShelf(obstacle)?kShelfBatteryWave:kArchBatteryWave;
             for(const auto& enemy:enemies_) {
                 if(enemy.desc.waveId!=batteryWave || enemy.desc.hitPoints<=0 ||
                     std::abs(enemy.desc.lateralOffset-stone.x)>extents.x ||
                     std::abs(enemy.desc.spawnDistance+enemy.desc.distanceOffset-stone.z)>extents.z ||
-                    (rockBottom>enemy.desc.verticalOffset+enemy.desc.radius && obstacle.age<GroundImpact))continue;
+                    (rockBottom>enemy.desc.verticalOffset+enemy.desc.radius && obstacle.age<kGroundImpact))continue;
                 if(!shotId) {
                     enemyCombatSystem_.ForceDefeat(*this,enemy.actorId);
                     continue;
                 }
                 DamageResult crush;
                 crush.requestAccepted=crush.targetResolved=crush.damageApplied=crush.destroyed=true;
-                crush.hitKind=RailAimHitKind::Enemy;
+                crush.hitKind=RailAimHitKind::kEnemy;
                 crush.targetActorId=enemy.actorId;
                 crush.shotId=shotId;
                 crush.hitPointsBefore=crush.appliedDamage=enemy.desc.hitPoints;
@@ -840,7 +835,7 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
 
 void CourseSpawnRuntime::EnforceEnemyEngagementClearance(
     const CourseEnemyFireSafetyFrameInput& input) {
-    const drone_perf::Scope profile(drone_perf::Stage::Clearance);
+    const drone_perf::Scope profile(drone_perf::Stage::kClearance);
     const auto dot = [](const ge3::Vector3& a, const ge3::Vector3& b) {
         return a.x * b.x + a.y * b.y + a.z * b.z;
     };
@@ -853,8 +848,8 @@ void CourseSpawnRuntime::EnforceEnemyEngagementClearance(
         auto& staging = actor.entranceExitState;
         if (actor.startupFlightControlled || !definition.maintainForwardEngagementBand ||
             actor.desc.hitPoints <= 0.0f ||
-            actor.combatState.phase == EnemyCombatPhase::Dying ||
-            actor.combatState.phase == EnemyCombatPhase::Retired) continue;
+            actor.combatState.phase == EnemyCombatPhase::kDying ||
+            actor.combatState.phase == EnemyCombatPhase::kRetired) continue;
 
         // Hard floor survives sudden acceleration and additive staging. The
         // correction is also stored in Behavior so BeginFrame cannot undo it.
@@ -941,9 +936,9 @@ void CourseSpawnRuntime::EnforceEnemyEngagementClearance(
                 if (!actor.HoldsCombatPositionUntilResolved()) {
                     enemyEntranceExitDirector_.RequestActorExit(actor.actorId);
                     staging.initialized = true;
-                    if (staging.phase != EnemyEntranceExitPhase::Exiting &&
-                        staging.phase != EnemyEntranceExitPhase::Exited) {
-                        staging.phase = EnemyEntranceExitPhase::Exiting;
+                    if (staging.phase != EnemyEntranceExitPhase::kExiting &&
+                        staging.phase != EnemyEntranceExitPhase::kExited) {
+                        staging.phase = EnemyEntranceExitPhase::kExiting;
                         staging.phaseElapsedSeconds = 0.0f;
                         staging.presentationAlpha = 1.0f;
                         staging.presentationScale = 1.0f;
@@ -954,8 +949,8 @@ void CourseSpawnRuntime::EnforceEnemyEngagementClearance(
         }
         const bool departing = behavior.engagementBandExitRequested ||
             (staging.initialized && (staging.exitRequested ||
-             staging.phase == EnemyEntranceExitPhase::Exiting ||
-             staging.phase == EnemyEntranceExitPhase::Exited));
+             staging.phase == EnemyEntranceExitPhase::kExiting ||
+             staging.phase == EnemyEntranceExitPhase::kExited));
         if (departing || unsafeSpatialPose) {
             if (actor.HoldsCombatPositionUntilResolved()) {
                 // Safety cancels a stale shot, but never fades or removes a
@@ -966,11 +961,11 @@ void CourseSpawnRuntime::EnforceEnemyEngagementClearance(
                 behavior.attackTimeRemaining = 0.0f;
                 behavior.engagementBandExitRequested = false;
                 behavior.engagementBandAttackAllowed = !unsafeSpatialPose;
-                behavior.state = EnemyBehaviorState::Repositioning;
+                behavior.state = EnemyBehaviorState::kRepositioning;
                 behavior.stateElapsedSeconds = 0.0f;
                 staging.exitRequested = false;
                 staging.exitComplete = false;
-                enemyAttackCoordinator_.CancelActor(actor, EnemyAttackCancelReason::ActorUnavailable);
+                enemyAttackCoordinator_.CancelActor(actor, EnemyAttackCancelReason::kActorUnavailable);
                 actor.targetingState.solutionLocked = false;
                 continue;
             }
@@ -979,11 +974,11 @@ void CourseSpawnRuntime::EnforceEnemyEngagementClearance(
             behavior.attackTimeRemaining = 0.0f;
             behavior.engagementBandAttackAllowed = false;
             behavior.engagementBandExitRequested = true;
-            behavior.state = EnemyBehaviorState::Retreating;
+            behavior.state = EnemyBehaviorState::kRetreating;
             staging.attackSuppressed = true;
             staging.targetable = false;
             actor.fireTimer = definition.attackCooldownSeconds;
-            enemyAttackCoordinator_.CancelActor(actor, EnemyAttackCancelReason::ActorUnavailable);
+            enemyAttackCoordinator_.CancelActor(actor, EnemyAttackCancelReason::kActorUnavailable);
             actor.targetingState.solutionLocked = false;
         }
     }
@@ -1020,7 +1015,7 @@ bool CourseSpawnRuntime::InvalidateEnemyAttackWarning(uint32_t actorId) {
         enemy.targetingState.solutionLocked = false;
         enemy.targetingState.waitingForReachableLaunch = false;
         enemy.targetingState.forwardInterceptReachable = true;
-        enemyAttackCoordinator_.CancelActor(enemy, EnemyAttackCancelReason::ActorUnavailable);
+        enemyAttackCoordinator_.CancelActor(enemy, EnemyAttackCancelReason::kActorUnavailable);
         return true;
     }
     return false;
@@ -1041,7 +1036,7 @@ bool CourseSpawnRuntime::UpdateEnemyFireEnvironment(
     CourseEnemyActor& enemy,
     const CourseEnemyFireSafetyFrameInput& safetyInput,
     float dt) {
-    const drone_perf::Scope profile(drone_perf::Stage::Environment);
+    const drone_perf::Scope profile(drone_perf::Stage::kEnvironment);
     const bool entranceExitSuppressesFire =
         enemy.entranceExitState.initialized &&
         enemy.entranceExitState.attackSuppressed;
@@ -1062,8 +1057,7 @@ bool CourseSpawnRuntime::UpdateEnemyFireEnvironment(
         const ge3::Vector3 world = ResolveRailLocal(*safetyInput.railPath,
             enemy.desc.spawnDistance, enemy.desc.distanceOffset,
             enemy.desc.lateralOffset, enemy.desc.verticalOffset);
-        const ge3::Vector4 clip = ge3::TransformToClipSpace(
-            {world.x, world.y, world.z, 1.0f}, *safetyInput.viewProjection);
+        const ge3::Vector4 clip = ge3::TransformToClipSpace( {world.x, world.y, world.z, 1.0f}, *safetyInput.viewProjection);
         if (clip.w <= 0.0001f || clip.z < 0.0f || clip.z > clip.w ||
             std::abs(clip.x) >= clip.w * 0.90f || std::abs(clip.y) >= clip.w * 0.90f) {
             enemy.fireVisibleTime = 0.0f;
@@ -1077,7 +1071,7 @@ bool CourseSpawnRuntime::UpdateEnemyFireEnvironment(
     // Check current geometry before decrementing the warning and again at
     // the final staged pose before execution. HUD-only LOS is one frame late.
     // The cave tutorial uses the authored clear approach and measured screen exposure.
-    const bool cavernVisibilityEvaluated = enemy.desc.actorAssetId == RailGatling::CavernWeapon && enemy.screenPresenceEvaluated;
+    const bool cavernVisibilityEvaluated = enemy.desc.actorAssetId == RailGatling::kCavernWeapon && enemy.screenPresenceEvaluated;
     if (!cavernVisibilityEvaluated && enemy.behaviorDefinition.commercialBehavior && enemy.behaviorState.attackIntentActive &&
         safetyInput.railPath != nullptr && safetyInput.hasCameraPosition &&
         (safetyInput.course != nullptr || safetyInput.terrainSettings != nullptr || !obstacles_.empty())) {
@@ -1106,7 +1100,7 @@ bool CourseSpawnRuntime::UpdateEnemyFireEnvironment(
             query.playerDistance = safetyInput.playerDistance;
             query.includeVisualColumns = true;
             const RailAimHit hit = RailWorldRaycast::Query(query);
-            if (hit.hit && !(hit.kind == RailAimHitKind::Enemy && hit.actorId == enemy.actorId)) {
+            if (hit.hit && !(hit.kind == RailAimHitKind::kEnemy && hit.actorId == enemy.actorId)) {
                 enemy.fireVisibleTime = 0.0f;
                 enemy.fireSafetyAllowed = false;
                 enemy.fireSafetyReason = "warning line-of-sight blocked";
@@ -1211,7 +1205,7 @@ void CourseSpawnRuntime::PruneDestroyedActors() {
                 if (!enemy.combatState.initialized) {
                     return enemy.desc.hitPoints <= 0.0f;
                 }
-                return enemy.combatState.phase == EnemyCombatPhase::Retired;
+                return enemy.combatState.phase == EnemyCombatPhase::kRetired;
             }),
         enemies_.end());
     bullets_.erase(
@@ -1249,12 +1243,12 @@ bool CourseSpawnRuntime::SpawnEnemyActor(CourseEnemyActorDesc desc, std::string*
         return false;
     }
     if(desc.actorAssetId=="short_mothership_core") desc.role="mothership_boss_reactor";
-    const int carrierPart=RailMothership::PartIndex(desc.actorAssetId);
+    const std::int32_t carrierPart=RailMothership::PartIndex(desc.actorAssetId);
     if(carrierPart>=0) {
         desc.role=carrierPart==0?"carrier_rapid_part":"carrier_heavy_part";
         // The two sockets share one travelling frame instead of independently
         // drifting to different engagement distances.
-        desc.behaviorDefinition.engagementBandPreferredForwardDistance=RailMothership::PartForwardDistance;
+        desc.behaviorDefinition.engagementBandPreferredForwardDistance=RailMothership::kPartForwardDistance;
         desc.behaviorDefinition.engagementBandMinimumForwardDistance=40;
         desc.behaviorDefinition.engagementBandMaximumForwardDistance=60;
     }
@@ -1264,7 +1258,7 @@ bool CourseSpawnRuntime::SpawnEnemyActor(CourseEnemyActorDesc desc, std::string*
     desc.fireInterval = (std::max)(0.08f, desc.fireInterval);
     desc.firstShotDelay = (std::max)(0.02f, desc.firstShotDelay);
     desc.bulletSpeed = (std::max)(1.0f, desc.bulletSpeed);
-    if (desc.firePattern == CourseEnemyFirePattern::Single) {
+    if (desc.firePattern == CourseEnemyFirePattern::kSingle) {
         desc.firePattern = ResolveCourseEnemyRoleDefaults(desc.role).firePattern;
     }
     const auto& defaults = ResolveCourseEnemyFirePatternDefaults(desc.firePattern);
@@ -1288,7 +1282,7 @@ bool CourseSpawnRuntime::SpawnEnemyActor(CourseEnemyActorDesc desc, std::string*
     actor.desc = std::move(desc);
     if(RailRouteHazards::IsRockfallBattery(actor.desc.waveId)) {
         const auto geometry=RailTurret::ForMesh(actor.desc.meshId);
-        actor.desc.verticalOffset=RailRouteHazards::ArchPlatformTop-geometry.groundFootY*actor.desc.radius+.12f;
+        actor.desc.verticalOffset=RailRouteHazards::kArchPlatformTop-geometry.groundFootY*actor.desc.radius+.12f;
         actor.groundPlacementResolved=true;
     }
     if(actor.desc.actorAssetId=="rear_veil") actor.veilSensorHitPoints=kVeilSensorHitPoints;
@@ -1307,8 +1301,8 @@ bool CourseSpawnRuntime::SpawnEnemyActor(CourseEnemyActorDesc desc, std::string*
             actor.desc.projectileDefinition.id;
         actor.desc.projectileDefinition.trajectory =
             actor.behaviorDefinition.commercialBehavior
-                ? EnemyProjectileTrajectory::Predictive
-                : EnemyProjectileTrajectory::Direct;
+                ? EnemyProjectileTrajectory::kPredictive
+                : EnemyProjectileTrajectory::kDirect;
         actor.desc.projectileDefinition.initialSpeed = actor.desc.bulletSpeed;
         actor.desc.projectileDefinition.maximumSpeed = actor.desc.bulletSpeed;
         actor.desc.projectileDefinition.radius = actor.desc.bulletRadius;
@@ -1320,14 +1314,14 @@ bool CourseSpawnRuntime::SpawnEnemyActor(CourseEnemyActorDesc desc, std::string*
     enemyAttackCoordinator_.InitializeActor(actor);
     if(actor.stationaryDormant) {
         actor.entranceExitState.initialized=true;
-        actor.entranceExitState.phase=EnemyEntranceExitPhase::Active;
+        actor.entranceExitState.phase=EnemyEntranceExitPhase::kActive;
         actor.entranceExitState.presentationAlpha=actor.entranceExitState.presentationScale=1;
         actor.entranceExitState.targetable=false;
         actor.entranceExitState.attackSuppressed=true;
     }
     if (actor.desc.establishedEntrance) {
         actor.entranceExitState.initialized = true;
-        actor.entranceExitState.phase = EnemyEntranceExitPhase::Active;
+        actor.entranceExitState.phase = EnemyEntranceExitPhase::kActive;
         actor.entranceExitState.presentationAlpha = actor.entranceExitState.presentationScale = 1.0f;
         actor.entranceExitState.attackSuppressed = false;
         actor.entranceExitState.targetable = true;
@@ -1416,7 +1410,7 @@ void CourseSpawnRuntime::StageCarrierDeployments(float playerDistance,
     if(!carrier.visible || !std::isfinite(playerDistance)) return;
     const auto updateBay=[&](RailMothership::Deployment& launch, bool bridge) {
         launch.launchDistance=carrier.railDistance;
-        launch.launchVertical=carrier.railVertical+RailMothership::BayHeight;
+        launch.launchVertical=carrier.railVertical+RailMothership::kBayHeight;
         if(!bridge || !rail) return;
         const auto sample=rail->EvaluateExtended(carrier.railDistance);
         const auto bay=carrier.Bay(0);
@@ -1428,8 +1422,8 @@ void CourseSpawnRuntime::StageCarrierDeployments(float playerDistance,
     };
     uint32_t slot=0;
     for(auto& actor:enemies_) {
-        const bool bridge=actor.desc.waveId==RailMothership::BridgeEscortWave;
-        const int bridgeSlot=bridge?RailMothership::BridgeEscortLeadSlot(actor.desc.sourcePlacementGuid):-1;
+        const bool bridge=actor.desc.waveId==RailMothership::kBridgeEscortWave;
+        const std::int32_t bridgeSlot=bridge?RailMothership::BridgeEscortLeadSlot(actor.desc.sourcePlacementGuid):-1;
         if(bridge && bridgeSlot<0)continue;
         if(actor.carrierDeployment.initialized && !actor.carrierDeployment.finished) {
             auto& launch=actor.carrierDeployment;
@@ -1443,13 +1437,13 @@ void CourseSpawnRuntime::StageCarrierDeployments(float playerDistance,
             return member.desc.waveId==actor.desc.waveId && member.desc.hitPoints>0 &&
                 !RailTurret::IsMesh(member.desc.meshId);
         });
-        if(!bridge && actor.desc.entrySource!=EnemyEntrySource::Carrier &&
-            (actor.desc.entrySource!=EnemyEntrySource::Automatic || groupSize<3 || actor.desc.waveId.empty())) continue;
+        if(!bridge && actor.desc.entrySource!=EnemyEntrySource::kCarrier &&
+            (actor.desc.entrySource!=EnemyEntrySource::kAutomatic || groupSize<3 || actor.desc.waveId.empty())) continue;
         auto& launch=actor.carrierDeployment;
         launch.initialized=true;
-        launch.delay=carrier.deploymentDelay+(bridge?RailMothership::BridgeEscortLaunchStagger*float(bridgeSlot):
-            RailMothership::LaunchStagger*float(slot));
-        launch.launchLateral=!bridge && (slot&1u)?RailMothership::BayLateral:-RailMothership::BayLateral;
+        launch.delay=carrier.deploymentDelay+(bridge?RailMothership::kBridgeEscortLaunchStagger*float(bridgeSlot):
+            RailMothership::kLaunchStagger*float(slot));
+        launch.launchLateral=!bridge && (slot&1u)?RailMothership::kBayLateral:-RailMothership::kBayLateral;
         updateBay(launch,bridge);
         launch.forward=(std::clamp)(actor.desc.spawnDistance+actor.desc.distanceOffset-playerDistance,44.0f,85.0f);
         launch.lateral=actor.desc.lateralOffset;
@@ -1458,7 +1452,7 @@ void CourseSpawnRuntime::StageCarrierDeployments(float playerDistance,
         actor.desc.establishedEntrance=true;
         actor.entranceExitState={};
         actor.entranceExitState.initialized=true;
-        actor.entranceExitState.phase=EnemyEntranceExitPhase::Active;
+        actor.entranceExitState.phase=EnemyEntranceExitPhase::kActive;
         actor.entranceExitState.presentationAlpha=actor.entranceExitState.presentationScale=1.0f;
         const auto flight=RailMothership::Evaluate(launch,playerDistance,bridge,bridgeSlot==0);
         (void)SetEnemyStartupFlight(actor.actorId,playerDistance,
@@ -1474,7 +1468,7 @@ void CourseSpawnRuntime::UpdateCarrierDeployments(float deltaTime,float playerDi
         auto& launch=actor.carrierDeployment;
         if(!launch.initialized || launch.finished || actor.desc.hitPoints<=0.0f) continue;
         launch.elapsed+=std::isfinite(deltaTime)?(std::clamp)(deltaTime,0.0f,0.25f):0.0f;
-        const bool bridge=actor.desc.waveId==RailMothership::BridgeEscortWave;
+        const bool bridge=actor.desc.waveId==RailMothership::kBridgeEscortWave;
         const bool lead=bridge && RailMothership::BridgeEscortLeadSlot(actor.desc.sourcePlacementGuid)==0;
         const auto flight=RailMothership::Evaluate(launch,playerDistance,bridge,lead);
         (void)SetEnemyStartupFlight(actor.actorId,playerDistance,
@@ -1489,7 +1483,7 @@ void CourseSpawnRuntime::UpdateCarrierDeployments(float deltaTime,float playerDi
 
 void CourseSpawnRuntime::UpdateTerrainIngresses(float deltaTime,const CourseEnemyFireSafetyFrameInput& input) {
     if(input.ingressRoutes.empty() || deltaTime<=0) return;
-    unsigned validationBudget=48;
+    std::uint32_t validationBudget=48;
     const bool collisionMatches=!input.terrainCollision || (input.railPath && input.terrainSettings &&
         input.terrainCollision->Matches(*input.railPath,*input.terrainSettings,input.terrainEdits,input.terrainPreview));
     for(auto& actor:enemies_) {
@@ -1497,13 +1491,13 @@ void CourseSpawnRuntime::UpdateTerrainIngresses(float deltaTime,const CourseEnem
         if(entry.finished) {entry.elapsed+=(std::min)(deltaTime,0.25f);continue;}
         if(actor.desc.hitPoints<=0 || actor.carrierDeployment.initialized || IsRailRearPursuer(actor.desc.actorAssetId) ||
             RailTurret::IsMesh(actor.desc.meshId) || RailMothership::IsCombatActor(actor.desc.actorAssetId)) continue;
-        const int escortSlot=actor.desc.waveId==RailMothership::BridgeEscortWave ?
+        const std::int32_t escortSlot=actor.desc.waveId==RailMothership::kBridgeEscortWave ?
             RailMothership::BridgeEscortSlot(actor.desc.sourcePlacementGuid) : -1;
-        const int ridgeGroup=RailMothership::BridgeEscortReinforcementGroup(escortSlot);
+        const std::int32_t ridgeGroup=RailMothership::BridgeEscortReinforcementGroup(escortSlot);
         const bool ridgeFormation=ridgeGroup>=0;
-        const int needlesSlot=RailNeedlesPatrol::Slot(actor.desc.waveId);
-        const int groupLeadSlot=ridgeGroup==0 ? 3 : 6;
-        const int wingIndex=escortSlot-groupLeadSlot;
+        const std::int32_t needlesSlot=RailNeedlesPatrol::Slot(actor.desc.waveId);
+        const std::int32_t groupLeadSlot=ridgeGroup==0 ? 3 : 6;
+        const std::int32_t wingIndex=escortSlot-groupLeadSlot;
         const CourseEnemyActor* previousWing=nullptr;
         if(ridgeFormation && wingIndex>0) {
             const auto previous=std::find_if(enemies_.begin(),enemies_.end(),[&](const auto& other) {
@@ -1537,7 +1531,7 @@ void CourseSpawnRuntime::UpdateTerrainIngresses(float deltaTime,const CourseEnem
             actor.entranceExitState={};actor.entranceExitState.initialized=true;
             // This flight owns the whole entrance. Pending would replay the
             // legacy side-entry offset on the exact hover-release frame.
-            actor.entranceExitState.phase=EnemyEntranceExitPhase::Active;
+            actor.entranceExitState.phase=EnemyEntranceExitPhase::kActive;
             actor.entranceExitState.presentationAlpha=actor.entranceExitState.presentationScale=1;
             actor.entranceExitState.targetable=false;
             actor.entranceExitState.attackSuppressed=true;
@@ -1545,20 +1539,20 @@ void CourseSpawnRuntime::UpdateTerrainIngresses(float deltaTime,const CourseEnem
         if(entry.waiting) {
             if(previousWing && !previousWing->terrainIngress.initialized)continue;
             const float desiredSide=ridgeFormation ? (ridgeGroup==0 ? 1.0f : -1.0f) :
-                actor.desc.entrySource==EnemyEntrySource::RockLeft?-1.0f:
-                actor.desc.entrySource==EnemyEntrySource::RockRight?1.0f:
+                actor.desc.entrySource==EnemyEntrySource::kRockLeft?-1.0f:
+                actor.desc.entrySource==EnemyEntrySource::kRockRight?1.0f:
                 (entry.lateral<0?-1.0f:1.0f);
             std::vector<std::pair<float,const RailEnemyIngressRoute*>> candidates;
             for(const auto& route:input.ingressRoutes) {
                 if(needlesSlot>=0) {
-                    if(route.id==RailNeedlesPatrol::RouteIds[needlesSlot])candidates.emplace_back(0.0f,&route);
+                    if(route.id==RailNeedlesPatrol::kRouteIds[needlesSlot])candidates.emplace_back(0.0f,&route);
                     continue;
                 }
-                if(route.kind==RailEnemyIngressKind::Pillar)continue;
+                if(route.kind==RailEnemyIngressKind::kPillar)continue;
                 const float ahead=route.distance-input.playerDistance;
                 if(ahead<32+(std::max)(0.0f,input.playerSpeed)*0.20f || ahead>300) continue;
                 if(ridgeFormation && route.side!=desiredSide)continue;
-                const float desiredAhead=route.kind==RailEnemyIngressKind::SideOpening?
+                const float desiredAhead=route.kind==RailEnemyIngressKind::kSideOpening?
                     90+input.playerSpeed*.4f:90+input.playerSpeed*1.8f;
                 float candidate=std::abs(ahead-desiredAhead)+(route.side!=desiredSide?90.0f:0.0f);
                 if(ridgeFormation) {
@@ -1567,14 +1561,14 @@ void CourseSpawnRuntime::UpdateTerrainIngresses(float deltaTime,const CourseEnem
                     candidate=std::abs(route.distance-opening)*2.5f+std::abs(route.departure.y-68.0f)*0.6f;
                     if(previousWing && route.id==previousWing->terrainIngress.route.id)candidate-=100.0f;
                 }
-                if(actor.desc.entrySource!=EnemyEntrySource::High)
+                if(actor.desc.entrySource!=EnemyEntrySource::kHigh)
                     candidate+=(std::max)(0.0f,route.departure.y-50)*0.40f;
-                if(actor.desc.entrySource==EnemyEntrySource::High && route.kind!=RailEnemyIngressKind::Cliff)
-                    candidate+=route.kind==RailEnemyIngressKind::SideOpening?18:45;
-                if(actor.desc.entrySource==EnemyEntrySource::SideOpening && route.kind!=RailEnemyIngressKind::SideOpening)
+                if(actor.desc.entrySource==EnemyEntrySource::kHigh && route.kind!=RailEnemyIngressKind::kCliff)
+                    candidate+=route.kind==RailEnemyIngressKind::kSideOpening?18:45;
+                if(actor.desc.entrySource==EnemyEntrySource::kSideOpening && route.kind!=RailEnemyIngressKind::kSideOpening)
                     candidate+=60;
-                if((actor.desc.entrySource==EnemyEntrySource::RockLeft || actor.desc.entrySource==EnemyEntrySource::RockRight) &&
-                    route.kind!=RailEnemyIngressKind::Rock) candidate+=20;
+                if((actor.desc.entrySource==EnemyEntrySource::kRockLeft || actor.desc.entrySource==EnemyEntrySource::kRockRight) &&
+                    route.kind!=RailEnemyIngressKind::kRock) candidate+=20;
                 candidates.push_back({candidate,&route});
             }
             std::sort(candidates.begin(),candidates.end(),[](const auto& a,const auto& b){return a.first<b.first;});
@@ -1611,7 +1605,7 @@ void CourseSpawnRuntime::UpdateTerrainIngresses(float deltaTime,const CourseEnem
                         if(!hit.available || !hit.hit || hit.distance>length-body) {clear=false;break;}
                     }
                     if(!clear) {++entry.routeProbeCursor;continue;}
-                    for(unsigned step=1;step<=12;++step) {
+                    for(std::uint32_t step=1;step<=12;++step) {
                         --validationBudget;forecast.elapsed=forecast.duration*float(step)/12;
                         const auto next=EvaluateRailEnemyIngress(forecast,input.playerDistance+
                             (std::max)(0.0f,input.playerSpeed)*(forecast.elapsed+entry.delay),input.railPath).railPosition;
@@ -1733,8 +1727,7 @@ void CourseSpawnRuntime::SubmitPendingVfx(EffectRuntime& effectRuntime, const Ra
         cue.effectInstanceId = effectRuntime.PlayEffectWithParams(
             cue.desc.effectName,
             center,
-            cue.desc.color,
-            {cue.desc.radius, cue.desc.radius, cue.desc.radius});
+            cue.desc.color, {cue.desc.radius, cue.desc.radius, cue.desc.radius});
         cue.submitted = cue.effectInstanceId != 0;
     }
 }
@@ -1774,9 +1767,7 @@ void CourseSpawnRuntime::AppendDebugDraw(
             obstacle.desc.verticalOffset);
         const ge3::Vector3 extent = obstacle.desc.halfExtents;
         const ge3::Vector4 color = FadeColor(obstacle.desc.color, obstacle.age, obstacle.desc.lifetime);
-        debugDraw.AddBox(
-            {center.x - extent.x, center.y - extent.y, center.z - extent.z},
-            {center.x + extent.x, center.y + extent.y, center.z + extent.z},
+        debugDraw.AddBox( {center.x - extent.x, center.y - extent.y, center.z - extent.z}, {center.x + extent.x, center.y + extent.y, center.z + extent.z},
             color);
     }
 

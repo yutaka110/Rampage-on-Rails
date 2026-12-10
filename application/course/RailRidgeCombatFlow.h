@@ -1,4 +1,6 @@
 #pragma once
+
+#include <cstdint>
 #include "CourseSpawnRuntime.h"
 #include "RailGroundBatteryAttack.h"
 #include "EnemyEncounterReadabilityDirector.h"
@@ -11,12 +13,12 @@
 // keep their combat ownership; the vista only suspends new attack commitment.
 class RailRidgeCombatFlow final {
 public:
-    static constexpr float Begin=1950, CrestBegin=2480, CrestEnd=2540;
-    static constexpr float DiveBegin=2560, LastEntry=2680, End=2820;
-    enum class Phase { Climb, Crest, Left, Right, Complete };
+    static constexpr float kBegin=1950, kCrestBegin=2480, kCrestEnd=2540;
+    static constexpr float kDiveBegin=2560, kLastEntry=2680, kEnd=2820;
+    enum class Phase { kClimb, kCrest, kLeft, kRight, kComplete };
     void Reset() { *this={}; }
-    static bool Active(float distance) { return distance>=Begin && distance<End; }
-    static CourseEventMarker Arrival(int index,float distance) {
+    static bool Active(float distance) { return distance>=kBegin && distance<kEnd; }
+    static CourseEventMarker Arrival(std::int32_t index,float distance) {
         CourseEventMarker event;
         event.distance=distance;event.type="enemy_wave";
         event.id=index==0?"ridge_dive_left":"ridge_dive_right";
@@ -25,7 +27,7 @@ public:
         return event;
     }
     void Notify(std::span<const EnemyCombatEvent> events) {
-        for(const auto& event:events)if(event.kind==EnemyCombatEventKind::Defeated)
+        for(const auto& event:events)if(event.kind==EnemyCombatEventKind::kDefeated)
             for(size_t i=0;i<ids_.size();++i)if(ids_[i] && event.actorId==ids_[i])defeated_[i]=true;
     }
     void Update(float dt,float distance,const CourseSpawnRuntime& runtime,
@@ -34,11 +36,11 @@ public:
         arrival_=-1;
         if(!Active(distance)) {
             hold_=false;primaryBusy_=false;
-            if(distance>=End)phase_=Phase::Complete;
+            if(distance>=kEnd)phase_=Phase::kComplete;
             return;
         }
         primaryBusy_=!climbBattleResolved;
-        unsigned auxiliary=0;
+        std::uint32_t auxiliary=0;
         for(const auto& actor:runtime.Enemies()) {
             if(actor.desc.waveId=="ridge-dive-left")ids_[0]=actor.actorId;
             if(actor.desc.waveId=="ridge-dive-right")ids_[1]=actor.actorId;
@@ -49,31 +51,31 @@ public:
         dt=std::isfinite(dt)?(std::clamp)(dt,0.0f,0.25f):0;
         if(!entered_ && dt>0) {
             entered_=true;
-            if(distance>CrestEnd)crestSeconds_=1.2f; // late checkpoint, not a second reveal
+            if(distance>kCrestEnd)crestSeconds_=1.2f; // late checkpoint, not a second reveal
         }
-        if(distance>=CrestBegin)crestSeconds_+=dt;
-        hold_=distance>=CrestBegin && (distance<CrestEnd || crestSeconds_<1.2f);
+        if(distance>=kCrestBegin)crestSeconds_+=dt;
+        hold_=distance>=kCrestBegin && (distance<kCrestEnd || crestSeconds_<1.2f);
         if(dt==0)return;
-        if(phase_==Phase::Climb && distance>=CrestBegin)phase_=Phase::Crest;
-        if(phase_==Phase::Crest && distance>=LastEntry)phase_=Phase::Complete;
-        if(phase_==Phase::Crest && !hold_ && distance>=DiveBegin && !primaryBusy_ &&
+        if(phase_==Phase::kClimb && distance>=kCrestBegin)phase_=Phase::kCrest;
+        if(phase_==Phase::kCrest && distance>=kLastEntry)phase_=Phase::kComplete;
+        if(phase_==Phase::kCrest && !hold_ && distance>=kDiveBegin && !primaryBusy_ &&
                 readable.truth.safeToResolveSession && auxiliary==0) {
-            phase_=Phase::Left;arrival_=0;stageSeconds_=seenSeconds_=0;
-        } else if(phase_==Phase::Left || phase_==Phase::Right) {
+            phase_=Phase::kLeft;arrival_=0;stageSeconds_=seenSeconds_=0;
+        } else if(phase_==Phase::kLeft || phase_==Phase::kRight) {
             stageSeconds_+=dt;
-            const size_t index=phase_==Phase::Left?0:1;
+            const size_t index=phase_==Phase::kLeft?0:1;
             if(IsVisible(ids_[index],readable,visibility))seenSeconds_+=dt;
-            if(phase_==Phase::Left && stageSeconds_>=1.25f && (seenSeconds_>=.8f || defeated_[0]) &&
+            if(phase_==Phase::kLeft && stageSeconds_>=1.25f && (seenSeconds_>=.8f || defeated_[0]) &&
                     !primaryBusy_ && auxiliary<2 && distance<2780) {
-                phase_=Phase::Right;arrival_=1;stageSeconds_=seenSeconds_=0;
-            } else if(phase_==Phase::Right && (seenSeconds_>=1.0f || defeated_[1])) {
-                phase_=Phase::Complete;
+                phase_=Phase::kRight;arrival_=1;stageSeconds_=seenSeconds_=0;
+            } else if(phase_==Phase::kRight && (seenSeconds_>=1.0f || defeated_[1])) {
+                phase_=Phase::kComplete;
             }
         }
     }
     bool SuppressReinforcements(float distance) const {
         if(!Active(distance))return false;
-        return primaryBusy_ || (distance>=CrestBegin && phase_!=Phase::Complete) || hold_;
+        return primaryBusy_ || (distance>=kCrestBegin && phase_!=Phase::kComplete) || hold_;
     }
     void ApplyAttackGates(CourseSpawnRuntime& runtime,float distance) const {
         if(!Active(distance))return;
@@ -84,7 +86,7 @@ public:
             const float gap=actor.desc.spawnDistance+actor.desc.distanceOffset-distance;
             if(RailGroundBattery::IsRidgeBattery(actor.desc.waveId,actor.desc.spawnDistance) &&
                 Living(actor) && actor.fireSequence==0 &&
-                gap>=RailGroundBattery::MinimumFireDistance && gap<210.0f)ridgeOpening=true;
+                gap>=RailGroundBattery::kMinimumFireDistance && gap<210.0f)ridgeOpening=true;
         }
         for(const auto& actor:runtime.Enemies()) {
             const float at=actor.desc.spawnDistance+actor.desc.distanceOffset;
@@ -97,16 +99,16 @@ public:
     }
     bool HoldAttacks() const { return hold_; }
     bool PrimaryBusy() const { return primaryBusy_; }
-    int ArrivalThisFrame() const { return arrival_; }
+    std::int32_t ArrivalThisFrame() const { return arrival_; }
     float CrestSeconds() const { return crestSeconds_; }
     Phase CurrentPhase() const { return phase_; }
     const char* Label(float distance) const {
-        return distance<CrestBegin?"RIDGE CLIMB":distance<DiveBegin?"RIDGE CREST":"CANYON DIVE";
+        return distance<kCrestBegin?"RIDGE CLIMB":distance<kDiveBegin?"RIDGE CREST":"CANYON DIVE";
     }
 private:
     static bool Living(const CourseEnemyActor& actor) {
         return !actor.stationaryDormant && actor.desc.hitPoints>0 && !actor.entranceExitState.exitComplete &&
-            actor.combatState.phase!=EnemyCombatPhase::Dying && actor.combatState.phase!=EnemyCombatPhase::Retired;
+            actor.combatState.phase!=EnemyCombatPhase::kDying && actor.combatState.phase!=EnemyCombatPhase::kRetired;
     }
     static bool IsVisible(uint32_t id,const EnemyEncounterReadabilityFrame& frame,
             const RailWorldRaycastInput* visibility) {
@@ -120,14 +122,14 @@ private:
             aim.maxDistance=distance+4;aim.aimDistance=distance;aim.worldAimPoint=proxy.worldPosition;
             auto query=*visibility;query.aim=&aim;
             const auto hit=RailWorldRaycast::Query(query);
-            return hit.hit && hit.kind==RailAimHitKind::Enemy && hit.actorId==id;
+            return hit.hit && hit.kind==RailAimHitKind::kEnemy && hit.actorId==id;
         }
         return false;
     }
     std::array<uint32_t,2> ids_{};
     std::array<bool,2> defeated_{};
-    Phase phase_=Phase::Climb;
+    Phase phase_=Phase::kClimb;
     float crestSeconds_=0,stageSeconds_=0,seenSeconds_=0;
-    int arrival_=-1;
+    std::int32_t arrival_=-1;
     bool entered_=false,hold_=false,primaryBusy_=false;
 };

@@ -14,10 +14,10 @@
 namespace editor {
 
 enum class CourseRailEditorControllerStatus {
-    Unbound,
-    Ready,
-    ReadOnly,
-    Invalid,
+    kUnbound,
+    kReady,
+    kReadOnly,
+    kInvalid,
 };
 
 struct CourseRailEditorControllerBinding final {
@@ -30,7 +30,7 @@ struct CourseRailEditorControllerBinding final {
 };
 
 struct CourseRailEditorControllerState final {
-    CourseRailEditorControllerStatus status = CourseRailEditorControllerStatus::Unbound;
+    CourseRailEditorControllerStatus status = CourseRailEditorControllerStatus::kUnbound;
     std::string courseIdentity;
     std::string message;
     uint64_t mutationRevision = 0;

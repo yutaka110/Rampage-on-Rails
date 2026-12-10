@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "TerrainCollisionWorld.h"
 #include "TerrainVolumeField.h"
 
@@ -53,7 +54,7 @@ struct Bounds {
 struct Triangle { ge3::Vector3 a{},edge1{},edge2{}; Bounds bounds{}; float openingA=0,openingB=0,openingC=0; };
 struct Node { Bounds bounds{}; uint32_t first=0,count=0,right=0; };
 struct Chunk {
-    int index=0;
+    std::int32_t index=0;
     float start=0,end=0;
     std::vector<Triangle> triangles;
     std::vector<Node> nodes;
@@ -150,7 +151,7 @@ std::array<float,18> GeometryKey(const TerrainGenerationSettings& s) {
         s.openCanyonTransitionLength,s.openCanyonStrength,s.motherRockErosionStrength,
         s.largeScaleErosionStrength,s.surfaceBreakupDensity,s.archDensity};
 }
-std::shared_ptr<const Chunk> BuildChunk(const std::shared_ptr<Source>& source,int index) {
+std::shared_ptr<const Chunk> BuildChunk(const std::shared_ptr<Source>& source,std::int32_t index) {
     auto chunk=std::make_shared<Chunk>(); chunk->index=index;
     chunk->start=static_cast<float>(index)*kChunkLength;
     chunk->end=(std::min)(chunk->start+kChunkLength,source->rail.Length()-0.001f);
@@ -191,7 +192,7 @@ std::shared_ptr<const Chunk> BuildChunk(const std::shared_ptr<Source>& source,in
 } // namespace
 
 struct TerrainCollisionWorld::Impl {
-    struct Job { int index; std::shared_ptr<Source> source; std::future<std::shared_ptr<const Chunk>> future; };
+    struct Job { std::int32_t index; std::shared_ptr<Source> source; std::future<std::shared_ptr<const Chunk>> future; };
     const RailPath* liveRail=nullptr;
     std::shared_ptr<Source> source;
     std::vector<std::shared_ptr<const Chunk>> chunks;
@@ -207,7 +208,7 @@ struct TerrainCollisionWorld::Impl {
         if (preview) source->preview=*preview;
         ++generation;
     }
-    bool Has(int index) const {
+    bool Has(std::int32_t index) const {
         for (const auto& c:chunks) if (c->index==index) return true;
         return false;
     }
@@ -242,22 +243,22 @@ void TerrainCollisionWorld::Update(const RailPath& rail,const TerrainGenerationS
     impl_->Collect();
     if (rail.Length()<=0 || !std::isfinite(focusDistance)) return;
     focusDistance=(std::clamp)(focusDistance,0.0f,rail.Length());
-    const int last=static_cast<int>((std::max)(rail.Length()-0.001f,0.0f)/kChunkLength);
-    const int firstWanted=(std::max)(0,static_cast<int>((focusDistance-192.0f)/kChunkLength));
-    const int lastWanted=(std::min)(last,static_cast<int>((focusDistance+384.0f)/kChunkLength));
+    const std::int32_t last=static_cast<std::int32_t>((std::max)(rail.Length()-0.001f,0.0f)/kChunkLength);
+    const std::int32_t firstWanted=(std::max)(0,static_cast<std::int32_t>((focusDistance-192.0f)/kChunkLength));
+    const std::int32_t lastWanted=(std::min)(last,static_cast<std::int32_t>((focusDistance+384.0f)/kChunkLength));
     // Bound memory even during a camera jump. Old workers are allowed to finish
     // without blocking the update; their results outside the window are pruned.
     std::erase_if(impl_->chunks,[&](const auto& c){return c->index<firstWanted || c->index>lastWanted;});
-    std::vector<int> wanted;
-    for (int i=firstWanted;i<=lastWanted;++i) {
+    std::vector<std::int32_t> wanted;
+    for (std::int32_t i=firstWanted;i<=lastWanted;++i) {
         bool queued=false;
         for (const auto& job:impl_->jobs) if (job.source==impl_->source && job.index==i) queued=true;
         if (!queued && !impl_->Has(i)) wanted.push_back(i);
     }
-    std::sort(wanted.begin(),wanted.end(),[&](int a,int b) {
+    std::sort(wanted.begin(),wanted.end(),[&](std::int32_t a,std::int32_t b) {
         return std::abs((a+0.5f)*kChunkLength-focusDistance)<std::abs((b+0.5f)*kChunkLength-focusDistance);
     });
-    for (int index:wanted) {
+    for (std::int32_t index:wanted) {
         if (impl_->jobs.size()>=kMaximumWorkers) break;
         const auto source=impl_->source;
         impl_->jobs.push_back({index,source,std::async(std::launch::async,[source,index]{return BuildChunk(source,index);})});
@@ -268,9 +269,9 @@ void TerrainCollisionWorld::BuildSynchronously(const RailPath& rail,const Terrai
     impl_->Capture(rail,settings,edits,preview);
     if (rail.Length()<=0 || !std::isfinite(startDistance) || !std::isfinite(endDistance)) return;
     const float railEnd=(std::max)(rail.Length()-0.001f,0.0f);
-    const int first=static_cast<int>((std::clamp)(startDistance,0.0f,railEnd)/kChunkLength);
-    const int last=static_cast<int>((std::clamp)(endDistance,0.0f,railEnd)/kChunkLength);
-    for (int index=first;index<=last;++index) {
+    const std::int32_t first=static_cast<std::int32_t>((std::clamp)(startDistance,0.0f,railEnd)/kChunkLength);
+    const std::int32_t last=static_cast<std::int32_t>((std::clamp)(endDistance,0.0f,railEnd)/kChunkLength);
+    for (std::int32_t index=first;index<=last;++index) {
         const auto chunk=BuildChunk(impl_->source,index);
         if (chunk) impl_->chunks.push_back(chunk);
     }
@@ -283,9 +284,9 @@ TerrainCollisionWorld::Hit TerrainCollisionWorld::Query(const ge3::Vector3& orig
         !std::isfinite(maxDistance) || maxDistance<=0 ||
         !std::isfinite(searchStart) || !std::isfinite(searchEnd) || searchEnd<searchStart) return hit;
     if (searchStart<0 || searchEnd>impl_->source->rail.Length()-0.0009f) return hit;
-    const int first=static_cast<int>((std::max)(searchStart,0.0f)/kChunkLength);
-    const int last=static_cast<int>((std::max)(searchEnd,0.0f)/kChunkLength);
-    for (int index=first;index<=last;++index) if (!impl_->Has(index)) return hit;
+    const std::int32_t first=static_cast<std::int32_t>((std::max)(searchStart,0.0f)/kChunkLength);
+    const std::int32_t last=static_cast<std::int32_t>((std::max)(searchEnd,0.0f)/kChunkLength);
+    for (std::int32_t index=first;index<=last;++index) if (!impl_->Has(index)) return hit;
     hit.available=true; hit.distance=maxDistance;
     for (const auto& chunk:impl_->chunks) if (chunk->index>=first && chunk->index<=last)
         chunk->Cast(origin,direction,hit,respectVisualOpenings);

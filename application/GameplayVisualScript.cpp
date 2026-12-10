@@ -10,16 +10,16 @@ constexpr uint32_t kMaxExpressionDepth = 64;
 }
 
 GameplayValue GameplayValue::Bool(bool value) {
-    GameplayValue result; result.type = GameplayValueType::Bool; result.boolValue = value; return result;
+    GameplayValue result; result.type = GameplayValueType::kBool; result.boolValue = value; return result;
 }
 GameplayValue GameplayValue::Float(float value) {
-    GameplayValue result; result.type = GameplayValueType::Float; result.floatValue = value; return result;
+    GameplayValue result; result.type = GameplayValueType::kFloat; result.floatValue = value; return result;
 }
 GameplayValue GameplayValue::Int(int32_t value) {
-    GameplayValue result; result.type = GameplayValueType::Int; result.intValue = value; return result;
+    GameplayValue result; result.type = GameplayValueType::kInt; result.intValue = value; return result;
 }
 GameplayValue GameplayValue::String(std::string value) {
-    GameplayValue result; result.type = GameplayValueType::String; result.stringValue = std::move(value); return result;
+    GameplayValue result; result.type = GameplayValueType::kString; result.stringValue = std::move(value); return result;
 }
 
 bool GameplayVisualScriptInstance::SetProgram(
@@ -81,38 +81,38 @@ bool GameplayVisualScriptInstance::EvaluateExpression(uint32_t index,
     GameplayValue left;
     GameplayValue right;
     switch (expression.opcode) {
-    case GameplayExpressionOpcode::ConstantBool:
-    case GameplayExpressionOpcode::ConstantFloat:
-    case GameplayExpressionOpcode::ConstantInt:
-    case GameplayExpressionOpcode::ConstantString:
+    case GameplayExpressionOpcode::kConstantBool:
+    case GameplayExpressionOpcode::kConstantFloat:
+    case GameplayExpressionOpcode::kConstantInt:
+    case GameplayExpressionOpcode::kConstantString:
         output = expression.constant;
         return output.type == expression.resultType;
-    case GameplayExpressionOpcode::LoadVariable:
+    case GameplayExpressionOpcode::kLoadVariable:
         if (expression.variableIndex >= variables_.size()) break;
         output = variables_[expression.variableIndex];
         return output.type == expression.resultType;
-    case GameplayExpressionOpcode::DeltaTime:
+    case GameplayExpressionOpcode::kDeltaTime:
         output = GameplayValue::Float(context.deltaTime);
         return true;
-    case GameplayExpressionOpcode::AddFloat:
+    case GameplayExpressionOpcode::kAddFloat:
         if (EvaluateExpression(expression.left, context, left, depth + 1, error) &&
             EvaluateExpression(expression.right, context, right, depth + 1, error) &&
-            left.type == GameplayValueType::Float && right.type == GameplayValueType::Float) {
+            left.type == GameplayValueType::kFloat && right.type == GameplayValueType::kFloat) {
             output = GameplayValue::Float(left.floatValue + right.floatValue);
             return std::isfinite(output.floatValue);
         }
         return false;
-    case GameplayExpressionOpcode::GreaterFloat:
+    case GameplayExpressionOpcode::kGreaterFloat:
         if (EvaluateExpression(expression.left, context, left, depth + 1, error) &&
             EvaluateExpression(expression.right, context, right, depth + 1, error) &&
-            left.type == GameplayValueType::Float && right.type == GameplayValueType::Float) {
+            left.type == GameplayValueType::kFloat && right.type == GameplayValueType::kFloat) {
             output = GameplayValue::Bool(left.floatValue > right.floatValue);
             return true;
         }
         return false;
-    case GameplayExpressionOpcode::NotBool:
+    case GameplayExpressionOpcode::kNotBool:
         if (EvaluateExpression(expression.left, context, left, depth + 1, error) &&
-            left.type == GameplayValueType::Bool) {
+            left.type == GameplayValueType::kBool) {
             output = GameplayValue::Bool(!left.boolValue);
             return true;
         }
@@ -130,19 +130,19 @@ GameplayExecutionResult GameplayVisualScriptInstance::ExecuteEvent(
     const auto found = std::find_if(program_->events.begin(), program_->events.end(),
         [&](const GameplayEventEntry& event) { return event.name == eventName; });
     if (found == program_->events.end()) {
-        result.status = GameplayExecutionStatus::EventNotFound;
+        result.status = GameplayExecutionStatus::kEventNotFound;
         result.error = "Gameplay event is not defined: " + std::string(eventName);
         return result;
     }
     uint32_t instructionIndex = found->instruction;
     while (instructionIndex != kInvalid) {
         if (instructionIndex >= program_->instructions.size()) {
-            result.status = GameplayExecutionStatus::InvalidProgram;
+            result.status = GameplayExecutionStatus::kInvalidProgram;
             result.error = "Gameplay instruction pointer is outside the program.";
             return result;
         }
         if (result.instructionsExecuted >= program_->maxInstructionsPerExecution) {
-            result.status = GameplayExecutionStatus::BudgetExceeded;
+            result.status = GameplayExecutionStatus::kBudgetExceeded;
             result.error = "Gameplay instruction budget exceeded; a flow cycle may be unbounded.";
             return result;
         }
@@ -152,75 +152,75 @@ GameplayExecutionResult GameplayVisualScriptInstance::ExecuteEvent(
         GameplayValue value;
         std::string expressionError;
         switch (instruction.opcode) {
-        case GameplayInstructionOpcode::SetVariable:
+        case GameplayInstructionOpcode::kSetVariable:
             if (instruction.variableIndex >= variables_.size() ||
                 !EvaluateExpression(instruction.expression, context, value, 0, expressionError) ||
                 value.type != variables_[instruction.variableIndex].type) {
-                result.status = GameplayExecutionStatus::RuntimeError;
+                result.status = GameplayExecutionStatus::kRuntimeError;
                 result.error = expressionError.empty() ? "Set Variable type mismatch." : expressionError;
                 return result;
             }
             variables_[instruction.variableIndex] = std::move(value);
             instructionIndex = instruction.next;
             break;
-        case GameplayInstructionOpcode::Branch:
+        case GameplayInstructionOpcode::kBranch:
             if (!EvaluateExpression(instruction.expression, context, value, 0, expressionError) ||
-                value.type != GameplayValueType::Bool) {
-                result.status = GameplayExecutionStatus::RuntimeError;
+                value.type != GameplayValueType::kBool) {
+                result.status = GameplayExecutionStatus::kRuntimeError;
                 result.error = expressionError.empty() ? "Branch condition is not Bool." : expressionError;
                 return result;
             }
             instructionIndex = value.boolValue ? instruction.next : instruction.alternate;
             break;
-        case GameplayInstructionOpcode::Print:
+        case GameplayInstructionOpcode::kPrint:
             if (!EvaluateExpression(instruction.expression, context, value, 0, expressionError) ||
-                value.type != GameplayValueType::String) {
-                result.status = GameplayExecutionStatus::RuntimeError;
+                value.type != GameplayValueType::kString) {
+                result.status = GameplayExecutionStatus::kRuntimeError;
                 result.error = expressionError.empty() ? "Print input is not String." : expressionError;
                 return result;
             }
             if (context.print) context.print(value.stringValue);
             instructionIndex = instruction.next;
             break;
-        case GameplayInstructionOpcode::EmitEvent:
+        case GameplayInstructionOpcode::kEmitEvent:
             if (context.emitEvent) context.emitEvent(instruction.eventName);
             instructionIndex = instruction.next;
             break;
-        case GameplayInstructionOpcode::Return:
+        case GameplayInstructionOpcode::kReturn:
             instructionIndex = kInvalid;
             break;
         }
     }
-    result.status = GameplayExecutionStatus::Completed;
+    result.status = GameplayExecutionStatus::kCompleted;
     return result;
 }
 
 const char* ToString(GameplayValueType value) {
     switch (value) {
-    case GameplayValueType::Bool: return "Bool";
-    case GameplayValueType::Float: return "Float";
-    case GameplayValueType::Int: return "Int";
-    case GameplayValueType::String: return "String";
+    case GameplayValueType::kBool: return "Bool";
+    case GameplayValueType::kFloat: return "Float";
+    case GameplayValueType::kInt: return "Int";
+    case GameplayValueType::kString: return "String";
     }
     return "Float";
 }
 
 bool GameplayValueTypeFromString(std::string_view text, GameplayValueType& output) {
-    if (text == "Bool") output = GameplayValueType::Bool;
-    else if (text == "Float") output = GameplayValueType::Float;
-    else if (text == "Int") output = GameplayValueType::Int;
-    else if (text == "String") output = GameplayValueType::String;
+    if (text == "Bool") output = GameplayValueType::kBool;
+    else if (text == "Float") output = GameplayValueType::kFloat;
+    else if (text == "Int") output = GameplayValueType::kInt;
+    else if (text == "String") output = GameplayValueType::kString;
     else return false;
     return true;
 }
 
 const char* ToString(GameplayExecutionStatus value) {
     switch (value) {
-    case GameplayExecutionStatus::Completed: return "Completed";
-    case GameplayExecutionStatus::EventNotFound: return "EventNotFound";
-    case GameplayExecutionStatus::InvalidProgram: return "InvalidProgram";
-    case GameplayExecutionStatus::BudgetExceeded: return "BudgetExceeded";
-    case GameplayExecutionStatus::RuntimeError: return "RuntimeError";
+    case GameplayExecutionStatus::kCompleted: return "Completed";
+    case GameplayExecutionStatus::kEventNotFound: return "EventNotFound";
+    case GameplayExecutionStatus::kInvalidProgram: return "InvalidProgram";
+    case GameplayExecutionStatus::kBudgetExceeded: return "BudgetExceeded";
+    case GameplayExecutionStatus::kRuntimeError: return "RuntimeError";
     }
     return "InvalidProgram";
 }

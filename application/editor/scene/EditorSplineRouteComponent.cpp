@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorSplineRouteComponent.h"
 
 #include <algorithm>
@@ -287,8 +288,8 @@ bool EditorSplineRouteComponent::WriteToSceneComponent(
 const char* ToString(
     EditorSplineRouteInterpolation interpolation) noexcept {
     switch (interpolation) {
-    case EditorSplineRouteInterpolation::Linear: return "LINEAR";
-    case EditorSplineRouteInterpolation::CatmullRom: return "CATMULL_ROM";
+    case EditorSplineRouteInterpolation::kLinear: return "LINEAR";
+    case EditorSplineRouteInterpolation::kCatmullRom: return "CATMULL_ROM";
     }
     return "CATMULL_ROM";
 }
@@ -297,11 +298,11 @@ bool ParseEditorSplineRouteInterpolation(
     std::string_view text,
     EditorSplineRouteInterpolation& output) noexcept {
     if (text == "LINEAR") {
-        output = EditorSplineRouteInterpolation::Linear;
+        output = EditorSplineRouteInterpolation::kLinear;
         return true;
     }
     if (text == "CATMULL_ROM") {
-        output = EditorSplineRouteInterpolation::CatmullRom;
+        output = EditorSplineRouteInterpolation::kCatmullRom;
         return true;
     }
     return false;

@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorGameplaySpawnRuntimeService.h"
 
 #include "EditorBlenderSceneImportService.h"
@@ -18,9 +19,7 @@ namespace {
 
 struct AffineTransform {
     double basis[3][3]{
-        {1.0, 0.0, 0.0},
-        {0.0, 1.0, 0.0},
-        {0.0, 0.0, 1.0},
+        {1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0},
     };
     double translation[3]{0.0, 0.0, 0.0};
 };
@@ -88,9 +87,7 @@ AffineTransform MakeLocalTransform(
 
     // Editor Transform rotation is XYZ Euler, represented as Rz * Ry * Rx.
     const double rotationMatrix[3][3]{
-        {cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx},
-        {sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx},
-        {-sy, cy * sx, cy * cx},
+        {cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx}, {sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx}, {-sy, cy * sx, cy * cx},
     };
     const double scales[3]{scale.x, scale.y, scale.z};
 
@@ -124,9 +121,7 @@ bool ReadLocalTransform(
     ge3::Vector3 rotation{};
     ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
     const std::array<std::pair<std::string_view, ge3::Vector3*>, 3> properties{{
-        {"translation", &translation},
-        {"rotation", &rotation},
-        {"scale", &scale},
+        {"translation", &translation}, {"rotation", &rotation}, {"scale", &scale},
     }};
     for (const auto& [name, output] : properties) {
         const EditorSceneProperty* property = FindProperty(*component, name);
@@ -270,11 +265,11 @@ bool ParseSpawnKind(
     std::string_view value,
     EditorGameplaySpawnKind* kind) {
     if (EqualsInsensitive(value, "PLAYER")) {
-        *kind = EditorGameplaySpawnKind::Player;
+        *kind = EditorGameplaySpawnKind::kPlayer;
         return true;
     }
     if (EqualsInsensitive(value, "ENEMY")) {
-        *kind = EditorGameplaySpawnKind::Enemy;
+        *kind = EditorGameplaySpawnKind::kEnemy;
         return true;
     }
     return false;
@@ -284,19 +279,19 @@ bool ParseEnemyType(
     std::string_view value,
     EditorGameplayEnemyType* type) {
     if (EqualsInsensitive(value, "NONE")) {
-        *type = EditorGameplayEnemyType::None;
+        *type = EditorGameplayEnemyType::kNone;
         return true;
     }
     if (EqualsInsensitive(value, "DRONE")) {
-        *type = EditorGameplayEnemyType::Drone;
+        *type = EditorGameplayEnemyType::kDrone;
         return true;
     }
     if (EqualsInsensitive(value, "TURRET")) {
-        *type = EditorGameplayEnemyType::Turret;
+        *type = EditorGameplayEnemyType::kTurret;
         return true;
     }
     if (EqualsInsensitive(value, "BOSS")) {
-        *type = EditorGameplayEnemyType::Boss;
+        *type = EditorGameplayEnemyType::kBoss;
         return true;
     }
     return false;
@@ -304,10 +299,10 @@ bool ParseEnemyType(
 
 const char* ActorAssetFor(EditorGameplayEnemyType type) {
     switch (type) {
-    case EditorGameplayEnemyType::Drone: return "drone_basic";
-    case EditorGameplayEnemyType::Turret: return "cliff_turret";
-    case EditorGameplayEnemyType::Boss: return "gatekeeper_boss";
-    case EditorGameplayEnemyType::None: break;
+    case EditorGameplayEnemyType::kDrone: return "drone_basic";
+    case EditorGameplayEnemyType::kTurret: return "cliff_turret";
+    case EditorGameplayEnemyType::kBoss: return "gatekeeper_boss";
+    case EditorGameplayEnemyType::kNone: break;
     }
     return "";
 }
@@ -371,18 +366,18 @@ EditorGameplaySpawnRuntimeResult EditorGameplaySpawnRuntimeService::BuildPlan(
                 "\" has an invalid gameplay.spawn-point enemy_type.");
         }
 
-        if (point.kind == EditorGameplaySpawnKind::Enemy &&
-            point.enemyType == EditorGameplayEnemyType::None) {
+        if (point.kind == EditorGameplaySpawnKind::kEnemy &&
+            point.enemyType == EditorGameplayEnemyType::kNone) {
             return Fail(
                 "Enemy Spawn \"" + entity.name +
                 "\" must select DRONE, TURRET, or BOSS.");
         }
-        if (point.kind == EditorGameplaySpawnKind::Player &&
-            point.enemyType != EditorGameplayEnemyType::None) {
+        if (point.kind == EditorGameplaySpawnKind::kPlayer &&
+            point.enemyType != EditorGameplayEnemyType::kNone) {
             plan->warnings.push_back(
                 "Player Spawn \"" + entity.name +
                 "\" ignores enemy_type.");
-            point.enemyType = EditorGameplayEnemyType::None;
+            point.enemyType = EditorGameplayEnemyType::kNone;
         }
 
         AffineTransform world{};
@@ -402,7 +397,7 @@ EditorGameplaySpawnRuntimeResult EditorGameplaySpawnRuntimeService::BuildPlan(
             static_cast<float>(world.translation[2]),
         };
         point = ProjectToRail(std::move(point), railPath);
-        if (point.kind == EditorGameplaySpawnKind::Player) {
+        if (point.kind == EditorGameplaySpawnKind::kPlayer) {
             players.push_back(std::move(point));
         } else {
             plan->enemies.push_back(std::move(point));

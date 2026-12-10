@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAssetThumbnailCache.h"
 
 #include <algorithm>
@@ -20,7 +21,7 @@ uint64_t HashString(uint64_t hash, std::string_view value) {
 
 uint64_t HashValue(uint64_t hash, uint64_t value) {
     constexpr uint64_t kPrime = 1099511628211ull;
-    for (int shift = 0; shift < 64; shift += 8) {
+    for (std::int32_t shift = 0; shift < 64; shift += 8) {
         hash ^= (value >> shift) & 0xffull;
         hash *= kPrime;
     }

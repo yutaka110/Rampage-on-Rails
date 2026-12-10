@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseAsset.h"
 
 #include <algorithm>
@@ -469,11 +470,11 @@ void SortCourseData(CourseAsset& asset) {
 
 const char* ToCourseCameraViewModeString(CourseCameraViewMode mode) {
     switch (mode) {
-    case CourseCameraViewMode::Inherit: return "Follow / Existing Shot";
-    case CourseCameraViewMode::FirstPerson: return "First Person";
-    case CourseCameraViewMode::Rear: return "Rear View";
-    case CourseCameraViewMode::CloseUp: return "Close Up";
-    case CourseCameraViewMode::Custom: return "Custom Composition";
+    case CourseCameraViewMode::kInherit: return "Follow / Existing Shot";
+    case CourseCameraViewMode::kFirstPerson: return "First Person";
+    case CourseCameraViewMode::kRear: return "Rear View";
+    case CourseCameraViewMode::kCloseUp: return "Close Up";
+    case CourseCameraViewMode::kCustom: return "Custom Composition";
     }
     return "Invalid";
 }
@@ -481,12 +482,12 @@ const char* ToCourseCameraViewModeString(CourseCameraViewMode mode) {
 CourseCameraViewDefinition CourseCameraViewDefinition::Preset(CourseCameraViewMode mode) {
     CourseCameraViewDefinition view;
     view.mode = mode;
-    if (mode == CourseCameraViewMode::FirstPerson) view.hideVehicle = true;
-    if (mode == CourseCameraViewMode::Rear) {
+    if (mode == CourseCameraViewMode::kFirstPerson) view.hideVehicle = true;
+    if (mode == CourseCameraViewMode::kRear) {
         view.positionOffset = {0, 7, 14};
         view.yaw = kPi;
     }
-    if (mode == CourseCameraViewMode::CloseUp || mode == CourseCameraViewMode::Custom) {
+    if (mode == CourseCameraViewMode::kCloseUp || mode == CourseCameraViewMode::kCustom) {
         view.positionOffset = {0, 6, -7};
         view.fovY = DegreesToRadians(50);
     }
@@ -494,7 +495,7 @@ CourseCameraViewDefinition CourseCameraViewDefinition::Preset(CourseCameraViewMo
 }
 
 bool CourseCameraViewDefinition::Validate(std::string* errorMessage) const {
-    const bool valid = mode >= CourseCameraViewMode::Inherit && mode <= CourseCameraViewMode::Custom &&
+    const bool valid = mode >= CourseCameraViewMode::kInherit && mode <= CourseCameraViewMode::kCustom &&
         std::isfinite(positionOffset.x) && std::abs(positionOffset.x) <= 1000 &&
         std::isfinite(positionOffset.y) && std::abs(positionOffset.y) <= 1000 &&
         std::isfinite(positionOffset.z) && std::abs(positionOffset.z) <= 1000 &&
@@ -508,11 +509,11 @@ bool CourseCameraViewDefinition::Validate(std::string* errorMessage) const {
 
 const char* ToCourseTerrainLayerString(CourseTerrainLayer layer) {
     switch (layer) {
-    case CourseTerrainLayer::GameplayCollision:
+    case CourseTerrainLayer::kGameplayCollision:
         return "gameplay_collision";
-    case CourseTerrainLayer::HeroLandmark:
+    case CourseTerrainLayer::kHeroLandmark:
         return "hero_landmark";
-    case CourseTerrainLayer::VistaBackground:
+    case CourseTerrainLayer::kVistaBackground:
         return "vista_background";
     }
     return "hero_landmark";
@@ -520,11 +521,11 @@ const char* ToCourseTerrainLayerString(CourseTerrainLayer layer) {
 
 const char* ToCourseTerrainCollisionModeString(CourseTerrainCollisionMode mode) {
     switch (mode) {
-    case CourseTerrainCollisionMode::None:
+    case CourseTerrainCollisionMode::kNone:
         return "none";
-    case CourseTerrainCollisionMode::Proxy:
+    case CourseTerrainCollisionMode::kProxy:
         return "proxy";
-    case CourseTerrainCollisionMode::Solid:
+    case CourseTerrainCollisionMode::kSolid:
         return "solid";
     }
     return "none";
@@ -532,13 +533,13 @@ const char* ToCourseTerrainCollisionModeString(CourseTerrainCollisionMode mode) 
 
 const char* ToCourseRockClusterTypeString(CourseRockClusterType type) {
     switch (type) {
-    case CourseRockClusterType::AttachedDebris:
+    case CourseRockClusterType::kAttachedDebris:
         return "attached_debris";
-    case CourseRockClusterType::HeroFracture:
+    case CourseRockClusterType::kHeroFracture:
         return "hero_fracture";
-    case CourseRockClusterType::FallingDebris:
+    case CourseRockClusterType::kFallingDebris:
         return "falling_debris";
-    case CourseRockClusterType::VistaSilhouette:
+    case CourseRockClusterType::kVistaSilhouette:
         return "vista_silhouette";
     }
     return "attached_debris";
@@ -546,15 +547,15 @@ const char* ToCourseRockClusterTypeString(CourseRockClusterType type) {
 
 const char* ToCourseRockClusterAnchorString(CourseRockClusterAnchor anchor) {
     switch (anchor) {
-    case CourseRockClusterAnchor::LeftWall:
+    case CourseRockClusterAnchor::kLeftWall:
         return "left_wall";
-    case CourseRockClusterAnchor::RightWall:
+    case CourseRockClusterAnchor::kRightWall:
         return "right_wall";
-    case CourseRockClusterAnchor::Floor:
+    case CourseRockClusterAnchor::kFloor:
         return "floor";
-    case CourseRockClusterAnchor::CeilingBreak:
+    case CourseRockClusterAnchor::kCeilingBreak:
         return "ceiling_break";
-    case CourseRockClusterAnchor::VistaWall:
+    case CourseRockClusterAnchor::kVistaWall:
         return "vista_wall";
     }
     return "left_wall";
@@ -562,63 +563,63 @@ const char* ToCourseRockClusterAnchorString(CourseRockClusterAnchor anchor) {
 
 CourseTerrainLayer ParseCourseTerrainLayer(const std::string& text) {
     if (text == "gameplay_collision" || text == "gameplay" || text == "collision") {
-        return CourseTerrainLayer::GameplayCollision;
+        return CourseTerrainLayer::kGameplayCollision;
     }
     if (text == "vista_background" || text == "vista" || text == "background") {
-        return CourseTerrainLayer::VistaBackground;
+        return CourseTerrainLayer::kVistaBackground;
     }
-    return CourseTerrainLayer::HeroLandmark;
+    return CourseTerrainLayer::kHeroLandmark;
 }
 
 CourseTerrainCollisionMode ParseCourseTerrainCollisionMode(const std::string& text) {
     if (text == "solid") {
-        return CourseTerrainCollisionMode::Solid;
+        return CourseTerrainCollisionMode::kSolid;
     }
     if (text == "proxy") {
-        return CourseTerrainCollisionMode::Proxy;
+        return CourseTerrainCollisionMode::kProxy;
     }
-    return CourseTerrainCollisionMode::None;
+    return CourseTerrainCollisionMode::kNone;
 }
 
 CourseRockClusterType ParseCourseRockClusterType(const std::string& text) {
     if (text == "hero_fracture" || text == "hero" || text == "fracture") {
-        return CourseRockClusterType::HeroFracture;
+        return CourseRockClusterType::kHeroFracture;
     }
     if (text == "falling_debris" || text == "falling" || text == "dynamic") {
-        return CourseRockClusterType::FallingDebris;
+        return CourseRockClusterType::kFallingDebris;
     }
     if (text == "vista_silhouette" || text == "vista" || text == "background") {
-        return CourseRockClusterType::VistaSilhouette;
+        return CourseRockClusterType::kVistaSilhouette;
     }
-    return CourseRockClusterType::AttachedDebris;
+    return CourseRockClusterType::kAttachedDebris;
 }
 
 CourseRockClusterAnchor ParseCourseRockClusterAnchor(const std::string& text) {
     if (text == "right_wall" || text == "right") {
-        return CourseRockClusterAnchor::RightWall;
+        return CourseRockClusterAnchor::kRightWall;
     }
     if (text == "floor" || text == "ground") {
-        return CourseRockClusterAnchor::Floor;
+        return CourseRockClusterAnchor::kFloor;
     }
     if (text == "ceiling_break" || text == "ceiling" || text == "break") {
-        return CourseRockClusterAnchor::CeilingBreak;
+        return CourseRockClusterAnchor::kCeilingBreak;
     }
     if (text == "vista_wall" || text == "vista" || text == "far_wall") {
-        return CourseRockClusterAnchor::VistaWall;
+        return CourseRockClusterAnchor::kVistaWall;
     }
-    return CourseRockClusterAnchor::LeftWall;
+    return CourseRockClusterAnchor::kLeftWall;
 }
 
 const char* ToCourseWaveCompletionConditionString(
     CourseWaveCompletionCondition condition) {
     switch (condition) {
-    case CourseWaveCompletionCondition::AllEnemiesDefeated:
+    case CourseWaveCompletionCondition::kAllEnemiesDefeated:
         return "all_enemies_defeated";
-    case CourseWaveCompletionCondition::Timeout:
+    case CourseWaveCompletionCondition::kTimeout:
         return "timeout";
-    case CourseWaveCompletionCondition::ReachRailDistance:
+    case CourseWaveCompletionCondition::kReachRailDistance:
         return "reach_rail_distance";
-    case CourseWaveCompletionCondition::ScriptedEvent:
+    case CourseWaveCompletionCondition::kScriptedEvent:
         return "scripted_event";
     }
     return "all_enemies_defeated";
@@ -626,9 +627,9 @@ const char* ToCourseWaveCompletionConditionString(
 
 const char* ToCourseWaveExecutionPolicyString(CourseWaveExecutionPolicy policy) {
     switch (policy) {
-    case CourseWaveExecutionPolicy::Parallel: return "parallel";
-    case CourseWaveExecutionPolicy::Sequential: return "sequential";
-    case CourseWaveExecutionPolicy::Exclusive: return "exclusive";
+    case CourseWaveExecutionPolicy::kParallel: return "parallel";
+    case CourseWaveExecutionPolicy::kSequential: return "sequential";
+    case CourseWaveExecutionPolicy::kExclusive: return "exclusive";
     }
     return "parallel";
 }
@@ -636,24 +637,24 @@ const char* ToCourseWaveExecutionPolicyString(CourseWaveExecutionPolicy policy) 
 CourseWaveCompletionCondition ParseCourseWaveCompletionCondition(
     const std::string& text) {
     if (text == "timeout" || text == "timed") {
-        return CourseWaveCompletionCondition::Timeout;
+        return CourseWaveCompletionCondition::kTimeout;
     }
     if (text == "reach_rail_distance" || text == "reach_distance") {
-        return CourseWaveCompletionCondition::ReachRailDistance;
+        return CourseWaveCompletionCondition::kReachRailDistance;
     }
     if (text == "scripted_event" || text == "event") {
-        return CourseWaveCompletionCondition::ScriptedEvent;
+        return CourseWaveCompletionCondition::kScriptedEvent;
     }
-    return CourseWaveCompletionCondition::AllEnemiesDefeated;
+    return CourseWaveCompletionCondition::kAllEnemiesDefeated;
 }
 
 CourseWaveExecutionPolicy ParseCourseWaveExecutionPolicy(
     const std::string& text) {
     if (text == "sequential" || text == "sequence") {
-        return CourseWaveExecutionPolicy::Sequential;
+        return CourseWaveExecutionPolicy::kSequential;
     }
-    if (text == "exclusive") return CourseWaveExecutionPolicy::Exclusive;
-    return CourseWaveExecutionPolicy::Parallel;
+    if (text == "exclusive") return CourseWaveExecutionPolicy::kExclusive;
+    return CourseWaveExecutionPolicy::kParallel;
 }
 
 bool CourseAsset::LoadFromFile(const std::string& path, std::string* errorMessage) {
@@ -724,10 +725,10 @@ bool CourseAsset::LoadFromString(const std::string& text, std::string* errorMess
             point.speed = ParseFloatOr(parts, 5, 32.0f);
             point.editorGuid = parts.size() >= 7 ? parts[6] : std::string{};
             if (parts.size() >= 14) {
-                const int mode = static_cast<int>(ParseFloatOr(parts, 7, 0.0f));
-                point.tangentMode = mode == 1 ? RailPathTangentMode::Mirrored
-                    : mode == 2 ? RailPathTangentMode::Broken
-                    : RailPathTangentMode::Auto;
+                const std::int32_t mode = static_cast<std::int32_t>(ParseFloatOr(parts, 7, 0.0f));
+                point.tangentMode = mode == 1 ? RailPathTangentMode::kMirrored
+                    : mode == 2 ? RailPathTangentMode::kBroken
+                    : RailPathTangentMode::kAuto;
                 point.incomingTangent = {
                     ParseFloatOr(parts, 8, 0.0f), ParseFloatOr(parts, 9, 0.0f),
                     ParseFloatOr(parts, 10, 0.0f)};
@@ -852,7 +853,7 @@ bool CourseAsset::LoadFromString(const std::string& text, std::string* errorMess
             beat.maximumJerk = ParseFloatOr(parts, 10, 120.0f);
             beat.blendInDistance = ParseFloatOr(parts, 11, 8.0f);
             beat.blendOutDistance = ParseFloatOr(parts, 12, 8.0f);
-            beat.priority = static_cast<int>(ParseFloatOr(parts, 13, 0.0f));
+            beat.priority = static_cast<std::int32_t>(ParseFloatOr(parts, 13, 0.0f));
             beat.enabled = parts[14] != "0";
             beat.editorVisible = parts[15] != "0";
             beat.editorLocked = parts[16] == "1";
@@ -892,7 +893,7 @@ bool CourseAsset::LoadFromString(const std::string& text, std::string* errorMess
             event.speedInfluence = ParseFloatOr(parts, 16, 0.65f);
             event.blendInDistance = ParseFloatOr(parts, 17, 0.0f);
             event.blendOutDistance = ParseFloatOr(parts, 18, 0.0f);
-            event.priority = static_cast<int>(ParseFloatOr(parts, 19, 0.0f));
+            event.priority = static_cast<std::int32_t>(ParseFloatOr(parts, 19, 0.0f));
             event.audioCueId = parts[20] == "-" ? std::string{} : parts[20];
             event.vfxCueId = parts[21] == "-" ? std::string{} : parts[21];
             event.triggerOncePerRun = parts[22] != "0";
@@ -980,7 +981,7 @@ bool CourseAsset::LoadFromString(const std::string& text, std::string* errorMess
             beat.cameraFocusWeight = ParseFloatOr(parts, 21, 0.72f);
             beat.cameraFovOffsetDegrees = ParseFloatOr(parts, 22, 2.5f);
             beat.cameraBackDistanceOffset = ParseFloatOr(parts, 23, 1.8f);
-            beat.priority = static_cast<int>(ParseFloatOr(parts, 24, 0.0f));
+            beat.priority = static_cast<std::int32_t>(ParseFloatOr(parts, 24, 0.0f));
             beat.exitSurvivorsOnResolve = parts[25] != "0";
             beat.requireCombatTruthForCompletion = parts[26] != "0";
             beat.enabled = parts[27] != "0";
@@ -1046,7 +1047,7 @@ bool CourseAsset::LoadFromString(const std::string& text, std::string* errorMess
             placement.rotation.y = DegreesToRadians(ParseFloatOr(parts, 12, 0.0f));
             placement.rotation.z = DegreesToRadians(ParseFloatOr(parts, 13, 0.0f));
             placement.collisionMode = ParseCourseTerrainCollisionMode(parts[14]);
-            placement.renderPriority = static_cast<int>(ParseFloatOr(parts, 15, 0.0f));
+            placement.renderPriority = static_cast<std::int32_t>(ParseFloatOr(parts, 15, 0.0f));
             placement.cullBehindDistance = ParseFloatOr(parts, 16, -1.0f);
             placement.cullAheadDistance = ParseFloatOr(parts, 17, -1.0f);
             placement.editorGuid = parts.size() >= 19 ? parts[18] : std::string{};
@@ -1229,7 +1230,7 @@ bool CourseAsset::LoadFromString(const std::string& text, std::string* errorMess
                     return false;
                 }
                 shot.view.hideVehicle = parts[26] == "1";
-                shot.view.priority = static_cast<int>(values[6]);
+                shot.view.priority = static_cast<std::int32_t>(values[6]);
                 if (!shot.view.Validate(errorMessage)) return false;
             }
             loaded.cinematicCameraShots.push_back(shot);
@@ -1445,7 +1446,7 @@ bool CourseAsset::SaveToString(std::string* text, std::string* errorMessage) con
              << point.corridorRadius << '|'
              << point.speed << '|'
              << point.editorGuid << '|'
-             << static_cast<int>(point.tangentMode) << '|'
+             << static_cast<std::int32_t>(point.tangentMode) << '|'
              << point.incomingTangent.x << '|'
              << point.incomingTangent.y << '|'
              << point.incomingTangent.z << '|'
@@ -1697,7 +1698,7 @@ bool CourseAsset::SaveToString(std::string* text, std::string* errorMessage) con
              << (shot.presetId.empty() ? "-" : shot.presetId) << '|'
              << (shot.blendAssetId.empty() ? "-" : shot.blendAssetId) << '|'
              << shot.weightScale << '|'
-             << static_cast<int>(shot.view.mode) << '|'
+             << static_cast<std::int32_t>(shot.view.mode) << '|'
              << shot.view.positionOffset.x << '|' << shot.view.positionOffset.y << '|'
              << shot.view.positionOffset.z << '|'
              << RadiansToDegrees(shot.view.yaw) << '|'

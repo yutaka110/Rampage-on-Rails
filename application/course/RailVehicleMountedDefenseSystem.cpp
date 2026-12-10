@@ -65,38 +65,38 @@ const RailVehicleMountedDefenseFrame& RailVehicleMountedDefenseSystem::Update(
         input.vehicleDefinition != nullptr && input.vehicleState != nullptr &&
         input.vehicleState->initialized && input.occupantMotion != nullptr &&
         input.vehicleDefinition->mountedMovementMode ==
-            RailVehicleMountedMovementMode::VehicleMounted;
+            RailVehicleMountedMovementMode::kVehicleMounted;
     RailVehicleMountedDefenseAction nextAction =
-        RailVehicleMountedDefenseAction::None;
+        RailVehicleMountedDefenseAction::kNone;
     float strength = 0.0f;
     if (mounted && (input.occupantMotion->active ||
         input.occupantMotion->state.phase ==
-            RailVehicleMountedEvasionPhase::Recovering)) {
+            RailVehicleMountedEvasionPhase::kRecovering)) {
         const float x = input.occupantMotion->state.directionX;
         const float y = input.occupantMotion->state.directionY;
         strength = (std::clamp)(
             input.occupantMotion->normalizedStrength, 0.0f, 1.0f);
         if (std::abs(y) > std::abs(x)) {
-            nextAction = RailVehicleMountedDefenseAction::Duck;
+            nextAction = RailVehicleMountedDefenseAction::kDuck;
         } else if (x < -definition_.actionInputThreshold) {
-            nextAction = RailVehicleMountedDefenseAction::LeanLeft;
+            nextAction = RailVehicleMountedDefenseAction::kLeanLeft;
         } else if (x > definition_.actionInputThreshold) {
-            nextAction = RailVehicleMountedDefenseAction::LeanRight;
+            nextAction = RailVehicleMountedDefenseAction::kLeanRight;
         }
     }
 
     if (nextAction != state_.action &&
-        nextAction != RailVehicleMountedDefenseAction::None) {
+        nextAction != RailVehicleMountedDefenseAction::kNone) {
         ++state_.actionSequence;
     }
     state_.action = nextAction;
     state_.actionStrength = strength;
-    state_.active = nextAction != RailVehicleMountedDefenseAction::None &&
+    state_.active = nextAction != RailVehicleMountedDefenseAction::kNone &&
         input.occupantMotion != nullptr && input.occupantMotion->active;
-    const float authoredScale = nextAction == RailVehicleMountedDefenseAction::Duck
+    const float authoredScale = nextAction == RailVehicleMountedDefenseAction::kDuck
         ? definition_.duckHitboxRadiusScale
-        : nextAction == RailVehicleMountedDefenseAction::LeanLeft ||
-              nextAction == RailVehicleMountedDefenseAction::LeanRight
+        : nextAction == RailVehicleMountedDefenseAction::kLeanLeft ||
+              nextAction == RailVehicleMountedDefenseAction::kLeanRight
             ? definition_.leanHitboxRadiusScale
             : 1.0f;
     state_.hitboxRadiusScale = (std::max)(
@@ -119,10 +119,10 @@ const RailVehicleMountedDefenseFrame& RailVehicleMountedDefenseSystem::Update(
 
 const char* ToString(RailVehicleMountedDefenseAction action) noexcept {
     switch (action) {
-    case RailVehicleMountedDefenseAction::None: return "None";
-    case RailVehicleMountedDefenseAction::LeanLeft: return "LeanLeft";
-    case RailVehicleMountedDefenseAction::LeanRight: return "LeanRight";
-    case RailVehicleMountedDefenseAction::Duck: return "Duck";
+    case RailVehicleMountedDefenseAction::kNone: return "None";
+    case RailVehicleMountedDefenseAction::kLeanLeft: return "LeanLeft";
+    case RailVehicleMountedDefenseAction::kLeanRight: return "LeanRight";
+    case RailVehicleMountedDefenseAction::kDuck: return "Duck";
     }
     return "Unknown";
 }

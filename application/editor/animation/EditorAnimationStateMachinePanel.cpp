@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAnimationStateMachinePanel.h"
 
 #include "EditorAnimationStateMachine.h"
@@ -21,7 +22,7 @@ namespace {
 struct PinChoice { std::string node; std::string pin; std::string label; };
 
 void Notify(EditorNotificationCenter* center, const std::string& message) {
-    if (center != nullptr) center->Push(EditorNotificationSeverity::Error,
+    if (center != nullptr) center->Push(EditorNotificationSeverity::kError,
         "Animation State Machine", message);
 }
 
@@ -90,13 +91,13 @@ void DrawEditorAnimationStateMachinePanel(
     if (service.ActiveAsset() == nullptr) {
         const EditorAssetHandle* selected = context.assetSelection != nullptr
             ? context.assetSelection->Primary() : nullptr;
-        if (selected == nullptr || selected->kind != EditorAssetKind::AnimationStateMachine) {
+        if (selected == nullptr || selected->kind != EditorAssetKind::kAnimationStateMachine) {
             ImGui::TextDisabled("Select an Animation State Machine Asset.");
             return;
         }
         if (ImGui::Button("Open Animation State Machine")) {
             const auto result = context.documents->Open(
-                EditorDocumentTypes::AnimationStateMachine, selected->sourcePath);
+                EditorDocumentTypes::kAnimationStateMachine, selected->sourcePath);
             if (result.succeeded) {
                 context.documents->SetActive(result.id);
                 service.SetActiveDocument(result.id);
@@ -108,9 +109,9 @@ void DrawEditorAnimationStateMachinePanel(
     EditorAnimationStateMachineAsset& asset = *service.ActiveAsset();
     const auto& artifact = service.LastCompileArtifact();
     ImGui::Text("%s  States %u  Transitions %u  Parameters %u", asset.name.c_str(),
-        static_cast<unsigned>(artifact.program.states.size()),
-        static_cast<unsigned>(artifact.program.transitions.size()),
-        static_cast<unsigned>(asset.parameters.size()));
+        static_cast<std::uint32_t>(artifact.program.states.size()),
+        static_cast<std::uint32_t>(artifact.program.transitions.size()),
+        static_cast<std::uint32_t>(asset.parameters.size()));
     ImGui::SameLine();
     ImGui::TextColored(artifact.succeeded ? ImVec4(0.45f, 0.9f, 0.55f, 1.0f)
         : ImVec4(1.0f, 0.55f, 0.35f, 1.0f),
@@ -135,129 +136,129 @@ void DrawEditorAnimationStateMachinePanel(
             current.c_str(), next.c_str(), sample.currentTime, sample.blendAlpha);
     }
 
-    static std::string selectedNode;
-    static int nodeType = 0;
+    static std::string sSelectedNode;
+    static std::int32_t sNodeType = 0;
     ImGui::BeginDisabled(!context.canMutate);
-    if (const EditorGraphNode* selected = FindEditorGraphNode(asset.graph, selectedNode);
+    if (const EditorGraphNode* selected = FindEditorGraphNode(asset.graph, sSelectedNode);
         selected != nullptr && !selected->properties.empty()) {
-        static std::string propertyNode;
-        static int propertyIndex = 0;
-        if (propertyNode != selected->id) { propertyNode = selected->id; propertyIndex = 0; }
-        propertyIndex = (std::clamp)(propertyIndex, 0, static_cast<int>(selected->properties.size() - 1));
+        static std::string sPropertyNode;
+        static std::int32_t sPropertyIndex = 0;
+        if (sPropertyNode != selected->id) { sPropertyNode = selected->id; sPropertyIndex = 0; }
+        sPropertyIndex = (std::clamp)(sPropertyIndex, 0, static_cast<std::int32_t>(selected->properties.size() - 1));
         auto property = selected->properties.begin();
-        std::advance(property, propertyIndex);
+        std::advance(property, sPropertyIndex);
         ImGui::SetNextItemWidth(180.0f);
         if (ImGui::BeginCombo("Property", property->first.c_str())) {
-            int index = 0;
+            std::int32_t index = 0;
             for (const auto& [key, value] : selected->properties) {
                 (void)value;
-                if (ImGui::Selectable(key.c_str(), index == propertyIndex)) propertyIndex = index;
+                if (ImGui::Selectable(key.c_str(), index == sPropertyIndex)) sPropertyIndex = index;
                 ++index;
             }
             ImGui::EndCombo();
             property = selected->properties.begin();
-            std::advance(property, propertyIndex);
+            std::advance(property, sPropertyIndex);
         }
-        static std::string identity;
-        static std::array<char, 256> buffer{};
+        static std::string sIdentity;
+        static std::array<char, 256> sBuffer{};
         const std::string nextIdentity = selected->id + ":" + property->first;
-        if (identity != nextIdentity) {
-            identity = nextIdentity;
-            std::snprintf(buffer.data(), buffer.size(), "%s", property->second.c_str());
+        if (sIdentity != nextIdentity) {
+            sIdentity = nextIdentity;
+            std::snprintf(sBuffer.data(), sBuffer.size(), "%s", property->second.c_str());
         }
         ImGui::SetNextItemWidth(280.0f);
-        if (ImGui::InputText("Value", buffer.data(), buffer.size(), ImGuiInputTextFlags_EnterReturnsTrue)) {
+        if (ImGui::InputText("Value", sBuffer.data(), sBuffer.size(), ImGuiInputTextFlags_EnterReturnsTrue)) {
             std::string error;
-            if (!service.SetNodeProperty(selected->id, property->first, buffer.data(), error))
+            if (!service.SetNodeProperty(selected->id, property->first, sBuffer.data(), error))
                 Notify(context.notifications, error);
             ImGui::EndDisabled();
             return;
         }
     }
     const auto& types = service.Schema().NodeTypes();
-    nodeType = (std::clamp)(nodeType, 0, static_cast<int>(types.size() - 1));
+    sNodeType = (std::clamp)(sNodeType, 0, static_cast<std::int32_t>(types.size() - 1));
     ImGui::SetNextItemWidth(190.0f);
-    if (ImGui::BeginCombo("##animationNodeType", types[static_cast<std::size_t>(nodeType)].displayName.c_str())) {
-        for (int index = 0; index < static_cast<int>(types.size()); ++index) {
-            if (ImGui::Selectable(types[static_cast<std::size_t>(index)].displayName.c_str(), index == nodeType)) nodeType = index;
+    if (ImGui::BeginCombo("##animationNodeType", types[static_cast<std::size_t>(sNodeType)].displayName.c_str())) {
+        for (std::int32_t index = 0; index < static_cast<std::int32_t>(types.size()); ++index) {
+            if (ImGui::Selectable(types[static_cast<std::size_t>(index)].displayName.c_str(), index == sNodeType)) sNodeType = index;
         }
         ImGui::EndCombo();
     }
     ImGui::SameLine();
     if (ImGui::Button("Add Node")) {
         std::string error;
-        if (!service.AddNode(types[static_cast<std::size_t>(nodeType)].typeId, 60.0f,
+        if (!service.AddNode(types[static_cast<std::size_t>(sNodeType)].typeId, 60.0f,
                 150.0f + static_cast<float>(asset.graph.nodes.size()) * 30.0f,
-                &selectedNode, error)) Notify(context.notifications, error);
+                &sSelectedNode, error)) Notify(context.notifications, error);
         ImGui::EndDisabled();
         return;
     }
-    if (!selectedNode.empty()) {
+    if (!sSelectedNode.empty()) {
         ImGui::SameLine();
         if (ImGui::Button("Delete Selected")) {
             std::string error;
-            if (service.RemoveNode(selectedNode, error)) selectedNode.clear();
+            if (service.RemoveNode(sSelectedNode, error)) sSelectedNode.clear();
             else Notify(context.notifications, error);
             ImGui::EndDisabled();
             return;
         }
     }
-    const auto outputs = Pins(asset, service.Schema(), EditorGraphPinDirection::Output);
-    const auto inputs = Pins(asset, service.Schema(), EditorGraphPinDirection::Input);
-    static int outputIndex = 0;
-    static int inputIndex = 0;
+    const auto outputs = Pins(asset, service.Schema(), EditorGraphPinDirection::kOutput);
+    const auto inputs = Pins(asset, service.Schema(), EditorGraphPinDirection::kInput);
+    static std::int32_t sOutputIndex = 0;
+    static std::int32_t sInputIndex = 0;
     if (!outputs.empty() && !inputs.empty()) {
-        outputIndex = (std::clamp)(outputIndex, 0, static_cast<int>(outputs.size() - 1));
-        inputIndex = (std::clamp)(inputIndex, 0, static_cast<int>(inputs.size() - 1));
+        sOutputIndex = (std::clamp)(sOutputIndex, 0, static_cast<std::int32_t>(outputs.size() - 1));
+        sInputIndex = (std::clamp)(sInputIndex, 0, static_cast<std::int32_t>(inputs.size() - 1));
         ImGui::SetNextItemWidth(220.0f);
-        if (ImGui::BeginCombo("From", outputs[static_cast<std::size_t>(outputIndex)].label.c_str())) {
-            for (int i = 0; i < static_cast<int>(outputs.size()); ++i)
-                if (ImGui::Selectable(outputs[static_cast<std::size_t>(i)].label.c_str(), i == outputIndex)) outputIndex = i;
+        if (ImGui::BeginCombo("From", outputs[static_cast<std::size_t>(sOutputIndex)].label.c_str())) {
+            for (std::int32_t i = 0; i < static_cast<std::int32_t>(outputs.size()); ++i)
+                if (ImGui::Selectable(outputs[static_cast<std::size_t>(i)].label.c_str(), i == sOutputIndex)) sOutputIndex = i;
             ImGui::EndCombo();
         }
         ImGui::SameLine();
         ImGui::SetNextItemWidth(220.0f);
-        if (ImGui::BeginCombo("To", inputs[static_cast<std::size_t>(inputIndex)].label.c_str())) {
-            for (int i = 0; i < static_cast<int>(inputs.size()); ++i)
-                if (ImGui::Selectable(inputs[static_cast<std::size_t>(i)].label.c_str(), i == inputIndex)) inputIndex = i;
+        if (ImGui::BeginCombo("To", inputs[static_cast<std::size_t>(sInputIndex)].label.c_str())) {
+            for (std::int32_t i = 0; i < static_cast<std::int32_t>(inputs.size()); ++i)
+                if (ImGui::Selectable(inputs[static_cast<std::size_t>(i)].label.c_str(), i == sInputIndex)) sInputIndex = i;
             ImGui::EndCombo();
         }
         ImGui::SameLine();
         if (ImGui::Button("Connect")) {
             std::string error;
-            const auto& from = outputs[static_cast<std::size_t>(outputIndex)];
-            const auto& to = inputs[static_cast<std::size_t>(inputIndex)];
+            const auto& from = outputs[static_cast<std::size_t>(sOutputIndex)];
+            const auto& to = inputs[static_cast<std::size_t>(sInputIndex)];
             if (!service.Connect(from.node, from.pin, to.node, to.pin, error)) Notify(context.notifications, error);
             ImGui::EndDisabled();
             return;
         }
     }
-    static std::array<char, 64> parameterName{};
-    static int parameterType = 1;
+    static std::array<char, 64> sParameterName{};
+    static std::int32_t sParameterType = 1;
     ImGui::SetNextItemWidth(140.0f);
-    ImGui::InputText("New Parameter", parameterName.data(), parameterName.size());
+    ImGui::InputText("New Parameter", sParameterName.data(), sParameterName.size());
     ImGui::SameLine();
     ImGui::SetNextItemWidth(100.0f);
-    ImGui::Combo("Type", &parameterType, "Bool\0Float\0Int\0Trigger\0");
+    ImGui::Combo("Type", &sParameterType, "Bool\0Float\0Int\0Trigger\0");
     ImGui::SameLine();
     if (ImGui::Button("Add Parameter")) {
         std::string error;
-        if (!service.AddParameter(parameterName.data(), static_cast<AnimationParameterType>(parameterType), 0.0f, error))
+        if (!service.AddParameter(sParameterName.data(), static_cast<AnimationParameterType>(sParameterType), 0.0f, error))
             Notify(context.notifications, error);
-        parameterName.fill(0);
+        sParameterName.fill(0);
         ImGui::EndDisabled();
         return;
     }
-    static int existingParameter = 0;
+    static std::int32_t sExistingParameter = 0;
     if (!asset.parameters.empty()) {
-        existingParameter = (std::clamp)(existingParameter, 0,
-            static_cast<int>(asset.parameters.size() - 1));
+        sExistingParameter = (std::clamp)(sExistingParameter, 0,
+            static_cast<std::int32_t>(asset.parameters.size() - 1));
         ImGui::SetNextItemWidth(160.0f);
         if (ImGui::BeginCombo("Existing Parameter",
-                asset.parameters[static_cast<std::size_t>(existingParameter)].name.c_str())) {
-            for (int index = 0; index < static_cast<int>(asset.parameters.size()); ++index) {
+                asset.parameters[static_cast<std::size_t>(sExistingParameter)].name.c_str())) {
+            for (std::int32_t index = 0; index < static_cast<std::int32_t>(asset.parameters.size()); ++index) {
                 if (ImGui::Selectable(asset.parameters[static_cast<std::size_t>(index)].name.c_str(),
-                        index == existingParameter)) existingParameter = index;
+                        index == sExistingParameter)) sExistingParameter = index;
             }
             ImGui::EndCombo();
         }
@@ -265,7 +266,7 @@ void DrawEditorAnimationStateMachinePanel(
         if (ImGui::Button("Remove Parameter")) {
             std::string error;
             if (!service.RemoveParameter(
-                    asset.parameters[static_cast<std::size_t>(existingParameter)].name, error))
+                    asset.parameters[static_cast<std::size_t>(sExistingParameter)].name, error))
                 Notify(context.notifications, error);
             ImGui::EndDisabled();
             return;
@@ -274,25 +275,25 @@ void DrawEditorAnimationStateMachinePanel(
     ImGui::EndDisabled();
 
     if (ImGui::BeginTabBar("##animationStateMachineTabs")) {
-        if (ImGui::BeginTabItem("Graph")) { Canvas(asset, artifact, selectedNode); ImGui::EndTabItem(); }
+        if (ImGui::BeginTabItem("Graph")) { Canvas(asset, artifact, sSelectedNode); ImGui::EndTabItem(); }
         if (ImGui::BeginTabItem("Parameters")) {
-            static std::unordered_map<std::string, float> previewValues;
-            static std::unordered_map<std::string, bool> previewBools;
+            static std::unordered_map<std::string, float> sPreviewValues;
+            static std::unordered_map<std::string, bool> sPreviewBools;
             for (const auto& parameter : asset.parameters) {
                 ImGui::Text("%s [%s] default %.3f", parameter.name.c_str(), ToString(parameter.type), parameter.defaultValue);
                 ImGui::SameLine();
-                if (parameter.type == AnimationParameterType::Bool) {
-                    bool& value = previewBools[parameter.name];
+                if (parameter.type == AnimationParameterType::kBool) {
+                    bool& value = sPreviewBools[parameter.name];
                     if (ImGui::Checkbox(("##bool_" + parameter.name).c_str(), &value))
                         service.SetPreviewBool(parameter.name, value);
-                } else if (parameter.type == AnimationParameterType::Float) {
-                    float& value = previewValues[parameter.name];
+                } else if (parameter.type == AnimationParameterType::kFloat) {
+                    float& value = sPreviewValues[parameter.name];
                     ImGui::SetNextItemWidth(120.0f);
                     if (ImGui::InputFloat(("##float_" + parameter.name).c_str(), &value))
                         service.SetPreviewFloat(parameter.name, value);
-                } else if (parameter.type == AnimationParameterType::Int) {
-                    float& stored = previewValues[parameter.name];
-                    int value = static_cast<int>(stored);
+                } else if (parameter.type == AnimationParameterType::kInt) {
+                    float& stored = sPreviewValues[parameter.name];
+                    std::int32_t value = static_cast<std::int32_t>(stored);
                     ImGui::SetNextItemWidth(120.0f);
                     if (ImGui::InputInt(("##int_" + parameter.name).c_str(), &value)) {
                         stored = static_cast<float>(value);

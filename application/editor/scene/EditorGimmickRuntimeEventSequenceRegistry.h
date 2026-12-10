@@ -19,7 +19,7 @@ struct EditorGimmickRuntimeEventSequenceStep {
     double timeSeconds = 0.0;
     std::string targetEntityGuid;
     EditorGimmickRuntimeCommandKind command =
-        EditorGimmickRuntimeCommandKind::Activate;
+        EditorGimmickRuntimeCommandKind::kActivate;
     std::string payload;
     int32_t priority = 0;
     bool enabled = true;
@@ -30,9 +30,9 @@ struct EditorGimmickRuntimeEventSequence {
     std::string stableId;
     std::string sourceEntityGuid;
     EditorGimmickRuntimeEventKind sourceEvent =
-        EditorGimmickRuntimeEventKind::InteractionPressed;
+        EditorGimmickRuntimeEventKind::kInteractionPressed;
     EditorGimmickEventSequencePlaybackPolicy playbackPolicy =
-        EditorGimmickEventSequencePlaybackPolicy::Restart;
+        EditorGimmickEventSequencePlaybackPolicy::kRestart;
     uint64_t sourceHash = 0;
     std::vector<EditorGimmickRuntimeEventSequenceStep> steps;
 };

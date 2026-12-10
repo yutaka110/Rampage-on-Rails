@@ -10,12 +10,12 @@
 namespace {
 
 std::string Trim(std::string value) {
-    constexpr const char* whitespace = " \t\r\n";
-    const size_t begin = value.find_first_not_of(whitespace);
+    constexpr const char* kWhitespace = " \t\r\n";
+    const size_t begin = value.find_first_not_of(kWhitespace);
     if (begin == std::string::npos) {
         return {};
     }
-    const size_t end = value.find_last_not_of(whitespace);
+    const size_t end = value.find_last_not_of(kWhitespace);
     return value.substr(begin, end - begin + 1);
 }
 
@@ -92,8 +92,8 @@ bool LoadMaterialDefinitionInternal(
         } else if (key == "ormInputMode") {
             loaded.ormInputMode =
                 value == "separate"
-                    ? TerrainPbrOrmInputMode::Separate
-                    : TerrainPbrOrmInputMode::Packed;
+                    ? TerrainPbrOrmInputMode::kSeparate
+                    : TerrainPbrOrmInputMode::kPacked;
         } else if (key == "orm") {
             loaded.ormPath = ResolveReferencedPath(path, value);
         } else if (key == "ambientOcclusion") {
@@ -234,24 +234,21 @@ bool TerrainMaterialLibrary::LoadFromSet(
 void TerrainMaterialLibrary::BuildFallback() {
     sourcePath_.clear();
     layers_[0] = MakeFallback(
-        "dry_strata",
-        {0.76f, 0.62f, 0.48f, 1.0f},
+        "dry_strata", {0.76f, 0.62f, 0.48f, 1.0f},
         6.0f,
         1.10f,
         0.82f,
         0.035f,
         0.10f);
     layers_[1] = MakeFallback(
-        "wet_organic",
-        {0.42f, 0.39f, 0.36f, 1.0f},
+        "wet_organic", {0.42f, 0.39f, 0.36f, 1.0f},
         5.0f,
         1.20f,
         0.42f,
         0.045f,
         1.00f);
     layers_[2] = MakeFallback(
-        "floor_sand",
-        {0.82f, 0.68f, 0.48f, 1.0f},
+        "floor_sand", {0.82f, 0.68f, 0.48f, 1.0f},
         4.0f,
         0.62f,
         0.94f,
@@ -301,7 +298,7 @@ std::string SerializeTerrainMaterialDefinition(
     output << "baseColor=" << portablePath(material.baseColorPath) << "\n";
     output << "normal=" << portablePath(material.normalPath) << "\n";
     output << "ormInputMode="
-           << (material.ormInputMode == TerrainPbrOrmInputMode::Separate
+           << (material.ormInputMode == TerrainPbrOrmInputMode::kSeparate
                    ? "separate"
                    : "packed")
            << "\n";

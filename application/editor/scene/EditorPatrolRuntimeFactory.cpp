@@ -17,9 +17,7 @@ constexpr float kEpsilon = 0.00001f;
 
 struct AffineTransform {
     double basis[3][3]{
-        {1.0, 0.0, 0.0},
-        {0.0, 1.0, 0.0},
-        {0.0, 0.0, 1.0},
+        {1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0},
     };
     double translation[3]{0.0, 0.0, 0.0};
 };
@@ -83,10 +81,8 @@ AffineTransform MakeLocalTransform(
     const double sz = std::sin(rotation.z);
     const double rotationMatrix[3][3]{
         {cz * cy, cz * sy * sx - sz * cx,
-            cz * sy * cx + sz * sx},
-        {sz * cy, sz * sy * sx + cz * cx,
-            sz * sy * cx - cz * sx},
-        {-sy, cy * sx, cy * cx},
+            cz * sy * cx + sz * sx}, {sz * cy, sz * sy * sx + cz * cx,
+            sz * sy * cx - cz * sx}, {-sy, cy * sx, cy * cx},
     };
     const double scales[3]{scale.x, scale.y, scale.z};
     AffineTransform result{};
@@ -117,9 +113,7 @@ bool LocalTransform(
     ge3::Vector3 rotation{};
     ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
     const std::array<std::pair<std::string_view, ge3::Vector3*>, 3> fields{{
-        {"translation", &translation},
-        {"rotation", &rotation},
-        {"scale", &scale},
+        {"translation", &translation}, {"rotation", &rotation}, {"scale", &scale},
     }};
     for (const auto& [name, target] : fields) {
         const EditorSceneProperty* property =
@@ -314,17 +308,17 @@ float ResolveDistance(
         patrol.distance +
         delta * static_cast<float>(patrol.direction);
     switch (patrol.traversalMode) {
-    case EditorPatrolTraversalMode::Loop:
+    case EditorPatrolTraversalMode::kLoop:
         candidate = std::fmod(candidate, length);
         if (candidate < 0.0f) candidate += length;
         break;
-    case EditorPatrolTraversalMode::Once:
+    case EditorPatrolTraversalMode::kOnce:
         if (candidate <= 0.0f || candidate >= length) {
             patrol.completed = true;
         }
         candidate = (std::clamp)(candidate, 0.0f, length);
         break;
-    case EditorPatrolTraversalMode::PingPong: {
+    case EditorPatrolTraversalMode::kPingPong: {
         const float period = length * 2.0f;
         float phase = std::fmod(candidate, period);
         if (phase < 0.0f) phase += period;
@@ -464,9 +458,9 @@ void EditorPatrolRuntimeWorld::Update(float deltaTime) {
             route->evaluator.EvaluateDistance(
                 patrol.distance,
                 patrol.traversalMode ==
-                        EditorPatrolTraversalMode::Loop
-                    ? EditorSplineRouteDistanceMode::Wrap
-                    : EditorSplineRouteDistanceMode::Clamp);
+                        EditorPatrolTraversalMode::kLoop
+                    ? EditorSplineRouteDistanceMode::kWrap
+                    : EditorSplineRouteDistanceMode::kClamp);
         if (!sample.valid) continue;
         const RailProjection projection =
             ProjectToRail(sample.position, *railPath_);
@@ -555,8 +549,7 @@ EditorSplineRouteRuntimeFactory::Instantiate(
                 record.entity->name + "\" failed: " + error;
             return result;
         }
-        routes.push_back(
-            {record.stableId, record.entity->guid,
+        routes.push_back( {record.stableId, record.entity->guid,
              record.sourceHash, std::move(evaluator)});
     }
     std::string error;

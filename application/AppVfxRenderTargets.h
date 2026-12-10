@@ -22,8 +22,8 @@ public:
         float clearColor[4] = {};
         D3D12_RESOURCE_STATES initialState = D3D12_RESOURCE_STATE_COMMON;
         std::string storageName;
-        int lifetimeBegin = -1;
-        int lifetimeEnd = -1;
+        std::int32_t lifetimeBegin = -1;
+        std::int32_t lifetimeEnd = -1;
         bool transient = false;
         bool pingPong = false;
     };
@@ -106,8 +106,8 @@ private:
         float clearColor[4] = {};
         D3D12_RESOURCE_STATES state = D3D12_RESOURCE_STATE_COMMON;
         std::string storageName;
-        int lifetimeBegin = -1;
-        int lifetimeEnd = -1;
+        std::int32_t lifetimeBegin = -1;
+        std::int32_t lifetimeEnd = -1;
         bool transient = false;
         bool pingPong = false;
         bool ownsStorage = true;

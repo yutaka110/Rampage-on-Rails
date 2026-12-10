@@ -70,15 +70,15 @@ bool HasTechniqueDescriptor(
 
 const char* EffectLayerLabel(EffectLayer layer) {
     switch (layer) {
-    case EffectLayer::OpaqueFx:
+    case EffectLayer::kOpaqueFx:
         return "OpaqueFx";
-    case EffectLayer::AdditiveFx:
+    case EffectLayer::kAdditiveFx:
         return "AdditiveFx";
-    case EffectLayer::DistortionFx:
+    case EffectLayer::kDistortionFx:
         return "DistortionFx";
-    case EffectLayer::TrailFx:
+    case EffectLayer::kTrailFx:
         return "TrailFx";
-    case EffectLayer::VolumetricFx:
+    case EffectLayer::kVolumetricFx:
         return "VolumetricFx";
     }
     return "Unknown";
@@ -86,13 +86,13 @@ const char* EffectLayerLabel(EffectLayer layer) {
 
 const char* BlendModeLabel(ge3::graphics::BlendMode blend) {
     switch (blend) {
-    case ge3::graphics::BlendMode::Opaque:
+    case ge3::graphics::BlendMode::kOpaque:
         return "Opaque";
-    case ge3::graphics::BlendMode::Alpha:
+    case ge3::graphics::BlendMode::kAlpha:
         return "Alpha";
-    case ge3::graphics::BlendMode::Additive:
+    case ge3::graphics::BlendMode::kAdditive:
         return "Additive";
-    case ge3::graphics::BlendMode::Distortion:
+    case ge3::graphics::BlendMode::kDistortion:
         return "Distortion";
     }
     return "Unknown";
@@ -161,7 +161,7 @@ void DrawTechniqueRegistryTable(const EffectAuthoringRegistry& authoringRegistry
                 ImGui::TextUnformatted("techniqueCompatMirror");
                 ImGui::TableSetColumnIndex(1);
                 ImGui::Text("%d(%s)",
-                    static_cast<int>(descriptor.technique),
+                    static_cast<std::int32_t>(descriptor.technique),
                     EffectTechniqueLabel(descriptor.technique));
 
                 ImGui::TableNextRow();
@@ -170,7 +170,7 @@ void DrawTechniqueRegistryTable(const EffectAuthoringRegistry& authoringRegistry
                 ImGui::TableSetColumnIndex(1);
                 ImGui::Text("%s compatMirror=%d(%s)",
                     renderer != nullptr ? "resolved" : "unregistered",
-                    static_cast<int>(descriptor.rendererType),
+                    static_cast<std::int32_t>(descriptor.rendererType),
                     EffectRendererTypeLabel(descriptor.rendererType));
 
                 ImGui::TableNextRow();
@@ -179,7 +179,7 @@ void DrawTechniqueRegistryTable(const EffectAuthoringRegistry& authoringRegistry
                 ImGui::TableSetColumnIndex(1);
                 ImGui::Text("%s compatMirror=%d(%s)",
                     simulation != nullptr ? "resolved" : "unregistered",
-                    static_cast<int>(descriptor.simulationType),
+                    static_cast<std::int32_t>(descriptor.simulationType),
                     EffectSimulationTypeLabel(descriptor.simulationType));
 
                 ImGui::TableNextRow();
@@ -222,7 +222,7 @@ void DrawRendererRegistryTable(const EffectAuthoringRegistry& authoringRegistry)
         ImGui::TextUnformatted(EffectTypeLabel(descriptor.componentType));
         ImGui::TableSetColumnIndex(2);
         ImGui::Text("%d(%s)",
-            static_cast<int>(descriptor.rendererType),
+            static_cast<std::int32_t>(descriptor.rendererType),
             EffectRendererTypeLabel(descriptor.rendererType));
     }
     ImGui::EndTable();
@@ -251,7 +251,7 @@ void DrawSimulationRegistryTable(const EffectAuthoringRegistry& authoringRegistr
         ImGui::TableSetColumnIndex(0);
         ImGui::TextUnformatted(descriptor.id.c_str());
         ImGui::TableSetColumnIndex(1);
-        ImGui::Text("%d", static_cast<int>(descriptor.simulationType));
+        ImGui::Text("%d", static_cast<std::int32_t>(descriptor.simulationType));
         ImGui::TableSetColumnIndex(2);
         ImGui::TextUnformatted(EffectSimulationTypeLabel(descriptor.simulationType));
     }
@@ -290,13 +290,13 @@ void AddEffectAssetDiagnosticCount(
     EffectAssetDiagnosticCounts& counts,
     const EffectAssetDiagnostic& diagnostic) {
     switch (diagnostic.severity) {
-    case EffectAssetDiagnosticSeverity::Info:
+    case EffectAssetDiagnosticSeverity::kInfo:
         ++counts.info;
         break;
-    case EffectAssetDiagnosticSeverity::Warning:
+    case EffectAssetDiagnosticSeverity::kWarning:
         ++counts.warning;
         break;
-    case EffectAssetDiagnosticSeverity::Error:
+    case EffectAssetDiagnosticSeverity::kError:
         ++counts.error;
         break;
     }
@@ -326,11 +326,11 @@ EffectAssetDiagnosticCounts CountEffectAssetDiagnostics(const LoadedEffectAsset&
 
 ImVec4 EffectAssetDiagnosticColor(EffectAssetDiagnosticSeverity severity) {
     switch (severity) {
-    case EffectAssetDiagnosticSeverity::Info:
+    case EffectAssetDiagnosticSeverity::kInfo:
         return ImVec4(0.58f, 0.72f, 0.95f, 1.0f);
-    case EffectAssetDiagnosticSeverity::Warning:
+    case EffectAssetDiagnosticSeverity::kWarning:
         return ImVec4(1.0f, 0.68f, 0.25f, 1.0f);
-    case EffectAssetDiagnosticSeverity::Error:
+    case EffectAssetDiagnosticSeverity::kError:
         return ImVec4(1.0f, 0.35f, 0.35f, 1.0f);
     }
     return ImVec4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -502,7 +502,7 @@ bool DrawTrailFollowModeCombo(const char* label, EffectTrailFollowMode& mode) {
         "World X",
         "Movement History",
     };
-    int current = static_cast<int>(mode);
+    std::int32_t current = static_cast<std::int32_t>(mode);
     if (ImGui::Combo(label, &current, items, 4)) {
         mode = static_cast<EffectTrailFollowMode>(current);
         return true;
@@ -514,7 +514,7 @@ bool DrawEffectTypeControls(EffectParticleSettings& particle) {
     bool changed = false;
     changed |= ImGui::SliderFloat("Particle Lifetime", &particle.lifetime, 0.0f, 10.0f, "%.2f s");
     changed |= ImGui::SliderFloat("Particle Emissive", &particle.emissive, 0.0f, 12.0f, "%.2f");
-    int spawnCount = static_cast<int>(particle.spawnCount);
+    std::int32_t spawnCount = static_cast<std::int32_t>(particle.spawnCount);
     if (ImGui::SliderInt("Particle Spawn Count", &spawnCount, 0, 256)) {
         particle.spawnCount = static_cast<float>(spawnCount);
         changed = true;
@@ -546,7 +546,7 @@ bool DrawEffectTypeControls(EffectTrailSettings& trail) {
     changed |= ImGui::SliderFloat("Trail Miter Limit", &trail.miterLimit, 1.0f, 4.0f, "%.2f");
     changed |= ImGui::ColorEdit3("Trail Color Tail", &trail.colorTail.x);
     changed |= DrawTrailFollowModeCombo("Trail Follow", trail.followMode);
-    int segmentBudget = static_cast<int>(trail.segmentBudget);
+    std::int32_t segmentBudget = static_cast<std::int32_t>(trail.segmentBudget);
     if (ImGui::SliderInt("Trail Segments", &segmentBudget, 1, 128)) {
         trail.segmentBudget = static_cast<uint32_t>(segmentBudget);
         changed = true;
@@ -568,7 +568,7 @@ bool DrawEffectTypeControls(EffectBeamSettings&) {
 
 bool DrawEffectTypeControls(EffectRingSettings& ring) {
     bool changed = false;
-    int divide = static_cast<int>(ring.divide);
+    std::int32_t divide = static_cast<std::int32_t>(ring.divide);
     if (ImGui::SliderInt("Ring Divide", &divide, 8, 128)) {
         ring.divide = static_cast<uint32_t>(divide);
         changed = true;
@@ -585,7 +585,7 @@ bool DrawEffectTypeControls(EffectRingSettings& ring) {
 
 bool DrawEffectTypeControls(EffectCylinderSettings& cylinder) {
     bool changed = false;
-    int divide = static_cast<int>(cylinder.divide);
+    std::int32_t divide = static_cast<std::int32_t>(cylinder.divide);
     if (ImGui::SliderInt("Cylinder Divide", &divide, 3, 128)) {
         cylinder.divide = static_cast<uint32_t>(divide);
         changed = true;
@@ -651,7 +651,7 @@ bool DrawEffectComponentNode(
     }
 
     bool changed = false;
-    ImGui::PushID(static_cast<int>(component.common.id));
+    ImGui::PushID(static_cast<std::int32_t>(component.common.id));
     if (ImGui::TreeNode(component.common.name.c_str())) {
         const EffectTechniqueDescriptor* technique =
             FindTechniqueDescriptor(authoringRegistry, component.common.techniqueId);
@@ -662,7 +662,7 @@ bool DrawEffectComponentNode(
         ImGui::Text("techniqueId=%s techniqueRegistry=%s techniqueCompatMirror=%d(%s)",
             component.common.techniqueId.c_str(),
             technique != nullptr ? "resolved" : "unregistered",
-            static_cast<int>(component.common.technique),
+            static_cast<std::int32_t>(component.common.technique),
             EffectTechniqueLabel(component.common.technique));
         ImGui::Text(
             "metadataPriority=registry<asset<component effectiveSource=%s",
@@ -688,21 +688,21 @@ bool DrawEffectComponentNode(
         ImGui::Text("rendererId=%s rendererRegistry=%s rendererCompatMirror=%d(%s)",
             component.common.rendererId.c_str(),
             renderer != nullptr ? "resolved" : "unregistered",
-            static_cast<int>(component.common.rendererType),
+            static_cast<std::int32_t>(component.common.rendererType),
             EffectRendererTypeLabel(component.common.rendererType));
         ImGui::Text("simulationId=%s simulationRegistry=%s simulationCompatMirror=%d(%s)",
             component.common.simulationId.c_str(),
             simulation != nullptr ? "resolved" : "unregistered",
-            static_cast<int>(component.common.simulationType),
+            static_cast<std::int32_t>(component.common.simulationType),
             EffectSimulationTypeLabel(component.common.simulationType));
         ImGui::Text("layer=%d queue=%u start=%.2f duration=%.2f",
-            static_cast<int>(component.common.layer),
+            static_cast<std::int32_t>(component.common.layer),
             component.common.passState.renderQueue,
             component.common.startTime,
             component.common.duration);
         ImGui::Text("blend=%s cull=%d",
             BlendModeLabel(component.common.passState.blend),
-            static_cast<int>(component.common.passState.cullMode));
+            static_cast<std::int32_t>(component.common.passState.cullMode));
         changed |= ImGui::DragFloat4("UV Rect", &component.common.uvRect.x, 0.001f, 0.0f, 1.0f, "%.3f");
         changed |= DrawEffectTypeControls(component.settings);
         ImGui::TreePop();
@@ -825,7 +825,7 @@ bool DrawParticleTypeSection(
     }
 
     bool changed = false;
-    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::Particle))) {
+    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::kParticle))) {
         std::vector<ParticleComponentAsset> replacements;
         if (ImGui::Button("Reset to Asset Default")) {
             ForEachParticleComponent(asset.Components().ParticleStorageView(), [&asset, &replacements](const ParticleComponentAssetView& particle) {
@@ -857,7 +857,7 @@ bool DrawTrailTypeSection(
     }
 
     bool changed = false;
-    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::Trail))) {
+    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::kTrail))) {
         std::vector<TrailComponentAsset> replacements;
         if (ImGui::Button("Reset to Asset Default")) {
             ForEachTrailComponent(asset.Components().TrailStorageView(), [&asset, &replacements](const TrailComponentAssetView& trail) {
@@ -889,7 +889,7 @@ bool DrawDistortionTypeSection(
     }
 
     bool changed = false;
-    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::Distortion))) {
+    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::kDistortion))) {
         std::vector<DistortionComponentAsset> replacements;
         if (ImGui::Button("Reset to Asset Default")) {
             ForEachDistortionComponent(asset.Components().DistortionStorageView(), [&asset, &replacements](const DistortionComponentAssetView& distortion) {
@@ -921,7 +921,7 @@ bool DrawBeamTypeSection(
     }
 
     bool changed = false;
-    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::Beam))) {
+    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::kBeam))) {
         std::vector<BeamComponentAsset> replacements;
         ForEachBeamComponent(asset.Components().BeamStorageView(), [&replacements, &authoringRegistry](const BeamComponentAssetView& beam) {
             QueueEditedComponent(
@@ -945,7 +945,7 @@ bool DrawRingTypeSection(
     }
 
     bool changed = false;
-    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::Ring))) {
+    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::kRing))) {
         std::vector<RingComponentAsset> replacements;
         if (ImGui::Button("Reset to Asset Default")) {
             ForEachRingComponent(asset.Components().RingStorageView(), [&asset, &replacements](const RingComponentAssetView& ring) {
@@ -977,7 +977,7 @@ bool DrawCylinderTypeSection(
     }
 
     bool changed = false;
-    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::Cylinder))) {
+    if (ImGui::TreeNode(EffectTypeLabel(EffectComponentType::kCylinder))) {
         std::vector<CylinderComponentAsset> replacements;
         if (ImGui::Button("Reset to Asset Default")) {
             ForEachCylinderComponent(asset.Components().CylinderStorageView(), [&asset, &replacements](const CylinderComponentAssetView& cylinder) {
@@ -1006,17 +1006,17 @@ bool DrawEffectTypeSection(
     EffectComponentType type,
     const EffectAuthoringRegistry& authoringRegistry) {
     switch (type) {
-    case EffectComponentType::Particle:
+    case EffectComponentType::kParticle:
         return DrawParticleTypeSection(asset, authoringRegistry);
-    case EffectComponentType::Trail:
+    case EffectComponentType::kTrail:
         return DrawTrailTypeSection(asset, authoringRegistry);
-    case EffectComponentType::Distortion:
+    case EffectComponentType::kDistortion:
         return DrawDistortionTypeSection(asset, authoringRegistry);
-    case EffectComponentType::Beam:
+    case EffectComponentType::kBeam:
         return DrawBeamTypeSection(asset, authoringRegistry);
-    case EffectComponentType::Ring:
+    case EffectComponentType::kRing:
         return DrawRingTypeSection(asset, authoringRegistry);
-    case EffectComponentType::Cylinder:
+    case EffectComponentType::kCylinder:
         return DrawCylinderTypeSection(asset, authoringRegistry);
     }    return false;
 }
@@ -1088,7 +1088,7 @@ void DrawEffectAssetEditorPanel(
                 asset.lifetime,
                 asset.defaultParticle.emissive);
             ImGui::Text("layer=%d queue=%u noise=%.2f pulse=%.2f radius=%.2f",
-                static_cast<int>(asset.layer),
+                static_cast<std::int32_t>(asset.layer),
                 asset.passState.renderQueue,
                 asset.defaultParticle.noiseStrength,
                 asset.defaultParticle.pulseSpeed,
@@ -1113,7 +1113,7 @@ void DrawEffectAssetEditorPanel(
                 changed |= ImGui::DragFloat4("Default UV Rect", &asset.uvRect.x, 0.001f, 0.0f, 1.0f, "%.3f");
                 changed |= ImGui::SliderFloat("Default Particle Lifetime", &asset.defaultParticle.lifetime, 0.0f, 10.0f, "%.2f s");
                 changed |= ImGui::SliderFloat("Default Particle Emissive", &asset.defaultParticle.emissive, 0.0f, 12.0f, "%.2f");
-                int defaultParticleSpawnCount = static_cast<int>(asset.defaultParticle.spawnCount);
+                std::int32_t defaultParticleSpawnCount = static_cast<std::int32_t>(asset.defaultParticle.spawnCount);
                 if (ImGui::SliderInt("Default Particle Spawn Count", &defaultParticleSpawnCount, 0, 256)) {
                     changed = true;
                     asset.defaultParticle.spawnCount = static_cast<float>(defaultParticleSpawnCount);
@@ -1139,14 +1139,14 @@ void DrawEffectAssetEditorPanel(
                 changed |= ImGui::SliderFloat("Default Trail Miter Limit", &asset.defaultTrail.miterLimit, 1.0f, 4.0f, "%.2f");
                 changed |= ImGui::ColorEdit3("Default Trail Color Tail", &asset.defaultTrail.colorTail.x);
                 changed |= DrawTrailFollowModeCombo("Default Trail Follow", asset.defaultTrail.followMode);
-                int defaultTrailSegments = static_cast<int>(asset.defaultTrail.segmentBudget);
+                std::int32_t defaultTrailSegments = static_cast<std::int32_t>(asset.defaultTrail.segmentBudget);
                 if (ImGui::SliderInt("Default Trail Segments", &defaultTrailSegments, 1, 128)) {
                     changed = true;
                     asset.defaultTrail.segmentBudget = static_cast<uint32_t>(defaultTrailSegments);
                 }
                 changed |= ImGui::SliderFloat("Default Distortion Depth Fade", &asset.defaultDistortion.depthFadeSoftness, 0.001f, 0.1f, "%.3f");
                 changed |= ImGui::SliderFloat("Default Distortion Attenuation", &asset.defaultDistortion.depthAttenuation, 0.1f, 4.0f, "%.2f");
-                int defaultRingDivide = static_cast<int>(asset.defaultRing.divide);
+                std::int32_t defaultRingDivide = static_cast<std::int32_t>(asset.defaultRing.divide);
                 if (ImGui::SliderInt("Default Ring Divide", &defaultRingDivide, 8, 128)) {
                     changed = true;
                     asset.defaultRing.divide = static_cast<uint32_t>(defaultRingDivide);
@@ -1158,7 +1158,7 @@ void DrawEffectAssetEditorPanel(
                 changed |= ImGui::SliderFloat("Default Ring Expansion", &asset.defaultRing.expansion, 0.0f, 8.0f, "%.2f");
                 changed |= ImGui::SliderFloat("Default Ring Fade Out", &asset.defaultRing.fadeOut, 0.0f, 4.0f, "%.2f");
                 changed |= ImGui::SliderFloat("Default Ring Depth Fade", &asset.defaultRing.depthFadeSoftness, 0.001f, 0.1f, "%.3f");
-                int defaultCylinderDivide = static_cast<int>(asset.defaultCylinder.divide);
+                std::int32_t defaultCylinderDivide = static_cast<std::int32_t>(asset.defaultCylinder.divide);
                 if (ImGui::SliderInt("Default Cylinder Divide", &defaultCylinderDivide, 3, 128)) {
                     changed = true;
                     asset.defaultCylinder.divide = static_cast<uint32_t>(defaultCylinderDivide);
@@ -1175,12 +1175,12 @@ void DrawEffectAssetEditorPanel(
             }
 
             const EffectComponentType orderedTypes[] = {
-                EffectComponentType::Particle,
-                EffectComponentType::Trail,
-                EffectComponentType::Distortion,
-                EffectComponentType::Beam,
-                EffectComponentType::Ring,
-                EffectComponentType::Cylinder,
+                EffectComponentType::kParticle,
+                EffectComponentType::kTrail,
+                EffectComponentType::kDistortion,
+                EffectComponentType::kBeam,
+                EffectComponentType::kRing,
+                EffectComponentType::kCylinder,
             };
 
             for (EffectComponentType type : orderedTypes) {

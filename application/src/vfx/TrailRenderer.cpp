@@ -258,7 +258,7 @@ void TrailRenderer::RegisterPasses(
     const vfx::VfxTypedResourceSet vfxResources = resources;
     ctx.renderGraph->AddPass({
         vfxResources.trail.routing.simulationPass,
-        ge3::graphics::RenderPassLayer::Vfx,
+        ge3::graphics::RenderPassLayer::kVfx,
         vfx::TrailMeshStreamSimulationAccesses(vfxResources.trail.renderer.meshStream),
         "",
         [this, ctx, vfxResources](ge3::graphics::RenderPassContext& passContext) {
@@ -274,7 +274,7 @@ void TrailRenderer::RegisterPasses(
 
     ctx.renderGraph->AddPass({
         "VFX.TrailMeshBuild",
-        ge3::graphics::RenderPassLayer::Vfx,
+        ge3::graphics::RenderPassLayer::kVfx,
         vfx::TrailMeshBuildAccesses(vfxResources.trail.renderer.meshStream),
         "",
         [this, ctx, vfxResources](ge3::graphics::RenderPassContext& passContext) {
@@ -290,7 +290,7 @@ void TrailRenderer::RegisterPasses(
 
     ctx.renderGraph->AddPass({
         vfxResources.trail.routing.drawPass,
-        ge3::graphics::RenderPassLayer::Vfx,
+        ge3::graphics::RenderPassLayer::kVfx,
         vfx::DrawAccesses(vfxResources.trail.renderer),
         vfxResources.trail.routing.depthTarget,
         [this, ctx, vfxResources](ge3::graphics::RenderPassContext& passContext) {
@@ -358,11 +358,11 @@ void TrailRenderer::Simulate(
         const float length = (std::max)(0.001f, settings.length * instance.transform.scale.y);
         const float yaw = instance.transform.rotate.z;
         ge3::Vector3 direction{std::cos(yaw), std::sin(yaw), 0.0f};
-        if (settings.followMode == EffectTrailFollowMode::InstanceUp) {
+        if (settings.followMode == EffectTrailFollowMode::kInstanceUp) {
             direction = {-std::sin(yaw), std::cos(yaw), 0.0f};
-        } else if (settings.followMode == EffectTrailFollowMode::WorldX) {
+        } else if (settings.followMode == EffectTrailFollowMode::kWorldX) {
             direction = {1.0f, 0.0f, 0.0f};
-        } else if (settings.followMode == EffectTrailFollowMode::MovementHistory) {
+        } else if (settings.followMode == EffectTrailFollowMode::kMovementHistory) {
             direction = NormalizeOr(instance.velocity, direction);
         }
         constants.width = width;
@@ -520,8 +520,7 @@ void TrailRenderer::Draw(
 
     const vfx::ComponentDrawParams drawParams =
         vfx::ResolveTrailDrawParams(
-            input.settings,
-            {0.02f, context.beamTime, 0.5f, 1.35f});
+            input.settings, {0.02f, context.beamTime, 0.5f, 1.35f});
     const vfx::VfxRendererResourceSet* rendererResources =
         trailResources != nullptr ? &trailResources->indirectSprite : nullptr;
     vfx::DrawIndirectSpriteComponents(
@@ -730,8 +729,7 @@ bool TrailRenderer::DrawMeshStream(
 
     const vfx::ComponentDrawParams drawParams =
         vfx::ResolveTrailDrawParams(
-            plan.input->settings,
-            {0.02f, context.beamTime, 0.5f, 1.35f});
+            plan.input->settings, {0.02f, context.beamTime, 0.5f, 1.35f});
 
     ID3D12DescriptorHeap* descriptorHeaps[] = { context.srvDescriptorHeap };
     commandList->SetDescriptorHeaps(1, descriptorHeaps);

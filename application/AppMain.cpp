@@ -83,7 +83,7 @@ bool AppMain::Initialize(HINSTANCE hInstance) {
 void AppMain::Finalize() {
 }
 
-int AppMain::Run() {
+std::int32_t AppMain::Run() {
 	D3DResourceLeakChecker leakCheck;
 
 	AppBootstrap bootstrap;
@@ -230,17 +230,17 @@ runtimeState.scissorRect.top = 0;
 runtimeState.scissorRect.right = 1280;
 runtimeState.scissorRect.bottom = 720;
 
-runtimeState.directionalLightData = scene.directionalLightData;
-runtimeState.pointLightData = scene.pointLightData;
-runtimeState.spotLight = scene.spotLight;
-runtimeState.cameraWorldPosition = scene.mappedCamera->worldPosition;
-runtimeState.materialData = *scene.materialData;
+runtimeState.directionalLightData = scene.Bindings().directionalLightData;
+runtimeState.pointLightData = scene.Bindings().pointLightData;
+runtimeState.spotLight = scene.Bindings().spotLight;
+runtimeState.cameraWorldPosition = scene.Bindings().mappedCamera->worldPosition;
+runtimeState.materialData = *scene.Bindings().materialData;
 
 AppImGuiLayer imguiLayer;
 imguiLayer.Initialize(
 	hwnd,
 	device.Get(),
-	static_cast<int>(swapChain.BufferCount()),
+	static_cast<std::int32_t>(swapChain.BufferCount()),
 	kRtvFormat,
 	srvDescriptorHeap.Get(),
 	&appPipelines);

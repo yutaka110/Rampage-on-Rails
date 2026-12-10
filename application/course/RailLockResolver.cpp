@@ -1,4 +1,5 @@
-﻿#include "RailLockResolver.h"
+﻿#include <cstdint>
+#include "RailLockResolver.h"
 
 #include "RailAimState.h"
 
@@ -67,13 +68,13 @@ float SafeRange01(float value, float minValue, float maxValue) {
 // ロック対象の種類に応じたスコアの加点を返す。
 float KindPriorityBonus(RailLockTargetKind kind, const RailLockSettings& settings) {
     switch (kind) {
-    case RailLockTargetKind::Enemy:
+    case RailLockTargetKind::kEnemy:
         return settings.lockPriorityEnemyBonus;
-    case RailLockTargetKind::Obstacle:
+    case RailLockTargetKind::kObstacle:
         return settings.lockPriorityObstacleBonus;
-    case RailLockTargetKind::RearPanel:
-    case RailLockTargetKind::VeilSensor:
-    case RailLockTargetKind::Projectile:
+    case RailLockTargetKind::kRearPanel:
+    case RailLockTargetKind::kVeilSensor:
+    case RailLockTargetKind::kProjectile:
         return settings.lockPriorityEnemyBonus;
     }
     return 0.0f;
@@ -175,18 +176,18 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
 
         // ロック入力、空き枠、前方距離を確認し、対象外なら除外理由を残す。
         if (!input.reticle->lockHeld) {
-            candidate.rejectReason = RailLockRejectReason::LockModeInactive;
+            candidate.rejectReason = RailLockRejectReason::kLockModeInactive;
             candidates_.push_back(candidate);
             continue;
         }
-        if (static_cast<int>(tokens_.size()) >= input.settings.maxLocks) {
-            candidate.rejectReason = RailLockRejectReason::LockContainerFull;
+        if (static_cast<std::int32_t>(tokens_.size()) >= input.settings.maxLocks) {
+            candidate.rejectReason = RailLockRejectReason::kLockContainerFull;
             candidates_.push_back(candidate);
             continue;
         }
         if (anchor.forwardDistance < input.settings.minForwardDistance ||
             anchor.forwardDistance > input.settings.maxForwardDistance) {
-            candidate.rejectReason = RailLockRejectReason::OutOfForwardRange;
+            candidate.rejectReason = RailLockRejectReason::kOutOfForwardRange;
             candidates_.push_back(candidate);
             continue;
         }
@@ -196,12 +197,12 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
             anchor.worldPosition, *input.viewProjection, input.viewportWidth, input.viewportHeight);
         candidate.anchor.screenPosition = projected.screen;
         if (projected.behind) {
-            candidate.rejectReason = RailLockRejectReason::BehindCamera;
+            candidate.rejectReason = RailLockRejectReason::kBehindCamera;
             candidates_.push_back(candidate);
             continue;
         }
         if (projected.depth < 0.0f || projected.depth > 1.0f) {
-            candidate.rejectReason = RailLockRejectReason::OutOfDepth;
+            candidate.rejectReason = RailLockRejectReason::kOutOfDepth;
             candidates_.push_back(candidate);
             continue;
         }
@@ -211,13 +212,13 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
             projected.screen.y < -lockRadius ||
             projected.screen.x > static_cast<float>(input.viewportWidth) + lockRadius ||
             projected.screen.y > static_cast<float>(input.viewportHeight) + lockRadius) {
-            candidate.rejectReason = RailLockRejectReason::Offscreen;
+            candidate.rejectReason = RailLockRejectReason::kOffscreen;
             candidates_.push_back(candidate);
             continue;
         }
         // 収集時の遮蔽結果を使い、遮られた点は新規ロックから外す。
         if (anchor.lineOfSightBlocked) {
-            candidate.rejectReason = RailLockRejectReason::Occluded;
+            candidate.rejectReason = RailLockRejectReason::kOccluded;
             candidates_.push_back(candidate);
             continue;
         }
@@ -228,7 +229,7 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
             input.reticle->previousScreenPosition,
             input.reticle->currentScreenPosition);
         if (candidate.distanceToReticle > lockRadius) {
-            candidate.rejectReason = RailLockRejectReason::NotSwept;
+            candidate.rejectReason = RailLockRejectReason::kNotSwept;
             candidates_.push_back(candidate);
             continue;
         }
@@ -238,19 +239,19 @@ void RailLockResolver::Update(const RailLockResolverFrameInput& input) {
         });
         if (HasToken(anchor) && (anchor.stackAcquireIntervalSeconds<=0 ||
                 (latest!=tokens_.rend() && input.elapsedTime-latest->acquiredTime<anchor.stackAcquireIntervalSeconds))) {
-            candidate.rejectReason = RailLockRejectReason::AlreadyLocked;
+            candidate.rejectReason = RailLockRejectReason::kAlreadyLocked;
             candidates_.push_back(candidate);
             continue;
         }
         if (StackCount(anchor) >= anchor.maxStack) {
-            candidate.rejectReason = RailLockRejectReason::StackLimit;
+            candidate.rejectReason = RailLockRejectReason::kStackLimit;
             candidates_.push_back(candidate);
             continue;
         }
 
         // 条件を通った候補を採点し、今フレームで最も優先度の高い候補を残す。
         candidate.lockable = true;
-        candidate.rejectReason = RailLockRejectReason::None;
+        candidate.rejectReason = RailLockRejectReason::kNone;
         ResolvePriorityScore(
             candidate,
             *input.reticle,
@@ -288,8 +289,8 @@ bool RailLockResolver::HasToken(const RailLockAnchor& anchor) const {
 }
 
 // 同じロック点に重ねて取得したロックの件数を数える。
-int RailLockResolver::StackCount(const RailLockAnchor& anchor) const {
-    int count = 0;
+std::int32_t RailLockResolver::StackCount(const RailLockAnchor& anchor) const {
+    std::int32_t count = 0;
     for (const RailLockToken& token : tokens_) {
         if (SameTarget(token.target, anchor.target) && token.anchorId == anchor.anchorId) {
             ++count;

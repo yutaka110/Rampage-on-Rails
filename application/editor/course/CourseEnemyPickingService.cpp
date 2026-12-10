@@ -116,8 +116,8 @@ EditorViewportPickResult CourseEnemyPickingService::ToViewportPick(
     if (!pick.hit) return {};
     EditorViewportPickResult result{};
     result.hit = true;
-    result.source = EditorViewportPickSource::CourseViewport;
-    result.domain = EditorDomainId::CourseEnemyPlacement;
+    result.source = EditorViewportPickSource::kCourseViewport;
+    result.domain = EditorDomainId::kCourseEnemyPlacement;
     result.localIndex = pick.placementIndex;
     result.generation = generation;
     result.displayName = pick.actorAssetId.empty()

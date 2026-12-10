@@ -48,21 +48,21 @@ EnemyAttackInterruptResult EnemyAttackInterruptSystem::SubmitActors(std::span<Co
     result.actorId = damageResult.targetActorId;
     result.shotId = damageResult.shotId;
     if (!damageResult.requestAccepted || !damageResult.targetResolved ||
-        damageResult.hitKind != RailAimHitKind::Enemy ||
+        damageResult.hitKind != RailAimHitKind::kEnemy ||
         !damageResult.damageApplied || damageResult.preserveEnemyAttack || damageResult.targetActorId == 0) {
         return result;
     }
     for (CourseEnemyActor& actor : actors) {
         if (actor.actorId != damageResult.targetActorId) continue;
         const EnemyAttackRuntimePhase phase = actor.attackState.phase;
-        const bool preCommit = phase == EnemyAttackRuntimePhase::Reserved ||
-            phase == EnemyAttackRuntimePhase::Telegraphing ||
-            phase == EnemyAttackRuntimePhase::Ready;
+        const bool preCommit = phase == EnemyAttackRuntimePhase::kReserved ||
+            phase == EnemyAttackRuntimePhase::kTelegraphing ||
+            phase == EnemyAttackRuntimePhase::kReady;
         if (!preCommit || !actor.attackState.tokenReserved ||
             actor.attackState.emittedVolleys > 0 ||
             !HasDefenseResponse(
                 actor.desc.projectileDefinition.defenseResponses,
-                EnemyAttackDefenseResponse::Interrupt)) {
+                EnemyAttackDefenseResponse::kInterrupt)) {
             return result;
         }
 
@@ -83,7 +83,7 @@ EnemyAttackInterruptResult EnemyAttackInterruptSystem::SubmitActors(std::span<Co
             (definition_.weakPointAlwaysInterrupts &&
                 damageResult.weakPointHit);
         if (thresholdReached && coordinator.CancelActor(
-                actor, EnemyAttackCancelReason::PlayerInterrupted)) {
+                actor, EnemyAttackCancelReason::kPlayerInterrupted)) {
             behavior.CancelAttackIntent(
                 actor, definition_.interruptedCooldownSeconds);
             result.interrupted = true;

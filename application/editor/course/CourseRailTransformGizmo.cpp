@@ -61,11 +61,11 @@ float ScreenSegmentDistanceSquared(
 
 uint32_t HandleColor(CourseRailGizmoHandle handle, bool highlighted) {
     uint32_t color = 0xfff0f0f0u;
-    if (handle == CourseRailGizmoHandle::X || handle == CourseRailGizmoHandle::YZ) {
+    if (handle == CourseRailGizmoHandle::kX || handle == CourseRailGizmoHandle::kYz) {
         color = 0xff5b5bffu;
-    } else if (handle == CourseRailGizmoHandle::Y || handle == CourseRailGizmoHandle::ZX) {
+    } else if (handle == CourseRailGizmoHandle::kY || handle == CourseRailGizmoHandle::kZx) {
         color = 0xff62dc62u;
-    } else if (handle == CourseRailGizmoHandle::Z || handle == CourseRailGizmoHandle::XY) {
+    } else if (handle == CourseRailGizmoHandle::kZ || handle == CourseRailGizmoHandle::kXy) {
         color = 0xffffa34du;
     }
     return highlighted ? 0xffffffffu : color;
@@ -86,7 +86,7 @@ void CourseRailTransformGizmo::Bind(CourseRailEditorController* controller) {
 bool CourseRailTransformGizmoSettings::Validate(std::string* errorMessage) const {
     const bool valid = settings::InRange(gridSize, .01f, 1000.0f) &&
         settings::InRange(handleLengthScale, .1f, 4.0f) &&
-        space >= EditorTransformGizmoSpace::World && space <= EditorTransformGizmoSpace::Local;
+        space >= EditorTransformGizmoSpace::kWorld && space <= EditorTransformGizmoSpace::kLocal;
     return settings::Result(valid, errorMessage,
         "CourseRailTransformGizmoSettings requires finite values, valid ranges and bounded work budgets.");
 }
@@ -106,7 +106,7 @@ void CourseRailTransformGizmo::Tick(const CourseRailTransformGizmoInput& input) 
     if (!RefreshFrame(input)) return;
     if (!state_.dragging) state_.hovered = PickHandle(input.displayX, input.displayY);
     if (!state_.dragging && input.primaryPressed &&
-        state_.hovered != CourseRailGizmoHandle::None && state_.canMutate) {
+        state_.hovered != CourseRailGizmoHandle::kNone && state_.canMutate) {
         BeginDrag(state_.hovered, input.displayX, input.displayY);
     }
     if (!state_.dragging) return;
@@ -117,7 +117,7 @@ void CourseRailTransformGizmo::Tick(const CourseRailTransformGizmoInput& input) 
 void CourseRailTransformGizmo::BuildViewportOverlay(
     EditorViewportOverlayService& overlay) const {
     if (!state_.visible || coordinates_ == nullptr) return;
-    auto sink = overlay.Sink(EditorViewportOverlayLayerId::AuthoringHelpers);
+    auto sink = overlay.Sink(EditorViewportOverlayLayerId::kAuthoringHelpers);
     const auto submitLine = [&](const ge3::Vector3& a, const ge3::Vector3& b, uint32_t color, float width) {
         const EditorViewportProjectedPoint pa = coordinates_->ProjectWorld(a);
         const EditorViewportProjectedPoint pb = coordinates_->ProjectWorld(b);
@@ -139,9 +139,9 @@ void CourseRailTransformGizmo::BuildViewportOverlay(
                 label, color, EditorViewportOverlayItemOptions{true});
         }
     };
-    drawAxis(CourseRailGizmoHandle::X, basis_.x, "X");
-    drawAxis(CourseRailGizmoHandle::Y, basis_.y, "Y");
-    drawAxis(CourseRailGizmoHandle::Z, basis_.z, "Z");
+    drawAxis(CourseRailGizmoHandle::kX, basis_.x, "X");
+    drawAxis(CourseRailGizmoHandle::kY, basis_.y, "Y");
+    drawAxis(CourseRailGizmoHandle::kZ, basis_.z, "Z");
 
     const auto drawPlane = [&](CourseRailGizmoHandle handle, const ge3::Vector3& a, const ge3::Vector3& b) {
         const float inner = handleLength_ * 0.16f;
@@ -157,15 +157,15 @@ void CourseRailTransformGizmo::BuildViewportOverlay(
         submitLine(p2, p3, color, highlighted ? 3.0f : 1.5f);
         submitLine(p3, p0, color, highlighted ? 3.0f : 1.5f);
     };
-    drawPlane(CourseRailGizmoHandle::XY, basis_.x, basis_.y);
-    drawPlane(CourseRailGizmoHandle::YZ, basis_.y, basis_.z);
-    drawPlane(CourseRailGizmoHandle::ZX, basis_.z, basis_.x);
+    drawPlane(CourseRailGizmoHandle::kXy, basis_.x, basis_.y);
+    drawPlane(CourseRailGizmoHandle::kYz, basis_.y, basis_.z);
+    drawPlane(CourseRailGizmoHandle::kZx, basis_.z, basis_.x);
 }
 
 void CourseRailTransformGizmo::Cancel(std::string message) {
     state_.dragging = false;
     state_.previewValid = false;
-    state_.active = CourseRailGizmoHandle::None;
+    state_.active = CourseRailGizmoHandle::kNone;
     previewModel_.reset();
     previewCourse_ = {};
     originalPositions_.clear();
@@ -177,7 +177,7 @@ std::vector<std::string> CourseRailTransformGizmo::SelectedPointGuids(
     std::vector<std::string> result;
     if (selection == nullptr) return result;
     for (const EditorObjectHandle& handle : selection->Handles()) {
-        if (handle.domain == EditorDomainId::CourseRailControlPoint &&
+        if (handle.domain == EditorDomainId::kCourseRailControlPoint &&
             handle.stableId.starts_with(kPointPrefix)) {
             result.push_back(handle.stableId.substr(kPointPrefix.size()));
         }
@@ -191,7 +191,7 @@ bool CourseRailTransformGizmo::RefreshFrame(
         input.coordinates == nullptr || !input.enabled) {
         if (state_.dragging) Cancel("Rail gizmo became unavailable.");
         state_.visible = false;
-        state_.hovered = CourseRailGizmoHandle::None;
+        state_.hovered = CourseRailGizmoHandle::kNone;
         state_.selectedPointCount = 0;
         return false;
     }
@@ -223,33 +223,33 @@ bool CourseRailTransformGizmo::RefreshFrame(
 
 CourseRailGizmoHandle CourseRailTransformGizmo::PickHandle(
     float displayX, float displayY) const {
-    if (!state_.visible || coordinates_ == nullptr) return CourseRailGizmoHandle::None;
+    if (!state_.visible || coordinates_ == nullptr) return CourseRailGizmoHandle::kNone;
     const EditorViewportProjectedPoint pivot = coordinates_->ProjectWorld(state_.pivot);
-    if (!pivot.valid || !pivot.inDepth) return CourseRailGizmoHandle::None;
-    constexpr float axisRadiusSquared = 8.0f * 8.0f;
+    if (!pivot.valid || !pivot.inDepth) return CourseRailGizmoHandle::kNone;
+    constexpr float kAxisRadiusSquared = 8.0f * 8.0f;
     float bestDistance = (std::numeric_limits<float>::max)();
-    CourseRailGizmoHandle best = CourseRailGizmoHandle::None;
+    CourseRailGizmoHandle best = CourseRailGizmoHandle::kNone;
     for (const auto& candidate : {
-            std::pair{CourseRailGizmoHandle::X, basis_.x},
-            std::pair{CourseRailGizmoHandle::Y, basis_.y},
-            std::pair{CourseRailGizmoHandle::Z, basis_.z}}) {
+            std::pair{CourseRailGizmoHandle::kX, basis_.x},
+            std::pair{CourseRailGizmoHandle::kY, basis_.y},
+            std::pair{CourseRailGizmoHandle::kZ, basis_.z}}) {
         const ge3::Vector3 startWorld = Add(state_.pivot, Scale(candidate.second, handleLength_ * 0.38f));
         const ge3::Vector3 endWorld = Add(state_.pivot, Scale(candidate.second, handleLength_));
         const auto start = coordinates_->ProjectWorld(startWorld);
         const auto end = coordinates_->ProjectWorld(endWorld);
         if (!start.valid || !end.valid || !start.inDepth || !end.inDepth) continue;
         const float distance = ScreenSegmentDistanceSquared(displayX, displayY, start, end);
-        if (distance <= axisRadiusSquared && distance < bestDistance) {
+        if (distance <= kAxisRadiusSquared && distance < bestDistance) {
             bestDistance = distance;
             best = candidate.first;
         }
     }
-    if (best != CourseRailGizmoHandle::None) return best;
-    constexpr float planeRadiusSquared = 13.0f * 13.0f;
+    if (best != CourseRailGizmoHandle::kNone) return best;
+    constexpr float kPlaneRadiusSquared = 13.0f * 13.0f;
     for (const auto& candidate : {
-            std::tuple{CourseRailGizmoHandle::XY, basis_.x, basis_.y},
-            std::tuple{CourseRailGizmoHandle::YZ, basis_.y, basis_.z},
-            std::tuple{CourseRailGizmoHandle::ZX, basis_.z, basis_.x}}) {
+            std::tuple{CourseRailGizmoHandle::kXy, basis_.x, basis_.y},
+            std::tuple{CourseRailGizmoHandle::kYz, basis_.y, basis_.z},
+            std::tuple{CourseRailGizmoHandle::kZx, basis_.z, basis_.x}}) {
         const ge3::Vector3 center = Add(state_.pivot,
             Add(Scale(std::get<1>(candidate), handleLength_ * 0.25f),
                 Scale(std::get<2>(candidate), handleLength_ * 0.25f)));
@@ -258,7 +258,7 @@ CourseRailGizmoHandle CourseRailTransformGizmo::PickHandle(
         const float dx = displayX - projected.display.x;
         const float dy = displayY - projected.display.y;
         const float distance = dx * dx + dy * dy;
-        if (distance <= planeRadiusSquared && distance < bestDistance) {
+        if (distance <= kPlaneRadiusSquared && distance < bestDistance) {
             bestDistance = distance;
             best = std::get<0>(candidate);
         }
@@ -351,7 +351,7 @@ void CourseRailTransformGizmo::CommitDrag() {
         return;
     }
     CourseRailMutationRequest request{};
-    request.kind = CourseRailMutationKind::ReplaceRail;
+    request.kind = CourseRailMutationKind::kReplaceRail;
     request.expectedRevision = dragExpectedRevision_;
     request.replacementPoints = previewCourse_.railPoints;
     request.label = selectedGuids_.size() > 1
@@ -364,7 +364,7 @@ void CourseRailTransformGizmo::CommitDrag() {
 
 CourseRailTransformGizmo::Basis CourseRailTransformGizmo::ResolveBasis(
     const CourseRailAuthoringModel& model, uint32_t pointIndex) const {
-    if (settings_.space == EditorTransformGizmoSpace::World) return {};
+    if (settings_.space == EditorTransformGizmoSpace::kWorld) return {};
     const RailPath& path = model.RuntimePath();
     const auto& points = path.ControlPoints();
     if (pointIndex >= points.size()) return {};
@@ -379,16 +379,16 @@ CourseRailTransformGizmo::Basis CourseRailTransformGizmo::ResolveBasis(
 }
 
 ge3::Vector3 CourseRailTransformGizmo::Axis(CourseRailGizmoHandle handle) const {
-    if (handle == CourseRailGizmoHandle::X) return basis_.x;
-    if (handle == CourseRailGizmoHandle::Y) return basis_.y;
+    if (handle == CourseRailGizmoHandle::kX) return basis_.x;
+    if (handle == CourseRailGizmoHandle::kY) return basis_.y;
     return basis_.z;
 }
 
 bool CourseRailTransformGizmo::PlaneAxes(
     CourseRailGizmoHandle handle, ge3::Vector3& a, ge3::Vector3& b) const {
-    if (handle == CourseRailGizmoHandle::XY) { a = basis_.x; b = basis_.y; return true; }
-    if (handle == CourseRailGizmoHandle::YZ) { a = basis_.y; b = basis_.z; return true; }
-    if (handle == CourseRailGizmoHandle::ZX) { a = basis_.z; b = basis_.x; return true; }
+    if (handle == CourseRailGizmoHandle::kXy) { a = basis_.x; b = basis_.y; return true; }
+    if (handle == CourseRailGizmoHandle::kYz) { a = basis_.y; b = basis_.z; return true; }
+    if (handle == CourseRailGizmoHandle::kZx) { a = basis_.z; b = basis_.x; return true; }
     return false;
 }
 
@@ -446,13 +446,13 @@ void CourseRailTransformGizmo::RefreshPreview() {
 
 const char* ToString(CourseRailGizmoHandle handle) {
     switch (handle) {
-    case CourseRailGizmoHandle::None: return "None";
-    case CourseRailGizmoHandle::X: return "X";
-    case CourseRailGizmoHandle::Y: return "Y";
-    case CourseRailGizmoHandle::Z: return "Z";
-    case CourseRailGizmoHandle::XY: return "XY";
-    case CourseRailGizmoHandle::YZ: return "YZ";
-    case CourseRailGizmoHandle::ZX: return "ZX";
+    case CourseRailGizmoHandle::kNone: return "None";
+    case CourseRailGizmoHandle::kX: return "X";
+    case CourseRailGizmoHandle::kY: return "Y";
+    case CourseRailGizmoHandle::kZ: return "Z";
+    case CourseRailGizmoHandle::kXy: return "XY";
+    case CourseRailGizmoHandle::kYz: return "YZ";
+    case CourseRailGizmoHandle::kZx: return "ZX";
     }
     return "Unknown";
 }

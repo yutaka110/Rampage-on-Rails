@@ -20,10 +20,10 @@ float Length(ge3::Vector3 value) noexcept {
 
 float TrajectoryPitch(EnemyProjectileTrajectory trajectory) noexcept {
     switch (trajectory) {
-    case EnemyProjectileTrajectory::Direct: return 1.00f;
-    case EnemyProjectileTrajectory::Predictive: return 1.12f;
-    case EnemyProjectileTrajectory::Homing: return 1.24f;
-    case EnemyProjectileTrajectory::Arc: return 0.88f;
+    case EnemyProjectileTrajectory::kDirect: return 1.00f;
+    case EnemyProjectileTrajectory::kPredictive: return 1.12f;
+    case EnemyProjectileTrajectory::kHoming: return 1.24f;
+    case EnemyProjectileTrajectory::kArc: return 0.88f;
     }
     return 1.0f;
 }
@@ -49,18 +49,18 @@ void EnemyProjectileAudioBridge::Update(
     for (const EnemyProjectilePresentationEvent& event :
          input.presentation->events) {
         switch (event.kind) {
-        case EnemyProjectilePresentationEventKind::Spawned:
+        case EnemyProjectilePresentationEventKind::kSpawned:
             PushCue(
-                EnemyProjectileAudioCueKind::Launch,
+                EnemyProjectileAudioCueKind::kLaunch,
                 event.projectileId,
                 event.worldPosition,
                 event.trajectory,
                 input,
                 0.56f);
             break;
-        case EnemyProjectilePresentationEventKind::Impacted:
+        case EnemyProjectilePresentationEventKind::kImpacted:
             PushCue(
-                EnemyProjectileAudioCueKind::Impact,
+                EnemyProjectileAudioCueKind::kImpact,
                 event.projectileId,
                 event.worldPosition,
                 event.trajectory,
@@ -68,10 +68,10 @@ void EnemyProjectileAudioBridge::Update(
                 event.lethal ? 1.0f : 0.86f);
             flyByPlayed_.insert(event.projectileId);
             break;
-        case EnemyProjectilePresentationEventKind::Intercepted: {
+        case EnemyProjectilePresentationEventKind::kIntercepted: {
             const bool ordinary = IsOrdinaryProjectileIntercept(event.definitionId);
             PushCue(
-                ordinary ? EnemyProjectileAudioCueKind::OrdinaryIntercept : EnemyProjectileAudioCueKind::Impact,
+                ordinary ? EnemyProjectileAudioCueKind::kOrdinaryIntercept : EnemyProjectileAudioCueKind::kImpact,
                 event.projectileId,
                 event.worldPosition,
                 event.trajectory,
@@ -80,8 +80,8 @@ void EnemyProjectileAudioBridge::Update(
             flyByPlayed_.insert(event.projectileId);
             break;
         }
-        case EnemyProjectilePresentationEventKind::Expired:
-        case EnemyProjectilePresentationEventKind::ShellCracked:
+        case EnemyProjectilePresentationEventKind::kExpired:
+        case EnemyProjectilePresentationEventKind::kShellCracked:
             break;
         }
     }
@@ -105,7 +105,7 @@ void EnemyProjectileAudioBridge::Update(
             });
         if (visual == input.presentation->projectiles.end()) continue;
         PushCue(
-            EnemyProjectileAudioCueKind::FlyBy,
+            EnemyProjectileAudioCueKind::kFlyBy,
             visual->projectileId,
             visual->worldPosition,
             result.request.trajectory,
@@ -173,10 +173,10 @@ void EnemyProjectileAudioBridge::PushCue(
 
 const char* ToString(EnemyProjectileAudioCueKind kind) noexcept {
     switch (kind) {
-    case EnemyProjectileAudioCueKind::Launch: return "Launch";
-    case EnemyProjectileAudioCueKind::FlyBy: return "FlyBy";
-    case EnemyProjectileAudioCueKind::Impact: return "Impact";
-    case EnemyProjectileAudioCueKind::OrdinaryIntercept: return "OrdinaryIntercept";
+    case EnemyProjectileAudioCueKind::kLaunch: return "Launch";
+    case EnemyProjectileAudioCueKind::kFlyBy: return "FlyBy";
+    case EnemyProjectileAudioCueKind::kImpact: return "Impact";
+    case EnemyProjectileAudioCueKind::kOrdinaryIntercept: return "OrdinaryIntercept";
     }
     return "Unknown";
 }

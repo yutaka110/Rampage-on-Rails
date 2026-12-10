@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorAutomationGate.h"
 
 #include "../AppPipelines.h"
@@ -118,7 +119,7 @@ struct EditorAutomationGateRecord {
     std::string ownerArea;
     std::string recoveryAction;
     std::string budgetKind;
-    int exitCode = 0;
+    std::int32_t exitCode = 0;
     double durationMs = 0.0;
     double warningBudgetMs = 0.0;
     double measuredMs = 0.0;
@@ -133,7 +134,7 @@ struct EditorAutomationGateRecord {
 };
 
 struct EditorAutomationGateResult {
-    int exitCode = 0;
+    std::int32_t exitCode = 0;
     uint32_t checksPassed = 0;
     uint32_t checksFailed = 0;
     std::string message;
@@ -335,8 +336,8 @@ void RemoveTreeIfPresent(const std::filesystem::path& path) {
     std::filesystem::remove_all(path, error);
 }
 
-EditorAutomationGateResult RunProcessGate(int (*gate)(), std::string ownerArea) {
-    const int exitCode = gate != nullptr ? gate() : 2;
+EditorAutomationGateResult RunProcessGate(std::int32_t (*gate)(), std::string ownerArea) {
+    const std::int32_t exitCode = gate != nullptr ? gate() : 2;
     EditorAutomationGateResult result{};
     result.exitCode = exitCode;
     result.checksPassed = exitCode == 0 ? 1u : 0u;
@@ -474,32 +475,32 @@ void PrepareAutomationPropertyWorld(
         }
         EditorPropertyValue value{};
         switch (descriptor->kind) {
-        case EditorPropertyKind::Bool:
+        case EditorPropertyKind::kBool:
             value.boolValue = true;
             break;
-        case EditorPropertyKind::Int:
+        case EditorPropertyKind::kInt:
             value.intValue = 1;
             break;
-        case EditorPropertyKind::UInt:
+        case EditorPropertyKind::kUInt:
             value.uintValue = 1u;
             break;
-        case EditorPropertyKind::Float:
+        case EditorPropertyKind::kFloat:
             value.floatValue = descriptor->hasRange ? descriptor->minValue : 1.0f;
             break;
-        case EditorPropertyKind::Vec2:
-        case EditorPropertyKind::Vec3:
-        case EditorPropertyKind::Vec4:
-        case EditorPropertyKind::Color:
+        case EditorPropertyKind::kVec2:
+        case EditorPropertyKind::kVec3:
+        case EditorPropertyKind::kVec4:
+        case EditorPropertyKind::kColor:
             value.vec3Value = {1.0f, 1.0f, 1.0f};
             break;
-        case EditorPropertyKind::Enum:
+        case EditorPropertyKind::kEnum:
             value.stringValue = descriptor->enumOptions.empty()
                 ? std::string("default")
                 : descriptor->enumOptions.front();
             break;
-        case EditorPropertyKind::String:
-        case EditorPropertyKind::AssetRef:
-        case EditorPropertyKind::ObjectRef:
+        case EditorPropertyKind::kString:
+        case EditorPropertyKind::kAssetRef:
+        case EditorPropertyKind::kObjectRef:
             value.stringValue = "automation";
             break;
         }
@@ -531,7 +532,7 @@ EditorAutomationGateResult RunFeatureGuardGate() {
 
     EditorSelection selection;
     EditorObjectHandle selected{};
-    selected.domain = EditorDomainId::CourseTerrainPlacement;
+    selected.domain = EditorDomainId::kCourseTerrainPlacement;
     selected.stableId = BuildStableIndexedId("terrain", 0);
     selected.displayName = "Feature Guard Terrain";
     selection.SetPrimary(selected);
@@ -547,13 +548,13 @@ EditorAutomationGateResult RunFeatureGuardGate() {
     EditorAssetRegistry assetRegistry;
     EditorAssetRecord mesh =
         MakeAutomationAsset(
-            EditorAssetKind::Mesh,
+            EditorAssetKind::kMesh,
             "feature_guard_mesh",
             "Resources/__editor_feature_guard/feature_guard_mesh.obj",
             "guid-feature-guard-mesh");
     EditorAssetRecord courseAsset =
         MakeAutomationAsset(
-            EditorAssetKind::Course,
+            EditorAssetKind::kCourse,
             "feature_guard_course",
             "Resources/__editor_feature_guard/feature_guard_course.course",
             "guid-feature-guard-course");
@@ -562,7 +563,7 @@ EditorAutomationGateResult RunFeatureGuardGate() {
     assetRegistry.Register(courseAsset);
     EditorAssetSelection assetSelection;
     if (const EditorAssetRecord* selectedAsset =
-            assetRegistry.Find(EditorAssetKind::Mesh, "feature_guard_mesh")) {
+            assetRegistry.Find(EditorAssetKind::kMesh, "feature_guard_mesh")) {
         assetSelection.SetPrimary(MakeEditorAssetHandle(*selectedAsset, assetRegistry.Revision()));
     }
     EditorAssetThumbnailService thumbnails;
@@ -618,12 +619,12 @@ EditorAutomationGateResult RunFeatureGuardGate() {
     layoutPersistence.Load();
 
     EditorPanelRegistry panels;
-    RegisterAutomationPanel(panels, "editor.viewport", "Viewport", EditorPanelHostArea::Viewport);
-    RegisterAutomationPanel(panels, "editor.workspace", "Workspace", EditorPanelHostArea::LeftSidebar);
-    RegisterAutomationPanel(panels, "editor.details", "Details", EditorPanelHostArea::RightInspector);
-    RegisterAutomationPanel(panels, "editor.content", "Content", EditorPanelHostArea::ContentBrowser);
-    RegisterAutomationPanel(panels, "editor.diagnostics", "Diagnostics", EditorPanelHostArea::Diagnostics);
-    RegisterAutomationPanel(panels, "editor.timeline", "Timeline", EditorPanelHostArea::BottomDock);
+    RegisterAutomationPanel(panels, "editor.viewport", "Viewport", EditorPanelHostArea::kViewport);
+    RegisterAutomationPanel(panels, "editor.workspace", "Workspace", EditorPanelHostArea::kLeftSidebar);
+    RegisterAutomationPanel(panels, "editor.details", "Details", EditorPanelHostArea::kRightInspector);
+    RegisterAutomationPanel(panels, "editor.content", "Content", EditorPanelHostArea::kContentBrowser);
+    RegisterAutomationPanel(panels, "editor.diagnostics", "Diagnostics", EditorPanelHostArea::kDiagnostics);
+    RegisterAutomationPanel(panels, "editor.timeline", "Timeline", EditorPanelHostArea::kBottomDock);
     layoutPersistence.CaptureRegistryDefaults(panels);
     layoutPersistence.ValidateActivePanels(panels);
 
@@ -661,8 +662,8 @@ EditorAutomationGateResult RunFeatureGuardGate() {
     std::vector<EditorViewportPickResult> picks;
     picks.push_back(
         MakeEditorViewportPickResult(
-            EditorViewportPickSource::CourseViewport,
-            EditorDomainId::CourseTerrainPlacement,
+            EditorViewportPickSource::kCourseViewport,
+            EditorDomainId::kCourseTerrainPlacement,
             "terrain",
             0,
             1,
@@ -677,10 +678,10 @@ EditorAutomationGateResult RunFeatureGuardGate() {
             &viewportCoordinates,
             &selectionBridge,
             &transactions,
-            EditorTransformGizmoMode::Translate,
-            EditorTransformGizmoAxis::X,
-            EditorTransformGizmoSpace::Local,
-            EditorTransformGizmoPivotMode::Active,
+            EditorTransformGizmoMode::kTranslate,
+            EditorTransformGizmoAxis::kX,
+            EditorTransformGizmoSpace::kLocal,
+            EditorTransformGizmoPivotMode::kActive,
             true});
 
     EditorRuntimeInspector runtimeInspector;
@@ -690,7 +691,7 @@ EditorAutomationGateResult RunFeatureGuardGate() {
             "Feature Guard Runtime",
             "ready",
             "Commercial gate runtime watch row",
-            EditorRuntimeWatchSeverity::Info,
+            EditorRuntimeWatchSeverity::kInfo,
             1});
     EditorPlaySessionState playSession;
     EditorRailRuntimePause railPause;
@@ -928,7 +929,7 @@ EditorAutomationGateResult RunViewportCorrectnessGate() {
 
     EditorSelection gizmoSelection;
     EditorObjectHandle gizmoTarget{};
-    gizmoTarget.domain = EditorDomainId::CourseTerrainPlacement;
+    gizmoTarget.domain = EditorDomainId::kCourseTerrainPlacement;
     gizmoTarget.stableId = "terrain:viewport-projection";
     gizmoTarget.displayName = "Viewport Projection Terrain";
     gizmoSelection.SetPrimary(gizmoTarget);
@@ -937,8 +938,8 @@ EditorAutomationGateResult RunViewportCorrectnessGate() {
     std::vector<EditorViewportPickResult> gizmoPicks;
     gizmoPicks.push_back(
         MakeEditorViewportPickResult(
-            EditorViewportPickSource::CourseViewport,
-            EditorDomainId::CourseTerrainPlacement,
+            EditorViewportPickSource::kCourseViewport,
+            EditorDomainId::kCourseTerrainPlacement,
             "terrain",
             1,
             1,
@@ -967,10 +968,10 @@ EditorAutomationGateResult RunViewportCorrectnessGate() {
             &coordinates,
             &gizmoBridge,
             &gizmoTransactions,
-            EditorTransformGizmoMode::Translate,
-            EditorTransformGizmoAxis::X,
-            EditorTransformGizmoSpace::Local,
-            EditorTransformGizmoPivotMode::Active,
+            EditorTransformGizmoMode::kTranslate,
+            EditorTransformGizmoAxis::kX,
+            EditorTransformGizmoSpace::kLocal,
+            EditorTransformGizmoPivotMode::kActive,
             true});
     scenario.Expect(gizmo.State().viewportProjectionConnected, "gizmo sees viewport projection contract");
     scenario.Expect(gizmo.State().canManipulate, "gizmo can manipulate when projection contract is available");
@@ -1002,7 +1003,7 @@ EditorAutomationGateResult RunPerformanceBudgetGate() {
     AutomationScenario scenario(artifact);
     RemoveTreeIfPresent(root);
 
-    for (int index = 0; index < 40; ++index) {
+    for (std::int32_t index = 0; index < 40; ++index) {
         const std::string suffix = std::to_string(index);
         WriteTextFile(root / ("mesh_" + suffix + ".obj"), "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n");
         WriteTextFile(root / ("texture_" + suffix + ".png"), "not-a-real-png-but-indexable\n");
@@ -1054,7 +1055,7 @@ EditorAutomationGateResult RunPerformanceBudgetGate() {
     EditorPropertyRegistry propertyRegistry;
     AutomationPropertyAccessor propertyAccessor;
     EditorObjectHandle target{};
-    target.domain = EditorDomainId::CourseTerrainPlacement;
+    target.domain = EditorDomainId::kCourseTerrainPlacement;
     target.stableId = "terrain:perf-budget";
     target.displayName = "Performance Budget Terrain";
     PrepareAutomationPropertyWorld(propertyRegistry, propertyAccessor, target);
@@ -1063,7 +1064,7 @@ EditorAutomationGateResult RunPerformanceBudgetGate() {
         "details descriptor traversal",
         MeasureMs(
             [&]() {
-                for (int iteration = 0; iteration < 128; ++iteration) {
+                for (std::int32_t iteration = 0; iteration < 128; ++iteration) {
                     for (const EditorPropertyDescriptor* descriptor :
                              propertyRegistry.FindByDomainCached(target.domain)) {
                         if (descriptor == nullptr) continue;
@@ -1083,7 +1084,7 @@ EditorAutomationGateResult RunPerformanceBudgetGate() {
         "diagnostics data preparation",
         MeasureMs(
             [&]() {
-                for (int iteration = 0; iteration < 256; ++iteration) {
+                for (std::int32_t iteration = 0; iteration < 256; ++iteration) {
                     diagnosticsTraversalCount += validationReport.issues.size();
                     diagnosticsTraversalCount += validationReport.errorCount;
                     diagnosticsTraversalCount += validationReport.warningCount;
@@ -1099,7 +1100,7 @@ EditorAutomationGateResult RunPerformanceBudgetGate() {
         "viewport resize mapping",
         MeasureMs(
             [&]() {
-                for (int iteration = 0; iteration < 128; ++iteration) {
+                for (std::int32_t iteration = 0; iteration < 128; ++iteration) {
                     EditorPanelLayoutConfig config{};
                     config.developerToolsVisible = true;
                     config.workWidth = 1280.0f + static_cast<float>(iteration % 9) * 16.0f;
@@ -1139,18 +1140,18 @@ EditorAutomationGateResult RunPerformanceBudgetGate() {
     EditorViewportOverlayService overlay;
     overlay.SetCommandBudget(12000);
     EditorViewportOverlayLayerSettings objectLabelSettings =
-        overlay.LayerSettings(EditorViewportOverlayLayerId::ObjectLabels);
+        overlay.LayerSettings(EditorViewportOverlayLayerId::kObjectLabels);
     objectLabelSettings.maxDistance = 0.0f;
     objectLabelSettings.maxLabels = 128;
-    overlay.SetLayerSettings(EditorViewportOverlayLayerId::ObjectLabels, objectLabelSettings);
+    overlay.SetLayerSettings(EditorViewportOverlayLayerId::kObjectLabels, objectLabelSettings);
     addSample(
         "overlay 10000 label layout",
         MeasureMs(
             [&]() {
                 overlay.BeginFrame(EditorViewportOverlayFrameContext{
                     overlayTarget, 1280, 720, &overlayCoordinates, ge3::Vector3{}, 1.0f});
-                auto sink = overlay.Sink(EditorViewportOverlayLayerId::ObjectLabels);
-                for (int index = 0; index < 10000; ++index) {
+                auto sink = overlay.Sink(EditorViewportOverlayLayerId::kObjectLabels);
+                for (std::int32_t index = 0; index < 10000; ++index) {
                     const float x = 320.0f + static_cast<float>(index % 8) * 3.0f;
                     const float y = 180.0f + static_cast<float>((index / 8) % 8) * 3.0f;
                     sink.Label(x, y, "Entity " + std::to_string(index), 0xffffffffu);
@@ -1204,7 +1205,7 @@ EditorAutomationGateResult RunLayoutRecoveryGate() {
             "editor.viewport",
             "Viewport",
             "Editor",
-            EditorPanelHostArea::Viewport,
+            EditorPanelHostArea::kViewport,
             true,
             []() {}}),
         "viewport panel registers for recovery validation");
@@ -1213,7 +1214,7 @@ EditorAutomationGateResult RunLayoutRecoveryGate() {
             "editor.details",
             "Details",
             "Editor",
-            EditorPanelHostArea::RightInspector,
+            EditorPanelHostArea::kRightInspector,
             true,
             []() {}}),
         "details panel registers for recovery validation");
@@ -1222,7 +1223,7 @@ EditorAutomationGateResult RunLayoutRecoveryGate() {
             "editor.timeline",
             "Timeline",
             "Course",
-            EditorPanelHostArea::BottomDock,
+            EditorPanelHostArea::kBottomDock,
             true,
             []() {}}),
         "timeline panel registers for recovery validation");
@@ -1244,13 +1245,13 @@ EditorAutomationGateResult RunLayoutRecoveryGate() {
     scenario.Expect(persistence.Load(), "corrupt layout loads without throwing");
     scenario.Expect(!persistence.LastLoadValid(), "corrupt layout is reported as partially invalid");
     scenario.Expect(
-        persistence.ActivePanel(EditorPanelHostArea::Viewport) == "editor.viewport",
+        persistence.ActivePanel(EditorPanelHostArea::kViewport) == "editor.viewport",
         "valid active panel entry is recovered");
     scenario.Expect(
         !persistence.ValidateActivePanels(panels),
         "missing active panel is detected during validation");
     scenario.Expect(
-        persistence.ActivePanel(EditorPanelHostArea::BottomDock).empty(),
+        persistence.ActivePanel(EditorPanelHostArea::kBottomDock).empty(),
         "missing active panel falls back to an empty safe default");
     scenario.Expect(
         !persistence.IsPanelVisible("editor.details"),
@@ -1292,13 +1293,13 @@ EditorAutomationGateResult RunAssetRecoveryGate() {
 
     EditorAssetRegistry registry;
     EditorAssetRecord mesh =
-        MakeAutomationAsset(EditorAssetKind::Mesh, "mesh_a", meshPath, "guid-commercial-mesh");
+        MakeAutomationAsset(EditorAssetKind::kMesh, "mesh_a", meshPath, "guid-commercial-mesh");
     EditorAssetRecord course =
-        MakeAutomationAsset(EditorAssetKind::Course, "course_a", coursePath, "guid-commercial-course");
+        MakeAutomationAsset(EditorAssetKind::kCourse, "course_a", coursePath, "guid-commercial-course");
     course.dependencies.push_back(BuildEditorAssetDependencyToken(mesh));
     EditorAssetRecord missingTexture =
         MakeAutomationAsset(
-            EditorAssetKind::Texture,
+            EditorAssetKind::kTexture,
             "missing_texture",
             root / "missing_texture.png",
             "guid-commercial-missing-texture");
@@ -1323,20 +1324,19 @@ EditorAutomationGateResult RunAssetRecoveryGate() {
     scenario.Expect(assetContext.Register(executor, &assetError), "asset execution service registers");
     const EditorAssetMutationResult rename =
         executor.Execute(EditorAssetMutationRequest{
-            EditorAssetMutationKind::Rename,
-            EditorAssetKind::Mesh,
+            EditorAssetMutationKind::kRename,
+            EditorAssetKind::kMesh,
             "mesh_a",
-            "mesh_b",
-            {},
+            "mesh_b", {},
             &transactions});
     scenario.Expect(rename.succeeded, "GUID-backed mesh rename succeeds");
-    const EditorAssetRecord* renamed = registry.Find(EditorAssetKind::Mesh, "mesh_b");
-    const EditorAssetRecord* dependent = registry.Find(EditorAssetKind::Course, "course_a");
+    const EditorAssetRecord* renamed = registry.Find(EditorAssetKind::kMesh, "mesh_b");
+    const EditorAssetRecord* dependent = registry.Find(EditorAssetKind::kCourse, "course_a");
     scenario.Expect(renamed != nullptr && renamed->guid == "guid-commercial-mesh", "rename preserves mesh GUID");
     scenario.Expect(
         dependent != nullptr &&
             !dependent->dependencies.empty() &&
-            dependent->dependencies.front() == BuildEditorAssetDependencyToken(EditorAssetKind::Mesh, "mesh_b"),
+            dependent->dependencies.front() == BuildEditorAssetDependencyToken(EditorAssetKind::kMesh, "mesh_b"),
         "rename rewrites dependent references");
     scenario.Expect(transactions.CanUndo(), "rename creates an undoable asset transaction");
 
@@ -1344,34 +1344,33 @@ EditorAutomationGateResult RunAssetRecoveryGate() {
         transactions.Undo(assetContext, &assetError),
         "asset rename undo applies through transaction");
     scenario.Expect(
-        registry.Find(EditorAssetKind::Mesh, "mesh_a") != nullptr &&
-            registry.Find(EditorAssetKind::Mesh, "mesh_b") == nullptr,
+        registry.Find(EditorAssetKind::kMesh, "mesh_a") != nullptr &&
+            registry.Find(EditorAssetKind::kMesh, "mesh_b") == nullptr,
         "asset rename undo restores original registry identity");
-    dependent = registry.Find(EditorAssetKind::Course, "course_a");
+    dependent = registry.Find(EditorAssetKind::kCourse, "course_a");
     scenario.Expect(
         dependent != nullptr &&
             !dependent->dependencies.empty() &&
-            dependent->dependencies.front() == BuildEditorAssetDependencyToken(EditorAssetKind::Mesh, "mesh_a"),
+            dependent->dependencies.front() == BuildEditorAssetDependencyToken(EditorAssetKind::kMesh, "mesh_a"),
         "asset rename undo restores dependent reference");
 
     scenario.Expect(
         transactions.Redo(assetContext, &assetError),
         "asset rename redo reapplies through transaction");
     scenario.Expect(
-        registry.Find(EditorAssetKind::Mesh, "mesh_b") != nullptr,
+        registry.Find(EditorAssetKind::kMesh, "mesh_b") != nullptr,
         "asset rename redo restores renamed identity");
 
     const std::filesystem::path movedDir = root / "moved";
     const EditorAssetMutationResult move =
         executor.Execute(EditorAssetMutationRequest{
-            EditorAssetMutationKind::Move,
-            EditorAssetKind::Mesh,
-            "mesh_b",
-            {},
+            EditorAssetMutationKind::kMove,
+            EditorAssetKind::kMesh,
+            "mesh_b", {},
             (movedDir / "mesh_b.obj").generic_string(),
             &transactions});
     scenario.Expect(move.succeeded, "asset move succeeds under Resources");
-    renamed = registry.Find(EditorAssetKind::Mesh, "mesh_b");
+    renamed = registry.Find(EditorAssetKind::kMesh, "mesh_b");
     scenario.Expect(
         renamed != nullptr &&
             renamed->sourcePath.find("Resources/__editor_commercial_recovery/moved/mesh_b.obj") !=
@@ -1393,10 +1392,10 @@ EditorAutomationGateResult RunDetailsMutationRecoveryGate() {
 
     EditorPropertyRegistry registry;
     EditorPropertyDescriptor distance{};
-    distance.domain = EditorDomainId::CourseTerrainPlacement;
+    distance.domain = EditorDomainId::kCourseTerrainPlacement;
     distance.name = "distance";
     distance.displayName = "Distance";
-    distance.kind = EditorPropertyKind::Float;
+    distance.kind = EditorPropertyKind::kFloat;
     distance.valueType = "float";
     distance.hasRange = true;
     distance.minValue = 0.0f;
@@ -1405,7 +1404,7 @@ EditorAutomationGateResult RunDetailsMutationRecoveryGate() {
     scale.domain = distance.domain;
     scale.name = "scale";
     scale.displayName = "Scale";
-    scale.kind = EditorPropertyKind::Vec3;
+    scale.kind = EditorPropertyKind::kVec3;
     scale.valueType = "Vector3";
     scale.hasRange = true;
     scale.minValue = 0.05f;
@@ -1414,16 +1413,16 @@ EditorAutomationGateResult RunDetailsMutationRecoveryGate() {
     layer.domain = distance.domain;
     layer.name = "layer";
     layer.displayName = "Layer";
-    layer.kind = EditorPropertyKind::Enum;
+    layer.kind = EditorPropertyKind::kEnum;
     layer.valueType = "CourseTerrainLayer";
     layer.enumOptions = {"gameplay_collision", "hero_landmark"};
     EditorPropertyDescriptor meshRef{};
     meshRef.domain = distance.domain;
     meshRef.name = "meshId";
     meshRef.displayName = "Mesh";
-    meshRef.kind = EditorPropertyKind::AssetRef;
+    meshRef.kind = EditorPropertyKind::kAssetRef;
     meshRef.valueType = "Mesh";
-    meshRef.assetKind = EditorAssetKind::Mesh;
+    meshRef.assetKind = EditorAssetKind::kMesh;
 
     scenario.Expect(registry.Register(distance), "distance descriptor registers");
     scenario.Expect(registry.Register(scale), "scale descriptor registers");
@@ -1440,7 +1439,7 @@ EditorAutomationGateResult RunDetailsMutationRecoveryGate() {
         registry.Find(meshRef.domain, meshRef.name);
 
     EditorObjectHandle target{};
-    target.domain = EditorDomainId::CourseTerrainPlacement;
+    target.domain = EditorDomainId::kCourseTerrainPlacement;
     target.stableId = "terrain:commercial-recovery";
     target.displayName = "Commercial Recovery Terrain";
 
@@ -1535,8 +1534,7 @@ EditorAutomationGateResult RunDetailsMutationRecoveryGate() {
             &accessor,
             &transactions,
             &dirtyState,
-            &notifications,
-            {EditorPropertyBatchEdit{target, scaleDescriptor, requestedScale},
+            &notifications, {EditorPropertyBatchEdit{target, scaleDescriptor, requestedScale},
              EditorPropertyBatchEdit{target, meshDescriptor, requestedMesh}},
             "Commercial Details Batch",
             target,
@@ -1582,7 +1580,7 @@ EditorAutomationGateResult RunDetailsMutationRecoveryGate() {
             "automation.detailsRecovery.validation"});
     scenario.Expect(!invalidEnum.applied, "invalid enum edit is rejected");
     scenario.Expect(
-        dirtyState.HasDirtyDomain(EditorDirtyDomain::CourseAuthoring),
+        dirtyState.HasDirtyDomain(EditorDirtyDomain::kCourseAuthoring),
         "successful details edits mark course authoring dirty");
 
     return scenario.Finish(
@@ -1617,7 +1615,7 @@ EditorAutomationGateResult RunPlaySimRecoveryGate() {
         &notifications,
         "automation.playSimRecovery.lifecycle"};
     scenario.Expect(
-        lifecycle.Begin(lifecycleRequest, EditorPlaySessionMode::Simulating).succeeded,
+        lifecycle.Begin(lifecycleRequest, EditorPlaySessionMode::kSimulating).succeeded,
         "simulate session begins with an authoring snapshot");
     course.events.front().payload = "runtime-only";
     runtimeState.terrain.previewSpeed = 120.0f;
@@ -1630,7 +1628,7 @@ EditorAutomationGateResult RunPlaySimRecoveryGate() {
         "authoring state is restored after stop");
 
     scenario.Expect(
-        lifecycle.Begin(lifecycleRequest, EditorPlaySessionMode::Simulating).succeeded,
+        lifecycle.Begin(lifecycleRequest, EditorPlaySessionMode::kSimulating).succeeded,
         "simulate session restarts for explicit apply");
     course.events.front().payload = "applied-runtime";
     runtimeState.terrain.previewSpeed = 88.0f;
@@ -1674,7 +1672,7 @@ EditorAutomationGateResult RunPlaySimRecoveryGate() {
     scenario.Expect(course.events.front().payload == "applied-runtime", "runtime apply redo restores course payload");
 
     scenario.Expect(
-        lifecycle.Begin(lifecycleRequest, EditorPlaySessionMode::Simulating).succeeded,
+        lifecycle.Begin(lifecycleRequest, EditorPlaySessionMode::kSimulating).succeeded,
         "simulate session starts for validation block");
     const EditorRuntimeAuthoringApplyResult blocked =
         runtimeApply.Apply(EditorRuntimeAuthoringApplyRequest{
@@ -1720,13 +1718,13 @@ EditorAutomationGateResult RunPhaseDIntegrationGate() {
 
     EditorDocumentManager documents(registry, root);
     const EditorDocumentOpenResult materialOpen = documents.Open(
-        EditorDocumentTypes::MaterialGraph, "Content/Integration.material");
+        EditorDocumentTypes::kMaterialGraph, "Content/Integration.material");
     const EditorDocumentOpenResult vfxOpen = documents.Open(
-        EditorDocumentTypes::VfxGraph, "Content/Integration.vfxgraph");
+        EditorDocumentTypes::kVfxGraph, "Content/Integration.vfxgraph");
     const EditorDocumentOpenResult animationOpen = documents.Open(
-        EditorDocumentTypes::AnimationStateMachine, "Content/Integration.animsm");
+        EditorDocumentTypes::kAnimationStateMachine, "Content/Integration.animsm");
     const EditorDocumentOpenResult gameplayOpen = documents.Open(
-        EditorDocumentTypes::GameplayVisualScript, "Content/Integration.gameplay");
+        EditorDocumentTypes::kGameplayVisualScript, "Content/Integration.gameplay");
     scenario.Expect(
         materialOpen.succeeded && vfxOpen.succeeded && animationOpen.succeeded &&
             gameplayOpen.succeeded && documents.OpenCount() == 4,
@@ -1810,22 +1808,22 @@ EditorAutomationGateResult RunPhaseDIntegrationGate() {
         : std::string{};
     const bool mutationsSucceeded =
         !materialNode.empty() && material.MoveNode(materialNode, 32.0f, 48.0f, error) &&
-        vfx.SetSimulationSettings(EditorVfxSimulationTarget::CPU, 32768, 1.0f / 30.0f, error) &&
-        animation.AddParameter("CommercialSpeed", AnimationParameterType::Float, 0.0f, error) &&
+        vfx.SetSimulationSettings(EditorVfxSimulationTarget::kCpu, 32768, 1.0f / 30.0f, error) &&
+        animation.AddParameter("CommercialSpeed", AnimationParameterType::kFloat, 0.0f, error) &&
         gameplay.AddVariable("CommercialHealth", GameplayValue::Float(100.0f), error);
     scenario.Expect(
         mutationsSucceeded && transactions.UndoDepth() == 4 && documents.DirtyCount() == 4,
         "four domains publish one global Transaction history and mark their Documents dirty");
 
     bool undoSucceeded = transactions.UndoDepth() == 4;
-    for (int i = 0; i < 4 && undoSucceeded; ++i) {
+    for (std::int32_t i = 0; i < 4 && undoSucceeded; ++i) {
         undoSucceeded = transactions.Undo(execution, &executionError);
     }
     scenario.Expect(
         undoSucceeded && transactions.UndoDepth() == 0 && transactions.RedoDepth() == 4,
         "global Undo crosses Gameplay, Animation, VFX, and Material command domains");
     bool redoSucceeded = transactions.RedoDepth() == 4;
-    for (int i = 0; i < 4 && redoSucceeded; ++i) {
+    for (std::int32_t i = 0; i < 4 && redoSucceeded; ++i) {
         redoSucceeded = transactions.Redo(execution, &executionError);
     }
     scenario.Expect(
@@ -1846,10 +1844,10 @@ EditorAutomationGateResult RunPhaseDIntegrationGate() {
         "all durable Phase D asset files exist after the atomic commit");
 
     scenario.Expect(
-        EditorAssetKindForImportPath("Integration.material") == EditorAssetKind::MaterialGraph &&
-            EditorAssetKindForImportPath("Integration.vfxgraph") == EditorAssetKind::VfxGraph &&
-            EditorAssetKindForImportPath("Integration.animsm") == EditorAssetKind::AnimationStateMachine &&
-            EditorAssetKindForImportPath("Integration.gameplay") == EditorAssetKind::GameplayVisualScript,
+        EditorAssetKindForImportPath("Integration.material") == EditorAssetKind::kMaterialGraph &&
+            EditorAssetKindForImportPath("Integration.vfxgraph") == EditorAssetKind::kVfxGraph &&
+            EditorAssetKindForImportPath("Integration.animsm") == EditorAssetKind::kAnimationStateMachine &&
+            EditorAssetKindForImportPath("Integration.gameplay") == EditorAssetKind::kGameplayVisualScript,
         "Content Browser classifies every Phase D asset by durable type");
 
     const bool recoveryMutation = material.MoveNode(materialNode, 96.0f, 112.0f, error);
@@ -1882,7 +1880,7 @@ EditorAutomationGateResult RunProductionPlacementGate() {
 
     EditorScene scene;
     const EditorDocumentId document{
-        "commercial-placement-scene", std::string(EditorDocumentTypes::Scene)};
+        "commercial-placement-scene", std::string(EditorDocumentTypes::kScene)};
     SceneWorldObjectProvider worldProvider;
     worldProvider.Bind(&scene, document);
     EditorWorldObjectRegistry worldRegistry;
@@ -1908,7 +1906,7 @@ EditorAutomationGateResult RunProductionPlacementGate() {
 
     EditorAssetRegistry assets;
     const EditorAssetRecord mesh = MakeAutomationAsset(
-        EditorAssetKind::Mesh,
+        EditorAssetKind::kMesh,
         "placement_mesh",
         "Resources/__editor_commercial/placement_mesh.obj",
         "guid-commercial-placement-mesh");
@@ -1970,7 +1968,7 @@ EditorAutomationGateResult RunProductionPlacementGate() {
     scenario.Expect(
         emptyStarted && emptyConfigured && scene.entities.size() == 1 &&
             transactions.UndoDepth() == 1 && committedTools == 1 &&
-            manager.LastEndReason() == EditorInteractiveToolEndReason::Accepted,
+            manager.LastEndReason() == EditorInteractiveToolEndReason::kAccepted,
         "one Viewport click places one Entity as exactly one Transaction");
 
     environment.selectionRevision = selection.Revision();
@@ -2034,11 +2032,11 @@ EditorAutomationGateResult RunProductionPlacementGate() {
     scenario.Expect(
         cancelStarted && scene.entities.size() == 4 &&
             transactions.UndoDepth() == 2 && committedTools == 2 &&
-            manager.LastEndReason() == EditorInteractiveToolEndReason::CancelledByUser,
+            manager.LastEndReason() == EditorInteractiveToolEndReason::kCancelledByUser,
         "Cancel leaves Authoring Scene and Transaction history unchanged");
 
     const EditorAssetRecord unsupported = MakeAutomationAsset(
-        EditorAssetKind::Texture,
+        EditorAssetKind::kTexture,
         "placement_texture",
         "Resources/__editor_commercial/placement_texture.png",
         "guid-commercial-placement-texture");
@@ -2076,9 +2074,9 @@ EditorAutomationGateResult RunProductionTerrainGate() {
     course.BuildFallbackCanyon(18.0f);
     TerrainAuthoringState runtimeTerrain{};
     const EditorDocumentId document{
-        "commercial-terrain-course", std::string(EditorDocumentTypes::Course)};
+        "commercial-terrain-course", std::string(EditorDocumentTypes::kCourse)};
     const EditorObjectHandle target{
-        EditorDomainId::TerrainGeneration, "course:commercial-terrain-course/root",
+        EditorDomainId::kTerrainGeneration, "course:commercial-terrain-course/root",
         0, 1, "Terrain"};
 
     class AutomationTerrainQuery final : public IEditorTerrainSurfaceQuery {
@@ -2241,7 +2239,7 @@ EditorAutomationGateResult RunProductionGeometryGate() {
     EditorGeometryMesh box = EditorGeometryMesh::MakeBox({1.0f, 1.5f, 2.0f});
     const EditorGeometryValidationReport boxValidation = box.Validate();
     scenario.Expect(
-        box.vertices.size() == 8 && box.triangles.size() == 12 &&
+        box.Vertices().size() == 8 && box.Triangles().size() == 12 &&
             boxValidation.Succeeded() && boxValidation.boundaryEdges == 0 &&
             boxValidation.nonManifoldEdges == 0,
         "editable box is a bounded closed manifold mesh");
@@ -2254,13 +2252,13 @@ EditorAutomationGateResult RunProductionGeometryGate() {
             decodedBox.ContentHash() == box.ContentHash(),
         "Geometry serialization preserves stable vertex and face identity");
     const std::vector<std::string> facePair{
-        box.triangles[0].guid, box.triangles[1].guid};
+        box.Triangles()[0].guid, box.Triangles()[1].guid};
     EditorGeometryMesh extruded = box;
     const bool extrudedResult = extruded.ExtrudeFaces(facePair, 0.75f, &error);
     const EditorGeometryValidationReport extrudedValidation = extruded.Validate();
     scenario.Expect(
-        extrudedResult && extruded.vertices.size() == 12 &&
-            extruded.triangles.size() == 20 && extrudedValidation.Succeeded() &&
+        extrudedResult && extruded.Vertices().size() == 12 &&
+            extruded.Triangles().size() == 20 && extrudedValidation.Succeeded() &&
             extrudedValidation.boundaryEdges == 0 &&
             extrudedValidation.nonManifoldEdges == 0,
         "two-face extrusion generates bounded closed manifold topology");
@@ -2277,7 +2275,7 @@ EditorAutomationGateResult RunProductionGeometryGate() {
         "generated collision records the source Geometry hash");
 
     const EditorDocumentId document{
-        "commercial-geometry-scene", std::string(EditorDocumentTypes::Scene)};
+        "commercial-geometry-scene", std::string(EditorDocumentTypes::kScene)};
     EditorScene scene;
     EditorSceneEntity* entity = scene.CreateEntity(
         "Commercial Geometry", {}, "commercial-geometry-entity");
@@ -2286,7 +2284,7 @@ EditorAutomationGateResult RunProductionGeometryGate() {
     SceneWorldObjectProvider provider;
     provider.Bind(&scene, document);
     const EditorObjectHandle target{
-        EditorDomainId::SceneEntity,
+        EditorDomainId::kSceneEntity,
         BuildEditorWorldStableId(document, provider.ProviderId(), entity->guid),
         0, 1, "Commercial Geometry"};
     EditorSelection selection;
@@ -2347,8 +2345,8 @@ EditorAutomationGateResult RunProductionGeometryGate() {
             transactions.UndoDepth() == 1 && mutations == 1,
         "primitive Accept commits exactly one Geometry Transaction");
 
-    workspace.SelectFace(workspace.AuthoredMesh()->triangles[0].guid, false);
-    workspace.SelectFace(workspace.AuthoredMesh()->triangles[1].guid, true);
+    workspace.SelectFace(workspace.AuthoredMesh()->Triangles()[0].guid, false);
+    workspace.SelectFace(workspace.AuthoredMesh()->Triangles()[1].guid, true);
     const uint64_t beforeExtrudeHash = workspace.AuthoredMesh()->ContentHash();
     const bool extrudeStarted = manager.StartTool(
         "editor.tool.geometryExtrudeFaces", environment, transactions, &error);
@@ -2416,7 +2414,7 @@ EditorAutomationGateResult RunProductionGeometryGate() {
     EditorAutomationGateResult result = scenario.Finish(
         "Production Modeling / Geometry framework",
         "Repair Geometry manifold validation, preview isolation, atomic command, or collision source identity.");
-    result.sampleCount = static_cast<uint32_t>(workspace.AuthoredMesh()->triangles.size());
+    result.sampleCount = static_cast<uint32_t>(workspace.AuthoredMesh()->Triangles().size());
     result.budgetKind = "geometryTriangles";
     return result;
 }
@@ -2435,7 +2433,7 @@ EditorAutomationGateResult RunProductionMeshBakeGate() {
     EditorMeshBuildSettings settings{};
     settings.lodCount = 3;
     settings.lodRatios = {1.0f, 0.5f, 0.25f, 0.125f};
-    settings.collisionMode = EditorMeshCollisionBuildMode::TriangleMesh;
+    settings.collisionMode = EditorMeshCollisionBuildMode::kTriangleMesh;
     EditorCookedMeshArtifact cooked{};
     EditorCookedCollisionArtifact collision{};
     const bool artifactsBuilt = BuildEditorCookedMeshArtifacts(
@@ -2466,7 +2464,7 @@ EditorAutomationGateResult RunProductionMeshBakeGate() {
         "artifact checksum rejects corrupt cooked data before runtime consumption");
 
     const EditorDocumentId document{
-        "commercial-mesh-bake-scene", std::string(EditorDocumentTypes::Scene)};
+        "commercial-mesh-bake-scene", std::string(EditorDocumentTypes::kScene)};
     EditorScene scene;
     EditorSceneEntity* entity = scene.CreateEntity(
         "Commercial Baked Mesh", {}, "commercial-mesh-bake-entity");
@@ -2492,7 +2490,7 @@ EditorAutomationGateResult RunProductionMeshBakeGate() {
         settings, prepared, &error);
     scenario.Expect(
         prepareSucceeded && !prepared.rebake && prepared.artifactBytes > 0 &&
-            registry.Count(EditorAssetKind::Mesh) == 0 &&
+            registry.Count(EditorAssetKind::kMesh) == 0 &&
             !std::filesystem::exists(root / prepared.change.paths.source),
         "Mesh Bake preview prepares bounded artifacts without mutating files or registry");
 
@@ -2508,16 +2506,16 @@ EditorAutomationGateResult RunProductionMeshBakeGate() {
     std::shared_ptr<EditorMeshBakeUndoCommand> command;
     EditorTransactionStack transactions;
     EditorUndoResult applied = EditorUndoResult::Failure(
-        EditorErrorCode::ApplyFailed, "Mesh Bake prepare failed.");
+        EditorErrorCode::kApplyFailed, "Mesh Bake prepare failed.");
     if (prepareSucceeded) {
         command = std::make_shared<EditorMeshBakeUndoCommand>(prepared.change);
-        applied = command->Apply(EditorTransactionApplyMode::Redo, execution);
+        applied = command->Apply(EditorTransactionApplyMode::kRedo, execution);
         if (applied.succeeded) {
             transactions.PushCommand("Bake Production Mesh", {}, command, &executionError);
         }
     }
     const EditorAssetRecord* record = registry.Find(
-        EditorAssetKind::Mesh, "commercial_gate_mesh");
+        EditorAssetKind::kMesh, "commercial_gate_mesh");
     const std::string assetGuid = record != nullptr ? record->guid : std::string{};
     scenario.Expect(
         applied.succeeded && transactions.UndoDepth() == 1 && mutations == 1 &&
@@ -2559,7 +2557,7 @@ EditorAutomationGateResult RunProductionMeshBakeGate() {
         "global Redo restores the same durable Asset and runtime-ready artifacts");
 
     EditorGeometryMesh changed = geometry;
-    changed.ExtrudeFaces({changed.triangles[0].guid, changed.triangles[1].guid}, 0.25f, &error);
+    changed.ExtrudeFaces({changed.Triangles()[0].guid, changed.Triangles()[1].guid}, 0.25f, &error);
     const EditorGeneratedCollision changedCollision = GenerateEditorGeometryBoxCollision(changed);
     EditorMeshBakePrepared rebake{};
     const bool rebakePrepared = pipeline.Prepare(
@@ -2575,7 +2573,7 @@ EditorAutomationGateResult RunProductionMeshBakeGate() {
     provider.Bind(&scene, document);
     EditorSelection selection;
     if (entity != nullptr) {
-        selection.SetPrimary({EditorDomainId::SceneEntity,
+        selection.SetPrimary({EditorDomainId::kSceneEntity,
             BuildEditorWorldStableId(document, provider.ProviderId(), entity->guid),
             0, 1, "Commercial Baked Mesh"});
     }
@@ -2634,7 +2632,7 @@ EditorAutomationGateResult RunProductionSceneInstanceGate() {
     std::string error;
 
     const EditorDocumentId document{
-        "commercial-scene-instance", std::string(EditorDocumentTypes::Scene)};
+        "commercial-scene-instance", std::string(EditorDocumentTypes::kScene)};
     EditorScene scene;
     EditorSceneEntity* entity = scene.CreateEntity(
         "Production Instance", {}, "production-instance");
@@ -2655,7 +2653,7 @@ EditorAutomationGateResult RunProductionSceneInstanceGate() {
     bakePipeline.Bind(document, &scene, &registry, root);
     EditorMeshBuildSettings settings{};
     settings.lodCount = 3;
-    settings.collisionMode = EditorMeshCollisionBuildMode::Box;
+    settings.collisionMode = EditorMeshCollisionBuildMode::kBox;
     EditorMeshBakePrepared prepared{};
     const EditorGeneratedCollision collision = GenerateEditorGeometryBoxCollision(geometry);
     const bool preparedOk = meshComponent != nullptr && bakePipeline.Prepare(
@@ -2668,13 +2666,13 @@ EditorAutomationGateResult RunProductionSceneInstanceGate() {
     EditorError executionError{};
     execution.Register(bakeExecution, &executionError);
     EditorUndoResult applied = EditorUndoResult::Failure(
-        EditorErrorCode::ApplyFailed, "E-6 setup bake failed.");
+        EditorErrorCode::kApplyFailed, "E-6 setup bake failed.");
     if (preparedOk) {
         EditorMeshBakeUndoCommand command(prepared.change);
-        applied = command.Apply(EditorTransactionApplyMode::Redo, execution);
+        applied = command.Apply(EditorTransactionApplyMode::kRedo, execution);
     }
     const EditorAssetRecord* record = registry.Find(
-        EditorAssetKind::Mesh, "scene_instance_mesh");
+        EditorAssetKind::kMesh, "scene_instance_mesh");
     scenario.Expect(
         applied.succeeded && record != nullptr &&
             runtimeCache.ResolveForRenderer(record->guid, 0).Valid() &&
@@ -2774,8 +2772,7 @@ EditorAutomationGateResult RunProductionSceneInstanceGate() {
             EditorProductionScenePipeline::SelectLod(12.5f, 1.0f, 3, 0) == 0,
         "distance LOD clamps to the cooked chain and applies transition hysteresis");
 
-    const EditorProductionSceneRayHit hit = pipeline.Raycast(
-        {0.0f, 0.0f, -10.0f}, {0.0f, 0.0f, 1.0f}, 100.0f);
+    const EditorProductionSceneRayHit hit = pipeline.Raycast( {0.0f, 0.0f, -10.0f}, {0.0f, 0.0f, 1.0f}, 100.0f);
     scenario.Expect(
         hit.valid && entity != nullptr && hit.entityGuid == entity->guid && hit.distance > 0.0f,
         "Physics broadphase and Box narrowphase return the nearest stable Entity");
@@ -2856,7 +2853,7 @@ EditorAutomationGateResult RunProductionMaterialLightingGate() {
 
     EditorAssetRegistry registry;
     EditorAssetRecord graphRecord{};
-    graphRecord.kind = EditorAssetKind::MaterialGraph;
+    graphRecord.kind = EditorAssetKind::kMaterialGraph;
     graphRecord.id = "commercial_graph";
     graphRecord.guid = graph.assetGuid;
     graphRecord.logicalPath = graphPath.generic_string();
@@ -2864,7 +2861,7 @@ EditorAutomationGateResult RunProductionMaterialLightingGate() {
     graphRecord.sourceTimestamp = 1;
     graphRecord.referenceable = true;
     EditorAssetRecord instanceRecord{};
-    instanceRecord.kind = EditorAssetKind::MaterialInstance;
+    instanceRecord.kind = EditorAssetKind::kMaterialInstance;
     instanceRecord.id = "commercial_instance";
     instanceRecord.guid = instance.assetGuid;
     instanceRecord.logicalPath = instancePath.generic_string();
@@ -2873,7 +2870,7 @@ EditorAutomationGateResult RunProductionMaterialLightingGate() {
     instanceRecord.referenceable = true;
     scenario.Expect(
         registry.Register(graphRecord) && registry.Register(instanceRecord) &&
-            EditorAssetKindForImportPath("Commercial.matinst") == EditorAssetKind::MaterialInstance,
+            EditorAssetKindForImportPath("Commercial.matinst") == EditorAssetKind::kMaterialInstance,
         "Content Browser and durable registry expose Material Instance as a first-class Asset");
 
     EditorScene scene;
@@ -2884,8 +2881,7 @@ EditorAutomationGateResult RunProductionMaterialLightingGate() {
         mesh->guid, std::string(kEditorMeshRendererComponentType));
     EditorSceneComponent* renderer = mesh != nullptr
         ? scene.FindComponent(*mesh, kEditorMeshRendererComponentType) : nullptr;
-    if (renderer != nullptr) renderer->references.push_back(
-        {"material:2", {}, instance.assetGuid});
+    if (renderer != nullptr) renderer->references.push_back( {"material:2", {}, instance.assetGuid});
     EditorSceneEntity* lowSun = scene.CreateEntity("Low Sun", {}, "e7-low-sun");
     EditorSceneEntity* keySun = scene.CreateEntity("Key Sun", {}, "e7-key-sun");
     EditorSceneEntity* point = scene.CreateEntity("Point", {}, "e7-point");
@@ -2902,16 +2898,10 @@ EditorAutomationGateResult RunProductionMaterialLightingGate() {
         EditorSceneComponent* component = entity != nullptr ? scene.FindComponent(*entity, type) : nullptr;
         if (component != nullptr) component->properties = std::move(properties);
     };
-    addLight("e7-low-sun", kEditorDirectionalLightComponentType,
-        {{"intensity", "1"}, {"priority", "1"}});
-    addLight("e7-key-sun", kEditorDirectionalLightComponentType,
-        {{"color", "1 0.8 0.6 1"}, {"direction", "0 -1 0"},
-         {"intensity", "5"}, {"priority", "20"}});
-    addLight("e7-point", kEditorPointLightComponentType,
-        {{"intensity", "8"}, {"radius", "30"}, {"decay", "2"}});
-    addLight("e7-spot", kEditorSpotLightComponentType,
-        {{"direction", "0 -1 0"}, {"intensity", "6"},
-         {"distance", "50"}, {"angle", "40"}});
+    addLight("e7-low-sun", kEditorDirectionalLightComponentType, {{"intensity", "1"}, {"priority", "1"}});
+    addLight("e7-key-sun", kEditorDirectionalLightComponentType, {{"color", "1 0.8 0.6 1"}, {"direction", "0 -1 0"}, {"intensity", "5"}, {"priority", "20"}});
+    addLight("e7-point", kEditorPointLightComponentType, {{"intensity", "8"}, {"radius", "30"}, {"decay", "2"}});
+    addLight("e7-spot", kEditorSpotLightComponentType, {{"direction", "0 -1 0"}, {"intensity", "6"}, {"distance", "50"}, {"angle", "40"}});
 
     EditorProductionMaterialPipeline cpuPipeline;
     const bool cpuSynced = cpuPipeline.Sync(scene, registry, 0, 1, &error);
@@ -2958,7 +2948,7 @@ EditorAutomationGateResult RunProductionMaterialLightingGate() {
     WriteTextFile(instancePath, instanceText);
     instanceRecord.sourceTimestamp = 2;
     const bool replaced = registry.Replace(
-        EditorAssetKind::MaterialInstance, "commercial_instance", instanceRecord);
+        EditorAssetKind::kMaterialInstance, "commercial_instance", instanceRecord);
     const bool reloaded = replaced && gpuPipeline.Sync(scene, registry, 0, 4, &error);
     scenario.Expect(
         reloaded && gpuPipeline.Stats().hotReloads == 1 &&
@@ -3029,7 +3019,7 @@ EditorAutomationGateResult RunProductionTextureResidencyGate() {
 
     EditorAssetRegistry registry;
     EditorAssetRecord graphRecord{};
-    graphRecord.kind = EditorAssetKind::MaterialGraph;
+    graphRecord.kind = EditorAssetKind::kMaterialGraph;
     graphRecord.id = "e8_graph";
     graphRecord.guid = graph.assetGuid;
     graphRecord.sourcePath = graphPath.string();
@@ -3037,7 +3027,7 @@ EditorAutomationGateResult RunProductionTextureResidencyGate() {
     graphRecord.referenceable = true;
     graphRecord.sourceTimestamp = 1;
     EditorAssetRecord instanceRecord{};
-    instanceRecord.kind = EditorAssetKind::MaterialInstance;
+    instanceRecord.kind = EditorAssetKind::kMaterialInstance;
     instanceRecord.id = "e8_instance";
     instanceRecord.guid = instance.assetGuid;
     instanceRecord.sourcePath = instancePath.string();
@@ -3045,7 +3035,7 @@ EditorAutomationGateResult RunProductionTextureResidencyGate() {
     instanceRecord.referenceable = true;
     instanceRecord.sourceTimestamp = 1;
     EditorAssetRecord albedoRecord{};
-    albedoRecord.kind = EditorAssetKind::Texture;
+    albedoRecord.kind = EditorAssetKind::kTexture;
     albedoRecord.id = "e8_albedo";
     albedoRecord.guid = instance.albedoTextureGuid;
     albedoRecord.sourcePath = albedoPath.string();
@@ -3068,8 +3058,7 @@ EditorAutomationGateResult RunProductionTextureResidencyGate() {
         mesh->guid, std::string(kEditorMeshRendererComponentType));
     EditorSceneComponent* renderer = mesh != nullptr
         ? scene.FindComponent(*mesh, kEditorMeshRendererComponentType) : nullptr;
-    if (renderer != nullptr) renderer->references.push_back(
-        {"material:0", {}, instance.assetGuid});
+    if (renderer != nullptr) renderer->references.push_back( {"material:0", {}, instance.assetGuid});
     EditorProductionMaterialPipeline materials;
     const bool materialSynced = registered && materials.Sync(scene, registry, 0, 1, &error);
     const EditorProductionMaterialBinding* materialBinding = materials.Resolve(meshGuid, 0);
@@ -3079,8 +3068,7 @@ EditorAutomationGateResult RunProductionTextureResidencyGate() {
             materialBinding->normalTextureGuid == normalRecord.guid,
         "E-8 consumes durable albedo and normal Texture GUIDs from the E-7 Material binding");
     scenario.Expect(
-        EditorProductionTexturePipeline::ChooseFirstResidentMip(
-            {1024, 256, 64, 16}, 100, 2) == 2,
+        EditorProductionTexturePipeline::ChooseFirstResidentMip( {1024, 256, 64, 16}, 100, 2) == 2,
         "mip residency keeps the configured minimum tail and drops oversized high mips deterministically");
 
     Microsoft::WRL::ComPtr<IDXGIFactory6> dxgiFactory;
@@ -3188,7 +3176,7 @@ EditorAutomationGateResult RunProductionTextureResidencyGate() {
     }
     albedoRecord.sourceTimestamp = 2;
     const bool recordReplaced = registry.Replace(
-        EditorAssetKind::Texture, "e8_albedo", albedoRecord);
+        EditorAssetKind::kTexture, "e8_albedo", albedoRecord);
     const bool hotReloaded = initialFenceComplete && recordReplaced && textures.Sync(
         materials, registry, commandList.Get(), 1, 2, &error);
     textureBinding = textures.Resolve(meshGuid, 0);
@@ -3209,7 +3197,7 @@ EditorAutomationGateResult RunProductionTextureResidencyGate() {
     }
     normalRecord.missing = true;
     const bool normalMissing = registry.Replace(
-        EditorAssetKind::Texture, "e8_normal", normalRecord);
+        EditorAssetKind::kTexture, "e8_normal", normalRecord);
     const bool missingSynced = reloadFenceComplete && normalMissing && textures.Sync(
         materials, registry, commandList.Get(), 2, 3, &error);
     textureBinding = textures.Resolve(meshGuid, 0);
@@ -3289,13 +3277,13 @@ EditorAutomationGateResult RunProductionShaderVariantGate() {
         return record;
     };
     EditorAssetRecord graphRecord = makeRecord(
-        EditorAssetKind::MaterialGraph, "e9_graph", graph.assetGuid, graphPath);
+        EditorAssetKind::kMaterialGraph, "e9_graph", graph.assetGuid, graphPath);
     const bool registered = sourcesWritten && registry.Register(graphRecord) &&
-        registry.Register(makeRecord(EditorAssetKind::MaterialInstance,
+        registry.Register(makeRecord(EditorAssetKind::kMaterialInstance,
             "e9_instance", instance.assetGuid, instancePath)) &&
-        registry.Register(makeRecord(EditorAssetKind::Texture,
+        registry.Register(makeRecord(EditorAssetKind::kTexture,
             "e9_albedo", instance.albedoTextureGuid, albedoPath)) &&
-        registry.Register(makeRecord(EditorAssetKind::Texture,
+        registry.Register(makeRecord(EditorAssetKind::kTexture,
             "e9_normal", instance.normalTextureGuid, normalPath));
 
     EditorScene scene;
@@ -3305,8 +3293,7 @@ EditorAutomationGateResult RunProductionShaderVariantGate() {
         mesh->guid, std::string(kEditorMeshRendererComponentType));
     EditorSceneComponent* renderer = mesh != nullptr
         ? scene.FindComponent(*mesh, kEditorMeshRendererComponentType) : nullptr;
-    if (renderer != nullptr) renderer->references.push_back(
-        {"material:0", {}, instance.assetGuid});
+    if (renderer != nullptr) renderer->references.push_back( {"material:0", {}, instance.assetGuid});
 
     Microsoft::WRL::ComPtr<IDXGIFactory6> factory;
     Microsoft::WRL::ComPtr<IDXGIAdapter> adapter;
@@ -3404,7 +3391,7 @@ EditorAutomationGateResult RunProductionShaderVariantGate() {
         graph, &graphContent, &error) && WriteBinaryFile(graphPath, graphContent.bytes);
     graphRecord.sourceTimestamp = 2;
     const bool graphReplaced = graphChanged && registry.Replace(
-        EditorAssetKind::MaterialGraph, "e9_graph", graphRecord);
+        EditorAssetKind::kMaterialGraph, "e9_graph", graphRecord);
     const bool reloadRequested = graphReplaced &&
         materials.Sync(scene, registry, 0, 2, &error) &&
         textures.Sync(materials, registry, commandList.Get(), 0, 2, &error) &&
@@ -3478,18 +3465,10 @@ EditorAutomationGateResult RunProductionMultiLightClusterShadowGate() {
         EditorSceneComponent* light = entity != nullptr ? scene.FindComponent(*entity, type) : nullptr;
         if (light != nullptr) light->properties = std::move(properties);
     };
-    addLight("commercial-e10-key", kEditorDirectionalLightComponentType,
-        {{"color", "1 0.9 0.8 1"}, {"direction", "0 -1 0"}, {"intensity", "6"},
-         {"priority", "30"}, {"castsShadow", "true"}, {"shadowPriority", "30"}});
-    addLight("commercial-e10-fill", kEditorDirectionalLightComponentType,
-        {{"direction", "1 -1 0"}, {"intensity", "2"}, {"priority", "20"},
-         {"castsShadow", "true"}, {"shadowPriority", "10"}});
-    addLight("commercial-e10-point", kEditorPointLightComponentType,
-        {{"intensity", "10"}, {"radius", "16"}, {"decay", "2"}, {"priority", "10"}},
-        {0.0f, 1.0f, 8.0f});
-    addLight("commercial-e10-over-budget", kEditorSpotLightComponentType,
-        {{"direction", "0 -1 1"}, {"intensity", "4"}, {"distance", "25"},
-         {"angle", "35"}, {"priority", "1"}}, {2.0f, 4.0f, 12.0f});
+    addLight("commercial-e10-key", kEditorDirectionalLightComponentType, {{"color", "1 0.9 0.8 1"}, {"direction", "0 -1 0"}, {"intensity", "6"}, {"priority", "30"}, {"castsShadow", "true"}, {"shadowPriority", "30"}});
+    addLight("commercial-e10-fill", kEditorDirectionalLightComponentType, {{"direction", "1 -1 0"}, {"intensity", "2"}, {"priority", "20"}, {"castsShadow", "true"}, {"shadowPriority", "10"}});
+    addLight("commercial-e10-point", kEditorPointLightComponentType, {{"intensity", "10"}, {"radius", "16"}, {"decay", "2"}, {"priority", "10"}}, {0.0f, 1.0f, 8.0f});
+    addLight("commercial-e10-over-budget", kEditorSpotLightComponentType, {{"direction", "0 -1 1"}, {"intensity", "4"}, {"distance", "25"}, {"angle", "35"}, {"priority", "1"}}, {2.0f, 4.0f, 12.0f});
 
     EditorProductionLightingPolicy policy{};
     policy.maximumVisibleLights = 3;
@@ -3611,8 +3590,7 @@ EditorAutomationGateResult RunProductionMultiLightClusterShadowGate() {
 
 EditorAutomationGateResult RunProductionGpuDrivenVisibilityGate() {
     AutomationScenario scenario("logs/editor_production_gpu_visibility_report.log");
-    const auto ranges = EditorProductionGpuDrivenPipeline::BuildBatchRanges(
-        {1, 0, 1, 2, 1, 0}, 3);
+    const auto ranges = EditorProductionGpuDrivenPipeline::BuildBatchRanges( {1, 0, 1, 2, 1, 0}, 3);
     scenario.Expect(
         ranges.size() == 3 && ranges[0].commandOffset == 0 &&
             ranges[0].commandCapacity == 2 && ranges[1].commandOffset == 2 &&
@@ -3682,8 +3660,7 @@ EditorAutomationGateResult RunProductionGpuDrivenVisibilityGate() {
     EditorProductionMaterialPipeline materials;
     EditorProductionTexturePipeline textures;
     EditorProductionShaderPipeline shaders;
-    const bool synced = initialized && pipeline.Sync(
-        {packet}, materials, textures, shaders, ge3::MakeIdentity4x4(), 0, 1, &error);
+    const bool synced = initialized && pipeline.Sync( {packet}, materials, textures, shaders, ge3::MakeIdentity4x4(), 0, 1, &error);
     scenario.Expect(
         synced && pipeline.Ready() && pipeline.Batches().size() == 1 &&
             pipeline.Batches()[0].range.commandCapacity == 1 &&
@@ -3709,8 +3686,7 @@ EditorAutomationGateResult RunProductionGpuDrivenVisibilityGate() {
     if (fenceEvent != nullptr) CloseHandle(fenceEvent);
     scenario.Expect(dispatched && submitted,
         "WARP executes reset, GPU visibility cull, compact command generation, and asynchronous count readback without device removal");
-    if (submitted) pipeline.Sync(
-        {packet}, materials, textures, shaders, ge3::MakeIdentity4x4(), 1, 2, &error);
+    if (submitted) pipeline.Sync( {packet}, materials, textures, shaders, ge3::MakeIdentity4x4(), 1, 2, &error);
     scenario.Expect(
         submitted && pipeline.Stats().gpuVisibleInstances == 1 &&
             pipeline.Stats().readbacks == 1 && pipeline.Stats().commandLayoutValidated,
@@ -3751,7 +3727,7 @@ EditorAutomationGateResult RunProductionWorldPartitionGate() {
         "signed floor cell identity and Chebyshev distance remain deterministic across the world origin");
 
     const EditorDocumentId document{
-        "commercial-world-partition", std::string(EditorDocumentTypes::Scene)};
+        "commercial-world-partition", std::string(EditorDocumentTypes::kScene)};
     EditorScene scene;
     scene.CreateEntity(
         "Near Source", {}, "commercial-e12-near");
@@ -3786,15 +3762,14 @@ EditorAutomationGateResult RunProductionWorldPartitionGate() {
     EditorGeometryMesh geometry = EditorGeometryMesh::MakeBox({1.0f, 1.0f, 1.0f});
     std::string geometryText;
     geometry.Serialize(geometryText, &error);
-    if (nearRenderer != nullptr) nearRenderer->properties.push_back(
-        {std::string(kEditorEditableGeometryProperty), geometryText});
+    if (nearRenderer != nullptr) nearRenderer->properties.push_back( {std::string(kEditorEditableGeometryProperty), geometryText});
 
     EditorAssetRegistry registry;
     EditorMeshBakePipeline bakePipeline;
     bakePipeline.Bind(document, &scene, &registry, root);
     EditorMeshBuildSettings settings{};
     settings.lodCount = 2;
-    settings.collisionMode = EditorMeshCollisionBuildMode::Box;
+    settings.collisionMode = EditorMeshCollisionBuildMode::kBox;
     EditorMeshBakePrepared prepared{};
     const EditorGeneratedCollision collision = GenerateEditorGeometryBoxCollision(geometry);
     const bool preparedOk = nearRenderer != nullptr && bakePipeline.Prepare(
@@ -3807,13 +3782,13 @@ EditorAutomationGateResult RunProductionWorldPartitionGate() {
     EditorError executionError{};
     execution.Register(bakeExecution, &executionError);
     EditorUndoResult applied = EditorUndoResult::Failure(
-        EditorErrorCode::ApplyFailed, "E-12 fixture bake failed.");
+        EditorErrorCode::kApplyFailed, "E-12 fixture bake failed.");
     if (preparedOk) {
         EditorMeshBakeUndoCommand command(prepared.change);
-        applied = command.Apply(EditorTransactionApplyMode::Redo, execution);
+        applied = command.Apply(EditorTransactionApplyMode::kRedo, execution);
     }
     const EditorAssetRecord* record = registry.Find(
-        EditorAssetKind::Mesh, "world_partition_mesh");
+        EditorAssetKind::kMesh, "world_partition_mesh");
     const std::string meshGuid = record != nullptr ? record->guid : std::string{};
     EditorSceneObjectReference assetReference{"asset", {}, meshGuid};
     const bool remainingRenderers = targetEntity != nullptr && farEntity != nullptr &&
@@ -3823,8 +3798,7 @@ EditorAutomationGateResult RunProductionWorldPartitionGate() {
             std::string(kEditorMeshRendererComponentType), &assetReference);
     nearRenderer = nearEntity != nullptr
         ? scene.FindComponent(*nearEntity, kEditorMeshRendererComponentType) : nullptr;
-    if (nearRenderer != nullptr && targetEntity != nullptr) nearRenderer->references.push_back(
-        {"hardTarget", targetEntity->guid, {}});
+    if (nearRenderer != nullptr && targetEntity != nullptr) nearRenderer->references.push_back( {"hardTarget", targetEntity->guid, {}});
     scenario.Expect(
         transformsReady && applied.succeeded && record != nullptr &&
             remainingRenderers && runtimeCache.ResolveForRenderer(meshGuid, 1).Valid(),
@@ -3962,7 +3936,7 @@ EditorAutomationGateResult RunProductionNavigationGate() {
     std::string error;
 
     const EditorDocumentId document{
-        "commercial-navigation", std::string(EditorDocumentTypes::Scene)};
+        "commercial-navigation", std::string(EditorDocumentTypes::kScene)};
     EditorScene scene;
     scene.CreateEntity("Navigation Floor A", {}, "commercial-e13-floor-a");
     scene.CreateEntity("Navigation Floor B", {}, "commercial-e13-floor-b");
@@ -4003,15 +3977,14 @@ EditorAutomationGateResult RunProductionNavigationGate() {
     EditorGeometryMesh geometry = EditorGeometryMesh::MakeBox({8.0f, 0.25f, 8.0f});
     std::string geometryText;
     geometry.Serialize(geometryText, &error);
-    if (floorARenderer != nullptr) floorARenderer->properties.push_back(
-        {std::string(kEditorEditableGeometryProperty), geometryText});
+    if (floorARenderer != nullptr) floorARenderer->properties.push_back( {std::string(kEditorEditableGeometryProperty), geometryText});
 
     EditorAssetRegistry registry;
     EditorMeshBakePipeline bakePipeline;
     bakePipeline.Bind(document, &scene, &registry, root);
     EditorMeshBuildSettings settings{};
     settings.lodCount = 2;
-    settings.collisionMode = EditorMeshCollisionBuildMode::Box;
+    settings.collisionMode = EditorMeshCollisionBuildMode::kBox;
     EditorMeshBakePrepared prepared{};
     const EditorGeneratedCollision collision = GenerateEditorGeometryBoxCollision(geometry);
     const bool preparedOk = floorARenderer != nullptr && bakePipeline.Prepare(
@@ -4024,13 +3997,13 @@ EditorAutomationGateResult RunProductionNavigationGate() {
     EditorError executionError{};
     execution.Register(bakeExecution, &executionError);
     EditorUndoResult applied = EditorUndoResult::Failure(
-        EditorErrorCode::ApplyFailed, "E-13 fixture bake failed.");
+        EditorErrorCode::kApplyFailed, "E-13 fixture bake failed.");
     if (preparedOk) {
         EditorMeshBakeUndoCommand command(prepared.change);
-        applied = command.Apply(EditorTransactionApplyMode::Redo, execution);
+        applied = command.Apply(EditorTransactionApplyMode::kRedo, execution);
     }
     const EditorAssetRecord* record = registry.Find(
-        EditorAssetKind::Mesh, "navigation_floor_mesh");
+        EditorAssetKind::kMesh, "navigation_floor_mesh");
     const std::string meshGuid = record != nullptr ? record->guid : std::string{};
     EditorSceneObjectReference assetReference{"asset", {}, meshGuid};
     const bool authoringReady = floorB != nullptr && obstacleEntity != nullptr &&
@@ -4159,7 +4132,7 @@ EditorAutomationGateResult RunProductionNavigationGate() {
     const EditorNavigationPathResult budgetPath = queryConstrained.FindPath(
         movedSnapshot, {2.0f, 1.0f, 2.0f}, {22.0f, 1.0f, 2.0f});
     scenario.Expect(
-        budgetPath.status == EditorNavigationPathStatus::QueryBudgetExceeded &&
+        budgetPath.status == EditorNavigationPathStatus::kQueryBudgetExceeded &&
             queryConstrained.Stats().queryBudgetFailures == 1,
         "path expansion budget terminates an oversized AI query deterministically instead of stalling the frame");
 
@@ -4219,7 +4192,7 @@ EditorAutomationGateResult RunProductionAiBehaviorGate() {
     }
     EditorAssetRegistry registry;
     EditorAssetRecord behaviorRecord{};
-    behaviorRecord.kind = EditorAssetKind::BehaviorTree;
+    behaviorRecord.kind = EditorAssetKind::kBehaviorTree;
     behaviorRecord.id = "commercial_guard";
     behaviorRecord.guid = behaviorGuid;
     behaviorRecord.logicalPath = "AI/CommercialGuard.behavior";
@@ -4229,7 +4202,7 @@ EditorAutomationGateResult RunProductionAiBehaviorGate() {
     behaviorRecord.referenceable = true;
     behaviorRecord.hasMetadata = true;
     scenario.Expect(encoded && registry.Register(behaviorRecord) &&
-            EditorAssetKindForImportPath(behaviorPath, {}) == EditorAssetKind::BehaviorTree,
+            EditorAssetKindForImportPath(behaviorPath, {}) == EditorAssetKind::kBehaviorTree,
         "durable Behavior Tree Asset is compiled, registered by GUID, and classified by Content Browser import");
 
     EditorScene scene;
@@ -4330,8 +4303,7 @@ EditorAutomationGateResult RunProductionAiBehaviorGate() {
 
     EditorBehaviorTreeAsset hotReload = behavior;
     hotReload.nodes = {
-        {"root", EditorBehaviorNodeType::Root, {}, 0},
-        {"fail", EditorBehaviorNodeType::Fail, "root", 0},
+        {"root", EditorBehaviorNodeType::kRoot, {}, 0}, {"fail", EditorBehaviorNodeType::kFail, "root", 0},
     };
     behaviorText.clear();
     const bool reloadEncoded = EncodeEditorBehaviorTree(hotReload, behaviorText, &error);
@@ -4344,7 +4316,7 @@ EditorAutomationGateResult RunProductionAiBehaviorGate() {
         scene, registry, productionScene, worldPartition, navigation, 0.1f, &error);
     debug = ai.DebugSnapshot("commercial-e14-agent");
     scenario.Expect(reloadEncoded && reloadSynced && ai.Stats().hotReloads == 1 &&
-            debug != nullptr && debug->status == EditorBehaviorStatus::Failed &&
+            debug != nullptr && debug->status == EditorBehaviorStatus::kFailed &&
             debug->activeNodeTrace.size() == 2,
         "durable Behavior Tree source hot reload atomically resets Blackboard execution state and publishes a new program");
 
@@ -4355,7 +4327,7 @@ EditorAutomationGateResult RunProductionAiBehaviorGate() {
         scene, registry, productionScene, worldPartition, navigation, 0.1f, &error);
     const EditorAiAgentDebugSnapshot* boundedDebug = bounded.DebugSnapshot("commercial-e14-agent");
     scenario.Expect(boundedReady && boundedDebug != nullptr &&
-            boundedDebug->status == EditorBehaviorStatus::BudgetExceeded &&
+            boundedDebug->status == EditorBehaviorStatus::kBudgetExceeded &&
             bounded.Stats().budgetFailures == 1 && boundedDebug->executedNodes == 2,
         "per-agent node execution budget terminates pathological Behavior evaluation without stalling the frame");
 
@@ -4375,8 +4347,7 @@ EditorAutomationGateResult RunProductionAiBehaviorGate() {
             capacity.Stats().activeAgents == 1 && capacity.Stats().rejectedAgents == 1,
         "deterministic GUID ordering and capacity budgets reject excess Agents with observable telemetry");
 
-    const bool unloaded = worldPartition.Sync(scene, registry, runtimeCache,
-            {1600.0f, 2.0f, 1600.0f}, ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
+    const bool unloaded = worldPartition.Sync(scene, registry, runtimeCache, {1600.0f, 2.0f, 1600.0f}, ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
         ai.Sync(scene, registry, productionScene, worldPartition, navigation, 0.1f, &error);
     scenario.Expect(unloaded && ai.Stats().activeAgents == 0 && ai.DebugSnapshots().empty(),
         "World Partition Cell unload removes Agent runtime and perception state without stale cross-cell ownership");
@@ -4423,18 +4394,14 @@ EditorAutomationGateResult RunProductionAiWorldGate() {
     EditorEqsAsset eqs{};
     eqs.assetGuid = eqsGuid;
     eqs.name = "Cover Smart Objects";
-    eqs.generator = EditorEqsGeneratorType::SmartObjects;
+    eqs.generator = EditorEqsGeneratorType::kSmartObjects;
     eqs.radius = 20.0f;
     eqs.spacing = 1.0f;
     eqs.candidateCount = 2;
     eqs.smartObjectType = "Cover";
     eqs.tests = {
-        {"available", EditorEqsTestType::SmartObjectAvailable,
-            3.0f, 1.0f, 1.0f, true, true},
-        {"path", EditorEqsTestType::PathCost, 1.0f, 0.0f, 1.0f, false, false},
-        {"distance", EditorEqsTestType::Distance, 1.0f, 0.0f, 1.0f, false, false},
-        {"visibility", EditorEqsTestType::Visibility, 1.0f, 0.0f, 1.0f, false, true},
-        {"crowding", EditorEqsTestType::Crowding, 1.0f, 0.0f, 1.0f, false, false},
+        {"available", EditorEqsTestType::kSmartObjectAvailable,
+            3.0f, 1.0f, 1.0f, true, true}, {"path", EditorEqsTestType::kPathCost, 1.0f, 0.0f, 1.0f, false, false}, {"distance", EditorEqsTestType::kDistance, 1.0f, 0.0f, 1.0f, false, false}, {"visibility", EditorEqsTestType::kVisibility, 1.0f, 0.0f, 1.0f, false, true}, {"crowding", EditorEqsTestType::kCrowding, 1.0f, 0.0f, 1.0f, false, false},
     };
     std::string behaviorText;
     std::string eqsText;
@@ -4448,7 +4415,7 @@ EditorAutomationGateResult RunProductionAiWorldGate() {
     }
     EditorAssetRegistry registry;
     EditorAssetRecord behaviorRecord{};
-    behaviorRecord.kind = EditorAssetKind::BehaviorTree;
+    behaviorRecord.kind = EditorAssetKind::kBehaviorTree;
     behaviorRecord.id = "crowd_behavior";
     behaviorRecord.guid = behaviorGuid;
     behaviorRecord.logicalPath = "AI/Crowd.behavior";
@@ -4456,7 +4423,7 @@ EditorAutomationGateResult RunProductionAiWorldGate() {
     behaviorRecord.referenceable = true;
     behaviorRecord.hasMetadata = true;
     EditorAssetRecord eqsRecord{};
-    eqsRecord.kind = EditorAssetKind::EnvironmentQuery;
+    eqsRecord.kind = EditorAssetKind::kEnvironmentQuery;
     eqsRecord.id = "cover_query";
     eqsRecord.guid = eqsGuid;
     eqsRecord.logicalPath = "AI/Cover.eqs";
@@ -4465,7 +4432,7 @@ EditorAutomationGateResult RunProductionAiWorldGate() {
     eqsRecord.hasMetadata = true;
     scenario.Expect(assetsEncoded && registry.Register(behaviorRecord) &&
             registry.Register(eqsRecord) &&
-            EditorAssetKindForImportPath(eqsPath, {}) == EditorAssetKind::EnvironmentQuery,
+            EditorAssetKindForImportPath(eqsPath, {}) == EditorAssetKind::kEnvironmentQuery,
         "durable EQS and Behavior Assets register by GUID and participate in Content Browser import");
 
     EditorScene scene;
@@ -4685,11 +4652,10 @@ EditorAutomationGateResult RunProductionAiWorldGate() {
             bounded.Stats().rejectedCrowdAgents == 1 &&
             bounded.Stats().activeSmartObjectSlots == 1 &&
             bounded.Stats().rejectedSmartObjectSlots == 1 &&
-            budgetQuery.status == EditorEqsQueryStatus::BudgetExceeded,
+            budgetQuery.status == EditorEqsQueryStatus::kBudgetExceeded,
         "GUID-stable Crowd/slot capacity and EQS candidate budget reject excess work before frame stalls");
 
-    const bool unloaded = worldPartition.Sync(scene, registry, runtimeCache,
-            {1600.0f, 2.0f, 1600.0f}, ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
+    const bool unloaded = worldPartition.Sync(scene, registry, runtimeCache, {1600.0f, 2.0f, 1600.0f}, ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
         aiWorld.Sync(scene, worldPartition, behaviorPipeline, 0.1f, &error);
     scenario.Expect(unloaded && aiWorld.CrowdSnapshots().empty() &&
             aiWorld.SmartObjectSlots().empty(),
@@ -4743,9 +4709,9 @@ EditorAutomationGateResult RunProductionAiAuthoringGate() {
 
     EditorDocumentManager documents(documentRegistry);
     const EditorDocumentOpenResult behaviorOpen = documents.Open(
-        EditorDocumentTypes::BehaviorTree, behaviorPath);
+        EditorDocumentTypes::kBehaviorTree, behaviorPath);
     const EditorDocumentOpenResult eqsOpen = documents.Open(
-        EditorDocumentTypes::EnvironmentQuery, eqsPath);
+        EditorDocumentTypes::kEnvironmentQuery, eqsPath);
     scenario.Expect(behaviorOpen.succeeded && eqsOpen.succeeded &&
             behaviorProvider.Asset(behaviorOpen.id) != nullptr &&
             eqsProvider.Asset(eqsOpen.id) != nullptr &&
@@ -4764,7 +4730,7 @@ EditorAutomationGateResult RunProductionAiAuthoringGate() {
     authoring.SetActiveDocument(behaviorOpen.id);
     EditorBlackboardKeyDefinition key;
     key.name = "CommercialAlert";
-    key.defaultValue.type = EditorBlackboardValueType::Float;
+    key.defaultValue.type = EditorBlackboardValueType::kFloat;
     const bool behaviorMutated = initialized && authoring.AddBlackboardKey(key, error);
     EditorExecutionContext execution;
     EditorError executionError;
@@ -4788,7 +4754,7 @@ EditorAutomationGateResult RunProductionAiAuthoringGate() {
     const EditorEqsAsset beforeInvalid = authoring.ActiveEqs() != nullptr
         ? *authoring.ActiveEqs() : EditorEqsAsset{};
     const bool invalidRejected = !authoring.SetEqsGenerator(
-        EditorEqsGeneratorType::SmartObjects, 12.0f, 2.0f, 8, {}, error);
+        EditorEqsGeneratorType::kSmartObjects, 12.0f, 2.0f, 8, {}, error);
     scenario.Expect(invalidRejected && authoring.ActiveEqs()->generator == beforeInvalid.generator &&
             authoring.Stats().compileFailures == 1,
         "invalid AI visual edits are rejected atomically without corrupting the live Document");
@@ -4922,19 +4888,18 @@ EditorAutomationGateResult RunProductionAiValidationGate() {
     EditorAiAgentDebugSnapshot agent;
     agent.entityGuid = "commercial-e17-agent";
     agent.behaviorAssetGuid = "commercial-e17-behavior";
-    agent.status = EditorBehaviorStatus::Running;
+    agent.status = EditorBehaviorStatus::kRunning;
     agent.activeNodeTrace = {"root", "selector", "move"};
     agent.lastPath = {{0, 0, 0}, {2, 0, 2}};
     agent.perceived.push_back({"commercial-stimulus", {1, 0, 1}, 1.0f, true, false});
     first.agents.push_back(agent);
-    first.crowd.push_back({"commercial-e17-agent", {0, 0, 0}, {1, 0, 0},
-        {0.8f, 0, 0.2f}, 0.5f, 3.0f, 3, true});
+    first.crowd.push_back({"commercial-e17-agent", {0, 0, 0}, {1, 0, 0}, {0.8f, 0, 0.2f}, 0.5f, 3.0f, 3, true});
     EditorAiSimulationFrame second = first;
     second.frameIndex = 2;
     second.behaviorGeneration = 101;
     second.worldGeneration = 201;
     second.fingerprint = 0xe1700002;
-    second.agents.front().status = EditorBehaviorStatus::Succeeded;
+    second.agents.front().status = EditorBehaviorStatus::kSucceeded;
 
     class CommercialSource final : public IEditorAiBatchSimulationSource {
     public:
@@ -5029,7 +4994,7 @@ EditorAutomationGateResult RunProductionAiValidationGate() {
     CommercialSource budgetSource({first, second});
     const bool budgetRan = validation.RunSuite(suite, budgetSource, &error);
     scenario.Expect(budgetRan && !validation.Report().passed &&
-            validation.Report().runs.front().outcome == EditorAiValidationOutcome::BudgetExceeded,
+            validation.Report().runs.front().outcome == EditorAiValidationOutcome::kBudgetExceeded,
         "per-frame Agent/navigation/perception/Crowd/EQS/time budgets fail the run before unbounded work is accepted");
     scenario.Expect(validation.Report().runs.front().reproductionFrame.frameIndex == 1 &&
             validation.Report().runs.front().failures.front().code == "eqs-budget",
@@ -5107,8 +5072,7 @@ EditorAutomationGateResult RunProductionNavigationAuthoringGate() {
         MakeDefaultEditorNavigationAuthoringAsset(guid, "Commercial Navigation");
     asset.areas.push_back({"Mud", 3.5f, {0.45f, 0.25f, 0.1f}, true});
     asset.agentProfiles.push_back({"Heavy", 0.8f, 2.4f, 0.5f, 35.0f});
-    asset.offMeshLinks.push_back({"JumpGap", {1.5f, 0.0f, 0.5f},
-        {4.5f, 0.0f, 0.5f}, 0.75f, 1.25f, true, true, "Mud", "Heavy"});
+    asset.offMeshLinks.push_back({"JumpGap", {1.5f, 0.0f, 0.5f}, {4.5f, 0.0f, 0.5f}, 0.75f, 1.25f, true, true, "Mud", "Heavy"});
     const auto first = CompileEditorNavigationAuthoring(asset);
     const auto second = CompileEditorNavigationAuthoring(asset);
     scenario.Expect(first.succeeded && second.succeeded &&
@@ -5133,7 +5097,7 @@ EditorAutomationGateResult RunProductionNavigationAuthoringGate() {
         "Off-Mesh Link capacity is rejected atomically before query state can grow unbounded");
 
     EditorNavigationDocumentProvider provider;
-    const EditorDocumentId document{guid, std::string(EditorDocumentTypes::NavigationData)};
+    const EditorDocumentId document{guid, std::string(EditorDocumentTypes::kNavigationData)};
     EditorDocumentContent content;
     content.schemaVersion = kEditorNavigationAuthoringSchemaVersion;
     content.bytes.assign(encoded.begin(), encoded.end());
@@ -5146,8 +5110,8 @@ EditorAutomationGateResult RunProductionNavigationAuthoringGate() {
             provider.Validate(defaultContent).Succeeded(),
         "creating a missing Navigation Data path yields a valid Default Area and Default Agent Profile");
     scenario.Expect(EditorAssetKindForImportPath("Commercial.navdata", {}) ==
-            EditorAssetKind::NavigationData &&
-            std::string(ToString(EditorAssetKind::NavigationData)) == "NavigationData",
+            EditorAssetKind::kNavigationData &&
+            std::string(ToString(EditorAssetKind::kNavigationData)) == "NavigationData",
         "Content Browser import, identity, preview, thumbnail, and dependency systems classify Navigation Data durably");
 
     auto snapshot = std::make_shared<EditorNavigationQuerySnapshot>();
@@ -5161,10 +5125,7 @@ EditorAutomationGateResult RunProductionNavigationAuthoringGate() {
     EditorNavigationTile tile;
     tile.key = {0, 0, "Default"};
     tile.nodes = {
-        {0, 0, {0.5f, 0.0f, 0.5f}, 1.0f, "Default"},
-        {1, 0, {1.5f, 0.0f, 0.5f}, 1.0f, "Default"},
-        {4, 0, {4.5f, 0.0f, 0.5f}, 1.0f, "Default"},
-        {5, 0, {5.5f, 0.0f, 0.5f}, 1.0f, "Default"}};
+        {0, 0, {0.5f, 0.0f, 0.5f}, 1.0f, "Default"}, {1, 0, {1.5f, 0.0f, 0.5f}, 1.0f, "Default"}, {4, 0, {4.5f, 0.0f, 0.5f}, 1.0f, "Default"}, {5, 0, {5.5f, 0.0f, 0.5f}, 1.0f, "Default"}};
     snapshot->tiles.push_back(std::move(tile));
     EditorProductionNavigationPipeline runtime;
     EditorNavigationPolicy navigationPolicy;
@@ -5175,14 +5136,12 @@ EditorAutomationGateResult RunProductionNavigationAuthoringGate() {
             runtime.Stats().activeAreas == 2 && runtime.Stats().activeAgentProfiles == 2 &&
             runtime.Stats().activeOffMeshLinks == 1,
         "E-13 consumes only compiled E-18 programs and publishes Area/Profile/Link counts in Runtime Watch state");
-    const auto path = runtime.FindPathForProfile(snapshot,
-        {0.5f, 0.0f, 0.5f}, {5.5f, 0.0f, 0.5f}, "Heavy");
+    const auto path = runtime.FindPathForProfile(snapshot, {0.5f, 0.0f, 0.5f}, {5.5f, 0.0f, 0.5f}, "Heavy");
     scenario.Expect(path.Succeeded() &&
             path.traversedOffMeshLinks == std::vector<std::string>{"JumpGap"} &&
             path.totalCost > 5.0f && runtime.Stats().offMeshLinkTraversals == 1,
         "profile-filtered A* traverses a disconnected polygon island through the authored costed Off-Mesh Link");
-    const auto wrongProfile = runtime.FindPathForProfile(snapshot,
-        {0.5f, 0.0f, 0.5f}, {5.5f, 0.0f, 0.5f}, "Default");
+    const auto wrongProfile = runtime.FindPathForProfile(snapshot, {0.5f, 0.0f, 0.5f}, {5.5f, 0.0f, 0.5f}, "Default");
     scenario.Expect(!wrongProfile.Succeeded(),
         "an Off-Mesh Link remains unavailable to non-matching Agent Profiles");
 
@@ -5193,8 +5152,7 @@ EditorAutomationGateResult RunProductionNavigationAuthoringGate() {
         "authoring and overlay work use explicit bounded production capacities");
     authoring.Bind(&provider, &transactions, nullptr, &runtime);
     authoring.SetActiveDocument(document);
-    scenario.Expect(authoring.AddArea(
-            {"Water", 6.0f, {0.1f, 0.3f, 0.8f}, true}, error) &&
+    scenario.Expect(authoring.AddArea( {"Water", 6.0f, {0.1f, 0.3f, 0.8f}, true}, error) &&
             transactions.NextUndoTransaction() != nullptr &&
             transactions.NextUndoTransaction()->command->DomainId() == "navigation-authoring" &&
             provider.Asset(document)->areas.size() == 3,
@@ -5259,7 +5217,7 @@ EditorAutomationGateResult RunNorthStarWorkflowGate() {
         documentRegistry.Register(sceneProvider, &error),
         "project registers the Scene provider through the generic Document registry");
     EditorDocumentManager documents(documentRegistry, root);
-    const EditorDocumentOpenResult opened = documents.Open(EditorDocumentTypes::Scene, scenePath);
+    const EditorDocumentOpenResult opened = documents.Open(EditorDocumentTypes::kScene, scenePath);
     EditorScene* scene = sceneProvider.Scene(opened.id);
     scenario.Expect(
         opened.succeeded && scene != nullptr,
@@ -5284,13 +5242,13 @@ EditorAutomationGateResult RunNorthStarWorkflowGate() {
 
     EditorAssetRegistry assetRegistry;
     const EditorAssetRecord mesh = MakeAutomationAsset(
-        EditorAssetKind::Mesh,
+        EditorAssetKind::kMesh,
         "commercial_mesh",
         "Resources/__editor_commercial/commercial_mesh.obj",
         "guid-commercial-mesh-001");
     assetRegistry.Register(mesh);
     EditorAssetSelection assetSelection;
-    const EditorAssetRecord* registeredMesh = assetRegistry.Find(EditorAssetKind::Mesh, "commercial_mesh");
+    const EditorAssetRecord* registeredMesh = assetRegistry.Find(EditorAssetKind::kMesh, "commercial_mesh");
     if (registeredMesh != nullptr) {
         assetSelection.SetPrimary(MakeEditorAssetHandle(*registeredMesh, assetRegistry.Revision()));
     }
@@ -5299,7 +5257,7 @@ EditorAutomationGateResult RunNorthStarWorkflowGate() {
         "Content Browser selects a mesh by durable Asset GUID");
 
     EditorWorldMutationRequest assetDrop{};
-    assetDrop.kind = EditorWorldMutationKind::Create;
+    assetDrop.kind = EditorWorldMutationKind::kCreate;
     assetDrop.targets = {worldProvider.RootHandle()};
     assetDrop.name = "Commercial Mesh Entity";
     assetDrop.assetGuid = mesh.guid;
@@ -5329,7 +5287,7 @@ EditorAutomationGateResult RunNorthStarWorkflowGate() {
         "Outliner, Viewport, and Details resolve the same shared Selection object");
 
     EditorWorldMutationRequest addComponent{};
-    addComponent.kind = EditorWorldMutationKind::AddComponent;
+    addComponent.kind = EditorWorldMutationKind::kAddComponent;
     addComponent.targets = {entityHandle};
     addComponent.name = std::string(kEditorAudioSourceComponentType);
     mutation = worldMutations.Execute(addComponent, transactions, true);
@@ -5349,14 +5307,14 @@ EditorAutomationGateResult RunNorthStarWorkflowGate() {
     EditorTransformGizmoService gizmo;
     bool gizmoModesReady = true;
     const EditorTransformGizmoMode modes[] = {
-        EditorTransformGizmoMode::Translate,
-        EditorTransformGizmoMode::Rotate,
-        EditorTransformGizmoMode::Scale};
+        EditorTransformGizmoMode::kTranslate,
+        EditorTransformGizmoMode::kRotate,
+        EditorTransformGizmoMode::kScale};
     for (EditorTransformGizmoMode mode : modes) {
         gizmo.Update(EditorTransformGizmoInput{
             &selection, &viewportInteraction, &viewportCoordinates, nullptr, &transactions,
-            mode, EditorTransformGizmoAxis::X, EditorTransformGizmoSpace::World,
-            EditorTransformGizmoPivotMode::Active, true});
+            mode, EditorTransformGizmoAxis::kX, EditorTransformGizmoSpace::kWorld,
+            EditorTransformGizmoPivotMode::kActive, true});
         gizmoModesReady = gizmoModesReady && gizmo.State().canManipulate &&
             gizmo.State().target.SameObject(entityHandle) && gizmo.State().mode == mode;
     }
@@ -5366,7 +5324,7 @@ EditorAutomationGateResult RunNorthStarWorkflowGate() {
 
     const auto setTransform = [&](std::string property, std::string value) {
         EditorWorldMutationRequest request{};
-        request.kind = EditorWorldMutationKind::SetComponentProperty;
+        request.kind = EditorWorldMutationKind::kSetComponentProperty;
         request.targets = {entityHandle};
         request.componentType = std::string(kEditorTransformComponentType);
         request.property = std::move(property);
@@ -5382,11 +5340,11 @@ EditorAutomationGateResult RunNorthStarWorkflowGate() {
         "Move, Rotate, and Scale commit as transaction-backed Scene component mutations");
 
     bool transformUndo = true;
-    for (int i = 0; i < 3 && transformUndo; ++i) {
+    for (std::int32_t i = 0; i < 3 && transformUndo; ++i) {
         transformUndo = transactions.Undo(worldExecutionContext, &executionError);
     }
     bool transformRedo = transformUndo;
-    for (int i = 0; i < 3 && transformRedo; ++i) {
+    for (std::int32_t i = 0; i < 3 && transformRedo; ++i) {
         transformRedo = transactions.Redo(worldExecutionContext, &executionError);
     }
     entity = worldProvider.ResolveEntity(entityHandle);
@@ -5439,7 +5397,7 @@ EditorAutomationGateResult RunNorthStarWorkflowGate() {
     const EditorPlaySessionLifecycleRequest lifecycleRequest{
         &playSession, &playSnapshot, &course, &runtimeState, &notifications,
         "automation.northStar.lifecycle"};
-    const bool playBegan = lifecycle.Begin(lifecycleRequest, EditorPlaySessionMode::Simulating).succeeded;
+    const bool playBegan = lifecycle.Begin(lifecycleRequest, EditorPlaySessionMode::kSimulating).succeeded;
     course.events.front().payload = "runtime-commercial";
     runtimeState.terrain.previewSpeed = 88.0f;
     const EditorRuntimeAuthoringApplyResult applied = runtimeApply.Apply(
@@ -5461,7 +5419,7 @@ EditorAutomationGateResult RunNorthStarWorkflowGate() {
     const EditorWorldObjectRecord* recoveredRecord = worldModel.FindByObjectGuid(
         worldProvider.ProviderId(), entityGuid);
     EditorWorldMutationRequest rename{};
-    rename.kind = EditorWorldMutationKind::Rename;
+    rename.kind = EditorWorldMutationKind::kRename;
     rename.targets = {recoveredRecord != nullptr ? recoveredRecord->handle : EditorObjectHandle{}};
     rename.name = "Recovered Commercial Entity";
     const EditorWorldMutationResult renamed = worldMutations.Execute(rename, transactions, true);
@@ -5657,7 +5615,7 @@ bool WriteMarkdownReport(
 
 } // namespace
 
-int RunEditorCommercialAutomationGates(EditorSmokeExternalStep effectAuthoringSmoke) {
+std::int32_t RunEditorCommercialAutomationGates(EditorSmokeExternalStep effectAuthoringSmoke) {
     std::filesystem::create_directories("logs");
     std::vector<EditorAutomationGateRecord> records;
     records.push_back(
@@ -5678,7 +5636,7 @@ int RunEditorCommercialAutomationGates(EditorSmokeExternalStep effectAuthoringSm
             "editor_smoke_run.log",
             20000.0,
             [effectAuthoringSmoke]() {
-                const int exitCode = RunEditorSmokeRun(effectAuthoringSmoke);
+                const std::int32_t exitCode = RunEditorSmokeRun(effectAuthoringSmoke);
                 EditorAutomationGateResult result{};
                 result.exitCode = exitCode;
                 result.checksPassed = exitCode == 0 ? 1u : 0u;

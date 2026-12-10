@@ -249,9 +249,9 @@ uint64_t EditorTerrainAuthoringFingerprint(const TerrainAuthoringState& value) {
     EDITOR_HASH_TERRAIN(courseObjectActiveAxis); EDITOR_HASH_TERRAIN(courseObjectGizmoSpace);
     EDITOR_HASH_TERRAIN(courseObjectPivotMode);
     hash = HashVector(hash, value.selectedCourseTerrainPlacements,
-        [](uint64_t nested, int item) { return HashValue(nested, item); });
+        [](uint64_t nested, std::int32_t item) { return HashValue(nested, item); });
     hash = HashVector(hash, value.selectedCourseRockClusters,
-        [](uint64_t nested, int item) { return HashValue(nested, item); });
+        [](uint64_t nested, std::int32_t item) { return HashValue(nested, item); });
     EDITOR_HASH_TERRAIN(courseObjectFramePadding);
     EDITOR_HASH_TERRAIN(courseObjectMoveSensitivity); EDITOR_HASH_TERRAIN(courseObjectScaleSensitivity);
     EDITOR_HASH_TERRAIN(courseObjectRotateSensitivity); EDITOR_HASH_TERRAIN(courseObjectMoveSnap);
@@ -326,7 +326,7 @@ uint64_t EditorPostProcessAuthoringFingerprint(const PostProcessStack& stack) {
 
 bool EditorCoursePlayIsolationProvider::Capture(EditorPlaySnapshot& snapshot, EditorError* error) const {
     if (course_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "Course is unavailable for Play isolation capture.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "Course is unavailable for Play isolation capture.");
         return false;
     }
     return snapshot.Store(std::string(Id()), *course_, AuthoringFingerprint(), error);
@@ -334,7 +334,7 @@ bool EditorCoursePlayIsolationProvider::Capture(EditorPlaySnapshot& snapshot, Ed
 
 bool EditorCoursePlayIsolationProvider::Restore(const EditorPlaySnapshot& snapshot, EditorError* error) const {
     if (course_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "Course is unavailable for Play isolation restore.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "Course is unavailable for Play isolation restore.");
         return false;
     }
     const CourseAsset* captured = snapshot.Read<CourseAsset>(Id(), error);
@@ -348,7 +348,7 @@ bool EditorCoursePlayIsolationProvider::BuildRuntimeChangeSet(
     const EditorPlaySnapshot& snapshot, EditorRuntimeChangeSet& changes, EditorError* error) const {
     const EditorPlaySnapshotEntry* entry = snapshot.Find(Id());
     if (entry == nullptr || course_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "Course Play snapshot is unavailable.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "Course Play snapshot is unavailable.");
         return false;
     }
     changes.Add(EditorRuntimeChange{
@@ -364,7 +364,7 @@ uint64_t EditorCoursePlayIsolationProvider::AuthoringFingerprint() const {
 
 bool EditorTerrainPlayIsolationProvider::Capture(EditorPlaySnapshot& snapshot, EditorError* error) const {
     if (terrain_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "Terrain is unavailable for Play isolation capture.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "Terrain is unavailable for Play isolation capture.");
         return false;
     }
     return snapshot.Store(std::string(Id()), *terrain_, AuthoringFingerprint(), error);
@@ -372,7 +372,7 @@ bool EditorTerrainPlayIsolationProvider::Capture(EditorPlaySnapshot& snapshot, E
 
 bool EditorTerrainPlayIsolationProvider::Restore(const EditorPlaySnapshot& snapshot, EditorError* error) const {
     if (terrain_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "Terrain is unavailable for Play isolation restore.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "Terrain is unavailable for Play isolation restore.");
         return false;
     }
     const TerrainAuthoringState* captured = snapshot.Read<TerrainAuthoringState>(Id(), error);
@@ -386,7 +386,7 @@ bool EditorTerrainPlayIsolationProvider::BuildRuntimeChangeSet(
     const EditorPlaySnapshot& snapshot, EditorRuntimeChangeSet& changes, EditorError* error) const {
     const EditorPlaySnapshotEntry* entry = snapshot.Find(Id());
     if (entry == nullptr || terrain_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "Terrain Play snapshot is unavailable.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "Terrain Play snapshot is unavailable.");
         return false;
     }
     changes.Add(EditorRuntimeChange{
@@ -402,7 +402,7 @@ uint64_t EditorTerrainPlayIsolationProvider::AuthoringFingerprint() const {
 
 bool EditorVfxPlayIsolationProvider::Capture(EditorPlaySnapshot& snapshot, EditorError* error) const {
     if (runtime_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "VFX runtime is unavailable for authoring isolation.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "VFX runtime is unavailable for authoring isolation.");
         return false;
     }
     return snapshot.Store(std::string(Id()), runtime_->Assets(), AuthoringFingerprint(), error);
@@ -410,14 +410,14 @@ bool EditorVfxPlayIsolationProvider::Capture(EditorPlaySnapshot& snapshot, Edito
 
 bool EditorVfxPlayIsolationProvider::Restore(const EditorPlaySnapshot& snapshot, EditorError* error) const {
     if (runtime_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "VFX runtime is unavailable for authoring restore.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "VFX runtime is unavailable for authoring restore.");
         return false;
     }
     const EditorVfxAuthoringSnapshot* captured = snapshot.Read<EditorVfxAuthoringSnapshot>(Id(), error);
     if (captured == nullptr) return false;
     std::string validationError;
     if (!runtime_->ReplaceAssets(*captured, &validationError)) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, validationError); return false;
+        SetEditorError(error, EditorErrorCode::kNotAvailable, validationError); return false;
     }
     runtime_->ClearInstances();
     ClearEditorError(error);
@@ -428,7 +428,7 @@ bool EditorVfxPlayIsolationProvider::BuildRuntimeChangeSet(
     const EditorPlaySnapshot& snapshot, EditorRuntimeChangeSet& changes, EditorError* error) const {
     const EditorPlaySnapshotEntry* entry = snapshot.Find(Id());
     if (entry == nullptr || runtime_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "VFX authoring Play snapshot is unavailable.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "VFX authoring Play snapshot is unavailable.");
         return false;
     }
     changes.Add(EditorRuntimeChange{std::string(Id()), "vfx.assets", "VFX asset changes",
@@ -443,7 +443,7 @@ uint64_t EditorVfxPlayIsolationProvider::AuthoringFingerprint() const {
 
 bool EditorPostProcessPlayIsolationProvider::Capture(EditorPlaySnapshot& snapshot, EditorError* error) const {
     if (stack_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "Post-process stack is unavailable for isolation.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "Post-process stack is unavailable for isolation.");
         return false;
     }
     return snapshot.Store(std::string(Id()), stack_->Passes(), AuthoringFingerprint(), error);
@@ -451,14 +451,14 @@ bool EditorPostProcessPlayIsolationProvider::Capture(EditorPlaySnapshot& snapsho
 
 bool EditorPostProcessPlayIsolationProvider::Restore(const EditorPlaySnapshot& snapshot, EditorError* error) const {
     if (stack_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "Post-process stack is unavailable for restore.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "Post-process stack is unavailable for restore.");
         return false;
     }
     const EditorPostProcessAuthoringSnapshot* captured = snapshot.Read<EditorPostProcessAuthoringSnapshot>(Id(), error);
     if (captured == nullptr) return false;
     std::string validationError;
     if (!stack_->ReplacePasses(*captured, &validationError)) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, validationError); return false;
+        SetEditorError(error, EditorErrorCode::kNotAvailable, validationError); return false;
     }
     ClearEditorError(error);
     return true;
@@ -468,7 +468,7 @@ bool EditorPostProcessPlayIsolationProvider::BuildRuntimeChangeSet(
     const EditorPlaySnapshot& snapshot, EditorRuntimeChangeSet& changes, EditorError* error) const {
     const EditorPlaySnapshotEntry* entry = snapshot.Find(Id());
     if (entry == nullptr || stack_ == nullptr) {
-        SetEditorError(error, EditorErrorCode::NotAvailable, "Post-process Play snapshot is unavailable.");
+        SetEditorError(error, EditorErrorCode::kNotAvailable, "Post-process Play snapshot is unavailable.");
         return false;
     }
     changes.Add(EditorRuntimeChange{std::string(Id()), "postProcess.stack", "Post-process changes",

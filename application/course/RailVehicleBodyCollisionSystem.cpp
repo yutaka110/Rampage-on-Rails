@@ -278,7 +278,7 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
                 (void)startedInside;
                 consider(
                     fraction,
-                    RailVehicleBodyContactKind::DynamicObstacle,
+                    RailVehicleBodyContactKind::kDynamicObstacle,
                     obstacle.actorId,
                     obstacle.desc.id,
                     normalRailLocal);
@@ -289,8 +289,8 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
     if (profile_.includeTerrainPlacements && input.course != nullptr) {
         for (const CourseTerrainPlacement& placement :
              input.course->terrainPlacements) {
-            if (placement.layer != CourseTerrainLayer::GameplayCollision ||
-                placement.collisionMode == CourseTerrainCollisionMode::None) {
+            if (placement.layer != CourseTerrainLayer::kGameplayCollision ||
+                placement.collisionMode == CourseTerrainCollisionMode::kNone) {
                 continue;
             }
             const RailLocalPoint center{
@@ -318,7 +318,7 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
                 (void)startedInside;
                 consider(
                     fraction,
-                    RailVehicleBodyContactKind::TerrainPlacement,
+                    RailVehicleBodyContactKind::kTerrainPlacement,
                     0u,
                     placement.editorGuid.empty()
                         ? placement.id : placement.editorGuid,
@@ -335,14 +335,7 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
             input.terrainEdits,
             input.terrainPreview);
         const std::array<ge3::Vector2, 8> crossSection{{
-            {-profile_.bodyHalfExtents.x, -profile_.bodyHalfExtents.y},
-            {-profile_.bodyHalfExtents.x, profile_.bodyHalfExtents.y},
-            {profile_.bodyHalfExtents.x, -profile_.bodyHalfExtents.y},
-            {profile_.bodyHalfExtents.x, profile_.bodyHalfExtents.y},
-            {-profile_.bodyHalfExtents.x, 0.0f},
-            {profile_.bodyHalfExtents.x, 0.0f},
-            {0.0f, -profile_.bodyHalfExtents.y},
-            {0.0f, profile_.bodyHalfExtents.y}}};
+            {-profile_.bodyHalfExtents.x, -profile_.bodyHalfExtents.y}, {-profile_.bodyHalfExtents.x, profile_.bodyHalfExtents.y}, {profile_.bodyHalfExtents.x, -profile_.bodyHalfExtents.y}, {profile_.bodyHalfExtents.x, profile_.bodyHalfExtents.y}, {-profile_.bodyHalfExtents.x, 0.0f}, {profile_.bodyHalfExtents.x, 0.0f}, {0.0f, -profile_.bodyHalfExtents.y}, {0.0f, profile_.bodyHalfExtents.y}}};
         ge3::Vector2 unsafeOffset{};
         const auto unsafe = [&] (float fraction) {
             const float distance = Lerp(start.distance, end.distance, fraction);
@@ -362,12 +355,10 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
         if (unsafe(0.0f)) {
             consider(
                 0.0f,
-                RailVehicleBodyContactKind::ProceduralTerrain,
+                RailVehicleBodyContactKind::kProceduralTerrain,
                 0u,
                 "procedural_terrain",
-                NormalizeOr(
-                    {-unsafeOffset.x, -unsafeOffset.y, 0.0f},
-                    {0.0f, 1.0f, 0.0f}));
+                NormalizeOr( {-unsafeOffset.x, -unsafeOffset.y, 0.0f}, {0.0f, 1.0f, 0.0f}));
         } else {
             float previous = 0.0f;
             for (uint32_t sample = 1;
@@ -387,12 +378,10 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
                     }
                     consider(
                         high,
-                        RailVehicleBodyContactKind::ProceduralTerrain,
+                        RailVehicleBodyContactKind::kProceduralTerrain,
                         0u,
                         "procedural_terrain",
-                        NormalizeOr(
-                            {-unsafeOffset.x, -unsafeOffset.y, 0.0f},
-                            {0.0f, 1.0f, 0.0f}));
+                        NormalizeOr( {-unsafeOffset.x, -unsafeOffset.y, 0.0f}, {0.0f, 1.0f, 0.0f}));
                     break;
                 }
                 previous = fraction;
@@ -403,7 +392,7 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
     if (frame_.budgetExceeded) {
         frame_.contact = true;
         frame_.blocking = true;
-        frame_.kind = RailVehicleBodyContactKind::QueryBudgetExceeded;
+        frame_.kind = RailVehicleBodyContactKind::kQueryBudgetExceeded;
         frame_.hitActorId = 0;
         frame_.hitStableId = "vehicle_body_query_budget";
         bestFraction = 0.0f;
@@ -501,11 +490,11 @@ std::optional<RailVehicleProjectileContact> SweepRailVehicleProjectileContact(
 
 const char* ToString(RailVehicleBodyContactKind kind) noexcept {
     switch (kind) {
-    case RailVehicleBodyContactKind::None: return "None";
-    case RailVehicleBodyContactKind::DynamicObstacle: return "DynamicObstacle";
-    case RailVehicleBodyContactKind::TerrainPlacement: return "TerrainPlacement";
-    case RailVehicleBodyContactKind::ProceduralTerrain: return "ProceduralTerrain";
-    case RailVehicleBodyContactKind::QueryBudgetExceeded:
+    case RailVehicleBodyContactKind::kNone: return "None";
+    case RailVehicleBodyContactKind::kDynamicObstacle: return "DynamicObstacle";
+    case RailVehicleBodyContactKind::kTerrainPlacement: return "TerrainPlacement";
+    case RailVehicleBodyContactKind::kProceduralTerrain: return "ProceduralTerrain";
+    case RailVehicleBodyContactKind::kQueryBudgetExceeded:
         return "QueryBudgetExceeded";
     }
     return "Unknown";

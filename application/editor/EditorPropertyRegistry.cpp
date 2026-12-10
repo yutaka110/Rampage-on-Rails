@@ -39,7 +39,7 @@ EditorPropertyDescriptor MakeEnumDescriptor(
         domain,
         std::move(name),
         std::move(displayName),
-        EditorPropertyKind::Enum,
+        EditorPropertyKind::kEnum,
         std::move(category),
         "enum");
     descriptor.enumOptions = std::move(options);
@@ -56,7 +56,7 @@ EditorPropertyDescriptor MakeAssetDescriptor(
         domain,
         std::move(name),
         std::move(displayName),
-        EditorPropertyKind::AssetRef,
+        EditorPropertyKind::kAssetRef,
         std::move(category),
         ToString(assetKind));
     descriptor.assetKind = assetKind;
@@ -157,141 +157,137 @@ void EditorPropertyRegistry::Touch() {
 void RegisterBuiltInCourseObjectProperties(EditorPropertyRegistry& registry) {
     using Kind = EditorPropertyKind;
 
-    registry.Register(MakeDescriptor(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.id", "Id", Kind::String, "Identity", "string"));
-    registry.Register(MakeAssetDescriptor(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.meshId", "Mesh", "Identity", EditorAssetKind::Mesh));
+    registry.Register(MakeDescriptor(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.id", "Id", Kind::kString, "Identity", "string"));
+    registry.Register(MakeAssetDescriptor(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.meshId", "Mesh", "Identity", EditorAssetKind::kMesh));
     registry.Register(MakeEnumDescriptor(
-        EditorDomainId::CourseTerrainPlacement,
+        EditorDomainId::kCourseTerrainPlacement,
         "CourseTerrainPlacement.layer",
         "Layer",
-        "Identity",
-        {"gameplay_collision", "hero_landmark", "vista_background"}));
+        "Identity", {"gameplay_collision", "hero_landmark", "vista_background"}));
     registry.Register(MakeEnumDescriptor(
-        EditorDomainId::CourseTerrainPlacement,
+        EditorDomainId::kCourseTerrainPlacement,
         "CourseTerrainPlacement.collisionMode",
         "Collision",
-        "Collision",
-        {"none", "proxy", "solid"}));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.distance", "Distance", Kind::Float, "Transform", "float", 0.0f, 0.0f, true), "0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.lateralOffset", "Lateral", Kind::Float, "Transform", "float", -500.0f, 500.0f, true), "0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.verticalOffset", "Vertical", Kind::Float, "Transform", "float", -500.0f, 500.0f, true), "0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.forwardOffset", "Forward", Kind::Float, "Transform", "float", -500.0f, 500.0f, true), "0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.scale", "Scale", Kind::Vec3, "Transform", "vec3", 0.01f, 200.0f, true), "1.000, 1.000, 1.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.rotation", "Rotation Deg", Kind::Vec3, "Transform", "vec3", -360.0f, 360.0f, true), "0.000, 0.000, 0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.renderPriority", "Render Priority", Kind::Int, "Rendering", "int", -100.0f, 100.0f, true), "0"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.cullBehindDistance", "Cull Behind", Kind::Float, "Rendering", "float", -1.0f, 2000.0f, true), "-1.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseTerrainPlacement, "CourseTerrainPlacement.cullAheadDistance", "Cull Ahead", Kind::Float, "Rendering", "float", -1.0f, 3000.0f, true), "-1.000"));
+        "Collision", {"none", "proxy", "solid"}));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.distance", "Distance", Kind::kFloat, "Transform", "float", 0.0f, 0.0f, true), "0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.lateralOffset", "Lateral", Kind::kFloat, "Transform", "float", -500.0f, 500.0f, true), "0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.verticalOffset", "Vertical", Kind::kFloat, "Transform", "float", -500.0f, 500.0f, true), "0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.forwardOffset", "Forward", Kind::kFloat, "Transform", "float", -500.0f, 500.0f, true), "0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.scale", "Scale", Kind::kVec3, "Transform", "vec3", 0.01f, 200.0f, true), "1.000, 1.000, 1.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.rotation", "Rotation Deg", Kind::kVec3, "Transform", "vec3", -360.0f, 360.0f, true), "0.000, 0.000, 0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.renderPriority", "Render Priority", Kind::kInt, "Rendering", "int", -100.0f, 100.0f, true), "0"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.cullBehindDistance", "Cull Behind", Kind::kFloat, "Rendering", "float", -1.0f, 2000.0f, true), "-1.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseTerrainPlacement, "CourseTerrainPlacement.cullAheadDistance", "Cull Ahead", Kind::kFloat, "Rendering", "float", -1.0f, 3000.0f, true), "-1.000"));
 
-    registry.Register(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.id", "Id", Kind::String, "Identity", "string"));
-    registry.Register(MakeAssetDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.meshId", "Mesh", "Identity", EditorAssetKind::Mesh));
+    registry.Register(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.id", "Id", Kind::kString, "Identity", "string"));
+    registry.Register(MakeAssetDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.meshId", "Mesh", "Identity", EditorAssetKind::kMesh));
     registry.Register(MakeEnumDescriptor(
-        EditorDomainId::CourseRockCluster,
+        EditorDomainId::kCourseRockCluster,
         "CourseRockCluster.anchor",
         "Anchor",
-        "Placement",
-        {"left_wall", "right_wall", "floor", "ceiling_break", "vista_wall"}));
+        "Placement", {"left_wall", "right_wall", "floor", "ceiling_break", "vista_wall"}));
     registry.Register(MakeEnumDescriptor(
-        EditorDomainId::CourseRockCluster,
+        EditorDomainId::kCourseRockCluster,
         "CourseRockCluster.type",
         "Type",
-        "Placement",
-        {"attached_debris", "hero_fracture", "falling_debris", "vista_silhouette"}));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.rotation", "Rotation Deg", Kind::Vec3, "Transform", "vec3", -360.0f, 360.0f, true), "0.000, 0.000, 0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.distance", "Distance", Kind::Float, "Placement", "float", 0.0f, 0.0f, true), "0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.count", "Count", Kind::UInt, "Instances", "uint", 0.0f, 32.0f, true), "1"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.minScale", "Min Scale", Kind::Float, "Instances", "float", 0.01f, 20.0f, true), "1.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.maxScale", "Max Scale", Kind::Float, "Instances", "float", 0.01f, 20.0f, true), "1.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.spread", "Spread", Kind::Vec3, "Instances", "vec3", 0.0f, 500.0f, true), "0.000, 0.000, 0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.clearLaneRadius", "Clear Lane", Kind::Float, "Gameplay", "float", 0.0f, 200.0f, true), "0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.cullBehindDistance", "Cull Behind", Kind::Float, "Rendering", "float", 0.0f, 2000.0f, true), "0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.cullAheadDistance", "Cull Ahead", Kind::Float, "Rendering", "float", 0.0f, 3000.0f, true), "0.000"));
-    registry.Register(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.instanceOverrides.index", "Instance Index", Kind::UInt, "Instance Overrides", "uint", 0.0f, 31.0f, true));
-    registry.Register(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.instanceOverrides.localOffset", "Instance Offset", Kind::Vec3, "Instance Overrides", "vec3", -500.0f, 500.0f, true));
-    registry.Register(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.instanceOverrides.scale", "Instance Scale", Kind::Vec3, "Instance Overrides", "vec3", 0.01f, 20.0f, true));
-    registry.Register(MakeDescriptor(EditorDomainId::CourseRockCluster, "CourseRockCluster.instanceOverrides.rotation", "Instance Rotation", Kind::Vec3, "Instance Overrides", "vec3", -360.0f, 360.0f, true));
+        "Placement", {"attached_debris", "hero_fracture", "falling_debris", "vista_silhouette"}));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.rotation", "Rotation Deg", Kind::kVec3, "Transform", "vec3", -360.0f, 360.0f, true), "0.000, 0.000, 0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.distance", "Distance", Kind::kFloat, "Placement", "float", 0.0f, 0.0f, true), "0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.count", "Count", Kind::kUInt, "Instances", "uint", 0.0f, 32.0f, true), "1"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.minScale", "Min Scale", Kind::kFloat, "Instances", "float", 0.01f, 20.0f, true), "1.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.maxScale", "Max Scale", Kind::kFloat, "Instances", "float", 0.01f, 20.0f, true), "1.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.spread", "Spread", Kind::kVec3, "Instances", "vec3", 0.0f, 500.0f, true), "0.000, 0.000, 0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.clearLaneRadius", "Clear Lane", Kind::kFloat, "Gameplay", "float", 0.0f, 200.0f, true), "0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.cullBehindDistance", "Cull Behind", Kind::kFloat, "Rendering", "float", 0.0f, 2000.0f, true), "0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.cullAheadDistance", "Cull Ahead", Kind::kFloat, "Rendering", "float", 0.0f, 3000.0f, true), "0.000"));
+    registry.Register(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.instanceOverrides.index", "Instance Index", Kind::kUInt, "Instance Overrides", "uint", 0.0f, 31.0f, true));
+    registry.Register(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.instanceOverrides.localOffset", "Instance Offset", Kind::kVec3, "Instance Overrides", "vec3", -500.0f, 500.0f, true));
+    registry.Register(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.instanceOverrides.scale", "Instance Scale", Kind::kVec3, "Instance Overrides", "vec3", 0.01f, 20.0f, true));
+    registry.Register(MakeDescriptor(EditorDomainId::kCourseRockCluster, "CourseRockCluster.instanceOverrides.rotation", "Instance Rotation", Kind::kVec3, "Instance Overrides", "vec3", -360.0f, 360.0f, true));
 }
 
 void RegisterBuiltInVfxProperties(EditorPropertyRegistry& registry) {
     using Kind = EditorPropertyKind;
 
-    registry.Register(WithValidationHint(MakeDescriptor(EditorDomainId::VfxEffectAsset, "VfxEffectAsset.name", "Name", Kind::String, "Identity", "string"), "Must be stable enough for asset references and diagnostics."));
-    registry.Register(WithReadOnlyReason(MakeEnumDescriptor(EditorDomainId::VfxEffectAsset, "VfxEffectAsset.technique", "Technique", "Renderer", {"particle", "trail", "beam", "ring", "cylinder", "distortion", "mixed"}), "Technique is derived from typed VFX components; use typed component replacement to change it."));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::VfxEffectAsset, "VfxEffectAsset.spawnRate", "Spawn Rate", Kind::Float, "Particle", "float", 0.0f, 2000.0f, true), "64.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::VfxEffectAsset, "VfxEffectAsset.lifetime", "Lifetime", Kind::Float, "Particle", "float", 0.01f, 30.0f, true), "1.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::VfxEffectAsset, "VfxEffectAsset.initialSpeed", "Initial Speed", Kind::Float, "Particle", "float", 0.0f, 250.0f, true), "8.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::VfxEffectAsset, "VfxEffectAsset.color", "Color", Kind::Color, "Shading", "color", 0.0f, 1.0f, true), "1.000, 1.000, 1.000"));
-    registry.Register(MakeAssetDescriptor(EditorDomainId::VfxEffectAsset, "VfxEffectAsset.texture", "Texture", "Shading", EditorAssetKind::Texture));
-    registry.Register(RuntimeReadOnly(MakeDescriptor(EditorDomainId::VfxEffectInstance, "VfxEffectInstance.active", "Active", Kind::Bool, "Runtime", "bool")));
-    registry.Register(RuntimeReadOnly(MakeDescriptor(EditorDomainId::VfxEffectInstance, "VfxEffectInstance.age", "Age", Kind::Float, "Runtime", "float", 0.0f, 0.0f, false)));
-    registry.Register(RuntimeReadOnly(MakeDescriptor(EditorDomainId::VfxEffectInstance, "VfxEffectInstance.particleCount", "Particle Count", Kind::UInt, "Runtime", "uint")));
+    registry.Register(WithValidationHint(MakeDescriptor(EditorDomainId::kVfxEffectAsset, "VfxEffectAsset.name", "Name", Kind::kString, "Identity", "string"), "Must be stable enough for asset references and diagnostics."));
+    registry.Register(WithReadOnlyReason(MakeEnumDescriptor(EditorDomainId::kVfxEffectAsset, "VfxEffectAsset.technique", "Technique", "Renderer", {"particle", "trail", "beam", "ring", "cylinder", "distortion", "mixed"}), "Technique is derived from typed VFX components; use typed component replacement to change it."));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kVfxEffectAsset, "VfxEffectAsset.spawnRate", "Spawn Rate", Kind::kFloat, "Particle", "float", 0.0f, 2000.0f, true), "64.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kVfxEffectAsset, "VfxEffectAsset.lifetime", "Lifetime", Kind::kFloat, "Particle", "float", 0.01f, 30.0f, true), "1.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kVfxEffectAsset, "VfxEffectAsset.initialSpeed", "Initial Speed", Kind::kFloat, "Particle", "float", 0.0f, 250.0f, true), "8.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kVfxEffectAsset, "VfxEffectAsset.color", "Color", Kind::kColor, "Shading", "color", 0.0f, 1.0f, true), "1.000, 1.000, 1.000"));
+    registry.Register(MakeAssetDescriptor(EditorDomainId::kVfxEffectAsset, "VfxEffectAsset.texture", "Texture", "Shading", EditorAssetKind::kTexture));
+    registry.Register(RuntimeReadOnly(MakeDescriptor(EditorDomainId::kVfxEffectInstance, "VfxEffectInstance.active", "Active", Kind::kBool, "Runtime", "bool")));
+    registry.Register(RuntimeReadOnly(MakeDescriptor(EditorDomainId::kVfxEffectInstance, "VfxEffectInstance.age", "Age", Kind::kFloat, "Runtime", "float", 0.0f, 0.0f, false)));
+    registry.Register(RuntimeReadOnly(MakeDescriptor(EditorDomainId::kVfxEffectInstance, "VfxEffectInstance.particleCount", "Particle Count", Kind::kUInt, "Runtime", "uint")));
 }
 
 void RegisterBuiltInTerrainProperties(EditorPropertyRegistry& registry) {
     using Kind = EditorPropertyKind;
 
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::TerrainGeneration, "TerrainGeneration.seed", "Seed", Kind::UInt, "Generation", "uint"), "0"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::TerrainGeneration, "TerrainGeneration.chunkLength", "Chunk Length", Kind::Float, "Generation", "float", 16.0f, 2048.0f, true), "192.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::TerrainGeneration, "TerrainGeneration.chunkRadius", "Chunk Radius", Kind::UInt, "Streaming", "uint", 1.0f, 16.0f, true), "4"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::TerrainGeneration, "TerrainGeneration.noiseScale", "Noise Scale", Kind::Float, "Shape", "float", 0.001f, 1.0f, true), "0.085"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::TerrainGeneration, "TerrainGeneration.wallHeight", "Wall Height", Kind::Float, "Shape", "float", 0.0f, 200.0f, true), "24.000"));
-    registry.Register(MakeAssetDescriptor(EditorDomainId::CourseTerrainMaterialPreset, "CourseTerrainMaterialPreset.albedo", "Albedo", "Material", EditorAssetKind::Texture));
-    registry.Register(MakeAssetDescriptor(EditorDomainId::CourseTerrainMaterialPreset, "CourseTerrainMaterialPreset.normal", "Normal", "Material", EditorAssetKind::Texture));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseTerrainMaterialPreset, "CourseTerrainMaterialPreset.roughness", "Roughness", Kind::Float, "Material", "float", 0.04f, 1.0f, true), "0.650"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kTerrainGeneration, "TerrainGeneration.seed", "Seed", Kind::kUInt, "Generation", "uint"), "0"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kTerrainGeneration, "TerrainGeneration.chunkLength", "Chunk Length", Kind::kFloat, "Generation", "float", 16.0f, 2048.0f, true), "192.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kTerrainGeneration, "TerrainGeneration.chunkRadius", "Chunk Radius", Kind::kUInt, "Streaming", "uint", 1.0f, 16.0f, true), "4"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kTerrainGeneration, "TerrainGeneration.noiseScale", "Noise Scale", Kind::kFloat, "Shape", "float", 0.001f, 1.0f, true), "0.085"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kTerrainGeneration, "TerrainGeneration.wallHeight", "Wall Height", Kind::kFloat, "Shape", "float", 0.0f, 200.0f, true), "24.000"));
+    registry.Register(MakeAssetDescriptor(EditorDomainId::kCourseTerrainMaterialPreset, "CourseTerrainMaterialPreset.albedo", "Albedo", "Material", EditorAssetKind::kTexture));
+    registry.Register(MakeAssetDescriptor(EditorDomainId::kCourseTerrainMaterialPreset, "CourseTerrainMaterialPreset.normal", "Normal", "Material", EditorAssetKind::kTexture));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseTerrainMaterialPreset, "CourseTerrainMaterialPreset.roughness", "Roughness", Kind::kFloat, "Material", "float", 0.04f, 1.0f, true), "0.650"));
 }
 
 void RegisterBuiltInPostProcessProperties(EditorPropertyRegistry& registry) {
     using Kind = EditorPropertyKind;
 
-    registry.Register(MakeDescriptor(EditorDomainId::PostProcessPass, "PostProcessPass.enabled", "Enabled", Kind::Bool, "Pass", "bool"));
-    registry.Register(WithReadOnlyReason(MakeEnumDescriptor(EditorDomainId::PostProcessPass, "PostProcessPass.stage", "Stage", "Pass", {"pre_tonemap", "tonemap", "post_tonemap", "debug"}), "Stage is derived from the production post-process pipeline."));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::PostProcessPass, "PostProcessPass.intensity", "Intensity", Kind::Float, "Tuning", "float", 0.0f, 10.0f, true), "1.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::PostProcessPass, "PostProcessPass.threshold", "Threshold", Kind::Float, "Tuning", "float", 0.0f, 8.0f, true), "1.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::PostProcessPass, "PostProcessPass.radius", "Radius", Kind::Float, "Tuning", "float", 0.0f, 64.0f, true), "8.000"));
+    registry.Register(MakeDescriptor(EditorDomainId::kPostProcessPass, "PostProcessPass.enabled", "Enabled", Kind::kBool, "Pass", "bool"));
+    registry.Register(WithReadOnlyReason(MakeEnumDescriptor(EditorDomainId::kPostProcessPass, "PostProcessPass.stage", "Stage", "Pass", {"pre_tonemap", "tonemap", "post_tonemap", "debug"}), "Stage is derived from the production post-process pipeline."));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kPostProcessPass, "PostProcessPass.intensity", "Intensity", Kind::kFloat, "Tuning", "float", 0.0f, 10.0f, true), "1.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kPostProcessPass, "PostProcessPass.threshold", "Threshold", Kind::kFloat, "Tuning", "float", 0.0f, 8.0f, true), "1.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kPostProcessPass, "PostProcessPass.radius", "Radius", Kind::kFloat, "Tuning", "float", 0.0f, 64.0f, true), "8.000"));
 }
 
 void RegisterBuiltInRenderProperties(EditorPropertyRegistry& registry) {
     using Kind = EditorPropertyKind;
 
-    registry.Register(WithReadOnlyReason(MakeDescriptor(EditorDomainId::RenderPreset, "RenderPreset.name", "Name", Kind::String, "Identity", "string"), "Render preset authoring store is not bound yet."));
-    registry.Register(WithReadOnlyReason(MakeEnumDescriptor(EditorDomainId::RenderPreset, "RenderPreset.quality", "Quality", "Frame", {"low", "medium", "high", "cinematic"}), "Render preset authoring store is not bound yet."));
-    registry.Register(WithReadOnlyReason(WithDefault(MakeDescriptor(EditorDomainId::RenderPreset, "RenderPreset.renderScale", "Render Scale", Kind::Float, "Frame", "float", 0.25f, 2.0f, true), "1.000"), "Render preset authoring store is not bound yet."));
-    registry.Register(WithReadOnlyReason(WithDefault(MakeDescriptor(EditorDomainId::RenderPreset, "RenderPreset.vsync", "VSync", Kind::Bool, "Frame", "bool"), "true"), "Render preset authoring store is not bound yet."));
-    registry.Register(RuntimeReadOnly(MakeDescriptor(EditorDomainId::RenderGraphPass, "RenderGraphPass.gpuMs", "GPU ms", Kind::Float, "Runtime", "float")));
-    registry.Register(RuntimeReadOnly(MakeDescriptor(EditorDomainId::RenderGraphPass, "RenderGraphPass.enabled", "Enabled", Kind::Bool, "Runtime", "bool")));
+    registry.Register(WithReadOnlyReason(MakeDescriptor(EditorDomainId::kRenderPreset, "RenderPreset.name", "Name", Kind::kString, "Identity", "string"), "Render preset authoring store is not bound yet."));
+    registry.Register(WithReadOnlyReason(MakeEnumDescriptor(EditorDomainId::kRenderPreset, "RenderPreset.quality", "Quality", "Frame", {"low", "medium", "high", "cinematic"}), "Render preset authoring store is not bound yet."));
+    registry.Register(WithReadOnlyReason(WithDefault(MakeDescriptor(EditorDomainId::kRenderPreset, "RenderPreset.renderScale", "Render Scale", Kind::kFloat, "Frame", "float", 0.25f, 2.0f, true), "1.000"), "Render preset authoring store is not bound yet."));
+    registry.Register(WithReadOnlyReason(WithDefault(MakeDescriptor(EditorDomainId::kRenderPreset, "RenderPreset.vsync", "VSync", Kind::kBool, "Frame", "bool"), "true"), "Render preset authoring store is not bound yet."));
+    registry.Register(RuntimeReadOnly(MakeDescriptor(EditorDomainId::kRenderGraphPass, "RenderGraphPass.gpuMs", "GPU ms", Kind::kFloat, "Runtime", "float")));
+    registry.Register(RuntimeReadOnly(MakeDescriptor(EditorDomainId::kRenderGraphPass, "RenderGraphPass.enabled", "Enabled", Kind::kBool, "Runtime", "bool")));
 }
 
 void RegisterBuiltInCameraProperties(EditorPropertyRegistry& registry) {
     using Kind = EditorPropertyKind;
 
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseCameraKey, "CourseCameraKey.distance", "Distance", Kind::Float, "Timeline", "float", 0.0f, 0.0f, true), "0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseCameraKey, "CourseCameraKey.backDistance", "Back Distance", Kind::Float, "Rig", "float", 0.0f, 200.0f, true), "18.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseCameraKey, "CourseCameraKey.verticalOffset", "Vertical Offset", Kind::Float, "Rig", "float", -100.0f, 100.0f, true), "6.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseCameraKey, "CourseCameraKey.lateralOffset", "Lateral Offset", Kind::Float, "Rig", "float", -100.0f, 100.0f, true), "0.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseCameraKey, "CourseCameraKey.lookAheadDistance", "Look Ahead", Kind::Float, "Rig", "float", 0.0f, 500.0f, true), "54.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseCameraKey, "CourseCameraKey.lookUpOffset", "Look Up", Kind::Float, "Rig", "float", -100.0f, 100.0f, true), "2.200"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseCameraKey, "CourseCameraKey.lookForwardOffset", "Look Forward", Kind::Float, "Rig", "float", -100.0f, 100.0f, true), "8.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseCameraKey, "CourseCameraKey.fov", "FOV", Kind::Float, "Lens", "float", 10.0f, 140.0f, true), "54.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseCameraKey, "CourseCameraKey.roll", "Roll", Kind::Float, "Lens", "float", -180.0f, 180.0f, true), "0.000"));
-    registry.Register(MakeEnumDescriptor(EditorDomainId::CameraRig, "CameraRig.mode", "Mode", "Rig", {"authoring", "gameplay", "cinematic", "debug"}));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CameraRig, "CameraRig.nearClip", "Near Clip", Kind::Float, "Lens", "float", 0.001f, 10.0f, true), "0.100"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CameraRig, "CameraRig.farClip", "Far Clip", Kind::Float, "Lens", "float", 10.0f, 100000.0f, true), "10000.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseCameraKey, "CourseCameraKey.distance", "Distance", Kind::kFloat, "Timeline", "float", 0.0f, 0.0f, true), "0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseCameraKey, "CourseCameraKey.backDistance", "Back Distance", Kind::kFloat, "Rig", "float", 0.0f, 200.0f, true), "18.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseCameraKey, "CourseCameraKey.verticalOffset", "Vertical Offset", Kind::kFloat, "Rig", "float", -100.0f, 100.0f, true), "6.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseCameraKey, "CourseCameraKey.lateralOffset", "Lateral Offset", Kind::kFloat, "Rig", "float", -100.0f, 100.0f, true), "0.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseCameraKey, "CourseCameraKey.lookAheadDistance", "Look Ahead", Kind::kFloat, "Rig", "float", 0.0f, 500.0f, true), "54.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseCameraKey, "CourseCameraKey.lookUpOffset", "Look Up", Kind::kFloat, "Rig", "float", -100.0f, 100.0f, true), "2.200"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseCameraKey, "CourseCameraKey.lookForwardOffset", "Look Forward", Kind::kFloat, "Rig", "float", -100.0f, 100.0f, true), "8.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseCameraKey, "CourseCameraKey.fov", "FOV", Kind::kFloat, "Lens", "float", 10.0f, 140.0f, true), "54.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseCameraKey, "CourseCameraKey.roll", "Roll", Kind::kFloat, "Lens", "float", -180.0f, 180.0f, true), "0.000"));
+    registry.Register(MakeEnumDescriptor(EditorDomainId::kCameraRig, "CameraRig.mode", "Mode", "Rig", {"authoring", "gameplay", "cinematic", "debug"}));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCameraRig, "CameraRig.nearClip", "Near Clip", Kind::kFloat, "Lens", "float", 0.001f, 10.0f, true), "0.100"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCameraRig, "CameraRig.farClip", "Far Clip", Kind::kFloat, "Lens", "float", 10.0f, 100000.0f, true), "10000.000"));
 }
 
 void RegisterBuiltInCourseEventProperties(EditorPropertyRegistry& registry) {
     using Kind = EditorPropertyKind;
 
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::CourseEventMarker, "CourseEventMarker.distance", "Distance", Kind::Float, "Timeline", "float", 0.0f, 0.0f, true), "0.000"));
-    registry.Register(WithValidationHint(MakeDescriptor(EditorDomainId::CourseEventMarker, "CourseEventMarker.type", "Type", Kind::String, "Dispatch", "string"), "Must match a production course event dispatcher route."));
-    registry.Register(WithValidationHint(MakeDescriptor(EditorDomainId::CourseEventMarker, "CourseEventMarker.id", "Id", Kind::String, "Dispatch", "string"), "Must resolve to a production event asset or scripted event id."));
-    registry.Register(MakeDescriptor(EditorDomainId::CourseEventMarker, "CourseEventMarker.payload", "Payload", Kind::String, "Dispatch", "string"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kCourseEventMarker, "CourseEventMarker.distance", "Distance", Kind::kFloat, "Timeline", "float", 0.0f, 0.0f, true), "0.000"));
+    registry.Register(WithValidationHint(MakeDescriptor(EditorDomainId::kCourseEventMarker, "CourseEventMarker.type", "Type", Kind::kString, "Dispatch", "string"), "Must match a production course event dispatcher route."));
+    registry.Register(WithValidationHint(MakeDescriptor(EditorDomainId::kCourseEventMarker, "CourseEventMarker.id", "Id", Kind::kString, "Dispatch", "string"), "Must resolve to a production event asset or scripted event id."));
+    registry.Register(MakeDescriptor(EditorDomainId::kCourseEventMarker, "CourseEventMarker.payload", "Payload", Kind::kString, "Dispatch", "string"));
 }
 
 void RegisterBuiltInGameplayProperties(EditorPropertyRegistry& registry) {
     using Kind = EditorPropertyKind;
 
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::GameplayTuning, "GameplayTuning.playerSpeed", "Player Speed", Kind::Float, "Player", "float", 0.0f, 500.0f, true), "60.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::GameplayTuning, "GameplayTuning.lockOnRange", "Lock-on Range", Kind::Float, "Combat", "float", 0.0f, 5000.0f, true), "900.000"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::GameplayTuning, "GameplayTuning.reticleAssist", "Reticle Assist", Kind::Float, "Combat", "float", 0.0f, 1.0f, true), "0.350"));
-    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::GameplayTuning, "GameplayTuning.enemySpawnBudget", "Enemy Spawn Budget", Kind::UInt, "Encounter", "uint", 0.0f, 256.0f, true), "32"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kGameplayTuning, "GameplayTuning.playerSpeed", "Player Speed", Kind::kFloat, "Player", "float", 0.0f, 500.0f, true), "60.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kGameplayTuning, "GameplayTuning.lockOnRange", "Lock-on Range", Kind::kFloat, "Combat", "float", 0.0f, 5000.0f, true), "900.000"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kGameplayTuning, "GameplayTuning.reticleAssist", "Reticle Assist", Kind::kFloat, "Combat", "float", 0.0f, 1.0f, true), "0.350"));
+    registry.Register(WithDefault(MakeDescriptor(EditorDomainId::kGameplayTuning, "GameplayTuning.enemySpawnBudget", "Enemy Spawn Budget", Kind::kUInt, "Encounter", "uint", 0.0f, 256.0f, true), "32"));
 }
 
 void RegisterBuiltInEditorProperties(EditorPropertyRegistry& registry) {
@@ -307,35 +303,35 @@ void RegisterBuiltInEditorProperties(EditorPropertyRegistry& registry) {
 
 const char* ToString(EditorPropertyKind kind) {
     switch (kind) {
-    case EditorPropertyKind::Bool:
+    case EditorPropertyKind::kBool:
         return "Bool";
-    case EditorPropertyKind::Int:
+    case EditorPropertyKind::kInt:
         return "Int";
-    case EditorPropertyKind::UInt:
+    case EditorPropertyKind::kUInt:
         return "UInt";
-    case EditorPropertyKind::Float:
+    case EditorPropertyKind::kFloat:
         return "Float";
-    case EditorPropertyKind::String:
+    case EditorPropertyKind::kString:
         return "String";
-    case EditorPropertyKind::Vec2:
+    case EditorPropertyKind::kVec2:
         return "Vec2";
-    case EditorPropertyKind::Vec3:
+    case EditorPropertyKind::kVec3:
         return "Vec3";
-    case EditorPropertyKind::Vec4:
+    case EditorPropertyKind::kVec4:
         return "Vec4";
-    case EditorPropertyKind::Color:
+    case EditorPropertyKind::kColor:
         return "Color";
-    case EditorPropertyKind::Enum:
+    case EditorPropertyKind::kEnum:
         return "Enum";
-    case EditorPropertyKind::AssetRef:
+    case EditorPropertyKind::kAssetRef:
         return "AssetRef";
-    case EditorPropertyKind::ObjectRef:
+    case EditorPropertyKind::kObjectRef:
         return "ObjectRef";
-    case EditorPropertyKind::Array:
+    case EditorPropertyKind::kArray:
         return "Array";
-    case EditorPropertyKind::Map:
+    case EditorPropertyKind::kMap:
         return "Map";
-    case EditorPropertyKind::Struct:
+    case EditorPropertyKind::kStruct:
         return "Struct";
     }
     return "Unknown";

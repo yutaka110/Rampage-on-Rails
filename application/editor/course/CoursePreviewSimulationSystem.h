@@ -12,41 +12,41 @@
 namespace editor {
 
 enum class CoursePreviewPlaybackState : uint8_t {
-    Stopped,
-    Paused,
-    Playing,
-    Completed,
-    Error,
+    kStopped,
+    kPaused,
+    kPlaying,
+    kCompleted,
+    kError,
 };
 
 enum class CoursePreviewWavePhase : uint8_t {
-    Disabled,
-    Pending,
-    Prewarming,
-    Blocked,
-    Active,
-    Completed,
+    kDisabled,
+    kPending,
+    kPrewarming,
+    kBlocked,
+    kActive,
+    kCompleted,
 };
 
 enum class CoursePreviewEnemyPhase : uint8_t {
-    Disabled,
-    Dormant,
-    Prewarmed,
-    Active,
-    Defeated,
-    Retired,
+    kDisabled,
+    kDormant,
+    kPrewarmed,
+    kActive,
+    kDefeated,
+    kRetired,
 };
 
 enum class CoursePreviewEventType : uint8_t {
-    PreviewStarted,
-    PreviewStopped,
-    PreviewCompleted,
-    WavePrewarmed,
-    WaveActivated,
-    WaveCompleted,
-    EnemyActivated,
-    EnemyDefeated,
-    TriggerEvent,
+    kPreviewStarted,
+    kPreviewStopped,
+    kPreviewCompleted,
+    kWavePrewarmed,
+    kWaveActivated,
+    kWaveCompleted,
+    kEnemyActivated,
+    kEnemyDefeated,
+    kTriggerEvent,
 };
 
 struct CoursePreviewSimulationSettings final {
@@ -65,7 +65,7 @@ struct CoursePreviewSimulationSettings final {
 struct CoursePreviewWaveState final {
     std::string waveGuid;
     std::string displayName;
-    CoursePreviewWavePhase phase = CoursePreviewWavePhase::Pending;
+    CoursePreviewWavePhase phase = CoursePreviewWavePhase::kPending;
     float triggerDistance = 0.0f;
     float activeSeconds = 0.0f;
     uint32_t memberCount = 0;
@@ -76,12 +76,12 @@ struct CoursePreviewEnemyState final {
     std::string placementGuid;
     std::string actorAssetId;
     std::string waveGuid;
-    CoursePreviewEnemyPhase phase = CoursePreviewEnemyPhase::Dormant;
+    CoursePreviewEnemyPhase phase = CoursePreviewEnemyPhase::kDormant;
     float activeSeconds = 0.0f;
 };
 
 struct CoursePreviewSimulationEvent final {
-    CoursePreviewEventType type = CoursePreviewEventType::PreviewStarted;
+    CoursePreviewEventType type = CoursePreviewEventType::kPreviewStarted;
     float distance = 0.0f;
     float elapsedSeconds = 0.0f;
     std::string subjectGuid;
@@ -89,7 +89,7 @@ struct CoursePreviewSimulationEvent final {
 };
 
 struct CoursePreviewSimulationFrame final {
-    CoursePreviewPlaybackState playback = CoursePreviewPlaybackState::Stopped;
+    CoursePreviewPlaybackState playback = CoursePreviewPlaybackState::kStopped;
     float distance = 0.0f;
     float railLength = 0.0f;
     float normalizedProgress = 0.0f;
@@ -119,7 +119,7 @@ public:
         return "editor.course.preview-simulation";
     }
     EditorViewportOverlayLayerId Layer() const override {
-        return EditorViewportOverlayLayerId::CourseNavigation;
+        return EditorViewportOverlayLayerId::kCourseNavigation;
     }
     void Build(
         const EditorViewportOverlayFrameContext& context,
@@ -142,11 +142,11 @@ public:
     void SignalEvent(std::string eventId);
 
     bool IsActive() const noexcept {
-        return frame_.playback != CoursePreviewPlaybackState::Stopped &&
-            frame_.playback != CoursePreviewPlaybackState::Error;
+        return frame_.playback != CoursePreviewPlaybackState::kStopped &&
+            frame_.playback != CoursePreviewPlaybackState::kError;
     }
     bool IsPlaying() const noexcept {
-        return frame_.playback == CoursePreviewPlaybackState::Playing;
+        return frame_.playback == CoursePreviewPlaybackState::kPlaying;
     }
     bool HasSnapshot() const noexcept { return hasSnapshot_; }
     const CourseAsset* Snapshot() const noexcept {

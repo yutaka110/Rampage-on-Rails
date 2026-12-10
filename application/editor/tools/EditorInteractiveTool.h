@@ -19,25 +19,25 @@ class EditorExecutionContext;
 class EditorViewportOverlayService;
 
 enum class EditorInteractiveToolTransactionPolicy {
-    None,
-    SingleCommandOnAccept,
+    kNone,
+    kSingleCommandOnAccept,
 };
 
 enum class EditorInteractiveToolEndReason {
-    Accepted,
-    CancelledByUser,
-    ModeChanged,
-    RegistryChanged,
-    SelectionChanged,
-    DocumentSwitched,
-    DocumentEdited,
-    DocumentReloaded,
-    PlaySessionStarted,
-    ViewportUnavailable,
-    PointerCaptureLost,
-    AuthoringLocked,
-    ExternalTransaction,
-    Shutdown,
+    kAccepted,
+    kCancelledByUser,
+    kModeChanged,
+    kRegistryChanged,
+    kSelectionChanged,
+    kDocumentSwitched,
+    kDocumentEdited,
+    kDocumentReloaded,
+    kPlaySessionStarted,
+    kViewportUnavailable,
+    kPointerCaptureLost,
+    kAuthoringLocked,
+    kExternalTransaction,
+    kShutdown,
 };
 
 struct EditorInteractiveToolEnvironment {
@@ -64,12 +64,12 @@ struct EditorInteractiveToolFrameInput {
 };
 
 enum class EditorInteractiveToolPropertyEditKind {
-    ReadOnly,
-    Text,
-    Float,
-    Integer,
-    Boolean,
-    Choice,
+    kReadOnly,
+    kText,
+    kFloat,
+    kInteger,
+    kBoolean,
+    kChoice,
 };
 
 struct EditorInteractiveToolProperty {
@@ -77,7 +77,7 @@ struct EditorInteractiveToolProperty {
     std::string value;
     std::string detail;
     EditorInteractiveToolPropertyEditKind editKind =
-        EditorInteractiveToolPropertyEditKind::ReadOnly;
+        EditorInteractiveToolPropertyEditKind::kReadOnly;
     float minimum = 0.0f;
     float maximum = 0.0f;
     std::vector<std::string> choices;

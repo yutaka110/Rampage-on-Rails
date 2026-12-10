@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "CourseEncounterBeatAuthoring.h"
 
 #include "../world/EditorWorldObjectRecord.h"
@@ -60,11 +61,11 @@ bool CourseEncounterBeatAuthoring::Decode(
     std::string& errorMessage) {
     std::istringstream stream{std::string(payload)};
     std::string version;
-    int exitSurvivors = 0;
-    int requireTruth = 0;
-    int enabled = 0;
-    int visible = 0;
-    int locked = 0;
+    std::int32_t exitSurvivors = 0;
+    std::int32_t requireTruth = 0;
+    std::int32_t enabled = 0;
+    std::int32_t visible = 0;
+    std::int32_t locked = 0;
     if (!(stream >> version) || version != "encounter-beat-v1" ||
         !(stream >> std::quoted(beat.editorGuid) >>
           std::quoted(beat.encounterId) >> std::quoted(beat.displayName) >>
@@ -144,7 +145,7 @@ CourseEncounterBeatAuthoring::BuildTracks() const {
     EditorSequencerTrack track{
         std::string(kTrackId),
         "Enemy Encounter Beats",
-        EditorSequencerTrackKind::GameplayTrigger,
+        EditorSequencerTrackKind::kGameplayTrigger,
         0xffff5a9du};
     if (course_ != nullptr) {
         for (const EnemyEncounterBeatDefinition& beat :
@@ -210,10 +211,10 @@ bool CourseEncounterBeatAuthoring::ApplyMutations(
     auto beats = course_->encounterBeats;
     for (const EditorSequencerKeyMutation& mutation : mutations) {
         const EditorSequencerKeyState& desired =
-            mode == EditorTransactionApplyMode::Undo
+            mode == EditorTransactionApplyMode::kUndo
             ? mutation.before : mutation.after;
         const EditorSequencerKeyState& fallback =
-            mode == EditorTransactionApplyMode::Undo
+            mode == EditorTransactionApplyMode::kUndo
             ? mutation.after : mutation.before;
         const EditorSequencerKeyHandle& handle = desired.handle.Valid()
             ? desired.handle : fallback.handle;

@@ -157,7 +157,7 @@ bool CourseOverviewMapController::ConfigureProjection(const CourseOverviewMapPro
 }
 
 void CourseOverviewMapController::SetMode(CourseOverviewMapProjectionMode mode) {
-    if (mode > CourseOverviewMapProjectionMode::Free || projectionSettings_.mode == mode) return;
+    if (mode > CourseOverviewMapProjectionMode::kFree || projectionSettings_.mode == mode) return;
     projectionSettings_.mode = mode;
     projectionSettings_.panPixels = {};
     projectionSettings_.zoom = 1.0f;

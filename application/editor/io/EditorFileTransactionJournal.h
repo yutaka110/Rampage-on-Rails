@@ -9,19 +9,19 @@
 namespace editor {
 
 enum class EditorFileTransactionState {
-    Prepared,
-    Committed,
-    RolledBack,
+    kPrepared,
+    kCommitted,
+    kRolledBack,
 };
 
 enum class EditorFileOperationKind {
-    Write,
-    Move,
-    Delete,
+    kWrite,
+    kMove,
+    kDelete,
 };
 
 struct EditorFileOperationRecord {
-    EditorFileOperationKind kind = EditorFileOperationKind::Write;
+    EditorFileOperationKind kind = EditorFileOperationKind::kWrite;
     std::filesystem::path sourcePath;
     std::filesystem::path destinationPath;
     std::filesystem::path stagingPath;
@@ -33,7 +33,7 @@ struct EditorFileOperationRecord {
 
 struct EditorFileTransactionRecord {
     std::string transactionId;
-    EditorFileTransactionState state = EditorFileTransactionState::Prepared;
+    EditorFileTransactionState state = EditorFileTransactionState::kPrepared;
     std::vector<EditorFileOperationRecord> operations;
 };
 

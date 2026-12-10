@@ -9,14 +9,14 @@
 namespace editor {
 
 enum class EditorDirtyDomain {
-    CourseAuthoring,
-    Property,
-    Asset,
-    Unknown,
+    kCourseAuthoring,
+    kProperty,
+    kAsset,
+    kUnknown,
 };
 
 struct EditorDirtyRecord {
-    EditorDirtyDomain domain = EditorDirtyDomain::Unknown;
+    EditorDirtyDomain domain = EditorDirtyDomain::kUnknown;
     std::string id;
     std::string label;
     std::string reason;

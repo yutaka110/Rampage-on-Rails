@@ -65,7 +65,7 @@ CourseWaveAuthoringModel::CourseWaveAuthoringModel(const CourseAsset& course)
             return;
         }
         if (wave.completionCondition ==
-                CourseWaveCompletionCondition::ScriptedEvent &&
+                CourseWaveCompletionCondition::kScriptedEvent &&
             wave.triggerEventId.empty()) {
             validationError_ =
                 "Scripted-event wave completion requires a Trigger Event ID.";
@@ -209,8 +209,8 @@ CourseWaveLegacyUpgradeResult CourseWaveAuthoringModel::UpgradeLegacyWaveGroups(
 
 const std::vector<CourseWaveDefinition>&
 CourseWaveAuthoringModel::Waves() const noexcept {
-    static const std::vector<CourseWaveDefinition> empty;
-    return course_ != nullptr ? course_->waveDefinitions : empty;
+    static const std::vector<CourseWaveDefinition> sEmpty;
+    return course_ != nullptr ? course_->waveDefinitions : sEmpty;
 }
 
 const CourseWaveDefinition* CourseWaveAuthoringModel::Find(

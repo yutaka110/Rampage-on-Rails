@@ -151,12 +151,12 @@ bool CollisionBounds(
     const EditorCookedCollisionArtifact& collision,
     ge3::Vector3& boundsMin,
     ge3::Vector3& boundsMax) {
-    if (collision.mode == EditorMeshCollisionBuildMode::Box) {
+    if (collision.mode == EditorMeshCollisionBuildMode::kBox) {
         boundsMin = Subtract(collision.center, collision.extents);
         boundsMax = Add(collision.center, collision.extents);
         return true;
     }
-    if (collision.mode != EditorMeshCollisionBuildMode::TriangleMesh ||
+    if (collision.mode != EditorMeshCollisionBuildMode::kTriangleMesh ||
         collision.vertices.empty()) return false;
     boundsMin = collision.vertices.front();
     boundsMax = collision.vertices.front();
@@ -278,9 +278,9 @@ bool CreateBuffer(
 const char* EditorProductionMeshDrawModeLabel(
     EditorProductionMeshDrawMode mode) noexcept {
     switch (mode) {
-    case EditorProductionMeshDrawMode::Auto: return "Auto";
-    case EditorProductionMeshDrawMode::ForceDirect: return "Force Direct";
-    case EditorProductionMeshDrawMode::ForceGpuDriven:
+    case EditorProductionMeshDrawMode::kAuto: return "Auto";
+    case EditorProductionMeshDrawMode::kForceDirect: return "Force Direct";
+    case EditorProductionMeshDrawMode::kForceGpuDriven:
         return "Force GPU Driven";
     }
     return "Auto";
@@ -289,9 +289,9 @@ const char* EditorProductionMeshDrawModeLabel(
 const char* EditorProductionMeshPresentationPathLabel(
     EditorProductionMeshPresentationPath path) noexcept {
     switch (path) {
-    case EditorProductionMeshPresentationPath::None: return "None";
-    case EditorProductionMeshPresentationPath::Direct: return "Direct";
-    case EditorProductionMeshPresentationPath::GpuDriven:
+    case EditorProductionMeshPresentationPath::kNone: return "None";
+    case EditorProductionMeshPresentationPath::kDirect: return "Direct";
+    case EditorProductionMeshPresentationPath::kGpuDriven:
         return "GPU Driven";
     }
     return "None";
@@ -300,8 +300,8 @@ const char* EditorProductionMeshPresentationPathLabel(
 bool EditorProductionScenePipeline::ShouldUseGpuDriven(
     EditorProductionMeshDrawMode mode,
     bool gpuPipelineReady) noexcept {
-    if (mode == EditorProductionMeshDrawMode::ForceDirect) return false;
-    if (mode == EditorProductionMeshDrawMode::ForceGpuDriven) return true;
+    if (mode == EditorProductionMeshDrawMode::kForceDirect) return false;
+    if (mode == EditorProductionMeshDrawMode::kForceGpuDriven) return true;
     return gpuPipelineReady;
 }
 
@@ -354,27 +354,27 @@ void EditorProductionScenePipeline::UpdatePresentationRouting(
         diagnostic.autoDirectFallback = false;
         if (diagnostic.renderPacketCount == 0) {
             diagnostic.resolvedPath =
-                EditorProductionMeshPresentationPath::None;
+                EditorProductionMeshPresentationPath::kNone;
             continue;
         }
         const bool useGpuDriven =
             diagnostic.drawMode ==
-                EditorProductionMeshDrawMode::ForceGpuDriven ||
+                EditorProductionMeshDrawMode::kForceGpuDriven ||
             (diagnostic.drawMode ==
-                 EditorProductionMeshDrawMode::Auto &&
+                 EditorProductionMeshDrawMode::kAuto &&
              gpuState.autoSubmissionValidated);
         diagnostic.resolvedPath =
             useGpuDriven
-                ? EditorProductionMeshPresentationPath::GpuDriven
-                : EditorProductionMeshPresentationPath::Direct;
+                ? EditorProductionMeshPresentationPath::kGpuDriven
+                : EditorProductionMeshPresentationPath::kDirect;
         if (diagnostic.drawMode ==
-                EditorProductionMeshDrawMode::ForceGpuDriven &&
+                EditorProductionMeshDrawMode::kForceGpuDriven &&
             !gpuState.pipelineReady) {
             diagnostic.lastFailure =
                 "GPU Driven was forced while the indirect pipeline was not ready.";
         } else if (
             diagnostic.drawMode ==
-                EditorProductionMeshDrawMode::Auto &&
+                EditorProductionMeshDrawMode::kAuto &&
             !gpuState.autoSubmissionValidated) {
             diagnostic.autoDirectFallback = true;
             diagnostic.lastFailure =
@@ -521,7 +521,7 @@ bool EditorProductionScenePipeline::Sync(
             continue;
         }
         const EditorAssetRecord* record = registry.FindByGuid(assetGuid);
-        if (assetGuid.empty() || record == nullptr || record->kind != EditorAssetKind::Mesh || record->missing) {
+        if (assetGuid.empty() || record == nullptr || record->kind != EditorAssetKind::kMesh || record->missing) {
             presentation.lastFailure =
                 "No available durable Production Mesh Asset is resolved.";
             diagnostics_.push_back(
@@ -727,8 +727,7 @@ bool EditorProductionScenePipeline::EnsureGpuAsset(
         std::vector<ge3::VertexData> vertices;
         vertices.reserve(sourceLod.vertices.size());
         for (const EditorCookedMeshVertex& source : sourceLod.vertices) {
-            vertices.push_back({{source.position.x, source.position.y, source.position.z, 1.0f},
-                {source.u, source.v}, source.normal});
+            vertices.push_back({{source.position.x, source.position.y, source.position.z, 1.0f}, {source.u, source.v}, source.normal});
         }
         const uint64_t vertexBytes = vertices.size() * sizeof(ge3::VertexData);
         if (vertexBytes == 0 || sourceLod.indices.empty()) {
@@ -839,9 +838,9 @@ bool EditorProductionScenePipeline::EnsureTransform(
         found = gpuTransforms_.emplace(key, std::move(transform)).first;
     }
     (void)scheduledFenceValue;
-    found->second.mapped->World = world;
-    found->second.mapped->WVP = ge3::Multiply(world, viewProjection);
-    found->second.mapped->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
+    found->second.mapped->world = world;
+    found->second.mapped->wvp = ge3::Multiply(world, viewProjection);
+    found->second.mapped->worldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
     return true;
 }
 
@@ -880,12 +879,12 @@ EditorProductionSceneRayHit EditorProductionScenePipeline::Raycast(
         ge3::Vector3 localNormal{};
         uint32_t triangleIndex = 0;
         bool hit = false;
-        if (instance.collision->mode == EditorMeshCollisionBuildMode::Box) {
+        if (instance.collision->mode == EditorMeshCollisionBuildMode::kBox) {
             const ge3::Vector3 localMin = Subtract(instance.collision->center, instance.collision->extents);
             const ge3::Vector3 localMax = Add(instance.collision->center, instance.collision->extents);
             hit = RayAabb(localOrigin, localDirection, localMin, localMax,
                 maximumDistance, localHit, &localNormal);
-        } else if (instance.collision->mode == EditorMeshCollisionBuildMode::TriangleMesh) {
+        } else if (instance.collision->mode == EditorMeshCollisionBuildMode::kTriangleMesh) {
             float nearestLocal = (std::numeric_limits<float>::max)();
             for (std::size_t index = 0; index + 2 < instance.collision->indices.size(); index += 3) {
                 const uint32_t ia = instance.collision->indices[index];

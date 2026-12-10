@@ -5,11 +5,11 @@
 namespace editor {
 
 enum class EditorViewportRealtimeReason : uint8_t {
-    Disabled,
-    UserEnabled,
-    PlaySession,
-    ViewportInteraction,
-    InteractiveTool,
+    kDisabled,
+    kUserEnabled,
+    kPlaySession,
+    kViewportInteraction,
+    kInteractiveTool,
 };
 
 struct EditorViewportRealtimeInput {
@@ -23,7 +23,7 @@ struct EditorViewportRealtimeSnapshot {
     bool continuous = true;
     bool redrawRequested = true;
     EditorViewportRealtimeReason reason =
-        EditorViewportRealtimeReason::UserEnabled;
+        EditorViewportRealtimeReason::kUserEnabled;
     uint32_t revision = 1;
 };
 

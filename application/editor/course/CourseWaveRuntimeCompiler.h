@@ -16,14 +16,14 @@
 namespace editor {
 
 enum class CourseWaveRuntimeDiagnosticSeverity : uint8_t {
-    Info,
-    Warning,
-    Error,
+    kInfo,
+    kWarning,
+    kError,
 };
 
 struct CourseWaveRuntimeDiagnostic final {
     CourseWaveRuntimeDiagnosticSeverity severity =
-        CourseWaveRuntimeDiagnosticSeverity::Info;
+        CourseWaveRuntimeDiagnosticSeverity::kInfo;
     std::string code;
     std::string objectGuid;
     std::string message;

@@ -65,13 +65,13 @@ EditorFileRecoveryReport EditorFileRecoveryService::Recover() {
         }
 
         bool recovered = false;
-        if (record.state == EditorFileTransactionState::Prepared) {
+        if (record.state == EditorFileTransactionState::kPrepared) {
             recovered = RollbackPrepared(record, &error);
             if (recovered) {
                 trashService_.Cleanup(record.transactionId, nullptr);
                 ++report.recoveredPreparedCount;
             }
-        } else if (record.state == EditorFileTransactionState::Committed) {
+        } else if (record.state == EditorFileTransactionState::kCommitted) {
             recovered = CleanupCommitted(record, &error);
             if (recovered) {
                 ++report.finalizedCommittedCount;
@@ -119,14 +119,14 @@ bool EditorFileRecoveryService::RollbackPrepared(
     std::string* errorMessage) const {
     for (auto it = record.operations.rbegin(); it != record.operations.rend(); ++it) {
         std::error_code error;
-        if (it->kind == EditorFileOperationKind::Write) {
+        if (it->kind == EditorFileOperationKind::kWrite) {
             if (!atomicWriter_.Rollback(*it, errorMessage)) {
                 return false;
             }
             continue;
         }
 
-        if (it->kind == EditorFileOperationKind::Move) {
+        if (it->kind == EditorFileOperationKind::kMove) {
             const bool sourceExists = std::filesystem::exists(it->sourcePath, error);
             error.clear();
             const bool destinationExists = std::filesystem::exists(it->destinationPath, error);
@@ -154,7 +154,7 @@ bool EditorFileRecoveryService::CleanupCommitted(
     const EditorFileTransactionRecord& record,
     std::string* errorMessage) const {
     for (const EditorFileOperationRecord& operation : record.operations) {
-        if (operation.kind == EditorFileOperationKind::Write &&
+        if (operation.kind == EditorFileOperationKind::kWrite &&
             !atomicWriter_.Cleanup(operation, errorMessage)) {
             return false;
         }

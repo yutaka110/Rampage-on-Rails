@@ -31,11 +31,11 @@ public:
         auto* service = dynamic_cast<EditorPrefabService*>(context.Find("prefab"));
         if (service == nullptr) {
             return EditorUndoResult::Failure(
-                EditorErrorCode::MissingService,
+                EditorErrorCode::kMissingService,
                 "Prefab execution service is unavailable.");
         }
         return service->ApplyTransactionState(
-            mode == EditorTransactionApplyMode::Undo ? before_ : after_, label_);
+            mode == EditorTransactionApplyMode::kUndo ? before_ : after_, label_);
     }
 
     std::size_t EstimatedBytes() const noexcept override {
@@ -115,13 +115,13 @@ const EditorPrefabAsset* EditorPrefabService::EnsureAssetLoaded(
     if (documents_ == nullptr) return nullptr;
     if (const EditorPrefabAsset* loaded = documents_->FindByAssetGuid(assetGuid)) return loaded;
     const EditorAssetRecord* record = assets_ != nullptr ? assets_->FindByGuid(assetGuid) : nullptr;
-    if (record == nullptr || record->kind != EditorAssetKind::Prefab || record->sourcePath.empty() ||
+    if (record == nullptr || record->kind != EditorAssetKind::kPrefab || record->sourcePath.empty() ||
         documentManager_ == nullptr) {
         if (errorMessage != nullptr) *errorMessage = "Prefab Asset is not loaded: " + std::string(assetGuid);
         return nullptr;
     }
     const EditorDocumentOpenResult opened = documentManager_->Open(
-        EditorDocumentTypes::Prefab, std::filesystem::path(record->sourcePath));
+        EditorDocumentTypes::kPrefab, std::filesystem::path(record->sourcePath));
     if (!opened.succeeded) {
         if (errorMessage != nullptr) *errorMessage = opened.message;
         return nullptr;
@@ -161,7 +161,7 @@ bool EditorPrefabService::Commit(
     }
     auto command = std::make_shared<EditorPrefabUndoCommand>(before, after, label);
     EditorObjectHandle target{};
-    target.domain = EditorDomainId::SceneEntity;
+    target.domain = EditorDomainId::kSceneEntity;
     target.stableId = "prefab:" + std::string(changedAssetGuid);
     target.displayName = label;
     EditorError error;
@@ -315,7 +315,7 @@ EditorPrefabOperationResult EditorPrefabService::CreateMissingInstance(
     instance.instanceGuid = GenerateEditorWorldGuid();
     instance.prefabAssetGuid = std::move(prefabAssetGuid);
     instance.rootEntityGuid = result.rootEntityGuid;
-    instance.status = EditorScenePrefabInstanceStatus::MissingAsset;
+    instance.status = EditorScenePrefabInstanceStatus::kMissingAsset;
     result.instanceGuid = instance.instanceGuid;
     scene_->prefabInstances.push_back(std::move(instance));
     scene_->Touch();
@@ -330,7 +330,7 @@ EditorPrefabOperationResult EditorPrefabService::RecoverMissingInstance(std::str
     EditorPrefabOperationResult result{};
     EditorScenePrefabInstance* instance = FindInstance(instanceGuid);
     if (scene_ == nullptr || instance == nullptr ||
-        instance->status != EditorScenePrefabInstanceStatus::MissingAsset || documents_ == nullptr) {
+        instance->status != EditorScenePrefabInstanceStatus::kMissingAsset || documents_ == nullptr) {
         result.message = "Missing Prefab instance is unavailable.";
         return result;
     }
@@ -382,7 +382,7 @@ EditorScenePrefabInstance* EditorPrefabService::FindInstanceForEntity(std::strin
                 [&](const auto& value) { return value.instanceEntityGuid == entityGuid; }) ||
             std::any_of(instance.overrides.begin(), instance.overrides.end(),
                 [&](const auto& value) {
-                    return value.kind == EditorScenePrefabOverrideKind::AddedEntity &&
+                    return value.kind == EditorScenePrefabOverrideKind::kAddedEntity &&
                         value.instanceEntityGuid == entityGuid;
                 })) {
             return &instance;
@@ -420,7 +420,7 @@ bool EditorPrefabService::SetPropertyOverride(
     std::string value,
     std::string* errorMessage) {
     EditorScenePrefabInstance* instance = FindInstance(instanceGuid);
-    if (instance == nullptr || instance->status != EditorScenePrefabInstanceStatus::Connected ||
+    if (instance == nullptr || instance->status != EditorScenePrefabInstanceStatus::kConnected ||
         documents_ == nullptr) {
         if (errorMessage != nullptr) *errorMessage = "Connected Prefab instance is unavailable.";
         return false;
@@ -441,7 +441,7 @@ bool EditorPrefabService::SetPropertyOverride(
     target->value = std::move(value);
     const auto existing = std::find_if(instance->overrides.begin(), instance->overrides.end(),
         [&](const auto& overrideValue) {
-            return overrideValue.kind == EditorScenePrefabOverrideKind::Property &&
+            return overrideValue.kind == EditorScenePrefabOverrideKind::kProperty &&
                 overrideValue.instanceEntityGuid == instanceEntityGuid &&
                 overrideValue.componentTypeId == componentTypeId &&
                 overrideValue.propertyName == propertyName;
@@ -452,7 +452,7 @@ bool EditorPrefabService::SetPropertyOverride(
         existing->instanceValue = target->value;
     } else {
         instance->overrides.push_back({
-            NewOverrideId(), EditorScenePrefabOverrideKind::Property, sourceGuid,
+            NewOverrideId(), EditorScenePrefabOverrideKind::kProperty, sourceGuid,
             std::string(instanceEntityGuid), std::move(componentTypeId), std::move(propertyName),
             inherited->value, target->value});
     }
@@ -482,7 +482,7 @@ bool EditorPrefabService::AddEntityOverride(
     const std::string guid = created->guid;
     instance = FindInstance(instanceGuid);
     instance->overrides.push_back({
-        NewOverrideId(), EditorScenePrefabOverrideKind::AddedEntity, {}, guid, {}, {}, {}, {}});
+        NewOverrideId(), EditorScenePrefabOverrideKind::kAddedEntity, {}, guid, {}, {}, {}, {}});
     EditorPrefabTransactionState after = Capture();
     if (!Commit("Add Prefab Entity Override", std::move(before), std::move(after), {}, errorMessage)) {
         return false;
@@ -507,7 +507,7 @@ bool EditorPrefabService::RemoveEntityOverride(
     }
     EditorPrefabTransactionState before = Capture();
     instance->overrides.push_back({
-        NewOverrideId(), EditorScenePrefabOverrideKind::RemovedEntity, sourceGuid,
+        NewOverrideId(), EditorScenePrefabOverrideKind::kRemovedEntity, sourceGuid,
         std::string(instanceEntityGuid), {}, {}, {}, {}});
     scene_->DeleteEntity(instanceEntityGuid);
     EditorPrefabTransactionState after = Capture();
@@ -530,7 +530,7 @@ bool EditorPrefabService::AddComponentOverride(
     before.scene.RemoveComponent(instanceEntityGuid, componentTypeId);
     instance = FindInstance(instanceGuid);
     instance->overrides.push_back({
-        NewOverrideId(), EditorScenePrefabOverrideKind::AddedComponent,
+        NewOverrideId(), EditorScenePrefabOverrideKind::kAddedComponent,
         SourceEntityGuid(*instance, instanceEntityGuid), std::string(instanceEntityGuid),
         std::move(componentTypeId), {}, {}, {}});
     EditorPrefabTransactionState after = Capture();
@@ -562,7 +562,7 @@ bool EditorPrefabService::RemoveComponentOverride(
     }
     instance = FindInstance(instanceGuid);
     instance->overrides.push_back({
-        NewOverrideId(), EditorScenePrefabOverrideKind::RemovedComponent, sourceGuid,
+        NewOverrideId(), EditorScenePrefabOverrideKind::kRemovedComponent, sourceGuid,
         std::string(instanceEntityGuid), std::string(componentTypeId), {}, {}, {}});
     EditorPrefabTransactionState after = Capture();
     return Commit("Remove Prefab Component Override", std::move(before), std::move(after), {}, errorMessage);
@@ -591,15 +591,15 @@ bool EditorPrefabService::RevertOverrideById(
     }
     EditorPrefabTransactionState before = Capture();
     bool restored = false;
-    if (value.kind == EditorScenePrefabOverrideKind::Property) {
+    if (value.kind == EditorScenePrefabOverrideKind::kProperty) {
         if (EditorSceneProperty* property = FindProperty(
                 *scene_, value.instanceEntityGuid, value.componentTypeId, value.propertyName)) {
             property->value = value.inheritedValue;
             restored = true;
         }
-    } else if (value.kind == EditorScenePrefabOverrideKind::AddedEntity) {
+    } else if (value.kind == EditorScenePrefabOverrideKind::kAddedEntity) {
         restored = scene_->DeleteEntity(value.instanceEntityGuid);
-    } else if (value.kind == EditorScenePrefabOverrideKind::RemovedEntity) {
+    } else if (value.kind == EditorScenePrefabOverrideKind::kRemovedEntity) {
         const EditorSceneEntity* source = asset->templateScene.FindEntity(value.sourceEntityGuid);
         if (source != nullptr) {
             EditorSceneEntity copy = *source;
@@ -615,9 +615,9 @@ bool EditorPrefabService::RevertOverrideById(
             scene_->Touch();
             restored = true;
         }
-    } else if (value.kind == EditorScenePrefabOverrideKind::AddedComponent) {
+    } else if (value.kind == EditorScenePrefabOverrideKind::kAddedComponent) {
         restored = scene_->RemoveComponent(value.instanceEntityGuid, value.componentTypeId);
-    } else if (value.kind == EditorScenePrefabOverrideKind::RemovedComponent) {
+    } else if (value.kind == EditorScenePrefabOverrideKind::kRemovedComponent) {
         const EditorSceneEntity* source = asset->templateScene.FindEntity(value.sourceEntityGuid);
         EditorSceneEntity* target = scene_->FindEntity(value.instanceEntityGuid);
         const EditorSceneComponent* component = source != nullptr
@@ -681,7 +681,7 @@ EditorPrefabOperationResult EditorPrefabService::ApplyInstance(std::string_view 
     EditorPrefabOperationResult result{};
     EditorScenePrefabInstance* instance = FindInstance(instanceGuid);
     if (instance == nullptr || scene_ == nullptr || documents_ == nullptr ||
-        instance->status != EditorScenePrefabInstanceStatus::Connected) {
+        instance->status != EditorScenePrefabInstanceStatus::kConnected) {
         result.message = "Connected Prefab instance is unavailable.";
         return result;
     }
@@ -693,14 +693,14 @@ EditorPrefabOperationResult EditorPrefabService::ApplyInstance(std::string_view 
     }
     EditorPrefabTransactionState before = Capture(assetGuid);
     for (const EditorScenePrefabOverride& value : instance->overrides) {
-        if (value.kind == EditorScenePrefabOverrideKind::Property) {
+        if (value.kind == EditorScenePrefabOverrideKind::kProperty) {
             EditorSceneProperty* property = FindProperty(
                 asset->templateScene, value.sourceEntityGuid,
                 value.componentTypeId, value.propertyName);
             const EditorSceneProperty* source = FindProperty(
                 *scene_, value.instanceEntityGuid, value.componentTypeId, value.propertyName);
             if (property != nullptr && source != nullptr) property->value = source->value;
-        } else if (value.kind == EditorScenePrefabOverrideKind::AddedEntity) {
+        } else if (value.kind == EditorScenePrefabOverrideKind::kAddedEntity) {
             const EditorSceneEntity* source = scene_->FindEntity(value.instanceEntityGuid);
             if (source != nullptr) {
                 EditorSceneEntity copy = *source;
@@ -710,9 +710,9 @@ EditorPrefabOperationResult EditorPrefabService::ApplyInstance(std::string_view 
                 asset->templateScene.entities.push_back(copy);
                 instance->bindings.push_back({copy.guid, source->guid});
             }
-        } else if (value.kind == EditorScenePrefabOverrideKind::RemovedEntity) {
+        } else if (value.kind == EditorScenePrefabOverrideKind::kRemovedEntity) {
             asset->templateScene.DeleteEntity(value.sourceEntityGuid);
-        } else if (value.kind == EditorScenePrefabOverrideKind::AddedComponent) {
+        } else if (value.kind == EditorScenePrefabOverrideKind::kAddedComponent) {
             const EditorSceneEntity* source = scene_->FindEntity(value.instanceEntityGuid);
             EditorSceneEntity* target = asset->templateScene.FindEntity(value.sourceEntityGuid);
             const EditorSceneComponent* component = source != nullptr
@@ -721,7 +721,7 @@ EditorPrefabOperationResult EditorPrefabService::ApplyInstance(std::string_view 
                 asset->templateScene.FindComponent(*target, value.componentTypeId) == nullptr) {
                 target->components.push_back(*component);
             }
-        } else if (value.kind == EditorScenePrefabOverrideKind::RemovedComponent) {
+        } else if (value.kind == EditorScenePrefabOverrideKind::kRemovedComponent) {
             asset->templateScene.RemoveComponent(value.sourceEntityGuid, value.componentTypeId);
         }
     }
@@ -750,17 +750,17 @@ EditorUndoResult EditorPrefabService::ApplyTransactionState(
     std::string_view reason) {
     if (scene_ == nullptr || documents_ == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService, "Prefab state targets are unavailable.");
+            EditorErrorCode::kMissingService, "Prefab state targets are unavailable.");
     }
     const EditorSceneValidationReport sceneValidation = state.scene.Validate();
     if (!sceneValidation.Succeeded()) {
-        return EditorUndoResult::Failure(EditorErrorCode::ApplyFailed, sceneValidation.errors.front());
+        return EditorUndoResult::Failure(EditorErrorCode::kApplyFailed, sceneValidation.errors.front());
     }
     for (const EditorPrefabAsset& stateAsset : state.assets) {
         EditorPrefabAsset* asset = documents_->FindByAssetGuid(stateAsset.assetGuid);
         if (asset == nullptr) {
             return EditorUndoResult::Failure(
-                EditorErrorCode::NotAvailable, "Prefab Asset disappeared during Undo/Redo.");
+                EditorErrorCode::kNotAvailable, "Prefab Asset disappeared during Undo/Redo.");
         }
     }
     *scene_ = state.scene;
@@ -793,23 +793,23 @@ EditorPrefabOverrideInfo EditorPrefabService::QueryOverride(
     const EditorScenePrefabInstance* instance = FindInstanceForEntity(entity->guid);
     if (instance == nullptr) return info;
     info.sourcePrefab = instance->prefabAssetGuid;
-    if (instance->status == EditorScenePrefabInstanceStatus::MissingAsset) {
-        info.state = EditorPrefabOverrideState::Removed;
+    if (instance->status == EditorScenePrefabInstanceStatus::kMissingAsset) {
+        info.state = EditorPrefabOverrideState::kRemoved;
         info.detail = "Source Prefab Asset is missing. Use Recover Missing Prefab after restoring it.";
         return info;
     }
     const std::string property = PropertyLeaf(descriptor.name);
     const auto found = std::find_if(instance->overrides.begin(), instance->overrides.end(),
         [&](const auto& value) {
-            return value.kind == EditorScenePrefabOverrideKind::Property &&
+            return value.kind == EditorScenePrefabOverrideKind::kProperty &&
                 value.instanceEntityGuid == entity->guid && value.propertyName == property;
         });
     if (found == instance->overrides.end()) {
-        info.state = EditorPrefabOverrideState::Inherited;
+        info.state = EditorPrefabOverrideState::kInherited;
         info.detail = "Value is inherited from the Prefab Asset.";
         return info;
     }
-    info.state = EditorPrefabOverrideState::Overridden;
+    info.state = EditorPrefabOverrideState::kOverridden;
     info.canRevert = true;
     info.detail = "Inherited: " + found->inheritedValue + " | Instance: " + found->instanceValue;
     return info;
@@ -830,7 +830,7 @@ bool EditorPrefabService::RevertOverride(
     const std::string property = PropertyLeaf(descriptor.name);
     const auto found = std::find_if(instance->overrides.begin(), instance->overrides.end(),
         [&](const auto& value) {
-            return value.kind == EditorScenePrefabOverrideKind::Property &&
+            return value.kind == EditorScenePrefabOverrideKind::kProperty &&
                 value.instanceEntityGuid == entity->guid && value.propertyName == property;
         });
     if (found == instance->overrides.end()) {

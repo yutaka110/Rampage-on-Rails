@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "RailVeilModel.h"
 #include <cstddef>
 
@@ -37,12 +39,12 @@ inline Frame Evaluate(const RailVeilAttackFrame& gun,ge3::Vector3 muzzle,ge3::Ve
         return sample.Frame().bridgePose;
     };
 
-    constexpr float lead=.32f, interval=.081f, lifetime=.88f;
-    const int newest=int((age+lead)/interval);
-    for(int i=(std::max)(0,newest-int(frame.smoke.size())+1);i<=newest;++i) {
-        const float born=float(i)*interval-lead;
+    constexpr float kLead=.32f, kInterval=.081f, kLifetime=.88f;
+    const std::int32_t newest=std::int32_t((age+kLead)/kInterval);
+    for(std::int32_t i=(std::max)(0,newest-std::int32_t(frame.smoke.size())+1);i<=newest;++i) {
+        const float born=float(i)*kInterval-kLead;
         const float t=age-born;
-        if(t<0 || t>=lifetime)continue;
+        if(t<0 || t>=kLifetime)continue;
         const auto pose=poseAt(born);
         const auto vent=RearSubsystemWorldCenter(pose,{-1.21f,.76f,.26f});
         const auto wake=RearSubsystemWorldCenter(pose,{-2.04f,.76f,1.26f});
@@ -53,7 +55,7 @@ inline Frame Evaluate(const RailVeilAttackFrame& gun,ge3::Vector3 muzzle,ge3::Ve
             vent.y+(wake.y-vent.y)*drift+t*(3.9f+2.45f*t),
             vent.z+(wake.z-vent.z)*drift+.45f*t*std::cos(seed)};
         puff.radius=(.55f+1.83f*t)*(.84f+.08f*float(i%4));
-        puff.opacity=TwinShieldDestructionSmooth(t,.0f,.09f)*(1-TwinShieldDestructionSmooth(t,.44f,lifetime))*.73f;
+        puff.opacity=TwinShieldDestructionSmooth(t,.0f,.09f)*(1-TwinShieldDestructionSmooth(t,.44f,kLifetime))*.73f;
         puff.rotation=seed+t*.55f;
         puff.variant=(uint32_t(i)*7u)%47u;
     }
@@ -67,7 +69,7 @@ inline Frame Evaluate(const RailVeilAttackFrame& gun,ge3::Vector3 muzzle,ge3::Ve
         const auto world=BuildTwinShieldDroneWorldMatrix(pose);
         const auto out=ge3::Normalize(ge3::Vector3{-world.m[0][0],-world.m[0][1],-world.m[0][2]});
         const auto aft=ge3::Normalize(ge3::Vector3{world.m[2][0],world.m[2][1],world.m[2][2]});
-        for(int j=0;j<6 && frame.sparkCount<frame.sparks.size();++j) {
+        for(std::int32_t j=0;j<6 && frame.sparkCount<frame.sparks.size();++j) {
             const float t=elapsed-.008f*float(j);
             const float life=.16f+.024f*float(j);
             if(t<0 || t>=life)continue;

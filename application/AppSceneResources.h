@@ -304,38 +304,38 @@ public:
     SkinnedModelInstance* GetActiveSkinnedModel();
     const SkinnedModelInstance* GetActiveSkinnedModel() const;
     bool IsSkinnedModelLoaded(size_t index) const noexcept {
-        return index < skinnedModels.size() && skinnedModels[index].loaded;
+        return index < skinnedModels_.size() && skinnedModels_[index].loaded;
     }
     const AppManagedModelResource* FindManagedModel(uint32_t modelIndex) const;
     [[nodiscard]] uint32_t TrainingSwordModelIndex() const noexcept {
-        return trainingSwordModelIndex;
+        return trainingSwordModelIndex_;
     }
     [[nodiscard]] uint32_t RailVehicleModelIndex() const noexcept {
-        return railVehicleModelIndex;
+        return railVehicleModelIndex_;
     }
     [[nodiscard]] const AppModelObjectInstance& WeaponAttachmentObject() const noexcept {
-        return weaponAttachmentObject;
+        return weaponAttachmentObject_;
     }
     void UpdateWeaponAttachment(
         const WeaponAttachmentTelemetry& telemetry,
         const ge3::Matrix4x4& viewMatrix,
         const ge3::Matrix4x4& projMatrix);
-    const std::vector<AppManagedModelResource>& ManagedModelLibrary() const { return vfxModelLibrary; }
-    std::span<const AppManagedTextureResource> ManagedTextures() const { return vfxTextureLibrary; }
-    const std::vector<AppModelObjectInstance>& ModelObjectInstances() const { return vfxModelObjects; }
+    const std::vector<AppManagedModelResource>& ManagedModelLibrary() const { return vfxModelLibrary_; }
+    std::span<const AppManagedTextureResource> ManagedTextures() const { return vfxTextureLibrary_; }
+    const std::vector<AppModelObjectInstance>& ModelObjectInstances() const { return vfxModelObjects_; }
     const AppModelObjectInstance& RailVehicleObject() const noexcept {
-        return railVehicleObject;
+        return railVehicleObject_;
     }
     const AppModelObjectInstance& RailVehicleOccupantObject() const noexcept {
-        return railVehicleOccupantObject;
+        return railVehicleOccupantObject_;
     }
-    const CourseMeshRenderQueue& CourseMeshes() const { return courseMeshRenderQueue; }
-    const TerrainMaterialLibrary& TerrainMaterials() const { return terrainMaterialLibrary; }
+    const CourseMeshRenderQueue& CourseMeshes() const { return courseMeshRenderQueue_; }
+    const TerrainMaterialLibrary& TerrainMaterials() const { return terrainMaterialLibrary_; }
     const RailSceneryImpact::Mesh& SceneryCollisionMesh(const ge3::ModelData& model) {
         return sceneryCollisionMeshes_.Prepare(model);
     }
     const CourseRailTrackRenderer& CourseRailTrackMeshes() const {
-        return courseRailTrackRenderer;
+        return courseRailTrackRenderer_;
     }
     void SyncCourseMeshRenderQueue(
         const CourseSpawnRuntime& courseRuntime,
@@ -372,149 +372,154 @@ public:
         const ge3::Matrix4x4& viewMatrix,
         const ge3::Matrix4x4& projMatrix);
 
-public:
-    // Sprite
-    Microsoft::WRL::ComPtr<ID3D12Resource> indexResourceSprite;
-    Microsoft::WRL::ComPtr<ID3D12Resource> vertexResourceSprite;
-    D3D12_VERTEX_BUFFER_VIEW vertexBufferViewSprite{};
-    D3D12_INDEX_BUFFER_VIEW indexBufferViewSprite{};
-    Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResourceSprite;
-    ge3::TransformationMatrix* transformationMatrixDataSprite = nullptr;
+    struct RenderBindings {
+        // Sprite
+        Microsoft::WRL::ComPtr<ID3D12Resource> indexResourceSprite;
+        Microsoft::WRL::ComPtr<ID3D12Resource> vertexResourceSprite;
+        D3D12_VERTEX_BUFFER_VIEW vertexBufferViewSprite{};
+        D3D12_INDEX_BUFFER_VIEW indexBufferViewSprite{};
+        Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResourceSprite;
+        ge3::TransformationMatrix* transformationMatrixDataSprite = nullptr;
 
-    // Material
-    Microsoft::WRL::ComPtr<ID3D12Resource> materialResource;
-    ge3::Material* materialData = nullptr;
-    Microsoft::WRL::ComPtr<ID3D12Resource> terrainMaterialResource;
-    ge3::Material* terrainMaterialData = nullptr;
-    Microsoft::WRL::ComPtr<ID3D12Resource> terrainPbrMaterialResource;
-    TerrainPbrLibraryGpuConstants* terrainPbrMaterialData = nullptr;
-    TerrainPbrMaterialDefinition titleGroundMaterialDefinition;
+        // Material
+        Microsoft::WRL::ComPtr<ID3D12Resource> materialResource;
+        ge3::Material* materialData = nullptr;
+        Microsoft::WRL::ComPtr<ID3D12Resource> terrainMaterialResource;
+        ge3::Material* terrainMaterialData = nullptr;
+        Microsoft::WRL::ComPtr<ID3D12Resource> terrainPbrMaterialResource;
+        TerrainPbrLibraryGpuConstants* terrainPbrMaterialData = nullptr;
+        TerrainPbrMaterialDefinition titleGroundMaterialDefinition;
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> materialResourceSprite;
-    ge3::Material* materialDataSprite = nullptr;
+        Microsoft::WRL::ComPtr<ID3D12Resource> materialResourceSprite;
+        ge3::Material* materialDataSprite = nullptr;
 
-    // Lights
-    ge3::DirectionalLight directionalLightData{};
-    Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource;
-    ge3::DirectionalLight* mappedLight = nullptr;
+        // Lights
+        ge3::DirectionalLight directionalLightData{};
+        Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource;
+        ge3::DirectionalLight* mappedLight = nullptr;
 
-    ge3::PointLight pointLightData{};
-    Microsoft::WRL::ComPtr<ID3D12Resource> pointLightResource;
-    ge3::PointLight* mappedPointLight = nullptr;
+        ge3::PointLight pointLightData{};
+        Microsoft::WRL::ComPtr<ID3D12Resource> pointLightResource;
+        ge3::PointLight* mappedPointLight = nullptr;
 
-    ge3::SpotLight spotLight{};
-    Microsoft::WRL::ComPtr<ID3D12Resource> spotLightResource;
-    ge3::SpotLight* mappedSpotLight = nullptr;
+        ge3::SpotLight spotLight{};
+        Microsoft::WRL::ComPtr<ID3D12Resource> spotLightResource;
+        ge3::SpotLight* mappedSpotLight = nullptr;
 
-    // Camera
-    Microsoft::WRL::ComPtr<ID3D12Resource> cameraResource;
-    CameraForGPU* mappedCamera = nullptr;
-    ge3::DirectionalLight titleVehicleReferenceLight{};
-    ge3::Vector3 titleVehicleReferenceNormal{0,0,-1};
-    ge3::Vector3 titleVehicleReferenceView{0,0.32f,-0.95f};
+        // Camera
+        Microsoft::WRL::ComPtr<ID3D12Resource> cameraResource;
+        CameraForGPU* mappedCamera = nullptr;
+        ge3::DirectionalLight titleVehicleReferenceLight{};
+        ge3::Vector3 titleVehicleReferenceNormal{0,0,-1};
+        ge3::Vector3 titleVehicleReferenceView{0,0.32f,-0.95f};
 
-    // Cascaded shadow maps
-    Microsoft::WRL::ComPtr<ID3D12Resource> cascadeShadowResource;
-    CascadeShadowData* mappedCascadeShadow = nullptr;
-    std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, kCascadeShadowCount> cascadeShadowDrawResources{};
-    std::array<CascadeShadowData*, kCascadeShadowCount> mappedCascadeShadowDraw{};
-    std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, kCascadeShadowCount> cascadeShadowMaps{};
-    std::array<D3D12_CPU_DESCRIPTOR_HANDLE, kCascadeShadowCount> cascadeShadowDsvCpu{};
-    std::array<D3D12_GPU_DESCRIPTOR_HANDLE, kCascadeShadowCount> cascadeShadowSrvGpuHandles{};
-    D3D12_GPU_DESCRIPTOR_HANDLE cascadeShadowSrvGpu{};
-    D3D12_GPU_DESCRIPTOR_HANDLE cascadeShadowSrvTableGpu{};
-    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> cascadeShadowDsvHeap;
-    std::array<D3D12_RESOURCE_STATES, kCascadeShadowCount> cascadeShadowStates{};
+        // Cascaded shadow maps
+        Microsoft::WRL::ComPtr<ID3D12Resource> cascadeShadowResource;
+        CascadeShadowData* mappedCascadeShadow = nullptr;
+        std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, kCascadeShadowCount> cascadeShadowDrawResources{};
+        std::array<CascadeShadowData*, kCascadeShadowCount> mappedCascadeShadowDraw{};
+        std::array<Microsoft::WRL::ComPtr<ID3D12Resource>, kCascadeShadowCount> cascadeShadowMaps{};
+        std::array<D3D12_CPU_DESCRIPTOR_HANDLE, kCascadeShadowCount> cascadeShadowDsvCpu{};
+        std::array<D3D12_GPU_DESCRIPTOR_HANDLE, kCascadeShadowCount> cascadeShadowSrvGpuHandles{};
+        D3D12_GPU_DESCRIPTOR_HANDLE cascadeShadowSrvGpu{};
+        D3D12_GPU_DESCRIPTOR_HANDLE cascadeShadowSrvTableGpu{};
+        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> cascadeShadowDsvHeap;
+        std::array<D3D12_RESOURCE_STATES, kCascadeShadowCount> cascadeShadowStates{};
 
-    // Texture
-    Microsoft::WRL::ComPtr<ID3D12Resource> textureResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> textureResource2;
-    Microsoft::WRL::ComPtr<ID3D12Resource> terrainAlbedoTextureResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> terrainDetailCacheTextureResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> terrainDetailNormalMapTextureResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> terrainPbrNormalTextureResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> terrainPbrOrmTextureResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> terrainPbrHeightTextureResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> circle2TextureResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> gradationLineTextureResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> skyboxTextureResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> animatedCubeTextureResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> flatNormalTextureResource;
-    D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU{};
-    D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU2{};
-    D3D12_GPU_DESCRIPTOR_HANDLE terrainAlbedoTextureSrvHandleGPU{};
-    D3D12_GPU_DESCRIPTOR_HANDLE terrainDetailCacheTextureSrvHandleGPU{};
-    D3D12_GPU_DESCRIPTOR_HANDLE terrainDetailNormalMapTextureSrvHandleGPU{};
-    D3D12_GPU_DESCRIPTOR_HANDLE terrainPbrNormalTextureSrvHandleGPU{};
-    D3D12_GPU_DESCRIPTOR_HANDLE terrainPbrOrmTextureSrvHandleGPU{};
-    D3D12_GPU_DESCRIPTOR_HANDLE terrainPbrHeightTextureSrvHandleGPU{};
-    D3D12_GPU_DESCRIPTOR_HANDLE circle2TextureSrvHandleGPU{};
-    D3D12_GPU_DESCRIPTOR_HANDLE gradationLineTextureSrvHandleGPU{};
-    D3D12_GPU_DESCRIPTOR_HANDLE skyboxTextureSrvHandleGPU{};
-    D3D12_GPU_DESCRIPTOR_HANDLE animatedCubeTextureSrvHandleGPU{};
-    D3D12_GPU_DESCRIPTOR_HANDLE flatNormalTextureSrvHandleGPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU2{};
-    D3D12_CPU_DESCRIPTOR_HANDLE terrainAlbedoTextureSrvHandleCPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE terrainDetailCacheTextureSrvHandleCPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE terrainDetailNormalMapTextureSrvHandleCPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE terrainPbrNormalTextureSrvHandleCPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE terrainPbrOrmTextureSrvHandleCPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE terrainPbrHeightTextureSrvHandleCPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE circle2TextureSrvHandleCPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE gradationLineTextureSrvHandleCPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE skyboxTextureSrvHandleCPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE animatedCubeTextureSrvHandleCPU{};
-    D3D12_CPU_DESCRIPTOR_HANDLE flatNormalTextureSrvHandleCPU{};
-    // Sphere
-    SphereMeshData sphere{};
+        // Texture
+        Microsoft::WRL::ComPtr<ID3D12Resource> textureResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> textureResource2;
+        Microsoft::WRL::ComPtr<ID3D12Resource> terrainAlbedoTextureResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> terrainDetailCacheTextureResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> terrainDetailNormalMapTextureResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> terrainPbrNormalTextureResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> terrainPbrOrmTextureResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> terrainPbrHeightTextureResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> circle2TextureResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> gradationLineTextureResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> skyboxTextureResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> animatedCubeTextureResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> flatNormalTextureResource;
+        D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU{};
+        D3D12_GPU_DESCRIPTOR_HANDLE textureSrvHandleGPU2{};
+        D3D12_GPU_DESCRIPTOR_HANDLE terrainAlbedoTextureSrvHandleGPU{};
+        D3D12_GPU_DESCRIPTOR_HANDLE terrainDetailCacheTextureSrvHandleGPU{};
+        D3D12_GPU_DESCRIPTOR_HANDLE terrainDetailNormalMapTextureSrvHandleGPU{};
+        D3D12_GPU_DESCRIPTOR_HANDLE terrainPbrNormalTextureSrvHandleGPU{};
+        D3D12_GPU_DESCRIPTOR_HANDLE terrainPbrOrmTextureSrvHandleGPU{};
+        D3D12_GPU_DESCRIPTOR_HANDLE terrainPbrHeightTextureSrvHandleGPU{};
+        D3D12_GPU_DESCRIPTOR_HANDLE circle2TextureSrvHandleGPU{};
+        D3D12_GPU_DESCRIPTOR_HANDLE gradationLineTextureSrvHandleGPU{};
+        D3D12_GPU_DESCRIPTOR_HANDLE skyboxTextureSrvHandleGPU{};
+        D3D12_GPU_DESCRIPTOR_HANDLE animatedCubeTextureSrvHandleGPU{};
+        D3D12_GPU_DESCRIPTOR_HANDLE flatNormalTextureSrvHandleGPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE textureSrvHandleCPU2{};
+        D3D12_CPU_DESCRIPTOR_HANDLE terrainAlbedoTextureSrvHandleCPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE terrainDetailCacheTextureSrvHandleCPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE terrainDetailNormalMapTextureSrvHandleCPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE terrainPbrNormalTextureSrvHandleCPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE terrainPbrOrmTextureSrvHandleCPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE terrainPbrHeightTextureSrvHandleCPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE circle2TextureSrvHandleCPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE gradationLineTextureSrvHandleCPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE skyboxTextureSrvHandleCPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE animatedCubeTextureSrvHandleCPU{};
+        D3D12_CPU_DESCRIPTOR_HANDLE flatNormalTextureSrvHandleCPU{};
+        // Sphere
+        SphereMeshData sphere{};
 
-    // Skybox
-    SkyboxMeshData skybox{};
+        // Skybox
+        SkyboxMeshData skybox{};
 
-    // VFX primitives
-    RingMeshData ring{};
-    CylinderMeshData cylinder{};
-    SpearMeshData spear{};
-    OrbitRibbonMeshData orbitRibbon{};
+        // VFX primitives
+        RingMeshData ring{};
+        CylinderMeshData cylinder{};
+        SpearMeshData spear{};
+        OrbitRibbonMeshData orbitRibbon{};
 
-    // Model
-    GpuMeshResource modelMesh{};
+        // Model
+        GpuMeshResource modelMesh{};
 
-    GpuMeshResource animatedCubeMesh{};
-    Microsoft::WRL::ComPtr<ID3D12Resource> animatedCubeTransformResource;
-    ge3::TransformationMatrix* animatedCubeTransformData = nullptr;
+        GpuMeshResource animatedCubeMesh{};
+        Microsoft::WRL::ComPtr<ID3D12Resource> animatedCubeTransformResource;
+        ge3::TransformationMatrix* animatedCubeTransformData = nullptr;
 
-    Microsoft::WRL::ComPtr<ID3D12Resource> skeletonDebugVertexResource;
-    Microsoft::WRL::ComPtr<ID3D12Resource> skeletonDebugTransformResource;
-    D3D12_VERTEX_BUFFER_VIEW skeletonDebugVBV{};
-    SkeletonDebugLineVertex* mappedSkeletonDebugLines = nullptr;
-    ge3::TransformationMatrix* skeletonDebugTransformData = nullptr;
-    UINT skeletonDebugVertexCapacity = 0;
-    UINT skeletonDebugVertexCount = 0;
-    ge3::debug::DebugDrawSystem debugDraw;
-    // Dedicated gameplay production buffer. It deliberately does not share
-    // Debug.Draw visibility flags so hostile fire remains visible in Release.
-    ge3::debug::DebugDrawSystem enemyThreatVisualDraw;
+        Microsoft::WRL::ComPtr<ID3D12Resource> skeletonDebugVertexResource;
+        Microsoft::WRL::ComPtr<ID3D12Resource> skeletonDebugTransformResource;
+        D3D12_VERTEX_BUFFER_VIEW skeletonDebugVBV{};
+        SkeletonDebugLineVertex* mappedSkeletonDebugLines = nullptr;
+        ge3::TransformationMatrix* skeletonDebugTransformData = nullptr;
+        UINT skeletonDebugVertexCapacity = 0;
+        UINT skeletonDebugVertexCount = 0;
+        ge3::debug::DebugDrawSystem debugDraw;
+        // Dedicated gameplay production buffer. It deliberately does not share
+        // Debug.Draw visibility flags so hostile fire remains visible in Release.
+        ge3::debug::DebugDrawSystem enemyThreatVisualDraw;
+    };
+
+    RenderBindings& Bindings() noexcept { return renderBindings_; }
+    const RenderBindings& Bindings() const noexcept { return renderBindings_; }
 
 private:
-    std::vector<AppManagedTextureResource> vfxTextureLibrary;
-    std::vector<AppManagedModelResource> vfxModelLibrary;
-    std::vector<AppModelObjectInstance> vfxModelObjects;
-    uint32_t trainingSwordModelIndex = UINT32_MAX;
-    uint32_t railVehicleModelIndex = UINT32_MAX;
-    AppModelObjectInstance weaponAttachmentObject{};
-    AppModelObjectInstance railVehicleObject{};
-    AppModelObjectInstance railVehicleOccupantObject{};
-    ge3::ModelData modelData{};
-    ge3::ModelData animatedCubeData{};
-    AnimationClip animatedCubeAnimation{};
+    RenderBindings renderBindings_;
+    std::vector<AppManagedTextureResource> vfxTextureLibrary_;
+    std::vector<AppManagedModelResource> vfxModelLibrary_;
+    std::vector<AppModelObjectInstance> vfxModelObjects_;
+    uint32_t trainingSwordModelIndex_ = UINT32_MAX;
+    uint32_t railVehicleModelIndex_ = UINT32_MAX;
+    AppModelObjectInstance weaponAttachmentObject_{};
+    AppModelObjectInstance railVehicleObject_{};
+    AppModelObjectInstance railVehicleOccupantObject_{};
+    ge3::ModelData modelData_{};
+    ge3::ModelData animatedCubeData_{};
+    AnimationClip animatedCubeAnimation_{};
     static constexpr uint32_t kSkinnedModelCount = 3;
-    std::array<SkinnedModelInstance, kSkinnedModelCount> skinnedModels{};
-    uint32_t activeSkinnedModelIndex = 0;
-    TerrainMaterialLibrary terrainMaterialLibrary;
-    CourseMeshRenderQueue courseMeshRenderQueue;
-    CourseRailTrackRenderer courseRailTrackRenderer;
+    std::array<SkinnedModelInstance, kSkinnedModelCount> skinnedModels_{};
+    uint32_t activeSkinnedModelIndex_ = 0;
+    TerrainMaterialLibrary terrainMaterialLibrary_;
+    CourseMeshRenderQueue courseMeshRenderQueue_;
+    CourseRailTrackRenderer courseRailTrackRenderer_;
     RailSceneryImpact::MeshCache sceneryCollisionMeshes_;
     std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> initialUploadResources_;
     std::vector<Microsoft::WRL::ComPtr<ID3D12Resource>> terrainRuntimeUploadResources_;

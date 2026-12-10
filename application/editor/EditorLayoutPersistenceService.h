@@ -113,7 +113,7 @@ private:
     std::unordered_map<std::string, EditorMajorWorkspaceLayoutState>
         majorWorkspaceLayouts_;
     std::unordered_map<EditorPanelHostArea, std::string> activePanels_;
-    EditorBottomDockGroup activeBottomDockGroup_ = EditorBottomDockGroup::Output;
+    EditorBottomDockGroup activeBottomDockGroup_ = EditorBottomDockGroup::kOutput;
     std::string bottomDockSearch_;
     bool bottomDockDeveloperPanelsVisible_ = false;
 };

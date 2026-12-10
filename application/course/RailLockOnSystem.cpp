@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailLockOnSystem.h"
 #include "GameplaySettingsValidation.h"
 
@@ -185,9 +186,9 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     debugFrame_.releasedTokens = lastRelease_.tokens;
     debugFrame_.reticle = reticle_.State();
     debugFrame_.elapsedTime = elapsedTimeSeconds_;
-    debugFrame_.anchorCount = static_cast<int>(registry_.Anchors().size());
+    debugFrame_.anchorCount = static_cast<std::int32_t>(registry_.Anchors().size());
     debugFrame_.acceptedThisFrame = resolver_.AcceptedThisFrame();
-    debugFrame_.releasedThisFrame = static_cast<int>(lastRelease_.tokens.size());
+    debugFrame_.releasedThisFrame = static_cast<std::int32_t>(lastRelease_.tokens.size());
 }
 
 // 照準レイ、補助対象、ロック候補をデバッグ描画に追加する。
@@ -201,48 +202,41 @@ void RailLockOnSystem::AppendDebugDraw(ge3::debug::DebugDrawSystem& debugDraw) c
         debugDraw.AddPoint(aim.worldAimPoint, aim.hasWorldHit ? 0.55f : 0.24f, rayColor);
         if (aim.hasWorldHit) {
             debugDraw.AddLine(
-                aim.worldAimPoint,
-                {
+                aim.worldAimPoint, {
                     aim.worldAimPoint.x + aim.worldAimNormal.x * 2.0f,
                     aim.worldAimPoint.y + aim.worldAimNormal.y * 2.0f,
-                    aim.worldAimPoint.z + aim.worldAimNormal.z * 2.0f},
-                {0.25f, 1.0f, 0.42f, 0.92f});
+                    aim.worldAimPoint.z + aim.worldAimNormal.z * 2.0f}, {0.25f, 1.0f, 0.42f, 0.92f});
         }
     }
 
     const RailAimAssistFrame& assist = aimAssist_.Frame();
     if (assist.active) {
         debugDraw.AddLine(
-            assist.rawAim.worldRayOrigin,
-            {
+            assist.rawAim.worldRayOrigin, {
                 assist.rawAim.worldRayOrigin.x +
                     assist.rawAim.worldRayDirection.x * assist.rawAim.maxDistance,
                 assist.rawAim.worldRayOrigin.y +
                     assist.rawAim.worldRayDirection.y * assist.rawAim.maxDistance,
                 assist.rawAim.worldRayOrigin.z +
-                    assist.rawAim.worldRayDirection.z * assist.rawAim.maxDistance},
-            {0.35f, 0.55f, 1.0f, 0.28f});
+                    assist.rawAim.worldRayDirection.z * assist.rawAim.maxDistance}, {0.35f, 0.55f, 1.0f, 0.28f});
         debugDraw.AddPoint(
             assist.targetWorldPosition,
-            0.8f,
-            {1.0f, 0.82f, 0.18f, 0.95f});
+            0.8f, {1.0f, 0.82f, 0.18f, 0.95f});
     }
 
     for (const RailLockCandidate& candidate : debugFrame_.candidates) {
         ge3::Vector4 color{0.25f, 0.65f, 1.0f, 0.75f};
         if (candidate.lockable) {
             color = {0.1f, 1.0f, 0.45f, 1.0f};
-        } else if (candidate.rejectReason == RailLockRejectReason::AlreadyLocked) {
+        } else if (candidate.rejectReason == RailLockRejectReason::kAlreadyLocked) {
             color = {1.0f, 0.86f, 0.2f, 1.0f};
-        } else if (candidate.rejectReason != RailLockRejectReason::NotSwept &&
-                   candidate.rejectReason != RailLockRejectReason::LockModeInactive) {
+        } else if (candidate.rejectReason != RailLockRejectReason::kNotSwept &&
+                   candidate.rejectReason != RailLockRejectReason::kLockModeInactive) {
             color = {1.0f, 0.25f, 0.18f, 0.75f};
         }
         debugDraw.AddPoint(candidate.anchor.worldPosition, 1.1f, color);
         debugDraw.AddCircle(
-            candidate.anchor.worldPosition,
-            {1.0f, 0.0f, 0.0f},
-            {0.0f, 1.0f, 0.0f},
+            candidate.anchor.worldPosition, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f},
             1.5f,
             color,
             20);

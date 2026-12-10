@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorObjProductionImportBridge.h"
 
 #include "../io/EditorFileTransaction.h"
@@ -135,7 +136,8 @@ bool ConvertObjModel(
     const std::string sourceIdentity = !source.guid.empty()
         ? source.guid
         : BuildEditorAssetProvisionalGuid(source.kind, source.logicalPath);
-    geometry.vertices.reserve(model.vertices.size());
+    std::vector<EditorGeometryVertex> vertices;
+    vertices.reserve(model.vertices.size());
     for (std::size_t index = 0; index < model.vertices.size(); ++index) {
         const ge3::VertexData& sourceVertex = model.vertices[index];
         EditorGeometryVertex vertex{};
@@ -147,7 +149,7 @@ bool ConvertObjModel(
         vertex.normal = sourceVertex.normal;
         vertex.u = sourceVertex.texcoord.x;
         vertex.v = sourceVertex.texcoord.y;
-        geometry.vertices.push_back(std::move(vertex));
+        vertices.push_back(std::move(vertex));
     }
 
     const std::size_t sourceTriangleCount = model.indices.size() / 3;
@@ -176,7 +178,8 @@ bool ConvertObjModel(
         materialSlotCount,
         static_cast<uint32_t>((std::max)(std::size_t{1}, model.materials.size())));
 
-    geometry.triangles.reserve(sourceTriangleCount);
+    std::vector<EditorGeometryTriangle> triangles;
+    triangles.reserve(sourceTriangleCount);
     uint32_t droppedDegenerateTriangles = 0;
     for (std::size_t triangleIndex = 0;
          triangleIndex < sourceTriangleCount;
@@ -184,20 +187,20 @@ bool ConvertObjModel(
         const uint32_t a = model.indices[triangleIndex * 3 + 0];
         const uint32_t b = model.indices[triangleIndex * 3 + 1];
         const uint32_t c = model.indices[triangleIndex * 3 + 2];
-        if (a >= geometry.vertices.size() ||
-            b >= geometry.vertices.size() ||
-            c >= geometry.vertices.size()) {
+        if (a >= vertices.size() ||
+            b >= vertices.size() ||
+            c >= vertices.size()) {
             if (errorMessage != nullptr) {
                 *errorMessage = "OBJ triangle references an invalid vertex.";
             }
             return false;
         }
         const ge3::Vector3 edgeA = Subtract(
-            geometry.vertices[b].position,
-            geometry.vertices[a].position);
+            vertices[b].position,
+            vertices[a].position);
         const ge3::Vector3 edgeB = Subtract(
-            geometry.vertices[c].position,
-            geometry.vertices[a].position);
+            vertices[c].position,
+            vertices[a].position);
         if (a == b || b == c || c == a ||
             LengthSquared(Cross(edgeA, edgeB)) <= 1.0e-12f) {
             ++droppedDegenerateTriangles;
@@ -209,13 +212,14 @@ bool ConvertObjModel(
         triangle.vertices[1] = b;
         triangle.vertices[2] = c;
         triangle.materialSlot = triangleMaterialSlots[triangleIndex];
-        geometry.triangles.push_back(std::move(triangle));
+        triangles.push_back(std::move(triangle));
     }
     if (droppedDegenerateTriangles != 0) {
         diagnostics.push_back(
             "Dropped " + std::to_string(droppedDegenerateTriangles) +
             " degenerate OBJ triangles during import.");
     }
+    geometry = EditorGeometryMesh(std::move(vertices), std::move(triangles));
     geometry.CompactUnusedVertices();
     const EditorGeometryValidationReport validation = geometry.Validate();
     if (!validation.Succeeded()) {
@@ -341,7 +345,7 @@ bool EditorObjProductionImportBridge::CanImport(
     const EditorAssetRecord& source) {
     const std::string extension = Lowercase(
         std::filesystem::path(source.sourcePath).extension().string());
-    return source.kind == EditorAssetKind::Mesh &&
+    return source.kind == EditorAssetKind::kMesh &&
         source.referenceable &&
         !source.missing &&
         (extension == ".obj" || extension == ".gltf" ||
@@ -362,7 +366,7 @@ bool EditorObjProductionImportBridge::IsProductionForSource(
     const EditorAssetRecord& production,
     const EditorAssetRecord& source,
     const std::filesystem::path& projectRoot) {
-    if (production.kind != EditorAssetKind::Mesh || production.missing ||
+    if (production.kind != EditorAssetKind::kMesh || production.missing ||
         !production.referenceable || production.guid.empty() ||
         Lowercase(std::filesystem::path(production.sourcePath).extension().string()) !=
             ".mesh") {
@@ -502,7 +506,7 @@ EditorObjProductionImportBridge::ImportAndBake(
 
     EditorAssetRecord outputRecord{};
     const EditorAssetRecord* existing =
-        registry_.Find(EditorAssetKind::Mesh, outputId);
+        registry_.Find(EditorAssetKind::kMesh, outputId);
     if (existing != nullptr) {
         if (Lowercase(
                 std::filesystem::path(existing->sourcePath)
@@ -522,7 +526,7 @@ EditorObjProductionImportBridge::ImportAndBake(
         outputRecord = *existing;
         result.reimported = true;
     } else {
-        outputRecord.kind = EditorAssetKind::Mesh;
+        outputRecord.kind = EditorAssetKind::kMesh;
         outputRecord.id = outputId;
         outputRecord.guid = GenerateEditorAssetGuid();
         outputRecord.displayName = outputId;
@@ -568,7 +572,7 @@ EditorObjProductionImportBridge::ImportAndBake(
     if (!document.Serialize(sourceText, &buildError) ||
         !cooked.Serialize(cookedBytes, &buildError) ||
         (request.settings.collisionMode !=
-                EditorMeshCollisionBuildMode::None &&
+                EditorMeshCollisionBuildMode::kNone &&
             !collision.Serialize(collisionBytes, &buildError))) {
         SetError(
             result,
@@ -611,7 +615,7 @@ EditorObjProductionImportBridge::ImportAndBake(
             CookedMeshValidator(),
             &transactionError) ||
         (request.settings.collisionMode !=
-                EditorMeshCollisionBuildMode::None &&
+                EditorMeshCollisionBuildMode::kNone &&
             !transaction.StageWrite(
                 collisionPath,
                 collisionBytes,
@@ -676,9 +680,9 @@ EditorObjProductionImportBridge::ImportAndBake(
     result.succeeded = true;
     result.record = outputRecord;
     result.vertexCount =
-        static_cast<uint32_t>(document.geometry.vertices.size());
+        static_cast<uint32_t>(document.geometry.Vertices().size());
     result.triangleCount =
-        static_cast<uint32_t>(document.geometry.triangles.size());
+        static_cast<uint32_t>(document.geometry.Triangles().size());
     result.materialSlotCount = materialSlotCount;
     result.lodCount = static_cast<uint32_t>(cooked.lods.size());
     result.artifactBytes =

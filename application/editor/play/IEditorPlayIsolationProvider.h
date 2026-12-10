@@ -16,7 +16,7 @@ public:
 
     virtual std::string_view Id() const noexcept = 0;
     virtual std::string_view Label() const noexcept = 0;
-    virtual int Order() const noexcept { return 0; }
+    virtual std::int32_t Order() const noexcept { return 0; }
     virtual bool Available() const noexcept = 0;
     virtual bool Capture(EditorPlaySnapshot& snapshot, EditorError* error) const = 0;
     virtual bool Restore(const EditorPlaySnapshot& snapshot, EditorError* error) const = 0;

@@ -157,7 +157,7 @@ EditorMeshRendererRuntimeFactory::Instantiate(
         const EditorAssetRecord* asset =
             target->assets->FindByGuid(assetGuid);
         if (assetGuid.empty() || asset == nullptr ||
-            asset->kind != EditorAssetKind::Mesh ||
+            asset->kind != EditorAssetKind::kMesh ||
             !asset->referenceable || asset->missing ||
             asset->provisionalGuid ||
             !IsDurableEditorAssetGuid(assetGuid)) {
@@ -166,8 +166,7 @@ EditorMeshRendererRuntimeFactory::Instantiate(
                 "\": durable Mesh Asset is missing or invalid.");
             continue;
         }
-        instances.push_back(
-            {record.stableId,
+        instances.push_back( {record.stableId,
              record.entity->guid,
              assetGuid,
              record.sourceHash});

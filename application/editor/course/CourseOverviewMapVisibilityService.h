@@ -10,16 +10,16 @@
 namespace editor {
 
 enum class CourseOverviewMapDrawBatchTopology : uint8_t {
-    Polyline,
-    Segment,
+    kPolyline,
+    kSegment,
 };
 
 // A draw-ready command. Rail samples that share an authoring segment and
 // style are emitted as one polyline instead of one UI command per sample.
 struct CourseOverviewMapDrawBatch final {
     CourseOverviewMapDrawBatchTopology topology =
-        CourseOverviewMapDrawBatchTopology::Polyline;
-    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
+        CourseOverviewMapDrawBatchTopology::kPolyline;
+    CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::kNone;
     uint32_t color = 0xffffffffu;
     float thickness = 1.0f;
     std::vector<ge3::Vector2> points;

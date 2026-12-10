@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include <algorithm>
 #include <cmath>
 #include "utils/math/MathUtils.h"
@@ -34,7 +36,7 @@ struct SunfallFrameConstants {
     ge3::Vector4 skyPalette{};
 };
 static_assert(sizeof(SunfallFrameConstants) == 56 * sizeof(float));
-inline constexpr unsigned kSunfallFrameDwords=sizeof(SunfallFrameConstants)/sizeof(float);
+inline constexpr std::uint32_t kSunfallFrameDwords=sizeof(SunfallFrameConstants)/sizeof(float);
 static_assert(kSunfallFrameDwords+2<=64); // Two descriptor tables.
 
 class SunfallExposure final {

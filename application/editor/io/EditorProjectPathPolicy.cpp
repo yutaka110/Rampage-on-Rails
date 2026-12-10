@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorProjectPathPolicy.h"
 
 #include <algorithm>

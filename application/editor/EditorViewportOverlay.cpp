@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorViewportOverlay.h"
 
 #include <algorithm>
@@ -16,14 +17,14 @@ struct OverlayRect {
 };
 
 constexpr std::array<EditorViewportOverlayLayerId, kEditorViewportOverlayLayerCount> kLayers{
-    EditorViewportOverlayLayerId::GameplayHud,
-    EditorViewportOverlayLayerId::AuthoringHelpers,
-    EditorViewportOverlayLayerId::SelectionOutline,
-    EditorViewportOverlayLayerId::ObjectLabels,
-    EditorViewportOverlayLayerId::CourseNavigation,
-    EditorViewportOverlayLayerId::VfxDebug,
-    EditorViewportOverlayLayerId::Performance,
-    EditorViewportOverlayLayerId::CameraSafeFrame};
+    EditorViewportOverlayLayerId::kGameplayHud,
+    EditorViewportOverlayLayerId::kAuthoringHelpers,
+    EditorViewportOverlayLayerId::kSelectionOutline,
+    EditorViewportOverlayLayerId::kObjectLabels,
+    EditorViewportOverlayLayerId::kCourseNavigation,
+    EditorViewportOverlayLayerId::kVfxDebug,
+    EditorViewportOverlayLayerId::kPerformance,
+    EditorViewportOverlayLayerId::kCameraSafeFrame};
 
 bool Intersects(const OverlayRect& a, const OverlayRect& b) {
     return a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
@@ -67,36 +68,36 @@ uint32_t ApplyAlpha(uint32_t color, float alpha) {
 
 const char* EditorViewportOverlayLayerStableId(EditorViewportOverlayLayerId layer) {
     switch (layer) {
-    case EditorViewportOverlayLayerId::GameplayHud: return "gameplay-hud";
-    case EditorViewportOverlayLayerId::AuthoringHelpers: return "authoring-helpers";
-    case EditorViewportOverlayLayerId::SelectionOutline: return "selection-outline";
-    case EditorViewportOverlayLayerId::ObjectLabels: return "object-labels";
-    case EditorViewportOverlayLayerId::CourseNavigation: return "course-navigation";
-    case EditorViewportOverlayLayerId::VfxDebug: return "vfx-debug";
-    case EditorViewportOverlayLayerId::Performance: return "performance";
-    case EditorViewportOverlayLayerId::CameraSafeFrame: return "camera-safe-frame";
-    case EditorViewportOverlayLayerId::Count: break;
+    case EditorViewportOverlayLayerId::kGameplayHud: return "gameplay-hud";
+    case EditorViewportOverlayLayerId::kAuthoringHelpers: return "authoring-helpers";
+    case EditorViewportOverlayLayerId::kSelectionOutline: return "selection-outline";
+    case EditorViewportOverlayLayerId::kObjectLabels: return "object-labels";
+    case EditorViewportOverlayLayerId::kCourseNavigation: return "course-navigation";
+    case EditorViewportOverlayLayerId::kVfxDebug: return "vfx-debug";
+    case EditorViewportOverlayLayerId::kPerformance: return "performance";
+    case EditorViewportOverlayLayerId::kCameraSafeFrame: return "camera-safe-frame";
+    case EditorViewportOverlayLayerId::kCount: break;
     }
     return "unknown";
 }
 
 const char* EditorViewportOverlayLayerLabel(EditorViewportOverlayLayerId layer) {
     switch (layer) {
-    case EditorViewportOverlayLayerId::GameplayHud: return "Gameplay HUD";
-    case EditorViewportOverlayLayerId::AuthoringHelpers: return "Authoring Helpers";
-    case EditorViewportOverlayLayerId::SelectionOutline: return "Selection Outline";
-    case EditorViewportOverlayLayerId::ObjectLabels: return "Object Labels";
-    case EditorViewportOverlayLayerId::CourseNavigation: return "Course / Navigation";
-    case EditorViewportOverlayLayerId::VfxDebug: return "VFX Debug";
-    case EditorViewportOverlayLayerId::Performance: return "Performance";
-    case EditorViewportOverlayLayerId::CameraSafeFrame: return "Camera Safe Frame";
-    case EditorViewportOverlayLayerId::Count: break;
+    case EditorViewportOverlayLayerId::kGameplayHud: return "Gameplay HUD";
+    case EditorViewportOverlayLayerId::kAuthoringHelpers: return "Authoring Helpers";
+    case EditorViewportOverlayLayerId::kSelectionOutline: return "Selection Outline";
+    case EditorViewportOverlayLayerId::kObjectLabels: return "Object Labels";
+    case EditorViewportOverlayLayerId::kCourseNavigation: return "Course / Navigation";
+    case EditorViewportOverlayLayerId::kVfxDebug: return "VFX Debug";
+    case EditorViewportOverlayLayerId::kPerformance: return "Performance";
+    case EditorViewportOverlayLayerId::kCameraSafeFrame: return "Camera Safe Frame";
+    case EditorViewportOverlayLayerId::kCount: break;
     }
     return "Unknown";
 }
 
 bool EditorViewportOverlayLayerIsGameplay(EditorViewportOverlayLayerId layer) {
-    return layer == EditorViewportOverlayLayerId::GameplayHud;
+    return layer == EditorViewportOverlayLayerId::kGameplayHud;
 }
 
 EditorViewportOverlayCommandSink::EditorViewportOverlayCommandSink(
@@ -108,7 +109,7 @@ bool EditorViewportOverlayCommandSink::Line(
     float x0, float y0, float x1, float y1, uint32_t color, float thickness,
     const EditorViewportOverlayItemOptions& options) {
     return service_ != nullptr && service_->SubmitPrimitive(
-        layer_, EditorViewportOverlayCommandType::Line, x0, y0, x1, y1, 0.0f,
+        layer_, EditorViewportOverlayCommandType::kLine, x0, y0, x1, y1, 0.0f,
         color, thickness, {}, options);
 }
 
@@ -116,7 +117,7 @@ bool EditorViewportOverlayCommandSink::Rect(
     float x0, float y0, float x1, float y1, uint32_t color, float thickness,
     const EditorViewportOverlayItemOptions& options) {
     return service_ != nullptr && service_->SubmitPrimitive(
-        layer_, EditorViewportOverlayCommandType::Rect, x0, y0, x1, y1, 0.0f,
+        layer_, EditorViewportOverlayCommandType::kRect, x0, y0, x1, y1, 0.0f,
         color, thickness, {}, options);
 }
 
@@ -124,7 +125,7 @@ bool EditorViewportOverlayCommandSink::RectFilled(
     float x0, float y0, float x1, float y1, uint32_t color,
     const EditorViewportOverlayItemOptions& options) {
     return service_ != nullptr && service_->SubmitPrimitive(
-        layer_, EditorViewportOverlayCommandType::RectFilled, x0, y0, x1, y1, 0.0f,
+        layer_, EditorViewportOverlayCommandType::kRectFilled, x0, y0, x1, y1, 0.0f,
         color, 1.0f, {}, options);
 }
 
@@ -132,7 +133,7 @@ bool EditorViewportOverlayCommandSink::Circle(
     float x, float y, float radius, uint32_t color, float thickness,
     const EditorViewportOverlayItemOptions& options) {
     return service_ != nullptr && service_->SubmitPrimitive(
-        layer_, EditorViewportOverlayCommandType::Circle, x, y, 0.0f, 0.0f, radius,
+        layer_, EditorViewportOverlayCommandType::kCircle, x, y, 0.0f, 0.0f, radius,
         color, thickness, {}, options);
 }
 
@@ -140,7 +141,7 @@ bool EditorViewportOverlayCommandSink::CircleFilled(
     float x, float y, float radius, uint32_t color,
     const EditorViewportOverlayItemOptions& options) {
     return service_ != nullptr && service_->SubmitPrimitive(
-        layer_, EditorViewportOverlayCommandType::CircleFilled, x, y, 0.0f, 0.0f, radius,
+        layer_, EditorViewportOverlayCommandType::kCircleFilled, x, y, 0.0f, 0.0f, radius,
         color, 1.0f, {}, options);
 }
 
@@ -148,7 +149,7 @@ bool EditorViewportOverlayCommandSink::Label(
     float x, float y, std::string text, uint32_t color,
     const EditorViewportOverlayItemOptions& options) {
     return service_ != nullptr && service_->SubmitPrimitive(
-        layer_, EditorViewportOverlayCommandType::Label, x, y, 0.0f, 0.0f, 0.0f,
+        layer_, EditorViewportOverlayCommandType::kLabel, x, y, 0.0f, 0.0f, 0.0f,
         color, 1.0f, std::move(text), options);
 }
 
@@ -156,27 +157,27 @@ bool EditorViewportOverlayCommandSink::Icon(
     float x, float y, float radius, uint32_t color,
     const EditorViewportOverlayItemOptions& options) {
     return service_ != nullptr && service_->SubmitPrimitive(
-        layer_, EditorViewportOverlayCommandType::Icon, x, y, 0.0f, 0.0f, radius,
+        layer_, EditorViewportOverlayCommandType::kIcon, x, y, 0.0f, 0.0f, radius,
         color, 1.0f, {}, options);
 }
 
 EditorViewportOverlayService::EditorViewportOverlayService() {
     for (size_t index = 0; index < kLayers.size(); ++index) {
         EditorViewportOverlayLayerSettings settings{};
-        settings.drawOrder = static_cast<int>(index) * 100;
+        settings.drawOrder = static_cast<std::int32_t>(index) * 100;
         settings.hideDuringScreenshot = !EditorViewportOverlayLayerIsGameplay(kLayers[index]);
         layerSettings_[index] = settings;
     }
-    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::ObjectLabels)].maxDistance = 2500.0f;
-    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::ObjectLabels)].maxLabels = 128;
-    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::VfxDebug)].maxLabels = 128;
-    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::VfxDebug)].visible = false;
-    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::Performance)].visible = false;
-    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::CameraSafeFrame)].visible = false;
+    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::kObjectLabels)].maxDistance = 2500.0f;
+    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::kObjectLabels)].maxLabels = 128;
+    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::kVfxDebug)].maxLabels = 128;
+    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::kVfxDebug)].visible = false;
+    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::kPerformance)].visible = false;
+    layerSettings_[LayerIndex(EditorViewportOverlayLayerId::kCameraSafeFrame)].visible = false;
 }
 
 bool EditorViewportOverlayService::RegisterProvider(const IEditorViewportOverlayProvider& provider) {
-    if (provider.Id().empty() || provider.Layer() == EditorViewportOverlayLayerId::Count) {
+    if (provider.Id().empty() || provider.Layer() == EditorViewportOverlayLayerId::kCount) {
         return false;
     }
     const auto duplicate = std::find_if(
@@ -242,7 +243,7 @@ void EditorViewportOverlayService::Resolve() {
         }
         command.color = ApplyAlpha(command.color, alpha);
         command.backgroundColor = ApplyAlpha(command.backgroundColor, alpha);
-        if (command.type == EditorViewportOverlayCommandType::Label) {
+        if (command.type == EditorViewportOverlayCommandType::kLabel) {
             labels.push_back(std::move(command));
         } else {
             resolved_.push_back(std::move(command));
@@ -254,8 +255,8 @@ void EditorViewportOverlayService::Resolve() {
         [this](const EditorViewportOverlayCommand& a, const EditorViewportOverlayCommand& b) {
             if (a.options.selected != b.options.selected) return a.options.selected;
             if (a.options.priority != b.options.priority) return a.options.priority > b.options.priority;
-            const int aOrder = LayerSettings(a.layer).drawOrder;
-            const int bOrder = LayerSettings(b.layer).drawOrder;
+            const std::int32_t aOrder = LayerSettings(a.layer).drawOrder;
+            const std::int32_t bOrder = LayerSettings(b.layer).drawOrder;
             return aOrder != bOrder ? aOrder < bOrder : a.sequence < b.sequence;
         });
 
@@ -272,7 +273,7 @@ void EditorViewportOverlayService::Resolve() {
         }
 
         if (frameContext_.zoom < command.options.minZoom && command.options.iconFallback) {
-            command.type = EditorViewportOverlayCommandType::Icon;
+            command.type = EditorViewportOverlayCommandType::kIcon;
             command.radius = command.options.selected ? 6.0f : 4.0f;
             resolved_.push_back(std::move(command));
             ++labelCounts[layerIndex];
@@ -286,10 +287,7 @@ void EditorViewportOverlayService::Resolve() {
         const float horizontalStep = (baseRect.x1 - baseRect.x0) + 6.0f;
         const float verticalStep = (baseRect.y1 - baseRect.y0) + 4.0f;
         const std::array<std::array<float, 2>, 9> offsets{{
-            {{0.0f, 0.0f}}, {{0.0f, -verticalStep}}, {{0.0f, verticalStep}},
-            {{horizontalStep, 0.0f}}, {{-horizontalStep, 0.0f}},
-            {{horizontalStep, -verticalStep}}, {{horizontalStep, verticalStep}},
-            {{-horizontalStep, -verticalStep}}, {{-horizontalStep, verticalStep}}}};
+            {{0.0f, 0.0f}}, {{0.0f, -verticalStep}}, {{0.0f, verticalStep}}, {{horizontalStep, 0.0f}}, {{-horizontalStep, 0.0f}}, {{horizontalStep, -verticalStep}}, {{horizontalStep, verticalStep}}, {{-horizontalStep, -verticalStep}}, {{-horizontalStep, verticalStep}}}};
         bool placed = false;
         OverlayRect placedRect{};
         for (const auto& offset : offsets) {
@@ -320,7 +318,7 @@ void EditorViewportOverlayService::Resolve() {
             ++labelCounts[layerIndex];
             ++stats_.labelsDrawn;
         } else if (command.options.iconFallback) {
-            command.type = EditorViewportOverlayCommandType::Icon;
+            command.type = EditorViewportOverlayCommandType::kIcon;
             command.x0 = originalX;
             command.y0 = originalY;
             command.radius = 4.0f;
@@ -335,8 +333,8 @@ void EditorViewportOverlayService::Resolve() {
     std::stable_sort(
         resolved_.begin(), resolved_.end(),
         [this](const EditorViewportOverlayCommand& a, const EditorViewportOverlayCommand& b) {
-            const int aOrder = LayerSettings(a.layer).drawOrder;
-            const int bOrder = LayerSettings(b.layer).drawOrder;
+            const std::int32_t aOrder = LayerSettings(a.layer).drawOrder;
+            const std::int32_t bOrder = LayerSettings(b.layer).drawOrder;
             return aOrder != bOrder ? aOrder < bOrder : a.sequence < b.sequence;
         });
     stats_.resolved = static_cast<uint32_t>(resolved_.size());
@@ -359,22 +357,22 @@ void EditorViewportOverlayService::Render(ImDrawList* drawList) {
         const ImVec2 b = scope.ToDisplay(command.x1, command.y1);
         const float thickness = (std::max)(0.5f, scope.ScaleRadius(command.thickness));
         switch (command.type) {
-        case EditorViewportOverlayCommandType::Line:
+        case EditorViewportOverlayCommandType::kLine:
             output->AddLine(a, b, command.color, thickness);
             break;
-        case EditorViewportOverlayCommandType::Rect:
+        case EditorViewportOverlayCommandType::kRect:
             output->AddRect(a, b, command.color, 0.0f, 0, thickness);
             break;
-        case EditorViewportOverlayCommandType::RectFilled:
+        case EditorViewportOverlayCommandType::kRectFilled:
             output->AddRectFilled(a, b, command.color);
             break;
-        case EditorViewportOverlayCommandType::Circle:
+        case EditorViewportOverlayCommandType::kCircle:
             output->AddCircle(a, scope.ScaleRadius(command.radius), command.color, 24, thickness);
             break;
-        case EditorViewportOverlayCommandType::CircleFilled:
+        case EditorViewportOverlayCommandType::kCircleFilled:
             output->AddCircleFilled(a, scope.ScaleRadius(command.radius), command.color, 24);
             break;
-        case EditorViewportOverlayCommandType::Label: {
+        case EditorViewportOverlayCommandType::kLabel: {
             if (command.options.background) {
                 const ImVec2 textSize = ImGui::CalcTextSize(command.text.c_str());
                 output->AddRectFilled(
@@ -386,7 +384,7 @@ void EditorViewportOverlayService::Render(ImDrawList* drawList) {
             output->AddText(a, command.color, command.text.c_str());
             break;
         }
-        case EditorViewportOverlayCommandType::Icon: {
+        case EditorViewportOverlayCommandType::kIcon: {
             const float radius = scope.ScaleRadius((std::max)(3.0f, command.radius));
             const ImVec2 points[4]{
                 ImVec2(a.x, a.y - radius), ImVec2(a.x + radius, a.y),
@@ -402,9 +400,9 @@ void EditorViewportOverlayService::Render(ImDrawList* drawList) {
 }
 
 bool EditorViewportOverlayService::Submit(EditorViewportOverlayCommand command) {
-    if (command.layer == EditorViewportOverlayLayerId::Count) return false;
+    if (command.layer == EditorViewportOverlayLayerId::kCount) return false;
     ++stats_.submitted;
-    if (command.type == EditorViewportOverlayCommandType::Label && !command.options.selected) {
+    if (command.type == EditorViewportOverlayCommandType::kLabel && !command.options.selected) {
         const size_t layerIndex = LayerIndex(command.layer);
         const uint32_t maxLabels =
             (std::max)(LayerSettings(command.layer).maxLabels, 1u);
@@ -444,7 +442,7 @@ bool EditorViewportOverlayService::SubmitWorldLabel(
     }
     return SubmitPrimitive(
         layer,
-        EditorViewportOverlayCommandType::Label,
+        EditorViewportOverlayCommandType::kLabel,
         projected.render.x,
         projected.render.y,
         0.0f,
@@ -464,7 +462,7 @@ const EditorViewportOverlayLayerSettings& EditorViewportOverlayService::LayerSet
 void EditorViewportOverlayService::SetLayerSettings(
     EditorViewportOverlayLayerId layer,
     const EditorViewportOverlayLayerSettings& settings) {
-    if (layer == EditorViewportOverlayLayerId::Count) return;
+    if (layer == EditorViewportOverlayLayerId::kCount) return;
     EditorViewportOverlayLayerSettings sanitized = settings;
     sanitized.maxDistance = (std::max)(0.0f, sanitized.maxDistance);
     sanitized.distanceFadeStart = (std::clamp)(sanitized.distanceFadeStart, 0.0f, 1.0f);
@@ -487,7 +485,7 @@ void EditorViewportOverlayService::SetLayerSettings(
 void EditorViewportOverlayService::SetLayerVisible(
     EditorViewportOverlayLayerId layer,
     bool visible) {
-    if (layer == EditorViewportOverlayLayerId::Count) return;
+    if (layer == EditorViewportOverlayLayerId::kCount) return;
     EditorViewportOverlayLayerSettings settings = LayerSettings(layer);
     if (settings.visible == visible) return;
     settings.visible = visible;
@@ -495,7 +493,7 @@ void EditorViewportOverlayService::SetLayerVisible(
 }
 
 bool EditorViewportOverlayService::LayerVisible(EditorViewportOverlayLayerId layer) const {
-    if (layer == EditorViewportOverlayLayerId::Count) return false;
+    if (layer == EditorViewportOverlayLayerId::kCount) return false;
     const EditorViewportOverlayLayerSettings& settings = LayerSettings(layer);
     if (!settings.visible) return false;
     return EditorViewportOverlayLayerIsGameplay(layer) ? gameplayVisible_ : editorVisible_;

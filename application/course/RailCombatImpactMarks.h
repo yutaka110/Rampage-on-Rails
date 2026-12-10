@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "../../Resources/CombatMarkConfig.hlsli"
 #include "RailCartImpactEnergy.h"
 #include "RailRearCartImpact.h"
@@ -20,24 +22,24 @@ inline constexpr size_t kDrawCapacity=GE3_COMBAT_MARK_DRAW_CAPACITY;
 inline constexpr uint32_t kCartOwnerId=0;
 inline constexpr float kArcLifetimeSeconds=.18f;
 inline constexpr float kBlueArcDelaySeconds=.018f;
-enum class Arc { None, Blue, Green };
-enum class Kind { Hull, Plate, Cart, Heavy, Kill, GatlingCart, VeilLightningCart, VeilBeamCart, WingCart, BatteryCart, Sand, Rock, Crystal, CavernLightningCart };
-inline bool WorldSurface(Kind kind) {return kind==Kind::Sand || kind==Kind::Rock || kind==Kind::Crystal;}
+enum class Arc { kNone, kBlue, kGreen };
+enum class Kind { kHull, kPlate, kCart, kHeavy, kKill, kGatlingCart, kVeilLightningCart, kVeilBeamCart, kWingCart, kBatteryCart, kSand, kRock, kCrystal, kCavernLightningCart };
+inline bool WorldSurface(Kind kind) {return kind==Kind::kSand || kind==Kind::kRock || kind==Kind::kCrystal;}
 inline constexpr float kWorldLifetimeSeconds=2.8f;
 inline constexpr float kCrystalLifetimeSeconds=.68f;
-inline Kind TerrainSurface(ge3::Vector3 normal) {return normal.y>=.72f?Kind::Sand:Kind::Rock;}
+inline Kind TerrainSurface(ge3::Vector3 normal) {return normal.y>=.72f?Kind::kSand:Kind::kRock;}
 
-inline bool LocalCart(Kind kind) {return kind==Kind::Cart || kind==Kind::BatteryCart;}
+inline bool LocalCart(Kind kind) {return kind==Kind::kCart || kind==Kind::kBatteryCart;}
 
 inline RailRearCartImpact::Type RearCartType(Kind kind) {
-    if(kind==Kind::VeilLightningCart)return RailRearCartImpact::Type::Lightning;
-    if(kind==Kind::VeilBeamCart)return RailRearCartImpact::Type::Beam;
-    return RailRearCartImpact::Type::None;
+    if(kind==Kind::kVeilLightningCart)return RailRearCartImpact::Type::kLightning;
+    if(kind==Kind::kVeilBeamCart)return RailRearCartImpact::Type::kBeam;
+    return RailRearCartImpact::Type::kNone;
 }
 
 inline bool TransientCart(Kind kind) {
-    return LocalCart(kind) || kind==Kind::GatlingCart || kind==Kind::WingCart || kind==Kind::CavernLightningCart ||
-        RearCartType(kind)!=RailRearCartImpact::Type::None;
+    return LocalCart(kind) || kind==Kind::kGatlingCart || kind==Kind::kWingCart || kind==Kind::kCavernLightningCart ||
+        RearCartType(kind)!=RailRearCartImpact::Type::kNone;
 }
 
 inline ge3::Vector3 Transform(ge3::Vector3 p,const ge3::Matrix4x4& m,float w) {
@@ -50,13 +52,13 @@ struct Mark {
     uint32_t owner=0;
     uint64_t seed=0;
     ge3::Vector3 localPoint{},localNormal{},origin{},normal{},tint{};
-    Kind kind=Kind::Hull;
+    Kind kind=Kind::kHull;
     float age=0,radius=1;
     bool smokeEmitted=false;
     bool needsSurfaceBinding=false;
     ge3::Vector3 incoming{};
     std::string receiverMesh;
-    Arc arc=Arc::None;
+    Arc arc=Arc::kNone;
     bool surfaceProjected=false;
 };
 
@@ -72,9 +74,9 @@ struct PrimaryDustBurst final {
     bool sand=false;
 
     float Lifetime() const { return sand?.30f:.24f; }
-    int PuffCount() const { return sand?3:2; }
+    std::int32_t PuffCount() const { return sand?3:2; }
 
-    DustPuff Puff(int index) const {
+    DustPuff Puff(std::int32_t index) const {
         const float t=age-.013f*float(index);
         const float progress=t/(Lifetime()-.013f*float(index));
         if(t<0 || progress>=1)return {};
@@ -106,25 +108,25 @@ inline bool SameWorldPatch(const Mark& older, const Mark& newer) {
 }
 
 inline float CartDischargeDuration(const Mark& mark) {
-    if (mark.kind==Kind::Cart) return RailLocalCartImpact::EnemyDuration;
-    if (mark.kind==Kind::BatteryCart) return RailLocalCartImpact::BatteryDuration;
-    if (mark.kind==Kind::Heavy) return RailCartImpactEnergy::HeavyDuration;
-    if (mark.kind==Kind::GatlingCart) return RailCartImpactEnergy::GatlingDuration;
-    if (mark.kind==Kind::VeilLightningCart) return RailRearCartImpact::LightningDuration;
-    if (mark.kind==Kind::VeilBeamCart) return RailRearCartImpact::BeamDuration;
-    if (mark.kind==Kind::WingCart) return RailRearCartImpact::WingDuration;
-    if (mark.kind==Kind::CavernLightningCart) return RailCavernLightning::ImpactSeconds;
-    return RailCartImpactEnergy::Duration;
+    if (mark.kind==Kind::kCart) return RailLocalCartImpact::kEnemyDuration;
+    if (mark.kind==Kind::kBatteryCart) return RailLocalCartImpact::kBatteryDuration;
+    if (mark.kind==Kind::kHeavy) return RailCartImpactEnergy::kHeavyDuration;
+    if (mark.kind==Kind::kGatlingCart) return RailCartImpactEnergy::kGatlingDuration;
+    if (mark.kind==Kind::kVeilLightningCart) return RailRearCartImpact::kLightningDuration;
+    if (mark.kind==Kind::kVeilBeamCart) return RailRearCartImpact::kBeamDuration;
+    if (mark.kind==Kind::kWingCart) return RailRearCartImpact::kWingDuration;
+    if (mark.kind==Kind::kCavernLightningCart) return RailCavernLightning::kImpactSeconds;
+    return RailCartImpactEnergy::kDuration;
 }
 
 inline const Mark* LatestCartDischarge(std::span<const Mark> marks,bool gatling) {
     const Mark* latest=nullptr;
     for(auto it=marks.rbegin();it!=marks.rend();++it) {
-        if(it->owner!=kCartOwnerId || it->kind==Kind::WingCart || it->kind==Kind::CavernLightningCart ||
-            RearCartType(it->kind)!=RailRearCartImpact::Type::None ||
-            (it->kind==Kind::GatlingCart)!=gatling ||
+        if(it->owner!=kCartOwnerId || it->kind==Kind::kWingCart || it->kind==Kind::kCavernLightningCart ||
+            RearCartType(it->kind)!=RailRearCartImpact::Type::kNone ||
+            (it->kind==Kind::kGatlingCart)!=gatling ||
             it->age>=CartDischargeDuration(*it))continue;
-        if(gatling || it->kind==Kind::Heavy)return &*it;
+        if(gatling || it->kind==Kind::kHeavy)return &*it;
         if(!latest)latest=&*it;
     }
     return latest;
@@ -137,12 +139,12 @@ public:
         if(!std::isfinite(dt) || dt<=0)return;
         for(auto& mark:marks_) {
             const bool bossCart=mark.owner==kCartOwnerId &&
-                (mark.kind==Kind::Heavy || (TransientCart(mark.kind) && !LocalCart(mark.kind) &&
-                    mark.kind!=Kind::CavernLightningCart));
+                (mark.kind==Kind::kHeavy || (TransientCart(mark.kind) && !LocalCart(mark.kind) &&
+                    mark.kind!=Kind::kCavernLightningCart));
             mark.age+=bossCart && cartPresentationDt>=0.0f?cartPresentationDt:dt;
         }
         std::erase_if(marks_,[](const auto& mark){
-            if (mark.kind==Kind::Crystal) return mark.age>=kCrystalLifetimeSeconds;
+            if (mark.kind==Kind::kCrystal) return mark.age>=kCrystalLifetimeSeconds;
             return mark.age>=(WorldSurface(mark.kind)?kWorldLifetimeSeconds:TransientCart(mark.kind)?CartDischargeDuration(mark):3.4f);
         });
         for(auto& dust:primaryDust_)dust.age+=dt;
@@ -167,7 +169,7 @@ public:
             if(!WorldSurface(old.kind))continue;
             if(old.seed==mark.seed)return false;
             // Crystal bursts keep their own ejected particles during sustained fire.
-            if(mark.kind!=Kind::Crystal && SameWorldPatch(old,mark)) {
+            if(mark.kind!=Kind::kCrystal && SameWorldPatch(old,mark)) {
                 old=std::move(mark);return true;
             }
         }

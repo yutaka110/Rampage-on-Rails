@@ -15,9 +15,9 @@ namespace editor {
 class SceneWorldObjectProvider;
 
 enum class EditorGeometryElementMode : uint32_t {
-    Vertex = 0,
-    Edge = 1,
-    Face = 2,
+    kVertex = 0,
+    kEdge = 1,
+    kFace = 2,
 };
 
 struct EditorGeometryTransform {
@@ -87,7 +87,7 @@ private:
     std::optional<std::string> authoredSourceAssetGuid_;
     std::optional<std::string> authoredSourceGeometryHash_;
     EditorGeometryTransform transform_{};
-    EditorGeometryElementMode elementMode_ = EditorGeometryElementMode::Face;
+    EditorGeometryElementMode elementMode_ = EditorGeometryElementMode::kFace;
     std::vector<std::string> selectedFaces_;
 };
 

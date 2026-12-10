@@ -10,11 +10,11 @@
 namespace editor {
 
 enum class CourseOverviewMapSnapFlags : uint32_t {
-    None = 0,
-    WorldGrid = 1u << 0,
-    RailDistance = 1u << 1,
-    LateralOffset = 1u << 2,
-    ControlPoint = 1u << 3,
+    kNone = 0,
+    kWorldGrid = 1u << 0,
+    kRailDistance = 1u << 1,
+    kLateralOffset = 1u << 2,
+    kControlPoint = 1u << 3,
 };
 
 inline CourseOverviewMapSnapFlags operator|(
@@ -44,7 +44,7 @@ struct CourseOverviewMapSnapResult final {
     RailAnchor railAnchor{};
     float railDistance = 0.0f;
     float depth = 0.0f;
-    CourseOverviewMapSnapFlags flags = CourseOverviewMapSnapFlags::None;
+    CourseOverviewMapSnapFlags flags = CourseOverviewMapSnapFlags::kNone;
     std::string snappedPointGuid;
 };
 

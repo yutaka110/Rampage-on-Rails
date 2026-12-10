@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppVfxRuntimeQueuesPanel.h"
 
 #include "AppRuntimeState.h"
@@ -23,12 +24,12 @@ void DrawRuntimeQueueRendererLine(
         status.hasPrimary ? StringOrNone(status.rendererId) : "none",
         status.hasPrimary && status.rendererResolved ? "resolved" : "unregistered",
         status.hasPrimary ? StringOrNone(status.rendererDescriptorId) : "none",
-        status.hasPrimary ? static_cast<int>(status.rendererType) : -1,
+        status.hasPrimary ? static_cast<std::int32_t>(status.rendererType) : -1,
         status.hasPrimary ? StringOrNone(status.techniqueId) : "none",
         status.hasPrimary ? StringOrNone(status.simulationId) : "none",
         status.hasPrimary && status.simulationResolved ? "resolved" : "unregistered",
         status.hasPrimary ? StringOrNone(status.simulationDescriptorId) : "none",
-        status.hasPrimary ? static_cast<int>(status.simulationType) : -1,
+        status.hasPrimary ? static_cast<std::int32_t>(status.simulationType) : -1,
         status.renderQueue);
 }
 
@@ -271,7 +272,7 @@ void DrawTrailMeshStreamInspectorPanel(
         debugData.debugPreview.historyCount,
         debugData.debugPreview.sampleDistance,
         debugData.debugPreview.smoothing,
-        static_cast<unsigned int>(debugData.debugPreview.points.size()));
+        static_cast<std::uint32_t>(debugData.debugPreview.points.size()));
     DrawTrailMeshStreamVisualDebugPanel(debugData.debugPreview);
     if (debugData.plan.resources != nullptr) {
         ImGui::Text("control=%s", debugData.plan.resources->controlPointBuffer);

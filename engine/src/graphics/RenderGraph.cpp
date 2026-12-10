@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "graphics/RenderGraph.h"
 
 #include <algorithm>
@@ -10,37 +11,37 @@
 namespace ge3::graphics {
 
 namespace {
-int LayerOrder(RenderPassLayer layer) {
+std::int32_t LayerOrder(RenderPassLayer layer) {
     switch (layer) {
-    case RenderPassLayer::Geometry: return 0;
-    case RenderPassLayer::Lighting: return 1;
-    case RenderPassLayer::Vfx: return 2;
-    case RenderPassLayer::PostProcess: return 3;
-    case RenderPassLayer::Ui: return 4;
-    case RenderPassLayer::Debug: return 5;
+    case RenderPassLayer::kGeometry: return 0;
+    case RenderPassLayer::kLighting: return 1;
+    case RenderPassLayer::kVfx: return 2;
+    case RenderPassLayer::kPostProcess: return 3;
+    case RenderPassLayer::kUi: return 4;
+    case RenderPassLayer::kDebug: return 5;
     }
     return 0;
 }
 
 const char* AccessTypeLabel(RenderResourceAccessType type) {
     switch (type) {
-    case RenderResourceAccessType::ReadSrv:
+    case RenderResourceAccessType::kReadSrv:
         return "ReadSRV";
-    case RenderResourceAccessType::ReadUav:
+    case RenderResourceAccessType::kReadUav:
         return "ReadUAV";
-    case RenderResourceAccessType::ReadDepth:
+    case RenderResourceAccessType::kReadDepth:
         return "ReadDepth";
-    case RenderResourceAccessType::ReadIndirect:
+    case RenderResourceAccessType::kReadIndirect:
         return "ReadIndirect";
-    case RenderResourceAccessType::ReadVertexBuffer:
+    case RenderResourceAccessType::kReadVertexBuffer:
         return "ReadVertexBuffer";
-    case RenderResourceAccessType::ReadIndexBuffer:
+    case RenderResourceAccessType::kReadIndexBuffer:
         return "ReadIndexBuffer";
-    case RenderResourceAccessType::WriteRtv:
+    case RenderResourceAccessType::kWriteRtv:
         return "WriteRTV";
-    case RenderResourceAccessType::WriteDepth:
+    case RenderResourceAccessType::kWriteDepth:
         return "WriteDepth";
-    case RenderResourceAccessType::WriteUav:
+    case RenderResourceAccessType::kWriteUav:
         return "WriteUAV";
     }
     return "Unknown";
@@ -59,38 +60,38 @@ std::string JoinStrings(const std::vector<std::string>& values, std::string_view
 } // namespace
 
 bool RenderGraph::IsReadAccess(RenderResourceAccessType type) {
-    return type == RenderResourceAccessType::ReadSrv ||
-        type == RenderResourceAccessType::ReadUav ||
-        type == RenderResourceAccessType::ReadDepth ||
-        type == RenderResourceAccessType::ReadIndirect ||
-        type == RenderResourceAccessType::ReadVertexBuffer ||
-        type == RenderResourceAccessType::ReadIndexBuffer;
+    return type == RenderResourceAccessType::kReadSrv ||
+        type == RenderResourceAccessType::kReadUav ||
+        type == RenderResourceAccessType::kReadDepth ||
+        type == RenderResourceAccessType::kReadIndirect ||
+        type == RenderResourceAccessType::kReadVertexBuffer ||
+        type == RenderResourceAccessType::kReadIndexBuffer;
 }
 
 bool RenderGraph::IsWriteAccess(RenderResourceAccessType type) {
-    return type == RenderResourceAccessType::WriteRtv ||
-        type == RenderResourceAccessType::WriteDepth ||
-        type == RenderResourceAccessType::WriteUav;
+    return type == RenderResourceAccessType::kWriteRtv ||
+        type == RenderResourceAccessType::kWriteDepth ||
+        type == RenderResourceAccessType::kWriteUav;
 }
 
 D3D12_RESOURCE_STATES RenderGraph::StateForAccess(RenderResourceAccessType type) {
     switch (type) {
-    case RenderResourceAccessType::ReadUav:
-    case RenderResourceAccessType::WriteUav:
+    case RenderResourceAccessType::kReadUav:
+    case RenderResourceAccessType::kWriteUav:
         return D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
-    case RenderResourceAccessType::ReadDepth:
+    case RenderResourceAccessType::kReadDepth:
         return D3D12_RESOURCE_STATE_DEPTH_READ | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-    case RenderResourceAccessType::ReadIndirect:
+    case RenderResourceAccessType::kReadIndirect:
         return D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT;
-    case RenderResourceAccessType::ReadVertexBuffer:
+    case RenderResourceAccessType::kReadVertexBuffer:
         return D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER;
-    case RenderResourceAccessType::ReadIndexBuffer:
+    case RenderResourceAccessType::kReadIndexBuffer:
         return D3D12_RESOURCE_STATE_INDEX_BUFFER;
-    case RenderResourceAccessType::WriteRtv:
+    case RenderResourceAccessType::kWriteRtv:
         return D3D12_RESOURCE_STATE_RENDER_TARGET;
-    case RenderResourceAccessType::WriteDepth:
+    case RenderResourceAccessType::kWriteDepth:
         return D3D12_RESOURCE_STATE_DEPTH_WRITE;
-    case RenderResourceAccessType::ReadSrv:
+    case RenderResourceAccessType::kReadSrv:
     default:
         return D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE |
             D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
@@ -259,7 +260,7 @@ std::vector<TransientRenderTargetDesc> RenderGraph::BuildTransientRenderTargetPl
     }
 
     const std::vector<const RenderPassDesc*> orderedPasses = BuildExecutionList();
-    for (int passIndex = 0; passIndex < static_cast<int>(orderedPasses.size()); ++passIndex) {
+    for (std::int32_t passIndex = 0; passIndex < static_cast<std::int32_t>(orderedPasses.size()); ++passIndex) {
         const RenderPassDesc* pass = orderedPasses[passIndex];
         if (pass == nullptr) {
             continue;
@@ -307,7 +308,7 @@ std::vector<TransientRenderTargetDesc> RenderGraph::BuildTransientRenderTargetPl
         std::string name;
         float resolutionScale = 1.0f;
         DXGI_FORMAT format = DXGI_FORMAT_UNKNOWN;
-        int lifetimeEnd = -1;
+        std::int32_t lifetimeEnd = -1;
     };
 
     std::vector<StorageSlot> slots;
@@ -351,7 +352,7 @@ std::vector<TransientBufferDesc> RenderGraph::BuildTransientBufferPlan() const {
     }
 
     const std::vector<const RenderPassDesc*> orderedPasses = BuildExecutionList();
-    for (int passIndex = 0; passIndex < static_cast<int>(orderedPasses.size()); ++passIndex) {
+    for (std::int32_t passIndex = 0; passIndex < static_cast<std::int32_t>(orderedPasses.size()); ++passIndex) {
         const RenderPassDesc* pass = orderedPasses[passIndex];
         if (pass == nullptr) {
             continue;
@@ -398,7 +399,7 @@ std::vector<TransientBufferDesc> RenderGraph::BuildTransientBufferPlan() const {
         std::string name;
         size_t sizeInBytes = 0;
         D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
-        int lifetimeEnd = -1;
+        std::int32_t lifetimeEnd = -1;
     };
 
     std::vector<StorageSlot> slots;
@@ -510,7 +511,7 @@ std::vector<RenderPassDebugInfo> RenderGraph::BuildPassDebugInfo() const {
     if (!passCullingEnabled_) {
         for (size_t index = 0; index < debugInfo.size(); ++index) {
             debugInfo[index].executed = true;
-            debugInfo[index].executionIndex = static_cast<int>(index);
+            debugInfo[index].executionIndex = static_cast<std::int32_t>(index);
             debugInfo[index].reason = debugInfo[index].forceExecute
                 ? "pass culling disabled (forceExecute)"
                 : "pass culling disabled";
@@ -520,7 +521,7 @@ std::vector<RenderPassDebugInfo> RenderGraph::BuildPassDebugInfo() const {
 
     std::unordered_set<std::string> needed;
     needed.insert(backBufferResource_);
-    for (int i = static_cast<int>(orderedPasses.size()) - 1; i >= 0; --i) {
+    for (std::int32_t i = static_cast<std::int32_t>(orderedPasses.size()) - 1; i >= 0; --i) {
         const RenderPassDesc* pass = orderedPasses[static_cast<size_t>(i)];
         RenderPassDebugInfo& info = debugInfo[static_cast<size_t>(i)];
 
@@ -551,7 +552,7 @@ std::vector<RenderPassDebugInfo> RenderGraph::BuildPassDebugInfo() const {
         }
     }
 
-    int executionIndex = 0;
+    std::int32_t executionIndex = 0;
     for (RenderPassDebugInfo& info : debugInfo) {
         if (info.executed) {
             info.executionIndex = executionIndex++;
@@ -614,7 +615,7 @@ void RenderGraph::BindPassTargets(
 
     std::vector<D3D12_CPU_DESCRIPTOR_HANDLE> rtvs;
     for (const RenderPassResourceAccess& access : pass.accesses) {
-        if (access.type != RenderResourceAccessType::WriteRtv) {
+        if (access.type != RenderResourceAccessType::kWriteRtv) {
             continue;
         }
 
@@ -638,7 +639,7 @@ void RenderGraph::BindPassTargets(
     if (!rtvs.empty()) {
         const RenderTargetBinding* firstBinding = nullptr;
         for (const RenderPassResourceAccess& access : pass.accesses) {
-            if (access.type != RenderResourceAccessType::WriteRtv) {
+            if (access.type != RenderResourceAccessType::kWriteRtv) {
                 continue;
             }
             const auto found = renderTargetBindings_.find(access.resource);
@@ -682,7 +683,7 @@ void RenderGraph::EmitUavBarriers(
 
     std::unordered_set<std::string> emitted;
     for (const RenderPassResourceAccess& access : pass.accesses) {
-        if (access.type != RenderResourceAccessType::WriteUav || access.resource.empty()) {
+        if (access.type != RenderResourceAccessType::kWriteUav || access.resource.empty()) {
             continue;
         }
 
@@ -888,7 +889,7 @@ bool RenderGraph::Validate(std::string* error) const {
                 }
                 return false;
             }
-            if (access.type == RenderResourceAccessType::WriteRtv &&
+            if (access.type == RenderResourceAccessType::kWriteRtv &&
                 !resources_.contains(ResolveStateKey(access.resource)) &&
                 !transientRenderTargets_.contains(access.resource) &&
                 access.resource != backBufferResource_) {
@@ -898,7 +899,7 @@ bool RenderGraph::Validate(std::string* error) const {
                 }
                 return false;
             }
-            if (access.type == RenderResourceAccessType::WriteUav &&
+            if (access.type == RenderResourceAccessType::kWriteUav &&
                 !resources_.contains(ResolveStateKey(access.resource)) &&
                 !transientBuffers_.contains(access.resource)) {
                 if (error != nullptr) {
@@ -907,7 +908,7 @@ bool RenderGraph::Validate(std::string* error) const {
                 }
                 return false;
             }
-            if (access.type == RenderResourceAccessType::WriteDepth &&
+            if (access.type == RenderResourceAccessType::kWriteDepth &&
                 !resources_.contains(ResolveStateKey(access.resource)) &&
                 !depthTargetDeclarations_.contains(access.resource)) {
                 if (error != nullptr) {
@@ -930,12 +931,12 @@ void RenderGraph::SetBackBufferResource(std::string_view name) {
 
 const char* ToString(RenderPassLayer layer) {
     switch (layer) {
-    case RenderPassLayer::Geometry: return "Geometry";
-    case RenderPassLayer::Lighting: return "Lighting";
-    case RenderPassLayer::Vfx: return "VFX";
-    case RenderPassLayer::PostProcess: return "PostProcess";
-    case RenderPassLayer::Ui: return "UI";
-    case RenderPassLayer::Debug: return "Debug";
+    case RenderPassLayer::kGeometry: return "Geometry";
+    case RenderPassLayer::kLighting: return "Lighting";
+    case RenderPassLayer::kVfx: return "VFX";
+    case RenderPassLayer::kPostProcess: return "PostProcess";
+    case RenderPassLayer::kUi: return "UI";
+    case RenderPassLayer::kDebug: return "Debug";
     }
     return "Unknown";
 }

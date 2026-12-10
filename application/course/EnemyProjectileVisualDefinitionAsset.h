@@ -1,15 +1,17 @@
 #pragma once
 
+#include <cstdint>
+
 #include <string>
 
 #include "EnemyProjectileDefinitionAsset.h"
 #include "utils/math/Vector.h"
 
 enum class EnemyProjectileVisualStyle : unsigned char {
-    Bolt,
-    Orb,
-    Missile,
-    Arc,
+    kBolt,
+    kOrb,
+    kMissile,
+    kArc,
 };
 
 // Presentation-only contract for hostile projectile readability. Collision
@@ -18,7 +20,7 @@ enum class EnemyProjectileVisualStyle : unsigned char {
 struct EnemyProjectileVisualDefinitionAsset final {
     std::string id;
     std::string projectileDefinitionId;
-    EnemyProjectileVisualStyle style = EnemyProjectileVisualStyle::Bolt;
+    EnemyProjectileVisualStyle style = EnemyProjectileVisualStyle::kBolt;
     std::string coreEffectId = "enemy_projectile_core";
     std::string haloEffectId = "enemy_projectile_halo";
     ge3::Vector4 coreColor{1.0f, 1.0f, 1.0f, 1.0f};

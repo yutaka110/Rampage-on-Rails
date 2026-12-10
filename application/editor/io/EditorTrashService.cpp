@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorTrashService.h"
 
 #define WIN32_LEAN_AND_MEAN
@@ -66,7 +67,7 @@ bool EditorTrashService::Cleanup(
     }
     const std::filesystem::path root = TransactionTrashRoot(transactionId);
     std::error_code error;
-    for (int attempt = 0; attempt < 3; ++attempt) {
+    for (std::int32_t attempt = 0; attempt < 3; ++attempt) {
         error.clear();
         std::filesystem::remove_all(root, error);
         std::error_code existsError;

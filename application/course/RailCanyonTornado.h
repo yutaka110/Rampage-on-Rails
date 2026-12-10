@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdint>
+
 #include "utils/math/MathUtils.h"
 
 #include <algorithm>
@@ -8,17 +10,17 @@
 #include <string_view>
 
 namespace RailCanyonTornado {
-inline constexpr std::string_view Marker = "canyon-ridge-tornado";
-inline constexpr float Lateral = -20.0f;
-inline constexpr float Height = 34.0f;
-inline constexpr float IntakeRadius = 11.8f;
-inline constexpr float ThroatRadius = 1.78f;
-inline constexpr float IntakeSeconds = 1.86f;
-inline constexpr float RiseSpeed = 7.8f;
-inline constexpr float GroundTurnSpeed = 1.15f;
-inline constexpr float ThroatTurnSpeed = 2.18f;
-inline constexpr float LiftHeight = 1.35f;
-inline constexpr float LiftEaseSeconds = .24f;
+inline constexpr std::string_view kMarker = "canyon-ridge-tornado";
+inline constexpr float kLateral = -20.0f;
+inline constexpr float kHeight = 34.0f;
+inline constexpr float kIntakeRadius = 11.8f;
+inline constexpr float kThroatRadius = 1.78f;
+inline constexpr float kIntakeSeconds = 1.86f;
+inline constexpr float kRiseSpeed = 7.8f;
+inline constexpr float kGroundTurnSpeed = 1.15f;
+inline constexpr float kThroatTurnSpeed = 2.18f;
+inline constexpr float kLiftHeight = 1.35f;
+inline constexpr float kLiftEaseSeconds = .24f;
 
 inline ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
 inline ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
@@ -44,7 +46,7 @@ struct Frame {
     float visibility = 0.0f;
     float flash = 0.0f;
     float boltAge = 0.0f;
-    unsigned cycle = 0;
+    std::uint32_t cycle = 0;
 };
 
 inline Frame Sample(ge3::Vector3 ground, float gap, float age) {
@@ -52,9 +54,9 @@ inline Frame Sample(ge3::Vector3 ground, float gap, float age) {
     result.ground = ground;
     result.age = age;
     result.visibility = Smooth(-23.0f, 4.0f, gap) * (1.0f - Smooth(110.0f, 177.0f, gap));
-    constexpr float period = 2.76f;
-    result.cycle = static_cast<unsigned>(age / period);
-    result.boltAge = std::fmod(age, period);
+    constexpr float kPeriod = 2.76f;
+    result.cycle = static_cast<std::uint32_t>(age / kPeriod);
+    result.boltAge = std::fmod(age, kPeriod);
     const float first = 1.0f - Smooth(.019f, .137f, result.boltAge);
     const float echo = Smooth(.127f, .143f, result.boltAge) * (1.0f - Smooth(.153f, .242f, result.boltAge));
     result.flash = first + .58f * echo;
@@ -64,7 +66,7 @@ inline Frame Sample(ge3::Vector3 ground, float gap, float age) {
 }
 
 inline ge3::Vector3 Axis(float height, float age) {
-    const float h = height / Height;
+    const float h = height / kHeight;
     const float upper = Smooth(.13f, .67f, h);
     const float swing = 2.42f * h * upper;
     const float bend = h * 2.85f - age * .38f;
@@ -73,14 +75,13 @@ inline ge3::Vector3 Axis(float height, float age) {
 }
 
 inline ge3::Vector3 VortexPoint(const Frame& storm, float height, float angle, float radius) {
-    return Add(storm.ground, Add(Axis(height, storm.age),
-        {radius * std::cos(angle), 0.0f, radius * std::sin(angle)}));
+    return Add(storm.ground, Add(Axis(height, storm.age), {radius * std::cos(angle), 0.0f, radius * std::sin(angle)}));
 }
 
 struct BoltSpan {
     ge3::Vector3 from;
     ge3::Vector3 to;
-    int steps;
+    std::int32_t steps;
     float spread;
     float seed;
 };
@@ -96,11 +97,11 @@ inline MainBolt SampleMainBolt(const Frame& storm) {
     const auto root = VortexPoint(storm, .72f, angle - .20f, 3.5f);
     const auto elbow = VortexPoint(storm, 10.0f, angle + .28f, 6.6f);
     const auto tip = VortexPoint(storm, 20.0f, angle + .33f, 10.4f);
-    const float seed = float(storm.cycle * 79u + unsigned(storm.boltAge > .13f) * 31u);
+    const float seed = float(storm.cycle * 79u + std::uint32_t(storm.boltAge > .13f) * 31u);
     return {{root, elbow, 8, 1.15f, seed}, {elbow, tip, 9, 1.30f, seed + 4.2f}, angle};
 }
 
-inline ge3::Vector3 BoltPoint(const BoltSpan& span, int index) {
+inline ge3::Vector3 BoltPoint(const BoltSpan& span, std::int32_t index) {
     const float u = float(index) / float(span.steps);
     const float envelope = index == span.steps ? 0.0f : std::sin(u * 3.14159265f) * span.spread;
     const auto point = Add(span.from, Scale(Subtract(span.to, span.from), u));
@@ -110,23 +111,23 @@ inline ge3::Vector3 BoltPoint(const BoltSpan& span, int index) {
 }
 
 inline float FunnelRadius(float height) {
-    const float h = std::clamp(height / Height, 0.0f, 1.0f);
+    const float h = std::clamp(height / kHeight, 0.0f, 1.0f);
     return 2.24f + 6.35f * h * h + .94f * std::sin(h * 3.14159265f);
 }
 
 inline float TurnAlongFlow(float travel) {
-    const float ground = (std::min)(travel, IntakeSeconds);
-    return GroundTurnSpeed * ground + .5f * (ThroatTurnSpeed - GroundTurnSpeed) * ground * ground / IntakeSeconds +
-        ThroatTurnSpeed * (travel - ground);
+    const float ground = (std::min)(travel, kIntakeSeconds);
+    return kGroundTurnSpeed * ground + .5f * (kThroatTurnSpeed - kGroundTurnSpeed) * ground * ground / kIntakeSeconds +
+        kThroatTurnSpeed * (travel - ground);
 }
 
 inline ge3::Vector3 DustAlongFlow(float travel, float seed, float clock) {
-    const float intake = std::clamp(travel / IntakeSeconds, 0.0f, 1.0f);
-    const float rise = (std::max)(0.0f, travel - IntakeSeconds);
-    const float y = std::lerp(.24f, LiftHeight, Smooth(.52f, 1.0f, intake)) +
-        RiseSpeed * rise * rise / (rise + LiftEaseSeconds);
+    const float intake = std::clamp(travel / kIntakeSeconds, 0.0f, 1.0f);
+    const float rise = (std::max)(0.0f, travel - kIntakeSeconds);
+    const float y = std::lerp(.24f, kLiftHeight, Smooth(.52f, 1.0f, intake)) +
+        kRiseSpeed * rise * rise / (rise + kLiftEaseSeconds);
     const float outside = 1.0f - intake;
-    const float radius = ThroatRadius + (IntakeRadius - ThroatRadius) * outside * outside +
+    const float radius = kThroatRadius + (kIntakeRadius - kThroatRadius) * outside * outside +
         (FunnelRadius(y) - FunnelRadius(0.0f)) * (.66f + .28f * std::sin(seed * 3.17f));
     const float theta = seed * 2.39996f + TurnAlongFlow(travel);
     return Add(Axis(y, clock), {radius * std::cos(theta), 0.0f, radius * std::sin(theta)});
@@ -149,11 +150,10 @@ void Draw(const Frame& storm, ge3::Vector3 eye, ge3::Vector3 right, ge3::Vector3
     };
     const auto bolt = [&](const BoltSpan& span, float width, float light) {
         ge3::Vector3 previous = span.from;
-        for (int i = 1; i <= span.steps; ++i) {
+        for (std::int32_t i = 1; i <= span.steps; ++i) {
             const float u = float(i) / float(span.steps);
             const auto next = BoltPoint(span, i);
-            ray(previous, next, width * std::lerp(1.0f, .63f, u),
-                {7.6f * light, 11.3f * light, 17.2f * light, storm.visibility});
+            ray(previous, next, width * std::lerp(1.0f, .63f, u), {7.6f * light, 11.3f * light, 17.2f * light, storm.visibility});
             previous = next;
         }
     };
@@ -161,12 +161,12 @@ void Draw(const Frame& storm, ge3::Vector3 eye, ge3::Vector3 right, ge3::Vector3
     // The ground puff continues up the same path through the intake.
     const float groundTick = 2.0f * std::floor(age * 60.0f);
     const float spill = storm.flash;
-    billboard(local({0.0f, .17f, 0.0f}), {IntakeRadius, 0.0f, 0.0f}, {0.0f, 0.0f, IntakeRadius},
+    billboard(local({0.0f, .17f, 0.0f}), {kIntakeRadius, 0.0f, 0.0f}, {0.0f, 0.0f, kIntakeRadius},
         3714.0f, {.40f + .69f * spill, .63f + 1.04f * spill, .95f + 1.80f * spill,
             (.17f + .34f * spill) * storm.visibility}, groundTick);
-    for (int i = 0; i < 25; ++i) {
+    for (std::int32_t i = 0; i < 25; ++i) {
         const float seed = float(i);
-        const float duration = IntakeSeconds + 3.15f + .19f * float(i % 5);
+        const float duration = kIntakeSeconds + 3.15f + .19f * float(i % 5);
         const float travel = std::fmod(age + seed * .618034f * duration, duration);
         const auto position = DustAlongFlow(travel, seed, age);
         const auto next = DustAlongFlow(travel + .045f, seed, age);
@@ -181,7 +181,7 @@ void Draw(const Frame& storm, ge3::Vector3 eye, ge3::Vector3 right, ge3::Vector3
     }
 
     // Separate glints and world-space rock facets establish the vortex scale.
-    for (int i = 0; i < 64; ++i) {
+    for (std::int32_t i = 0; i < 64; ++i) {
         const float seed = float(i);
         const float progress = std::fmod(age * (.22f + .035f * float(i % 5)) + seed * .618034f, 1.0f);
         const bool rock = i < 16;
@@ -201,7 +201,7 @@ void Draw(const Frame& storm, ge3::Vector3 eye, ge3::Vector3 right, ge3::Vector3
         const ge3::Vector3 nose{-std::sin(turn) * size * .77f, -.30f * size, std::cos(turn) * size * .77f};
         const std::array<ge3::Vector3, 6> corners{Add(center, {0, size, 0}), Add(center, {0, -.64f * size, 0}),
             Add(center, side), Add(center, nose), Subtract(center, Scale(side, .76f)), Subtract(center, Scale(nose, 1.22f))};
-        for (int face = 0; face < 8; ++face) {
+        for (std::int32_t face = 0; face < 8; ++face) {
             const auto a = corners[face / 4];
             const auto b = corners[2 + face % 4];
             const auto c = corners[2 + (face + 1) % 4];

@@ -19,8 +19,8 @@ void HashBytes(uint64_t& hash, const char* data, size_t size) {
 
 void HashString(uint64_t& hash, const std::string& value) {
     HashBytes(hash, value.data(), value.size());
-    constexpr char separator = '\0';
-    HashBytes(hash, &separator, 1);
+    constexpr char kSeparator = '\0';
+    HashBytes(hash, &kSeparator, 1);
 }
 
 std::string ReadAllBytes(const std::filesystem::path& path, std::string& errorMessage) {
@@ -41,9 +41,9 @@ std::string ReadAllBytes(const std::filesystem::path& path, std::string& errorMe
 WeaponDefinitionAsset PulseFallback() {
     WeaponDefinitionAsset asset{};
     asset.displayName = "Pulse Cannon (Fallback)";
-    asset.definition.weaponId = RailWeaponIds::PulseCannon;
-    asset.definition.fireMode = WeaponFireMode::Automatic;
-    asset.definition.damageType = WeaponDamageType::Energy;
+    asset.definition.weaponId = RailWeaponIds::kPulseCannon;
+    asset.definition.fireMode = WeaponFireMode::kAutomatic;
+    asset.definition.damageType = WeaponDamageType::kEnergy;
     asset.definition.baseDamage = 12.0f;
     asset.definition.range = 150.0f;
     asset.definition.shotInterval = 0.085f;
@@ -60,9 +60,9 @@ WeaponDefinitionAsset PulseFallback() {
 WeaponDefinitionAsset LockOnFallback() {
     WeaponDefinitionAsset asset{};
     asset.displayName = "Lock-On Ice (Fallback)";
-    asset.definition.weaponId = RailWeaponIds::LockOnIce;
-    asset.definition.fireMode = WeaponFireMode::ReleaseVolley;
-    asset.definition.damageType = WeaponDamageType::Ice;
+    asset.definition.weaponId = RailWeaponIds::kLockOnIce;
+    asset.definition.fireMode = WeaponFireMode::kReleaseVolley;
+    asset.definition.damageType = WeaponDamageType::kIce;
     asset.definition.baseDamage = 34.0f;
     asset.definition.range = 120.0f;
     asset.definition.shotInterval = 0.12f;
@@ -229,7 +229,7 @@ WeaponDefinitionReloadReport WeaponDefinitionRegistry::ReloadChangedAssets(
     report.loadedAssetCount = stats_.loadedAssetCount;
     report.fallbackAssetCount = stats_.fallbackAssetCount;
     if (directory_.empty()) {
-        report.status = WeaponDefinitionReloadStatus::Failed;
+        report.status = WeaponDefinitionReloadStatus::kFailed;
         report.message = "Weapon definition directory has not been loaded";
         ++stats_.failedReloads;
         stats_.status = report.message;
@@ -240,14 +240,14 @@ WeaponDefinitionReloadReport WeaponDefinitionRegistry::ReloadChangedAssets(
     uint64_t fingerprint = 0;
     std::string stagingError;
     if (!StageDirectory(directory_, stagedAssets, fingerprint, stagingError)) {
-        report.status = WeaponDefinitionReloadStatus::Failed;
+        report.status = WeaponDefinitionReloadStatus::kFailed;
         report.message = "Reload failed; last-known-good definitions retained: " + stagingError;
         ++stats_.failedReloads;
         stats_.status = report.message;
         return report;
     }
     if (fingerprint == loadedFingerprint_) {
-        report.status = WeaponDefinitionReloadStatus::NoChange;
+        report.status = WeaponDefinitionReloadStatus::kNoChange;
         report.message = "No weapon definition changes detected";
         return report;
     }
@@ -255,7 +255,7 @@ WeaponDefinitionReloadReport WeaponDefinitionRegistry::ReloadChangedAssets(
     if (fireSystem != nullptr) {
         std::string synchronizationError;
         if (!SynchronizeAssetSet(stagedAssets, *fireSystem, &synchronizationError)) {
-            report.status = WeaponDefinitionReloadStatus::Failed;
+            report.status = WeaponDefinitionReloadStatus::kFailed;
             report.message = "Reload registration failed; runtime retained: " +
                 synchronizationError;
             ++stats_.failedReloads;
@@ -272,7 +272,7 @@ WeaponDefinitionReloadReport WeaponDefinitionRegistry::ReloadChangedAssets(
     stats_.fallbackAssetCount = ActiveFallbackCount(fallbackAssets_, loadedAssets_);
     stats_.usingFallback = stats_.fallbackAssetCount > 0;
     stats_.status = "Hot reloaded " + std::to_string(loadedAssets_.size()) + " weapon definitions";
-    report.status = WeaponDefinitionReloadStatus::Reloaded;
+    report.status = WeaponDefinitionReloadStatus::kReloaded;
     report.currentRevision = stats_.revision;
     report.loadedAssetCount = stats_.loadedAssetCount;
     report.message = stats_.status;
@@ -343,9 +343,9 @@ std::filesystem::path WeaponDefinitionRegistry::DefaultDirectory() {
 
 const char* ToWeaponDefinitionReloadStatusString(WeaponDefinitionReloadStatus status) {
     switch (status) {
-    case WeaponDefinitionReloadStatus::NoChange: return "No Change";
-    case WeaponDefinitionReloadStatus::Reloaded: return "Reloaded";
-    case WeaponDefinitionReloadStatus::Failed: return "Failed";
+    case WeaponDefinitionReloadStatus::kNoChange: return "No Change";
+    case WeaponDefinitionReloadStatus::kReloaded: return "Reloaded";
+    case WeaponDefinitionReloadStatus::kFailed: return "Failed";
     }
     return "Unknown";
 }

@@ -10,7 +10,7 @@
 namespace editor {
 
 struct EditorExternalChangeResult {
-    EditorDocumentConflictState state = EditorDocumentConflictState::None;
+    EditorDocumentConflictState state = EditorDocumentConflictState::kNone;
     bool changed = false;
     uint64_t contentHash = 0;
     int64_t writeTime = 0;

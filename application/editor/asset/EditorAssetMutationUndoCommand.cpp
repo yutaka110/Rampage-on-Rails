@@ -50,7 +50,7 @@ EditorUndoResult EditorAssetMutationUndoCommand::Apply(
     auto* service = dynamic_cast<IEditorAssetExecutionService*>(untyped);
     if (service == nullptr) {
         return EditorUndoResult::Failure(
-            EditorErrorCode::MissingService,
+            EditorErrorCode::kMissingService,
             "Asset execution service is not registered.");
     }
     return service->ApplyAssetMutation(change_, mode);

@@ -36,7 +36,7 @@ const RailPlayerVehicleMountFrame& RailPlayerVehicleMountSystem::Update(
     const RailVehicleRuntimeState& vehicle = *input.vehicleState;
     const bool suppressMovement = input.occupantMounted &&
         definition.mountedMovementMode ==
-            RailVehicleMountedMovementMode::VehicleMounted;
+            RailVehicleMountedMovementMode::kVehicleMounted;
     const bool ownershipChanged =
         !state_.active || state_.occupantMounted != input.occupantMounted ||
         state_.movementMode != definition.mountedMovementMode ||

@@ -8,13 +8,13 @@
 namespace editor {
 
 enum class EditorPlacementPlane {
-    XZ,
-    XY,
-    YZ,
+    kXz,
+    kXy,
+    kYz,
 };
 
 struct EditorPlacementQuerySettings {
-    EditorPlacementPlane plane = EditorPlacementPlane::XZ;
+    EditorPlacementPlane plane = EditorPlacementPlane::kXz;
     float planeOffset = 0.0f;
     bool gridSnapEnabled = true;
     float gridSize = 1.0f;

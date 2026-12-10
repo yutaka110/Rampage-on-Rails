@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailShooterHudDefinitionAsset.h"
 
 #include "CourseAssetParsing.h"

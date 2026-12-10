@@ -6,23 +6,23 @@
 namespace editor {
 
 enum class EditorErrorCode {
-    None = 0,
-    InvalidArgument,
-    Busy,
-    NotAvailable,
-    MissingService,
-    MemoryBudgetExceeded,
-    ApplyFailed,
+    kNone = 0,
+    kInvalidArgument,
+    kBusy,
+    kNotAvailable,
+    kMissingService,
+    kMemoryBudgetExceeded,
+    kApplyFailed,
 };
 
 struct EditorError final {
-    EditorErrorCode code = EditorErrorCode::None;
+    EditorErrorCode code = EditorErrorCode::kNone;
     std::string message;
 
-    bool HasError() const noexcept { return code != EditorErrorCode::None; }
+    bool HasError() const noexcept { return code != EditorErrorCode::kNone; }
 
     void Clear() {
-        code = EditorErrorCode::None;
+        code = EditorErrorCode::kNone;
         message.clear();
     }
 

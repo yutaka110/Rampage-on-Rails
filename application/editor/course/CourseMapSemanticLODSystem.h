@@ -9,10 +9,10 @@
 namespace editor {
 
 enum class CourseMapSemanticLODLevel : uint8_t {
-    Course,
-    Region,
-    Detail,
-    Inspect,
+    kCourse,
+    kRegion,
+    kDetail,
+    kInspect,
 };
 
 struct CourseMapSemanticLODSettings final {
@@ -24,7 +24,7 @@ struct CourseMapSemanticLODSettings final {
 };
 
 struct CourseMapSemanticLODPolicy final {
-    CourseMapSemanticLODLevel level = CourseMapSemanticLODLevel::Course;
+    CourseMapSemanticLODLevel level = CourseMapSemanticLODLevel::kCourse;
     bool showVistaTerrain = true;
     bool showRockInstances = false;
     bool showSceneStructures = true;

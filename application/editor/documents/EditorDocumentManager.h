@@ -11,10 +11,10 @@
 namespace editor {
 
 enum class EditorDocumentConflictState {
-    None,
-    ExternalModified,
-    ExternalDeleted,
-    ExternalCreated,
+    kNone,
+    kExternalModified,
+    kExternalDeleted,
+    kExternalCreated,
 };
 
 struct EditorDocumentRecord {
@@ -33,7 +33,7 @@ struct EditorDocumentRecord {
     bool open = false;
     bool dirty = false;
     bool recovered = false;
-    EditorDocumentConflictState conflict = EditorDocumentConflictState::None;
+    EditorDocumentConflictState conflict = EditorDocumentConflictState::kNone;
     EditorDocumentMigrationReport migration;
 };
 

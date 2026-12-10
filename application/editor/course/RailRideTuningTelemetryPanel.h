@@ -15,7 +15,7 @@ private:
     void RebuildPlotCache(const RailRideTuningTelemetry& telemetry);
 
     uint64_t cachedRevision_ = UINT64_MAX;
-    int visibleSampleCount_ = 480;
+    std::int32_t visibleSampleCount_ = 480;
     std::vector<float> actualSpeed_{};
     std::vector<float> requestedSpeed_{};
     std::vector<float> safeSpeed_{};

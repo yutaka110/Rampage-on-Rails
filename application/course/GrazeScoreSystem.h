@@ -30,7 +30,7 @@ struct GrazeScoreResult final {
     uint64_t sequence = 0;
     uint64_t nearMissSequence = 0;
     uint64_t projectileId = 0;
-    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::Direct;
+    EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::kDirect;
     uint32_t scoreAwarded = 0;
     uint32_t chainAfter = 0;
     float closeness = 0.0f;

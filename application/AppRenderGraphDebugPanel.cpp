@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "AppRenderGraphDebugPanel.h"
 
 #include "../../externals/imgui/imgui.h"
@@ -8,23 +9,23 @@ namespace {
 const char* AccessTypeShortLabel(ge3::graphics::RenderResourceAccessType type) {
     using ge3::graphics::RenderResourceAccessType;
     switch (type) {
-    case RenderResourceAccessType::ReadSrv:
+    case RenderResourceAccessType::kReadSrv:
         return "SRV";
-    case RenderResourceAccessType::ReadUav:
+    case RenderResourceAccessType::kReadUav:
         return "UAV";
-    case RenderResourceAccessType::ReadDepth:
+    case RenderResourceAccessType::kReadDepth:
         return "Depth";
-    case RenderResourceAccessType::ReadIndirect:
+    case RenderResourceAccessType::kReadIndirect:
         return "Indirect";
-    case RenderResourceAccessType::ReadVertexBuffer:
+    case RenderResourceAccessType::kReadVertexBuffer:
         return "VB";
-    case RenderResourceAccessType::ReadIndexBuffer:
+    case RenderResourceAccessType::kReadIndexBuffer:
         return "IB";
-    case RenderResourceAccessType::WriteRtv:
+    case RenderResourceAccessType::kWriteRtv:
         return "RT";
-    case RenderResourceAccessType::WriteDepth:
+    case RenderResourceAccessType::kWriteDepth:
         return "DepthW";
-    case RenderResourceAccessType::WriteUav:
+    case RenderResourceAccessType::kWriteUav:
         return "UAVW";
     }
     return "?";
@@ -34,9 +35,9 @@ std::string BuildPassOutputsSummary(const ge3::graphics::RenderPassDebugInfo& in
     std::ostringstream stream;
     bool first = true;
     for (const auto& access : info.accesses) {
-        if (access.type != ge3::graphics::RenderResourceAccessType::WriteRtv &&
-            access.type != ge3::graphics::RenderResourceAccessType::WriteUav &&
-            access.type != ge3::graphics::RenderResourceAccessType::WriteDepth) {
+        if (access.type != ge3::graphics::RenderResourceAccessType::kWriteRtv &&
+            access.type != ge3::graphics::RenderResourceAccessType::kWriteUav &&
+            access.type != ge3::graphics::RenderResourceAccessType::kWriteDepth) {
             continue;
         }
         if (!first) {
@@ -88,7 +89,7 @@ void DrawRenderGraphDebugPanel(
     const std::vector<ge3::graphics::RenderPassDebugInfo>& passes =
         input.passes != nullptr ? *input.passes : emptyPasses;
 
-    int executedPassCount = 0;
+    std::int32_t executedPassCount = 0;
     for (const auto& pass : passes) {
         if (pass.executed) {
             ++executedPassCount;
@@ -99,7 +100,7 @@ void DrawRenderGraphDebugPanel(
     } else {
         ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "Validation: %s", error.c_str());
     }
-    ImGui::Text("Passes: %d / %d executed", executedPassCount, static_cast<int>(passes.size()));
+    ImGui::Text("Passes: %d / %d executed", executedPassCount, static_cast<std::int32_t>(passes.size()));
     ImGui::Text(
         "Transient Targets: %u (storages: %u)",
         input.transientTargetCount,

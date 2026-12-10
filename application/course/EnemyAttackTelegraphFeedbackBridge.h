@@ -21,7 +21,7 @@ struct EnemyAttackTelegraphFeedbackSettings {
 
 struct EnemyAttackTelegraphAudioCommand {
     EnemyAttackTelegraphEventKind kind =
-        EnemyAttackTelegraphEventKind::Acquired;
+        EnemyAttackTelegraphEventKind::kAcquired;
     uint32_t actorId = 0;
     uint64_t fireSequence = 0;
     float volume = 0.0f;

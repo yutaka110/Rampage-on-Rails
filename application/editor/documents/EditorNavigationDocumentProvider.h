@@ -9,7 +9,7 @@ namespace editor {
 
 class EditorNavigationDocumentProvider final : public IEditorDocumentProvider {
 public:
-    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::NavigationData; }
+    std::string_view TypeId() const noexcept override { return EditorDocumentTypes::kNavigationData; }
     std::string_view DisplayName() const noexcept override { return "Navigation Data"; }
     uint32_t CurrentSchemaVersion() const noexcept override {
         return kEditorNavigationAuthoringSchemaVersion;

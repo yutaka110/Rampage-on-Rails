@@ -7,28 +7,28 @@ EditorWorldRefreshDecision EditorWorldRefreshRevisionGate::Evaluate(
     ++state_.evaluations;
     EditorWorldRefreshDecision decision{};
     if (!state_.initialized) {
-        decision.reasons |= EditorWorldRefreshReason::Initial;
+        decision.reasons |= EditorWorldRefreshReason::kInitial;
     } else {
         if (key.providerRegistryRevision !=
             state_.committedKey.providerRegistryRevision) {
-            decision.reasons |= EditorWorldRefreshReason::ProviderRegistry;
+            decision.reasons |= EditorWorldRefreshReason::kProviderRegistry;
         }
         if (key.providerSourceRevision !=
             state_.committedKey.providerSourceRevision) {
-            decision.reasons |= EditorWorldRefreshReason::ProviderSource;
+            decision.reasons |= EditorWorldRefreshReason::kProviderSource;
         }
         if (key.sceneRevision != state_.committedKey.sceneRevision) {
-            decision.reasons |= EditorWorldRefreshReason::Scene;
+            decision.reasons |= EditorWorldRefreshReason::kScene;
         }
         if (key.courseRevision != state_.committedKey.courseRevision) {
-            decision.reasons |= EditorWorldRefreshReason::Course;
+            decision.reasons |= EditorWorldRefreshReason::kCourse;
         }
     }
     if (state_.invalidated) {
-        decision.reasons |= EditorWorldRefreshReason::Forced;
+        decision.reasons |= EditorWorldRefreshReason::kForced;
     }
     decision.shouldRefresh =
-        decision.reasons != EditorWorldRefreshReason::None;
+        decision.reasons != EditorWorldRefreshReason::kNone;
     if (decision.shouldRefresh) {
         decision.requestRevision = state_.revision + 1u;
         ++state_.refreshRequests;

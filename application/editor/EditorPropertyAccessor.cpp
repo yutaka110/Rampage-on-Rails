@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorPropertyAccessor.h"
 
 #include <algorithm>
@@ -27,7 +28,7 @@ std::string_view Trim(std::string_view text) {
     return text;
 }
 
-bool ParseInt(std::string_view text, int& outValue) {
+bool ParseInt(std::string_view text, std::int32_t& outValue) {
     text = Trim(text);
     const char* begin = text.data();
     const char* end = begin + text.size();
@@ -95,21 +96,21 @@ std::string FormatEditorPropertyValue(
     const EditorPropertyValue& value) {
     char buffer[128]{};
     switch (descriptor.kind) {
-    case EditorPropertyKind::Bool:
+    case EditorPropertyKind::kBool:
         return value.boolValue ? "true" : "false";
-    case EditorPropertyKind::Int:
+    case EditorPropertyKind::kInt:
         std::snprintf(buffer, sizeof(buffer), "%d", value.intValue);
         return buffer;
-    case EditorPropertyKind::UInt:
+    case EditorPropertyKind::kUInt:
         std::snprintf(buffer, sizeof(buffer), "%u", value.uintValue);
         return buffer;
-    case EditorPropertyKind::Float:
+    case EditorPropertyKind::kFloat:
         std::snprintf(buffer, sizeof(buffer), "%.3f", value.floatValue);
         return buffer;
-    case EditorPropertyKind::Vec2:
-    case EditorPropertyKind::Vec3:
-    case EditorPropertyKind::Vec4:
-    case EditorPropertyKind::Color:
+    case EditorPropertyKind::kVec2:
+    case EditorPropertyKind::kVec3:
+    case EditorPropertyKind::kVec4:
+    case EditorPropertyKind::kColor:
         std::snprintf(
             buffer,
             sizeof(buffer),
@@ -118,13 +119,13 @@ std::string FormatEditorPropertyValue(
             value.vec3Value.y,
             value.vec3Value.z);
         return buffer;
-    case EditorPropertyKind::String:
-    case EditorPropertyKind::Enum:
-    case EditorPropertyKind::AssetRef:
-    case EditorPropertyKind::ObjectRef:
-    case EditorPropertyKind::Array:
-    case EditorPropertyKind::Map:
-    case EditorPropertyKind::Struct:
+    case EditorPropertyKind::kString:
+    case EditorPropertyKind::kEnum:
+    case EditorPropertyKind::kAssetRef:
+    case EditorPropertyKind::kObjectRef:
+    case EditorPropertyKind::kArray:
+    case EditorPropertyKind::kMap:
+    case EditorPropertyKind::kStruct:
         return value.stringValue;
     }
     return {};
@@ -137,7 +138,7 @@ bool ParseEditorPropertyValue(
     std::string* errorMessage) {
     text = Trim(text);
     switch (descriptor.kind) {
-    case EditorPropertyKind::Bool:
+    case EditorPropertyKind::kBool:
         if (text == "true" || text == "1") {
             outValue.boolValue = true;
             return true;
@@ -148,42 +149,42 @@ bool ParseEditorPropertyValue(
         }
         SetParseError(errorMessage, "Failed to parse bool property value.");
         return false;
-    case EditorPropertyKind::Int:
+    case EditorPropertyKind::kInt:
         if (ParseInt(text, outValue.intValue)) {
             return true;
         }
         SetParseError(errorMessage, "Failed to parse int property value.");
         return false;
-    case EditorPropertyKind::UInt:
+    case EditorPropertyKind::kUInt:
         if (ParseUInt(text, outValue.uintValue)) {
             return true;
         }
         SetParseError(errorMessage, "Failed to parse uint property value.");
         return false;
-    case EditorPropertyKind::Float:
+    case EditorPropertyKind::kFloat:
         if (ParseFloat(text, outValue.floatValue)) {
             return true;
         }
         SetParseError(errorMessage, "Failed to parse float property value.");
         return false;
-    case EditorPropertyKind::Vec2:
-    case EditorPropertyKind::Vec3:
-    case EditorPropertyKind::Vec4:
-    case EditorPropertyKind::Color:
+    case EditorPropertyKind::kVec2:
+    case EditorPropertyKind::kVec3:
+    case EditorPropertyKind::kVec4:
+    case EditorPropertyKind::kColor:
         if (ParseVec3(text, outValue.vec3Value)) {
             return true;
         }
         SetParseError(errorMessage, "Failed to parse vector property value.");
         return false;
-    case EditorPropertyKind::String:
-    case EditorPropertyKind::AssetRef:
-    case EditorPropertyKind::ObjectRef:
-    case EditorPropertyKind::Array:
-    case EditorPropertyKind::Map:
-    case EditorPropertyKind::Struct:
+    case EditorPropertyKind::kString:
+    case EditorPropertyKind::kAssetRef:
+    case EditorPropertyKind::kObjectRef:
+    case EditorPropertyKind::kArray:
+    case EditorPropertyKind::kMap:
+    case EditorPropertyKind::kStruct:
         outValue.stringValue = std::string(text);
         return true;
-    case EditorPropertyKind::Enum:
+    case EditorPropertyKind::kEnum:
         if (!descriptor.enumOptions.empty() && !ContainsEnumOption(descriptor, text)) {
             SetParseError(errorMessage, "Failed to parse enum property value.");
             return false;

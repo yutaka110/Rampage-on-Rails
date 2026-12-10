@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "RailSideRock.h"
 #include "RailCameraDirector.h"
 #include "../diagnostics/DronePerformanceProfile.h"
@@ -152,9 +153,9 @@ void AppendMode(std::string& mode, const char* label) {
 
 bool IsCameraThreat(const CourseEnemyActor& actor) {
     return actor.desc.hitPoints > 0.0f && !actor.entranceExitState.exitComplete &&
-        actor.entranceExitState.phase != EnemyEntranceExitPhase::Exited &&
+        actor.entranceExitState.phase != EnemyEntranceExitPhase::kExited &&
         (!actor.combatState.initialized || (actor.combatState.currentHitPoints > 0.0f &&
-         actor.combatState.phase != EnemyCombatPhase::Dying && actor.combatState.phase != EnemyCombatPhase::Retired));
+         actor.combatState.phase != EnemyCombatPhase::kDying && actor.combatState.phase != EnemyCombatPhase::kRetired));
 }
 
 float Degrees(float value) {
@@ -223,7 +224,7 @@ bool ResolveObstacleLineOfSightBlock(
             continue;
         }
         const bool slab=RailRouteHazards::IsSlab(obstacle);
-        if(slab && obstacle.age>=RailRouteHazards::GroundImpact)continue;
+        if(slab && obstacle.age>=RailRouteHazards::kGroundImpact)continue;
         const auto rail=slab?RailRouteHazards::Stone(obstacle,obstacle.age).rail:
             ge3::Vector3{obstacle.desc.lateralOffset,obstacle.desc.verticalOffset,
                 obstacle.desc.spawnDistance+obstacle.desc.distanceOffset};
@@ -236,9 +237,7 @@ bool ResolveObstacleLineOfSightBlock(
         float hitT = 0.0f;
         if (rail_visual_occlusion::SegmentIntersectsAabb(
                 start,
-                target,
-                {center.x - extent.x, center.y - extent.y, center.z - extent.z},
-                {center.x + extent.x, center.y + extent.y, center.z + extent.z},
+                target, {center.x - extent.x, center.y - extent.y, center.z - extent.z}, {center.x + extent.x, center.y + extent.y, center.z + extent.z},
                 hitT) &&
             hitT < bestT) {
             bestT = hitT;
@@ -310,22 +309,22 @@ ge3::Vector3 ResolveAabbPushDirection(
 
 RailCameraDirectorMode ClassifyMode(const std::string& mode) {
     if (ContainsInsensitive(mode, "aim")) {
-        return RailCameraDirectorMode::AimFocus;
+        return RailCameraDirectorMode::kAimFocus;
     }
     if (ContainsInsensitive(mode, "event")) {
-        return RailCameraDirectorMode::EventAccent;
+        return RailCameraDirectorMode::kEventAccent;
     }
     if (ContainsInsensitive(mode, "boss")) {
-        return RailCameraDirectorMode::Boss;
+        return RailCameraDirectorMode::kBoss;
     }
     if (ContainsInsensitive(mode, "tunnel") || ContainsInsensitive(mode, "obstacle")) {
-        return RailCameraDirectorMode::Tunnel;
+        return RailCameraDirectorMode::kTunnel;
     }
     if (ContainsInsensitive(mode, "high speed") || ContainsInsensitive(mode, "escape")) {
-        return RailCameraDirectorMode::HighSpeed;
+        return RailCameraDirectorMode::kHighSpeed;
     }
     if (ContainsInsensitive(mode, "setpiece") || ContainsInsensitive(mode, "falling")) {
-        return RailCameraDirectorMode::Setpiece;
+        return RailCameraDirectorMode::kSetpiece;
     }
     if (ContainsInsensitive(mode, "combat") ||
         ContainsInsensitive(mode, "contact") ||
@@ -337,39 +336,39 @@ RailCameraDirectorMode ClassifyMode(const std::string& mode) {
         ContainsInsensitive(mode, "line-of-sight") ||
         ContainsInsensitive(mode, "camera collision") ||
         ContainsInsensitive(mode, "segment transition")) {
-        return RailCameraDirectorMode::Combat;
+        return RailCameraDirectorMode::kCombat;
     }
     if (ContainsInsensitive(mode, "recovery")) {
-        return RailCameraDirectorMode::Recovery;
+        return RailCameraDirectorMode::kRecovery;
     }
     if (mode != "Default") {
-        return RailCameraDirectorMode::Cinematic;
+        return RailCameraDirectorMode::kCinematic;
     }
-    return RailCameraDirectorMode::Chase;
+    return RailCameraDirectorMode::kChase;
 }
 } // namespace
 
 const char* ToRailCameraDirectorModeString(RailCameraDirectorMode mode) {
     switch (mode) {
-    case RailCameraDirectorMode::Chase:
+    case RailCameraDirectorMode::kChase:
         return "Chase";
-    case RailCameraDirectorMode::Combat:
+    case RailCameraDirectorMode::kCombat:
         return "Combat";
-    case RailCameraDirectorMode::AimFocus:
+    case RailCameraDirectorMode::kAimFocus:
         return "Aim Focus";
-    case RailCameraDirectorMode::HighSpeed:
+    case RailCameraDirectorMode::kHighSpeed:
         return "High Speed";
-    case RailCameraDirectorMode::Tunnel:
+    case RailCameraDirectorMode::kTunnel:
         return "Tunnel";
-    case RailCameraDirectorMode::Boss:
+    case RailCameraDirectorMode::kBoss:
         return "Boss";
-    case RailCameraDirectorMode::Setpiece:
+    case RailCameraDirectorMode::kSetpiece:
         return "Setpiece";
-    case RailCameraDirectorMode::Cinematic:
+    case RailCameraDirectorMode::kCinematic:
         return "Cinematic";
-    case RailCameraDirectorMode::EventAccent:
+    case RailCameraDirectorMode::kEventAccent:
         return "Event Accent";
-    case RailCameraDirectorMode::Recovery:
+    case RailCameraDirectorMode::kRecovery:
         return "Recovery";
     }
     return "Chase";
@@ -377,15 +376,15 @@ const char* ToRailCameraDirectorModeString(RailCameraDirectorMode mode) {
 
 const char* ToRailCameraLookAtPolicyString(RailCameraLookAtPolicy policy) {
     switch (policy) {
-    case RailCameraLookAtPolicy::RailLookAhead:
+    case RailCameraLookAtPolicy::kRailLookAhead:
         return "Rail Look-Ahead";
-    case RailCameraLookAtPolicy::LockToken:
+    case RailCameraLookAtPolicy::kLockToken:
         return "Lock Token";
-    case RailCameraLookAtPolicy::ThreatCenter:
+    case RailCameraLookAtPolicy::kThreatCenter:
         return "Threat Center";
-    case RailCameraLookAtPolicy::BossThreat:
+    case RailCameraLookAtPolicy::kBossThreat:
         return "Boss Threat";
-    case RailCameraLookAtPolicy::Obstacle:
+    case RailCameraLookAtPolicy::kObstacle:
         return "Obstacle";
     }
     return "Rail Look-Ahead";
@@ -645,7 +644,7 @@ void RailCameraDirector::AddFeedbackImpulse(float shakeAmplitude, float fovKick,
 }
 
 RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFrameInput& input) {
-    const drone_perf::Scope profile(drone_perf::Stage::Camera);
+    const drone_perf::Scope profile(drone_perf::Stage::kCamera);
     RailCameraDirectorFrame frame{};
     if (input.course == nullptr || input.railPath == nullptr || input.railPath->Length() <= 0.0f) {
         lastFrame_ = frame;
@@ -849,7 +848,7 @@ RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFra
         frame.authoredView=input.sequenceView;
     // Explicit camera sections own the pose, while the common collision,
     // visibility and comfort passes below still inspect the final result.
-    if (frame.authoredView.mode != CourseCameraViewMode::Inherit && frame.authoredView.Validate()) {
+    if (frame.authoredView.mode != CourseCameraViewMode::kInherit && frame.authoredView.Validate()) {
         const auto& view = frame.authoredView;
         const float w = (input.sequenceViewWeight>0 ?
             (std::clamp)(input.sequenceViewWeight,0.0f,1.0f) : SmoothStep(frame.cinematicShotWeight)) *
@@ -876,7 +875,7 @@ RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFra
         frame.target = Add(frame.position, Scale(direction, 54.0f));
         frame.baseTarget = frame.target;
         frame.rig.fovY = Lerp(frame.rig.fovY, view.fovY, w);
-        if (view.mode == CourseCameraViewMode::Custom)
+        if (view.mode == CourseCameraViewMode::kCustom)
             frame.rig.roll = Lerp(frame.rig.roll, 0.0f, w);
         frame.hideVehicle = view.hideVehicle && w > 0.75f;
         frame.viewRelativeTargeting = w > 0.0f;
@@ -1037,7 +1036,7 @@ void RailCameraDirector::ApplyVehicleFraming(
         float low = 0.0f;
         float high = 32.0f;
         // Sub-millimetre search avoids visible quarter-unit camera steps.
-        for (int iteration = 0; iteration < 14; ++iteration) {
+        for (std::int32_t iteration = 0; iteration < 14; ++iteration) {
             const float mid = (low + high) * 0.5f;
             if (fitsWidth(mid)) high = mid;
             else low = mid;
@@ -1281,7 +1280,7 @@ void RailCameraDirector::ApplyAimFocusStabilization(
     std::string& mode,
     RailCameraDirectorFrame& frame) {
     const float blend = UpdateAimFocusBlend(input);
-    const int maxLocks = (std::max)(1, input.maxLockCount);
+    const std::int32_t maxLocks = (std::max)(1, input.maxLockCount);
     const float tokenRatio = (std::clamp)(
         static_cast<float>((std::max)(0, input.lockTokenCount)) / static_cast<float>(maxLocks),
         0.0f,
@@ -1328,7 +1327,7 @@ void RailCameraDirector::UpdateLookAtTarget(
     frame.lookAtBlend = 0.0f;
     frame.lookAtWeight = 0.0f;
     frame.lookAtCandidateCount = 0;
-    frame.lookAtPolicy = RailCameraLookAtPolicy::RailLookAhead;
+    frame.lookAtPolicy = RailCameraLookAtPolicy::kRailLookAhead;
     frame.lookAtReason = "rail look-ahead";
 
     const bool canUseRuntime =
@@ -1345,7 +1344,7 @@ void RailCameraDirector::UpdateLookAtTarget(
 
     ge3::Vector3 weightedCenter{};
     float totalWeight = 0.0f;
-    RailCameraLookAtPolicy bestPolicy = RailCameraLookAtPolicy::RailLookAhead;
+    RailCameraLookAtPolicy bestPolicy = RailCameraLookAtPolicy::kRailLookAhead;
     std::string bestReason = "rail look-ahead";
     float bestPriority = 0.0f;
 
@@ -1370,11 +1369,11 @@ void RailCameraDirector::UpdateLookAtTarget(
     };
 
     if (input.lockTokens != nullptr && input.lockTokens->size() > 0) {
-        int tokenIndex = 0;
+        std::int32_t tokenIndex = 0;
         for (const RailLockToken& token : *input.lockTokens) {
             const float tokenWeight = lookAtSettings_.lockTokenWeight + static_cast<float>(tokenIndex) * 0.12f;
             bool resolved = false;
-            if (token.target.kind == RailLockTargetKind::Enemy) {
+            if (token.target.kind == RailLockTargetKind::kEnemy) {
                 for (const CourseEnemyActor& enemy : input.spawnRuntime->Enemies()) {
                     if (!IsCameraThreat(enemy)) continue;
                     if (enemy.actorId != token.target.actorId) {
@@ -1390,13 +1389,13 @@ void RailCameraDirector::UpdateLookAtTarget(
                                 enemy.desc.lateralOffset,
                                 enemy.desc.verticalOffset),
                             tokenWeight * (RoleLooksBoss(enemy.desc.role) ? 1.35f : 1.0f),
-                            RoleLooksBoss(enemy.desc.role) ? RailCameraLookAtPolicy::BossThreat : RailCameraLookAtPolicy::LockToken,
+                            RoleLooksBoss(enemy.desc.role) ? RailCameraLookAtPolicy::kBossThreat : RailCameraLookAtPolicy::kLockToken,
                             RoleLooksBoss(enemy.desc.role) ? "locked boss token" : "locked target token");
                     }
                     resolved = true;
                     break;
                 }
-            } else if(token.target.kind==RailLockTargetKind::Obstacle) {
+            } else if(token.target.kind==RailLockTargetKind::kObstacle) {
                 for (const CourseObstacleActor& obstacle : input.spawnRuntime->Obstacles()) {
                     if (obstacle.actorId != token.target.actorId) {
                         continue;
@@ -1411,7 +1410,7 @@ void RailCameraDirector::UpdateLookAtTarget(
                                 obstacle.desc.lateralOffset,
                                 obstacle.desc.verticalOffset),
                             tokenWeight * 0.84f,
-                            RailCameraLookAtPolicy::LockToken,
+                            RailCameraLookAtPolicy::kLockToken,
                             "locked obstacle token");
                     }
                     resolved = true;
@@ -1445,7 +1444,7 @@ void RailCameraDirector::UpdateLookAtTarget(
                     enemy.desc.lateralOffset,
                     enemy.desc.verticalOffset),
                 weight,
-                boss ? RailCameraLookAtPolicy::BossThreat : RailCameraLookAtPolicy::ThreatCenter,
+                boss ? RailCameraLookAtPolicy::kBossThreat : RailCameraLookAtPolicy::kThreatCenter,
                 boss ? "boss threat center" : "enemy threat center");
         }
     }
@@ -1467,7 +1466,7 @@ void RailCameraDirector::UpdateLookAtTarget(
                     obstacle.desc.lateralOffset,
                     obstacle.desc.verticalOffset),
                 lookAtSettings_.obstacleWeight,
-                RailCameraLookAtPolicy::Obstacle,
+                RailCameraLookAtPolicy::kObstacle,
                 "obstacle look-at");
         }
     }
@@ -1574,7 +1573,7 @@ void RailCameraDirector::ApplyCompositionSafety(
 
     if (input.lockTokens != nullptr) {
         for (const RailLockToken& token : *input.lockTokens) {
-            if (token.target.kind == RailLockTargetKind::Enemy) {
+            if (token.target.kind == RailLockTargetKind::kEnemy) {
                 for (const CourseEnemyActor& enemy : input.spawnRuntime->Enemies()) {
                     if (!IsCameraThreat(enemy)) continue;
                     if (enemy.actorId != token.target.actorId) {
@@ -1595,7 +1594,7 @@ void RailCameraDirector::ApplyCompositionSafety(
                     }
                     break;
                 }
-            } else if(token.target.kind==RailLockTargetKind::Obstacle) {
+            } else if(token.target.kind==RailLockTargetKind::kObstacle) {
                 for (const CourseObstacleActor& obstacle : input.spawnRuntime->Obstacles()) {
                     if (obstacle.actorId != token.target.actorId) {
                         continue;
@@ -1823,7 +1822,7 @@ void RailCameraDirector::ApplyLineOfSightSafety(
 
     if (input.lockTokens != nullptr) {
         for (const RailLockToken& token : *input.lockTokens) {
-            if (token.target.kind == RailLockTargetKind::Enemy) {
+            if (token.target.kind == RailLockTargetKind::kEnemy) {
                 for (const CourseEnemyActor& enemy : input.spawnRuntime->Enemies()) {
                     if (!IsCameraThreat(enemy)) continue;
                     if (enemy.actorId != token.target.actorId) {
@@ -1844,7 +1843,7 @@ void RailCameraDirector::ApplyLineOfSightSafety(
                     }
                     break;
                 }
-            } else if(token.target.kind==RailLockTargetKind::Obstacle) {
+            } else if(token.target.kind==RailLockTargetKind::kObstacle) {
                 for (const CourseObstacleActor& obstacle : input.spawnRuntime->Obstacles()) {
                     if (obstacle.actorId != token.target.actorId) {
                         continue;
@@ -2008,7 +2007,7 @@ void RailCameraDirector::ApplyCameraCollisionProtection(
     float largestDeficit = 0.0f;
     float closestDistance = 9999.0f;
     uint32_t closestObstacle = 0;
-    int unsafeCount = 0;
+    std::int32_t unsafeCount = 0;
 
     for (const CourseObstacleActor& obstacle : input.spawnRuntime->Obstacles()) {
         ++frame.cameraCollisionObstacleCount;
@@ -2249,7 +2248,7 @@ void RailCameraDirector::ApplyCinematicShotDirecting(
     // Preserve the existing preferred-shot contract for inherited accents.
     if (!preferredShotId.empty()) {
         const auto section = course->EvaluateCinematicCameraShot(distance);
-        if (section.weight > 0 && section.shot.view.mode != CourseCameraViewMode::Inherit &&
+        if (section.weight > 0 && section.shot.view.mode != CourseCameraViewMode::kInherit &&
             section.shot.view.priority >= shotState.shot.view.priority)
             shotState = section;
     }
@@ -2374,7 +2373,7 @@ void RailCameraDirector::UpdateComfortMetrics(
         // Their measured motion, framing and transition gates below determine
         // readiness; a mode label must not suppress an entire enemy lifetime.
         const bool modeBlocksFire =
-            frame.modeKind == RailCameraDirectorMode::Cinematic;
+            frame.modeKind == RailCameraDirectorMode::kCinematic;
         frame.allowEnemyFire = frame.stableForAiming && !frame.hardTransition && !modeBlocksFire;
 
         if (!comfortSettings_.enabled) {

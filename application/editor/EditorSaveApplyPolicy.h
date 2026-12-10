@@ -9,11 +9,11 @@ class EditorPlaySessionState;
 struct EditorValidationReport;
 
 enum class EditorSaveApplyAction {
-    SaveCourse,
-    ApplyCourse,
-    ReloadCourse,
-    CloseCourse,
-    BeginPlaySession,
+    kSaveCourse,
+    kApplyCourse,
+    kReloadCourse,
+    kCloseCourse,
+    kBeginPlaySession,
 };
 
 struct EditorSaveApplyPolicyInput {

@@ -22,16 +22,16 @@ ge3::Vector3 Scale(ge3::Vector3 value, float amount) noexcept {
 RailVehicleOccupantPosePhase PosePhase(
     RailVehicleMountedEvasionPhase phase) noexcept {
     switch (phase) {
-    case RailVehicleMountedEvasionPhase::Ready:
-        return RailVehicleOccupantPosePhase::MountedIdle;
-    case RailVehicleMountedEvasionPhase::Evading:
-        return RailVehicleOccupantPosePhase::Evading;
-    case RailVehicleMountedEvasionPhase::Recovering:
-        return RailVehicleOccupantPosePhase::Recovering;
-    case RailVehicleMountedEvasionPhase::Cooldown:
-        return RailVehicleOccupantPosePhase::Cooldown;
+    case RailVehicleMountedEvasionPhase::kReady:
+        return RailVehicleOccupantPosePhase::kMountedIdle;
+    case RailVehicleMountedEvasionPhase::kEvading:
+        return RailVehicleOccupantPosePhase::kEvading;
+    case RailVehicleMountedEvasionPhase::kRecovering:
+        return RailVehicleOccupantPosePhase::kRecovering;
+    case RailVehicleMountedEvasionPhase::kCooldown:
+        return RailVehicleOccupantPosePhase::kCooldown;
     }
-    return RailVehicleOccupantPosePhase::MountedIdle;
+    return RailVehicleOccupantPosePhase::kMountedIdle;
 }
 
 } // namespace
@@ -130,10 +130,10 @@ void RailVehicleMountedEvasionPresentationBridge::Update(
 
 const char* ToString(RailVehicleOccupantPosePhase phase) noexcept {
     switch (phase) {
-    case RailVehicleOccupantPosePhase::MountedIdle: return "MountedIdle";
-    case RailVehicleOccupantPosePhase::Evading: return "Evading";
-    case RailVehicleOccupantPosePhase::Recovering: return "Recovering";
-    case RailVehicleOccupantPosePhase::Cooldown: return "Cooldown";
+    case RailVehicleOccupantPosePhase::kMountedIdle: return "MountedIdle";
+    case RailVehicleOccupantPosePhase::kEvading: return "Evading";
+    case RailVehicleOccupantPosePhase::kRecovering: return "Recovering";
+    case RailVehicleOccupantPosePhase::kCooldown: return "Cooldown";
     }
     return "Unknown";
 }

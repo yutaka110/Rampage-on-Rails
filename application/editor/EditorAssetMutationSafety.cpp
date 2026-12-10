@@ -18,18 +18,18 @@ void AddIssue(
     issue.risk = risk;
     issue.message = std::move(message);
     report.issues.push_back(std::move(issue));
-    if (risk == EditorAssetMutationRisk::Blocked) {
-        report.risk = EditorAssetMutationRisk::Blocked;
-    } else if (risk == EditorAssetMutationRisk::Warning &&
-        report.risk != EditorAssetMutationRisk::Blocked) {
-        report.risk = EditorAssetMutationRisk::Warning;
+    if (risk == EditorAssetMutationRisk::kBlocked) {
+        report.risk = EditorAssetMutationRisk::kBlocked;
+    } else if (risk == EditorAssetMutationRisk::kWarning &&
+        report.risk != EditorAssetMutationRisk::kBlocked) {
+        report.risk = EditorAssetMutationRisk::kWarning;
     }
 }
 
 bool RequiresDurableGuid(EditorAssetMutationKind kind) {
-    return kind == EditorAssetMutationKind::Duplicate ||
-        kind == EditorAssetMutationKind::Rename ||
-        kind == EditorAssetMutationKind::Move;
+    return kind == EditorAssetMutationKind::kDuplicate ||
+        kind == EditorAssetMutationKind::kRename ||
+        kind == EditorAssetMutationKind::kMove;
 }
 
 void AddDependents(
@@ -48,15 +48,15 @@ void AddDependents(
 
 const char* ToString(EditorAssetMutationKind kind) {
     switch (kind) {
-    case EditorAssetMutationKind::Duplicate:
+    case EditorAssetMutationKind::kDuplicate:
         return "Duplicate";
-    case EditorAssetMutationKind::Rename:
+    case EditorAssetMutationKind::kRename:
         return "Rename";
-    case EditorAssetMutationKind::Move:
+    case EditorAssetMutationKind::kMove:
         return "Move";
-    case EditorAssetMutationKind::Delete:
+    case EditorAssetMutationKind::kDelete:
         return "Delete";
-    case EditorAssetMutationKind::RepairReferences:
+    case EditorAssetMutationKind::kRepairReferences:
         return "Repair References";
     }
     return "Unknown";
@@ -64,11 +64,11 @@ const char* ToString(EditorAssetMutationKind kind) {
 
 const char* ToString(EditorAssetMutationRisk risk) {
     switch (risk) {
-    case EditorAssetMutationRisk::Allowed:
+    case EditorAssetMutationRisk::kAllowed:
         return "Allowed";
-    case EditorAssetMutationRisk::Warning:
+    case EditorAssetMutationRisk::kWarning:
         return "Warning";
-    case EditorAssetMutationRisk::Blocked:
+    case EditorAssetMutationRisk::kBlocked:
         return "Blocked";
     }
     return "Unknown";
@@ -83,59 +83,59 @@ EditorAssetMutationSafetyReport EvaluateEditorAssetMutationSafety(
     report.target = target;
     AddDependents(registry, target, report);
 
-    if (target.id.empty() || target.kind == EditorAssetKind::Unknown) {
-        AddIssue(report, EditorAssetMutationRisk::Blocked, "Asset identity is incomplete.");
+    if (target.id.empty() || target.kind == EditorAssetKind::kUnknown) {
+        AddIssue(report, EditorAssetMutationRisk::kBlocked, "Asset identity is incomplete.");
     }
     if (target.sourcePath.empty()) {
-        AddIssue(report, EditorAssetMutationRisk::Blocked, "Asset source path is empty.");
+        AddIssue(report, EditorAssetMutationRisk::kBlocked, "Asset source path is empty.");
     }
     if (target.missing) {
-        AddIssue(report, EditorAssetMutationRisk::Blocked, "Asset source file is missing.");
+        AddIssue(report, EditorAssetMutationRisk::kBlocked, "Asset source file is missing.");
     }
     if (RequiresDurableGuid(kind) &&
         (!target.hasMetadata || target.provisionalGuid || !IsDurableEditorAssetGuid(target.guid))) {
         AddIssue(
             report,
-            EditorAssetMutationRisk::Blocked,
+            EditorAssetMutationRisk::kBlocked,
             "Duplicate/Rename/Move requires durable .meta GUID metadata. Run Create Asset .meta first.");
     }
     if (RequiresDurableGuid(kind) && registry.FindAllByGuid(target.guid).size() > 1) {
         AddIssue(
             report,
-            EditorAssetMutationRisk::Blocked,
+            EditorAssetMutationRisk::kBlocked,
             "Duplicate/Rename/Move is blocked because the durable GUID is duplicated.");
     }
-    if (kind == EditorAssetMutationKind::Delete && report.dependentCount > 0) {
+    if (kind == EditorAssetMutationKind::kDelete && report.dependentCount > 0) {
         AddIssue(
             report,
-            EditorAssetMutationRisk::Blocked,
+            EditorAssetMutationRisk::kBlocked,
             "Delete is blocked because other indexed assets depend on this asset.");
-    } else if ((kind == EditorAssetMutationKind::Rename ||
-                   kind == EditorAssetMutationKind::Move) &&
+    } else if ((kind == EditorAssetMutationKind::kRename ||
+                   kind == EditorAssetMutationKind::kMove) &&
         report.dependentCount > 0) {
         AddIssue(
             report,
-            EditorAssetMutationRisk::Warning,
+            EditorAssetMutationRisk::kWarning,
             "Rename/Move will rewrite indexed dependent references.");
     }
     if (target.runtimeOnly) {
-        AddIssue(report, EditorAssetMutationRisk::Blocked, "Runtime-only assets cannot be mutated from the editor.");
+        AddIssue(report, EditorAssetMutationRisk::kBlocked, "Runtime-only assets cannot be mutated from the editor.");
     }
-    if (kind == EditorAssetMutationKind::Delete && !target.hasMetadata) {
+    if (kind == EditorAssetMutationKind::kDelete && !target.hasMetadata) {
         AddIssue(
             report,
-            EditorAssetMutationRisk::Warning,
+            EditorAssetMutationRisk::kWarning,
             "Deleting a legacy path-only asset cannot update GUID-backed references.");
     }
-    if (kind == EditorAssetMutationKind::RepairReferences &&
+    if (kind == EditorAssetMutationKind::kRepairReferences &&
         (!target.hasMetadata || target.provisionalGuid || target.metadataPath.empty())) {
         AddIssue(
             report,
-            EditorAssetMutationRisk::Blocked,
+            EditorAssetMutationRisk::kBlocked,
             "Reference repair requires durable owner .meta metadata.");
     }
     if (report.issues.empty()) {
-        AddIssue(report, EditorAssetMutationRisk::Allowed, "No blocking asset safety issues were found.");
+        AddIssue(report, EditorAssetMutationRisk::kAllowed, "No blocking asset safety issues were found.");
     }
     return report;
 }

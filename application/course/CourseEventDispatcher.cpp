@@ -27,12 +27,7 @@ struct EventSpawnProfileEntry {
 constexpr EventSpawnProfile kDefaultEventSpawnProfile{{1.0f, 1.0f, 1.0f, 1.0f}, 2.5f, 7.0f};
 constexpr EventSpawnProfile kBossEventSpawnProfile{{1.0f, 0.08f, 0.26f, 1.0f}, 7.5f, 16.0f};
 constexpr EventSpawnProfileEntry kEventSpawnProfiles[]{
-    {"obstacle", {{1.0f, 0.62f, 0.12f, 1.0f}, 3.0f, 7.0f}},
-    {"setpiece", {{0.75f, 0.38f, 1.0f, 1.0f}, 6.0f, 12.0f}},
-    {"boss", kBossEventSpawnProfile},
-    {"boss_phase", kBossEventSpawnProfile},
-    {"checkpoint", {{0.24f, 1.0f, 0.56f, 1.0f}, 2.5f, 10.0f}},
-    {"vfx", {{0.30f, 0.82f, 1.0f, 1.0f}, 2.5f, 7.0f}},
+    {"obstacle", {{1.0f, 0.62f, 0.12f, 1.0f}, 3.0f, 7.0f}}, {"setpiece", {{0.75f, 0.38f, 1.0f, 1.0f}, 6.0f, 12.0f}}, {"boss", kBossEventSpawnProfile}, {"boss_phase", kBossEventSpawnProfile}, {"checkpoint", {{0.24f, 1.0f, 0.56f, 1.0f}, 2.5f, 10.0f}}, {"vfx", {{0.30f, 0.82f, 1.0f, 1.0f}, 2.5f, 7.0f}},
 };
 
 const EventSpawnProfile& SpawnProfileForEventType(std::string_view type) {
@@ -114,14 +109,14 @@ class CourseEventDispatcher::CueHandler final : public EventHandler {
 };
 
 const CourseEventDispatcher::EventHandler& CourseEventDispatcher::HandlerFor(std::string_view type) noexcept {
-    static const EnemyWaveHandler enemyWave;
-    static const ObstacleHandler obstacle;
-    static const BossHandler boss;
-    static const CueHandler cue;
-    if (type == "enemy_wave") return enemyWave;
-    if (type == "obstacle") return obstacle;
-    if (type == "boss") return boss;
-    return cue;
+    static const EnemyWaveHandler sEnemyWave;
+    static const ObstacleHandler sObstacle;
+    static const BossHandler sBoss;
+    static const CueHandler sCue;
+    if (type == "enemy_wave") return sEnemyWave;
+    if (type == "obstacle") return sObstacle;
+    if (type == "boss") return sBoss;
+    return sCue;
 }
 
 void CourseEventDispatcher::PreloadObstacleAssets(const CourseAsset& course) {
@@ -417,8 +412,8 @@ void CourseEventDispatcher::SpawnEnemyWave(
             desc.bulletCount = ResolveCourseEnemyFirePatternDefaults(desc.firePattern).bulletCount;
         }
         if(RailGroundBattery::IsFirstLiveBattery(desc.waveId) && RailGroundBattery::IsProjectile(desc.projectileDefinition.id)) {
-            desc.projectileDefinition.initialSpeed=RailGroundBattery::FirstLiveProjectileSpeed;
-            desc.projectileDefinition.maximumSpeed=RailGroundBattery::FirstLiveProjectileSpeed;
+            desc.projectileDefinition.initialSpeed=RailGroundBattery::kFirstLiveProjectileSpeed;
+            desc.projectileDefinition.maximumSpeed=RailGroundBattery::kFirstLiveProjectileSpeed;
         }
         spawnRuntime.SpawnEnemyActor(std::move(desc));
     }

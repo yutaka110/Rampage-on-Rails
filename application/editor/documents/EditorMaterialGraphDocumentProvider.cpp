@@ -1,3 +1,4 @@
+#include <cstdint>
 #include "EditorMaterialGraphDocumentProvider.h"
 
 #include <algorithm>
@@ -78,7 +79,7 @@ bool EditorMaterialGraphDocumentProvider::ReadSource(
             return false;
         }
         return Encode(MakeDefaultEditorMaterialGraph(
-            MakeEditorDocumentGuid(EditorDocumentTypes::MaterialGraph, path), path.stem().string()),
+            MakeEditorDocumentGuid(EditorDocumentTypes::kMaterialGraph, path), path.stem().string()),
             content, errorMessage);
     }
     content->bytes.assign(std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>());
@@ -123,21 +124,21 @@ EditorDocumentValidationReport EditorMaterialGraphDocumentProvider::Validate(
     const EditorDocumentContent& content) const {
     EditorDocumentValidationReport report;
     if (content.bytes.size() > kMaximumMaterialGraphBytes) {
-        AddIssue(report, EditorDocumentIssueSeverity::Error, "material_graph.size",
+        AddIssue(report, EditorDocumentIssueSeverity::kError, "material_graph.size",
             "Material Graph exceeds the 64 MiB safety limit.");
         return report;
     }
     EditorMaterialGraphAsset asset;
     std::string error;
     if (!Decode(content, &asset, &error)) {
-        AddIssue(report, EditorDocumentIssueSeverity::Error, "material_graph.parse", std::move(error));
+        AddIssue(report, EditorDocumentIssueSeverity::kError, "material_graph.parse", std::move(error));
         return report;
     }
     const EditorMaterialCompileArtifact artifact =
         CompileEditorMaterialGraph(asset, BuildEditorMaterialGraphSchema());
     for (const EditorMaterialCompileDiagnostic& diagnostic : artifact.diagnostics) {
         // Incomplete graphs remain saveable; compile diagnostics are authoring warnings.
-        AddIssue(report, EditorDocumentIssueSeverity::Warning,
+        AddIssue(report, EditorDocumentIssueSeverity::kWarning,
             diagnostic.code, diagnostic.message);
     }
     return report;
@@ -185,9 +186,9 @@ EditorDocumentId EditorMaterialGraphDocumentProvider::DocumentForAssetGuid(
     std::string_view assetGuid) const {
     for (const auto& [key, asset] : assets_) {
         if (asset.assetGuid != assetGuid) continue;
-        const std::string prefix = std::string(EditorDocumentTypes::MaterialGraph) + ":";
+        const std::string prefix = std::string(EditorDocumentTypes::kMaterialGraph) + ":";
         if (key.rfind(prefix, 0) == 0) {
-            return {key.substr(prefix.size()), std::string(EditorDocumentTypes::MaterialGraph)};
+            return {key.substr(prefix.size()), std::string(EditorDocumentTypes::kMaterialGraph)};
         }
     }
     return {};
@@ -197,7 +198,7 @@ bool EditorMaterialGraphDocumentProvider::Publish(
     const EditorDocumentId& id,
     EditorMaterialGraphAsset asset) {
     std::string error;
-    if (!id.IsValid() || id.type != EditorDocumentTypes::MaterialGraph ||
+    if (!id.IsValid() || id.type != EditorDocumentTypes::kMaterialGraph ||
         !ValidateAssetStructure(asset, &error)) return false;
     assets_[id.Key()] = std::move(asset);
     return true;

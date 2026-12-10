@@ -73,7 +73,7 @@ void RailVehicleAudioBridge::Update(const RailVehicleAudioInput& input) {
         if (rollingAccumulator_ >= interval) {
             rollingAccumulator_ = std::fmod(rollingAccumulator_, interval);
             PushCue(
-                RailVehicleAudioCueKind::RollingPulse,
+                RailVehicleAudioCueKind::kRollingPulse,
                 master * attenuation * presentation.rollingAudioVolume * 0.42f,
                 presentation.rollingAudioPitch * frame_.rollingLoopPitch,
                 pan);
@@ -84,14 +84,14 @@ void RailVehicleAudioBridge::Update(const RailVehicleAudioInput& input) {
 
     if (presentation.jointImpactThisFrame) {
         PushCue(
-            RailVehicleAudioCueKind::RailJointImpact,
+            RailVehicleAudioCueKind::kRailJointImpact,
             master * attenuation * (0.38f + speed * 0.42f),
             0.9f + speed * 0.2f,
             pan);
     }
     if (presentation.brakeAudioVolume > 0.08f && brakeCooldown_ <= 0.0f) {
         PushCue(
-            RailVehicleAudioCueKind::BrakeScrape,
+            RailVehicleAudioCueKind::kBrakeScrape,
             master * attenuation * presentation.brakeAudioVolume * 0.65f,
             0.82f + speed * 0.24f,
             pan);
@@ -99,7 +99,7 @@ void RailVehicleAudioBridge::Update(const RailVehicleAudioInput& input) {
     }
     if (wasMoving_ && !moving) {
         PushCue(
-            RailVehicleAudioCueKind::StopImpact,
+            RailVehicleAudioCueKind::kStopImpact,
             master * attenuation * 0.48f,
             0.86f,
             pan);

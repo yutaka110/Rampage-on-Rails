@@ -12,8 +12,8 @@
 namespace editor {
 
 struct EditorAssetMutationRequest {
-    EditorAssetMutationKind kind = EditorAssetMutationKind::Rename;
-    EditorAssetKind targetKind = EditorAssetKind::Unknown;
+    EditorAssetMutationKind kind = EditorAssetMutationKind::kRename;
+    EditorAssetKind targetKind = EditorAssetKind::kUnknown;
     std::string targetId;
     std::string newId;
     std::string newSourcePath;
