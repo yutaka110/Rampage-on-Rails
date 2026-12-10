@@ -17372,7 +17372,7 @@ void TestTerrainChunkSurfaceSeams(RegressionRunner& runner) {
     runner.Expect(valid && checked > 6000 && maxGap < 0.00001f,
         "Every LOD pair on the gameplay route must share an identical boundary and closed angular seam");
     for (const char* name : {"CurvedCanyonWall", "RibTunnelWall", "RibTunnelInner", "RootSpireColumn", "OrganicArchLarge", "VistaHoleWall"}) {
-        const auto model = LoadObjFile_Assimp(std::string("Resources/course_meshes/") + name,
+        const auto model = LoadModelWithAssimp(std::string("Resources/course_meshes/") + name,
             std::string(name) + ".obj");
         const auto audit = AuditModelClosedSurface(model);
         log << name << " triangles=" << audit.triangleCount << " boundary=" << audit.boundaryEdges
@@ -17977,7 +17977,7 @@ void TestBoneSocketFoundation(RegressionRunner& runner) {
 }
 
 void TestMultiMaterialModelLoading(RegressionRunner& runner) {
-    ge3::ModelData model = LoadObjFile_Assimp(
+    ge3::ModelData model = LoadModelWithAssimp(
         "Resources/tests/MultiMaterial",
         "MultiMaterial.obj");
     const std::string importedLayoutSummary =
@@ -18572,11 +18572,11 @@ void TestTenSecondCombatLoopEncounter(RegressionRunner& runner) {
             actor.behaviorDefinition.attackLeadSeconds >= 1.20f &&
             actor.behaviorDefinition.attackCooldownSeconds >= kEncounterSeconds,
         "combat-loop actor should hold a readable forward band, require a visible warning, and allow only one committed attack in ten seconds");
-    const ge3::ModelData assaultHull = LoadObjFile_Assimp(
+    const ge3::ModelData assaultHull = LoadModelWithAssimp(
         "Resources/enemies/CombatAssault", "CombatAssaultHull.obj");
-    const ge3::ModelData assaultPod = LoadObjFile_Assimp(
+    const ge3::ModelData assaultPod = LoadModelWithAssimp(
         "Resources/enemies/CombatAssault", "CombatAssaultPod.obj");
-    const ge3::ModelData assaultCore = LoadObjFile_Assimp(
+    const ge3::ModelData assaultCore = LoadModelWithAssimp(
         "Resources/enemies/CombatAssault", "CombatAssaultCore.obj");
     runner.Expect(
         !assaultHull.vertices.empty() && !assaultHull.indices.empty() &&
@@ -18937,13 +18937,13 @@ void TestCombatLoopEnemyFormationTerrainExpansion(RegressionRunner& runner) {
                 interceptorActor.behaviorDefinition.engagementBandMaximumForwardDistance,
         "sniper and interceptor assets should differ in silhouette, behavior, decision timing, and authored forward engagement bands");
 
-    const ge3::ModelData sniperHull = LoadObjFile_Assimp(
+    const ge3::ModelData sniperHull = LoadModelWithAssimp(
         "Resources/enemies/CombatSniper", "CombatSniperHull.obj");
-    const ge3::ModelData interceptorHull = LoadObjFile_Assimp(
+    const ge3::ModelData interceptorHull = LoadModelWithAssimp(
         "Resources/enemies/CombatInterceptor", "CombatInterceptorHull.obj");
-    const ge3::ModelData shardGate = LoadObjFile_Assimp(
+    const ge3::ModelData shardGate = LoadModelWithAssimp(
         "Resources/course_meshes/CombatShardGate", "CombatShardGate.obj");
-    const ge3::ModelData laneRib = LoadObjFile_Assimp(
+    const ge3::ModelData laneRib = LoadModelWithAssimp(
         "Resources/course_meshes/CombatLaneRib", "CombatLaneRib.obj");
     runner.Expect(
         !sniperHull.indices.empty() && !interceptorHull.indices.empty() &&
@@ -19174,7 +19174,7 @@ void TestMultiMaterialShowcasePresentationDefaults(RegressionRunner& runner) {
             std::abs(runtimeState.skinnedAnimationBlend.duration - 0.25f) < 0.0001f,
         "submission presentation should clear stale animation transitions");
 
-    const ge3::ModelData humanoid = LoadObjFile_Assimp(
+    const ge3::ModelData humanoid = LoadModelWithAssimp(
         "Resources/human",
         "walk_gltf.gltf");
     runner.Expect(
@@ -20742,7 +20742,7 @@ void TestCarrierBatterySurfaceMaterials(RegressionRunner& runner) {
         {"CarrierHeavyTurretShutter","carrier_heavy_turret_shutter"}}};
     std::ofstream report("logs/carrier_battery_materials.csv");report<<"part,indices,material_bands,roughness_bias\n";
     for(const auto& [asset,id]:parts) {
-        const auto model=LoadObjFile_Assimp(std::string("Resources/enemies/")+asset,std::string(asset)+".obj");
+        const auto model=LoadModelWithAssimp(std::string("Resources/enemies/")+asset,std::string(asset)+".obj");
         std::array<unsigned,12> bands{};bool varying=false;
         runner.Expect(!model.vertices.empty() && model.indices.size()<20000 && ValidateModelGeometryOrientation(model),
             "detailed weapon component keeps finite outward geometry within the existing draw budget");
@@ -20788,12 +20788,12 @@ void TestCarrierBatterySurfaceMaterials(RegressionRunner& runner) {
 
 void TestCarrierBatteryGeometryAndSockets(RegressionRunner& runner) {
     for(const char* part:{"GatlingTurretBase","GatlingTurretHead","GatlingTurretRotor","CarrierHeavyTurretBase","CarrierHeavyTurretHead","CarrierHeavyTurretBarrel","CarrierHeavyTurretVent","CarrierHeavyTurretShutter"}) {
-        const auto model=LoadObjFile_Assimp(std::string("Resources/enemies/")+part,std::string(part)+".obj");
+        const auto model=LoadModelWithAssimp(std::string("Resources/enemies/")+part,std::string(part)+".obj");
         runner.Expect(!model.indices.empty() && model.indices.size()<20000 && ValidateModelGeometryOrientation(model),
             "each distinct carrier weapon component imports with bounded geometry and correct face normals: "+std::string(part));
     }
-    const auto rapid=LoadObjFile_Assimp("Resources/enemies/GatlingTurretRotor","GatlingTurretRotor.obj");
-    const auto heavy=LoadObjFile_Assimp("Resources/enemies/CarrierHeavyTurretBarrel","CarrierHeavyTurretBarrel.obj");
+    const auto rapid=LoadModelWithAssimp("Resources/enemies/GatlingTurretRotor","GatlingTurretRotor.obj");
+    const auto heavy=LoadModelWithAssimp("Resources/enemies/CarrierHeavyTurretBarrel","CarrierHeavyTurretBarrel.obj");
     const auto boreCenter=[&](const ge3::ModelData& model,ge3::Vector3 center,float outer,float front) {
         ge3::Vector3 sum{};unsigned count=0;
         for(const auto& v:model.vertices)if(std::abs(v.position.z-front)<.0001f &&
@@ -21642,7 +21642,7 @@ void TestSubmissionObstacleReadability(RegressionRunner& runner) {
     RailPath rail;
     rail.SetControlPoints(course.railPoints);
     const auto body = RailVehicleDefinition::MineCartDefaults();
-    const auto mesh = LoadObjFile_Assimp("Resources/course_meshes/RailHazardBlock", "RailHazardBlock.obj");
+    const auto mesh = LoadModelWithAssimp("Resources/course_meshes/RailHazardBlock", "RailHazardBlock.obj");
     ge3::Vector3 low{100, 100, 100}, high{-100, -100, -100};
     for (const auto& v : mesh.vertices) {
         low.x = (std::min)(low.x, v.position.x); high.x = (std::max)(high.x, v.position.x);
@@ -21652,8 +21652,8 @@ void TestSubmissionObstacleReadability(RegressionRunner& runner) {
     runner.Expect(mesh.indices.size() > 36 && low.x == -1 && low.y == -1 && low.z == -1 &&
         high.x == 1 && high.y == 1 && high.z == 1,
         "faceted hazard mesh must preserve collision bounds instead of becoming an oversized decoration");
-    const auto solid = LoadObjFile_Assimp("Resources/course_meshes/RailHazardSolid", "RailHazardSolid.obj");
-    const auto turret = LoadObjFile_Assimp("Resources/enemies/CombatTurret", "CombatTurret.obj");
+    const auto solid = LoadModelWithAssimp("Resources/course_meshes/RailHazardSolid", "RailHazardSolid.obj");
+    const auto turret = LoadModelWithAssimp("Resources/enemies/CombatTurret", "CombatTurret.obj");
     runner.Expect(!solid.indices.empty() && !turret.indices.empty(),
         "solid stone and twin-barrel turret must load as indexed production meshes");
     for (const auto* asset : {&mesh, &solid, &turret}) {
@@ -30533,7 +30533,7 @@ void TestWeaponDefinitionAssetsAndHotReload(RegressionRunner& runner) {
 }
 
 void TestHumanoidBindPoseMeshSpaceSkinning(RegressionRunner& runner) {
-    const ge3::ModelData model = LoadObjFile_Assimp(
+    const ge3::ModelData model = LoadModelWithAssimp(
         "Resources/human",
         "walk_gltf.gltf");
     runner.Expect(
@@ -30761,7 +30761,7 @@ HumanoidPoseBoundsMetrics EvaluateHumanoidPoseBounds(
 }
 
 void TestHumanoidAnimationPoseBounds(RegressionRunner& runner) {
-    const ge3::ModelData model = LoadObjFile_Assimp(
+    const ge3::ModelData model = LoadModelWithAssimp(
         "Resources/human",
         "walk_gltf.gltf");
     const AnimationClip animation = LoadAnimationFile(
@@ -35094,7 +35094,7 @@ void TestTunnelCameraSceneryClearance(RegressionRunner& runner) {
         const ge3::Vector3 center = add(sample.position, add(mul(sample.right,lateral), mul(sample.up,vertical)));
         const ge3::Vector3 rotation{std::asin((std::clamp)(-sample.tangent.y,-1.0f,1.0f)),
             std::atan2(sample.tangent.x,sample.tangent.z),0};
-        auto mesh = LoadObjFile_Assimp(directory, file);
+        auto mesh = LoadModelWithAssimp(directory, file);
         runner.Expect(!mesh.indices.empty(), "camera clearance mesh must load: " + id);
         ge3::Matrix4x4 world = ge3::Multiply(mesh.rootNode.localMatrix, ge3::MakeAffineMatrix(scale,rotation,center));
         scenery.push_back({id,distance,ge3::Inverse(world),std::move(mesh)});
@@ -35698,7 +35698,7 @@ void TestRailTitlePursuit(RegressionRunner& runner) {
 }
 
 void TestRailTitleSandCollapse(RegressionRunner& runner) {
-    const auto mesh=LoadObjFile_Assimp("Resources/course_meshes/TitleLandscape","TitleSandClod.obj");
+    const auto mesh=LoadModelWithAssimp("Resources/course_meshes/TitleLandscape","TitleSandClod.obj");
     runner.Expect(!mesh.vertices.empty() && !mesh.indices.empty() && ValidateModelGeometryOrientation(mesh) &&
         AuditModelClosedSurface(mesh).IsValid() && mesh.indices.size()/3<500,
         "Sand clods must import as closed, oriented, bounded real-time solids");
@@ -36002,7 +36002,7 @@ void TestTwinShieldEnemyAssets(RegressionRunner& runner) {
     const std::string directory="Resources/enemies/TwinShieldDrone";
     size_t assembledTriangles=0;
     for (const char* file : {"TwinShieldHull.obj","TwinShieldPanel.obj","TwinShieldCore.obj","TwinShieldDrone.obj"}) {
-        const auto mesh=LoadObjFile_Assimp(directory,file);
+        const auto mesh=LoadModelWithAssimp(directory,file);
         runner.Expect(!mesh.vertices.empty() && !mesh.indices.empty() &&
             ValidateModelGeometryOrientation(mesh) && ge3::ValidateModelDataMaterialLayout(mesh),
             "Reference drone parts must import as valid oriented indexed meshes with usable material ranges");
@@ -36087,7 +36087,7 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
         else if(p.meshId=="title_boulder") {file="TitleBoulder.obj";++rockCount;}
         else if(p.meshId=="title_stake") {file="TitleStake.obj";++stakeCount;}
         runner.Expect(file!=nullptr,"Title must not reuse fragmented wall tiles");
-        const auto mesh=LoadObjFile_Assimp("Resources/course_meshes/TitleLandscape",file);
+        const auto mesh=LoadModelWithAssimp("Resources/course_meshes/TitleLandscape",file);
         runner.Expect(!mesh.indices.empty() && !mesh.materials.empty() &&
             std::filesystem::exists(mesh.materials.back().textureFilePath),"Title production meshes and their albedo must import");
         const auto sample=title.Path().Evaluate(p.distance);
@@ -36142,7 +36142,7 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
         }
     }
     runner.Expect(clear,"Sparse cliffs and rocks must keep the cart visible throughout the lap and start orbit");
-    const auto tunnelMesh=LoadObjFile_Assimp("Resources/course_meshes/TitleLandscape","TitleTunnel.obj");
+    const auto tunnelMesh=LoadModelWithAssimp("Resources/course_meshes/TitleLandscape","TitleTunnel.obj");
     bool tunnelClear=!tunnelMesh.indices.empty(), entranceVisible=true, caveEnclosesView=true;
     bool departureStraight=true, departureSupported=true, rearCurvePreserved=true;
     bool wallShotContact=true,wallShotVisible=true,wallEjecta=true;
@@ -36254,7 +36254,7 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
 void TestTitleImportedSurfaceAudit(RegressionRunner& runner) {
     std::ofstream log("logs/title_surface_audit.log");
     for(const char* file:{"TitleGround.obj","TitleCliff.obj","TitleBoulder.obj","TitleTunnel.obj","TitleStake.obj"}) {
-        const auto mesh=LoadObjFile_Assimp("Resources/course_meshes/TitleLandscape",file);
+        const auto mesh=LoadModelWithAssimp("Resources/course_meshes/TitleLandscape",file);
         const auto audit=AuditModelClosedSurface(mesh);
         log<<file<<" triangles="<<audit.triangleCount<<" boundary="<<audit.boundaryEdges
            <<" nonmanifold="<<audit.nonManifoldEdges<<" inconsistent="<<audit.inconsistentEdges
@@ -36269,7 +36269,7 @@ void TestTitleImportedSurfaceAudit(RegressionRunner& runner) {
         damaged=mesh;damaged.indices.insert(damaged.indices.end(),mesh.indices.begin(),mesh.indices.begin()+3);
         runner.Expect(!AuditModelClosedSurface(damaged).IsValid(),"Solid audit must catch duplicate coplanar triangles that can flicker");
     }
-    const auto old=LoadObjFile_Assimp("Resources/course_meshes/CurvedCanyonWall","CurvedCanyonWall.obj");
+    const auto old=LoadModelWithAssimp("Resources/course_meshes/CurvedCanyonWall","CurvedCanyonWall.obj");
     const auto audit=AuditModelClosedSurface(old);
     log<<"previous_wall boundary="<<audit.boundaryEdges<<" inconsistent_after_import="<<audit.inconsistentEdges<<"\n";
 }
@@ -37528,7 +37528,7 @@ void TestRailTitleGameplayEntry(RegressionRunner& runner) {
     lockInput.viewportWidth=1280; lockInput.viewportHeight=720;
     lockInput.hasCursorPosition=true; lockInput.cursorPosition={12,27};
     lockInput.gamepadConnected=true; lockInput.gamepadAim={1,1};
-    lockInput.deltaTime=2.0f;
+    lockInput.deltaTimeSeconds=2.0f;
     lockOn.PrepareReticleForGameplay(lockInput);
     lockOn.PrepareReticleForGameplay(lockInput);
     runner.Expect(lockOn.DebugFrame().reticle.initialized &&
@@ -37538,7 +37538,7 @@ void TestRailTitleGameplayEntry(RegressionRunner& runner) {
         lockOn.DebugFrame().elapsedTime==0 && lockOn.DebugFrame().releasedThisFrame==0,
         "Startup reticle must remain centered without consuming input, acquiring locks or advancing gameplay");
     lockInput.gamepadConnected=false;
-    lockInput.cursorPosition={900,280}; lockInput.deltaTime=1.0f/60.0f;
+    lockInput.cursorPosition={900,280}; lockInput.deltaTimeSeconds=1.0f/60.0f;
     lockOn.PrepareReticleForGameplay(lockInput,true);
     runner.Expect(lockOn.Reticle().currentScreenPosition.x>640 &&
         !lockOn.Reticle().lockHeld && lockOn.Tokens().empty() && lockOn.DebugFrame().elapsedTime==0,
@@ -37826,7 +37826,7 @@ void TestRailTitleGameplayEntry(RegressionRunner& runner) {
         rearMaterial.padding2[4]==liveTerrain.padding2[4] && rearMaterial.padding[0]==liveTerrain.padding[0] &&
         rearMaterial.padding[2]==liveTerrain.padding[2] && rearMaterial.specularMode==14,
         "Rear scenery must share the live gameplay palette, noise, texture scale and fill instead of a separate bright tint");
-    auto mountain=LoadObjFile_Assimp("Resources/course_meshes/TitleLandscape","TitleTunnel.obj");
+    auto mountain=LoadModelWithAssimp("Resources/course_meshes/TitleLandscape","TitleTunnel.obj");
     runner.Expect(!mountain.vertices.empty() && AuditModelClosedSurface(mountain).IsValid() &&
         IsGameplayLandscapeMesh(rearScenery[0].meshId) && rearScenery[0].scale.z*78.0f>150.0f &&
         IsGameplayLandscapeMesh(rearScenery[2].meshId) &&
@@ -39596,7 +39596,7 @@ void TestShortRunGroundBatteries(RegressionRunner& runner) {
         }
     }
     for(const char* part:{"SiegeTurretBase","SiegeTurretHead","SiegeTurretBarrel"}) {
-        const auto model=LoadObjFile_Assimp(std::string("Resources/enemies/")+part,std::string(part)+".obj");
+        const auto model=LoadModelWithAssimp(std::string("Resources/enemies/")+part,std::string(part)+".obj");
         runner.Expect(!model.indices.empty() && model.indices.size()<20000 && ValidateModelGeometryOrientation(model),
             "tower geometry imports with outward faces and a bounded draw cost");
         float bottom=1000,front=1000;
@@ -44696,7 +44696,7 @@ void TestTurretInterceptFlow(RegressionRunner& runner) {
     });
     runner.Expect(event != course.events.end(),"first turret encounter exists");
     for (const char* part : {"CombatTurretBase","CombatTurretHead"}) {
-        const auto mesh = LoadObjFile_Assimp(std::string("Resources/enemies/")+part,std::string(part)+".obj");
+        const auto mesh = LoadModelWithAssimp(std::string("Resources/enemies/")+part,std::string(part)+".obj");
         runner.Expect(!mesh.indices.empty(),"separate turret geometry loads");
     }
     std::ofstream metrics("logs/turret_intercept_flow.log",std::ios::trunc);

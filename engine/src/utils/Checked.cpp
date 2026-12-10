@@ -1,5 +1,5 @@
 #include "utils/Checked.h"
-#include "utils/StringConv.h"    // ToUtf8 を使う
+#include "utils/StringConv.h"
 #include <stdexcept>
 #include <comdef.h>               // _com_error
 #include <string>
@@ -17,7 +17,7 @@ void ThrowIfFailed(HRESULT hr) {
     // ErrorMessage() は const wchar_t*（LPCTSTR）。UTF-8 に変換して std::string へ。
     const wchar_t* wmsg = e.ErrorMessage();
     if (wmsg && *wmsg) {
-        msg = CoverString(wmsg);
+        msg = Utf16ToUtf8(wmsg);
     }
     else {
         msg = "HRESULT failed";

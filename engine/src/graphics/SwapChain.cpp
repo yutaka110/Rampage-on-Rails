@@ -56,7 +56,7 @@ void SwapChain::CreateRTVs(ge3::core::Device& dev)
     backBuffers_.resize(bufferCount_);
     rtvHandles_.resize(bufferCount_);
 
-    auto inc = dev.GetRTVDescriptorSize();
+    auto inc = dev.GetRtvDescriptorIncrementSize();
     auto h = rtvHeap_->GetCPUDescriptorHandleForHeapStart();
 
     for (UINT i = 0; i < bufferCount_; ++i) {

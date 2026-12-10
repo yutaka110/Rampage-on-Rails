@@ -24,7 +24,7 @@ ModelGeometryOrientationStats RepairModelGeometryOrientation(
 [[nodiscard]] bool ValidateModelGeometryOrientation(
     const ge3::ModelData& modelData) noexcept;
 
-ge3::ModelData LoadObjFile_Assimp(const std::string& directoryPath,
+ge3::ModelData LoadModelWithAssimp(const std::string& directoryPath,
     const std::string& filename);
 
 // ModelLoaderAssimp.h

@@ -16,15 +16,15 @@
 // Geometry keeps the heat mark in the struck object's space. Spall and smoke
 // retain the emission pose in world space once the shot has broken the surface.
 namespace RailCombatImpact {
-inline constexpr size_t DrawCapacity=GE3_COMBAT_MARK_DRAW_CAPACITY;
-inline constexpr uint32_t CartOwner=0;
-inline constexpr float ArcLifetime=.18f;
-inline constexpr float BlueArcDelay=.018f;
+inline constexpr size_t kDrawCapacity=GE3_COMBAT_MARK_DRAW_CAPACITY;
+inline constexpr uint32_t kCartOwnerId=0;
+inline constexpr float kArcLifetimeSeconds=.18f;
+inline constexpr float kBlueArcDelaySeconds=.018f;
 enum class Arc { None, Blue, Green };
 enum class Kind { Hull, Plate, Cart, Heavy, Kill, GatlingCart, VeilLightningCart, VeilBeamCart, WingCart, BatteryCart, Sand, Rock, Crystal, CavernLightningCart };
 inline bool WorldSurface(Kind kind) {return kind==Kind::Sand || kind==Kind::Rock || kind==Kind::Crystal;}
-inline constexpr float WorldLifetime=2.8f;
-inline constexpr float CrystalLifetime=.68f;
+inline constexpr float kWorldLifetimeSeconds=2.8f;
+inline constexpr float kCrystalLifetimeSeconds=.68f;
 inline Kind TerrainSurface(ge3::Vector3 normal) {return normal.y>=.72f?Kind::Sand:Kind::Rock;}
 
 inline bool LocalCart(Kind kind) {return kind==Kind::Cart || kind==Kind::BatteryCart;}
@@ -120,7 +120,7 @@ inline float CartDischargeDuration(const Mark& mark) {
 inline const Mark* LatestCartDischarge(std::span<const Mark> marks,bool gatling) {
     const Mark* latest=nullptr;
     for(auto it=marks.rbegin();it!=marks.rend();++it) {
-        if(it->owner!=CartOwner || it->kind==Kind::WingCart || it->kind==Kind::CavernLightningCart ||
+        if(it->owner!=kCartOwnerId || it->kind==Kind::WingCart || it->kind==Kind::CavernLightningCart ||
             RearCartType(it->kind)!=RailRearCartImpact::Type::None ||
             (it->kind==Kind::GatlingCart)!=gatling ||
             it->age>=CartDischargeDuration(*it))continue;
@@ -136,14 +136,14 @@ public:
     void Advance(float dt,float cartPresentationDt=-1.0f) {
         if(!std::isfinite(dt) || dt<=0)return;
         for(auto& mark:marks_) {
-            const bool bossCart=mark.owner==CartOwner &&
+            const bool bossCart=mark.owner==kCartOwnerId &&
                 (mark.kind==Kind::Heavy || (TransientCart(mark.kind) && !LocalCart(mark.kind) &&
                     mark.kind!=Kind::CavernLightningCart));
             mark.age+=bossCart && cartPresentationDt>=0.0f?cartPresentationDt:dt;
         }
         std::erase_if(marks_,[](const auto& mark){
-            if (mark.kind==Kind::Crystal) return mark.age>=CrystalLifetime;
-            return mark.age>=(WorldSurface(mark.kind)?WorldLifetime:TransientCart(mark.kind)?CartDischargeDuration(mark):3.4f);
+            if (mark.kind==Kind::Crystal) return mark.age>=kCrystalLifetimeSeconds;
+            return mark.age>=(WorldSurface(mark.kind)?kWorldLifetimeSeconds:TransientCart(mark.kind)?CartDischargeDuration(mark):3.4f);
         });
         for(auto& dust:primaryDust_)dust.age+=dt;
         std::erase_if(primaryDust_,[](const auto& dust){return dust.age>=dust.Lifetime();});

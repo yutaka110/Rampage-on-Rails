@@ -14,7 +14,7 @@ class DebugDrawSystem;
 
 struct RailLockOnFrameInput {
     HWND hwnd = nullptr;
-    float deltaTime = 0.016f;
+    float deltaTimeSeconds = 0.016f;
     float playerDistance = 0.0f;
     uint32_t viewportWidth = 0;
     uint32_t viewportHeight = 0;
@@ -80,5 +80,5 @@ private:
     RailLockResolver resolver_;
     RailLockDebugFrame debugFrame_{};
     RailLockRelease lastRelease_{};
-    float elapsedTime_ = 0.0f;
+    float elapsedTimeSeconds_ = 0.0f;
 };

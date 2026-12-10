@@ -7,33 +7,33 @@
 
 namespace ge3::input {
 
-class KeyInputDI {
+class DirectInputKeyboard {
 public:
     // 初期化 / 破棄
-    bool Initialize(HINSTANCE hInst, HWND hwnd);
+    bool Initialize(HINSTANCE instance, HWND window);
     void Finalize();
 
     // 毎フレーム更新（押下状態の取得 & ロスト時再取得）
     void Update();
 
     // クエリ
-    bool IsPressed(int dik) const { return curr_[dik] != 0; }
-    bool IsTriggered(int dik) const { return curr_[dik] && !prev_[dik]; }
-    bool IsReleased(int dik) const { return !curr_[dik] && prev_[dik]; }
+    bool IsPressed(int scanCode) const { return currentKeyStates_[scanCode] != 0; }
+    bool IsTriggered(int scanCode) const { return currentKeyStates_[scanCode] && !previousKeyStates_[scanCode]; }
+    bool IsReleased(int scanCode) const { return !currentKeyStates_[scanCode] && previousKeyStates_[scanCode]; }
 
     // 生の配列（必要なら参照用）
-    const unsigned char* Current() const { return curr_.data(); }
-    const unsigned char* Previous() const { return prev_.data(); }
+    const unsigned char* Current() const { return currentKeyStates_.data(); }
+    const unsigned char* Previous() const { return previousKeyStates_.data(); }
 
 private:
     bool AcquireIfNeeded();
 
-    Microsoft::WRL::ComPtr<IDirectInput8> di_;
-    Microsoft::WRL::ComPtr<IDirectInputDevice8> kb_;
-    HWND                 hwnd_ = nullptr;
+    Microsoft::WRL::ComPtr<IDirectInput8> directInput_;
+    Microsoft::WRL::ComPtr<IDirectInputDevice8> keyboard_;
+    HWND                 window_ = nullptr;
 
-    std::array<unsigned char, 256> curr_{};
-    std::array<unsigned char, 256> prev_{};
+    std::array<unsigned char, 256> currentKeyStates_{};
+    std::array<unsigned char, 256> previousKeyStates_{};
 };
 
 } // namespace ge3::input

@@ -47,12 +47,12 @@ void TestFangRigidParts(RegressionRunner& runner) {
     for(int state=0;state<3;++state) {
         const bool exposed=state==1,damaged=state==2;
         const std::string suffix=exposed?"Exposed":damaged?"Damaged":"";
-        const auto whole=LoadObjFile_Assimp(RailFangModel::Directory,"Fang"+suffix+".obj");
+        const auto whole=LoadModelWithAssimp(RailFangModel::Directory,"Fang"+suffix+".obj");
         std::map<Key,unsigned> assembled;
         for(size_t i=0;i<RailFangModel::Parts.size();++i) {
             const auto pose=RailFangModel::EvaluatePart(i,{},damaged);if(!pose.visible)continue;
             const std::string file=i==0?"FangBody"+suffix+".obj":RailFangModel::Parts[i].file;
-            const auto part=LoadObjFile_Assimp(RailFangModel::Directory,file);
+            const auto part=LoadModelWithAssimp(RailFangModel::Directory,file);
             runner.Expect(!part.indices.empty() && ValidateModelGeometryOrientation(part) && AuditModelClosedSurface(part).IsValid(),"Fang rigid part is closed and correctly wound: "+file);
             for(const auto& [key,count]:triangles(part,ge3::Multiply(part.rootNode.localMatrix,pose.local)))assembled[key]+=count;
         }
@@ -75,9 +75,9 @@ void TestFangRigidParts(RegressionRunner& runner) {
 void TestEliteFireAssets(RegressionRunner& runner) {
     for(const auto* suffix:{"","Exposed","Damaged"}) {
         const std::string tail=suffix,dir="Resources/enemies/ElitePursuers";
-        const auto whole=LoadObjFile_Assimp(dir,"Fang"+tail+".obj");
-        const auto hull=LoadObjFile_Assimp(dir,"FangFireHull"+tail+".obj");
-        const auto barrels=LoadObjFile_Assimp(dir,"FangFireBarrels"+tail+".obj");
+        const auto whole=LoadModelWithAssimp(dir,"Fang"+tail+".obj");
+        const auto hull=LoadModelWithAssimp(dir,"FangFireHull"+tail+".obj");
+        const auto barrels=LoadModelWithAssimp(dir,"FangFireBarrels"+tail+".obj");
         runner.Expect(!hull.indices.empty() && !barrels.indices.empty() && hull.indices.size()+barrels.indices.size()==whole.indices.size(),"modular Fang preserves all original geometry across exposure and damage");
         runner.Expect(ValidateModelGeometryOrientation(hull) && ValidateModelGeometryOrientation(barrels) &&
             AuditModelClosedSurface(hull).IsValid() && AuditModelClosedSurface(barrels).IsValid(),"separated Fang hull and barrels stay closed with correct normals");

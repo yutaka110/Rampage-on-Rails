@@ -37,7 +37,7 @@
 #include <d3d12.h>
 #include <wrl/client.h>
 
-#include "camera/debugCamera.h"
+#include "camera/DebugCamera.h"
 #include "core/CommandListPool.h"
 #include "core/DescriptorHeap.h"
 #include "core/Device.h"

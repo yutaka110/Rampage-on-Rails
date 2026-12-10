@@ -121,7 +121,7 @@ bool Device::Initialize(bool enableDebugLayer)
     CheckTearingSupport();
 
     Log("[Device] Initialize OK. FL=%#x, RTVInc=%u, CBVSRVUAVInc=%u, Tearing=%d\n",
-        (unsigned)featureLevel_, rtvIncSize_, cbvSrvUavIncSize_, allowTearing_);
+        (unsigned)featureLevel_, rtvDescriptorIncrementSize_, cbvSrvUavDescriptorIncrementSize_, allowTearing_);
     return true;
 }
 
@@ -131,7 +131,7 @@ void Device::Shutdown()
     queue_.Reset();
     device_.Reset();
     factory_.Reset();
-    rtvIncSize_ = cbvSrvUavIncSize_ = 0;
+    rtvDescriptorIncrementSize_ = cbvSrvUavDescriptorIncrementSize_ = 0;
     featureLevel_ = D3D_FEATURE_LEVEL_12_0;
     allowTearing_ = false;
 }
@@ -200,8 +200,8 @@ bool Device::CreateFence()
 
 void Device::CacheDescriptorIncrements()
 {
-    rtvIncSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-    cbvSrvUavIncSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    rtvDescriptorIncrementSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+    cbvSrvUavDescriptorIncrementSize_ = device_->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 }
 
 void Device::CheckTearingSupport()

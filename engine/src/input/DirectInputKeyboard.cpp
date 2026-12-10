@@ -1,33 +1,33 @@
-#include "input/Input.h"
+#include "input/DirectInputKeyboard.h"
 #include <cassert>
 
 namespace ge3::input {
 
-bool KeyInputDI::Initialize(HINSTANCE hInst, HWND hwnd) {
-    hwnd_ = hwnd;
+bool DirectInputKeyboard::Initialize(HINSTANCE instance, HWND window) {
+    window_ = window;
 
-    HRESULT hr = DirectInput8Create(
-        hInst, DIRECTINPUT_VERSION, IID_IDirectInput8,
-        reinterpret_cast<void**>(di_.GetAddressOf()), nullptr);
-    if (FAILED(hr) || !di_) return false;
+    HRESULT result = DirectInput8Create(
+        instance, DIRECTINPUT_VERSION, IID_IDirectInput8,
+        reinterpret_cast<void**>(directInput_.GetAddressOf()), nullptr);
+    if (FAILED(result) || !directInput_) return false;
 
-    hr = di_->CreateDevice(GUID_SysKeyboard, kb_.GetAddressOf(), nullptr);
-    if (FAILED(hr) || !kb_) {
-        di_.Reset();
+    result = directInput_->CreateDevice(GUID_SysKeyboard, keyboard_.GetAddressOf(), nullptr);
+    if (FAILED(result) || !keyboard_) {
+        directInput_.Reset();
         return false;
     }
 
     // 標準キーボードデータフォーマット
-    hr = kb_->SetDataFormat(&c_dfDIKeyboard);
-    if (FAILED(hr)) {
+    result = keyboard_->SetDataFormat(&c_dfDIKeyboard);
+    if (FAILED(result)) {
         Finalize();
         return false;
     }
 
     // 協調レベル：フォアグラウンド / 非独占 / WinKey無効（Alt+Tab等は可）
-    hr = kb_->SetCooperativeLevel(
-        hwnd_, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE | DISCL_NOWINKEY);
-    if (FAILED(hr)) {
+    result = keyboard_->SetCooperativeLevel(
+        window_, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE | DISCL_NOWINKEY);
+    if (FAILED(result)) {
         Finalize();
         return false;
     }
@@ -36,53 +36,53 @@ bool KeyInputDI::Initialize(HINSTANCE hInst, HWND hwnd) {
     AcquireIfNeeded();
 
     // 初期状態クリア
-    curr_.fill(0);
-    prev_.fill(0);
+    currentKeyStates_.fill(0);
+    previousKeyStates_.fill(0);
     return true;
 }
 
-void KeyInputDI::Finalize() {
-    if (kb_) {
-        kb_->Unacquire();
-        kb_.Reset();
+void DirectInputKeyboard::Finalize() {
+    if (keyboard_) {
+        keyboard_->Unacquire();
+        keyboard_.Reset();
     }
-    di_.Reset();
+    directInput_.Reset();
 }
 
-bool KeyInputDI::AcquireIfNeeded() {
-    if (!kb_) return false;
-    HRESULT hr = kb_->Acquire();
-    if (SUCCEEDED(hr)) return true;
+bool DirectInputKeyboard::AcquireIfNeeded() {
+    if (!keyboard_) return false;
+    HRESULT result = keyboard_->Acquire();
+    if (SUCCEEDED(result)) return true;
 
     // フォーカス喪失等で失敗しても、次回以降のUpdateで再挑戦
     return false;
 }
 
-void KeyInputDI::Update() {
-    if (!kb_) return;
+void DirectInputKeyboard::Update() {
+    if (!keyboard_) return;
 
     // 前フレームを保存
-    prev_ = curr_;
+    previousKeyStates_ = currentKeyStates_;
 
     // 取得（ロストしていたら再Acquire）
-    HRESULT hr = kb_->GetDeviceState(static_cast<DWORD>(curr_.size()), curr_.data());
-    if (FAILED(hr)) {
+    HRESULT result = keyboard_->GetDeviceState(static_cast<DWORD>(currentKeyStates_.size()), currentKeyStates_.data());
+    if (FAILED(result)) {
         // デバイスロスト/未取得なら取り直し
-        if (hr == DIERR_INPUTLOST || hr == DIERR_NOTACQUIRED) {
+        if (result == DIERR_INPUTLOST || result == DIERR_NOTACQUIRED) {
             if (AcquireIfNeeded()) {
-                hr = kb_->GetDeviceState(static_cast<DWORD>(curr_.size()), curr_.data());
-                if (FAILED(hr)) {
+                result = keyboard_->GetDeviceState(static_cast<DWORD>(currentKeyStates_.size()), currentKeyStates_.data());
+                if (FAILED(result)) {
                     // まだ取れない場合はすべて0とみなす
-                    curr_.fill(0);
+                    currentKeyStates_.fill(0);
                 }
             }
             else {
-                curr_.fill(0);
+                currentKeyStates_.fill(0);
             }
         }
         else {
             // それ以外の失敗も安全側で0
-            curr_.fill(0);
+            currentKeyStates_.fill(0);
         }
     }
 }

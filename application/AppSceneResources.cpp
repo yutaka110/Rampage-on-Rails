@@ -1985,7 +1985,7 @@ namespace {
         if (!std::filesystem::is_regular_file(std::filesystem::path(directory) / filename)) {
             return false;
         }
-        instance.model = LoadObjFile_Assimp(directory, filename);
+        instance.model = LoadModelWithAssimp(directory, filename);
         instance.animation = LoadAnimationFile(directory, filename);
         if (instance.model.vertices.empty() ||
             instance.model.indices.empty() ||
@@ -3186,7 +3186,7 @@ bool AppSceneResources::Initialize(
     // =========================================================
     // Assimp model mesh
     // =========================================================
-    modelData = LoadObjFile_Assimp("Resources/ball", "ball.obj");
+    modelData = LoadModelWithAssimp("Resources/ball", "ball.obj");
     assert(!modelData.vertices.empty());
     assert(!modelData.indices.empty());
     modelMesh = CreateGpuMeshResource(
@@ -3199,7 +3199,7 @@ bool AppSceneResources::Initialize(
     // AnimatedCube model and animation
     // =========================================================
     if (std::filesystem::is_regular_file("Resources/AnimatedCube/AnimatedCube.gltf")) {
-        animatedCubeData = LoadObjFile_Assimp("Resources/AnimatedCube", "AnimatedCube.gltf");
+        animatedCubeData = LoadModelWithAssimp("Resources/AnimatedCube", "AnimatedCube.gltf");
         animatedCubeAnimation = LoadAnimationFile("Resources/AnimatedCube", "AnimatedCube.gltf");
     }
     if (!animatedCubeData.vertices.empty() && !animatedCubeData.indices.empty()) {
@@ -3261,7 +3261,7 @@ bool AppSceneResources::Initialize(
         if (!std::filesystem::is_regular_file(std::filesystem::path(directory) / filename)) {
             return;
         }
-        ge3::ModelData courseMeshData = LoadObjFile_Assimp(directory, filename);
+        ge3::ModelData courseMeshData = LoadModelWithAssimp(directory, filename);
         if (courseMeshData.vertices.empty() || courseMeshData.indices.empty()) {
             OutputDebugStringA(("[AppSceneResources] Course mesh has no indexed data: " + std::string(name) + "\n").c_str());
             return;
@@ -4270,7 +4270,7 @@ void AppSceneResources::UpdateTransforms(
         ge3::Matrix4x4 uvTransformMatrix = ge3::MakeScaleMatrix(runtimeState.uvTransformSprite.scale);
         uvTransformMatrix = ge3::Multiply(
             uvTransformMatrix,
-            ge3::MakeRoateZMatrix(runtimeState.uvTransformSprite.rotate.z));
+            ge3::MakeRotateZMatrix4x4(runtimeState.uvTransformSprite.rotate.z));
         uvTransformMatrix = ge3::Multiply(
             uvTransformMatrix,
             ge3::MakeTranslateMatrix(runtimeState.uvTransformSprite.translate));

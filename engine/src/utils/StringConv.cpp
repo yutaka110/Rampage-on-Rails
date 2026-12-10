@@ -3,22 +3,22 @@
 
 namespace ge3 {
 
-std::wstring CoverString(const std::string& s) {
-    if (s.empty()) return L"";
-    const int len = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
-    std::wstring out(len, L'\0');
-    MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, out.data(), len);
-    out.resize(len ? len - 1 : 0);
-    return out;
+std::wstring Utf8ToUtf16(const std::string& utf8) {
+    if (utf8.empty()) return L"";
+    const int length = MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, nullptr, 0);
+    std::wstring utf16(length, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, utf8.c_str(), -1, utf16.data(), length);
+    utf16.resize(length ? length - 1 : 0);
+    return utf16;
 }
 
-std::string CoverString(const std::wstring& ws) {
-    if (ws.empty()) return "";
-    const int len = WideCharToMultiByte(CP_UTF8, 0, ws.c_str(), -1, nullptr, 0, nullptr, nullptr);
-    std::string out(len, '\0');
-    WideCharToMultiByte(CP_UTF8, 0, ws.c_str(), -1, out.data(), len, nullptr, nullptr);
-    out.resize(len ? len - 1 : 0);
-    return out;
+std::string Utf16ToUtf8(const std::wstring& utf16) {
+    if (utf16.empty()) return "";
+    const int length = WideCharToMultiByte(CP_UTF8, 0, utf16.c_str(), -1, nullptr, 0, nullptr, nullptr);
+    std::string utf8(length, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, utf16.c_str(), -1, utf8.data(), length, nullptr, nullptr);
+    utf8.resize(length ? length - 1 : 0);
+    return utf8;
 }
 
 } // namespace ge3

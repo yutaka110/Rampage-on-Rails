@@ -603,7 +603,7 @@
     <ClCompile Include="engine\src\assets\ObjLoader.cpp" />
     <ClCompile Include="engine\src\audio\AudioSystem.cpp" />
     <ClCompile Include="engine\src\audio\AudioWave.cpp" />
-    <ClCompile Include="engine\src\camera\debugCamera.cpp" />
+    <ClCompile Include="engine\src\camera\DebugCamera.cpp" />
     <ClCompile Include="engine\src\camera\VfxCamera.cpp" />
     <ClCompile Include="engine\src\core\DescriptorHeap.cpp" />
     <ClCompile Include="engine\src\core\ShaderCompiler.cpp" />
@@ -612,7 +612,7 @@
     <ClCompile Include="engine\src\graphics\RenderGraph.cpp" />
     <ClCompile Include="engine\src\graphics\RenderContext.cpp" />
     <ClCompile Include="engine\src\graphics\SpriteRenderer.cpp" />
-    <ClCompile Include="engine\src\input\Input.cpp" />
+    <ClCompile Include="engine\src\input\DirectInputKeyboard.cpp" />
     <ClCompile Include="engine\src\particle\ParticleSystemCpu.cpp" />
     <ClCompile Include="engine\src\resources\ResourceRegistry.cpp" />
     <ClCompile Include="engine\src\platform\Win32App.cpp" />
@@ -621,7 +621,7 @@
     <ClCompile Include="engine\src\utils\dx12\BufferHelper.cpp" />
     <ClCompile Include="engine\src\utils\math\MathUtils.cpp" />
     <ClCompile Include="engine\src\utils\StringConv.cpp" />
-    <ClCompile Include="engine\src\utils\utill.cpp" />
+    <ClCompile Include="engine\src\utils\DescriptorHandleUtils.cpp" />
     <ClCompile Include="externals\imgui\imgui.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
@@ -1612,18 +1612,18 @@
     <ClInclude Include="engine\include\audio\AudioSystem.h" />
     <ClInclude Include="engine\include\audio\AudioWave.h" />
     <ClInclude Include="engine\include\audio\WaveAudio.h" />
-    <ClInclude Include="engine\include\camera\debugCamera.h" />
+    <ClInclude Include="engine\include\camera\DebugCamera.h" />
     <ClInclude Include="engine\include\camera\VfxCamera.h" />
     <ClInclude Include="engine\include\core\DescriptorHeap.h" />
     <ClInclude Include="engine\include\core\ShaderCompiler.h" />
     <ClInclude Include="engine\include\graphics\DxHelpers.h" />
-    <ClInclude Include="engine\include\graphics\pipelineBuilder.h" />
+    <ClInclude Include="engine\include\graphics\PipelineBuilder.h" />
     <ClInclude Include="engine\include\graphics\MaterialBinding.h" />
     <ClInclude Include="engine\include\graphics\RenderGraph.h" />
     <ClInclude Include="engine\include\graphics\RenderContext.h" />
     <ClInclude Include="engine\include\graphics\Sprite.h" />
     <ClInclude Include="engine\include\graphics\SpriteRenderer.h" />
-    <ClInclude Include="engine\include\input\Input.h" />
+    <ClInclude Include="engine\include\input\DirectInputKeyboard.h" />
     <ClInclude Include="engine\include\particle\ParticleSystemCpu.h" />
     <ClInclude Include="engine\include\resources\ResourceRegistry.h" />
     <ClInclude Include="engine\include\platform\Win32App.h" />
@@ -1634,7 +1634,7 @@
     <ClInclude Include="engine\include\utils\math\Vector.h" />
     <ClInclude Include="engine\include\utils\ProjectSettings.h" />
     <ClInclude Include="engine\include\utils\StringConv.h" />
-    <ClInclude Include="engine\include\utils\utill.h" />
+    <ClInclude Include="engine\include\utils\DescriptorHandleUtils.h" />
     <ClInclude Include="externals\imgui\imconfig.h" />
     <ClInclude Include="externals\imgui\imgui.h" />
     <ClInclude Include="externals\imgui\imgui_impl_dx12.h" />

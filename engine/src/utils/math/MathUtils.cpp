@@ -204,7 +204,7 @@ Matrix4x4 MakeTranslateMatrix(const Vector3& translate) {
 }
 
 
-Matrix3x3 MakeRotateZMatrix(float angleRad) {
+Matrix3x3 MakeRotateZMatrix3x3(float angleRad) {
 	Matrix3x3 result{};
 	float c = cosf(angleRad);
 	float s = sinf(angleRad);
@@ -217,7 +217,7 @@ Matrix3x3 MakeRotateZMatrix(float angleRad) {
 }
 
 
-Matrix4x4 MakeRoateXMatrix(float radian)
+Matrix4x4 MakeRotateXMatrix4x4(float radian)
 {
 	Matrix4x4 result = {};
 
@@ -230,7 +230,7 @@ Matrix4x4 MakeRoateXMatrix(float radian)
 
 	return result;
 }
-Matrix4x4 MakeRoateYMatrix(float radian)
+Matrix4x4 MakeRotateYMatrix4x4(float radian)
 {
 	Matrix4x4 result = {};
 
@@ -243,7 +243,7 @@ Matrix4x4 MakeRoateYMatrix(float radian)
 
 	return result;
 }
-Matrix4x4 MakeRoateZMatrix(float radian)
+Matrix4x4 MakeRotateZMatrix4x4(float radian)
 {
 	Matrix4x4 result = {};
 
@@ -267,9 +267,9 @@ Matrix4x4 MakeAffineMatrix(const Vector3& scale, const Vector3& rotate, const Ve
 	scaleMatrix.m[3][3] = 1.0f;
 
 
-	Matrix4x4 rotateXMatrix = MakeRoateXMatrix(rotate.x);
-	Matrix4x4 rotateYMatrix = MakeRoateYMatrix(rotate.y);
-	Matrix4x4 rotateZMatrix = MakeRoateZMatrix(rotate.z);
+	Matrix4x4 rotateXMatrix = MakeRotateXMatrix4x4(rotate.x);
+	Matrix4x4 rotateYMatrix = MakeRotateYMatrix4x4(rotate.y);
+	Matrix4x4 rotateZMatrix = MakeRotateZMatrix4x4(rotate.z);
 
 	Matrix4x4 rotateMatrix = Multiply(Multiply(rotateXMatrix, rotateYMatrix), rotateZMatrix);
 

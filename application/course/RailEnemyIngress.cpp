@@ -67,7 +67,7 @@ std::vector<RailEnemyIngressRoute> BuildRailEnemyIngressRoutes(
 }
 
 namespace {
-constexpr float Pi=3.14159265359f;
+constexpr float kPi=3.14159265359f;
 ge3::Vector3 Sub(ge3::Vector3 a,ge3::Vector3 b) {return {a.x-b.x,a.y-b.y,a.z-b.z};}
 float Length(ge3::Vector3 p) {return std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z);}
 ge3::Vector3 World(const RailPath* rail,ge3::Vector3 p) {
@@ -79,15 +79,15 @@ ge3::Vector3 World(const RailPath* rail,ge3::Vector3 p) {
 float Smooth(float x,float a,float b) {
     const float t=(std::clamp)((x-a)/(b-a),0.0f,1.0f);return t*t*(3-2*t);
 }
-float AngleDelta(float a,float b) {return std::remainder(b-a,2*Pi);}
+float AngleDelta(float a,float b) {return std::remainder(b-a,2*kPi);}
 // Integrate a cosine acceleration, cruise and longer braking phase. The
 // derivative is continuous; neither end introduces a sudden velocity change.
 float TravelFraction(float t) {
     constexpr float rise=0.12f,fall=0.30f,area=1-(rise+fall)*0.5f;
-    if(t<rise) return rise*0.5f*(t/rise-std::sin(Pi*t/rise)/Pi)/area;
+    if(t<rise) return rise*0.5f*(t/rise-std::sin(kPi*t/rise)/kPi)/area;
     if(t<1-fall) return (t-rise*0.5f)/area;
     const float q=(t-(1-fall))/fall;
-    return (1-fall-rise*0.5f+fall*0.5f*(q+std::sin(Pi*q)/Pi))/area;
+    return (1-fall-rise*0.5f+fall*0.5f*(q+std::sin(kPi*q)/kPi))/area;
 }
 std::array<ge3::Vector3,6> Controls(const RailEnemyIngressState& state) {
     constexpr float split=.42f;
@@ -235,7 +235,7 @@ ge3::Vector3 ResolveRailEnemyIngressRotation(const RailEnemyIngressState& state,
     const float facing=Smooth(current.progress,0.58f,0.97f);
     rotation.x=std::lerp(rotation.x,std::atan2(aim.y,std::sqrt(aim.x*aim.x+aim.z*aim.z)),facing);
     rotation.y+=AngleDelta(rotation.y,std::atan2(-aim.x,-aim.z))*facing;
-    rotation.z=state.route.side*0.30f*std::sin(Pi*current.progress)*(1-facing);
+    rotation.z=state.route.side*0.30f*std::sin(kPi*current.progress)*(1-facing);
     return rotation;
 }
 

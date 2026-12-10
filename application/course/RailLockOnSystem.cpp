@@ -61,7 +61,7 @@ void RailLockOnSystem::Reset() {
     resolver_.Reset();
     debugFrame_ = {};
     lastRelease_ = {};
-    elapsedTime_ = 0.0f;
+    elapsedTimeSeconds_ = 0.0f;
 }
 
 // ゲームプレイへの切り替えに備え、ロック取得を止めた状態で照準を更新する。
@@ -69,7 +69,7 @@ void RailLockOnSystem::PrepareReticleForGameplay(const RailLockOnFrameInput& inp
     if (!allowAim) reticle_.Reset();
     RailReticleFrameInput neutral{};
     neutral.hwnd = allowAim ? input.hwnd : nullptr;
-    neutral.deltaTime = allowAim ? input.deltaTime : 0.0f;
+    neutral.deltaTime = allowAim ? input.deltaTimeSeconds : 0.0f;
     neutral.viewportWidth = input.viewportWidth;
     neutral.viewportHeight = input.viewportHeight;
     neutral.hasCursorPosition = true;
@@ -93,7 +93,7 @@ void RailLockOnSystem::PrepareReticleForGameplay(const RailLockOnFrameInput& inp
 
 // 対象収集、照準更新、ロック判定を順に進め、入力を離したときのロックを取り出す。
 void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
-    elapsedTime_ += (std::max)(0.0f, input.deltaTime);
+    elapsedTimeSeconds_ += (std::max)(0.0f, input.deltaTimeSeconds);
 
     RailTargetRegistryFrameInput registryInput{};
     registryInput.spawnRuntime = input.spawnRuntime;
@@ -110,7 +110,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     // 操作入力と今フレームのロック点を渡し、照準の前回と今回の位置を更新する。
     RailReticleFrameInput reticleInput{};
     reticleInput.hwnd = input.hwnd;
-    reticleInput.deltaTime = input.deltaTime;
+    reticleInput.deltaTime = input.deltaTimeSeconds;
     reticleInput.viewportWidth = input.viewportWidth;
     reticleInput.viewportHeight = input.viewportHeight;
     reticleInput.hasCursorPosition = input.hasCursorPosition;
@@ -148,7 +148,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     aimAssistInput.visibilityQuery = &raycastInput;
     aimAssistInput.inputDevice = reticle_.InputDeviceState().activeDevice;
     aimAssistInput.settings = aimAssistSettings_;
-    aimAssistInput.deltaTime = input.deltaTime;
+    aimAssistInput.deltaTime = input.deltaTimeSeconds;
     aimAssistInput.reticleSpeedPixelsPerSecond = std::sqrt(
         reticleVelocity.x * reticleVelocity.x + reticleVelocity.y * reticleVelocity.y);
     aimAssistInput.enabled = input.aimAssistEnabled;
@@ -167,14 +167,14 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     resolverInput.viewProjection = input.gameplayViewProjection;
     resolverInput.viewportWidth = input.viewportWidth;
     resolverInput.viewportHeight = input.viewportHeight;
-    resolverInput.elapsedTime = elapsedTime_;
+    resolverInput.elapsedTime = elapsedTimeSeconds_;
     resolverInput.settings = settings_;
     resolver_.Update(resolverInput);
 
     // 判定後に、解除時点で有効なロックを発射側へ渡す。
     lastRelease_ = {};
     if (reticle_.State().lockReleased && !resolver_.Tokens().empty()) {
-        lastRelease_.releaseTime = elapsedTime_;
+        lastRelease_.releaseTime = elapsedTimeSeconds_;
         lastRelease_.tokens = resolver_.ConsumeTokens();
     }
 
@@ -184,7 +184,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     debugFrame_.acquiredTokens = resolver_.AcceptedTokensThisFrame();
     debugFrame_.releasedTokens = lastRelease_.tokens;
     debugFrame_.reticle = reticle_.State();
-    debugFrame_.elapsedTime = elapsedTime_;
+    debugFrame_.elapsedTime = elapsedTimeSeconds_;
     debugFrame_.anchorCount = static_cast<int>(registry_.Anchors().size());
     debugFrame_.acceptedThisFrame = resolver_.AcceptedThisFrame();
     debugFrame_.releasedThisFrame = static_cast<int>(lastRelease_.tokens.size());

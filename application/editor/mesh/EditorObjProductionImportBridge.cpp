@@ -405,7 +405,7 @@ bool EditorObjProductionImportBridge::LoadSourceGeometry(
         }
         return false;
     }
-    ge3::ModelData model = LoadObjFile_Assimp(
+    ge3::ModelData model = LoadModelWithAssimp(
         sourcePath.parent_path().string(), sourcePath.filename().string());
     uint32_t resolvedMaterialSlotCount = 0;
     std::vector<std::string> localDiagnostics;

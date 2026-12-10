@@ -4383,14 +4383,14 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     std::array<RailRearCartImpact::Frame,2> rearCartEnergy{};
     if(cartVisible)for(const auto& mark:cartMarks) {
         const auto type=RailCombatImpact::RearCartType(mark.kind);
-        if(mark.owner!=RailCombatImpact::CartOwner || type==RailRearCartImpact::Type::None)continue;
+        if(mark.owner!=RailCombatImpact::kCartOwnerId || type==RailRearCartImpact::Type::None)continue;
         const size_t index=type==RailRearCartImpact::Type::Lightning?0:1;
         rearCartMarks[index]=&mark;
         rearCartEnergy[index]=RailRearCartImpact::Evaluate(type,mark.localPoint,mark.age,mark.seed,mark.localNormal);
     }
     const bool cartOwnsProjectileImpact=cartVisible &&
         std::any_of(cartMarks.begin(),cartMarks.end(),[&](const auto& mark) {
-            return mark.owner==RailCombatImpact::CartOwner && mark.seed==lastImpact.sequence &&
+            return mark.owner==RailCombatImpact::kCartOwnerId && mark.seed==lastImpact.sequence &&
                 mark.kind!=RailCombatImpact::Kind::WingCart;
         });
     ge3::Vector3 cartImpactTint=RailCartImpactEnergy::Tint(lastImpact.request.sourceId,{1.0f,.40f,.07f,1.0f});
@@ -5907,7 +5907,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     const bool barricadeLamps=!railTitleScreenVisible_ && !railGameOverScene_.Active() &&
         std::any_of(routeObstacles.begin(),routeObstacles.end(),showsBarricadeLamps);
     const bool hasLocalCartImpact=cartVisible && std::any_of(cartMarks.begin(),cartMarks.end(),[](const auto& mark) {
-        return mark.owner==RailCombatImpact::CartOwner &&
+        return mark.owner==RailCombatImpact::kCartOwnerId &&
             (RailCombatImpact::LocalCart(mark.kind) || mark.kind==RailCombatImpact::Kind::CavernLightningCart);
     });
     const bool sideRockVfx=!railTitleScreenVisible_ && std::any_of(railShooterSpawnRuntime_.Obstacles().begin(),
@@ -5944,7 +5944,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     const bool waterWaveVisible = !railTitleScreenVisible_ && !railGameOverScene_.Active() && railCavernWaterWave_.Visible();
     const bool hasWorldEffects=waterWaveVisible || showCartDamage || resonanceVisible || cavernAssembly || hasCavernShield || crystalEffectCount > 0 || sideRockVfx || hasLocalCartImpact || fangInterceptVisible || fangExhaust || barricadeLamps || impactSpall || showPursuerSmoke || routeSlab || cartEnergy.count>0 || gatlingDischarge || localImpactFlash || railPostBossSequence_.EscapeActive() || railEliteFire_.Visible() || railBrakeVfx_.Visible() || showVeilBeam || showCrossfire || lightningVisible || hasFangImpacts || showPursuitShadows || railGameOverScene_.Active() || hasEnemyOrbs || hasBatteryThermals || hasEnergyShields || !railAttackWarningPresentation_.Sources().empty() || railTitleScreenVisible_ || railReadyDroneSalvo_.Visible() || railLockVolley_.Visible() || railPulseShots_.Visible() || railPrimaryKills_.Visible() || railBoostVfx_.Visible() || !wrecks.empty();
     const bool hasWingCartImpact=cartVisible && std::any_of(cartMarks.begin(),cartMarks.end(),[](const auto& mark) {
-        return mark.owner==RailCombatImpact::CartOwner && mark.kind==RailCombatImpact::Kind::WingCart;
+        return mark.owner==RailCombatImpact::kCartOwnerId && mark.kind==RailCombatImpact::Kind::WingCart;
     });
     if (tornado.visibility > .001f || hasWorldEffects || showPrimaryImpactDust || showRoadsideSmoke || showRockfallSand || rearCartMarks[0] || rearCartMarks[1] || hasWingCartImpact ||
         hasProjectileBursts || railAttackWarningPresentation_.HasDissolvingCharges()) {
@@ -6053,7 +6053,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         };
         darkCartChannels(rearCartEnergy[0],false);
         if(hasWingCartImpact)for(const auto& mark:cartMarks) {
-            if(mark.owner!=RailCombatImpact::CartOwner || mark.kind!=RailCombatImpact::Kind::WingCart)continue;
+            if(mark.owner!=RailCombatImpact::kCartOwnerId || mark.kind!=RailCombatImpact::Kind::WingCart)continue;
             darkCartChannels(RailRearCartImpact::Evaluate(RailRearCartImpact::Type::Wing,
                 mark.localPoint,mark.age,mark.seed,mark.localNormal),true);
         }
@@ -8075,7 +8075,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             glowQuad(center,Scale(right,.26f),Scale(up,.23f),104,{3.0f,2.6f,1.9f,flash*.65f});
         }
         if(cartVisible)for(const auto& mark:cartMarks) {
-            if(mark.owner!=RailCombatImpact::CartOwner || !RailCombatImpact::LocalCart(mark.kind))continue;
+            if(mark.owner!=RailCombatImpact::kCartOwnerId || !RailCombatImpact::LocalCart(mark.kind))continue;
             const auto arc=RailLocalCartImpact::Evaluate(mark.localPoint,mark.localNormal,mark.age,
                 mark.seed,mark.kind==RailCombatImpact::Kind::BatteryCart);
             const auto tint=Scale(mark.tint,5.2f);
@@ -8102,7 +8102,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             }
         }
         if(cartVisible)for(const auto& mark:cartMarks) {
-            if(mark.owner!=RailCombatImpact::CartOwner || mark.kind!=RailCombatImpact::Kind::CavernLightningCart ||
+            if(mark.owner!=RailCombatImpact::kCartOwnerId || mark.kind!=RailCombatImpact::Kind::CavernLightningCart ||
                 mark.age>=RailCavernLightning::ImpactSeconds)continue;
             const auto toLocal=ge3::Inverse(cartRender.worldMatrix);
             const auto& wheelFrame=railShooterWheelContactPresentation_.Frame();
@@ -8200,7 +8200,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     gatlingDischarge->localNormal,gatlingDischarge->age,gatlingDischarge->seed);
                 for(const auto& stroke:residual)drawStroke(stroke,{2.8f,.68f,.10f},114);
                 for(const auto& mark:cartMarks) {
-                    if(mark.owner!=RailCombatImpact::CartOwner || mark.kind!=RailCombatImpact::Kind::GatlingCart ||
+                    if(mark.owner!=RailCombatImpact::kCartOwnerId || mark.kind!=RailCombatImpact::Kind::GatlingCart ||
                         mark.age>=RailCartImpactEnergy::GatlingFlashSeconds)continue;
                     const float flash=RailCartImpactEnergy::GatlingFlash(mark.age);
                     const auto center=world(Add(mark.localPoint,Scale(mark.localNormal,.11f)));
@@ -8249,7 +8249,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             if(const auto* mark=rearCartMarks[index])drawRearElectricity(rearCartEnergy[index],*mark);
         }
         if(hasWingCartImpact)for(const auto& mark:cartMarks) {
-            if(mark.owner!=RailCombatImpact::CartOwner || mark.kind!=RailCombatImpact::Kind::WingCart)continue;
+            if(mark.owner!=RailCombatImpact::kCartOwnerId || mark.kind!=RailCombatImpact::Kind::WingCart)continue;
             drawRearElectricity(RailRearCartImpact::Evaluate(RailRearCartImpact::Type::Wing,
                 mark.localPoint,mark.age,mark.seed,mark.localNormal),mark);
             const float pulse=RailRearCartImpact::Pulse(mark.age,-.010f,.025f,RailRearCartImpact::WingSparkDuration);
@@ -9156,7 +9156,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         if(!railTitleScreenVisible_)for(const auto& mark:impactMarks) {
             using RailCombatImpact::Kind;
             if(RailCombatImpact::WorldSurface(mark.kind) || RailCombatImpact::TransientCart(mark.kind) || mark.age>=.33f)continue;
-            if(mark.arc!=RailCombatImpact::Arc::None && !mark.needsSurfaceBinding && mark.age<RailCombatImpact::ArcLifetime) {
+            if(mark.arc!=RailCombatImpact::Arc::None && !mark.needsSurfaceBinding && mark.age<RailCombatImpact::kArcLifetimeSeconds) {
                 const auto meshes=scene_.CourseMeshes().Items();
                 const auto part=std::find_if(meshes.begin(),meshes.end(),[&](const auto& item) {
                     return item.visible && item.kind==CourseMeshRenderKind::Enemy && item.transformData &&
@@ -9170,7 +9170,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const auto across=NormalizeOr(Cross(normal,tangent),up);
                     const auto root=Add(surface,Scale(normal,.13f));
                     const bool blue=mark.arc==RailCombatImpact::Arc::Blue;
-                    const float age=mark.age-(blue?RailCombatImpact::BlueArcDelay:0.0f);
+                    const float age=mark.age-(blue?RailCombatImpact::kBlueArcDelaySeconds:0.0f);
                     const float reach=blue?.62f+.72f*TwinShieldDestructionSmooth(age,0,.052f):
                         .30f+.98f*TwinShieldDestructionSmooth(age,0,.070f);
                     const float phase=std::floor(age*40.0f);
@@ -9184,7 +9184,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                         const float size=(std::clamp)(pixel*8.0f,.20f,.72f);
                         glowQuad(root,Scale(right,size),Scale(up,size),60,{.60f,2.2f,6.1f,.80f*flash});
                     }
-                    const float arcEnd=RailCombatImpact::ArcLifetime-(blue?RailCombatImpact::BlueArcDelay:0.0f);
+                    const float arcEnd=RailCombatImpact::kArcLifetimeSeconds-(blue?RailCombatImpact::kBlueArcDelaySeconds:0.0f);
                     const float fade=1-TwinShieldDestructionSmooth(age,.035f,arcEnd);
                     const ge3::Vector3 color=blue?ge3::Vector3{2.65f,4.25f,8.1f}:ge3::Vector3{2.45f,5.1f,3.5f};
                     for(int branch=0;branch<3 && mark.surfaceProjected && age>=0;++branch) {
@@ -9214,7 +9214,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const bool rupture=mark.kind==Kind::Kill || mark.kind==Kind::Heavy;
             const auto& rearIds=railPostBossSequence_.ActorIds();
             const bool rearSparks=mark.owner!=0 && (mark.owner==rearIds[0] || mark.owner==rearIds[1]);
-            const auto sparkTint=mark.owner==RailCombatImpact::CartOwner?Scale(mark.tint,3.5f):mark.tint;
+            const auto sparkTint=mark.owner==RailCombatImpact::kCartOwnerId?Scale(mark.tint,3.5f):mark.tint;
             const auto tangent=NormalizeOr(Cross(mark.normal,{0,1,0}),right);
             const auto binormal=NormalizeOr(Cross(mark.normal,tangent),up);
             const auto source=Add(mark.origin,Scale(mark.normal,.16f));
@@ -14575,8 +14575,8 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     RailLockOnFrameInput lockOnInput{};
     lockOnInput.visualOcclusion = &visualVisibility;
     lockOnInput.hwnd = hwnd_;
-    lockOnInput.deltaTime = gameplayDeltaTime;
-    if((minibossTimeScale<1 || railPostBossSequence_.Escape().Aiming()) && gameplayDeltaTime>0)lockOnInput.deltaTime=sessionDeltaTime;
+    lockOnInput.deltaTimeSeconds = gameplayDeltaTime;
+    if((minibossTimeScale<1 || railPostBossSequence_.Escape().Aiming()) && gameplayDeltaTime>0)lockOnInput.deltaTimeSeconds=sessionDeltaTime;
     lockOnInput.playerDistance = collisionInput.player.distance;
     lockOnInput.viewportWidth = metrics.width;
     lockOnInput.viewportHeight = metrics.height;
@@ -15485,7 +15485,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         if(previousPursuitPhase!=pursuitPhase)railShooterLockOnSystem_.Reset();
         railShooterLockOnSystem_.PrepareReticleForGameplay(lockOnInput);
     } else if (titleEntryBlocked) {
-        lockOnInput.deltaTime = entryFrame.travelDeltaTime;
+        lockOnInput.deltaTimeSeconds = entryFrame.travelDeltaTime;
         railShooterLockOnSystem_.PrepareReticleForGameplay(lockOnInput,entryFrame.reticleProgress>0.0f && entryFocused);
     }
     else if(gameplayDeltaTime>0)railShooterLockOnSystem_.Update(lockOnInput);
@@ -16114,7 +16114,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             const ge3::Vector3 localNormal=end?ge3::Vector3{0,0,std::copysign(1.0f,local.z)}:
                 ge3::Vector3{std::copysign(1.0f,local.x),0,0};
             const auto normal=NormalizeOr(RailCombatImpact::Transform(localNormal,impactVehicle.worldMatrix,0),{0,1,0});
-            railCombatImpactMarks_.Add({CartOwner,sequence,local,localNormal,
+            railCombatImpactMarks_.Add({kCartOwnerId,sequence,local,localNormal,
                 origin,normal,tint,kind,0,kind==Kind::Heavy?1.0f:.71f});
         };
         const auto& cart=railShooterVehicleMovement_.State();
@@ -16128,7 +16128,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
                 const auto contact=RailRearCartImpact::ResolveWingContact(
                     {local.x/(std::max)(.01f,scale.x),local.y/(std::max)(.01f,scale.y),local.z/(std::max)(.01f,scale.z)},
                     {Dot(normal,cart.right),Dot(normal,cart.up),Dot(normal,cart.forward)});
-                railCombatImpactMarks_.Add({CartOwner,impact.resultSequence,contact.point,contact.normal,
+                railCombatImpactMarks_.Add({kCartOwnerId,impact.resultSequence,contact.point,contact.normal,
                     impact.worldPosition,normal,{1.0f,.045f,.025f},Kind::WingCart});
                 continue;
             }
@@ -16138,7 +16138,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
                     local.y/(std::max)(.01f,scale.y),local.z/(std::max)(.01f,scale.z)};
                 const ge3::Vector3 normal=lightningContact?ge3::Vector3{0,1,0}:ge3::Vector3{0,0,-1};
                 const ge3::Vector3 tint=lightningContact?ge3::Vector3{1.0f,.09f,.035f}:ge3::Vector3{.34f,.26f,1.0f};
-                railCombatImpactMarks_.Add({CartOwner,impact.resultSequence,point,normal,impact.worldPosition,
+                railCombatImpactMarks_.Add({kCartOwnerId,impact.resultSequence,point,normal,impact.worldPosition,
                     impact.impactNormalWorld,tint,lightningContact?Kind::VeilLightningCart:Kind::VeilBeamCart});
                 continue;
             }
@@ -16152,7 +16152,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             const auto worldToCart=ge3::Inverse(impactVehicle.worldMatrix);
             const auto point=RailCombatImpact::Transform(hit.impactWorldPosition,worldToCart,1);
             const auto normal=NormalizeOr(RailCombatImpact::Transform(hit.impactNormalWorld,worldToCart,0),{0,1,0});
-            railCombatImpactMarks_.Add({CartOwner,cartDamage.sequence,point,normal,
+            railCombatImpactMarks_.Add({kCartOwnerId,cartDamage.sequence,point,normal,
                 hit.impactWorldPosition,hit.impactNormalWorld,{.14f,.70f,1.0f},Kind::CavernLightningCart});
         }
         if(cartDamage.accepted && !cartDamage.lethal && hit.kind==PlayerHitKind::EnemyProjectile &&
@@ -16910,7 +16910,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         const bool kill=railPrimaryKills_.Enqueue(feedback,size,pose);
         const bool plated=feedback.audioCueId=="weapon_impact_armor";
         const bool contact=RailPrimaryContact::Matches(feedback);
-        if((contact || kill) && feedback.targetActorId!=RailCombatImpact::CartOwner) {
+        if((contact || kill) && feedback.targetActorId!=RailCombatImpact::kCartOwnerId) {
             using namespace RailCombatImpact;
             const auto normal=NormalizeOr(feedback.worldNormal,{0,0,-1});
             const ge3::Vector3 tint=kill?ge3::Vector3{4.0f,1.10f,.18f}:plated?ge3::Vector3{2.2f,.91f,.22f}:ge3::Vector3{2.4f,1.72f,.85f};
@@ -22464,10 +22464,10 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             if(cart.visible && cartPose.meshId=="rail_vehicle.mine_cart" &&
                 !railPlayerDamagePresentationBridge_.Frame().lastDamage.lethal) {
                 for(const auto& mark:railCombatImpactMarks_.Items()) {
-                    if(mark.owner!=CartOwner || !LocalCart(mark.kind) || slots>=DrawCapacity)continue;
+                    if(mark.owner!=kCartOwnerId || !LocalCart(mark.kind) || slots>=kDrawCapacity)continue;
                     const auto arc=RailLocalCartImpact::Evaluate(mark.localPoint,mark.localNormal,mark.age,
                         mark.seed,mark.kind==Kind::BatteryCart);
-                    for(size_t i=0;i<arc.flashCount && slots<DrawCapacity;++i) {
+                    for(size_t i=0;i<arc.flashCount && slots<kDrawCapacity;++i) {
                         const auto& flash=arc.flashes[i];
                         if(flash.intensity<=.005f)continue;
                         const auto p=RailCombatImpact::Transform(flash.position,cartPose.worldMatrix,1);
@@ -22497,12 +22497,12 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                     }
                 }
                 const auto marks=railCombatImpactMarks_.Items();
-                for(auto it=marks.rbegin();it!=marks.rend() && slots<DrawCapacity;++it) {
+                for(auto it=marks.rbegin();it!=marks.rend() && slots<kDrawCapacity;++it) {
                     const auto& mark=*it;
                     const auto rear=mark.kind==Kind::WingCart?RailRearCartImpact::Type::Wing:RearCartType(mark.kind);
-                    if(mark.owner!=CartOwner || rear==RailRearCartImpact::Type::None)continue;
+                    if(mark.owner!=kCartOwnerId || rear==RailRearCartImpact::Type::None)continue;
                     const auto arc=RailRearCartImpact::Evaluate(rear,mark.localPoint,mark.age,mark.seed,mark.localNormal,false);
-                    for(size_t i=0;i<arc.flashCount && slots<DrawCapacity;++i) {
+                    for(size_t i=0;i<arc.flashCount && slots<kDrawCapacity;++i) {
                         const auto& flash=arc.flashes[i];
                         const auto position=RailCombatImpact::Transform(flash.position,cartPose.worldMatrix,1);
                         const auto facing=NormalizeOr(RailCombatImpact::Transform(flash.normal,cartPose.worldMatrix,0),{0,1,0});
@@ -22545,11 +22545,11 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                         }
                     }
                 }
-                if(slots==DrawCapacity)continue;
+                if(slots==kDrawCapacity)continue;
                 const ge3::Matrix4x4* world=nullptr;
                 const ge3::Matrix4x4* normalToWorld=nullptr;
-                if(mark.owner==CartOwner && cart.visible && cart.transformData)world=&cart.transformData->World;
-                if(mark.owner!=CartOwner) {
+                if(mark.owner==kCartOwnerId && cart.visible && cart.transformData)world=&cart.transformData->World;
+                if(mark.owner!=kCartOwnerId) {
                     const auto eligible=[&](const auto& item) {
                         return item.visible && item.kind==CourseMeshRenderKind::Enemy &&
                             item.sourceActorId==mark.owner && item.transformData &&
@@ -22615,10 +22615,10 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                 const auto point=RailCombatImpact::Transform(mark.localPoint,*world,1);
                 const auto normal=NormalizeOr(RailCombatImpact::Transform(mark.localNormal,
                     normalToWorld?*normalToWorld:*world,0),mark.normal);
-                const bool blue=mark.arc==Arc::Blue && mark.age<ArcLifetime;
-                const bool green=mark.arc==Arc::Green && mark.surfaceProjected && mark.age<ArcLifetime;
-                const bool electric=(blue || green) && mark.surfaceProjected && (!blue || mark.age>=BlueArcDelay);
-                const bool cartDischarge=mark.owner==CartOwner && mark.age<.16f;
+                const bool blue=mark.arc==Arc::Blue && mark.age<kArcLifetimeSeconds;
+                const bool green=mark.arc==Arc::Green && mark.surfaceProjected && mark.age<kArcLifetimeSeconds;
+                const bool electric=(blue || green) && mark.surfaceProjected && (!blue || mark.age>=kBlueArcDelaySeconds);
+                const bool cartDischarge=mark.owner==kCartOwnerId && mark.age<.16f;
                 if(blue || green || cartDischarge) {
                     const float strength=cartDischarge?2.6f*(1.0f-TwinShieldDestructionSmooth(mark.age,.018f,.16f)):
                         blue?4.2f*(1.0f-TwinShieldDestructionSmooth(mark.age,.006f,.075f)):
@@ -22633,13 +22633,13 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                 // Quarter steps select the material response. Sixteenths encode arc color and projection.
                 const float effect=blue?(mark.surfaceProjected?.0625f:.1875f):green?.125f:0.0f;
                 const float style=(mark.kind==Kind::Kill?.75f:mark.kind==Kind::Plate?.50f:.25f)+effect;
-                const float owner=mark.owner==CartOwner?-1.0f:static_cast<float>(mark.owner)+style;
+                const float owner=mark.owner==kCartOwnerId?-1.0f:static_cast<float>(mark.owner)+style;
                 camera.combatMarkPosition[slots]={point.x,point.y,point.z,owner};
                 camera.combatMarkNormalAge[slots]={normal.x,normal.y,normal.z,mark.age};
-                const float markGain=mark.owner==CartOwner?3.2f:1.0f;
+                const float markGain=mark.owner==kCartOwnerId?3.2f:1.0f;
                 camera.combatMarkTintRadius[slots]={mark.tint.x*markGain,mark.tint.y*markGain,mark.tint.z*markGain,mark.radius};
                 ++slots;
-                if(mark.owner==CartOwner && slots<DrawCapacity && std::abs(mark.localNormal.x)>.5f) {
+                if(mark.owner==kCartOwnerId && slots<kDrawCapacity && std::abs(mark.localNormal.x)>.5f) {
                     // The existing energy path reaches the safety trim. Leave
                     // a narrow burn on that same lip, visible over the cart.
                     const auto rim=RailCombatImpact::Transform({std::copysign(2.08f,mark.localPoint.x),
@@ -22662,7 +22662,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             }
             // Combat receivers reserve their slots first. Scenery only consumes
             // the remaining budget and never replaces a cart/enemy hit response.
-            for(auto it=railCombatImpactMarks_.Items().rbegin();it!=railCombatImpactMarks_.Items().rend() && slots<DrawCapacity;++it) {
+            for(auto it=railCombatImpactMarks_.Items().rbegin();it!=railCombatImpactMarks_.Items().rend() && slots<kDrawCapacity;++it) {
                 const auto& mark=*it;
                 if(!WorldSurface(mark.kind) || mark.kind==Kind::Crystal)continue;
                 if(mark.owner!=UINT32_MAX && std::none_of(railShooterSpawnRuntime_.Obstacles().begin(),
@@ -23403,7 +23403,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         const auto marks=railCombatImpactMarks_.Items();
         if(!localCartSequence && accepted.accepted && !accepted.lethal)
             for(const auto& mark:marks)
-                if(mark.owner==RailCombatImpact::CartOwner && mark.seed==accepted.sequence &&
+                if(mark.owner==RailCombatImpact::kCartOwnerId && mark.seed==accepted.sequence &&
                     mark.kind==(localCartCapture==1?RailCombatImpact::Kind::BatteryCart:RailCombatImpact::Kind::Cart))
                     localCartSequence=accepted.sequence;
         constexpr std::array<float,6> ages{0,.050f,.100f,.170f,.280f,.500f};
@@ -23414,7 +23414,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             localCartReady=true;
             static std::ofstream audit("logs/local_cart_review.csv");
             if(localCartSample==0)audit<<"sample,age,source,speed,rear_camera,hp,next_projectiles,r,g,b,x,y,z\n";
-            const auto mark=std::find_if(marks.begin(),marks.end(),[&](const auto& m){return m.owner==RailCombatImpact::CartOwner && m.seed==localCartSequence;});
+            const auto mark=std::find_if(marks.begin(),marks.end(),[&](const auto& m){return m.owner==RailCombatImpact::kCartOwnerId && m.seed==localCartSequence;});
             const ge3::Vector3 tint=mark!=marks.end()?mark->tint:ge3::Vector3{};
             const ge3::Vector3 point=mark!=marks.end()?mark->localPoint:ge3::Vector3{};
             size_t next=0;
@@ -23799,7 +23799,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         std::any_of(railCombatImpactMarks_.Items().begin(),railCombatImpactMarks_.Items().end(),[basicStage](const auto& mark) {
             using namespace RailCombatImpact;
             if(basicStage==34)return mark.kind==Kind::Kill && mark.smokeEmitted && mark.age>=.14f && mark.age<.27f;
-            const bool selected=basicStage==32?mark.owner==CartOwner:mark.kind==Kind::Hull;
+            const bool selected=basicStage==32?mark.owner==kCartOwnerId:mark.kind==Kind::Hull;
             return selected && mark.age>=.29f && mark.age<.47f;
         });
     const bool basicCaptureReady=ReadEnvironmentUInt("GE3_BASIC_TUTORIAL_AUDIT",0)==0 || routeBatteryCapture || batteryLaunch || batteryLatchCapture || batteryFlightCapture ||

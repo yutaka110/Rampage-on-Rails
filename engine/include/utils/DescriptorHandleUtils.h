@@ -4,13 +4,13 @@
 
 namespace ge3::graphics {
 
-inline D3D12_CPU_DESCRIPTOR_HANDLE CPUHandle(
+inline D3D12_CPU_DESCRIPTOR_HANDLE GetCpuDescriptorHandle(
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> heap,
-    UINT stride, UINT index);
+    UINT descriptorStride, UINT descriptorIndex);
 
 
-inline D3D12_GPU_DESCRIPTOR_HANDLE GPUHandle(
+inline D3D12_GPU_DESCRIPTOR_HANDLE GetGpuDescriptorHandle(
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> heap,
-    UINT stride, UINT index);
+    UINT descriptorStride, UINT descriptorIndex);
 
 } // namespace ge3::graphics

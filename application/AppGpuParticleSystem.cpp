@@ -22,7 +22,7 @@ struct ParticleForGpuLayout {
     uint32_t pad[3];
 };
 
-constexpr UINT GpuManagedParticleConstantDwordCount = 52;
+constexpr UINT kGpuManagedParticleConstantDwordCount = 52;
 
 struct TrailHistoryPointLayout {
     ge3::Vector4 position;
@@ -1049,7 +1049,7 @@ bool AppGpuParticleSystem::ResetParticlePool(
         return false;
     }
 
-    commandList->SetComputeRoot32BitConstants(0, GpuManagedParticleConstantDwordCount, &constants, 0);
+    commandList->SetComputeRoot32BitConstants(0, kGpuManagedParticleConstantDwordCount, &constants, 0);
     commandList->SetComputeRootDescriptorTable(2, stateUav);
     const uint32_t dispatchGroupCount = ParticleComputeGroupCount(constants.sliceCount);
     commandList->Dispatch(dispatchGroupCount, 1, 1);
@@ -1138,7 +1138,7 @@ bool AppGpuParticleSystem::ResetGpuManagedParticlePool(
     commandList->SetDescriptorHeaps(1, descriptorHeaps);
     commandList->SetComputeRootSignature(rootSignature);
     commandList->SetPipelineState(pipelineState);
-    commandList->SetComputeRoot32BitConstants(0, GpuManagedParticleConstantDwordCount, &constants, 0);
+    commandList->SetComputeRoot32BitConstants(0, kGpuManagedParticleConstantDwordCount, &constants, 0);
     commandList->SetComputeRootDescriptorTable(1, particleUav_.gpu);
     commandList->SetComputeRootDescriptorTable(2, stateUav_.gpu);
     commandList->SetComputeRootDescriptorTable(3, particleAliveListUav_.gpu);
@@ -1247,7 +1247,7 @@ void AppGpuParticleSystem::BindGpuManagedParticleRoot(
     ID3D12DescriptorHeap* descriptorHeaps[] = {srvDescriptorHeap};
     commandList->SetDescriptorHeaps(1, descriptorHeaps);
     commandList->SetComputeRootSignature(rootSignature);
-    commandList->SetComputeRoot32BitConstants(0, GpuManagedParticleConstantDwordCount, &constants, 0);
+    commandList->SetComputeRoot32BitConstants(0, kGpuManagedParticleConstantDwordCount, &constants, 0);
     commandList->SetComputeRootDescriptorTable(1, particleUav_.gpu);
     commandList->SetComputeRootDescriptorTable(2, stateUav_.gpu);
     commandList->SetComputeRootDescriptorTable(3, particleAliveListUav_.gpu);
@@ -2285,7 +2285,7 @@ void AppGpuParticleSystem::Simulate(
         return;
     }
 
-    commandList->SetComputeRoot32BitConstants(0, GpuManagedParticleConstantDwordCount, &constants, 0);
+    commandList->SetComputeRoot32BitConstants(0, kGpuManagedParticleConstantDwordCount, &constants, 0);
     commandList->SetComputeRootDescriptorTable(1, outputUav);
     commandList->SetComputeRootDescriptorTable(2, stateUav);
     const uint32_t dispatchGroupCount = ParticleComputeGroupCount(constants.sliceCount);

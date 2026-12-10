@@ -571,7 +571,7 @@ void ApplyEnvironmentRuntimeConfig(AppVfxRuntimeState& runtimeState) {
 }
 
 namespace {
-constexpr std::wstring_view CrystalCavernShieldPreviewArgument = L"--crystal-cavern-shield-preview";
+constexpr std::wstring_view kCrystalCavernShieldPreviewArgument = L"--crystal-cavern-shield-preview";
 }
 
 std::string ParseRailCourseArguments(int count,const wchar_t* const* args) {
@@ -580,7 +580,7 @@ std::string ParseRailCourseArguments(int count,const wchar_t* const* args) {
         const std::wstring_view argument = args[i];
         if (argument == L"--full-course") return "Resources/courses/CanyonAssaultRoute01.course";
         if (argument == L"--crystal-cavern" || argument == L"--crystal-cavern-demo" ||
-            argument == CrystalCavernShieldPreviewArgument) return RailCrystalCavern::CoursePath;
+            argument == kCrystalCavernShieldPreviewArgument) return RailCrystalCavern::CoursePath;
     }
     return RailShortCoursePath;
 }
@@ -589,7 +589,7 @@ bool IsCrystalCavernShieldPreviewMode() {
         int count = 0;
         auto* args = CommandLineToArgvW(GetCommandLineW(), &count);
         const bool found = args && count > 1 && std::find_if(args + 1, args + count, [](const wchar_t* arg) {
-            return CrystalCavernShieldPreviewArgument == arg;
+            return kCrystalCavernShieldPreviewArgument == arg;
         }) != args + count;
         if (args) LocalFree(args);
         return found;

@@ -129,7 +129,7 @@
     <ClCompile Include="TextureHelper.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
-    <ClCompile Include="engine\src\input\Input.cpp">
+    <ClCompile Include="engine\src\input\DirectInputKeyboard.cpp">
       <Filter>ソース ファイル\engine\input</Filter>
     </ClCompile>
     <ClCompile Include="engine\src\platform\Win32App.cpp">
@@ -141,7 +141,7 @@
     <ClCompile Include="engine\src\utils\StringConv.cpp">
       <Filter>ソース ファイル\engine\utils</Filter>
     </ClCompile>
-    <ClCompile Include="engine\src\utils\utill.cpp">
+    <ClCompile Include="engine\src\utils\DescriptorHandleUtils.cpp">
       <Filter>ソース ファイル\engine\utils</Filter>
     </ClCompile>
     <ClCompile Include="engine\src\core\DescriptorHeap.cpp">
@@ -168,7 +168,7 @@
     <ClCompile Include="engine\src\graphics\SpriteRenderer.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
-    <ClCompile Include="engine\src\camera\debugCamera.cpp">
+    <ClCompile Include="engine\src\camera\DebugCamera.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
     <ClCompile Include="engine\src\camera\VfxCamera.cpp">
@@ -1584,7 +1584,7 @@
     <ClInclude Include="engine\include\utils\Checked.h">
       <Filter>ヘッダー ファイル\engine\utils</Filter>
     </ClInclude>
-    <ClInclude Include="engine\include\input\Input.h">
+    <ClInclude Include="engine\include\input\DirectInputKeyboard.h">
       <Filter>ヘッダー ファイル\engine\input</Filter>
     </ClInclude>
     <ClInclude Include="engine\include\core\DescriptorHeap.h">
@@ -1593,7 +1593,7 @@
     <ClInclude Include="engine\include\utils\StringConv.h">
       <Filter>ヘッダー ファイル\engine\utils</Filter>
     </ClInclude>
-    <ClInclude Include="engine\include\utils\utill.h">
+    <ClInclude Include="engine\include\utils\DescriptorHandleUtils.h">
       <Filter>ヘッダー ファイル\engine\utils</Filter>
     </ClInclude>
     <ClInclude Include="engine\include\platform\Win32App.h">
@@ -1602,7 +1602,7 @@
     <ClInclude Include="engine\include\core\ShaderCompiler.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-    <ClInclude Include="engine\include\graphics\pipelineBuilder.h">
+    <ClInclude Include="engine\include\graphics\PipelineBuilder.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="engine\include\utils\ProjectSettings.h">
@@ -1635,7 +1635,7 @@
     <ClInclude Include="engine\include\utils\math\MathUtils.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-    <ClInclude Include="engine\include\camera\debugCamera.h">
+    <ClInclude Include="engine\include\camera\DebugCamera.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
     <ClInclude Include="engine\include\camera\VfxCamera.h">

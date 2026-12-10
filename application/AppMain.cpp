@@ -1,4 +1,4 @@
-#include "camera/debugCamera.h"
+#include "camera/DebugCamera.h"
 #include "utils/math/MathUtils.h"
 #include "utils/math/Vector.h"
 #include <wrl/client.h>

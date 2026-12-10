@@ -15,8 +15,8 @@ namespace ge3::core {
         ID3D12Device* GetDevice()         const { return device_.Get(); }
         ID3D12CommandQueue* GetCommandQueue()   const { return queue_.Get(); }
         ID3D12Fence* GetFence()          const { return fence_.Get(); }
-        UINT                      GetRTVDescriptorSize() const { return rtvIncSize_; }
-        UINT                      GetCBVSRVUAVDescriptorSize() const { return cbvSrvUavIncSize_; }
+        UINT                      GetRtvDescriptorIncrementSize() const { return rtvDescriptorIncrementSize_; }
+        UINT                      GetCbvSrvUavDescriptorIncrementSize() const { return cbvSrvUavDescriptorIncrementSize_; }
         D3D_FEATURE_LEVEL         GetFeatureLevel()   const { return featureLevel_; }
         bool                      IsTearingSupported() const { return allowTearing_; }
 
@@ -37,8 +37,8 @@ namespace ge3::core {
         Microsoft::WRL::ComPtr<ID3D12CommandQueue> queue_;
         Microsoft::WRL::ComPtr<ID3D12Fence>        fence_;
 
-        UINT rtvIncSize_ = 0;
-        UINT cbvSrvUavIncSize_ = 0;
+        UINT rtvDescriptorIncrementSize_ = 0;
+        UINT cbvSrvUavDescriptorIncrementSize_ = 0;
         D3D_FEATURE_LEVEL featureLevel_ = D3D_FEATURE_LEVEL_12_0;
         bool allowTearing_ = false;
     };

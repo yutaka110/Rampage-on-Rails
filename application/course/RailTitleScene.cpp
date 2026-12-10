@@ -8,7 +8,7 @@
 #include <cmath>
 
 namespace {
-constexpr float Pi = 3.14159265358979323846f;
+constexpr float kPi = 3.14159265358979323846f;
 ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
 ge3::Vector3 Scale(ge3::Vector3 a, float s) { return {a.x*s,a.y*s,a.z*s}; }
 float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
@@ -18,7 +18,7 @@ ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) {
 // The title has one static cave and one cinematic wall shot. Cache the imported
 // geometry, and intersect it only when Start is confirmed, never every frame.
 bool TraceTitleTunnel(ge3::Vector3 origin, ge3::Vector3 end, ge3::Vector3& contact, ge3::Vector3& normal) {
-    static const auto mesh=LoadObjFile_Assimp("Resources/course_meshes/TitleLandscape","TitleTunnel.obj");
+    static const auto mesh=LoadModelWithAssimp("Resources/course_meshes/TitleLandscape","TitleTunnel.obj");
     const auto direction=Add(end,Scale(origin,-1));
     float nearest=1.0f;
     bool found=false;
@@ -68,12 +68,12 @@ bool RailTitleScene::Initialize() {
     shotSequence_ = 0; burstShot_ = 0; muzzleFlashTime_ = 0.0f;
     constexpr int segments = 24;
     constexpr float radius = 70.0f;
-    const float handle = radius * (4.0f/3.0f) * std::tan(Pi/(2.0f*segments));
+    const float handle = radius * (4.0f/3.0f) * std::tan(kPi/(2.0f*segments));
     std::vector<RailPathControlPoint> points;
     // Repeat the closed path so the contact solver can sample both sides of
     // the wrap. Only one local rail window is rendered, avoiding overlap.
     for (int i=0;i<=segments*3;++i) {
-        const float angle = (i%segments) * (2.0f*Pi/segments);
+        const float angle = (i%segments) * (2.0f*kPi/segments);
         RailPathControlPoint p;
         p.position = {radius*std::cos(angle),0.0f,radius*std::sin(angle)};
         p.speed = Speed;
@@ -187,7 +187,7 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
     presentation.right = contact.right;
     presentation.up = contact.up;
     // Unwrapped travel prevents wheel phase snapping at the loop boundary.
-    presentation.wheelRotationRadians = static_cast<float>(std::fmod(travel_/0.62,2.0*Pi));
+    presentation.wheelRotationRadians = static_cast<float>(std::fmod(travel_/0.62,2.0*kPi));
     presentation.speedNormalized = (std::min)(1.0f,state_.speed/definition_.maximumSpeed);
     presentation.revision = state_.revision;
     presentation.sourceVehicleRevision = state_.revision;
@@ -203,7 +203,7 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
         const float t = StartProgress();
         const float blend = t*t*t*(t*(t*6.0f-15.0f)+10.0f);
         // Orbit outside the cart rather than interpolating through its body.
-        const float angle = 0.8567f + (Pi-0.8567f)*blend;
+        const float angle = 0.8567f + (kPi-0.8567f)*blend;
         // Settle into a close, fixed chase shot without a speed-dependent zoom.
         const auto departureRig=DepartureCameraRig();
         const float radius = 19.8494f + (departureRig.backDistance-19.8494f)*blend;
@@ -224,14 +224,14 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
     // Distance is unwrapped and double precision, so phase never resets at a lap
     // boundary and does not depend on frame rate or accumulate while unfocused.
     const auto phase=[this](double wavelength) {
-        return static_cast<float>(std::fmod(travel_/wavelength,1.0)*2.0*double(Pi));
+        return static_cast<float>(std::fmod(travel_/wavelength,1.0)*2.0*double(kPi));
     };
     const float jointPhase=phase(5.4),vibrationPhase=phase(3.2),swayPhase=phase(13.0);
     const float strength=1.0f-Blackout();
     const float bounce=(0.026f*std::sin(jointPhase)+0.012f*std::sin(vibrationPhase+0.6f))*strength;
     const float lateral=0.015f*std::sin(swayPhase)*strength;
-    const float roll=(0.70f*std::sin(swayPhase)+0.12f*std::sin(vibrationPhase))*Pi/180.0f*strength;
-    const float pitch=0.26f*std::sin(jointPhase+0.9f)*Pi/180.0f*strength;
+    const float roll=(0.70f*std::sin(swayPhase)+0.12f*std::sin(vibrationPhase))*kPi/180.0f*strength;
+    const float pitch=0.26f*std::sin(jointPhase+0.9f)*kPi/180.0f*strength;
     const ge3::Matrix4x4 bodySway=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{pitch,0,roll},ge3::Vector3{lateral,bounce,0});
     vehicleFrame_.worldMatrix=ge3::Multiply(bodySway,vehicleFrame_.worldMatrix);
     wheels_.Update({&contact,&presentation});
@@ -268,7 +268,7 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
     else {
         const float blend=1.0f-std::exp(-14.0f*dt);
         pursuer_.rotation.x+=(desiredRotation.x-pursuer_.rotation.x)*blend;
-        pursuer_.rotation.y+=std::remainder(desiredRotation.y-pursuer_.rotation.y,2.0f*Pi)*blend;
+        pursuer_.rotation.y+=std::remainder(desiredRotation.y-pursuer_.rotation.y,2.0f*kPi)*blend;
         pursuer_.rotation.z+=(desiredRotation.z-pursuer_.rotation.z)*blend;
     }
     pursuer_.scale = {1.25f,1.25f,1.25f};
@@ -353,7 +353,7 @@ RailTitleSandGrain RailTitleScene::EvaluateCollapseGrain(const RailTitleSandColl
     const bool falling=index%CollapseGrainsPerClod<6;
     const float age=falling ? clod.emissionAge-0.035f*rnd(0) : clod.impactAge-0.035f*rnd(0);
     if(age<0.0f) return grain;
-    const float angle=rnd(1)*2*Pi;
+    const float angle=rnd(1)*2*kPi;
     const float speed=falling ? 1.3f+1.0f*rnd(2) : 3.5f+4.5f*rnd(2);
     const float lift=falling ? -3.0f-3.5f*rnd(3) : 1.4f+2.2f*rnd(3);
     const float height=falling ? 8.0f+2.0f*rnd(4) : 0.04f;
@@ -390,7 +390,7 @@ RailTitleCollapsePuff RailTitleScene::EvaluateCollapsePuff(const RailTitleSandCo
         clod.impactAge-0.10f-0.045f*float(layer)-0.035f*rnd(0);
     if(age<=0.0f || age>=2.3f) return puff;
     const float growth=1.0f-std::exp(-age*2.6f);
-    const float angle=rnd(1)*2*Pi;
+    const float angle=rnd(1)*2*kPi;
     const float spread=(1.0f+1.7f*rnd(2))*growth;
     const auto relative=Add(clod.impactPosition,Scale(collapse.origin,-1));
     const float side=relative.x*collapse.right.x+relative.z*collapse.right.z<0 ? -1.0f : 1.0f;
@@ -509,7 +509,7 @@ RailTitleSandGrain RailTitleScene::EvaluateSandGrain(const RailTitleDustCloud& c
         bits=((bits>>((bits>>28u)+4u))^bits)*277803737u;
         return float((bits>>22u)^bits)/float(UINT32_MAX);
     };
-    const float angle=2.0f*Pi*random(0);
+    const float angle=2.0f*kPi*random(0);
     const float speed=2.5f+5.0f*random(1), lift=1.4f+3.3f*random(2);
     const float age=(std::max)(0.0f,cloud.age-random(3)*0.055f);
     const float landing=(lift+std::sqrt(lift*lift+2.0f*9.8f*0.035f))/9.8f;
@@ -532,7 +532,7 @@ RailTitleSandGrain RailTitleScene::EvaluateRailSpark(const RailTitleRailImpact& 
     };
     const float age=(std::max)(0.0f,impact.age);
     const float life=0.34f+0.005f*float(index%RailImpactSparkCount);
-    const float angle=2.0f*Pi*random(0);
+    const float angle=2.0f*kPi*random(0);
     const float speed=3.8f+4.2f*random(1),lift=7.0f+4.5f*random(2);
     const float drag=std::exp(-1.8f*age),spread=speed*(1-drag)/1.8f;
     const float fade=(std::clamp)((age-0.08f)/(life-0.08f),0.0f,1.0f);
@@ -749,7 +749,7 @@ ge3::Vector2 RailTitleScene::LightSweep() const {
     if(!railImpact_.active) return {};
     const float p=railImpact_.age/LightSweepDuration;
     if(p<=0.0f || p>=1.0f) return {};
-    const float pulse=std::sin(Pi*p);
+    const float pulse=std::sin(kPi*p);
     return {-8.0f+16.0f*p,pulse*pulse};
 }
 float RailTitleScene::LightSweepIllumination(ge3::Vector3 worldPosition) const {
@@ -769,7 +769,7 @@ float RailTitleScene::RailReflectionOpacity() const {
     const float p=(railImpact_.age-ReflectionDelay)/ReflectionDuration;
     if(p<=0.0f || p>=1.0f) return 0.0f;
     // The reflection precedes the burn, so it is not hidden by its mask.
-    const float pulse=std::sin(Pi*p);
+    const float pulse=std::sin(kPi*p);
     return 1.50f*pulse*pulse;
 }
 float RailTitleScene::RailReflectionDistance() const {
@@ -907,7 +907,7 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,uint32_t droneIn
     const float turnRadius=wingman?7.0f:6.5f,turnOuterSide=9.0f;
     const float turnDuration=turnEnd-turnBegin;
     const float brakeDuration=brakeEnd-turnEnd;
-    const float turnSpeed=Pi*turnRadius/turnDuration;
+    const float turnSpeed=kPi*turnRadius/turnDuration;
     const float brakeRelativeSpeed=turnSpeed+RailTitleScene::Speed;
     const float turnExitForward=hoverForward+brakeRelativeSpeed*brakeDuration*0.5f;
     const float turnEntryForward=turnExitForward+RailTitleScene::Speed*turnDuration;
@@ -935,7 +935,7 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,uint32_t droneIn
     // this same curve; the drone actually flies back before braking to hover.
     const float turn=(std::clamp)((t-turnBegin)/turnDuration,0.0f,1.0f);
     if(t>=turnBegin) {
-        const float angle=Pi*turn;
+        const float angle=kPi*turn;
         flight.lateral=side*(turnOuterSide-turnRadius+turnRadius*std::cos(angle));
         flight.forward=turnEntryForward+turnRadius*std::sin(angle)-
             RailTitleScene::Speed*(std::min)(t-turnBegin,turnDuration);
@@ -944,7 +944,7 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,uint32_t droneIn
             turnSpeed*std::cos(angle)};
     }
     float yaw=std::atan2(-velocity.x,-velocity.z);
-    if(yaw<0.0f) yaw+=2.0f*Pi;
+    if(yaw<0.0f) yaw+=2.0f*kPi;
     flight.rotation={std::atan2(velocity.y,std::sqrt(velocity.x*velocity.x+velocity.z*velocity.z)),yaw,0};
     const float bankIn=smooth(turnBegin-0.18f,turnBegin);
     const float bankOut=1.0f-smooth(turnEnd,brakeEnd);
@@ -954,7 +954,7 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,uint32_t droneIn
         2.0f*smooth(1.57f+passDelay,1.84f+passDelay)+smooth(1.96f+passDelay,2.17f+passDelay));
     const float outwardBank=0.10f*(smooth(passEnd,2.40f+passDelay)-smooth(2.70f+passDelay,3.02f+passDelay));
     flight.rotation.z=side*((approachBank+outwardBank)*(1.0f-bankIn)-
-        (0.55f+0.08f*std::sin(Pi*turn))*bankIn*bankOut);
+        (0.55f+0.08f*std::sin(kPi*turn))*bankIn*bankOut);
     if(t>=turnEnd) {
         const float remaining=1.0f-(std::clamp)((t-turnEnd)/brakeDuration,0.0f,1.0f);
         flight.forward=hoverForward+brakeRelativeSpeed*brakeDuration*0.5f*remaining*remaining;
@@ -983,7 +983,7 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,const RailPath& 
     const ge3::Vector3 local{Dot(velocity,frame.right),Dot(velocity,frame.up),Dot(velocity,frame.tangent)};
     flight.rotation.x=std::atan2(local.y,std::sqrt(local.x*local.x+local.z*local.z));
     flight.rotation.y=std::atan2(-local.x,-local.z);
-    if(flight.rotation.y<0.0f) flight.rotation.y+=2.0f*Pi;
+    if(flight.rotation.y<0.0f) flight.rotation.y+=2.0f*kPi;
     return flight;
 }
 
@@ -1044,7 +1044,7 @@ RailReadyDroneFlight RailReadyDroneSalvo::Flight(float elapsed,float playerDista
         const float pitch=std::atan2(y,std::sqrt(x*x+z*z));
         // Partial weight always blends from the flight tangent, not recursively.
         flight.rotation.x=base.x+(pitch-base.x)*weight;
-        flight.rotation.y=base.y+std::remainder(yaw-base.y,2*Pi)*weight;
+        flight.rotation.y=base.y+std::remainder(yaw-base.y,2*kPi)*weight;
     }
     return flight;
 }

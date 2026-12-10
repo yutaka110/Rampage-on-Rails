@@ -284,7 +284,7 @@ bool ValidateModelGeometryOrientation(const ge3::ModelData& modelData) noexcept 
 
 ge3::Node ReadNode(aiNode* node);
 
-ge3::ModelData LoadObjFile_Assimp(
+ge3::ModelData LoadModelWithAssimp(
     const std::string& directoryPath,
     const std::string& filename) {
     ge3::ModelData modelData{};

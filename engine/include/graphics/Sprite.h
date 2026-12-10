@@ -1,6 +1,6 @@
 #pragma once
 #pragma once
-#include "utils/Math/MathUtils.h"  // Transform, Matrix4x4, Vector4 などの定義があるヘッダに差し替えて
+#include "utils/math/MathUtils.h"  // Transform, Matrix4x4, Vector4 などの定義があるヘッダに差し替えて
 
 namespace ge3::graphics {
 

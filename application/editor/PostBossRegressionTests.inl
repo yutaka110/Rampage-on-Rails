@@ -88,7 +88,7 @@ void TestBridgeEscapeInteraction(RegressionRunner& runner) {
         runner.Expect(frame.valid && frame.allWheelsSupported!=arc.Airborne(state.distance),"contact solver preserves lifted wheel geometry and reports unsupported flight");
     }
     for(const char* name:{"BridgeEscapeRamp.obj","BridgeEscapeClamp.obj","BridgeEscapeDebris.obj","BridgeEscapeSpan.obj","BridgeEscapeLeaf.obj","BridgeEscapeLink.obj","BridgeEscapePylon.obj","BridgeEscapeTornJoint.obj"}) {
-        const auto mesh=LoadObjFile_Assimp("Resources/enemies/ElitePursuers",name);
+        const auto mesh=LoadModelWithAssimp("Resources/enemies/ElitePursuers",name);
         runner.Expect(!mesh.indices.empty() && ValidateModelGeometryOrientation(mesh) && AuditModelClosedSurface(mesh).IsValid(),std::string("escape mesh imports closed and consistently wound: ")+name);
     }
     for(int fps:{30,60,120})for(float entry:{0.0f,36.0f,78.0f}) {
@@ -214,7 +214,7 @@ void TestRearWarningPreview(RegressionRunner& runner) {
 void TestVeilModularModel(RegressionRunner& runner) {
     size_t triangles=0;
     for(const auto& part:RailVeilModel::Parts) {
-        const auto model=LoadObjFile_Assimp(RailVeilModel::Directory,part.file);
+        const auto model=LoadModelWithAssimp(RailVeilModel::Directory,part.file);
         runner.Expect(!model.vertices.empty() && model.indices.size()>0 && ValidateModelGeometryOrientation(model),
             std::string("Veil rigid part imports with consistent normals: ")+part.id);
         runner.Expect(AuditModelClosedSurface(model).IsValid(),std::string("Veil rigid part has a closed surface: ")+part.id);
@@ -222,7 +222,7 @@ void TestVeilModularModel(RegressionRunner& runner) {
     }
     runner.Expect(triangles<12000,"the complete ten-part Veil remains within a modest gameplay mesh budget");
     for(size_t index:{size_t{4},size_t{5}}) {
-        const auto model=LoadObjFile_Assimp(RailVeilModel::Directory,RailVeilModel::Parts[index].file);
+        const auto model=LoadModelWithAssimp(RailVeilModel::Directory,RailVeilModel::Parts[index].file);
         RailVeilAttackFrame deployed;deployed.opening=1;
         const auto closed=RailVeilModel::EvaluatePart(index,{},false,false).local;
         const auto open=RailVeilModel::EvaluatePart(index,deployed,false,false).local;
@@ -235,7 +235,7 @@ void TestVeilModularModel(RegressionRunner& runner) {
         runner.Expect(closedFront<RailVeilModel::Muzzle.z-.04f && openFront>RailVeilModel::Muzzle.z+.15f,
             "closed jaw protects the nose; deployed armour retracts behind the beam's real muzzle");
     }
-    const auto panel=LoadObjFile_Assimp(RailVeilModel::Directory,"VeilBoostPanel.obj");
+    const auto panel=LoadModelWithAssimp(RailVeilModel::Directory,"VeilBoostPanel.obj");
     runner.Expect(!panel.indices.empty() && ValidateModelGeometryOrientation(panel) && AuditModelClosedSurface(panel).IsValid(),
         "Veil's breakable panel keeps a closed readable badge in the fighter's own material palette");
     const auto sensorPart=RailVeilModel::Parts[6].pivot;

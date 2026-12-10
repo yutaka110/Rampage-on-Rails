@@ -101,7 +101,7 @@ those kinds.
 
 ### Mesh source loader
 
-- Entry point: `LoadObjFile_Assimp(directory, filename)` in
+- Entry point: `LoadModelWithAssimp(directory, filename)` in
   `application/ModelLoaderAssimp.cpp`.
 - Source formats accepted by the production bridge: OBJ, glTF, GLB, and FBX.
 - Assimp processing currently triangulates, converts to left-handed coordinates,

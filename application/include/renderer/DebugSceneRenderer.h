@@ -4,9 +4,9 @@
 
 // あなたのプロジェクトのヘッダ群（型名は main.cpp に合わせている）
 #include "graphics/RenderContext.h"   // ge3::graphics::RenderContext
-#include "utils/Math/MathUtils.h"          // Matrix4x4, MakeIdentity4x4, Multiply, etc.
-#include "utils/Math/Vector.h"             // Vector3, Vector4
-#include "Camera/DebugCamera.h"      // DebugCamera
+#include "utils/math/MathUtils.h"          // Matrix4x4, MakeIdentity4x4, Multiply, etc.
+#include "utils/math/Vector.h"             // Vector3, Vector4
+#include "camera/DebugCamera.h"      // DebugCamera
 //#include "TextureHelper.h"           // CreateTextureResourceResolution, CreateTextureSRV
 #include "utils/dx12/BufferHelper.h"            // CreateBufferResource（なければ後で差し替え）
 #include "core/ShaderCompiler.h"
