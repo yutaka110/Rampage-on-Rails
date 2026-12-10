@@ -1,0 +1,16 @@
+<Project>
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectExtension)' == '.vcxproj' and '$(GE3EmbedCompilerDebugInfo)' == 'true'">
+    <ClCompile>
+      <!-- Select /Z7 directly for hosts that cannot use the compiler PDB manager. -->
+      <DebugInformationFormat>OldStyle</DebugInformationFormat>
+    </ClCompile>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectName)' == 'DirectXTex_Desktop_2022_Win10'">
+    <ClCompile>
+      <TreatWarningAsError>true</TreatWarningAsError>
+      <ExternalWarningLevel>Level3</ExternalWarningLevel>
+      <!-- Keep DirectXTex's warning level for its own sources. The SDK reports C4865 under /Wall. -->
+      <AdditionalOptions>/external:I"$(WindowsSdkDir)Include\$(TargetPlatformVersion)\um" /external:I"$(WindowsSdkDir)Include\$(TargetPlatformVersion)\shared" %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+</Project>

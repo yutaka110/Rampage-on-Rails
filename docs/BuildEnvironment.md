@@ -70,6 +70,29 @@ For the complete commercial suite only:
 
 Scripts fail closed: a dirty source tree, source revision change, missing prerequisite, version/hash/license mismatch, non-zero process exit, missing or stale artifact, invalid commercial-ready state, warning, blocked check, or attention check fails the command.
 
+## Compiler diagnostics
+
+The engine and executable targets default to `/W3` with compiler and linker warnings
+treated as errors. `Directory.Build.targets` enables compiler `/WX` for DirectXTex
+while keeping `/Wall` for its sources. Its Windows SDK `um` and `shared` headers
+use external warning level 3. This addresses the SDK's level-4 enumeration
+diagnostic while preserving the compiler's enum type settings. The Development
+solution configuration uses DirectXTex's Release x64 configuration.
+
+For a local build on a host where the compiler PDB manager fails with C1902,
+pass `/p:GE3EmbedCompilerDebugInfo=true` to MSBuild. This selects `/Z7` through
+the compiler's Debug Information Format property. Leave the `CL` and `_CL_`
+environment overrides empty so the compiler receives a single debug format.
+The standard preflight still checks the toolchain recorded in the dependency lock.
+
+Debug links the provided `assimp-vc143-mtd.lib`. This binary comes without its
+matching PDB, so the Debug linker ignores LNK4099 and keeps `/WX` for other
+diagnostics. Debug also uses `/bigobj` for `AppRunLoop.cpp` to accommodate its
+object-file section count.
+
+Use a solution rebuild for each configuration when verifying warning counts.
+Keep the build log so the compiler options and final warning count can be audited.
+
 ## Outputs
 
 - `logs/editor_automation_report.json`: structured gate result (`editor.commercialCompletion.v22`)

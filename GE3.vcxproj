@@ -548,7 +548,9 @@
     <ClCompile Include="application\AppRailAirframeReview.cpp" />
     <ClCompile Include="application\AppRailGameOver.cpp" />
     <ClCompile Include="application\AppRailWorldImpactReview.cpp" />
-    <ClCompile Include="application\AppRunLoop.cpp" />
+    <ClCompile Include="application\AppRunLoop.cpp">
+      <AdditionalOptions Condition="'$(Configuration)'=='Debug'">/bigobj %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
     <ClCompile Include="application\RailNearShadow.cpp" />
     <ClCompile Include="application\AppSceneControlsPanel.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
