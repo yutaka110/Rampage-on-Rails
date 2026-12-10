@@ -164,7 +164,7 @@ bool LoadMaterialDefinitionInternal(
 
 TerrainPbrMaterialDefinition MakeFallback(
     std::string id,
-    const Vector4& tint,
+    const ge3::Vector4& tint,
     float worldTileSize,
     float normalStrength,
     float roughnessScale,

@@ -7,13 +7,13 @@
 namespace editor {
 namespace {
 
-float SquaredDistance(Vector2 a, Vector2 b) {
+float SquaredDistance(ge3::Vector2 a, ge3::Vector2 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     return x * x + y * y;
 }
 
-float PointSegmentDistance(Vector2 point, Vector2 a, Vector2 b) {
+float PointSegmentDistance(ge3::Vector2 point, ge3::Vector2 a, ge3::Vector2 b) {
     const float x = b.x - a.x;
     const float y = b.y - a.y;
     const float lengthSquared = x * x + y * y;
@@ -37,7 +37,7 @@ int Priority(CourseOverviewMapItemKind kind) {
 
 std::vector<CourseOverviewMapPickResult> CourseOverviewMapPickingService::PickAll(
     const CourseOverviewMapFrame& frame,
-    Vector2 mapPosition,
+    ge3::Vector2 mapPosition,
     CourseOverviewMapPickSettings settings) const {
     std::vector<CourseOverviewMapPickResult> candidates;
     if (!frame.valid || !frame.rect.Contains(mapPosition)) return candidates;
@@ -84,7 +84,7 @@ std::vector<CourseOverviewMapPickResult> CourseOverviewMapPickingService::PickAl
 
 CourseOverviewMapPickResult CourseOverviewMapPickingService::Pick(
     const CourseOverviewMapFrame& frame,
-    Vector2 mapPosition,
+    ge3::Vector2 mapPosition,
     std::size_t cycleOffset,
     CourseOverviewMapPickSettings settings) const {
     const auto candidates = PickAll(frame, mapPosition, settings);

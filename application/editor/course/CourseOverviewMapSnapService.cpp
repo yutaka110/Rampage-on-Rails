@@ -8,7 +8,7 @@
 namespace editor {
 namespace {
 
-float SquaredDistance(Vector2 a, Vector2 b) {
+float SquaredDistance(ge3::Vector2 a, ge3::Vector2 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     return x * x + y * y;
@@ -33,7 +33,7 @@ bool CourseOverviewMapSnapService::SetSettings(
 }
 
 CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapControlPoint(
-    Vector2 mapPosition,
+    ge3::Vector2 mapPosition,
     float preservedDepth,
     const CourseOverviewMapProjection& projection,
     const CourseRailAuthoringModel& rail,
@@ -84,7 +84,7 @@ CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapControlPoint(
 }
 
 CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapRailAnchor(
-    Vector2 mapPosition,
+    ge3::Vector2 mapPosition,
     float preservedDepth,
     const CourseOverviewMapProjection& projection,
     const CourseRailAuthoringModel& rail) const {
@@ -94,7 +94,7 @@ CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapRailAnchor(
     RailAnchorProjection projected{};
     if (projection.Settings().mode == CourseOverviewMapProjectionMode::RailUnwrapped) {
         if (!std::isfinite(preservedDepth)) preservedDepth = 0.0f;
-        const Vector2 raw = projection.MapToRaw(mapPosition);
+        const ge3::Vector2 raw = projection.MapToRaw(mapPosition);
         float distance = (std::clamp)(raw.x, 0.0f, rail.Length());
         float lateral = raw.y;
         if (settings_.railDistanceEnabled) {
@@ -119,13 +119,13 @@ CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapRailAnchor(
     }
 
     if (!std::isfinite(preservedDepth)) {
-        const Vector3 probeWorld = projection.Unproject(mapPosition, 0.0f);
+        const ge3::Vector3 probeWorld = projection.Unproject(mapPosition, 0.0f);
         const RailAnchorProjection probe = rail.Project(probeWorld, 64);
         preservedDepth = probe.valid
             ? projection.ProjectWorld(probe.resolution.railSample.position).depth
             : 0.0f;
     }
-    Vector3 world = projection.Unproject(mapPosition, preservedDepth);
+    ge3::Vector3 world = projection.Unproject(mapPosition, preservedDepth);
     if (settings_.worldGridEnabled) {
         world.x = SnapScalar(world.x, settings_.worldGridSize);
         world.y = SnapScalar(world.y, settings_.worldGridSize);
@@ -159,7 +159,7 @@ CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapRailAnchor(
 }
 
 CourseOverviewMapSnapResult CourseOverviewMapSnapService::SnapRailDistance(
-    Vector2 mapPosition,
+    ge3::Vector2 mapPosition,
     const CourseOverviewMapProjection& projection,
     const CourseRailAuthoringModel& rail) const {
     CourseOverviewMapSnapResult result = SnapRailAnchor(

@@ -18,23 +18,23 @@ inline bool IsStone(std::string_view mesh) {
         mesh=="rear_boulder" || mesh=="rib_tunnel_wall" || mesh=="rib_tunnel_inner" ||
         mesh=="curved_canyon_wall" || mesh=="vista_hole_wall" || mesh=="spire_broken_bridge_arc";
 }
-inline Vector3 Sub(Vector3 a,Vector3 b) {return {a.x-b.x,a.y-b.y,a.z-b.z};}
-inline Vector3 Cross(Vector3 a,Vector3 b) {return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
-inline float Dot(Vector3 a,Vector3 b) {return a.x*b.x+a.y*b.y+a.z*b.z;}
-inline Vector3 Unit(Vector3 p) {const float n=std::sqrt(Dot(p,p));return n>.000001f?Vector3{p.x/n,p.y/n,p.z/n}:Vector3{};}
-inline Vector3 TransformPoint(Vector3 p,const Matrix4x4& m,float w) {
+inline ge3::Vector3 Sub(ge3::Vector3 a,ge3::Vector3 b) {return {a.x-b.x,a.y-b.y,a.z-b.z};}
+inline ge3::Vector3 Cross(ge3::Vector3 a,ge3::Vector3 b) {return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+inline float Dot(ge3::Vector3 a,ge3::Vector3 b) {return a.x*b.x+a.y*b.y+a.z*b.z;}
+inline ge3::Vector3 Unit(ge3::Vector3 p) {const float n=std::sqrt(Dot(p,p));return n>.000001f?ge3::Vector3{p.x/n,p.y/n,p.z/n}:ge3::Vector3{};}
+inline ge3::Vector3 TransformPoint(ge3::Vector3 p,const ge3::Matrix4x4& m,float w) {
     return {p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+w*m.m[3][0],
         p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+w*m.m[3][1],
         p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+w*m.m[3][2]};
 }
-struct Triangle {Vector3 a,b,c;};
+struct Triangle {ge3::Vector3 a,b,c;};
 struct Bounds {
-    Vector3 lo{1.e30f,1.e30f,1.e30f},hi{-1.e30f,-1.e30f,-1.e30f};
-    void Include(Vector3 p) {
+    ge3::Vector3 lo{1.e30f,1.e30f,1.e30f},hi{-1.e30f,-1.e30f,-1.e30f};
+    void Include(ge3::Vector3 p) {
         lo={(std::min)(lo.x,p.x),(std::min)(lo.y,p.y),(std::min)(lo.z,p.z)};
         hi={(std::max)(hi.x,p.x),(std::max)(hi.y,p.y),(std::max)(hi.z,p.z)};
     }
-    bool Hit(const Vector3& origin,const Vector3& direction,float limit) const {
+    bool Hit(const ge3::Vector3& origin,const ge3::Vector3& direction,float limit) const {
         const float o[]{origin.x,origin.y,origin.z},d[]{direction.x,direction.y,direction.z};
         const float a[]{lo.x,lo.y,lo.z},b[]{hi.x,hi.y,hi.z};
         float entryDistance = 0.0f;
@@ -70,7 +70,7 @@ class Mesh final {
         const auto left=Build(begin,middle),right=Build(middle,end);
         nodes_[index].left=left;nodes_[index].right=right;return index;
     }
-    bool TraceNode(uint32_t index,const Vector3& origin,const Vector3& direction,float& distance,Vector3& normal) const {
+    bool TraceNode(uint32_t index,const ge3::Vector3& origin,const ge3::Vector3& direction,float& distance,ge3::Vector3& normal) const {
         const auto& node=nodes_[index];if(!node.bounds.Hit(origin,direction,distance))return false;
         if(!node.count) {
             const bool left=TraceNode(node.left,origin,direction,distance,normal);
@@ -90,28 +90,28 @@ class Mesh final {
         return found;
     }
 public:
-    explicit Mesh(const ModelData& model) {
+    explicit Mesh(const ge3::ModelData& model) {
         const auto count=model.indices.empty()?model.vertices.size():model.indices.size();
         triangles_.reserve(count/3);
-        const auto point=[&](size_t i) {const auto& p=model.vertices[model.indices.empty()?i:model.indices[i]].position;return Vector3{p.x,p.y,p.z};};
+        const auto point=[&](size_t i) {const auto& p=model.vertices[model.indices.empty()?i:model.indices[i]].position;return ge3::Vector3{p.x,p.y,p.z};};
         for(size_t i=0;i+2<count;i+=3)triangles_.push_back({point(i),point(i+1),point(i+2)});
         order_.resize(triangles_.size());std::iota(order_.begin(),order_.end(),0u);
         if(!order_.empty())Build(0,uint32_t(order_.size()));
     }
     // Do not normalize a transformed direction: t remains a world-distance
     // parameter even under the landmark's nonuniform scale.
-    bool Trace(Vector3 origin,Vector3 direction,float& distance,Vector3& normal) const {
+    bool Trace(ge3::Vector3 origin,ge3::Vector3 direction,float& distance,ge3::Vector3& normal) const {
         return !nodes_.empty() && TraceNode(0,origin,direction,distance,normal);
     }
 };
 class MeshCache final {
 public:
-    const Mesh& Prepare(const ModelData& model) {
+    const Mesh& Prepare(const ge3::ModelData& model) {
         return meshes_.try_emplace(model.vertices.data(), model).first->second;
     }
     void Clear() { meshes_.clear(); }
 
 private:
-    std::unordered_map<const VertexData*, Mesh> meshes_;
+    std::unordered_map<const ge3::VertexData*, Mesh> meshes_;
 };
 }

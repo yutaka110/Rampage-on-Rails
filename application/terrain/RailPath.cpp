@@ -6,23 +6,23 @@
 #include "utils/math/MathUtils.h"
 
 namespace {
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& v, float s) {
+ge3::Vector3 Scale(const ge3::Vector3& v, float s) {
     return {v.x * s, v.y * s, v.z * s};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Cross(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Cross(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
@@ -30,11 +30,11 @@ Vector3 Cross(const Vector3& a, const Vector3& b) {
     };
 }
 
-float Length(const Vector3& v) {
+float Length(const ge3::Vector3& v) {
     return std::sqrt(Dot(v, v));
 }
 
-Vector3 NormalizeOr(const Vector3& v, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& v, const ge3::Vector3& fallback) {
     const float len = Length(v);
     if (len <= 0.00001f) {
         return fallback;
@@ -42,11 +42,11 @@ Vector3 NormalizeOr(const Vector3& v, const Vector3& fallback) {
     return Scale(v, 1.0f / len);
 }
 
-Vector3 CatmullRom(
-    const Vector3& p0,
-    const Vector3& p1,
-    const Vector3& p2,
-    const Vector3& p3,
+ge3::Vector3 CatmullRom(
+    const ge3::Vector3& p0,
+    const ge3::Vector3& p1,
+    const ge3::Vector3& p2,
+    const ge3::Vector3& p3,
     float t) {
     const float t2 = t * t;
     const float t3 = t2 * t;
@@ -89,11 +89,11 @@ void RailPath::SetControlPoints(std::vector<RailPathControlPoint> points) {
     RebuildArcTable();
 }
 
-Vector3 CubicBezier(
-    const Vector3& p0,
-    const Vector3& p1,
-    const Vector3& p2,
-    const Vector3& p3,
+ge3::Vector3 CubicBezier(
+    const ge3::Vector3& p0,
+    const ge3::Vector3& p1,
+    const ge3::Vector3& p2,
+    const ge3::Vector3& p3,
     float t) {
     const float oneMinusT = 1.0f - t;
     const float a = oneMinusT * oneMinusT * oneMinusT;
@@ -136,7 +136,7 @@ RailPathSample RailPath::EvaluateSegmentAt(uint32_t segmentIndex, float normaliz
     return sample;
 }
 
-Vector3 RailPath::TangentHandlePosition(uint32_t pointIndex, bool incoming) const {
+ge3::Vector3 RailPath::TangentHandlePosition(uint32_t pointIndex, bool incoming) const {
     if (pointIndex >= controlPoints_.size()) return {};
     const RailPathControlPoint& point = controlPoints_[pointIndex];
     if (point.tangentMode == RailPathTangentMode::Auto) {
@@ -183,7 +183,7 @@ RailPathSample RailPath::Evaluate(float distance) const {
     return sample;
 }
 
-Vector3 ResolveRailLocal(
+ge3::Vector3 ResolveRailLocal(
     const RailPath& railPath,
     float spawnDistance,
     float distanceOffset,
@@ -205,8 +205,8 @@ RailPathSample RailPath::EvaluateExtended(float distance) const {
     return sample;
 }
 
-std::vector<Vector3> RailPath::SamplePolyline(float startDistance, float endDistance, float step) const {
-    std::vector<Vector3> points;
+std::vector<ge3::Vector3> RailPath::SamplePolyline(float startDistance, float endDistance, float step) const {
+    std::vector<ge3::Vector3> points;
     const float safeStep = (std::max)(step, 1.0f);
     if (endDistance < startDistance) {
         std::swap(startDistance, endDistance);
@@ -228,12 +228,12 @@ void RailPath::RebuildArcTable() {
 
     cumulativeLengths_.push_back(0.0f);
     for (uint32_t segment = 0; segment + 1 < controlPoints_.size(); ++segment) {
-        Vector3 previous = EvaluateSegment(segment, 0.0f);
+        ge3::Vector3 previous = EvaluateSegment(segment, 0.0f);
         float length = 0.0f;
         constexpr uint32_t kSubdivisions = 16;
         for (uint32_t i = 1; i <= kSubdivisions; ++i) {
             const float t = static_cast<float>(i) / static_cast<float>(kSubdivisions);
-            const Vector3 current = EvaluateSegment(segment, t);
+            const ge3::Vector3 current = EvaluateSegment(segment, t);
             length += ::Length(Subtract(current, previous));
             previous = current;
         }
@@ -242,7 +242,7 @@ void RailPath::RebuildArcTable() {
     }
 }
 
-Vector3 RailPath::EvaluateSegment(uint32_t segmentIndex, float t) const {
+ge3::Vector3 RailPath::EvaluateSegment(uint32_t segmentIndex, float t) const {
     const uint32_t count = static_cast<uint32_t>(controlPoints_.size());
     const uint32_t i1 = (std::min)(segmentIndex, count - 1);
     const uint32_t i2 = (std::min)(segmentIndex + 1, count - 1);
@@ -266,28 +266,28 @@ Vector3 RailPath::EvaluateSegment(uint32_t segmentIndex, float t) const {
         clampedT);
 }
 
-Vector3 RailPath::EvaluateSegmentTangent(uint32_t segmentIndex, float t) const {
+ge3::Vector3 RailPath::EvaluateSegmentTangent(uint32_t segmentIndex, float t) const {
     // Auto handles describe the same cubic as Catmull-Rom. Differentiate it
     // analytically: a clipped forward difference changes direction at joins
     // and loses precision when the remaining distance to an endpoint is tiny.
-    const Vector3 p0 = controlPoints_[segmentIndex].position;
-    const Vector3 p1 = TangentHandlePosition(segmentIndex, false);
-    const Vector3 p2 = TangentHandlePosition(segmentIndex + 1, true);
-    const Vector3 p3 = controlPoints_[segmentIndex + 1].position;
+    const ge3::Vector3 p0 = controlPoints_[segmentIndex].position;
+    const ge3::Vector3 p1 = TangentHandlePosition(segmentIndex, false);
+    const ge3::Vector3 p2 = TangentHandlePosition(segmentIndex + 1, true);
+    const ge3::Vector3 p3 = controlPoints_[segmentIndex + 1].position;
     const float u = 1.0f - t;
-    const Vector3 derivative = Add(Add(
+    const ge3::Vector3 derivative = Add(Add(
         Scale(Subtract(p1, p0), 3.0f*u*u),
         Scale(Subtract(p2, p1), 6.0f*u*t)),
         Scale(Subtract(p3, p2), 3.0f*t*t));
     return NormalizeOr(derivative, NormalizeOr(Subtract(p3, p0), {0.0f, 0.0f, 1.0f}));
 }
 
-Vector3 RailPath::AutoTangentHandlePosition(uint32_t pointIndex, bool incoming) const {
+ge3::Vector3 RailPath::AutoTangentHandlePosition(uint32_t pointIndex, bool incoming) const {
     if (pointIndex >= controlPoints_.size()) return {};
     const uint32_t last = static_cast<uint32_t>(controlPoints_.size() - 1);
     const uint32_t previous = pointIndex > 0 ? pointIndex - 1 : pointIndex;
     const uint32_t next = (std::min)(pointIndex + 1, last);
-    const Vector3 derivative = Scale(
+    const ge3::Vector3 derivative = Scale(
         Subtract(controlPoints_[next].position, controlPoints_[previous].position),
         1.0f / 6.0f);
     return Add(controlPoints_[pointIndex].position, incoming ? Scale(derivative, -1.0f) : derivative);

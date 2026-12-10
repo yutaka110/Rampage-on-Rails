@@ -168,8 +168,8 @@ struct AppVfxRuntimeState {
     bool iceProjectileImpactSpawned = false;
     uint32_t iceProjectileInstanceId = 0;
     float iceProjectileTimer = 0.0f;
-    Vector3 iceProjectileStart = {0.0f, -1.55f, -3.05f};
-    Vector3 iceProjectileTarget = {2.5f, 0.7f, 0.42f};
+    ge3::Vector3 iceProjectileStart = {0.0f, -1.55f, -3.05f};
+    ge3::Vector3 iceProjectileTarget = {2.5f, 0.7f, 0.42f};
 
     struct IceProjectileShotState {
         bool active = false;
@@ -184,8 +184,8 @@ struct AppVfxRuntimeState {
         float cleanupDelay = 2.08f;
         float visualScale = 1.0f;
         float impactScale = 1.0f;
-        Vector3 start = {0.0f, -1.55f, -3.05f};
-        Vector3 target = {2.5f, 0.7f, 0.42f};
+        ge3::Vector3 start = {0.0f, -1.55f, -3.05f};
+        ge3::Vector3 target = {2.5f, 0.7f, 0.42f};
     };
     static constexpr uint32_t kMaxIceProjectileShots = 16;
     std::array<IceProjectileShotState, kMaxIceProjectileShots> iceProjectileShots{};

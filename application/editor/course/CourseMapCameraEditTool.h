@@ -12,11 +12,11 @@ enum class CourseMapCameraHandle { Eye, Target };
 enum class CourseMapCameraAxis { ViewPlane, X, Y, Z };
 
 struct CourseMapCameraLine {
-    Vector3 start{}, end{};
+    ge3::Vector3 start{}, end{};
 };
 struct CourseMapCameraGeometry {
     bool valid = false;
-    Vector3 eye{}, target{};
+    ge3::Vector3 eye{}, target{};
     std::array<CourseMapCameraLine, 9> frustum{};
 };
 struct CourseMapCameraPick {
@@ -30,7 +30,7 @@ enum class CourseMapRangeHandle { None, Start, End };
 struct CourseMapRailPick {
     bool hit = false;
     float distance = 0;
-    Vector3 world{};
+    ge3::Vector3 world{};
 };
 
 // Range gestures keep their preview outside the document. Release commits one
@@ -39,9 +39,9 @@ class CourseMapCameraRangeTool final {
 public:
     static constexpr float MinimumLength = 1.0f;
     static CourseMapRailPick PickRail(const CourseMap3DFrame& frame, const RailPath& path,
-        Vector2 mouse, float preferredDistance = -1.0f);
+        ge3::Vector2 mouse, float preferredDistance = -1.0f);
     static CourseMapRangeHandle PickHandle(const CourseMap3DFrame& frame, const RailPath& path,
-        const CourseCinematicCameraShot& shot, Vector2 mouse);
+        const CourseCinematicCameraShot& shot, ge3::Vector2 mouse);
     static CourseMap3DCamera FocusRange(const RailPath& path, float start, float end,
         CourseMap3DCamera camera, float aspect);
     void SetMode(CourseMapCameraEditMode mode) { Cancel(); mode_ = mode; }
@@ -58,7 +58,7 @@ public:
     bool ClickCreate(CourseMapRailPick pick, float railLength);
     bool BeginDrag(const CourseMap3DFrame& frame, const CourseCinematicCameraShot& shot,
         CourseMapRangeHandle handle);
-    bool Drag(const RailPath& path, Vector2 mouse);
+    bool Drag(const RailPath& path, ge3::Vector2 mouse);
     void EndDrag() { dragging_ = false; }
     bool Matches(const CourseMap3DFrame& frame, const CourseCinematicCameraShot* shot) const;
     CourseMapRangeHandle Handle() const { return handle_; }
@@ -81,14 +81,14 @@ public:
     static CourseMapCameraGeometry BuildGeometry(const CourseCameraCompositionController& composition);
     static CourseMap3DCamera FocusCamera(const CourseCameraCompositionController& composition,
         CourseMap3DCamera camera, float viewportAspect = 1.0f);
-    static float AxisLength(const CourseMap3DFrame& frame, Vector3 origin);
-    static Vector3 AxisDirection(CourseMapCameraAxis axis);
+    static float AxisLength(const CourseMap3DFrame& frame, ge3::Vector3 origin);
+    static ge3::Vector3 AxisDirection(CourseMapCameraAxis axis);
     static CourseMapCameraPick Pick(const CourseMap3DFrame& frame,
-        const CourseMapCameraGeometry& geometry, Vector2 mouse, CourseMapCameraHandle selected);
+        const CourseMapCameraGeometry& geometry, ge3::Vector2 mouse, CourseMapCameraHandle selected);
 
     bool Begin(CourseCameraCompositionController& composition, const CourseMap3DFrame& frame,
-        CourseMapCameraPick pick, Vector2 mouse);
-    bool Drag(CourseCameraCompositionController& composition, Vector2 mouse);
+        CourseMapCameraPick pick, ge3::Vector2 mouse);
+    bool Drag(CourseCameraCompositionController& composition, ge3::Vector2 mouse);
     void End() { dragging_ = false; }
     void Cancel(CourseCameraCompositionController& composition);
     bool Dragging() const { return dragging_; }
@@ -98,12 +98,12 @@ public:
     const CourseOverviewMapRect& DragViewport() const { return dragViewport_; }
 
 private:
-    bool Intersect(Vector2 mouse, Vector3& hit) const;
+    bool Intersect(ge3::Vector2 mouse, ge3::Vector3& hit) const;
     CourseMapCameraHandle selected_ = CourseMapCameraHandle::Eye;
     CourseMapCameraAxis axis_ = CourseMapCameraAxis::ViewPlane;
     CourseMap3DCamera dragCamera_{};
     CourseOverviewMapRect dragViewport_{};
-    Vector3 originalEye_{}, originalTarget_{}, origin_{}, normal_{}, pressHit_{};
+    ge3::Vector3 originalEye_{}, originalTarget_{}, origin_{}, normal_{}, pressHit_{};
     bool dragging_ = false;
     std::string message_;
 };

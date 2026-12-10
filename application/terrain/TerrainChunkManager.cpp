@@ -83,7 +83,7 @@ constexpr uint64_t kTerrainStreamingRetiredChunkFrames = 240;
 constexpr double kTerrainStreamingHitchLogMs = 4.0;
 
 struct TerrainCpuMesh {
-    std::vector<VertexData> vertices;
+    std::vector<ge3::VertexData> vertices;
     std::vector<uint32_t> indices;
 };
 
@@ -174,23 +174,23 @@ struct RockScatterPlacement {
     uint32_t kind = 0;
 };
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& v, float s) {
+ge3::Vector3 Scale(const ge3::Vector3& v, float s) {
     return {v.x * s, v.y * s, v.z * s};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Cross(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Cross(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
@@ -198,11 +198,11 @@ Vector3 Cross(const Vector3& a, const Vector3& b) {
     };
 }
 
-float Length(const Vector3& v) {
+float Length(const ge3::Vector3& v) {
     return std::sqrt(Dot(v, v));
 }
 
-Vector3 NormalizeOr(const Vector3& v, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& v, const ge3::Vector3& fallback) {
     const float len = Length(v);
     if (len <= 0.00001f) {
         return fallback;
@@ -228,7 +228,7 @@ float SmoothStep(float edge0, float edge1, float value) {
     return t * t * (3.0f - 2.0f * t);
 }
 
-Vector2 PackTerrainSurfaceAttributes(Vector2 uv, float contactAo, float rockVariation) {
+ge3::Vector2 PackTerrainSurfaceAttributes(ge3::Vector2 uv, float contactAo, float rockVariation) {
     const float clampedAo = (std::clamp)(contactAo, 0.0f, 1.0f);
     const bool hasVariation = rockVariation >= 0.0f;
     if (clampedAo <= 0.001f && !hasVariation) {
@@ -565,8 +565,8 @@ void PushMaskedGridIndices(
         const uint64_t key=(static_cast<uint64_t>((std::min)(a,b))<<32)|(std::max)(a,b);
         if(const auto found=intersections.find(key);found!=intersections.end()) return found->second;
         const float t=(std::clamp)((threshold-openingMasks[a])/(openingMasks[b]-openingMasks[a]),0.0f,1.0f);
-        const VertexData va=mesh.vertices[base+a],vb=mesh.vertices[base+b];
-        VertexData v=va;
+        const ge3::VertexData va=mesh.vertices[base+a],vb=mesh.vertices[base+b];
+        ge3::VertexData v=va;
         v.position={std::lerp(va.position.x,vb.position.x,t),std::lerp(va.position.y,vb.position.y,t),
             std::lerp(va.position.z,vb.position.z,t),1};
         v.normal=NormalizeOr(Add(Scale(va.normal,1-t),Scale(vb.normal,t)),va.normal);
@@ -581,7 +581,7 @@ void PushMaskedGridIndices(
     auto triangle=[&](uint32_t a,uint32_t b,uint32_t c) {
         if(a==b || b==c || c==a) return;
         const auto& p=mesh.vertices[a].position;const auto& q=mesh.vertices[b].position;const auto& r=mesh.vertices[c].position;
-        const Vector3 area=Cross({q.x-p.x,q.y-p.y,q.z-p.z},{r.x-p.x,r.y-p.y,r.z-p.z});
+        const ge3::Vector3 area=Cross({q.x-p.x,q.y-p.y,q.z-p.z},{r.x-p.x,r.y-p.y,r.z-p.z});
         if(area.x*area.x+area.y*area.y+area.z*area.z<1.0e-10f) return;
         if(flipWinding) std::swap(b,c);
         mesh.indices.insert(mesh.indices.end(),{a,b,c});
@@ -597,11 +597,11 @@ void PushMaskedGridIndices(
         }
         for(uint32_t i=1;i+1<count;++i) triangle(polygon[0],polygon[i],polygon[i+1]);
         if(cuts==2 && cut[0]!=cut[1] && rimDepth>0) {
-            VertexData p=mesh.vertices[cut[0]],q=mesh.vertices[cut[1]],r=p,s=q;
+            ge3::VertexData p=mesh.vertices[cut[0]],q=mesh.vertices[cut[1]],r=p,s=q;
             r.position.x-=p.normal.x*rimDepth;r.position.y-=p.normal.y*rimDepth;r.position.z-=p.normal.z*rimDepth;
             s.position.x-=q.normal.x*rimDepth;s.position.y-=q.normal.y*rimDepth;s.position.z-=q.normal.z*rimDepth;
-            const Vector3 edge{q.position.x-p.position.x,q.position.y-p.position.y,q.position.z-p.position.z};
-            const Vector3 depth{r.position.x-p.position.x,r.position.y-p.position.y,r.position.z-p.position.z};
+            const ge3::Vector3 edge{q.position.x-p.position.x,q.position.y-p.position.y,q.position.z-p.position.z};
+            const ge3::Vector3 depth{r.position.x-p.position.x,r.position.y-p.position.y,r.position.z-p.position.z};
             if(edge.x*edge.x+edge.y*edge.y+edge.z*edge.z<1.0e-10f) return;
             p.normal=q.normal=r.normal=s.normal=NormalizeOr(Cross(edge,depth),p.normal);
             const uint32_t v=static_cast<uint32_t>(mesh.vertices.size());
@@ -631,12 +631,12 @@ void PushTriangleTwoSided(
 
 uint32_t PushVertex(
     TerrainCpuMesh& mesh,
-    const Vector3& position,
-    const Vector3& normal,
-    const Vector2& uv,
+    const ge3::Vector3& position,
+    const ge3::Vector3& normal,
+    const ge3::Vector2& uv,
     float contactAo = 0.0f,
     float rockVariation = -1.0f) {
-    VertexData vertex{};
+    ge3::VertexData vertex{};
     vertex.position = {position.x, position.y, position.z, 1.0f};
     vertex.texcoord = PackTerrainSurfaceAttributes(uv, contactAo, rockVariation);
     vertex.normal = NormalizeOr(normal, {0.0f, 1.0f, 0.0f});
@@ -663,7 +663,7 @@ TerrainCpuMesh BuildDebrisBaseMesh() {
             const float u = static_cast<float>(lon) / static_cast<float>(kLonSegments);
             const float angle = 6.28318530718f * u;
             const float sideWarp = 1.0f + 0.12f * std::sin(angle * 3.0f + phi * 1.7f);
-            const Vector3 position{
+            const ge3::Vector3 position{
                 std::cos(angle) * ring * sideWarp,
                 y * squash,
                 std::sin(angle) * ring * (1.0f - 0.08f * std::cos(phi * 2.0f)),
@@ -697,11 +697,11 @@ TerrainCpuMesh BuildDebrisBaseMesh() {
 
 void AppendQuadTwoSided(
     TerrainCpuMesh& mesh,
-    const Vector3& a,
-    const Vector3& b,
-    const Vector3& c,
-    const Vector3& d,
-    const Vector3& normal,
+    const ge3::Vector3& a,
+    const ge3::Vector3& b,
+    const ge3::Vector3& c,
+    const ge3::Vector3& d,
+    const ge3::Vector3& normal,
     float uvScale) {
     const uint32_t base = static_cast<uint32_t>(mesh.vertices.size());
     PushVertex(mesh, a, normal, {0.0f, 0.0f});
@@ -714,25 +714,25 @@ void AppendQuadTwoSided(
 
 void AppendOrientedBox(
     TerrainCpuMesh& mesh,
-    const Vector3& center,
-    const Vector3& axisX,
-    const Vector3& axisY,
-    const Vector3& axisZ,
+    const ge3::Vector3& center,
+    const ge3::Vector3& axisX,
+    const ge3::Vector3& axisY,
+    const ge3::Vector3& axisZ,
     float halfX,
     float halfY,
     float halfZ,
     float uvScale) {
-    const Vector3 x = Scale(axisX, halfX);
-    const Vector3 y = Scale(axisY, halfY);
-    const Vector3 z = Scale(axisZ, halfZ);
-    const Vector3 p000 = Add(center, Add(Scale(x, -1.0f), Add(Scale(y, -1.0f), Scale(z, -1.0f))));
-    const Vector3 p001 = Add(center, Add(Scale(x, -1.0f), Add(Scale(y, -1.0f), z)));
-    const Vector3 p010 = Add(center, Add(Scale(x, -1.0f), Add(y, Scale(z, -1.0f))));
-    const Vector3 p011 = Add(center, Add(Scale(x, -1.0f), Add(y, z)));
-    const Vector3 p100 = Add(center, Add(x, Add(Scale(y, -1.0f), Scale(z, -1.0f))));
-    const Vector3 p101 = Add(center, Add(x, Add(Scale(y, -1.0f), z)));
-    const Vector3 p110 = Add(center, Add(x, Add(y, Scale(z, -1.0f))));
-    const Vector3 p111 = Add(center, Add(x, Add(y, z)));
+    const ge3::Vector3 x = Scale(axisX, halfX);
+    const ge3::Vector3 y = Scale(axisY, halfY);
+    const ge3::Vector3 z = Scale(axisZ, halfZ);
+    const ge3::Vector3 p000 = Add(center, Add(Scale(x, -1.0f), Add(Scale(y, -1.0f), Scale(z, -1.0f))));
+    const ge3::Vector3 p001 = Add(center, Add(Scale(x, -1.0f), Add(Scale(y, -1.0f), z)));
+    const ge3::Vector3 p010 = Add(center, Add(Scale(x, -1.0f), Add(y, Scale(z, -1.0f))));
+    const ge3::Vector3 p011 = Add(center, Add(Scale(x, -1.0f), Add(y, z)));
+    const ge3::Vector3 p100 = Add(center, Add(x, Add(Scale(y, -1.0f), Scale(z, -1.0f))));
+    const ge3::Vector3 p101 = Add(center, Add(x, Add(Scale(y, -1.0f), z)));
+    const ge3::Vector3 p110 = Add(center, Add(x, Add(y, Scale(z, -1.0f))));
+    const ge3::Vector3 p111 = Add(center, Add(x, Add(y, z)));
 
     AppendQuadTwoSided(mesh, p100, p101, p111, p110, axisX, uvScale);
     AppendQuadTwoSided(mesh, p000, p010, p011, p001, Scale(axisX, -1.0f), uvScale);
@@ -744,10 +744,10 @@ void AppendOrientedBox(
 
 void AppendChippedOrientedBox(
     TerrainCpuMesh& mesh,
-    const Vector3& center,
-    const Vector3& axisX,
-    const Vector3& axisY,
-    const Vector3& axisZ,
+    const ge3::Vector3& center,
+    const ge3::Vector3& axisX,
+    const ge3::Vector3& axisY,
+    const ge3::Vector3& axisZ,
     float halfX,
     float halfY,
     float halfZ,
@@ -755,7 +755,7 @@ void AppendChippedOrientedBox(
     uint32_t seed,
     float chipStrength) {
     const float safeChip = (std::clamp)(chipStrength, 0.0f, 0.85f);
-    Vector3 corners[8]{};
+    ge3::Vector3 corners[8]{};
     uint32_t cornerIndices[8]{};
     for (uint32_t i = 0; i < 8; ++i) {
         const float sx = (i & 1u) != 0u ? 1.0f : -1.0f;
@@ -764,18 +764,18 @@ void AppendChippedOrientedBox(
         const float chipX = 1.0f - Hash01(seed + i * 29u + 3u) * safeChip * 0.36f;
         const float chipY = 1.0f - Hash01(seed + i * 31u + 7u) * safeChip * 0.42f;
         const float chipZ = 1.0f - Hash01(seed + i * 37u + 11u) * safeChip * 0.34f;
-        const Vector3 local = Add(
+        const ge3::Vector3 local = Add(
             Scale(axisX, sx * halfX * chipX),
             Add(
                 Scale(axisY, sy * halfY * chipY),
                 Scale(axisZ, sz * halfZ * chipZ)));
-        const Vector3 crossChip = Add(
+        const ge3::Vector3 crossChip = Add(
             Scale(axisX, (Hash01(seed + i * 41u + 13u) - 0.5f) * halfX * safeChip * 0.18f),
             Add(
                 Scale(axisY, (Hash01(seed + i * 43u + 17u) - 0.5f) * halfY * safeChip * 0.28f),
                 Scale(axisZ, (Hash01(seed + i * 47u + 19u) - 0.5f) * halfZ * safeChip * 0.20f)));
         corners[i] = Add(center, Add(local, crossChip));
-        const Vector3 normal = NormalizeOr(
+        const ge3::Vector3 normal = NormalizeOr(
             Add(Scale(axisX, sx), Add(Scale(axisY, sy), Scale(axisZ, sz))),
             axisY);
         cornerIndices[i] = PushVertex(mesh, corners[i], normal, {uvScale * sx, uvScale * sz});
@@ -798,10 +798,10 @@ void AppendChippedOrientedBox(
         const uint32_t c0 = static_cast<uint32_t>(Hash01(seed + chip * 59u + 601u) * 8.0f) % 8u;
         const uint32_t c1 = c0 ^ 1u;
         const uint32_t c2 = c0 ^ 2u;
-        const Vector3 chipNormal = NormalizeOr(
+        const ge3::Vector3 chipNormal = NormalizeOr(
             Cross(Subtract(corners[c1], corners[c0]), Subtract(corners[c2], corners[c0])),
             axisY);
-        const Vector3 inset = Add(
+        const ge3::Vector3 inset = Add(
             Scale(corners[c0], 0.62f),
             Scale(center, 0.38f));
         const uint32_t chipVertex = PushVertex(mesh, inset, chipNormal, {0.5f, 0.5f});
@@ -812,13 +812,13 @@ void AppendChippedOrientedBox(
 
 void AppendMesaQuad(
     TerrainCpuMesh& mesh,
-    const Vector3& a,
-    const Vector3& b,
-    const Vector3& c,
-    const Vector3& d,
-    const Vector3& normal,
-    const Vector2& uvOrigin,
-    const Vector2& uvSpan,
+    const ge3::Vector3& a,
+    const ge3::Vector3& b,
+    const ge3::Vector3& c,
+    const ge3::Vector3& d,
+    const ge3::Vector3& normal,
+    const ge3::Vector2& uvOrigin,
+    const ge3::Vector2& uvSpan,
     float contactAo,
     float rockVariation) {
     const uint32_t base = static_cast<uint32_t>(mesh.vertices.size());
@@ -830,36 +830,36 @@ void AppendMesaQuad(
     PushTriangleTwoSided(mesh.indices, base, base + 2u, base + 3u);
 }
 
-Vector3 MesaCorner(
-    const Vector3& center,
-    const Vector3& axisAlong,
-    const Vector3& axisDepth,
-    const Vector3& axisUp,
+ge3::Vector3 MesaCorner(
+    const ge3::Vector3& center,
+    const ge3::Vector3& axisAlong,
+    const ge3::Vector3& axisDepth,
+    const ge3::Vector3& axisUp,
     float along,
     float depth,
     float height) {
     return Add(center, Add(Scale(axisAlong, along), Add(Scale(axisDepth, depth), Scale(axisUp, height))));
 }
 
-Vector3 LerpVector(const Vector3& a, const Vector3& b, float t) {
+ge3::Vector3 LerpVector(const ge3::Vector3& a, const ge3::Vector3& b, float t) {
     return Add(Scale(a, 1.0f - t), Scale(b, t));
 }
 
 void AppendSubdividedMesaPatch(
     TerrainCpuMesh& mesh,
-    const Vector3& bottomLeft,
-    const Vector3& bottomRight,
-    const Vector3& topRight,
-    const Vector3& topLeft,
-    const Vector3& normalHint,
-    const Vector3& axisAlong,
-    const Vector3& axisDepth,
-    const Vector3& axisUp,
+    const ge3::Vector3& bottomLeft,
+    const ge3::Vector3& bottomRight,
+    const ge3::Vector3& topRight,
+    const ge3::Vector3& topLeft,
+    const ge3::Vector3& normalHint,
+    const ge3::Vector3& axisAlong,
+    const ge3::Vector3& axisDepth,
+    const ge3::Vector3& axisUp,
     uint32_t seed,
     uint32_t columns,
     uint32_t rows,
-    const Vector2& uvOrigin,
-    const Vector2& uvSpan,
+    const ge3::Vector2& uvOrigin,
+    const ge3::Vector2& uvSpan,
     float contactAo,
     float rockVariation,
     float displacement,
@@ -868,15 +868,15 @@ void AppendSubdividedMesaPatch(
     const uint32_t safeRows = (std::max)(rows, 1u);
     const uint32_t base = static_cast<uint32_t>(mesh.vertices.size());
     const float disp = (std::max)(0.0f, displacement);
-    const Vector3 faceNormal = NormalizeOr(normalHint, axisDepth);
+    const ge3::Vector3 faceNormal = NormalizeOr(normalHint, axisDepth);
 
     for (uint32_t y = 0; y <= safeRows; ++y) {
         const float v = static_cast<float>(y) / static_cast<float>(safeRows);
-        const Vector3 left = LerpVector(bottomLeft, topLeft, v);
-        const Vector3 right = LerpVector(bottomRight, topRight, v);
+        const ge3::Vector3 left = LerpVector(bottomLeft, topLeft, v);
+        const ge3::Vector3 right = LerpVector(bottomRight, topRight, v);
         for (uint32_t x = 0; x <= safeColumns; ++x) {
             const float u = static_cast<float>(x) / static_cast<float>(safeColumns);
-            Vector3 p = LerpVector(left, right, u);
+            ge3::Vector3 p = LerpVector(left, right, u);
             const float edgeFade =
                 std::sin(u * 3.14159265359f) *
                 (0.35f + 0.65f * std::sin(v * 3.14159265359f));
@@ -895,7 +895,7 @@ void AppendSubdividedMesaPatch(
                         Scale(axisDepth, ledge * disp * 0.72f * edgeFade),
                         Scale(axisUp, -ledge * disp * 0.16f))));
 
-            const Vector3 n = NormalizeOr(
+            const ge3::Vector3 n = NormalizeOr(
                 Add(faceNormal, Add(Scale(axisDepth, broad * 0.18f), Scale(axisUp, ledge * 0.12f))),
                 faceNormal);
             PushVertex(
@@ -937,10 +937,10 @@ void AppendDistantMesaBlock(
     float rockVariation,
     float uvSeed,
     float erosionStrength) {
-    const Vector3 axisAlong = sample.tangent;
-    const Vector3 axisUp = sample.up;
-    const Vector3 axisDepth = Scale(sample.right, side);
-    const Vector3 baseCenter = Add(sample.position, Add(Scale(sample.right, side * lateral), Scale(sample.up, floorY)));
+    const ge3::Vector3 axisAlong = sample.tangent;
+    const ge3::Vector3 axisUp = sample.up;
+    const ge3::Vector3 axisDepth = Scale(sample.right, side);
+    const ge3::Vector3 baseCenter = Add(sample.position, Add(Scale(sample.right, side * lateral), Scale(sample.up, floorY)));
     const float safeTaper = (std::clamp)(taper, 0.28f, 0.84f);
     const float topAlong = halfAlong * safeTaper * (0.90f + Hash01(seed + 11u) * 0.16f);
     const float topDepth = halfDepth * (safeTaper * 0.76f + 0.12f + Hash01(seed + 13u) * 0.10f);
@@ -948,14 +948,14 @@ void AppendDistantMesaBlock(
     const float lean = (Hash01(seed + 23u) - 0.5f) * halfDepth * 0.30f;
     const float alongSkew = (Hash01(seed + 29u) - 0.5f) * halfAlong * 0.10f;
 
-    Vector3 bottom[4] = {
+    ge3::Vector3 bottom[4] = {
         MesaCorner(baseCenter, axisAlong, axisDepth, axisUp, -halfAlong, -halfDepth, 0.0f),
         MesaCorner(baseCenter, axisAlong, axisDepth, axisUp, halfAlong, -halfDepth * 0.92f, 0.0f),
         MesaCorner(baseCenter, axisAlong, axisDepth, axisUp, halfAlong * 0.92f, halfDepth, 0.0f),
         MesaCorner(baseCenter, axisAlong, axisDepth, axisUp, -halfAlong * 0.88f, halfDepth * 0.84f, 0.0f),
     };
-    Vector3 topCenter = Add(baseCenter, Add(Scale(axisDepth, lean), Add(Scale(axisAlong, alongSkew), Scale(axisUp, height))));
-    Vector3 top[4] = {
+    ge3::Vector3 topCenter = Add(baseCenter, Add(Scale(axisDepth, lean), Add(Scale(axisAlong, alongSkew), Scale(axisUp, height))));
+    ge3::Vector3 top[4] = {
         MesaCorner(topCenter, axisAlong, axisDepth, axisUp, -topAlong, -topDepth, 0.0f),
         MesaCorner(topCenter, axisAlong, axisDepth, axisUp, topAlong * (0.86f + Hash01(seed + 31u) * 0.22f), -topDepth, capLift * 0.18f),
         MesaCorner(topCenter, axisAlong, axisDepth, axisUp, topAlong, topDepth * (0.82f + Hash01(seed + 37u) * 0.18f), capLift),
@@ -966,7 +966,7 @@ void AppendDistantMesaBlock(
     const float faceAo = (std::clamp)(contactAo, 0.0f, 1.0f);
     for (uint32_t i = 0; i < 4u; ++i) {
         const uint32_t next = (i + 1u) & 3u;
-        const Vector3 faceNormal = NormalizeOr(
+        const ge3::Vector3 faceNormal = NormalizeOr(
             Cross(Subtract(bottom[next], bottom[i]), Subtract(top[i], bottom[i])),
             Scale(axisDepth, -1.0f));
         const bool frontFace = i == 0u;
@@ -1007,11 +1007,11 @@ void AppendDistantMesaBlock(
     const float skirtDrop = height * (0.26f + Hash01(seed + 43u) * 0.18f);
     const float skirtReach = halfDepth * (0.82f + Hash01(seed + 47u) * 0.42f);
     const float skirtAlongGrow = halfAlong * (0.16f + Hash01(seed + 51u) * 0.16f);
-    Vector3 skirtInner[2] = {
+    ge3::Vector3 skirtInner[2] = {
         MesaCorner(baseCenter, axisAlong, axisDepth, axisUp, -halfAlong - skirtAlongGrow, -halfDepth - skirtReach, -skirtDrop),
         MesaCorner(baseCenter, axisAlong, axisDepth, axisUp, halfAlong + skirtAlongGrow, -halfDepth * 0.92f - skirtReach, -skirtDrop * 0.82f),
     };
-    const Vector3 skirtNormal = NormalizeOr(
+    const ge3::Vector3 skirtNormal = NormalizeOr(
         Add(Scale(axisDepth, -0.55f), Scale(axisUp, 0.45f)),
         Scale(axisDepth, -1.0f));
     AppendSubdividedMesaPatch(
@@ -1037,15 +1037,15 @@ void AppendDistantMesaBlock(
     const float backDrop = height * (0.10f + Hash01(seed + 389u) * 0.08f);
     const float backReach = halfDepth * (1.45f + Hash01(seed + 397u) * 0.50f);
     const float backAlongGrow = halfAlong * (0.28f + Hash01(seed + 401u) * 0.22f);
-    const Vector3 backBottomLeft =
+    const ge3::Vector3 backBottomLeft =
         MesaCorner(baseCenter, axisAlong, axisDepth, axisUp, -halfAlong - backAlongGrow, halfDepth + backReach, -backDrop);
-    const Vector3 backBottomRight =
+    const ge3::Vector3 backBottomRight =
         MesaCorner(baseCenter, axisAlong, axisDepth, axisUp, halfAlong + backAlongGrow, halfDepth * 0.92f + backReach, -backDrop * 0.72f);
-    const Vector3 backTopLeft =
+    const ge3::Vector3 backTopLeft =
         MesaCorner(topCenter, axisAlong, axisDepth, axisUp, -topAlong * 1.08f - backAlongGrow * 0.32f, topDepth + backReach * 0.55f, -height * 0.18f);
-    const Vector3 backTopRight =
+    const ge3::Vector3 backTopRight =
         MesaCorner(topCenter, axisAlong, axisDepth, axisUp, topAlong * 1.04f + backAlongGrow * 0.28f, topDepth * 0.92f + backReach * 0.50f, -height * 0.22f);
-    const Vector3 backNormal = NormalizeOr(
+    const ge3::Vector3 backNormal = NormalizeOr(
         Add(Scale(axisDepth, 0.62f), Scale(axisUp, 0.20f)),
         axisDepth);
     AppendSubdividedMesaPatch(
@@ -1077,7 +1077,7 @@ void AppendDistantMesaBlock(
         const float ledgeOut = halfDepth * (0.72f + Hash01(seed + terrace * 73u + 79u) * 0.22f);
         const float ledgeThickness = (std::max)(height * 0.018f, 0.9f + Hash01(seed + terrace * 83u + 89u) * 1.8f);
         const float ledgeSide = Hash01(seed + terrace * 97u + 101u) < 0.58f ? -1.0f : 1.0f;
-        const Vector3 ledgeCenter = Add(
+        const ge3::Vector3 ledgeCenter = Add(
             baseCenter,
             Add(
                 Scale(axisAlong, (Hash01(seed + terrace * 103u + 107u) - 0.5f) * halfAlong * 0.58f),
@@ -1100,7 +1100,7 @@ void AppendDistantMesaBlock(
         const float shoulderHeight = height * (0.18f + Hash01(seed + 151u) * 0.16f);
         const float shoulderAlong = halfAlong * (0.72f + Hash01(seed + 157u) * 0.36f);
         const float shoulderDepth = halfDepth * (0.38f + Hash01(seed + 163u) * 0.20f);
-        const Vector3 shoulderCenter = Add(
+        const ge3::Vector3 shoulderCenter = Add(
             baseCenter,
             Add(
                 Scale(axisAlong, (Hash01(seed + 167u) - 0.5f) * halfAlong * 1.18f),
@@ -1317,8 +1317,8 @@ void AppendOpenCanyonMegaCliffWall(
         const float v = static_cast<float>(y) / static_cast<float>(kRows);
         for (uint32_t x = 0; x <= kColumns; ++x) {
             const RailPathSample& sample = samples[x];
-            const Vector3 axisRight = sample.right;
-            const Vector3 axisUp = sample.up;
+            const ge3::Vector3 axisRight = sample.right;
+            const ge3::Vector3 axisUp = sample.up;
             const float u = static_cast<float>(x) / static_cast<float>(kColumns);
             const int32_t noiseX = static_cast<int32_t>(std::floor(distances[x] * 0.035f));
             const float shelf =
@@ -1332,15 +1332,15 @@ void AppendOpenCanyonMegaCliffWall(
             const float inset =
                 ledge * ledgeDepth * interiorFade +
                 SignedNoise(seed + 59u, noiseX, static_cast<int32_t>(y)) * settings.wallHeight * 0.035f * interiorFade;
-            const Vector3 faceNormal = NormalizeOr(Add(Scale(axisRight, -side), Scale(axisUp, 0.08f)), Scale(axisRight, -side));
-            const Vector3 p = Add(
+            const ge3::Vector3 faceNormal = NormalizeOr(Add(Scale(axisRight, -side), Scale(axisUp, 0.08f)), Scale(axisRight, -side));
+            const ge3::Vector3 p = Add(
                 sample.position,
                 Add(
                     Scale(axisRight, side * (laterals[x] + inset)),
                     Add(
                         Scale(axisUp, height),
                         Scale(sample.tangent, SignedNoise(seed + 61u, noiseX, static_cast<int32_t>(y)) * settings.chunkLength * 0.035f * interiorFade))));
-            const Vector3 normal = NormalizeOr(
+            const ge3::Vector3 normal = NormalizeOr(
                 Add(faceNormal, Add(Scale(axisRight, -side * ledge * 0.12f), Scale(axisUp, ledge * 0.10f))),
                 faceNormal);
             PushVertex(
@@ -1382,8 +1382,8 @@ void AppendOpenCanyonMegaCliffWall(
             const float r = static_cast<float>(row);
             for (uint32_t x = 0; x <= kColumns; ++x) {
                 const RailPathSample& sample = samples[x];
-                const Vector3 axisRight = sample.right;
-                const Vector3 axisUp = sample.up;
+                const ge3::Vector3 axisRight = sample.right;
+                const ge3::Vector3 axisUp = sample.up;
                 const int32_t noiseX = static_cast<int32_t>(std::floor(distances[x] * 0.035f));
                 const float broken =
                     SignedNoise(seed + ledgeIndex * 211u + 83u, noiseX / 2, 0) * 0.52f +
@@ -1395,14 +1395,14 @@ void AppendOpenCanyonMegaCliffWall(
                     std::lerp(bottomHeights[x], topHeights[x], ledgeT) -
                     r * ledgeDrop +
                     SignedNoise(seed + ledgeIndex * 229u + 97u, noiseX, static_cast<int32_t>(row)) * settings.wallHeight * 0.050f;
-                const Vector3 p = Add(
+                const ge3::Vector3 p = Add(
                     sample.position,
                     Add(
                         Scale(axisRight, side * (laterals[x] + embeddedScar - localOut * r)),
                         Add(
                             Scale(axisUp, height),
                             Scale(sample.tangent, broken * settings.chunkLength * 0.030f))));
-                const Vector3 normal = NormalizeOr(Add(Scale(axisRight, -side * 0.78f), Scale(axisUp, 0.36f + r * 0.18f)), Scale(axisRight, -side));
+                const ge3::Vector3 normal = NormalizeOr(Add(Scale(axisRight, -side * 0.78f), Scale(axisUp, 0.36f + r * 0.18f)), Scale(axisRight, -side));
                 PushVertex(
                     mesh,
                     p,
@@ -1436,22 +1436,22 @@ void AppendOpenCanyonMegaCliffWall(
         const float v = static_cast<float>(y) / static_cast<float>(kTalusRows);
         for (uint32_t x = 0; x <= kColumns; ++x) {
             const RailPathSample& sample = samples[x];
-            const Vector3 axisRight = sample.right;
-            const Vector3 axisUp = sample.up;
+            const ge3::Vector3 axisRight = sample.right;
+            const ge3::Vector3 axisUp = sample.up;
             const int32_t noiseX = static_cast<int32_t>(std::floor(distances[x] * 0.035f));
             const float fanNoise =
                 SignedNoise(seed + 67u, noiseX, static_cast<int32_t>(y)) * settings.wallHeight * 0.10f;
             const float nearFloor = floorY - settings.wallHeight * 0.12f + fanNoise;
             const float height = std::lerp(nearFloor, bottomHeights[x], v);
             const float spread = (1.0f - v) * talusReach;
-            const Vector3 p = Add(
+            const ge3::Vector3 p = Add(
                 sample.position,
                 Add(
                     Scale(axisRight, side * (laterals[x] + spread)),
                     Add(
                         Scale(axisUp, height),
                         Scale(sample.tangent, SignedNoise(seed + 71u, noiseX, static_cast<int32_t>(y)) * settings.chunkLength * 0.04f))));
-            const Vector3 normal = NormalizeOr(Add(Scale(axisRight, -side * 0.24f), Scale(axisUp, 0.82f)), axisUp);
+            const ge3::Vector3 normal = NormalizeOr(Add(Scale(axisRight, -side * 0.24f), Scale(axisUp, 0.82f)), axisUp);
             PushVertex(
                 mesh,
                 p,
@@ -1566,9 +1566,9 @@ void AppendOpenCanyonSideVeil(
         for (uint32_t x = 0; x <= kColumns; ++x) {
             const float u = static_cast<float>(x) / static_cast<float>(kColumns);
             const RailPathSample& sample = samples[x];
-            const Vector3 axisRight = sample.right;
-            const Vector3 axisUp = sample.up;
-            const Vector3 faceNormal = NormalizeOr(Add(Scale(axisRight, -side), Scale(axisUp, 0.10f)), Scale(axisRight, -side));
+            const ge3::Vector3 axisRight = sample.right;
+            const ge3::Vector3 axisUp = sample.up;
+            const ge3::Vector3 faceNormal = NormalizeOr(Add(Scale(axisRight, -side), Scale(axisUp, 0.10f)), Scale(axisRight, -side));
             const float shelf =
                 std::sin(v * (15.0f + Hash01(seed + 53u) * 6.0f) + Hash01(seed + 59u) * 6.28318530718f);
             const float ledge = shelf > 0.48f ? (shelf - 0.48f) / 0.52f : 0.0f;
@@ -1576,14 +1576,14 @@ void AppendOpenCanyonSideVeil(
             const float crackNoise =
                 SignedNoise(seed + 67u, static_cast<int32_t>(x), static_cast<int32_t>(y)) * settings.wallHeight * 0.035f;
             const float height = std::lerp(bottomHeights[x], topHeights[x], v) + crackNoise * interiorFade;
-            const Vector3 p = Add(
+            const ge3::Vector3 p = Add(
                 sample.position,
                 Add(
                     Scale(axisRight, side * (laterals[x] + ledge * settings.wallHeight * 0.18f * interiorFade)),
                     Add(
                         Scale(axisUp, height - ledge * settings.wallHeight * 0.10f),
                         Scale(sample.tangent, -ledge * settings.wallHeight * 0.12f * interiorFade))));
-            const Vector3 normal = NormalizeOr(
+            const ge3::Vector3 normal = NormalizeOr(
                 Add(faceNormal, Add(Scale(axisRight, SignedNoise(seed + 71u, static_cast<int32_t>(x), static_cast<int32_t>(y)) * 0.10f), Scale(axisUp, ledge * 0.10f))),
                 faceNormal);
             PushVertex(
@@ -1619,15 +1619,15 @@ void AppendOpenCanyonSideVeil(
         for (uint32_t x = 0; x <= kColumns; ++x) {
             const float u = static_cast<float>(x) / static_cast<float>(kColumns);
             const RailPathSample& sample = samples[x];
-            const Vector3 axisRight = sample.right;
-            const Vector3 axisUp = sample.up;
-            const Vector3 talusNormal = NormalizeOr(Add(Scale(axisRight, -side * 0.20f), Scale(axisUp, 0.78f)), axisUp);
+            const ge3::Vector3 axisRight = sample.right;
+            const ge3::Vector3 axisUp = sample.up;
+            const ge3::Vector3 talusNormal = NormalizeOr(Add(Scale(axisRight, -side * 0.20f), Scale(axisUp, 0.78f)), axisUp);
             const float fanNoise =
                 SignedNoise(seed + 83u, static_cast<int32_t>(x), static_cast<int32_t>(y)) * settings.wallHeight * 0.055f;
             const float nearFloor = floorY - settings.wallHeight * (0.22f + layer * 0.05f) + fanNoise;
             const float height = std::lerp(nearFloor, bottomHeights[x], v);
             const float widthGrow = (1.0f - v) * talusReach;
-            const Vector3 p = Add(
+            const ge3::Vector3 p = Add(
                 sample.position,
                 Add(
                     Scale(axisRight, side * (laterals[x] + widthGrow)),
@@ -1691,7 +1691,7 @@ void AppendErodedArchFloorGuide(
             const float trough =
                 -settings.wallHeight * 0.035f * (1.0f - std::abs(side)) +
                 SignedNoise(seed + 503u, noiseX, static_cast<int32_t>(y)) * settings.wallHeight * 0.018f;
-            const Vector3 p = Add(
+            const ge3::Vector3 p = Add(
                 sample.position,
                 Add(
                     Scale(sample.right, side * width),
@@ -1806,7 +1806,7 @@ void AppendConnectedCanyonRidges(
             const float t = static_cast<float>(row) / kCrownRows;
             for (uint32_t col = 0; col <= kColumns; ++col) {
                 const auto inner = mesh.vertices[bases[0] + kRows * kStride + col];
-                VertexData top = inner;
+                ge3::VertexData top = inner;
                 const float d = col == kColumns ? chunk.endDistance :
                     std::lerp(chunk.startDistance, chunk.endDistance, static_cast<float>(col) / kColumns);
                 const auto sample = railPath.EvaluateExtended(d);
@@ -1856,12 +1856,12 @@ void AppendRockOutcrop(
     const float lateral = side * settings.canyonHalfWidth * (0.92f + Hash01(seed + 17u) * 0.18f);
     const float ceilingY = settings.wallHeight * (0.72f + Hash01(seed + 19u) * 0.36f);
 
-    Vector3 inward = ceiling
+    ge3::Vector3 inward = ceiling
         ? Scale(sample.up, -1.0f)
         : Scale(sample.right, -side);
-    const Vector3 axisA = ceiling ? sample.right : sample.tangent;
-    const Vector3 axisB = ceiling ? sample.tangent : sample.up;
-    Vector3 baseCenter = Add(
+    const ge3::Vector3 axisA = ceiling ? sample.right : sample.tangent;
+    const ge3::Vector3 axisB = ceiling ? sample.tangent : sample.up;
+    ge3::Vector3 baseCenter = Add(
         sample.position,
         ceiling
             ? Add(
@@ -1875,7 +1875,7 @@ void AppendRockOutcrop(
         const float angle = std::atan2(wallY / (std::max)(verticalRadius, 1.0f),
             lateral / (std::max)(settings.canyonHalfWidth, 1.0f));
         if (volumeField->OpeningMask(sample.distance, angle) > .40f) return;
-        Vector3 outward{};
+        ge3::Vector3 outward{};
         const auto wall = volumeField->SurfacePoint(sample.distance, angle, &outward);
         // A widened wall or a hill crest can leave the old nominal anchor
         // in midair. Embed the broad end in the same wall as the canyon mesh.
@@ -1883,7 +1883,7 @@ void AppendRockOutcrop(
         baseCenter = Add(wall, Scale(inward, -(1.8f + .30f * baseB)));
     }
     const float length = settings.corridorRadius * (0.18f + Hash01(seed + 29u) * 0.34f);
-    const Vector3 tipCenter = Add(baseCenter, Scale(inward, length));
+    const ge3::Vector3 tipCenter = Add(baseCenter, Scale(inward, length));
     const float tipScale = 0.28f + Hash01(seed + 41u) * 0.34f;
 
     std::vector<uint32_t> base;
@@ -1894,13 +1894,13 @@ void AppendRockOutcrop(
         const float angle = 6.28318530718f * static_cast<float>(i) / static_cast<float>(kSides);
         const float wobbleA = 0.62f + Hash01(seed + i * 47u) * 0.62f;
         const float wobbleB = 0.58f + Hash01(seed + i * 53u) * 0.66f;
-        const Vector3 radial = NormalizeOr(
+        const ge3::Vector3 radial = NormalizeOr(
             Add(Scale(axisA, std::cos(angle)), Scale(axisB, std::sin(angle))),
             axisA);
-        const Vector3 basePos = Add(
+        const ge3::Vector3 basePos = Add(
             baseCenter,
             Add(Scale(axisA, std::cos(angle) * baseA * wobbleA), Scale(axisB, std::sin(angle) * baseB * wobbleB)));
-        const Vector3 tipPos = Add(
+        const ge3::Vector3 tipPos = Add(
             tipCenter,
             Add(
                 Scale(axisA, std::cos(angle) * baseA * tipScale * wobbleB),
@@ -1930,12 +1930,12 @@ void AppendRockPillar(
     const float height = settings.wallHeight * (0.45f + Hash01(seed + 17u) * 0.7f);
     const float lateral = side * (settings.canyonHalfWidth * (0.72f + Hash01(seed + 23u) * 0.22f));
     const float floorY = -settings.corridorRadius * 0.82f;
-    const Vector3 baseCenter = Add(
+    const ge3::Vector3 baseCenter = Add(
         sample.position,
         Add(Scale(sample.right, lateral), Scale(sample.up, floorY + height * 0.5f)));
-    const Vector3 axisA = sample.right;
-    const Vector3 axisB = sample.tangent;
-    const Vector3 up = sample.up;
+    const ge3::Vector3 axisA = sample.right;
+    const ge3::Vector3 axisB = sample.tangent;
+    const ge3::Vector3 up = sample.up;
     const float topRadius = baseRadius * (0.45f + Hash01(seed + 31u) * 0.25f);
 
     std::vector<uint32_t> bottom;
@@ -1945,11 +1945,11 @@ void AppendRockPillar(
     for (uint32_t i = 0; i < kSides; ++i) {
         const float angle = 6.28318530718f * static_cast<float>(i) / static_cast<float>(kSides);
         const float wobble = 0.78f + Hash01(seed + i * 41u) * 0.48f;
-        const Vector3 radial = NormalizeOr(
+        const ge3::Vector3 radial = NormalizeOr(
             Add(Scale(axisA, std::cos(angle)), Scale(axisB, std::sin(angle))),
             axisA);
-        const Vector3 bottomPos = Add(baseCenter, Add(Scale(up, -height * 0.5f), Scale(radial, baseRadius * wobble)));
-        const Vector3 topPos = Add(baseCenter, Add(Scale(up, height * 0.5f), Scale(radial, topRadius * wobble)));
+        const ge3::Vector3 bottomPos = Add(baseCenter, Add(Scale(up, -height * 0.5f), Scale(radial, baseRadius * wobble)));
+        const ge3::Vector3 topPos = Add(baseCenter, Add(Scale(up, height * 0.5f), Scale(radial, topRadius * wobble)));
         bottom.push_back(PushVertex(mesh, bottomPos, radial, {distanceT, static_cast<float>(i)}));
         top.push_back(PushVertex(mesh, topPos, radial, {distanceT + 0.5f, static_cast<float>(i)}));
     }
@@ -1962,10 +1962,10 @@ void AppendRockPillar(
 
 void AppendIrregularRockAsset(
     TerrainCpuMesh& mesh,
-    const Vector3& center,
-    const Vector3& axisA,
-    const Vector3& axisB,
-    const Vector3& axisN,
+    const ge3::Vector3& center,
+    const ge3::Vector3& axisA,
+    const ge3::Vector3& axisB,
+    const ge3::Vector3& axisN,
     float radiusA,
     float radiusB,
     float radiusN,
@@ -1991,12 +1991,12 @@ void AppendIrregularRockAsset(
             const float localA = std::cos(angle) * ring * radiusA * wobble;
             const float localB = std::sin(angle) * ring * radiusB * facetChip;
             const float localN = v * radiusN * (0.84f + Hash01(seed + lat * 149u + lon * 71u + 31u) * 0.28f);
-            const Vector3 position = Add(
+            const ge3::Vector3 position = Add(
                 center,
                 Add(
                     Scale(axisA, localA),
                     Add(Scale(axisB, localB), Scale(axisN, localN))));
-            const Vector3 normal = NormalizeOr(
+            const ge3::Vector3 normal = NormalizeOr(
                 Add(
                     Scale(axisA, localA / (std::max)(radiusA, 0.001f)),
                     Add(
@@ -2025,10 +2025,10 @@ void AppendIrregularRockAsset(
 
 void AppendChippedArchFlakeAsset(
     TerrainCpuMesh& mesh,
-    const Vector3& center,
-    const Vector3& axisA,
-    const Vector3& axisB,
-    const Vector3& axisN,
+    const ge3::Vector3& center,
+    const ge3::Vector3& axisA,
+    const ge3::Vector3& axisB,
+    const ge3::Vector3& axisN,
     float radiusA,
     float radiusB,
     float radiusN,
@@ -2085,17 +2085,17 @@ void AppendChippedArchFlakeAsset(
                 v * radiusN * (0.58f + capNoise * 0.24f) +
                 stratifiedTop -
                 edgeLift;
-            const Vector3 position = Add(
+            const ge3::Vector3 position = Add(
                 center,
                 Add(
                     Scale(axisA, localA),
                     Add(Scale(axisB, localB), Scale(axisN, localN))));
-            const Vector3 normalSeed = Add(
+            const ge3::Vector3 normalSeed = Add(
                 Scale(axisA, localA / (std::max)(radiusA, 0.001f)),
                 Add(
                     Scale(axisB, localB / (std::max)(radiusB, 0.001f)),
                     Scale(axisN, localN / ((std::max)(radiusN, 0.001f) + assimilation * 0.15f))));
-            const Vector3 normal = NormalizeOr(normalSeed, axisN);
+            const ge3::Vector3 normal = NormalizeOr(normalSeed, axisN);
             const float topWeight = v * 0.5f + 0.5f;
             const float edgeAo = edgeWeight * (0.18f + angularBite[lon] * 0.42f);
             vertices[lat][lon] = PushVertex(
@@ -2120,10 +2120,10 @@ void AppendChippedArchFlakeAsset(
 
 void AppendContactPebbles(
     TerrainCpuMesh& mesh,
-    const Vector3& surface,
-    const Vector3& axisA,
-    const Vector3& axisB,
-    const Vector3& inward,
+    const ge3::Vector3& surface,
+    const ge3::Vector3& axisA,
+    const ge3::Vector3& axisB,
+    const ge3::Vector3& inward,
     float radiusA,
     float radiusB,
     float radiusN,
@@ -2134,10 +2134,10 @@ void AppendContactPebbles(
     for (uint32_t pebble = 0; pebble < pebbleCount; ++pebble) {
         const float angle = 6.28318530718f * Hash01(seed + pebble * 53u + 11u);
         const float ring = 0.72f + Hash01(seed + pebble * 59u + 17u) * 0.48f;
-        const Vector3 offset = Add(
+        const ge3::Vector3 offset = Add(
             Scale(axisA, std::cos(angle) * radiusA * ring),
             Scale(axisB, std::sin(angle) * radiusB * ring));
-        const Vector3 pebbleCenter = Add(
+        const ge3::Vector3 pebbleCenter = Add(
             Add(surface, offset),
             Scale(inward, radiusN * (0.52f + Hash01(seed + pebble * 61u + 23u) * 0.34f)));
         const float pebbleScale = 0.16f + Hash01(seed + pebble * 67u + 29u) * 0.20f;
@@ -2159,10 +2159,10 @@ void AppendContactPebbles(
 
 void AppendRootShadowPatch(
     TerrainCpuMesh& mesh,
-    const Vector3& surface,
-    const Vector3& axisA,
-    const Vector3& axisB,
-    const Vector3& inward,
+    const ge3::Vector3& surface,
+    const ge3::Vector3& axisA,
+    const ge3::Vector3& axisB,
+    const ge3::Vector3& inward,
     float radiusA,
     float radiusB,
     uint32_t seed,
@@ -2175,7 +2175,7 @@ void AppendRootShadowPatch(
         return;
     }
 
-    const Vector3 center = Add(surface, Scale(inward, 0.045f + Hash01(seed + 5u) * 0.035f));
+    const ge3::Vector3 center = Add(surface, Scale(inward, 0.045f + Hash01(seed + 5u) * 0.035f));
     const float major = radiusA * (1.06f + Hash01(seed + 11u) * 0.38f);
     const float minor = radiusB * (0.92f + Hash01(seed + 17u) * 0.34f);
     const uint32_t centerIndex = PushVertex(
@@ -2190,7 +2190,7 @@ void AppendRootShadowPatch(
     for (uint32_t i = 0; i < kSegments; ++i) {
         const float angle = 6.28318530718f * static_cast<float>(i) / static_cast<float>(kSegments);
         const float wobble = 0.72f + Hash01(seed + i * 53u + 23u) * 0.48f;
-        const Vector3 position = Add(
+        const ge3::Vector3 position = Add(
             center,
             Add(
                 Scale(axisA, std::cos(angle) * major * wobble),
@@ -2212,10 +2212,10 @@ void AppendRootShadowPatch(
 
 void AppendMotherRockBlendCollar(
     TerrainCpuMesh& mesh,
-    const Vector3& surface,
-    const Vector3& axisA,
-    const Vector3& axisB,
-    const Vector3& inward,
+    const ge3::Vector3& surface,
+    const ge3::Vector3& axisA,
+    const ge3::Vector3& axisB,
+    const ge3::Vector3& inward,
     float radiusA,
     float radiusB,
     float radiusN,
@@ -2244,17 +2244,17 @@ void AppendMotherRockBlendCollar(
                 Hash01(seed + ring * 157u + segment * 61u + 17u) * 0.42f +
                 SignedNoise(seed + 1901u, static_cast<int32_t>(ring), static_cast<int32_t>(segment)) * 0.10f;
             const float liftNoise = 0.78f + Hash01(seed + ring * 173u + segment * 67u + 23u) * 0.34f;
-            const Vector3 radial = NormalizeOr(
+            const ge3::Vector3 radial = NormalizeOr(
                 Add(Scale(axisA, std::cos(angle)), Scale(axisB, std::sin(angle))),
                 axisA);
-            const Vector3 position = Add(
+            const ge3::Vector3 position = Add(
                 surface,
                 Add(
                     Scale(axisA, std::cos(angle) * radiusA * ringScaleA[ring] * wobble),
                     Add(
                         Scale(axisB, std::sin(angle) * radiusB * ringScaleB[ring] * (0.86f + wobble * 0.12f)),
                         Scale(inward, radiusN * liftScale[ring] * strength * liftNoise))));
-            const Vector3 normal = NormalizeOr(
+            const ge3::Vector3 normal = NormalizeOr(
                 Add(Scale(inward, 0.86f), Scale(radial, (0.18f - static_cast<float>(ring) * 0.045f) * strength)),
                 inward);
             rings[ring][segment] = PushVertex(
@@ -2286,12 +2286,12 @@ void AppendRockScatterAsset(
     uint32_t seed,
     uint32_t kind,
     float distanceT) {
-    Vector3 surfaceNormal{};
-    const Vector3 surface = volumeField.SurfacePoint(distance, angle, &surfaceNormal);
+    ge3::Vector3 surfaceNormal{};
+    const ge3::Vector3 surface = volumeField.SurfacePoint(distance, angle, &surfaceNormal);
     const RailPathSample sample = railPath.EvaluateExtended(distance);
-    const Vector3 inward = NormalizeOr(Scale(surfaceNormal, -1.0f), sample.up);
-    Vector3 axisB = NormalizeOr(Cross(inward, sample.tangent), sample.right);
-    Vector3 axisA = NormalizeOr(Cross(axisB, inward), sample.tangent);
+    const ge3::Vector3 inward = NormalizeOr(Scale(surfaceNormal, -1.0f), sample.up);
+    ge3::Vector3 axisB = NormalizeOr(Cross(inward, sample.tangent), sample.right);
+    ge3::Vector3 axisA = NormalizeOr(Cross(axisB, inward), sample.tangent);
     const float scale = (std::max)(settings.rockScatterScale, 0.05f);
     const float embedStrength = (std::clamp)(settings.rockEmbedStrength, 0.0f, 1.5f);
     const float rootShadowStrength = (std::clamp)(settings.rockRootShadowStrength, 0.0f, 1.5f);
@@ -2322,7 +2322,7 @@ void AppendRockScatterAsset(
         kind == 1u ? (0.70f + Hash01(seed + 43u) * 0.30f) :
                      (0.92f + Hash01(seed + 47u) * 0.18f);
     const float embed = radiusN * (std::clamp)(embedBase * embedStrength, 0.18f, 1.42f);
-    const Vector3 center = Add(surface, Scale(inward, embed));
+    const ge3::Vector3 center = Add(surface, Scale(inward, embed));
     const float rockContactAo =
         kind == 0u ? 0.58f :
         (kind == 1u ? 0.74f : 0.42f);
@@ -2393,7 +2393,7 @@ void AppendRockScatterAsset(
         for (uint32_t pebble = 0; pebble < pebbleCount; ++pebble) {
             const float side = (Hash01(seed + pebble * 61u + 601u) - 0.5f) * radiusA * 2.4f;
             const float forward = (Hash01(seed + pebble * 67u + 607u) - 0.5f) * radiusB * 2.6f;
-            const Vector3 pebbleCenter = Add(
+            const ge3::Vector3 pebbleCenter = Add(
                 center,
                 Add(Scale(axisB, side), Scale(axisA, forward)));
             const float pebbleScale = 0.34f + Hash01(seed + pebble * 71u + 613u) * 0.36f;
@@ -2415,8 +2415,8 @@ void AppendRockScatterAsset(
 }
 
 struct ArchStoneAnchor {
-    Vector3 center{};
-    Vector3 contactSurface{};
+    ge3::Vector3 center{};
+    ge3::Vector3 contactSurface{};
     float spanRadius = 0.0f;
     float depthRadius = 0.0f;
     float thicknessRadius = 0.0f;
@@ -2428,10 +2428,10 @@ struct ArchStoneAnchor {
 
 void AppendArchErosionPocket(
     TerrainCpuMesh& mesh,
-    const Vector3& surface,
-    const Vector3& axisA,
-    const Vector3& axisB,
-    const Vector3& inward,
+    const ge3::Vector3& surface,
+    const ge3::Vector3& axisA,
+    const ge3::Vector3& axisB,
+    const ge3::Vector3& inward,
     float radiusA,
     float radiusB,
     float depth,
@@ -2458,17 +2458,17 @@ void AppendArchErosionPocket(
                 SignedNoise(seed + 2027u, static_cast<int32_t>(ring), static_cast<int32_t>(segment)) * 0.10f;
             const float scallop =
                 0.82f + Hash01(seed + ring * 191u + segment * 71u + 19u) * 0.26f;
-            const Vector3 radial = NormalizeOr(
+            const ge3::Vector3 radial = NormalizeOr(
                 Add(Scale(axisA, std::cos(angle)), Scale(axisB, std::sin(angle))),
                 axisA);
-            const Vector3 position = Add(
+            const ge3::Vector3 position = Add(
                 surface,
                 Add(
                     Scale(axisA, std::cos(angle) * radiusA * t * chip),
                     Add(
                         Scale(axisB, std::sin(angle) * radiusB * t * scallop),
                         Scale(inward, depth * (0.08f + centerWeight * centerWeight * 0.42f) * clampedStrength))));
-            const Vector3 normal = NormalizeOr(
+            const ge3::Vector3 normal = NormalizeOr(
                 Add(Scale(inward, 0.92f), Scale(radial, (0.24f - t * 0.16f) * clampedStrength)),
                 inward);
             const float contactAo = (std::min)(1.0f, (0.82f - t * 0.54f) * clampedStrength);
@@ -2493,10 +2493,10 @@ void AppendArchErosionPocket(
 
 void AppendArchMotherCoverLip(
     TerrainCpuMesh& mesh,
-    const Vector3& surface,
-    const Vector3& axisA,
-    const Vector3& axisB,
-    const Vector3& inward,
+    const ge3::Vector3& surface,
+    const ge3::Vector3& axisA,
+    const ge3::Vector3& axisB,
+    const ge3::Vector3& inward,
     float radiusA,
     float radiusB,
     float thickness,
@@ -2509,7 +2509,7 @@ void AppendArchMotherCoverLip(
         return;
     }
 
-    const Vector3 center = Add(
+    const ge3::Vector3 center = Add(
         surface,
         Add(
             Scale(axisA, (Hash01(seed + 11u) - 0.5f) * radiusA * 0.18f),
@@ -2539,9 +2539,9 @@ void AppendArchStoneBridge(
     TerrainCpuMesh& mesh,
     const ArchStoneAnchor& previous,
     const ArchStoneAnchor& current,
-    const Vector3& spanAxis,
-    const Vector3& depthAxis,
-    const Vector3& upAxis,
+    const ge3::Vector3& spanAxis,
+    const ge3::Vector3& depthAxis,
+    const ge3::Vector3& upAxis,
     float motherBlendStrength,
     float rootShadowStrength,
     float embedStrength,
@@ -2550,7 +2550,7 @@ void AppendArchStoneBridge(
         return;
     }
 
-    const Vector3 delta = Subtract(current.center, previous.center);
+    const ge3::Vector3 delta = Subtract(current.center, previous.center);
     const float gapLength = Length(delta);
     if (gapLength <= 0.001f) {
         return;
@@ -2569,17 +2569,17 @@ void AppendArchStoneBridge(
         return;
     }
 
-    const Vector3 linkAxis = NormalizeOr(delta, spanAxis);
-    const Vector3 bridgeUp = NormalizeOr(
+    const ge3::Vector3 linkAxis = NormalizeOr(delta, spanAxis);
+    const ge3::Vector3 bridgeUp = NormalizeOr(
         Add(
             upAxis,
             Add(
                 Scale(spanAxis, (Hash01(seed + 41u) - 0.5f) * 0.34f),
                 Scale(depthAxis, (Hash01(seed + 43u) - 0.5f) * 0.42f))),
         upAxis);
-    const Vector3 bridgeDepthAxis = NormalizeOr(Cross(linkAxis, bridgeUp), depthAxis);
-    const Vector3 bridgeNormalAxis = NormalizeOr(Cross(bridgeDepthAxis, linkAxis), bridgeUp);
-    const Vector3 center = Add(
+    const ge3::Vector3 bridgeDepthAxis = NormalizeOr(Cross(linkAxis, bridgeUp), depthAxis);
+    const ge3::Vector3 bridgeNormalAxis = NormalizeOr(Cross(bridgeDepthAxis, linkAxis), bridgeUp);
+    const ge3::Vector3 center = Add(
         Add(Scale(previous.center, 0.42f), Scale(current.center, 0.58f)),
         Add(
             Scale(bridgeNormalAxis, (std::min)(previous.thicknessRadius, current.thicknessRadius) * (0.02f + embedStrength * 0.06f)),
@@ -2593,8 +2593,8 @@ void AppendArchStoneBridge(
     const float bridgeThickness =
         (std::min)(previous.thicknessRadius, current.thicknessRadius) *
         (0.14f + Hash01(seed + 23u) * 0.12f);
-    const Vector3 ceilingInward = Scale(bridgeNormalAxis, -1.0f);
-    const Vector3 pocketSurface = Add(Scale(previous.contactSurface, 0.5f), Scale(current.contactSurface, 0.5f));
+    const ge3::Vector3 ceilingInward = Scale(bridgeNormalAxis, -1.0f);
+    const ge3::Vector3 pocketSurface = Add(Scale(previous.contactSurface, 0.5f), Scale(current.contactSurface, 0.5f));
 
     AppendArchErosionPocket(
         mesh,
@@ -2655,10 +2655,10 @@ void AppendArchStoneBridge(
 
 void AppendArchBackMotherVolume(
     TerrainCpuMesh& mesh,
-    const Vector3& origin,
-    const Vector3& spanAxis,
-    const Vector3& upAxis,
-    const Vector3& depthAxis,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& spanAxis,
+    const ge3::Vector3& upAxis,
+    const ge3::Vector3& depthAxis,
     float floorY,
     float span,
     float pillarHeight,
@@ -2701,12 +2701,12 @@ void AppendArchBackMotherVolume(
                 depthT * depth * (0.58f + scallop * 0.16f) +
                 SignedNoise(seed + 4621u, static_cast<int32_t>(segment), static_cast<int32_t>(row)) *
                     depth * 0.08f;
-            const Vector3 position = Add(
+            const ge3::Vector3 position = Add(
                 origin,
                 Add(
                     Scale(spanAxis, lateral),
                     Add(Scale(upAxis, vertical), Scale(depthAxis, forward))));
-            const Vector3 normal = NormalizeOr(
+            const ge3::Vector3 normal = NormalizeOr(
                 Add(
                     Scale(upAxis, -0.86f),
                     Add(
@@ -2742,7 +2742,7 @@ void AppendArchBackMotherVolume(
         }
     }
 
-    const Vector3 ceilingInward = Scale(upAxis, -1.0f);
+    const ge3::Vector3 ceilingInward = Scale(upAxis, -1.0f);
     for (uint32_t lip = 0; lip < 7u; ++lip) {
         const uint32_t lipSeed = seed + lip * 337u + 5101u;
         if (Hash01(lipSeed + 3u) < 0.18f) {
@@ -2757,7 +2757,7 @@ void AppendArchBackMotherVolume(
             rise * archCurve +
             archThickness * (0.44f + embedStrength * 0.22f + SignedNoise(lipSeed, 3, 4) * 0.12f);
         const float forward = SignedNoise(lipSeed, 5, 6) * depth * 0.34f;
-        const Vector3 center = Add(
+        const ge3::Vector3 center = Add(
             origin,
             Add(
                 Scale(spanAxis, lateral),
@@ -2793,10 +2793,10 @@ void AppendArchBackMotherVolume(
 
 void AppendArchCrownMotherIntegration(
     TerrainCpuMesh& mesh,
-    const Vector3& origin,
-    const Vector3& spanAxis,
-    const Vector3& upAxis,
-    const Vector3& depthAxis,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& spanAxis,
+    const ge3::Vector3& upAxis,
+    const ge3::Vector3& depthAxis,
     float floorY,
     float span,
     float pillarHeight,
@@ -2839,12 +2839,12 @@ void AppendArchCrownMotherIntegration(
                 depthT * depth * (0.42f + crownWeight * 0.16f) +
                 SignedNoise(seed + 7229u, static_cast<int32_t>(segment), static_cast<int32_t>(row)) *
                     depth * 0.10f;
-            const Vector3 position = Add(
+            const ge3::Vector3 position = Add(
                 origin,
                 Add(
                     Scale(spanAxis, lateral),
                     Add(Scale(upAxis, vertical), Scale(depthAxis, forward))));
-            const Vector3 normal = NormalizeOr(
+            const ge3::Vector3 normal = NormalizeOr(
                 Add(
                     Scale(upAxis, -0.88f),
                     Add(
@@ -2883,10 +2883,10 @@ void AppendArchCrownMotherIntegration(
 
 void AppendArchCeilingOverhangMass(
     TerrainCpuMesh& mesh,
-    const Vector3& origin,
-    const Vector3& spanAxis,
-    const Vector3& upAxis,
-    const Vector3& depthAxis,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& spanAxis,
+    const ge3::Vector3& upAxis,
+    const ge3::Vector3& depthAxis,
     float floorY,
     float span,
     float pillarHeight,
@@ -2906,8 +2906,8 @@ void AppendArchCeilingOverhangMass(
     }
 
     uint32_t underside[kDepthRows][kSegments + 1u]{};
-    Vector3 lowerPositions[kDepthRows][kSegments + 1u]{};
-    Vector3 upperPositions[kDepthRows][kSegments + 1u]{};
+    ge3::Vector3 lowerPositions[kDepthRows][kSegments + 1u]{};
+    ge3::Vector3 upperPositions[kDepthRows][kSegments + 1u]{};
     for (uint32_t row = 0; row < kDepthRows; ++row) {
         const float rowT = static_cast<float>(row) / static_cast<float>(kDepthRows - 1u);
         const float depthT = -1.0f + rowT * 2.0f;
@@ -2940,19 +2940,19 @@ void AppendArchCeilingOverhangMass(
                 depthT * depth * (0.70f + crownWeight * 0.10f) +
                 SignedNoise(seed + 8123u, static_cast<int32_t>(segment), static_cast<int32_t>(row)) *
                     depth * 0.08f;
-            const Vector3 lowerPosition = Add(
+            const ge3::Vector3 lowerPosition = Add(
                 origin,
                 Add(
                     Scale(spanAxis, lateral),
                     Add(Scale(upAxis, lower), Scale(depthAxis, forward))));
-            const Vector3 upperPosition = Add(
+            const ge3::Vector3 upperPosition = Add(
                 origin,
                 Add(
                     Scale(spanAxis, lateral + carveNoise * archThickness * 0.06f),
                     Add(Scale(upAxis, upper), Scale(depthAxis, forward * 0.96f))));
             lowerPositions[row][segment] = lowerPosition;
             upperPositions[row][segment] = upperPosition;
-            const Vector3 normal = NormalizeOr(
+            const ge3::Vector3 normal = NormalizeOr(
                 Add(
                     Scale(upAxis, -0.90f),
                     Add(Scale(spanAxis, -u * 0.12f + carveNoise * 0.08f), Scale(depthAxis, depthT * 0.10f))),
@@ -2985,15 +2985,15 @@ void AppendArchCeilingOverhangMass(
     for (uint32_t side = 0; side < 2u; ++side) {
         const uint32_t depthRow = side == 0u ? 0u : kDepthRows - 1u;
         uint32_t skirt[kSkirtRows][kSegments + 1u]{};
-        const Vector3 sideNormal = side == 0u ? Scale(depthAxis, -1.0f) : depthAxis;
+        const ge3::Vector3 sideNormal = side == 0u ? Scale(depthAxis, -1.0f) : depthAxis;
         for (uint32_t row = 0; row < kSkirtRows; ++row) {
             const float t = static_cast<float>(row) / static_cast<float>(kSkirtRows - 1u);
             for (uint32_t segment = 0; segment <= kSegments; ++segment) {
                 const float u = -0.98f + 1.96f * static_cast<float>(segment) / static_cast<float>(kSegments);
-                const Vector3 position = Add(
+                const ge3::Vector3 position = Add(
                     Scale(lowerPositions[depthRow][segment], 1.0f - t),
                     Scale(upperPositions[depthRow][segment], t));
-                const Vector3 normal = NormalizeOr(
+                const ge3::Vector3 normal = NormalizeOr(
                     Add(sideNormal, Add(Scale(upAxis, -0.22f + t * 0.12f), Scale(spanAxis, -u * 0.08f))),
                     sideNormal);
                 skirt[row][segment] = PushVertex(
@@ -3038,19 +3038,19 @@ void AppendRockArch(
     const float rootShadowStrength = (std::clamp)(settings.rockRootShadowStrength, 0.0f, 1.5f);
     const float archThickness = settings.corridorRadius * (0.13f + Hash01(seed + 19u) * 0.085f) * baseScale;
     const float depth = settings.corridorRadius * (0.26f + Hash01(seed + 29u) * 0.22f) * baseScale;
-    const Vector3 x = sample.right;
-    const Vector3 y = sample.up;
-    const Vector3 z = sample.tangent;
+    const ge3::Vector3 x = sample.right;
+    const ge3::Vector3 y = sample.up;
+    const ge3::Vector3 z = sample.tangent;
 
     const uint32_t pillarLayers = 4u + static_cast<uint32_t>(Hash01(seed + 31u) * 3.0f);
     for (uint32_t sideIndex = 0; sideIndex < 2; ++sideIndex) {
         const float side = sideIndex == 0u ? -1.0f : 1.0f;
-        const Vector3 inward = Scale(x, -side);
+        const ge3::Vector3 inward = Scale(x, -side);
         for (uint32_t layer = 0; layer < pillarLayers; ++layer) {
             const float layerT = (static_cast<float>(layer) + 0.5f) / static_cast<float>(pillarLayers);
             const float lateralJitter = (Hash01(seed + sideIndex * 1009u + layer * 61u) - 0.5f) * archThickness * 0.82f;
             const float depthJitter = (Hash01(seed + sideIndex * 1013u + layer * 67u) - 0.5f) * depth * 0.72f;
-            const Vector3 center = Add(
+            const ge3::Vector3 center = Add(
                 sample.position,
                 Add(
                     Scale(x, side * (span + archThickness * 0.42f * embedStrength) + lateralJitter),
@@ -3063,7 +3063,7 @@ void AppendRockArch(
             const float radiusN = archThickness * (0.72f + Hash01(seed + sideIndex * 1033u + layer * 79u) * 0.56f);
             const uint32_t rockSeed = seed + sideIndex * 1103u + layer * 127u;
             const float rockVariation = RockVariationFromSeed(rockSeed, settings);
-            const Vector3 contactSurface = Add(
+            const ge3::Vector3 contactSurface = Add(
                 center,
                 Scale(inward, -radiusN * (0.52f + embedStrength * 0.30f)));
             AppendMotherRockBlendCollar(
@@ -3183,7 +3183,7 @@ void AppendRockArch(
             archThickness *
             (0.08f + archCurve * 0.18f) *
             (0.60f + motherBlendStrength * 0.26f);
-        const Vector3 center = Add(
+        const ge3::Vector3 center = Add(
             sample.position,
             Add(
                 Scale(x, u * span + lateralJitter),
@@ -3207,13 +3207,13 @@ void AppendRockArch(
         const float rockVariation = RockVariationFromSeed(rockSeed, settings);
         const float tiltPitch = (Hash01(rockSeed + 911u) - 0.5f) * (0.34f + archCurve * 0.18f);
         const float tiltRoll = (Hash01(rockSeed + 919u) - 0.5f) * 0.46f;
-        const Vector3 stoneUp = NormalizeOr(
+        const ge3::Vector3 stoneUp = NormalizeOr(
             Add(y, Add(Scale(x, tiltPitch), Scale(z, tiltRoll))),
             y);
-        const Vector3 stoneDepth = NormalizeOr(Cross(x, stoneUp), z);
-        const Vector3 stoneSpan = NormalizeOr(Cross(stoneUp, stoneDepth), x);
-        const Vector3 ceilingInward = Scale(stoneUp, -1.0f);
-        const Vector3 contactSurface = Add(
+        const ge3::Vector3 stoneDepth = NormalizeOr(Cross(x, stoneUp), z);
+        const ge3::Vector3 stoneSpan = NormalizeOr(Cross(stoneUp, stoneDepth), x);
+        const ge3::Vector3 ceilingInward = Scale(stoneUp, -1.0f);
+        const ge3::Vector3 contactSurface = Add(
             center,
             Scale(stoneUp, thicknessRadius * (1.08f + embedStrength * 0.54f + archCurve * 0.18f)));
         AppendArchErosionPocket(
@@ -3326,7 +3326,7 @@ void AppendRockArch(
 
         const bool addBackStone = Hash01(seed + stone * 89u + 2203u) < 0.26f;
         if (addBackStone) {
-            const Vector3 secondaryCenter = Add(
+            const ge3::Vector3 secondaryCenter = Add(
                 center,
                 Add(
                     Scale(stoneDepth, (Hash01(seed + stone * 97u + 2309u) < 0.5f ? -1.0f : 1.0f) * depthRadius * 0.74f),
@@ -3353,7 +3353,7 @@ void AppendRockArch(
             Hash01(seed + stone * 113u + 3001u) < 0.18f &&
             std::abs(u) < 0.82f;
         if (addHangingChip) {
-            const Vector3 chipCenter = Add(center, Scale(stoneUp, -thicknessRadius * (0.78f + Hash01(seed + stone * 127u) * 0.82f)));
+            const ge3::Vector3 chipCenter = Add(center, Scale(stoneUp, -thicknessRadius * (0.78f + Hash01(seed + stone * 127u) * 0.82f)));
             const uint32_t chipSeed = seed + stone * 157u + 3407u;
             const float chipVariation = RockVariationFromSeed(chipSeed, settings);
             AppendChippedArchFlakeAsset(
@@ -3389,10 +3389,10 @@ void AppendOneSidedCliffOverhang(
     constexpr uint32_t kSegments = 18;
     constexpr uint32_t kRows = 6;
     const float side = Hash01(seed + 11u) < 0.5f ? -1.0f : 1.0f;
-    const Vector3 along = sample.tangent;
-    const Vector3 inward = Scale(sample.right, -side);
-    const Vector3 wallOut = Scale(sample.right, side);
-    const Vector3 up = sample.up;
+    const ge3::Vector3 along = sample.tangent;
+    const ge3::Vector3 inward = Scale(sample.right, -side);
+    const ge3::Vector3 wallOut = Scale(sample.right, side);
+    const ge3::Vector3 up = sample.up;
     const float floorY = -settings.corridorRadius * 0.82f;
     const float baseScale = (std::max)(settings.rockScatterScale, 0.35f);
     const float length = settings.corridorRadius * baseScale * (1.15f + Hash01(seed + 17u) * 0.58f);
@@ -3425,12 +3425,12 @@ void AppendOneSidedCliffOverhang(
                 thickness * (0.10f + protrudeT * 0.42f) -
                 thickness * erosion * (0.10f + (std::max)(0.0f, chipNoise) * (0.18f + breakup * 0.07f)) +
                 ridgeNoise * thickness * (0.22f + breakup * 0.09f);
-            const Vector3 position = Add(
+            const ge3::Vector3 position = Add(
                 sample.position,
                 Add(
                     Scale(along, alongT * length + ridgeNoise * settings.corridorRadius * 0.08f),
                     Add(Scale(sample.right, lateral), Scale(up, vertical))));
-            const Vector3 normal = NormalizeOr(
+            const ge3::Vector3 normal = NormalizeOr(
                 Add(
                     Scale(up, -0.76f),
                     Add(Scale(inward, -0.24f - protrudeT * 0.20f), Scale(along, ridgeNoise * 0.10f))),
@@ -3467,7 +3467,7 @@ void AppendOneSidedCliffOverhang(
         const float alongOffset = (-0.84f + pocketT * 1.68f + (Hash01(pocketSeed + 7u) - 0.5f) * 0.24f) * length;
         const float heightOffset =
             floorY + settings.wallHeight * (0.34f + Hash01(pocketSeed + 11u) * 0.42f);
-        const Vector3 surface = Add(
+        const ge3::Vector3 surface = Add(
             sample.position,
             Add(
                 Scale(along, alongOffset),
@@ -3496,7 +3496,7 @@ void AppendOneSidedCliffOverhang(
         const float alongOffset = (Hash01(rockSeed + 3u) - 0.5f) * length * 1.15f;
         const float floorScatter = settings.corridorRadius *
             (0.14f + Hash01(rockSeed + 5u) * 0.42f);
-        const Vector3 center = Add(
+        const ge3::Vector3 center = Add(
             sample.position,
             Add(
                 Scale(along, alongOffset),
@@ -3609,7 +3609,7 @@ std::vector<TerrainDebrisInstance> BuildFloorDebrisInstances(
                 ? sideSign * settings.corridorRadius * (0.70f + Hash01(groupSeed + 13u) * 1.00f)
                 : (Hash01(groupSeed + 17u) - 0.5f) * settings.corridorRadius * 0.82f;
         const float forward = (Hash01(groupSeed + 19u) - 0.5f) * settings.chunkLength * 0.18f;
-        const Vector3 patchCenter = Add(
+        const ge3::Vector3 patchCenter = Add(
             sample.position,
             Add(
                 Scale(sample.tangent, forward),
@@ -3624,7 +3624,7 @@ std::vector<TerrainDebrisInstance> BuildFloorDebrisInstances(
             const uint32_t pebbleSeed = groupSeed + 4001u + pebble * 83u;
             const float angle = 6.28318530718f * Hash01(pebbleSeed + 5u);
             const float ring = std::sqrt(Hash01(pebbleSeed + 7u));
-            const Vector3 center = Add(
+            const ge3::Vector3 center = Add(
                 patchCenter,
                 Add(
                     Scale(sample.tangent, std::cos(angle) * groupRadiusA * ring),
@@ -3702,8 +3702,8 @@ TerrainCpuMesh BuildChunkMesh(
             // Evaluate the closing vertex at exactly zero, including noise and edits.
             const float angle = a == radialSegments ? 0.0f : 6.28318530718f * at;
             openingMasks.push_back(pastTunnelEnd ? 0.0f : volumeField.OpeningMask(distance, angle));
-            Vector3 normal{};
-            Vector3 position = volumeField.SurfacePoint(distance, angle, &normal);
+            ge3::Vector3 normal{};
+            ge3::Vector3 position = volumeField.SurfacePoint(distance, angle, &normal);
             if (pastTunnelEnd) {
                 // A continuous curved back wall shares the same base surface as the tunnel.
                 const auto radial = Subtract(position, center.position);
@@ -3711,7 +3711,7 @@ TerrainCpuMesh BuildChunkMesh(
                 normal = NormalizeOr(Add(Scale(normal, radialScale),
                     Scale(center.tangent, closure * Length(radial) / closedEndExtension)), center.tangent);
             }
-            VertexData vertex{};
+            ge3::VertexData vertex{};
             vertex.position = {position.x, position.y, position.z, 1.0f};
             vertex.texcoord = PackTerrainSurfaceAttributes(
                 {distance * 0.018f, at * 3.0f},
@@ -3840,11 +3840,11 @@ void UploadMeshToChunk(
 
     chunk.vertexCount = static_cast<uint32_t>(mesh.vertices.size());
     chunk.indexCount = static_cast<uint32_t>(mesh.indices.size());
-    const size_t vertexBytes = sizeof(VertexData) * mesh.vertices.size();
+    const size_t vertexBytes = sizeof(ge3::VertexData) * mesh.vertices.size();
     const size_t indexOffset = AlignUpSize(vertexBytes, alignof(uint32_t));
     const size_t indexBytes = sizeof(uint32_t) * mesh.indices.size();
     const size_t transformOffset = AlignUpSize(indexOffset + indexBytes, 256u);
-    const size_t totalBytes = transformOffset + sizeof(TransformationMatrix);
+    const size_t totalBytes = transformOffset + sizeof(ge3::TransformationMatrix);
     Microsoft::WRL::ComPtr<ID3D12Resource> packedResource = CreateUploadBuffer(device, totalBytes);
     if (packedResource == nullptr) {
         return;
@@ -3858,21 +3858,21 @@ void UploadMeshToChunk(
     if (mapped != nullptr) {
         std::memcpy(mapped, mesh.vertices.data(), vertexBytes);
         std::memcpy(mapped + indexOffset, mesh.indices.data(), indexBytes);
-        chunk.mappedTransform = reinterpret_cast<TransformationMatrix*>(mapped + transformOffset);
+        chunk.mappedTransform = reinterpret_cast<ge3::TransformationMatrix*>(mapped + transformOffset);
     }
     chunk.transformGpuAddress = chunk.transformResource->GetGPUVirtualAddress() + transformOffset;
 
     chunk.vbv.BufferLocation = chunk.vertexResource->GetGPUVirtualAddress();
     chunk.vbv.SizeInBytes = UINT(vertexBytes);
-    chunk.vbv.StrideInBytes = sizeof(VertexData);
+    chunk.vbv.StrideInBytes = sizeof(ge3::VertexData);
     chunk.ibv.BufferLocation = chunk.indexResource->GetGPUVirtualAddress() + indexOffset;
     chunk.ibv.SizeInBytes = UINT(indexBytes);
     chunk.ibv.Format = DXGI_FORMAT_R32_UINT;
 
     if (chunk.mappedTransform != nullptr) {
-        chunk.mappedTransform->World = MakeIdentity4x4();
-        chunk.mappedTransform->WVP = MakeIdentity4x4();
-        chunk.mappedTransform->WorldInverseTranspose = MakeIdentity4x4();
+        chunk.mappedTransform->World = ge3::MakeIdentity4x4();
+        chunk.mappedTransform->WVP = ge3::MakeIdentity4x4();
+        chunk.mappedTransform->WorldInverseTranspose = ge3::MakeIdentity4x4();
     }
 }
 
@@ -3929,12 +3929,12 @@ void PrepareTerrainChunkGpuResources(ID3D12Device* device, TerrainChunkCpuBuild&
         return;
     }
 
-    build.terrainVertexBytes = sizeof(VertexData) * build.vertices.size();
+    build.terrainVertexBytes = sizeof(ge3::VertexData) * build.vertices.size();
     build.terrainIndexOffset = AlignUpSize(build.terrainVertexBytes, alignof(uint32_t));
     build.terrainIndexBytes = sizeof(uint32_t) * build.indices.size();
     build.terrainTransformOffset = AlignUpSize(build.terrainIndexOffset + build.terrainIndexBytes, 256u);
     build.terrainPackedResource =
-        CreateUploadBuffer(device, build.terrainTransformOffset + sizeof(TransformationMatrix));
+        CreateUploadBuffer(device, build.terrainTransformOffset + sizeof(ge3::TransformationMatrix));
     if (build.terrainPackedResource != nullptr) {
         uint8_t* mapped = nullptr;
         build.terrainPackedResource->Map(0, nullptr, reinterpret_cast<void**>(&mapped));
@@ -3942,11 +3942,11 @@ void PrepareTerrainChunkGpuResources(ID3D12Device* device, TerrainChunkCpuBuild&
             std::memcpy(mapped, build.vertices.data(), build.terrainVertexBytes);
             std::memcpy(mapped + build.terrainIndexOffset, build.indices.data(), build.terrainIndexBytes);
             build.terrainMappedTransform =
-                reinterpret_cast<TransformationMatrix*>(mapped + build.terrainTransformOffset);
+                reinterpret_cast<ge3::TransformationMatrix*>(mapped + build.terrainTransformOffset);
             *build.terrainMappedTransform = {};
-            build.terrainMappedTransform->World = MakeIdentity4x4();
-            build.terrainMappedTransform->WVP = MakeIdentity4x4();
-            build.terrainMappedTransform->WorldInverseTranspose = MakeIdentity4x4();
+            build.terrainMappedTransform->World = ge3::MakeIdentity4x4();
+            build.terrainMappedTransform->WVP = ge3::MakeIdentity4x4();
+            build.terrainMappedTransform->WorldInverseTranspose = ge3::MakeIdentity4x4();
         }
     }
 
@@ -3959,7 +3959,7 @@ void PrepareTerrainChunkGpuResources(ID3D12Device* device, TerrainChunkCpuBuild&
         return;
     }
 
-    build.debrisVertexBytes = sizeof(VertexData) * debrisMesh.vertices.size();
+    build.debrisVertexBytes = sizeof(ge3::VertexData) * debrisMesh.vertices.size();
     build.debrisIndexOffset = AlignUpSize(build.debrisVertexBytes, alignof(uint32_t));
     build.debrisIndexBytes = sizeof(uint32_t) * debrisMesh.indices.size();
     build.debrisInstanceOffset =
@@ -4022,7 +4022,7 @@ TerrainChunkCpuBuild BuildTerrainChunkCpu(
     // Keep only upward/downward support faces, independent of render winding.
     for(size_t i=0;i+2<mesh.indices.size();i+=3) {
         const auto va=mesh.vertices[mesh.indices[i]].position,vb=mesh.vertices[mesh.indices[i+1]].position,vc=mesh.vertices[mesh.indices[i+2]].position;
-        const Vector3 a{va.x,va.y,va.z},b{vb.x,vb.y,vb.z},c{vc.x,vc.y,vc.z};
+        const ge3::Vector3 a{va.x,va.y,va.z},b{vb.x,vb.y,vb.z},c{vc.x,vc.y,vc.z};
         const auto n=Cross(Subtract(b,a),Subtract(c,a));
         if(n.y*n.y>0.30f*Dot(n,n)) build.groundTriangles.push_back({a,b,c});
     }
@@ -4061,7 +4061,7 @@ void UploadDebrisGpuInstancesToChunk(
     chunk.debrisIndexCount = static_cast<uint32_t>(debrisMesh.indices.size());
     chunk.debrisInstanceCount = static_cast<uint32_t>(gpuInstances.size());
     chunk.debrisInstanceCapacityPerBucket = chunk.debrisInstanceCount;
-    const size_t vertexBytes = sizeof(VertexData) * debrisMesh.vertices.size();
+    const size_t vertexBytes = sizeof(ge3::VertexData) * debrisMesh.vertices.size();
     const size_t indexOffset = AlignUpSize(vertexBytes, alignof(uint32_t));
     const size_t indexBytes = sizeof(uint32_t) * debrisMesh.indices.size();
     const size_t instanceOffset = AlignUpSize(indexOffset + indexBytes, alignof(TerrainDebrisInstanceGpu));
@@ -4098,7 +4098,7 @@ void UploadDebrisGpuInstancesToChunk(
 
     chunk.debrisVbv.BufferLocation = chunk.debrisVertexResource->GetGPUVirtualAddress();
     chunk.debrisVbv.SizeInBytes = UINT(vertexBytes);
-    chunk.debrisVbv.StrideInBytes = sizeof(VertexData);
+    chunk.debrisVbv.StrideInBytes = sizeof(ge3::VertexData);
     chunk.debrisIbv.BufferLocation = chunk.debrisIndexResource->GetGPUVirtualAddress() + indexOffset;
     chunk.debrisIbv.SizeInBytes = UINT(indexBytes);
     chunk.debrisIbv.Format = DXGI_FORMAT_R32_UINT;
@@ -4165,10 +4165,10 @@ void UploadDebrisGpuInstancesToChunk(
         }
     }
 
-    Vector3 minBounds{FLT_MAX, FLT_MAX, FLT_MAX};
-    Vector3 maxBounds{-FLT_MAX, -FLT_MAX, -FLT_MAX};
+    ge3::Vector3 minBounds{FLT_MAX, FLT_MAX, FLT_MAX};
+    ge3::Vector3 maxBounds{-FLT_MAX, -FLT_MAX, -FLT_MAX};
     for (const TerrainDebrisInstanceGpu& instance : gpuInstances) {
-        const Vector3 center{instance.positionLod.x, instance.positionLod.y, instance.positionLod.z};
+        const ge3::Vector3 center{instance.positionLod.x, instance.positionLod.y, instance.positionLod.z};
         const float radius =
             (std::max)(instance.tangentRadiusA.w, (std::max)(instance.rightRadiusB.w, instance.upRadiusN.w));
         minBounds.x = (std::min)(minBounds.x, center.x - radius);
@@ -4201,7 +4201,7 @@ void UploadDebrisInstancesToChunk(
     chunk.debrisIndexCount = static_cast<uint32_t>(debrisMesh.indices.size());
     chunk.debrisInstanceCount = static_cast<uint32_t>(gpuInstances.size());
     chunk.debrisInstanceCapacityPerBucket = chunk.debrisInstanceCount;
-    chunk.debrisVertexResource = CreateUploadBuffer(device, sizeof(VertexData) * debrisMesh.vertices.size());
+    chunk.debrisVertexResource = CreateUploadBuffer(device, sizeof(ge3::VertexData) * debrisMesh.vertices.size());
     chunk.debrisIndexResource = CreateUploadBuffer(device, sizeof(uint32_t) * debrisMesh.indices.size());
     chunk.debrisInstanceResource = CreateUploadBuffer(device, sizeof(TerrainDebrisInstanceGpu) * gpuInstances.size());
     chunk.debrisVisibleInstanceResource = CreateDefaultBuffer(
@@ -4231,14 +4231,14 @@ void UploadDebrisInstancesToChunk(
         return;
     }
 
-    VertexData* mappedVertices = nullptr;
+    ge3::VertexData* mappedVertices = nullptr;
     uint32_t* mappedIndices = nullptr;
     TerrainDebrisInstanceGpu* mappedInstances = nullptr;
     chunk.debrisVertexResource->Map(0, nullptr, reinterpret_cast<void**>(&mappedVertices));
     chunk.debrisIndexResource->Map(0, nullptr, reinterpret_cast<void**>(&mappedIndices));
     chunk.debrisInstanceResource->Map(0, nullptr, reinterpret_cast<void**>(&mappedInstances));
     if (mappedVertices != nullptr) {
-        std::memcpy(mappedVertices, debrisMesh.vertices.data(), sizeof(VertexData) * debrisMesh.vertices.size());
+        std::memcpy(mappedVertices, debrisMesh.vertices.data(), sizeof(ge3::VertexData) * debrisMesh.vertices.size());
     }
     if (mappedIndices != nullptr) {
         std::memcpy(mappedIndices, debrisMesh.indices.data(), sizeof(uint32_t) * debrisMesh.indices.size());
@@ -4251,8 +4251,8 @@ void UploadDebrisInstancesToChunk(
     }
 
     chunk.debrisVbv.BufferLocation = chunk.debrisVertexResource->GetGPUVirtualAddress();
-    chunk.debrisVbv.SizeInBytes = UINT(sizeof(VertexData) * debrisMesh.vertices.size());
-    chunk.debrisVbv.StrideInBytes = sizeof(VertexData);
+    chunk.debrisVbv.SizeInBytes = UINT(sizeof(ge3::VertexData) * debrisMesh.vertices.size());
+    chunk.debrisVbv.StrideInBytes = sizeof(ge3::VertexData);
     chunk.debrisInstanceVbv.BufferLocation = chunk.debrisInstanceResource->GetGPUVirtualAddress();
     chunk.debrisInstanceVbv.SizeInBytes = UINT(sizeof(TerrainDebrisInstanceGpu) * gpuInstances.size());
     chunk.debrisInstanceVbv.StrideInBytes = sizeof(TerrainDebrisInstanceGpu);
@@ -4267,8 +4267,8 @@ void UploadDebrisInstancesToChunk(
     chunk.debrisIbv.SizeInBytes = UINT(sizeof(uint32_t) * debrisMesh.indices.size());
     chunk.debrisIbv.Format = DXGI_FORMAT_R32_UINT;
 
-    Vector3 boundsMin{FLT_MAX, FLT_MAX, FLT_MAX};
-    Vector3 boundsMax{-FLT_MAX, -FLT_MAX, -FLT_MAX};
+    ge3::Vector3 boundsMin{FLT_MAX, FLT_MAX, FLT_MAX};
+    ge3::Vector3 boundsMax{-FLT_MAX, -FLT_MAX, -FLT_MAX};
     for (const TerrainDebrisInstance& debris : debugChunk.debrisInstances) {
         const float extent = (std::max)({debris.radiusA, debris.radiusB, debris.radiusN}) * 1.35f;
         boundsMin.x = (std::min)(boundsMin.x, debris.position.x - extent);
@@ -4402,15 +4402,15 @@ void AppendVolumeDebugDraw(
     bool showSamples) {
     TerrainVolumeField volumeField(railPath, settings);
     constexpr uint32_t kSegments = 40;
-    const Vector4 surfaceColor = {0.15f, 0.85f, 1.0f, 1.0f};
-    const Vector4 insideColor = {0.15f, 0.95f, 0.35f, 1.0f};
-    const Vector4 outsideColor = {1.0f, 0.18f, 0.12f, 1.0f};
+    const ge3::Vector4 surfaceColor = {0.15f, 0.85f, 1.0f, 1.0f};
+    const ge3::Vector4 insideColor = {0.15f, 0.95f, 0.35f, 1.0f};
+    const ge3::Vector4 outsideColor = {1.0f, 0.18f, 0.12f, 1.0f};
 
     if (showSlice) {
-        Vector3 previous = volumeField.SurfacePoint(distance, 0.0f);
+        ge3::Vector3 previous = volumeField.SurfacePoint(distance, 0.0f);
         for (uint32_t i = 1; i <= kSegments; ++i) {
             const float angle = 6.28318530718f * static_cast<float>(i) / static_cast<float>(kSegments);
-            const Vector3 current = volumeField.SurfacePoint(distance, angle);
+            const ge3::Vector3 current = volumeField.SurfacePoint(distance, angle);
             debugDraw.AddLine(previous, current, surfaceColor);
             previous = current;
         }
@@ -4429,11 +4429,11 @@ void AppendVolumeDebugDraw(
             const float lateral = static_cast<float>(x) / static_cast<float>(kGrid) * lateralRadius;
             const float vertical = static_cast<float>(y) / static_cast<float>(kGrid) * verticalRadius;
             const TerrainVolumeLocalSample sdf = volumeField.SampleLocal(distance, lateral, vertical);
-            const Vector3 point = Add(
+            const ge3::Vector3 point = Add(
                 sample.position,
                 Add(Scale(sample.right, lateral), Scale(sample.up, vertical)));
             const float nearSurface = 1.0f - (std::min)(std::abs(sdf.sdf) / 0.18f, 1.0f);
-            Vector4 color = sdf.sdf < 0.0f ? insideColor : outsideColor;
+            ge3::Vector4 color = sdf.sdf < 0.0f ? insideColor : outsideColor;
             if (sdf.carveMask > 0.04f) {
                 color = {1.0f, 0.22f + sdf.carveMask * 0.35f, 0.95f, 0.45f + sdf.carveMask * 0.45f};
             }
@@ -4491,7 +4491,7 @@ void TerrainChunkManager::Update(
     const TerrainEditLayer* editLayer,
     const TerrainEditLayer* previewLayer,
     float focusDistance,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     float closedEndExtension) {
     ++frameSerial_;
     TrimRetiredRenderChunks();
@@ -4666,8 +4666,8 @@ void TerrainChunkManager::Update(
         const std::vector<RockScatterPlacement> rockScatterPlacements =
             BuildRockScatterPlacements(startDistance, endDistance, chunk.seed, settings);
         for (const RockScatterPlacement& placement : rockScatterPlacements) {
-            Vector3 surfaceNormal{};
-            const Vector3 surface = volumeField.SurfacePoint(placement.distance, placement.angle, &surfaceNormal);
+            ge3::Vector3 surfaceNormal{};
+            const ge3::Vector3 surface = volumeField.SurfacePoint(placement.distance, placement.angle, &surfaceNormal);
             TerrainRockScatterDebug scatter{};
             scatter.position = surface;
             scatter.normal = NormalizeOr(Scale(surfaceNormal, -1.0f), {0.0f, 1.0f, 0.0f});
@@ -4720,14 +4720,14 @@ void TerrainChunkManager::AppendDebugDraw(
     const RailPath& railPath,
     const TerrainAuthoringState& authoring) const {
     const TerrainGenerationSettings& settings = authoring.settings;
-    const Vector4 chunkColor = {0.95f, 0.72f, 0.25f, 1.0f};
-    const Vector4 pillarColor = {1.0f, 0.22f, 0.08f, 1.0f};
-    const Vector4 archColor = {0.95f, 0.35f, 1.0f, 1.0f};
-    const Vector4 scatterWallColor = {1.0f, 0.55f, 0.18f, 1.0f};
-    const Vector4 scatterCeilingColor = {0.85f, 0.45f, 1.0f, 1.0f};
-    const Vector4 scatterDebrisColor = {0.95f, 0.82f, 0.35f, 1.0f};
-    const Vector4 dustColor = {1.0f, 0.72f, 0.18f, 1.0f};
-    const Vector4 corridorColor = {0.1f, 0.95f, 0.9f, 1.0f};
+    const ge3::Vector4 chunkColor = {0.95f, 0.72f, 0.25f, 1.0f};
+    const ge3::Vector4 pillarColor = {1.0f, 0.22f, 0.08f, 1.0f};
+    const ge3::Vector4 archColor = {0.95f, 0.35f, 1.0f, 1.0f};
+    const ge3::Vector4 scatterWallColor = {1.0f, 0.55f, 0.18f, 1.0f};
+    const ge3::Vector4 scatterCeilingColor = {0.85f, 0.45f, 1.0f, 1.0f};
+    const ge3::Vector4 scatterDebrisColor = {0.95f, 0.82f, 0.35f, 1.0f};
+    const ge3::Vector4 dustColor = {1.0f, 0.72f, 0.18f, 1.0f};
+    const ge3::Vector4 corridorColor = {0.1f, 0.95f, 0.9f, 1.0f};
 
     if (authoring.showVolumeSlice || authoring.showSdfSamples) {
         AppendVolumeDebugDraw(
@@ -4779,7 +4779,7 @@ void TerrainChunkManager::AppendDebugDraw(
 
         if (authoring.showRockScatter) {
             for (const TerrainRockScatterDebug& scatter : chunk.rockScatter) {
-                const Vector4 color =
+                const ge3::Vector4 color =
                     scatter.kind == 0u ? scatterWallColor :
                     (scatter.kind == 1u ? scatterCeilingColor : scatterDebrisColor);
                 debugDraw.AddPoint(scatter.position, (std::max)(0.35f, scatter.radius * 0.24f), color);
@@ -4889,7 +4889,7 @@ void TerrainChunkManager::RebuildRenderChunks(
                 build.terrainPackedResource->GetGPUVirtualAddress() + build.terrainTransformOffset;
             renderChunk.vbv.BufferLocation = build.terrainPackedResource->GetGPUVirtualAddress();
             renderChunk.vbv.SizeInBytes = UINT(build.terrainVertexBytes);
-            renderChunk.vbv.StrideInBytes = sizeof(VertexData);
+            renderChunk.vbv.StrideInBytes = sizeof(ge3::VertexData);
             renderChunk.ibv.BufferLocation =
                 build.terrainPackedResource->GetGPUVirtualAddress() + build.terrainIndexOffset;
             renderChunk.ibv.SizeInBytes = UINT(build.terrainIndexBytes);
@@ -4907,7 +4907,7 @@ void TerrainChunkManager::RebuildRenderChunks(
             build.debrisVisibleInstanceResource != nullptr &&
             build.debrisIndirectArgsResource != nullptr &&
             !build.debrisInstances.empty()) {
-            renderChunk.debrisVertexCount = static_cast<uint32_t>(build.debrisVertexBytes / sizeof(VertexData));
+            renderChunk.debrisVertexCount = static_cast<uint32_t>(build.debrisVertexBytes / sizeof(ge3::VertexData));
             renderChunk.debrisIndexCount = static_cast<uint32_t>(build.debrisIndexBytes / sizeof(uint32_t));
             renderChunk.debrisInstanceCount = static_cast<uint32_t>(build.debrisInstances.size());
             renderChunk.debrisInstanceCapacityPerBucket = renderChunk.debrisInstanceCount;
@@ -4920,7 +4920,7 @@ void TerrainChunkManager::RebuildRenderChunks(
             renderChunk.debrisIndirectArgsState = D3D12_RESOURCE_STATE_COMMON;
             renderChunk.debrisVbv.BufferLocation = build.debrisPackedUploadResource->GetGPUVirtualAddress();
             renderChunk.debrisVbv.SizeInBytes = UINT(build.debrisVertexBytes);
-            renderChunk.debrisVbv.StrideInBytes = sizeof(VertexData);
+            renderChunk.debrisVbv.StrideInBytes = sizeof(ge3::VertexData);
             renderChunk.debrisIbv.BufferLocation =
                 build.debrisPackedUploadResource->GetGPUVirtualAddress() + build.debrisIndexOffset;
             renderChunk.debrisIbv.SizeInBytes = UINT(build.debrisIndexBytes);
@@ -4977,10 +4977,10 @@ void TerrainChunkManager::RebuildRenderChunks(
                     renderChunk.debrisIndirectArgsUav.cpu);
             }
 
-            Vector3 minBounds{FLT_MAX, FLT_MAX, FLT_MAX};
-            Vector3 maxBounds{-FLT_MAX, -FLT_MAX, -FLT_MAX};
+            ge3::Vector3 minBounds{FLT_MAX, FLT_MAX, FLT_MAX};
+            ge3::Vector3 maxBounds{-FLT_MAX, -FLT_MAX, -FLT_MAX};
             for (const TerrainDebrisInstanceGpu& instance : build.debrisInstances) {
-                const Vector3 center{instance.positionLod.x, instance.positionLod.y, instance.positionLod.z};
+                const ge3::Vector3 center{instance.positionLod.x, instance.positionLod.y, instance.positionLod.z};
                 const float radius = (std::max)(
                     instance.tangentRadiusA.w,
                     (std::max)(instance.rightRadiusB.w, instance.upRadiusN.w));
@@ -5310,8 +5310,8 @@ void TerrainChunkManager::DispatchDebrisCulling(
     ID3D12PipelineState* hiZPipelineState,
     ID3D12RootSignature* rootSignature,
     ID3D12PipelineState* pipelineState,
-    const Vector3& cameraPosition,
-    const Matrix4x4& viewProjection,
+    const ge3::Vector3& cameraPosition,
+    const ge3::Matrix4x4& viewProjection,
     float maxVisibleDistance,
     int occlusionMip,
     float occlusionStrength,
@@ -5379,15 +5379,15 @@ void TerrainChunkManager::DispatchDebrisCulling(
     commandList->SetPipelineState(pipelineState);
 
     struct DebrisCullConstants {
-        Vector4 boundsCenterRadius{};
-        Vector4 cameraMaxDistance{};
-        Vector4 bucketDistances{};
-        Vector4 occlusionParams{};
+        ge3::Vector4 boundsCenterRadius{};
+        ge3::Vector4 cameraMaxDistance{};
+        ge3::Vector4 bucketDistances{};
+        ge3::Vector4 occlusionParams{};
         uint32_t indexCount = 0;
         uint32_t instanceCount = 0;
         uint32_t instanceCapacity = 0;
         uint32_t bucketIndex = 0;
-        Matrix4x4 viewProjection{};
+        ge3::Matrix4x4 viewProjection{};
     };
 
     for (TerrainRenderChunk& chunk : renderChunks_) {
@@ -5511,7 +5511,7 @@ D3D12_GPU_DESCRIPTOR_HANDLE TerrainChunkManager::GetHiZDebugSrv(uint32_t level) 
 }
 
 bool TerrainChunkManager::IsHiZFresh(
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     uint64_t maximumFrameAge,
     float matrixTolerance) const {
     if (!hiZResourcesReady_ || !hiZViewProjectionValid_ ||
@@ -5592,22 +5592,22 @@ void TerrainChunkManager::DrawDebrisIndirect(ID3D12GraphicsCommandList* commandL
     }
 }
 
-void SyncTerrainRenderChunkCamera(std::span<TerrainRenderChunk> chunks,const Matrix4x4& viewProjection) {
+void SyncTerrainRenderChunkCamera(std::span<TerrainRenderChunk> chunks,const ge3::Matrix4x4& viewProjection) {
     for (TerrainRenderChunk& chunk : chunks) {
         if (chunk.mappedTransform == nullptr) {
             continue;
         }
-        chunk.mappedTransform->World = MakeIdentity4x4();
+        chunk.mappedTransform->World = ge3::MakeIdentity4x4();
         chunk.mappedTransform->WVP = viewProjection;
-        chunk.mappedTransform->WorldInverseTranspose = MakeIdentity4x4();
+        chunk.mappedTransform->WorldInverseTranspose = ge3::MakeIdentity4x4();
     }
 }
 
-void TerrainChunkManager::SyncViewProjection(const Matrix4x4& viewProjection) {
+void TerrainChunkManager::SyncViewProjection(const ge3::Matrix4x4& viewProjection) {
     SyncTerrainRenderChunkCamera(renderChunks_,viewProjection);
 }
 
-void TerrainChunkManager::UpdateChunkTransforms(const Matrix4x4& viewProjection) {
+void TerrainChunkManager::UpdateChunkTransforms(const ge3::Matrix4x4& viewProjection) {
     SyncViewProjection(viewProjection);
 }
 
@@ -5632,9 +5632,9 @@ bool TerrainChunkManager::HasMatchingRenderChunks() const {
 
 bool TraceTerrainGroundSupport(std::span<const TerrainGroundTriangle> triangles,
         const RailPathSample& anchor,float lateral,float forward,float& outHeight) {
-    const Vector3 origin=Add(anchor.position,Add(Scale(anchor.right,lateral),
+    const ge3::Vector3 origin=Add(anchor.position,Add(Scale(anchor.right,lateral),
         Add(Scale(anchor.tangent,forward),Scale(anchor.up,30.0f))));
-    const Vector3 direction=Scale(anchor.up,-1.0f);
+    const ge3::Vector3 direction=Scale(anchor.up,-1.0f);
     bool hit=false;float nearest=100.0f;
     for(const auto& triangle:triangles) {
         const auto e1=Subtract(triangle.b,triangle.a),e2=Subtract(triangle.c,triangle.a);
@@ -5712,7 +5712,7 @@ void TerrainGroundSupportCache::Prepare(std::span<const TerrainRenderChunk> chun
 }
 
 bool TerrainGroundSupportCache::Query(const RailPathSample& anchor,float halfFootprint,float& height) const {
-    const auto same=[](Vector3 a,Vector3 b) {
+    const auto same=[](ge3::Vector3 a,ge3::Vector3 b) {
         return std::abs(a.x-b.x)<0.0001f && std::abs(a.y-b.y)<0.0001f && std::abs(a.z-b.z)<0.0001f;
     };
     for(const auto& entry:entries_) if(entry.ready &&

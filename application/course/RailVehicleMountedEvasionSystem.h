@@ -58,7 +58,7 @@ struct RailVehicleMountedEvasionInput final {
 
 struct RailVehicleMountedEvasionFrame final {
     RailVehicleMountedEvasionRuntimeState state{};
-    Vector3 occupantWorldPosition{};
+    ge3::Vector3 occupantWorldPosition{};
     float railLateralOffset = 0.0f;
     float railVerticalOffset = 0.0f;
     float normalizedStrength = 0.0f;

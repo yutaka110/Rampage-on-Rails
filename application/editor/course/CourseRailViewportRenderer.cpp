@@ -9,15 +9,15 @@
 namespace editor {
 namespace {
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector4 ToVectorColor(uint32_t rgba) {
+ge3::Vector4 ToVectorColor(uint32_t rgba) {
     return {
         static_cast<float>(rgba & 0xffu) / 255.0f,
         static_cast<float>((rgba >> 8) & 0xffu) / 255.0f,
@@ -28,8 +28,8 @@ Vector4 ToVectorColor(uint32_t rgba) {
 bool SubmitWorldLine(
     const EditorViewportCoordinateService& coordinates,
     EditorViewportOverlayCommandSink& sink,
-    const Vector3& a,
-    const Vector3& b,
+    const ge3::Vector3& a,
+    const ge3::Vector3& b,
     uint32_t color,
     float thickness,
     CourseRailViewportRenderStats& stats) {
@@ -82,10 +82,10 @@ void CourseRailViewportRenderer::Build(
                 *context.coordinates, sink, previous.position, current.position,
                 color, style_.railThickness, stats_);
             if (style_.showCorridor) {
-                const Vector3 previousLeft = Add(previous.position, Scale(previous.right, -previous.corridorRadius));
-                const Vector3 currentLeft = Add(current.position, Scale(current.right, -current.corridorRadius));
-                const Vector3 previousRight = Add(previous.position, Scale(previous.right, previous.corridorRadius));
-                const Vector3 currentRight = Add(current.position, Scale(current.right, current.corridorRadius));
+                const ge3::Vector3 previousLeft = Add(previous.position, Scale(previous.right, -previous.corridorRadius));
+                const ge3::Vector3 currentLeft = Add(current.position, Scale(current.right, -current.corridorRadius));
+                const ge3::Vector3 previousRight = Add(previous.position, Scale(previous.right, previous.corridorRadius));
+                const ge3::Vector3 currentRight = Add(current.position, Scale(current.right, current.corridorRadius));
                 SubmitWorldLine(*context.coordinates, sink, previousLeft, currentLeft,
                     style_.corridorColor, 1.0f, stats_);
                 SubmitWorldLine(*context.coordinates, sink, previousRight, currentRight,
@@ -97,8 +97,8 @@ void CourseRailViewportRenderer::Build(
         if (style_.showDirection) {
             const RailPathSample midpoint = model->RuntimePath().EvaluateSegmentAt(segment.pointIndex, 0.5f);
             const float arrowLength = (std::clamp)(segment.length * 0.08f, 3.0f, 12.0f);
-            const Vector3 tip = Add(midpoint.position, Scale(midpoint.tangent, arrowLength));
-            const Vector3 wingCenter = Add(tip, Scale(midpoint.tangent, -arrowLength * 0.35f));
+            const ge3::Vector3 tip = Add(midpoint.position, Scale(midpoint.tangent, arrowLength));
+            const ge3::Vector3 wingCenter = Add(tip, Scale(midpoint.tangent, -arrowLength * 0.35f));
             SubmitWorldLine(*context.coordinates, sink, midpoint.position, tip,
                 style_.directionColor, 2.0f, stats_);
             SubmitWorldLine(*context.coordinates, sink, tip,
@@ -142,9 +142,9 @@ void CourseRailViewportRenderer::Build(
     if (style_.showSelectedTangents && !selectedPointGuid_.empty()) {
         const std::optional<uint32_t> index = model->FindPointIndex(selectedPointGuid_);
         if (index.has_value()) {
-            const Vector3 point = displayPoints[*index].position;
+            const ge3::Vector3 point = displayPoints[*index].position;
             for (const bool incoming : {true, false}) {
-                const Vector3 handle = model->RuntimePath().TangentHandlePosition(*index, incoming);
+                const ge3::Vector3 handle = model->RuntimePath().TangentHandlePosition(*index, incoming);
                 SubmitWorldLine(*context.coordinates, sink, point, handle,
                     style_.tangentLineColor, 1.5f, stats_);
                 const EditorViewportProjectedPoint projected =
@@ -189,9 +189,9 @@ void CourseRailViewportRenderer::AppendDebugDraw(
         ? previewModel_ : controller_->Model();
     if (model == nullptr) return;
     const uint32_t subdivisions = (std::max)(style_.subdivisionsPerSegment, 4u);
-    const Vector4 corridorColor = ToVectorColor(style_.corridorColor);
+    const ge3::Vector4 corridorColor = ToVectorColor(style_.corridorColor);
     for (const CourseRailSegment& segment : model->Segments()) {
-        const Vector4 railColor = ToVectorColor(SegmentColor(
+        const ge3::Vector4 railColor = ToVectorColor(SegmentColor(
             style_, segment.guid, selectedSegmentGuid_, hoveredSegmentGuid_));
         RailPathSample previous = model->RuntimePath().EvaluateSegmentAt(segment.pointIndex, 0.0f);
         for (uint32_t step = 1; step <= subdivisions; ++step) {
@@ -226,9 +226,9 @@ void CourseRailViewportRenderer::AppendDebugDraw(
     if (style_.showSelectedTangents && !selectedPointGuid_.empty()) {
         const std::optional<uint32_t> index = model->FindPointIndex(selectedPointGuid_);
         if (index.has_value()) {
-            const Vector3 point = displayPoints[*index].position;
+            const ge3::Vector3 point = displayPoints[*index].position;
             for (const bool incoming : {true, false}) {
-                const Vector3 handle = model->RuntimePath().TangentHandlePosition(*index, incoming);
+                const ge3::Vector3 handle = model->RuntimePath().TangentHandlePosition(*index, incoming);
                 debugDraw.AddLine(point, handle, ToVectorColor(style_.tangentLineColor));
                 debugDraw.AddPoint(handle, 0.65f, ToVectorColor(
                     incoming ? style_.incomingTangentColor : style_.outgoingTangentColor));

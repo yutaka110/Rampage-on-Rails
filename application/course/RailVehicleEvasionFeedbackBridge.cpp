@@ -164,7 +164,7 @@ void RailVehicleEvasionFeedbackBridge::PushVfx(
     const RailVehicleEvasionFeedbackInput& input,
     float radius,
     float lifetime,
-    Vector4 color) {
+    ge3::Vector4 color) {
     const size_t budget = (std::min)(
         frame_.vfxCommands.size(),
         static_cast<size_t>(input.settings.maximumVfxCommandsPerFrame));

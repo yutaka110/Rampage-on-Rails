@@ -14,10 +14,10 @@ constexpr uint32_t ParticleComputeGroupCount(uint32_t threadCount) {
 }
 
 struct ParticleForGpuLayout {
-    Matrix4x4 WVP;
-    Matrix4x4 World;
-    Vector4 color;
-    Vector4 uvRect;
+    ge3::Matrix4x4 WVP;
+    ge3::Matrix4x4 World;
+    ge3::Vector4 color;
+    ge3::Vector4 uvRect;
     uint32_t textureIndex;
     uint32_t pad[3];
 };
@@ -25,7 +25,7 @@ struct ParticleForGpuLayout {
 constexpr UINT GpuManagedParticleConstantDwordCount = 52;
 
 struct TrailHistoryPointLayout {
-    Vector4 position;
+    ge3::Vector4 position;
 };
 
 static_assert(sizeof(uint32_t) == GE3_PARTICLE_COUNTER_WORD_BYTES);
@@ -738,7 +738,7 @@ bool AppGpuParticleSystem::Initialize(
         D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
     uploadIndirectArgs_ = CreateUploadBuffer(device, sizeof(D3D12_DRAW_INDEXED_ARGUMENTS));
     trailHistoryBuffer_ = CreateUploadBuffer(device, TrailHistoryBufferBytes(maxParticles_ + 1));
-    trailViewProjection_ = CreateUploadBuffer(device, sizeof(Matrix4x4));
+    trailViewProjection_ = CreateUploadBuffer(device, sizeof(ge3::Matrix4x4));
     trailControlPointReadback_ = CreateReadbackBuffer(
         device,
         sizeof(TrailMeshStreamControlPointSample) * kTrailTelemetryControlPointSampleCount);
@@ -827,7 +827,7 @@ bool AppGpuParticleSystem::Initialize(
         mappedTrailViewProjection_ = nullptr;
         return false;
     }
-    *mappedTrailViewProjection_ = MakeIdentity4x4();
+    *mappedTrailViewProjection_ = ge3::MakeIdentity4x4();
 
     particleOutputState_ = D3D12_RESOURCE_STATE_COMMON;
 
@@ -955,16 +955,16 @@ bool AppGpuParticleSystem::ResetParticlePool(
     ID3D12RootSignature* rootSignature,
     ID3D12PipelineState* pipelineState,
     std::string_view stateBufferResource,
-    const Vector3& emitterPosition,
+    const ge3::Vector3& emitterPosition,
     float particleLifetime,
     float spawnRadius,
     float spawnCount,
     float randomRotation,
     float scaleYMin,
     float scaleYMax,
-    const Vector4& uvRect,
+    const ge3::Vector4& uvRect,
     uint32_t textureIndex,
-    const Vector4& tint,
+    const ge3::Vector4& tint,
     uint32_t sliceOffset,
     uint32_t sliceCount) {
     if (commandList == nullptr ||
@@ -1001,7 +1001,7 @@ bool AppGpuParticleSystem::ResetParticlePool(
     }
 
     struct Constants {
-        Matrix4x4 viewProjection;
+        ge3::Matrix4x4 viewProjection;
         float deltaTime;
         float time;
         uint32_t maxParticles;
@@ -1010,16 +1010,16 @@ bool AppGpuParticleSystem::ResetParticlePool(
         uint32_t emitterKey;
         uint32_t emitterResetToken;
         float timelineAge;
-        Vector4 tint;
-        Vector4 scaleAndParams;
-        Vector4 effectParams;
-        Vector4 particleShapeParams;
-        Vector4 emitterParams;
-        Vector4 uvRect;
+        ge3::Vector4 tint;
+        ge3::Vector4 scaleAndParams;
+        ge3::Vector4 effectParams;
+        ge3::Vector4 particleShapeParams;
+        ge3::Vector4 emitterParams;
+        ge3::Vector4 uvRect;
         uint32_t textureIndex;
         uint32_t pad[3];
     } constants{};
-    constants.viewProjection = MakeIdentity4x4();
+    constants.viewProjection = ge3::MakeIdentity4x4();
     constants.deltaTime = 0.0f;
     constants.time = 0.0f;
     constants.maxParticles = maxParticles_;
@@ -1089,7 +1089,7 @@ bool AppGpuParticleSystem::ResetGpuManagedParticlePool(
     }
 
     struct Constants {
-        Matrix4x4 viewProjection;
+        ge3::Matrix4x4 viewProjection;
         float deltaTime;
         float time;
         uint32_t maxParticles;
@@ -1098,14 +1098,14 @@ bool AppGpuParticleSystem::ResetGpuManagedParticlePool(
         uint32_t emitterKey;
         uint32_t emitterResetToken;
         float timelineAge;
-        Vector4 tint;
-        Vector4 scaleAndParams;
-        Vector4 effectParams;
-        Vector4 particleShapeParams;
-        Vector4 emitterParams;
-        Vector4 uvRect;
+        ge3::Vector4 tint;
+        ge3::Vector4 scaleAndParams;
+        ge3::Vector4 effectParams;
+        ge3::Vector4 particleShapeParams;
+        ge3::Vector4 emitterParams;
+        ge3::Vector4 uvRect;
     } constants{};
-    constants.viewProjection = MakeIdentity4x4();
+    constants.viewProjection = ge3::MakeIdentity4x4();
     constants.maxParticles = maxParticles_;
     constants.sliceCount = maxParticles_;
     constants.tint = {1.0f, 1.0f, 1.0f, 1.0f};
@@ -1167,11 +1167,11 @@ bool AppGpuParticleSystem::ResetGpuManagedParticlePool(
 }
 
 AppGpuParticleSystem::GpuManagedParticleConstants AppGpuParticleSystem::MakeGpuManagedParticleConstants(
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     float deltaTime,
     float time,
-    const Vector4& tint,
-    const Vector3& scale,
+    const ge3::Vector4& tint,
+    const ge3::Vector3& scale,
     float emissive,
     float turbulence,
     float pulseSpeed,
@@ -1183,9 +1183,9 @@ AppGpuParticleSystem::GpuManagedParticleConstants AppGpuParticleSystem::MakeGpuM
     float randomRotation,
     float scaleYMin,
     float scaleYMax,
-    const Vector4& uvRect,
+    const ge3::Vector4& uvRect,
     uint32_t textureIndex,
-    const Vector3& emitterPosition,
+    const ge3::Vector3& emitterPosition,
     uint32_t sliceOffset,
     uint32_t emitterKey,
     uint32_t emitterResetToken,
@@ -1381,11 +1381,11 @@ void AppGpuParticleSystem::SimulateGpuManagedParticles(
     ID3D12PipelineState* updatePipelineState,
     ID3D12PipelineState* emitterUpdatePipelineState,
     ID3D12PipelineState* emitterResetPipelineState,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     float deltaTime,
     float time,
-    const Vector4& tint,
-    const Vector3& scale,
+    const ge3::Vector4& tint,
+    const ge3::Vector3& scale,
     float emissive,
     float turbulence,
     float pulseSpeed,
@@ -1397,9 +1397,9 @@ void AppGpuParticleSystem::SimulateGpuManagedParticles(
     float randomRotation,
     float scaleYMin,
     float scaleYMax,
-    const Vector4& uvRect,
+    const ge3::Vector4& uvRect,
     uint32_t textureIndex,
-    const Vector3& emitterPosition,
+    const ge3::Vector3& emitterPosition,
     bool updateExistingParticles,
     uint32_t emitterIndex,
     uint32_t emitterKey,
@@ -1481,17 +1481,17 @@ void AppGpuParticleSystem::FinishGpuManagedParticleFrame(
     ID3D12PipelineState* spawnPreparePipelineState,
     ID3D12PipelineState* spawnPipelineState,
     ID3D12PipelineState* argsPipelineState,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     float deltaTime,
     float time,
-    const Vector4& tint,
-    const Vector3& scale,
+    const ge3::Vector4& tint,
+    const ge3::Vector3& scale,
     float emissive,
     float turbulence,
     float pulseSpeed,
     float spawnRadius,
     float uvScrollSpeed,
-    const Vector4& uvRect,
+    const ge3::Vector4& uvRect,
     uint32_t textureIndex) {
     if (!initialized_ ||
         !particlePoolInitialized_ ||
@@ -2163,11 +2163,11 @@ void AppGpuParticleSystem::Simulate(
     ID3D12GraphicsCommandList* commandList,
     ID3D12RootSignature* rootSignature,
     ID3D12PipelineState* pipelineState,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     float deltaTime,
     float time,
-    const Vector4& tint,
-    const Vector3& scale,
+    const ge3::Vector4& tint,
+    const ge3::Vector3& scale,
         float emissive,
         float turbulence,
         float pulseSpeed,
@@ -2180,9 +2180,9 @@ void AppGpuParticleSystem::Simulate(
         float randomRotation,
         float scaleYMin,
         float scaleYMax,
-        const Vector4& uvRect,
+        const ge3::Vector4& uvRect,
         uint32_t textureIndex,
-        const Vector3& emitterPosition,
+        const ge3::Vector3& emitterPosition,
         uint32_t sliceOffset,
         uint32_t sliceCount) {
     if (!initialized_ || commandList == nullptr || rootSignature == nullptr || pipelineState == nullptr) {
@@ -2232,7 +2232,7 @@ void AppGpuParticleSystem::Simulate(
     }
 
     struct Constants {
-        Matrix4x4 viewProjection;
+        ge3::Matrix4x4 viewProjection;
         float deltaTime;
         float time;
         uint32_t maxParticles;
@@ -2241,12 +2241,12 @@ void AppGpuParticleSystem::Simulate(
         uint32_t emitterKey;
         uint32_t emitterResetToken;
         float timelineAge;
-        Vector4 tint;
-        Vector4 scaleAndParams;
-        Vector4 effectParams;
-        Vector4 particleShapeParams;
-        Vector4 emitterParams;
-        Vector4 uvRect;
+        ge3::Vector4 tint;
+        ge3::Vector4 scaleAndParams;
+        ge3::Vector4 effectParams;
+        ge3::Vector4 particleShapeParams;
+        ge3::Vector4 emitterParams;
+        ge3::Vector4 uvRect;
         uint32_t textureIndex;
         uint32_t pad[3];
     } constants{};
@@ -2544,7 +2544,7 @@ D3D12_GPU_DESCRIPTOR_HANDLE AppGpuParticleSystem::UavHandleForResource(std::stri
     return {};
 }
 
-D3D12_GPU_DESCRIPTOR_HANDLE AppGpuParticleSystem::UpdateTrailHistory(const Vector4* points, uint32_t count) {
+D3D12_GPU_DESCRIPTOR_HANDLE AppGpuParticleSystem::UpdateTrailHistory(const ge3::Vector4* points, uint32_t count) {
     if (mappedTrailHistory_ == nullptr || !trailHistorySrv_.IsValid()) {
         return {};
     }
@@ -2552,9 +2552,9 @@ D3D12_GPU_DESCRIPTOR_HANDLE AppGpuParticleSystem::UpdateTrailHistory(const Vecto
     const uint32_t maxPoints = maxParticles_ + 1;
     const uint32_t copyCount = (std::min)(count, maxPoints);
     for (uint32_t i = 0; i < copyCount; ++i) {
-        mappedTrailHistory_[i] = points != nullptr ? points[i] : Vector4{0.0f, 0.0f, 0.0f, 1.0f};
+        mappedTrailHistory_[i] = points != nullptr ? points[i] : ge3::Vector4{0.0f, 0.0f, 0.0f, 1.0f};
     }
-    const Vector4 tail = copyCount > 0 ? mappedTrailHistory_[copyCount - 1] : Vector4{0.0f, 0.0f, 0.0f, 1.0f};
+    const ge3::Vector4 tail = copyCount > 0 ? mappedTrailHistory_[copyCount - 1] : ge3::Vector4{0.0f, 0.0f, 0.0f, 1.0f};
     for (uint32_t i = copyCount; i < maxPoints; ++i) {
         mappedTrailHistory_[i] = tail;
     }
@@ -2656,7 +2656,7 @@ bool AppGpuParticleSystem::HasTrailViewProjectionBuffer() const {
     return trailViewProjection_ != nullptr && mappedTrailViewProjection_ != nullptr;
 }
 
-D3D12_GPU_VIRTUAL_ADDRESS AppGpuParticleSystem::UpdateTrailViewProjection(const Matrix4x4& viewProjection) {
+D3D12_GPU_VIRTUAL_ADDRESS AppGpuParticleSystem::UpdateTrailViewProjection(const ge3::Matrix4x4& viewProjection) {
     if (trailViewProjection_ == nullptr || mappedTrailViewProjection_ == nullptr) {
         return 0;
     }

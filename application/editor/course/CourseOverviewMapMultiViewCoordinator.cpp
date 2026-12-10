@@ -7,7 +7,7 @@
 namespace editor {
 namespace {
 
-float SquaredDistance(Vector2 a, Vector2 b) {
+float SquaredDistance(ge3::Vector2 a, ge3::Vector2 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     return x * x + y * y;
@@ -137,7 +137,7 @@ void CourseOverviewMapMultiViewCoordinator::SetViewport(CourseOverviewMapRect re
 }
 
 void CourseOverviewMapMultiViewCoordinator::SetSceneFitPoints(
-    const std::vector<Vector3>* fitPoints,
+    const std::vector<ge3::Vector3>* fitPoints,
     uint64_t revision) {
     if (sceneFitPoints_ == fitPoints && sceneBoundsRevision_ == revision) return;
     sceneFitPoints_ = fitPoints;
@@ -240,17 +240,17 @@ bool CourseOverviewMapMultiViewCoordinator::Rebuild(
 }
 
 CourseOverviewMapViewId CourseOverviewMapMultiViewCoordinator::ViewAt(
-    Vector2 mapPosition) const {
+    ge3::Vector2 mapPosition) const {
     if (topFrame_.rect.Contains(mapPosition)) return CourseOverviewMapViewId::Top;
     if (sideFrame_.rect.Contains(mapPosition)) return CourseOverviewMapViewId::Side;
     return CourseOverviewMapViewId::None;
 }
 
 CourseOverviewMapPickResult CourseOverviewMapMultiViewCoordinator::HoverAt(
-    Vector2 mapPosition) {
+    ge3::Vector2 mapPosition) {
     state_.hoveredView = ViewAt(mapPosition);
-    const Vector2 offset = PresentationOffset(state_.hoveredView);
-    const Vector2 retainedPosition{
+    const ge3::Vector2 offset = PresentationOffset(state_.hoveredView);
+    const ge3::Vector2 retainedPosition{
         mapPosition.x - offset.x, mapPosition.y - offset.y};
     state_.hovered = state_.hoveredView == CourseOverviewMapViewId::Top
         ? picking_.Pick(topFrame_, retainedPosition)
@@ -262,7 +262,7 @@ CourseOverviewMapPickResult CourseOverviewMapMultiViewCoordinator::HoverAt(
 }
 
 CourseOverviewMapPickResult CourseOverviewMapMultiViewCoordinator::SelectAt(
-    Vector2 mapPosition,
+    ge3::Vector2 mapPosition,
     bool additive,
     bool toggle,
     bool cycle) {
@@ -271,7 +271,7 @@ CourseOverviewMapPickResult CourseOverviewMapMultiViewCoordinator::SelectAt(
     const CourseOverviewMapFrame* frame = view == CourseOverviewMapViewId::Top
         ? &topFrame_ : view == CourseOverviewMapViewId::Side ? &sideFrame_ : nullptr;
     if (frame == nullptr) return {};
-    const Vector2 offset = PresentationOffset(view);
+    const ge3::Vector2 offset = PresentationOffset(view);
     const auto candidates = picking_.PickAll(*frame,
         {mapPosition.x - offset.x, mapPosition.y - offset.y});
     if (candidates.empty()) {
@@ -289,14 +289,14 @@ CourseOverviewMapPickResult CourseOverviewMapMultiViewCoordinator::SelectAt(
     return pick;
 }
 
-bool CourseOverviewMapMultiViewCoordinator::UpdateCrosshair(Vector2 mapPosition) {
+bool CourseOverviewMapMultiViewCoordinator::UpdateCrosshair(ge3::Vector2 mapPosition) {
     const CourseOverviewMapViewId view = ViewAt(mapPosition);
     const CourseOverviewMapProjection* projection = view == CourseOverviewMapViewId::Top
         ? &topProjection_ : view == CourseOverviewMapViewId::Side ? &sideProjection_ : nullptr;
     const CourseRailAuthoringModel* rail = RailModel();
     if (projection == nullptr || rail == nullptr) return false;
-    const Vector2 offset = PresentationOffset(view);
-    const Vector3 world = projection->Unproject(
+    const ge3::Vector2 offset = PresentationOffset(view);
+    const ge3::Vector3 world = projection->Unproject(
         {mapPosition.x - offset.x, mapPosition.y - offset.y}, 0.0f);
     const RailAnchorProjection projected = rail->Project(world, 64);
     if (!projected.valid) return false;
@@ -324,7 +324,7 @@ void CourseOverviewMapMultiViewCoordinator::SetFocusDistance(float railDistance)
 
 void CourseOverviewMapMultiViewCoordinator::Pan(
     CourseOverviewMapViewId view,
-    Vector2 deltaPixels) {
+    ge3::Vector2 deltaPixels) {
     CourseOverviewMapProjectionSettings* settings = view == CourseOverviewMapViewId::Top
         ? &topSettings_ : view == CourseOverviewMapViewId::Side ? &sideSettings_ : nullptr;
     if (settings == nullptr) return;
@@ -356,20 +356,20 @@ bool CourseOverviewMapMultiViewCoordinator::EndInteractivePan() noexcept {
 
 void CourseOverviewMapMultiViewCoordinator::ZoomAt(
     CourseOverviewMapViewId view,
-    Vector2 mapPosition,
+    ge3::Vector2 mapPosition,
     float factor) {
     CourseOverviewMapProjectionSettings* settings = view == CourseOverviewMapViewId::Top
         ? &topSettings_ : view == CourseOverviewMapViewId::Side ? &sideSettings_ : nullptr;
     CourseOverviewMapProjection* projection = view == CourseOverviewMapViewId::Top
         ? &topProjection_ : view == CourseOverviewMapViewId::Side ? &sideProjection_ : nullptr;
     if (settings == nullptr || projection == nullptr || !projection->State().valid || factor <= 0.0f) return;
-    const Vector2 raw = projection->MapToRaw(mapPosition);
+    const ge3::Vector2 raw = projection->MapToRaw(mapPosition);
     settings->zoom = (std::clamp)(settings->zoom * factor, 0.05f, 64.0f);
     const CourseRailAuthoringModel* rail = RailModel();
     const CourseRailAuthoringModel* bounds = binding_.rail->Model();
     projection->Configure(rail, projection->State().rect, *settings, nullptr,
         bounds, sceneFitPoints_);
-    const Vector2 after = projection->RawToMap(raw);
+    const ge3::Vector2 after = projection->RawToMap(raw);
     settings->panPixels.x += mapPosition.x - after.x;
     settings->panPixels.y += mapPosition.y - after.y;
     ++viewportRevision_;
@@ -388,7 +388,7 @@ void CourseOverviewMapMultiViewCoordinator::FrameAll() {
 
 bool CourseOverviewMapMultiViewCoordinator::FrameMapPoints(
     CourseOverviewMapViewId view,
-    const std::vector<Vector2>& mapPoints,
+    const std::vector<ge3::Vector2>& mapPoints,
     float minimumZoom,
     float paddingPixels) {
     CourseOverviewMapProjectionSettings* settings =
@@ -401,16 +401,16 @@ bool CourseOverviewMapMultiViewCoordinator::FrameMapPoints(
         !projection->State().valid || mapPoints.empty()) {
         return false;
     }
-    Vector2 rawMinimum = projection->MapToRaw(mapPoints.front());
-    Vector2 rawMaximum = rawMinimum;
+    ge3::Vector2 rawMinimum = projection->MapToRaw(mapPoints.front());
+    ge3::Vector2 rawMaximum = rawMinimum;
     for (std::size_t index = 1; index < mapPoints.size(); ++index) {
-        const Vector2 raw = projection->MapToRaw(mapPoints[index]);
+        const ge3::Vector2 raw = projection->MapToRaw(mapPoints[index]);
         rawMinimum.x = (std::min)(rawMinimum.x, raw.x);
         rawMinimum.y = (std::min)(rawMinimum.y, raw.y);
         rawMaximum.x = (std::max)(rawMaximum.x, raw.x);
         rawMaximum.y = (std::max)(rawMaximum.y, raw.y);
     }
-    const Vector2 rawCenter{(rawMinimum.x + rawMaximum.x) * 0.5f,
+    const ge3::Vector2 rawCenter{(rawMinimum.x + rawMaximum.x) * 0.5f,
         (rawMinimum.y + rawMaximum.y) * 0.5f};
     float targetZoom = (std::max)(settings->zoom, minimumZoom);
     if (mapPoints.size() > 1u) {
@@ -433,9 +433,9 @@ bool CourseOverviewMapMultiViewCoordinator::FrameMapPoints(
         return false;
     }
     const CourseOverviewMapRect rect = projection->State().rect;
-    const Vector2 center{rect.x + rect.width * 0.5f,
+    const ge3::Vector2 center{rect.x + rect.width * 0.5f,
         rect.y + rect.height * 0.5f};
-    const Vector2 projectedCenter = projection->RawToMap(rawCenter);
+    const ge3::Vector2 projectedCenter = projection->RawToMap(rawCenter);
     settings->panPixels.x += center.x - projectedCenter.x;
     settings->panPixels.y += center.y - projectedCenter.y;
     ++viewportRevision_;

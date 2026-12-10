@@ -26,10 +26,10 @@ struct TrailMeshStreamPlan {
 };
 
 struct TrailMeshStreamDebugPoint {
-    Vector3 position{};
-    Vector3 tangent{};
-    Vector3 side{};
-    Vector3 miterOffset{};
+    ge3::Vector3 position{};
+    ge3::Vector3 tangent{};
+    ge3::Vector3 side{};
+    ge3::Vector3 miterOffset{};
     float width = 0.0f;
     float alpha = 0.0f;
     float normalized = 0.0f;
@@ -59,7 +59,7 @@ TrailMeshStreamDrawStatus EvaluateTrailMeshStreamDrawStatus(
 
 TrailMeshStreamDebugPreview BuildTrailMeshStreamDebugPreview(
     const TrailRenderInput& input,
-    const Vector3& cameraWorldPosition,
+    const ge3::Vector3& cameraWorldPosition,
     uint32_t maxPreviewPoints = 16);
 } // namespace vfx
 

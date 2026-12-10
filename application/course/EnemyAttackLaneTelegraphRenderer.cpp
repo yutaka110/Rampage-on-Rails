@@ -8,22 +8,22 @@
 #include <cmath>
 
 namespace {
-Vector3 Add(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
-Vector3 Subtract(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
-Vector3 Scale(Vector3 value, float scale) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
-Vector3 Lerp(Vector3 a, Vector3 b, float t) noexcept {
+ge3::Vector3 Lerp(ge3::Vector3 a, ge3::Vector3 b, float t) noexcept {
     return Add(a, Scale(Subtract(b, a), t));
 }
-float LengthSquared(Vector3 value) noexcept {
+float LengthSquared(ge3::Vector3 value) noexcept {
     return value.x * value.x + value.y * value.y + value.z * value.z;
 }
-Vector3 NormalizeOr(Vector3 value, Vector3 fallback) noexcept {
+ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback) noexcept {
     const float lengthSquared = LengthSquared(value);
     if (!std::isfinite(lengthSquared) || lengthSquared <= 0.000001f) {
         return fallback;
@@ -47,12 +47,12 @@ EnemyAttackLaneShape ResolveShape(const EnemyAttackTelegraphCue& cue) noexcept {
 void UpdateMarker(
     EffectRuntime& runtime,
     uint32_t id,
-    const Vector3& position,
-    const Vector4& color,
+    const ge3::Vector3& position,
+    const ge3::Vector4& color,
     float radius) {
     const EffectInstance* instance = runtime.FindInstance(id);
     if (instance == nullptr) return;
-    Transform transform = instance->transform;
+    ge3::Transform transform = instance->transform;
     transform.translate = position;
     transform.scale = {radius, radius, radius};
     if (runtime.SetInstanceAppearance(id, transform, color, true)) runtime.SetEffectPreviewLoop(id, true);
@@ -66,9 +66,9 @@ void AppendSampledPaths(ge3::debug::DebugDrawSystem& draw,
             static_cast<size_t>((path.size()-1)*0.78f):0;
         for(size_t i=tail+1;i<path.size();++i) draw.AddLine(path[i-1].world,path[i].world,lane.color);
         const auto& end=path.back();
-        const Vector3 direction=NormalizeOr(Subtract(end.world,path[path.size()-2].world),{0,0,-1});
-        const Vector3 base=Subtract(end.world,Scale(direction,lane.targetRadius*0.70f));
-        const Vector3 wing=Scale(end.right,lane.targetRadius*0.35f);
+        const ge3::Vector3 direction=NormalizeOr(Subtract(end.world,path[path.size()-2].world),{0,0,-1});
+        const ge3::Vector3 base=Subtract(end.world,Scale(direction,lane.targetRadius*0.70f));
+        const ge3::Vector3 wing=Scale(end.right,lane.targetRadius*0.35f);
         draw.AddLine(Add(base,wing),end.world,lane.color);
         draw.AddLine(Subtract(base,wing),end.world,lane.color);
         if(lane.openingCue) draw.AddCircle(path.front().world,path.front().right,path.front().up,
@@ -122,7 +122,7 @@ void EnemyAttackLaneTelegraphRenderer::Update(
 
         const RailPathSample targetSample = input.railPath->Evaluate(
             cue.targetRailDistance);
-        const Vector3 target = Add(
+        const ge3::Vector3 target = Add(
             Add(
                 targetSample.position,
                 Scale(targetSample.right, cue.targetLateralOffset)),
@@ -172,7 +172,7 @@ void EnemyAttackLaneTelegraphRenderer::Update(
         for(size_t index=0;index<cue.projectileLaunches.size();++index) {
             const auto& launch=cue.projectileLaunches[index];
             if(!launch.active) continue;
-            const Vector3 difference{launch.lockedTargetLateralOffset-launch.lateralOffset,
+            const ge3::Vector3 difference{launch.lockedTargetLateralOffset-launch.lateralOffset,
                 launch.lockedTargetVerticalOffset-launch.verticalOffset,
                 launch.lockedTargetDistance-launch.distanceOffset};
             const float speed=std::sqrt(launch.forwardSpeed*launch.forwardSpeed+
@@ -191,7 +191,7 @@ void EnemyAttackLaneTelegraphRenderer::Update(
             auto shot=launch;
             for(int i=0;i<=segments;++i) {
                 if(i>0) AdvanceEnemyProjectileTrajectory(shot,flight/segments);
-                const Vector3 p{shot.lateralOffset,shot.verticalOffset,shot.spawnDistance+shot.distanceOffset};
+                const ge3::Vector3 p{shot.lateralOffset,shot.verticalOffset,shot.spawnDistance+shot.distanceOffset};
                 const auto sample=input.railPath->Evaluate(p.z);
                 path.push_back({ResolveEnemyProjectileWorldPosition(sample,p),sample.right,sample.up});
             }
@@ -254,14 +254,14 @@ void EnemyAttackLaneTelegraphRenderer::AppendWorldPrimitives(
                 lane.targetRadius,lane.color,16);
             continue;
         }
-        Vector4 faint = lane.color;
+        ge3::Vector4 faint = lane.color;
         faint.w *= 0.32f;
-        Vector4 core = lane.color;
+        ge3::Vector4 core = lane.color;
         core.w = (std::min)(1.0f, core.w * 1.18f);
         productionDraw.AddLine(lane.startWorld, lane.targetWorld, faint, lane.color);
         const float halfWidth = lane.laneWidth * 0.5f;
-        const Vector3 horizontal = Scale(lane.railRight, halfWidth);
-        const Vector3 vertical = Scale(lane.railUp, halfWidth * 0.68f);
+        const ge3::Vector3 horizontal = Scale(lane.railRight, halfWidth);
+        const ge3::Vector3 vertical = Scale(lane.railUp, halfWidth * 0.68f);
         productionDraw.AddLine(
             Add(lane.startWorld, horizontal),
             Add(lane.targetWorld, horizontal), faint, faint);
@@ -315,7 +315,7 @@ void EnemyAttackLaneTelegraphRenderer::AppendWorldPrimitives(
 
         // Moving chevrons make the attack direction legible even without
         // colour perception and accelerate as the commit moment approaches.
-        const Vector3 direction = NormalizeOr(
+        const ge3::Vector3 direction = NormalizeOr(
             Subtract(lane.targetWorld, lane.startWorld),
             {0.0f, 0.0f, 1.0f});
         for (uint32_t index = 0; index < lane.directionMarkerCount; ++index) {
@@ -323,10 +323,10 @@ void EnemyAttackLaneTelegraphRenderer::AppendWorldPrimitives(
                 static_cast<float>(lane.directionMarkerCount + 1u);
             const float t = 0.10f + std::fmod(
                 base + lane.flowPhase * 0.14f, 0.80f);
-            const Vector3 center = Lerp(lane.startWorld, lane.targetWorld, t);
+            const ge3::Vector3 center = Lerp(lane.startWorld, lane.targetWorld, t);
             const float markerLength = lane.targetRadius * 0.42f;
-            const Vector3 tip = Add(center, Scale(direction, markerLength));
-            const Vector3 back = Subtract(center, Scale(direction, markerLength * 0.65f));
+            const ge3::Vector3 tip = Add(center, Scale(direction, markerLength));
+            const ge3::Vector3 back = Subtract(center, Scale(direction, markerLength * 0.65f));
             productionDraw.AddLine(
                 Add(back, Scale(lane.railRight, markerLength * 0.58f)),
                 tip,
@@ -344,7 +344,7 @@ void EnemyAttackLaneTelegraphRenderer::AppendWorldPrimitives(
             for (int index = 0; index < count; ++index) {
                 const float centered = static_cast<float>(index) -
                     static_cast<float>(count - 1) * 0.5f;
-                const Vector3 endpoint = Add(
+                const ge3::Vector3 endpoint = Add(
                     lane.targetWorld,
                     Scale(lane.railRight, centered * lane.targetRadius * 2.4f));
                 productionDraw.AddLine(lane.startWorld, endpoint, faint, lane.color);
@@ -358,10 +358,10 @@ void EnemyAttackLaneTelegraphRenderer::AppendWorldPrimitives(
                 faint,
                 24);
         } else if (lane.shape == EnemyAttackLaneShape::Arc) {
-            Vector3 previous = lane.startWorld;
+            ge3::Vector3 previous = lane.startWorld;
             for (int segment = 1; segment <= 10; ++segment) {
                 const float t = static_cast<float>(segment) / 10.0f;
-                Vector3 point = Lerp(lane.startWorld, lane.targetWorld, t);
+                ge3::Vector3 point = Lerp(lane.startWorld, lane.targetWorld, t);
                 point = Add(
                     point,
                     Scale(lane.railUp, std::sin(t * 3.14159265f) *
@@ -384,9 +384,9 @@ void EnemyAttackLaneTelegraphRenderer::AppendProductionWorldPrimitives(
         }
         // The opening shot teaches where a threat originates. Later encounters
         // retain the compact arrival cue so multiple lanes do not fill the view.
-        const Vector3 tail = Lerp(lane.startWorld, lane.targetWorld, 0.78f);
+        const ge3::Vector3 tail = Lerp(lane.startWorld, lane.targetWorld, 0.78f);
         if (lane.openingCue) {
-            Vector4 sourceColor = lane.color;
+            ge3::Vector4 sourceColor = lane.color;
             sourceColor.w *= 0.48f;
             draw.AddLine(lane.startWorld, tail, sourceColor, lane.color);
             draw.AddCircle(lane.startWorld, lane.railRight, lane.railUp,
@@ -397,15 +397,15 @@ void EnemyAttackLaneTelegraphRenderer::AppendProductionWorldPrimitives(
             draw.AddCircle(lane.targetWorld, lane.railRight, lane.railUp,
                 lane.targetRadius, lane.color, 16);
         }
-        const Vector3 direction = NormalizeOr(Subtract(lane.targetWorld, tail), {0, 0, -1});
-        const Vector3 base = Subtract(lane.targetWorld, Scale(direction, lane.targetRadius * 0.70f));
-        const Vector3 wing = Scale(lane.railRight, lane.targetRadius * 0.35f);
+        const ge3::Vector3 direction = NormalizeOr(Subtract(lane.targetWorld, tail), {0, 0, -1});
+        const ge3::Vector3 base = Subtract(lane.targetWorld, Scale(direction, lane.targetRadius * 0.70f));
+        const ge3::Vector3 wing = Scale(lane.railRight, lane.targetRadius * 0.35f);
         draw.AddLine(Add(base, wing), lane.targetWorld, lane.color);
         draw.AddLine(Subtract(base, wing), lane.targetWorld, lane.color);
         if (lane.shape == EnemyAttackLaneShape::Fan) {
             // Two boundaries communicate spread without drawing every bullet
             // ray on top of the enemy, actual shots or one another.
-            const Vector3 spread = Scale(lane.railRight, lane.targetRadius * 2.4f);
+            const ge3::Vector3 spread = Scale(lane.railRight, lane.targetRadius * 2.4f);
             draw.AddLine(tail, Add(lane.targetWorld, spread), lane.color);
             draw.AddLine(tail, Subtract(lane.targetWorld, spread), lane.color);
         }

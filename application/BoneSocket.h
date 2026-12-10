@@ -17,7 +17,7 @@ enum class BoneSocketScaleMode : uint8_t {
 
 struct BoneSocketBinding {
     std::string jointName;
-    QuaternionTransform localOffset{
+    ge3::QuaternionTransform localOffset{
         {1.0f, 1.0f, 1.0f},
         {0.0f, 0.0f, 0.0f, 1.0f},
         {0.0f, 0.0f, 0.0f},
@@ -38,8 +38,8 @@ enum class BoneSocketStatus : uint8_t {
 };
 
 struct BoneSocketPose {
-    Matrix4x4 worldMatrix = MakeIdentity4x4();
-    Vector3 sourceJointScale{1.0f, 1.0f, 1.0f};
+    ge3::Matrix4x4 worldMatrix = ge3::MakeIdentity4x4();
+    ge3::Vector3 sourceJointScale{1.0f, 1.0f, 1.0f};
     int32_t jointIndex = -1;
     BoneSocketStatus status = BoneSocketStatus::Unresolved;
     bool jointScaleRemoved = false;
@@ -65,6 +65,6 @@ void InvalidateBoneSocket(BoneSocketBinding& binding) noexcept;
 [[nodiscard]] BoneSocketPose EvaluateBoneSocket(
     BoneSocketBinding& binding,
     const Skeleton& skeleton,
-    const Matrix4x4& ownerWorldMatrix);
+    const ge3::Matrix4x4& ownerWorldMatrix);
 
 [[nodiscard]] const char* BoneSocketStatusName(BoneSocketStatus status) noexcept;

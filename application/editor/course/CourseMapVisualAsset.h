@@ -24,8 +24,8 @@ struct CourseMapVisualPrimitive final {
     std::string stableId;
     std::string sourceMeshId;
     CourseMapVisualLayer layer = CourseMapVisualLayer::HeroLandmark;
-    std::vector<Vector3> worldCorners;
-    Vector3 worldCenter{};
+    std::vector<ge3::Vector3> worldCorners;
+    ge3::Vector3 worldCenter{};
     float minimumHeight = 0.0f;
     float maximumHeight = 0.0f;
     bool locked = false;
@@ -33,7 +33,7 @@ struct CourseMapVisualPrimitive final {
 
 struct CourseMapVisualContour final {
     std::string stableId;
-    std::vector<Vector3> worldPoints;
+    std::vector<ge3::Vector3> worldPoints;
     float height = 0.0f;
     bool major = false;
 };
@@ -41,15 +41,15 @@ struct CourseMapVisualContour final {
 struct CourseMapVisualLandmark final {
     std::string stableId;
     std::string label;
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     uint16_t priority = 0;
 };
 
 struct CourseMapVisualTile final {
     int32_t x = 0;
     int32_t z = 0;
-    Vector3 worldMinimum{};
-    Vector3 worldMaximum{};
+    ge3::Vector3 worldMinimum{};
+    ge3::Vector3 worldMaximum{};
     std::vector<uint32_t> primitiveIndices;
     std::vector<uint32_t> contourIndices;
 };
@@ -63,8 +63,8 @@ struct CourseMapVisualAsset final {
     uint64_t bakeSettingsHash = 0;
     uint64_t sourceFingerprint = 0;
     uint64_t contentRevision = 0;
-    Vector3 worldMinimum{};
-    Vector3 worldMaximum{};
+    ge3::Vector3 worldMinimum{};
+    ge3::Vector3 worldMaximum{};
     float tileWorldSize = 256.0f;
     std::vector<CourseMapVisualPrimitive> primitives;
     std::vector<CourseMapVisualContour> contours;

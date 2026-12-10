@@ -9,8 +9,8 @@
 #include <vector>
 #include "utils/math/Vector.h"
 
-struct TerrainGroundTriangle { Vector3 a{},b{},c{}; };
-struct TerrainGroundSurfaceHit { Vector3 position{},normal{0,1,0}; };
+struct TerrainGroundTriangle { ge3::Vector3 a{},b{},c{}; };
+struct TerrainGroundSurfaceHit { ge3::Vector3 position{},normal{0,1,0}; };
 
 // Immutable height queries against the exact resident render-mesh floor.
 // A small XZ grid keeps cinematic hull probes independent of render LOD work.
@@ -18,9 +18,9 @@ class TerrainGroundSurface final {
 public:
     explicit TerrainGroundSurface(std::vector<TerrainGroundTriangle> triangles) {
         for(const auto& t:triangles) {
-            const Vector3 a{t.b.x-t.a.x,t.b.y-t.a.y,t.b.z-t.a.z};
-            const Vector3 b{t.c.x-t.a.x,t.c.y-t.a.y,t.c.z-t.a.z};
-            Vector3 normal{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+            const ge3::Vector3 a{t.b.x-t.a.x,t.b.y-t.a.y,t.b.z-t.a.z};
+            const ge3::Vector3 b{t.c.x-t.a.x,t.c.y-t.a.y,t.c.z-t.a.z};
+            ge3::Vector3 normal{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
             const float length=std::sqrt(normal.x*normal.x+normal.y*normal.y+normal.z*normal.z);
             if(!std::isfinite(length) || length<0.00001f || std::abs(normal.y)<length*0.55f) continue;
             const float sign=normal.y<0?-1.0f:1.0f;
@@ -34,7 +34,7 @@ public:
             for(int x=x0;x<=x1;++x) for(int z=z0;z<=z1;++z) cells_[Key(x,z)].push_back(id);
         }
     }
-    bool Sample(Vector3 point,TerrainGroundSurfaceHit& hit,float maximumHeight=(std::numeric_limits<float>::max)()) const {
+    bool Sample(ge3::Vector3 point,TerrainGroundSurfaceHit& hit,float maximumHeight=(std::numeric_limits<float>::max)()) const {
         if(!std::isfinite(point.x) || !std::isfinite(point.z)) return false;
         bool found=false;float highest=-(std::numeric_limits<float>::max)();
         const auto probe=[&](size_t id) {
@@ -58,7 +58,7 @@ public:
 private:
     static int Cell(float p) { return int(std::floor(p/8.0f)); }
     static uint64_t Key(int x,int z) { return (uint64_t(uint32_t(x))<<32)|uint32_t(z); }
-    struct Triangle { TerrainGroundTriangle triangle;Vector3 normal; };
+    struct Triangle { TerrainGroundTriangle triangle;ge3::Vector3 normal; };
     std::vector<Triangle> triangles_;
     std::unordered_map<uint64_t,std::vector<size_t>> cells_;
     std::vector<size_t> large_;

@@ -41,8 +41,8 @@ float ToFloat(const std::string& value, float fallback) {
     }
 }
 
-Vector4 ToVector4(const std::string& value, const Vector4& fallback) {
-    Vector4 result = fallback;
+ge3::Vector4 ToVector4(const std::string& value, const ge3::Vector4& fallback) {
+    ge3::Vector4 result = fallback;
     std::stringstream stream(value);
     char comma = ',';
     if (!(stream >> result.x)) {
@@ -65,8 +65,8 @@ Vector4 ToVector4(const std::string& value, const Vector4& fallback) {
     return result;
 }
 
-Vector4 ToUvRect(const std::string& value, const Vector4& fallback) {
-    Vector4 rect = ToVector4(value, fallback);
+ge3::Vector4 ToUvRect(const std::string& value, const ge3::Vector4& fallback) {
+    ge3::Vector4 rect = ToVector4(value, fallback);
     rect.z = (std::max)(0.0f, rect.z);
     rect.w = (std::max)(0.0f, rect.w);
     return rect;

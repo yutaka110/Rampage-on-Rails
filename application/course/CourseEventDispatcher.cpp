@@ -14,7 +14,7 @@
 
 namespace {
 struct EventSpawnProfile {
-    Vector4 color;
+    ge3::Vector4 color;
     float radius;
     float lifetime;
 };

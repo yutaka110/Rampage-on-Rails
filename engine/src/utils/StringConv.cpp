@@ -1,6 +1,8 @@
 #include "utils/StringConv.h"
 #include <Windows.h>
 
+namespace ge3 {
+
 std::wstring CoverString(const std::string& s) {
     if (s.empty()) return L"";
     const int len = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
@@ -18,3 +20,5 @@ std::string CoverString(const std::wstring& ws) {
     out.resize(len ? len - 1 : 0);
     return out;
 }
+
+} // namespace ge3

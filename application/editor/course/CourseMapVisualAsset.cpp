@@ -19,7 +19,7 @@ namespace {
 
 using namespace course_asset_parsing;
 
-bool Finite(Vector3 value) {
+bool Finite(ge3::Vector3 value) {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
@@ -86,7 +86,7 @@ bool ParseFloat(std::string_view value, float& result) {
     return end == copy.c_str() + copy.size() && std::isfinite(result);
 }
 
-std::string VectorList(const std::vector<Vector3>& points) {
+std::string VectorList(const std::vector<ge3::Vector3>& points) {
     std::ostringstream stream;
     stream << std::setprecision(9);
     for (std::size_t i = 0; i < points.size(); ++i) {
@@ -96,7 +96,7 @@ std::string VectorList(const std::vector<Vector3>& points) {
     return stream.str();
 }
 
-bool ParseVectorList(std::string_view value, std::vector<Vector3>& points) {
+bool ParseVectorList(std::string_view value, std::vector<ge3::Vector3>& points) {
     points.clear();
     std::stringstream rows{std::string(value)};
     std::string row;
@@ -107,7 +107,7 @@ bool ParseVectorList(std::string_view value, std::vector<Vector3>& points) {
         std::string z;
         if (!std::getline(values, x, ',') || !std::getline(values, y, ',') ||
             !std::getline(values, z, ',')) return false;
-        Vector3 point{};
+        ge3::Vector3 point{};
         if (!ParseFloat(x, point.x) || !ParseFloat(y, point.y) ||
             !ParseFloat(z, point.z)) return false;
         points.push_back(point);

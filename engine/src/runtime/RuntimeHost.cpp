@@ -24,7 +24,7 @@ RuntimeResult Failure(RuntimeFailureStage stage, int exitCode, uint32_t framesPr
     return RuntimeResult{false, exitCode, framesPresented, stage};
 }
 
-bool WaitForGpu(core::Device& device, uint64_t fenceValue, HANDLE fenceEvent) {
+bool WaitForGpu(ge3::core::Device& device, uint64_t fenceValue, HANDLE fenceEvent) {
     ID3D12CommandQueue* queue = device.GetCommandQueue();
     ID3D12Fence* fence = device.GetFence();
     if (!queue || !fence || !fenceEvent || FAILED(queue->Signal(fence, fenceValue))) {
@@ -46,8 +46,8 @@ RuntimeResult RuntimeHost::Run(const RuntimeConfig& config) const {
         return Failure(RuntimeFailureStage::Window, 2);
     }
 
-    eng::platform::Window window;
-    eng::platform::WindowDesc windowDescription;
+    ge3::platform::Window window;
+    ge3::platform::WindowDesc windowDescription;
     windowDescription.title = config.title;
     windowDescription.width = config.width;
     windowDescription.height = config.height;
@@ -58,19 +58,19 @@ RuntimeResult RuntimeHost::Run(const RuntimeConfig& config) const {
         ShowWindow(window.Handle(), SW_HIDE);
     }
 
-    core::Device device;
+    ge3::core::Device device;
     if (!device.Initialize(config.enableGraphicsDebugLayer)) {
         window.Destroy();
         return Failure(RuntimeFailureStage::Device, 3);
     }
 
-    graphics::SwapChain swapChain;
+    ge3::graphics::SwapChain swapChain;
     if (!swapChain.Create(device, window.Handle(), window.Width(), window.Height(), 3)) {
         window.Destroy();
         return Failure(RuntimeFailureStage::SwapChain, 4);
     }
 
-    core::CommandListPool commandLists;
+    ge3::core::CommandListPool commandLists;
     if (!commandLists.Initialize(device, swapChain.BufferCount())) {
         window.Destroy();
         return Failure(RuntimeFailureStage::CommandLists, 5);

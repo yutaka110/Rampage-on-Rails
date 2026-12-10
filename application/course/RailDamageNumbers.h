@@ -18,7 +18,7 @@ public:
     struct Number {
         Target target{};
         uint32_t actorId = 0;
-        Vector3 impact{};
+        ge3::Vector3 impact{};
         float amount = 0.0f;
         float age = 0.0f;
     };
@@ -76,7 +76,7 @@ private:
         return target == Target::EnemyHull || target == Target::EnemyShield;
     }
 
-    void Add(Target target, uint32_t actorId, Vector3 impact, float amount) {
+    void Add(Target target, uint32_t actorId, ge3::Vector3 impact, float amount) {
         if (!std::isfinite(amount) || amount <= 0.0f) return;
         auto slot = std::find_if(numbers_.begin(), numbers_.end(), [&](const Number& number) {
             return number.amount > 0.0f && number.actorId == actorId &&

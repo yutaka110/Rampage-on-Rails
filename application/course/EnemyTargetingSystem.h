@@ -19,11 +19,11 @@ class EnemyEncounterReadabilityDirector;
 // barrel anchors. Body collision and formation positions remain unchanged.
 struct EnemyWeaponMountFrame final {
     TwinShieldDronePose dronePose{};
-    Vector3 muzzleRail[2]{};
+    ge3::Vector3 muzzleRail[2]{};
     bool ready = false;
     // Both barrels are forecast once per admitted attack/frame, then shared by
     // reachability checks, warning rays and scheduled launch templates.
-    Vector3 scheduledMuzzleRail[2]{};
+    ge3::Vector3 scheduledMuzzleRail[2]{};
     float scheduledDelaySeconds = 0.0f;
     bool scheduledPredictionRequested = false;
     bool scheduledPredictionReady = false;
@@ -56,15 +56,15 @@ struct EnemyTargetingRuntimeState final {
     bool initialized = false;
     bool solutionLocked = false;
     // Smoothed turret head direction in rail coordinates (lateral, up, forward).
-    Vector3 turretAimDirection{0.0f, 0.0f, -1.0f};
+    ge3::Vector3 turretAimDirection{0.0f, 0.0f, -1.0f};
 };
 
 // Shared by the turret model and projectile spawn. Imported barrels point -Z.
-Vector3 ResolveTurretAimDirection(const CourseEnemyActor& actor);
-Vector3 ResolveTurretMuzzleRailPosition(const CourseEnemyActor& actor, float barrelSide);
+ge3::Vector3 ResolveTurretAimDirection(const CourseEnemyActor& actor);
+ge3::Vector3 ResolveTurretMuzzleRailPosition(const CourseEnemyActor& actor, float barrelSide);
 int ResolvePredictiveTurretBarrel(const CourseEnemyActor& actor);
 // Uses the actual barrel position at launch. x/y/z are lateral/up/rail distance.
-Vector3 ResolveEnemyProjectileTargetRailPosition(const CourseEnemyActor& actor, const Vector3& muzzle);
+ge3::Vector3 ResolveEnemyProjectileTargetRailPosition(const CourseEnemyActor& actor, const ge3::Vector3& muzzle);
 enum class EnemyForwardInterceptStatus : uint8_t {
     Reachable,
     NoFutureIntersection,
@@ -77,23 +77,23 @@ struct EnemyForwardInterceptSolution final {
     bool Reachable() const noexcept { return status == EnemyForwardInterceptStatus::Reachable; }
 };
 EnemyForwardInterceptSolution SolveEnemyForwardIntercept(
-    Vector3 relative, float forwardVelocity, float speed, float lifetime);
+    ge3::Vector3 relative, float forwardVelocity, float speed, float lifetime);
 EnemyForwardInterceptSolution SolveEnemyPredictedForwardIntercept(
     const RailTravelPrediction& prediction, float launchDelaySeconds,
-    Vector3 relativeAtLaunch, float speed, float lifetime);
+    ge3::Vector3 relativeAtLaunch, float speed, float lifetime);
 struct EnemyProjectileAimSolution final {
-    Vector3 targetRail{};
+    ge3::Vector3 targetRail{};
     float flightSeconds = 0.0f;
     bool reachable = true;
-    Vector3 muzzleRail{};
+    ge3::Vector3 muzzleRail{};
     float projectileSpeed = 0.0f;
 };
 EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
-    const CourseEnemyActor& actor, const Vector3& muzzle, float launchDelaySeconds = 0.0f);
+    const CourseEnemyActor& actor, const ge3::Vector3& muzzle, float launchDelaySeconds = 0.0f);
 bool CanEnemyProjectileVolleyReachTarget(const CourseEnemyActor& actor, float launchDelaySeconds = 0.0f);
-Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& actor, int projectileIndex,float launchDelaySeconds=0);
-Vector3 ResolveEnemyProjectileWorldPosition(const RailPath& rail, Vector3 position);
-Vector3 ResolveEnemyProjectileWorldPosition(const RailPathSample& sample, Vector3 position);
+ge3::Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& actor, int projectileIndex,float launchDelaySeconds=0);
+ge3::Vector3 ResolveEnemyProjectileWorldPosition(const RailPath& rail, ge3::Vector3 position);
+ge3::Vector3 ResolveEnemyProjectileWorldPosition(const RailPathSample& sample, ge3::Vector3 position);
 
 struct EnemyTargetingFrameInput final {
     const RailTravelPredictionInput* travelPredictionInput = nullptr;
@@ -101,7 +101,7 @@ struct EnemyTargetingFrameInput final {
     const RailPath* railPath = nullptr;
     const EnemyCombatPresentationSettings* presentationSettings = nullptr;
     const EnemyEncounterReadabilityDirector* readability = nullptr;
-    Vector3 cameraPosition{};
+    ge3::Vector3 cameraPosition{};
     bool hasCameraPosition = false;
     float deltaTime = 0.0f;
     float playerDistance = 0.0f;

@@ -60,27 +60,27 @@ float FloatProperty(const EditorSceneComponent& component, std::string_view name
     return (stream >> result) && Finite(result) ? result : fallback;
 }
 
-Vector3 VectorProperty(
+ge3::Vector3 VectorProperty(
     const EditorSceneComponent& component,
     std::string_view name,
-    Vector3 fallback) {
+    ge3::Vector3 fallback) {
     const EditorSceneProperty* property = Property(component, name);
     if (property == nullptr) return fallback;
     std::istringstream stream(property->value);
-    Vector3 result{};
+    ge3::Vector3 result{};
     if (!(stream >> result.x >> result.y >> result.z) ||
         !Finite(result.x) || !Finite(result.y) || !Finite(result.z)) return fallback;
     return result;
 }
 
-Vector4 ColorProperty(
+ge3::Vector4 ColorProperty(
     const EditorSceneComponent& component,
     std::string_view name,
-    Vector4 fallback) {
+    ge3::Vector4 fallback) {
     const EditorSceneProperty* property = Property(component, name);
     if (property == nullptr) return fallback;
     std::istringstream stream(property->value);
-    Vector4 result{};
+    ge3::Vector4 result{};
     if (!(stream >> result.x >> result.y >> result.z)) return fallback;
     if (!(stream >> result.w)) result.w = 1.0f;
     if (!Finite(result.x) || !Finite(result.y) || !Finite(result.z) || !Finite(result.w)) return fallback;
@@ -91,11 +91,11 @@ Vector4 ColorProperty(
     return result;
 }
 
-float Length(const Vector3& value) {
+float Length(const ge3::Vector3& value) {
     return std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
 }
 
-Vector3 NormalizeOr(Vector3 value, Vector3 fallback) {
+ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback) {
     const float length = Length(value);
     if (length <= 1.0e-6f) return fallback;
     value.x /= length;
@@ -165,7 +165,7 @@ bool MapResource(ID3D12Resource* resource, T*& mapped, std::string* errorMessage
 struct LightCandidate {
     const EditorSceneEntity* entity = nullptr;
     const EditorSceneComponent* component = nullptr;
-    Matrix4x4 world = MakeIdentity4x4();
+    ge3::Matrix4x4 world = ge3::MakeIdentity4x4();
     float priority = 0.0f;
 };
 
@@ -322,13 +322,13 @@ void EditorProductionMaterialPipeline::Shutdown() {
 bool EditorProductionMaterialPipeline::EnsureLightResources(std::string* errorMessage) {
     if (device_ == nullptr) return true;
     if (!directionalResource_ &&
-        (!CreateUploadBuffer(device_.Get(), sizeof(DirectionalLight), directionalResource_, errorMessage) ||
+        (!CreateUploadBuffer(device_.Get(), sizeof(ge3::DirectionalLight), directionalResource_, errorMessage) ||
          !MapResource(directionalResource_.Get(), mappedDirectional_, errorMessage))) return false;
     if (!pointResource_ &&
-        (!CreateUploadBuffer(device_.Get(), sizeof(PointLight), pointResource_, errorMessage) ||
+        (!CreateUploadBuffer(device_.Get(), sizeof(ge3::PointLight), pointResource_, errorMessage) ||
          !MapResource(pointResource_.Get(), mappedPoint_, errorMessage))) return false;
     if (!spotResource_ &&
-        (!CreateUploadBuffer(device_.Get(), sizeof(SpotLight), spotResource_, errorMessage) ||
+        (!CreateUploadBuffer(device_.Get(), sizeof(ge3::SpotLight), spotResource_, errorMessage) ||
          !MapResource(spotResource_.Get(), mappedSpot_, errorMessage))) return false;
     return true;
 }
@@ -397,11 +397,11 @@ bool EditorProductionMaterialPipeline::ResolveMaterial(
     built.shaderSource.graphHlslSource = artifact.hlslSource;
     built.shaderSource.textureAssetGuids = artifact.textureAssetGuids;
     if (device_ != nullptr) {
-        if (!CreateUploadBuffer(device_.Get(), sizeof(Material), built.resource, errorMessage) ||
+        if (!CreateUploadBuffer(device_.Get(), sizeof(ge3::Material), built.resource, errorMessage) ||
             !MapResource(built.resource.Get(), built.mapped, errorMessage)) return false;
         built.mapped->color = built.asset.baseColor;
         built.mapped->enableLighting = graph.shadingModel == EditorMaterialShadingModel::Lit;
-        built.mapped->uvTransform = MakeIdentity4x4();
+        built.mapped->uvTransform = ge3::MakeIdentity4x4();
         built.mapped->shininess = 1.0f + (1.0f - built.asset.roughness) * 127.0f;
         built.mapped->environmentCoefficient = Clamp(
             (std::max)(built.asset.environmentCoefficient, built.asset.metallic), 0.0f, 1.0f);
@@ -495,20 +495,20 @@ bool EditorProductionMaterialPipeline::Sync(
         iterator = materials_.erase(iterator);
     }
 
-    std::unordered_map<std::string, Matrix4x4> worldMatrices;
+    std::unordered_map<std::string, ge3::Matrix4x4> worldMatrices;
     std::unordered_set<std::string> visiting;
-    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> Matrix4x4 {
+    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> ge3::Matrix4x4 {
         if (const auto cached = worldMatrices.find(entity.guid); cached != worldMatrices.end())
             return cached->second;
-        if (!visiting.insert(entity.guid).second) return MakeIdentity4x4();
+        if (!visiting.insert(entity.guid).second) return ge3::MakeIdentity4x4();
         const EditorSceneComponent* transform = scene.FindComponent(entity, kEditorTransformComponentType);
-        const Vector3 translation = transform ? VectorProperty(*transform, "translation", {}) : Vector3{};
-        const Vector3 rotation = transform ? VectorProperty(*transform, "rotation", {}) : Vector3{};
-        const Vector3 scale = transform ? VectorProperty(*transform, "scale", {1.0f, 1.0f, 1.0f}) : Vector3{1.0f, 1.0f, 1.0f};
-        Matrix4x4 world = MakeAffineMatrix(scale, rotation, translation);
+        const ge3::Vector3 translation = transform ? VectorProperty(*transform, "translation", {}) : ge3::Vector3{};
+        const ge3::Vector3 rotation = transform ? VectorProperty(*transform, "rotation", {}) : ge3::Vector3{};
+        const ge3::Vector3 scale = transform ? VectorProperty(*transform, "scale", {1.0f, 1.0f, 1.0f}) : ge3::Vector3{1.0f, 1.0f, 1.0f};
+        ge3::Matrix4x4 world = ge3::MakeAffineMatrix(scale, rotation, translation);
         if (!entity.parentGuid.empty()) {
             if (const EditorSceneEntity* parent = scene.FindEntity(entity.parentGuid))
-                world = Multiply(world, self(self, *parent));
+                world = ge3::Multiply(world, self(self, *parent));
         }
         visiting.erase(entity.guid);
         worldMatrices.insert_or_assign(entity.guid, world);

@@ -32,19 +32,19 @@ inline bool Append(CourseAsset& course, const RailPath& incoming,
     const float t = (joinDistance - incoming.SegmentStartDistance(index)) / segmentLength;
     const auto splice = incoming.EvaluateSegmentAt(index, t);
     const auto& prefix = incoming.ControlPoints();
-    const Vector3 outgoing = incoming.TangentHandlePosition(index, false);
-    const Vector3 nextIncoming = incoming.TangentHandlePosition(index + 1, true);
-    const auto lerp = [t](Vector3 a, Vector3 b) {
-        return Vector3{std::lerp(a.x, b.x, t), std::lerp(a.y, b.y, t), std::lerp(a.z, b.z, t)};
+    const ge3::Vector3 outgoing = incoming.TangentHandlePosition(index, false);
+    const ge3::Vector3 nextIncoming = incoming.TangentHandlePosition(index + 1, true);
+    const auto lerp = [t](ge3::Vector3 a, ge3::Vector3 b) {
+        return ge3::Vector3{std::lerp(a.x, b.x, t), std::lerp(a.y, b.y, t), std::lerp(a.z, b.z, t)};
     };
-    const auto offset = [](Vector3 from, Vector3 to) {
-        return Vector3{to.x - from.x, to.y - from.y, to.z - from.z};
+    const auto offset = [](ge3::Vector3 from, ge3::Vector3 to) {
+        return ge3::Vector3{to.x - from.x, to.y - from.y, to.z - from.z};
     };
-    const Vector3 leftHandle = lerp(prefix[index].position, outgoing);
-    const Vector3 rightHandle = lerp(lerp(outgoing, nextIncoming),
+    const ge3::Vector3 leftHandle = lerp(prefix[index].position, outgoing);
+    const ge3::Vector3 rightHandle = lerp(lerp(outgoing, nextIncoming),
                                      lerp(nextIncoming, prefix[index + 1].position));
-    const Vector3 spliceIncoming = lerp(leftHandle, lerp(outgoing, nextIncoming));
-    const Vector3 splicePosition = lerp(spliceIncoming, rightHandle);
+    const ge3::Vector3 spliceIncoming = lerp(leftHandle, lerp(outgoing, nextIncoming));
+    const ge3::Vector3 splicePosition = lerp(spliceIncoming, rightHandle);
 
     course.railPoints.assign(prefix.begin(), prefix.begin() + index + 1);
     auto& last = course.railPoints.back();
@@ -54,14 +54,14 @@ inline bool Append(CourseAsset& course, const RailPath& incoming,
 
     RailPath localPath;
     cavern.ApplyToRailPath(localPath);
-    const Vector3 origin = cavern.railPoints.front().position;
-    const auto orient = [&](Vector3 local) {
-        return Vector3{splice.right.x * local.x + splice.up.x * local.y + splice.tangent.x * local.z,
+    const ge3::Vector3 origin = cavern.railPoints.front().position;
+    const auto orient = [&](ge3::Vector3 local) {
+        return ge3::Vector3{splice.right.x * local.x + splice.up.x * local.y + splice.tangent.x * local.z,
                        splice.right.y * local.x + splice.up.y * local.y + splice.tangent.y * local.z,
                        splice.right.z * local.x + splice.up.z * local.y + splice.tangent.z * local.z};
     };
     for (auto point : cavern.railPoints) {
-        const Vector3 relative = orient(offset(origin, point.position));
+        const ge3::Vector3 relative = orient(offset(origin, point.position));
         point.position = {splicePosition.x + relative.x, splicePosition.y + relative.y, splicePosition.z + relative.z};
         point.incomingTangent = orient(point.incomingTangent);
         point.outgoingTangent = orient(point.outgoingTangent);

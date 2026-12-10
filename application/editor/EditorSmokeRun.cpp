@@ -252,7 +252,7 @@ void RunViewportCoordinateGate(SmokeRun& smoke, std::ostream& log) {
             viewportRect,
             renderState.renderWidth,
             renderState.renderHeight,
-            MakeIdentity4x4()});
+            ge3::MakeIdentity4x4()});
     gizmo.Update(
         EditorTransformGizmoInput{
             &selection,
@@ -274,7 +274,7 @@ void RunViewportCoordinateGate(SmokeRun& smoke, std::ostream& log) {
         renderState.renderWidth,
         renderState.renderHeight,
         &coordinates,
-        Vector3{},
+        ge3::Vector3{},
         1.0f});
     overlay.Sink(EditorViewportOverlayLayerId::GameplayHud).Label(
         300.0f, 24.0f, "HUD", 0xffffffffu);

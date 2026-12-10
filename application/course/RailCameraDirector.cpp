@@ -14,19 +14,19 @@
 namespace {
 constexpr float kPi = 3.14159265358979323846f;
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector3 LerpVector3(const Vector3& a, const Vector3& b, float t) {
+ge3::Vector3 LerpVector3(const ge3::Vector3& a, const ge3::Vector3& b, float t) {
     return {
         a.x + (b.x - a.x) * t,
         a.y + (b.y - a.y) * t,
@@ -34,34 +34,34 @@ Vector3 LerpVector3(const Vector3& a, const Vector3& b, float t) {
     };
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-float Length(const Vector3& value) {
+float Length(const ge3::Vector3& value) {
     return std::sqrt((std::max)(0.0f, Dot(value, value)));
 }
 
-float Length2(const Vector2& value) {
+float Length2(const ge3::Vector2& value) {
     return std::sqrt((std::max)(0.0f, value.x * value.x + value.y * value.y));
 }
 
-Vector2 Add2(const Vector2& a, const Vector2& b) {
+ge3::Vector2 Add2(const ge3::Vector2& a, const ge3::Vector2& b) {
     return {a.x + b.x, a.y + b.y};
 }
 
-Vector2 Scale2(const Vector2& value, float scale) {
+ge3::Vector2 Scale2(const ge3::Vector2& value, float scale) {
     return {value.x * scale, value.y * scale};
 }
 
-Vector2 LerpVector2(const Vector2& a, const Vector2& b, float t) {
+ge3::Vector2 LerpVector2(const ge3::Vector2& a, const ge3::Vector2& b, float t) {
     return {
         a.x + (b.x - a.x) * t,
         a.y + (b.y - a.y) * t,
     };
 }
 
-Vector3 Cross(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Cross(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
@@ -69,7 +69,7 @@ Vector3 Cross(const Vector3& a, const Vector3& b) {
     };
 }
 
-Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float len2 = Dot(value, value);
     if (len2 <= 0.000001f) {
         return fallback;
@@ -78,8 +78,8 @@ Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
     return Scale(value, invLen);
 }
 
-Vector3 RotateAroundAxis(const Vector3& value, const Vector3& axis, float radians) {
-    const Vector3 n = NormalizeOr(axis, {0.0f, 0.0f, 1.0f});
+ge3::Vector3 RotateAroundAxis(const ge3::Vector3& value, const ge3::Vector3& axis, float radians) {
+    const ge3::Vector3 n = NormalizeOr(axis, {0.0f, 0.0f, 1.0f});
     const float c = std::cos(radians);
     const float s = std::sin(radians);
     return Add(
@@ -176,19 +176,19 @@ bool RoleLooksBoss(const std::string& role) {
 }
 
 struct RailCameraCompositionProjection {
-    Vector2 normalized{};
+    ge3::Vector2 normalized{};
     float forwardDistance = 0.0f;
     bool inFront = false;
 };
 
 RailCameraCompositionProjection ProjectCompositionPoint(
     const RailCameraDirectorFrame& frame,
-    const Vector3& point,
+    const ge3::Vector3& point,
     float aspectRatio) {
-    const Vector3 forward = NormalizeOr(Subtract(frame.target, frame.position), frame.forward);
-    const Vector3 right = NormalizeOr(Cross(frame.up, forward), {1.0f, 0.0f, 0.0f});
-    const Vector3 up = NormalizeOr(Cross(forward, right), frame.up);
-    const Vector3 delta = Subtract(point, frame.position);
+    const ge3::Vector3 forward = NormalizeOr(Subtract(frame.target, frame.position), frame.forward);
+    const ge3::Vector3 right = NormalizeOr(Cross(frame.up, forward), {1.0f, 0.0f, 0.0f});
+    const ge3::Vector3 up = NormalizeOr(Cross(forward, right), frame.up);
+    const ge3::Vector3 delta = Subtract(point, frame.position);
     const float forwardDistance = Dot(delta, forward);
 
     RailCameraCompositionProjection result{};
@@ -210,8 +210,8 @@ RailCameraCompositionProjection ProjectCompositionPoint(
 bool ResolveObstacleLineOfSightBlock(
     const CourseSpawnRuntime& runtime,
     const RailPath& railPath,
-    const Vector3& start,
-    const Vector3& target,
+    const ge3::Vector3& start,
+    const ge3::Vector3& target,
     uint32_t ignoredObstacleActorId,
     float padding,
     uint32_t& outOccluderActorId,
@@ -225,10 +225,10 @@ bool ResolveObstacleLineOfSightBlock(
         const bool slab=RailRouteHazards::IsSlab(obstacle);
         if(slab && obstacle.age>=RailRouteHazards::GroundImpact)continue;
         const auto rail=slab?RailRouteHazards::Stone(obstacle,obstacle.age).rail:
-            Vector3{obstacle.desc.lateralOffset,obstacle.desc.verticalOffset,
+            ge3::Vector3{obstacle.desc.lateralOffset,obstacle.desc.verticalOffset,
                 obstacle.desc.spawnDistance+obstacle.desc.distanceOffset};
-        const Vector3 center = ResolveRailLocal(railPath,rail.z,0,rail.x,rail.y);
-        const Vector3 extent{
+        const ge3::Vector3 center = ResolveRailLocal(railPath,rail.z,0,rail.x,rail.y);
+        const ge3::Vector3 extent{
             obstacle.desc.halfExtents.x + padding,
             obstacle.desc.halfExtents.y + padding,
             obstacle.desc.halfExtents.z + padding,
@@ -253,7 +253,7 @@ bool ResolveObstacleLineOfSightBlock(
     return true;
 }
 
-Vector3 ClosestPointOnAabb(const Vector3& point, const Vector3& minBounds, const Vector3& maxBounds) {
+ge3::Vector3 ClosestPointOnAabb(const ge3::Vector3& point, const ge3::Vector3& minBounds, const ge3::Vector3& maxBounds) {
     return {
         (std::clamp)(point.x, minBounds.x, maxBounds.x),
         (std::clamp)(point.y, minBounds.y, maxBounds.y),
@@ -261,14 +261,14 @@ Vector3 ClosestPointOnAabb(const Vector3& point, const Vector3& minBounds, const
     };
 }
 
-Vector3 ResolveAabbPushDirection(
-    const Vector3& point,
-    const Vector3& center,
-    const Vector3& minBounds,
-    const Vector3& maxBounds,
-    const Vector3& fallback) {
-    const Vector3 closest = ClosestPointOnAabb(point, minBounds, maxBounds);
-    const Vector3 outsideDirection = Subtract(point, closest);
+ge3::Vector3 ResolveAabbPushDirection(
+    const ge3::Vector3& point,
+    const ge3::Vector3& center,
+    const ge3::Vector3& minBounds,
+    const ge3::Vector3& maxBounds,
+    const ge3::Vector3& fallback) {
+    const ge3::Vector3 closest = ClosestPointOnAabb(point, minBounds, maxBounds);
+    const ge3::Vector3 outsideDirection = Subtract(point, closest);
     if (Dot(outsideDirection, outsideDirection) > 0.000001f) {
         return NormalizeOr(outsideDirection, fallback);
     }
@@ -280,7 +280,7 @@ Vector3 ResolveAabbPushDirection(
     const float dzMin = std::abs(point.z - minBounds.z);
     const float dzMax = std::abs(maxBounds.z - point.z);
     float best = dxMin;
-    Vector3 direction{-1.0f, 0.0f, 0.0f};
+    ge3::Vector3 direction{-1.0f, 0.0f, 0.0f};
     if (dxMax < best) {
         best = dxMax;
         direction = {1.0f, 0.0f, 0.0f};
@@ -301,7 +301,7 @@ Vector3 ResolveAabbPushDirection(
         direction = {0.0f, 0.0f, 1.0f};
     }
 
-    const Vector3 fromCenter = Subtract(point, center);
+    const ge3::Vector3 fromCenter = Subtract(point, center);
     if (Dot(fromCenter, fallback) > 0.0f) {
         direction = NormalizeOr(Add(direction, Scale(fallback, 0.35f)), direction);
     }
@@ -697,10 +697,10 @@ RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFra
         Add(lookSample.position, Scale(lookSample.up, frame.rig.lookUpOffset)),
         Scale(lookSample.tangent, frame.rig.lookForwardOffset));
     if (input.mountedCameraActive) {
-        const Vector3 desiredMountPosition = Add(
+        const ge3::Vector3 desiredMountPosition = Add(
             input.mountedCameraAnchor,
             input.mountedCameraOffset);
-        Vector3 correction = Subtract(desiredMountPosition, frame.position);
+        ge3::Vector3 correction = Subtract(desiredMountPosition, frame.position);
         const float correctionLength = Length(correction);
         const float maximumCorrection = (std::max)(
             0.0f, input.mountedMaximumCorrection);
@@ -746,10 +746,10 @@ RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFra
         ? (std::clamp)(input.titleHandoffWeight, 0.0f, 1.0f) : 0.0f;
     if (handoffWeight > 0.0f) {
         const auto& rig = input.titleHandoffRig;
-        const Vector3 departingEye = Add(cameraSample.position,
+        const ge3::Vector3 departingEye = Add(cameraSample.position,
             Add(Scale(cameraSample.tangent, -rig.backDistance),
                 Add(Scale(cameraSample.up, rig.verticalOffset), Scale(cameraSample.right, rig.lateralOffset))));
-        const Vector3 departingTarget = Add(cameraSample.position,
+        const ge3::Vector3 departingTarget = Add(cameraSample.position,
             Add(Scale(cameraSample.tangent, rig.lookAheadDistance + rig.lookForwardOffset),
                 Scale(cameraSample.up, rig.lookUpOffset)));
         frame.position = LerpVector3(frame.position, departingEye, handoffWeight);
@@ -766,16 +766,16 @@ RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFra
     if(carrierWeight>0.0f) {
         // A dedicated wide reveal keeps the cart low in frame and gives the
         // passing hull breathing room. Terrain and vehicle safety still run.
-        const Vector3 revealEye=Add(cameraSample.position,Add(
+        const ge3::Vector3 revealEye=Add(cameraSample.position,Add(
             Scale(cameraSample.tangent,Lerp(-42.0f,-12.0f,carrierHero)),Add(
             Scale(cameraSample.up,Lerp(11.0f,15.0f,carrierHero)),
             Scale(cameraSample.right,Lerp(3.0f,12.0f,carrierHero)))));
         frame.position=LerpVector3(frame.position,revealEye,carrierWeight);
-        const Vector3 cart=Add(cameraSample.position,Scale(cameraSample.up,3.0f));
-        const Vector3 cartDirection=NormalizeOr(Subtract(cart,frame.position),cameraSample.tangent);
-        const Vector3 shipDirection=NormalizeOr(Subtract(input.mothershipCameraSubject,frame.position),cameraSample.tangent);
+        const ge3::Vector3 cart=Add(cameraSample.position,Scale(cameraSample.up,3.0f));
+        const ge3::Vector3 cartDirection=NormalizeOr(Subtract(cart,frame.position),cameraSample.tangent);
+        const ge3::Vector3 shipDirection=NormalizeOr(Subtract(input.mothershipCameraSubject,frame.position),cameraSample.tangent);
         const float cartShare=0.35f*(1.0f-carrierHero);
-        const Vector3 direction=NormalizeOr(Add(Scale(cartDirection,cartShare),
+        const ge3::Vector3 direction=NormalizeOr(Add(Scale(cartDirection,cartShare),
             Scale(shipDirection,1.0f-cartShare)),cameraSample.tangent);
         frame.target=LerpVector3(frame.target,Add(frame.position,Scale(direction,65.0f)),carrierWeight);
         frame.baseTarget=frame.target;
@@ -786,13 +786,13 @@ RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFra
     const float startWeight=std::isfinite(input.startupCameraWeight)
         ? (std::clamp)(input.startupCameraWeight,0.0f,1.0f) : 0.0f;
     if(startWeight>0.0f) {
-        const auto toWorld=[&](Vector3 local) {
+        const auto toWorld=[&](ge3::Vector3 local) {
             return Add(cameraSample.position,Add(Scale(cameraSample.right,local.x),
                 Add(Scale(cameraSample.up,local.y),Scale(cameraSample.tangent,local.z))));
         };
-        const Vector3 eye=toWorld(input.startupCameraEyeOffset);
-        const auto subject=[&](uint32_t actorId,Vector3 fallback) {
-            Vector3 drone=toWorld(fallback);
+        const ge3::Vector3 eye=toWorld(input.startupCameraEyeOffset);
+        const auto subject=[&](uint32_t actorId,ge3::Vector3 fallback) {
+            ge3::Vector3 drone=toWorld(fallback);
             if(input.spawnRuntime==nullptr || actorId==0) return drone;
             for(const auto& actor:input.spawnRuntime->Enemies()) {
                 if(actor.actorId!=actorId) continue;
@@ -805,24 +805,24 @@ RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFra
             }
             return drone;
         };
-        const Vector3 drone=subject(input.startupCameraDroneId,input.startupCameraDroneOffset);
+        const ge3::Vector3 drone=subject(input.startupCameraDroneId,input.startupCameraDroneOffset);
         // Bisect viewing directions rather than world positions: a distant
         // drone must not push the nearer cart off the opposite screen edge.
-        const Vector3 cartDirection=NormalizeOr(Subtract(toWorld({0,5.8f,0}),eye),cameraSample.tangent);
-        Vector3 droneDirection=NormalizeOr(Subtract(drone,eye),cameraSample.tangent);
+        const ge3::Vector3 cartDirection=NormalizeOr(Subtract(toWorld({0,5.8f,0}),eye),cameraSample.tangent);
+        ge3::Vector3 droneDirection=NormalizeOr(Subtract(drone,eye),cameraSample.tangent);
         if(input.startupCameraWingmanId!=0) {
-            const Vector3 wingman=subject(input.startupCameraWingmanId,input.startupCameraWingmanOffset);
-            const Vector3 wingmanDirection=NormalizeOr(Subtract(wingman,eye),droneDirection);
+            const ge3::Vector3 wingman=subject(input.startupCameraWingmanId,input.startupCameraWingmanOffset);
+            const ge3::Vector3 wingmanDirection=NormalizeOr(Subtract(wingman,eye),droneDirection);
             // Lead the eye with the first pass; a small group bias leaves room
             // for the staggered second silhouette without switching subjects.
             droneDirection=NormalizeOr(Add(Scale(droneDirection,0.78f),
                 Scale(wingmanDirection,0.22f)),droneDirection);
         }
-        const Vector3 trackingDirection=NormalizeOr(Add(Scale(cartDirection,0.48f),
+        const ge3::Vector3 trackingDirection=NormalizeOr(Add(Scale(cartDirection,0.48f),
             Scale(droneDirection,0.52f)),cameraSample.tangent);
-        const Vector3 trackingTarget=Add(eye,Scale(trackingDirection,32.0f));
-        const Vector3 departureTarget=toWorld({0.0f,2.0f,14.0f});
-        const Vector3 target=LerpVector3(departureTarget,trackingTarget,
+        const ge3::Vector3 trackingTarget=Add(eye,Scale(trackingDirection,32.0f));
+        const ge3::Vector3 departureTarget=toWorld({0.0f,2.0f,14.0f});
+        const ge3::Vector3 target=LerpVector3(departureTarget,trackingTarget,
             (std::clamp)(input.startupCameraFocusBlend,0.0f,1.0f));
         frame.position=LerpVector3(frame.position,eye,startWeight);
         frame.target=LerpVector3(frame.target,target,startWeight);
@@ -855,7 +855,7 @@ RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFra
             (std::clamp)(input.sequenceViewWeight,0.0f,1.0f) : SmoothStep(frame.cinematicShotWeight)) *
             (1.0f - (std::max)({handoffWeight, carrierWeight, startWeight}));
         frame.authoredViewWeight = w;
-        const Vector3 baseForward = NormalizeOr(Subtract(frame.target, frame.position), cameraSample.tangent);
+        const ge3::Vector3 baseForward = NormalizeOr(Subtract(frame.target, frame.position), cameraSample.tangent);
         const float yaw = std::atan2(Dot(baseForward, cameraSample.right), Dot(baseForward, cameraSample.tangent));
         const float pitch = std::asin((std::clamp)(Dot(baseForward, cameraSample.up), -1.0f, 1.0f));
         // Interpolate angles rather than opposite look-at points: a 180-degree
@@ -864,10 +864,10 @@ RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFra
         // A shortest-arc choice would alternate sides as base yaw crosses zero.
         const float blendedYaw = Lerp(yaw, view.yaw, w);
         const float blendedPitch = Lerp(pitch, view.pitch, w);
-        const Vector3 direction = Add(Scale(cameraSample.up, std::sin(blendedPitch)),
+        const ge3::Vector3 direction = Add(Scale(cameraSample.up, std::sin(blendedPitch)),
             Add(Scale(cameraSample.tangent, std::cos(blendedPitch) * std::cos(blendedYaw)),
                 Scale(cameraSample.right, std::cos(blendedPitch) * std::sin(blendedYaw))));
-        const Vector3 eye = Add(cameraSample.position,
+        const ge3::Vector3 eye = Add(cameraSample.position,
             Add(Scale(cameraSample.right, view.positionOffset.x),
                 Add(Scale(cameraSample.up, view.positionOffset.y), Scale(cameraSample.tangent, view.positionOffset.z))));
         frame.position = LerpVector3(frame.position, eye, w);
@@ -908,7 +908,7 @@ RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFra
         const float phaseA = std::sin(directorTime_ * 38.0f);
         const float phaseB = std::sin(directorTime_ * 57.0f + 1.7f);
         const float effectiveShake = shakeAmplitude_ * (std::clamp)(cameraShakeScale, 0.0f, 1.0f);
-        const Vector3 offset = Add(
+        const ge3::Vector3 offset = Add(
             Scale(cameraSample.right, phaseA * effectiveShake * 0.12f * envelope),
             Scale(cameraSample.up, phaseB * effectiveShake * 0.08f * envelope));
         frame.position = Add(frame.position, offset);
@@ -919,7 +919,7 @@ RailCameraDirectorFrame RailCameraDirector::Evaluate(const RailCameraDirectorFra
     if (frame.shakeAmount > 0.0f) {
         const float phaseA = std::sin(directorTime_ * 23.0f + 0.4f);
         const float phaseB = std::sin(directorTime_ * 31.0f + 2.2f);
-        const Vector3 offset = Add(
+        const ge3::Vector3 offset = Add(
             Scale(cameraSample.right, phaseA * frame.shakeAmount * 0.045f),
             Scale(cameraSample.up, phaseB * frame.shakeAmount * 0.030f));
         frame.position = Add(frame.position, offset);
@@ -952,7 +952,7 @@ void RailCameraDirector::MeasureVehicleFraming(
     float right = -1.0e6f;
     frame.vehicleScreenTop = 1.0f;
     frame.vehicleScreenBottom = 0.0f;
-    for (const Vector3& corner : input.vehicleBoundsCorners) {
+    for (const ge3::Vector3& corner : input.vehicleBoundsCorners) {
         const auto projected = ProjectCompositionPoint(frame, corner, aspect);
         if (!projected.inFront || projected.forwardDistance <= input.nearClipDistance) {
             frame.vehicleFramingSafe = false;
@@ -985,11 +985,11 @@ void RailCameraDirector::ApplyVehicleFraming(
         vehicleFramingLift_ = 0.0f;
         return;
     }
-    const Vector3 forward = NormalizeOr(
+    const ge3::Vector3 forward = NormalizeOr(
         Subtract(frame.target, frame.position), cameraSample.tangent);
-    const Vector3 rolledUp = RotateAroundAxis(cameraSample.up, forward, frame.rig.roll);
-    const Vector3 right = NormalizeOr(Cross(rolledUp, forward), cameraSample.right);
-    const Vector3 up = NormalizeOr(Cross(forward, right), rolledUp);
+    const ge3::Vector3 rolledUp = RotateAroundAxis(cameraSample.up, forward, frame.rig.roll);
+    const ge3::Vector3 right = NormalizeOr(Cross(rolledUp, forward), cameraSample.right);
+    const ge3::Vector3 up = NormalizeOr(Cross(forward, right), rolledUp);
     const float aspect = input.viewportWidth > 0 && input.viewportHeight > 0
         ? static_cast<float>(input.viewportWidth) / input.viewportHeight
         : 16.0f / 9.0f;
@@ -1003,9 +1003,9 @@ void RailCameraDirector::ApplyVehicleFraming(
     // Solve both vertical edges. The previous one-sided lift could place the
     // roof below 65% while leaving the wheels outside the bottom of the frame.
     const auto verticalInterval = [&](float pullback,float topSlack=0.0f,float bottomSlack=0.0f) {
-        Vector2 interval{-16.0f,16.0f};
+        ge3::Vector2 interval{-16.0f,16.0f};
         for(const auto& corner:input.vehicleBoundsCorners) {
-            const Vector3 delta=Subtract(corner,frame.position);
+            const ge3::Vector3 delta=Subtract(corner,frame.position);
             const float depth=Dot(delta,forward)+pullback;
             interval.x=(std::max)(interval.x,Dot(delta,up)-(topNdc+topSlack)*tanY*depth);
             interval.y=(std::min)(interval.y,Dot(delta,up)-(bottomNdc-bottomSlack)*tanY*depth);
@@ -1018,8 +1018,8 @@ void RailCameraDirector::ApplyVehicleFraming(
     const auto fitsWidth = [&](float pullback) {
         float left = 1.0e6f;
         float rightEdge = -1.0e6f;
-        for (const Vector3& corner : input.vehicleBoundsCorners) {
-            const Vector3 delta = Subtract(corner, frame.position);
+        for (const ge3::Vector3& corner : input.vehicleBoundsCorners) {
+            const ge3::Vector3 delta = Subtract(corner, frame.position);
             const float depth = Dot(delta, forward) + pullback;
             if (depth <= (std::max)(1.0f, input.nearClipDistance * 2.0f)) {
                 return false;
@@ -1071,7 +1071,7 @@ void RailCameraDirector::ApplyVehicleFraming(
     const float action=std::isfinite(input.vehicleActionFramingWeight)?
         (std::clamp)(input.vehicleActionFramingWeight,0.0f,1.0f):0;
     const float retention=(std::max)(1.0f-hero*carrier,action);
-    const Vector3 correction = Scale(Add(
+    const ge3::Vector3 correction = Scale(Add(
         Scale(forward, -vehicleFramingPullback_), Scale(up, vehicleFramingLift_)),retention);
     frame.position = Add(frame.position, correction);
     frame.target = Add(frame.target, correction);
@@ -1343,13 +1343,13 @@ void RailCameraDirector::UpdateLookAtTarget(
         return;
     }
 
-    Vector3 weightedCenter{};
+    ge3::Vector3 weightedCenter{};
     float totalWeight = 0.0f;
     RailCameraLookAtPolicy bestPolicy = RailCameraLookAtPolicy::RailLookAhead;
     std::string bestReason = "rail look-ahead";
     float bestPriority = 0.0f;
 
-    const auto addCandidate = [&](const Vector3& point, float weight, RailCameraLookAtPolicy policy, const char* reason) {
+    const auto addCandidate = [&](const ge3::Vector3& point, float weight, RailCameraLookAtPolicy policy, const char* reason) {
         if (weight <= 0.0f) {
             return;
         }
@@ -1479,13 +1479,13 @@ void RailCameraDirector::UpdateLookAtTarget(
     const float blendT = 1.0f - std::exp(-dt * (std::max)(0.0f, rate));
     lookAtBlend_ = Lerp(lookAtBlend_, targetBlend, (std::clamp)(blendT, 0.0f, 1.0f));
 
-    Vector3 desiredTarget = frame.baseTarget;
+    ge3::Vector3 desiredTarget = frame.baseTarget;
     if (hasThreat) {
         frame.threatCenter = Scale(weightedCenter, 1.0f / totalWeight);
-        const Vector3 offset = Subtract(frame.threatCenter, frame.baseTarget);
+        const ge3::Vector3 offset = Subtract(frame.threatCenter, frame.baseTarget);
         const float offsetLength = Length(offset);
         const float maxOffset = (std::max)(0.0f, lookAtSettings_.maxTargetOffset);
-        const Vector3 clampedThreat =
+        const ge3::Vector3 clampedThreat =
             offsetLength > maxOffset && offsetLength > 0.0001f
                 ? Add(frame.baseTarget, Scale(offset, maxOffset / offsetLength))
                 : frame.threatCenter;
@@ -1501,14 +1501,14 @@ void RailCameraDirector::UpdateLookAtTarget(
     // Smooth the final correction (including its release weight) in the
     // moving rail frame. World-space lag and a second unsmoothed blend used
     // to kick the gaze when a group appeared or its last target disappeared.
-    const Vector3 worldOffset = Scale(Subtract(desiredTarget, frame.baseTarget), lookAtBlend_);
-    const Vector3 desiredOffset{Dot(worldOffset, cameraSample.right),
+    const ge3::Vector3 worldOffset = Scale(Subtract(desiredTarget, frame.baseTarget), lookAtBlend_);
+    const ge3::Vector3 desiredOffset{Dot(worldOffset, cameraSample.right),
         Dot(worldOffset, cameraSample.up), Dot(worldOffset, cameraSample.tangent)};
     if (!hasSmoothedLookAtTarget_) {
         smoothedLookAtTarget_ = {};
         hasSmoothedLookAtTarget_ = true;
     }
-    Vector3 correction = Scale(Subtract(desiredOffset, smoothedLookAtTarget_),
+    ge3::Vector3 correction = Scale(Subtract(desiredOffset, smoothedLookAtTarget_),
         (std::clamp)(blendT, 0.0f, 1.0f));
     const float correctionLength = Length(correction);
     const float maximumStep = 24.0f * dt;
@@ -1553,7 +1553,7 @@ void RailCameraDirector::ApplyCompositionSafety(
     }
 
     struct CompositionCandidate {
-        Vector3 point{};
+        ge3::Vector3 point{};
         float weight = 0.0f;
         const char* reason = "candidate";
     };
@@ -1565,7 +1565,7 @@ void RailCameraDirector::ApplyCompositionSafety(
         return forward >= compositionSafetySettings_.minForwardDistance &&
             forward <= compositionSafetySettings_.maxForwardDistance;
     };
-    const auto addCandidate = [&](const Vector3& point, float weight, const char* reason) {
+    const auto addCandidate = [&](const ge3::Vector3& point, float weight, const char* reason) {
         if (weight <= 0.0f) {
             return;
         }
@@ -1674,7 +1674,7 @@ void RailCameraDirector::ApplyCompositionSafety(
         (std::min)(1.0f, aimY + 0.02f),
         1.0f);
 
-    Vector2 weightedCorrection{};
+    ge3::Vector2 weightedCorrection{};
     float weightedRisk = 0.0f;
     float totalWeight = 0.0f;
     const char* strongestReason = "composition pressure";
@@ -1730,7 +1730,7 @@ void RailCameraDirector::ApplyCompositionSafety(
     }
 
     const float risk = (std::clamp)(weightedRisk / totalWeight, 0.0f, 1.5f);
-    const Vector2 desiredCorrection = Scale2(
+    const ge3::Vector2 desiredCorrection = Scale2(
         weightedCorrection,
         compositionSafetySettings_.correctionGain / (std::max)(0.001f, totalWeight));
     const float targetBlend = risk > 0.015f ? 1.0f : 0.0f;
@@ -1749,12 +1749,12 @@ void RailCameraDirector::ApplyCompositionSafety(
         smoothedCompositionCorrection_ = Scale2(smoothedCompositionCorrection_, 1.0f / correctionLength);
     }
 
-    const Vector3 forward = NormalizeOr(Subtract(frame.target, frame.position), cameraSample.tangent);
-    const Vector3 right = NormalizeOr(Cross(frame.up, forward), cameraSample.right);
-    const Vector3 up = NormalizeOr(Cross(forward, right), cameraSample.up);
+    const ge3::Vector3 forward = NormalizeOr(Subtract(frame.target, frame.position), cameraSample.tangent);
+    const ge3::Vector3 right = NormalizeOr(Cross(frame.up, forward), cameraSample.right);
+    const ge3::Vector3 up = NormalizeOr(Cross(forward, right), cameraSample.up);
     const float worldScale = (std::max)(0.0f, compositionSafetySettings_.maxTargetCorrection) *
         (std::clamp)(compositionSafetyBlend_, 0.0f, 1.0f);
-    const Vector3 worldCorrection = Add(
+    const ge3::Vector3 worldCorrection = Add(
         Scale(right, smoothedCompositionCorrection_.x * worldScale),
         Scale(up, smoothedCompositionCorrection_.y * worldScale));
 
@@ -1801,7 +1801,7 @@ void RailCameraDirector::ApplyLineOfSightSafety(
     }
 
     struct LineOfSightCandidate {
-        Vector3 point{};
+        ge3::Vector3 point{};
         float weight = 0.0f;
         uint32_t ignoredObstacleActorId = 0;
         const char* reason = "target occluded";
@@ -1814,7 +1814,7 @@ void RailCameraDirector::ApplyLineOfSightSafety(
         return forward >= lineOfSightSettings_.minForwardDistance &&
             forward <= lineOfSightSettings_.maxForwardDistance;
     };
-    const auto addCandidate = [&](const Vector3& point, float weight, uint32_t ignoredObstacleActorId, const char* reason) {
+    const auto addCandidate = [&](const ge3::Vector3& point, float weight, uint32_t ignoredObstacleActorId, const char* reason) {
         if (weight <= 0.0f) {
             return;
         }
@@ -2000,11 +2000,11 @@ void RailCameraDirector::ApplyCameraCollisionProtection(
     const float requiredClearance = (std::max)(
         collisionProtectionSettings_.minClearance,
         (std::max)(0.01f, input.nearClipDistance) * collisionProtectionSettings_.nearClipClearanceMultiplier);
-    const Vector3 fallbackDirection = NormalizeOr(
+    const ge3::Vector3 fallbackDirection = NormalizeOr(
         Add(Scale(frame.forward, -0.55f), Scale(cameraSample.up, 0.45f)),
         cameraSample.up);
 
-    Vector3 accumulatedPush{};
+    ge3::Vector3 accumulatedPush{};
     float largestDeficit = 0.0f;
     float closestDistance = 9999.0f;
     uint32_t closestObstacle = 0;
@@ -2012,20 +2012,20 @@ void RailCameraDirector::ApplyCameraCollisionProtection(
 
     for (const CourseObstacleActor& obstacle : input.spawnRuntime->Obstacles()) {
         ++frame.cameraCollisionObstacleCount;
-        const Vector3 center = ResolveRailLocal(
+        const ge3::Vector3 center = ResolveRailLocal(
             *input.railPath,
             obstacle.desc.spawnDistance,
             obstacle.desc.distanceOffset,
             obstacle.desc.lateralOffset,
             obstacle.desc.verticalOffset);
-        const Vector3 extent{
+        const ge3::Vector3 extent{
             obstacle.desc.halfExtents.x + padding,
             obstacle.desc.halfExtents.y + padding,
             obstacle.desc.halfExtents.z + padding,
         };
-        const Vector3 minBounds{center.x - extent.x, center.y - extent.y, center.z - extent.z};
-        const Vector3 maxBounds{center.x + extent.x, center.y + extent.y, center.z + extent.z};
-        const Vector3 closest = ClosestPointOnAabb(frame.position, minBounds, maxBounds);
+        const ge3::Vector3 minBounds{center.x - extent.x, center.y - extent.y, center.z - extent.z};
+        const ge3::Vector3 maxBounds{center.x + extent.x, center.y + extent.y, center.z + extent.z};
+        const ge3::Vector3 closest = ClosestPointOnAabb(frame.position, minBounds, maxBounds);
         const float distance = Length(Subtract(frame.position, closest));
         if (distance < closestDistance) {
             closestDistance = distance;
@@ -2038,7 +2038,7 @@ void RailCameraDirector::ApplyCameraCollisionProtection(
         ++unsafeCount;
         const float deficit = requiredClearance - distance;
         largestDeficit = (std::max)(largestDeficit, deficit);
-        const Vector3 direction = ResolveAabbPushDirection(
+        const ge3::Vector3 direction = ResolveAabbPushDirection(
             frame.position,
             center,
             minBounds,
@@ -2062,7 +2062,7 @@ void RailCameraDirector::ApplyCameraCollisionProtection(
 
     const float maxPush = (std::max)(0.0f, collisionProtectionSettings_.maxPushDistance);
     const float pushScale = pushLength > maxPush && pushLength > 0.0001f ? maxPush / pushLength : 1.0f;
-    const Vector3 push = Scale(accumulatedPush, pushScale);
+    const ge3::Vector3 push = Scale(accumulatedPush, pushScale);
     const float appliedPush = Length(push);
     frame.position = Add(frame.position, push);
     frame.target = Add(
@@ -2146,11 +2146,11 @@ void RailCameraDirector::ApplySegmentTransitionPolish(
     const float positionBlendLimit = (std::max)(0.0f, segmentTransitionSettings_.maxPositionBlendDistance);
     const float targetBlendLimit = (std::max)(0.0f, segmentTransitionSettings_.maxTargetBlendDistance);
 
-    const auto blendVectorWithLimit = [](const Vector3& from, const Vector3& to, float t, float maxDistance) {
-        const Vector3 delta = Subtract(to, from);
+    const auto blendVectorWithLimit = [](const ge3::Vector3& from, const ge3::Vector3& to, float t, float maxDistance) {
+        const ge3::Vector3 delta = Subtract(to, from);
         const float distance = Length(delta);
         if (maxDistance > 0.0f && distance > maxDistance && distance > 0.0001f) {
-            const Vector3 limited = Add(from, Scale(delta, maxDistance / distance));
+            const ge3::Vector3 limited = Add(from, Scale(delta, maxDistance / distance));
             return LerpVector3(limited, to, t);
         }
         return LerpVector3(from, to, t);
@@ -2158,8 +2158,8 @@ void RailCameraDirector::ApplySegmentTransitionPolish(
 
     // Blend compositions in moving rail frames. Blending from a frozen world
     // position briefly stops the camera, then accelerates it to catch the cart.
-    const auto transport = [](const Vector3& point, const RailPathSample& from, const RailPathSample& to) {
-        const Vector3 offset = Subtract(point, from.position);
+    const auto transport = [](const ge3::Vector3& point, const RailPathSample& from, const RailPathSample& to) {
+        const ge3::Vector3 offset = Subtract(point, from.position);
         return Add(to.position, Add(Add(
             Scale(to.right, Dot(offset, from.right)),
             Scale(to.up, Dot(offset, from.up))),

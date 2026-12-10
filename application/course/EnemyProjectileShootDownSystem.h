@@ -15,8 +15,8 @@ enum class EnemyProjectileShootDownRejectReason : uint8_t {
 
 struct EnemyProjectileShootDownRequest final {
     uint64_t shotId = 0;
-    Vector3 rayOrigin{};
-    Vector3 rayDirection{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 rayOrigin{};
+    ge3::Vector3 rayDirection{0.0f, 0.0f, 1.0f};
     float maximumDistance = 0.0f;
     float maximumWorldHitDistance = 0.0f;
     float damage = 0.0f;
@@ -34,8 +34,8 @@ struct EnemyProjectileShootDownResult final {
     uint32_t ownerActorId = 0;
     EnemyProjectileShootDownRejectReason rejectReason =
         EnemyProjectileShootDownRejectReason::None;
-    Vector3 worldHitPoint{};
-    Vector3 worldHitNormal{};
+    ge3::Vector3 worldHitPoint{};
+    ge3::Vector3 worldHitNormal{};
     float hitDistance = 0.0f;
     float appliedDamage = 0.0f;
     float remainingHitPoints = 0.0f;
@@ -44,12 +44,12 @@ struct EnemyProjectileShootDownResult final {
     bool destroyed = false;
     // Only the first contact owns the surrounding clash. The same immutable
     // volume is forwarded to presentation on the contact frame.
-    Vector3 clashCenter{};
+    ge3::Vector3 clashCenter{};
     float clashRadius = 0.0f;
     float primaryRadius = 0.0f;
     bool secondaryClash = false;
 
-    Vector3 SurfaceContact() const noexcept {
+    ge3::Vector3 SurfaceContact() const noexcept {
         return {worldHitPoint.x-worldHitNormal.x*primaryRadius,
             worldHitPoint.y-worldHitNormal.y*primaryRadius,
             worldHitPoint.z-worldHitNormal.z*primaryRadius};

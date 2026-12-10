@@ -22,12 +22,12 @@ Bounds ExpandedBounds(const CourseOverviewMapRect& rect, float amount) {
         rect.x + rect.width + amount, rect.y + rect.height + amount};
 }
 
-bool Contains(const Bounds& bounds, Vector2 point, float radius = 0.0f) {
+bool Contains(const Bounds& bounds, ge3::Vector2 point, float radius = 0.0f) {
     return point.x + radius >= bounds.left && point.x - radius <= bounds.right &&
         point.y + radius >= bounds.top && point.y - radius <= bounds.bottom;
 }
 
-bool Intersects(const Bounds& bounds, Vector2 a, Vector2 b) {
+bool Intersects(const Bounds& bounds, ge3::Vector2 a, ge3::Vector2 b) {
     const float left = (std::min)(a.x, b.x);
     const float right = (std::max)(a.x, b.x);
     const float top = (std::min)(a.y, b.y);
@@ -36,13 +36,13 @@ bool Intersects(const Bounds& bounds, Vector2 a, Vector2 b) {
         bottom >= bounds.top && top <= bounds.bottom;
 }
 
-float DistanceSquared(Vector2 a, Vector2 b) {
+float DistanceSquared(ge3::Vector2 a, ge3::Vector2 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     return x * x + y * y;
 }
 
-float PointSegmentDistanceSquared(Vector2 point, Vector2 a, Vector2 b) {
+float PointSegmentDistanceSquared(ge3::Vector2 point, ge3::Vector2 a, ge3::Vector2 b) {
     const float x = b.x - a.x;
     const float y = b.y - a.y;
     const float lengthSquared = x * x + y * y;
@@ -54,7 +54,7 @@ float PointSegmentDistanceSquared(Vector2 point, Vector2 a, Vector2 b) {
 }
 
 void SimplifyRange(
-    const std::vector<Vector2>& source,
+    const std::vector<ge3::Vector2>& source,
     std::size_t first,
     std::size_t last,
     float errorSquared,
@@ -76,15 +76,15 @@ void SimplifyRange(
     SimplifyRange(source, split, last, errorSquared, keep);
 }
 
-std::vector<Vector2> SimplifyPolyline(
-    const std::vector<Vector2>& source,
+std::vector<ge3::Vector2> SimplifyPolyline(
+    const std::vector<ge3::Vector2>& source,
     float pixelError) {
     if (source.size() <= 2u || pixelError <= 0.0f) return source;
     std::vector<uint8_t> keep(source.size(), 0u);
     keep.front() = keep.back() = 1u;
     SimplifyRange(source, 0u, source.size() - 1u,
         pixelError * pixelError, keep);
-    std::vector<Vector2> result;
+    std::vector<ge3::Vector2> result;
     result.reserve(source.size());
     for (std::size_t index = 0; index < source.size(); ++index) {
         if (keep[index] != 0u) result.push_back(source[index]);

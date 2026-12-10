@@ -2,10 +2,12 @@
 #pragma once
 #include "utils/Math/MathUtils.h"  // Transform, Matrix4x4, Vector4 などの定義があるヘッダに差し替えて
 
+namespace ge3::graphics {
+
 // 単純な 2D/3D スプライト1枚分の情報
 struct Sprite {
-    Transform transform;  // scale, rotate, translate を全部持つ既存の Transform を利用
-    Vector4   color;      // RGBA (0〜1)
+    ge3::Transform transform;  // scale, rotate, translate を全部持つ既存の Transform を利用
+    ge3::Vector4   color;      // RGBA (0〜1)
 
     // 描画に使うテクスチャ（SRV）の GPU ハンドル
     // すでに TextureManager で SRV を取っているなら、そこから GPU ハンドルを渡せばOK
@@ -22,3 +24,5 @@ struct Sprite {
         transform.rotate.z = rad;
     }
 };
+
+} // namespace ge3::graphics

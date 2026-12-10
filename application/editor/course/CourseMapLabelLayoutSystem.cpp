@@ -36,13 +36,13 @@ bool Intersects(const LabelRect& a, const LabelRect& b) {
         a.top < b.bottom && a.bottom > b.top;
 }
 
-float DistanceSquared(Vector2 a, Vector2 b) {
+float DistanceSquared(ge3::Vector2 a, ge3::Vector2 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     return x * x + y * y;
 }
 
-Vector2 ClampPosition(Vector2 position, Vector2 size,
+ge3::Vector2 ClampPosition(ge3::Vector2 position, ge3::Vector2 size,
     const CourseOverviewMapRect& rect, float edgePadding) {
     const float minimumX = rect.x + edgePadding;
     const float minimumY = rect.y + edgePadding;
@@ -54,7 +54,7 @@ Vector2 ClampPosition(Vector2 position, Vector2 size,
         (std::clamp)(position.y, minimumY, maximumY)};
 }
 
-LabelRect MakeRect(Vector2 position, Vector2 size, float padding) {
+LabelRect MakeRect(ge3::Vector2 position, ge3::Vector2 size, float padding) {
     return {position.x - padding, position.y - padding,
         position.x + size.x + padding, position.y + size.y + padding};
 }
@@ -123,11 +123,11 @@ const CourseMapLabelLayoutFrame& CourseMapLabelLayoutSystem::Build(
             ++frame_.stats.suppressedByBudget;
             continue;
         }
-        const Vector2 size{
+        const ge3::Vector2 size{
             (std::max)(settings_.estimatedGlyphWidth,
                 static_cast<float>(candidate.text.size()) * settings_.estimatedGlyphWidth),
             settings_.estimatedLineHeight};
-        std::vector<Vector2> attempts;
+        std::vector<ge3::Vector2> attempts;
         attempts.reserve(1u + settings_.displacementRings * 8u);
         attempts.push_back(candidate.preferredPosition);
         for (uint32_t ring = 1; ring <= settings_.displacementRings; ++ring) {
@@ -143,9 +143,9 @@ const CourseMapLabelLayoutFrame& CourseMapLabelLayoutSystem::Build(
         }
 
         bool placed = false;
-        Vector2 position{};
+        ge3::Vector2 position{};
         LabelRect bounds{};
-        for (Vector2 attempt : attempts) {
+        for (ge3::Vector2 attempt : attempts) {
             attempt = ClampPosition(attempt, size, rect, settings_.edgePaddingPixels);
             const LabelRect test = MakeRect(attempt, size, settings_.paddingPixels);
             bool collision = false;

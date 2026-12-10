@@ -16,10 +16,10 @@ constexpr float kDestroyedRuptureStartSeconds = 0.055f;
 constexpr float kMinimumLaserTravelDurationSeconds = 0.01f;
 constexpr float kMinimumVisibleLaserOpacity = 0.001f;
 
-Vector3 Add(Vector3 a,Vector3 b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
-Vector3 Scale(Vector3 v,float s){return {v.x*s,v.y*s,v.z*s};}
-float Length(Vector3 v){return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);}
-Vector3 Point(const RailPath& rail,float d,float x,float y){
+ge3::Vector3 Add(ge3::Vector3 a,ge3::Vector3 b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
+ge3::Vector3 Scale(ge3::Vector3 v,float s){return {v.x*s,v.y*s,v.z*s};}
+float Length(ge3::Vector3 v){return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);}
+ge3::Vector3 Point(const RailPath& rail,float d,float x,float y){
     const auto s=rail.Evaluate(d); return Add(s.position,Add(Scale(s.right,x),Scale(s.up,y)));
 }
 }
@@ -68,7 +68,7 @@ RailLockImpactFrame RailLockContact::Presentation() const {
     return frame;
 }
 // 残骸の姿勢や着弾後の移動に合わせて、演出の中心を求める。
-Vector3 RailLockContact::CenterAt(float time) const {
+ge3::Vector3 RailLockContact::CenterAt(float time) const {
     if(destroyed && hasWreckPose) {
         const auto body=EvaluateTwinShieldDroneDestructionBody(wreckPose,time);
         return {body.m[3][0]-1.02f*body.m[2][0],body.m[3][1]-1.02f*body.m[2][1],body.m[3][2]-1.02f*body.m[2][2]};
@@ -99,9 +99,9 @@ RailLockDebrisFrame RailLockContact::Debris() const {
     RailLockDebrisFrame frame;
     if(!destroyed || !std::isfinite(age) || !std::isfinite(size) || size<=0 || age<0 || age>=Duration()) return frame;
     if (rearPanelIndex >= 0) {
-        const auto tangent = Normalize(std::abs(normal.y) < .95f ? Vector3{normal.z, 0, -normal.x} :
-            Vector3{0, -normal.z, normal.y});
-        const Vector3 up{normal.y*tangent.z-normal.z*tangent.y, normal.z*tangent.x-normal.x*tangent.z,
+        const auto tangent = ge3::Normalize(std::abs(normal.y) < .95f ? ge3::Vector3{normal.z, 0, -normal.x} :
+            ge3::Vector3{0, -normal.z, normal.y});
+        const ge3::Vector3 up{normal.y*tangent.z-normal.z*tangent.y, normal.z*tangent.x-normal.x*tangent.z,
             normal.x*tangent.y-normal.y*tangent.x};
         for (unsigned i = 0; i < 10; ++i) {
             const float t = age - .005f * float(i % 5);
@@ -125,9 +125,9 @@ RailLockDebrisFrame RailLockContact::Debris() const {
         }
         return frame;
     }
-    const auto anchor=hasWreckPose?BuildTwinShieldDroneWorldMatrix(wreckPose):MakeIdentity4x4();
-    const auto right=Normalize(Vector3{anchor.m[0][0],anchor.m[0][1],anchor.m[0][2]});
-    const auto up=Normalize(Vector3{anchor.m[1][0],anchor.m[1][1],anchor.m[1][2]});
+    const auto anchor=hasWreckPose?BuildTwinShieldDroneWorldMatrix(wreckPose):ge3::MakeIdentity4x4();
+    const auto right=ge3::Normalize(ge3::Vector3{anchor.m[0][0],anchor.m[0][1],anchor.m[0][2]});
+    const auto up=ge3::Normalize(ge3::Vector3{anchor.m[1][0],anchor.m[1][1],anchor.m[1][2]});
     const float side=hasWreckPose?TwinShieldDestructionSide(wreckPose):(shotId%2?1.0f:-1.0f);
     const float detach=hasWreckPose?TwinShieldDroneDetachAge(wreckPose,side):0.24f;
     for(uint32_t i=0;i<frame.fragments.size();++i) {
@@ -137,8 +137,8 @@ RailLockDebrisFrame RailLockContact::Debris() const {
         if(t<0 || t>=life) continue;
         const float seed=float((shotId+i*17)%97)*0.731f;
         const float wing=armor?((i-4)%4==3?-side:side):(i%2?-1.0f:1.0f);
-        Vector3 origin=CenterAt(born);
-        Vector3 inherited=drift;
+        ge3::Vector3 origin=CenterAt(born);
+        ge3::Vector3 inherited=drift;
         if(armor && hasWreckPose) {
             auto release=wreckPose;release.destructionAge=born;
             const auto breakup=EvaluateTwinShieldDroneBreakup(release);
@@ -174,17 +174,17 @@ float RailLockLaser::Opacity() const {
     return resolved ? (std::max)(0.0f,1.0f-(age-endedAge)/kLaserFadeDurationSeconds) : 1.0f;
 }
 // 各対象に向かうレーザーを、発射順に応じて左右へ広げた曲線として求める。
-Vector3 RailLockLaser::Curve(float progress) const {
+ge3::Vector3 RailLockLaser::Curve(float progress) const {
     const float t=(std::clamp)(progress,0.0f,1.0f);
     const float u=t*(0.65f+0.35f*t),v=1-u;
     const auto delta=Add(end,Scale(start,-1));
     const float length=Length(delta);
-    const auto direction=length>0.001f?Scale(delta,1/length):Vector3{0,0,1};
+    const auto direction=length>0.001f?Scale(delta,1/length):ge3::Vector3{0,0,1};
     const auto right=direction.x*direction.x+direction.z*direction.z>0.00001f ?
-        Normalize(Vector3{direction.z,0,-direction.x}):Vector3{1,0,0};
+        ge3::Normalize(ge3::Vector3{direction.z,0,-direction.x}):ge3::Vector3{1,0,0};
     const float side=(index&1u)?-1.0f:1.0f;
     const float spread=(std::min)(length*0.12f,1.1f+0.4f*float(index%4));
-    const Vector3 fan=Add(Scale(right,side*spread),Vector3{0,0.8f+0.3f*float(index%3),0});
+    const ge3::Vector3 fan=Add(Scale(right,side*spread),ge3::Vector3{0,0.8f+0.3f*float(index%3),0});
     const auto a=Add(start,Add(Scale(delta,0.22f),fan));
     const auto b=Add(start,Add(Scale(delta,0.72f),Scale(fan,0.55f)));
     return Add(Add(Scale(start,v*v*v),Scale(a,3*v*v*u)),Add(Scale(b,3*v*u*u),Scale(end,u*u*u)));
@@ -213,7 +213,7 @@ bool RailLockVolley::Visible() const {
 }
 // 対象の生存や部位の状態を再確認し、現在のワールド座標を求める。
 bool RailLockVolley::TargetPosition(const RailLockTargetHandle& target,const RailPath& rail,
-        const CourseSpawnRuntime& runtime,Vector3& position) {
+        const CourseSpawnRuntime& runtime,ge3::Vector3& position) {
     // 大型弾は個別の弾IDを使い、飛行中で迎撃可能な弾だけを追う。
     if(target.kind==RailLockTargetKind::Projectile) {
         const auto found=std::find_if(runtime.Bullets().begin(),runtime.Bullets().end(),
@@ -259,7 +259,7 @@ bool RailLockVolley::TargetPosition(const RailLockTargetHandle& target,const Rai
 }
 // 確定ロックと発射承認済みの弾を組み合わせ、射程内の対象への飛行を登録する。
 size_t RailLockVolley::Enqueue(std::span<const RailLockToken> tokens,std::span<const WeaponShot> weapons,
-        Vector3 muzzle,const RailPath& rail,const CourseSpawnRuntime& runtime,const RailLockSettings& settings) {
+        ge3::Vector3 muzzle,const RailPath& rail,const CourseSpawnRuntime& runtime,const RailLockSettings& settings) {
     if(tokens.empty() || weapons.empty() || rail.Length()<=0 || !settings.Validate() ||
         !std::isfinite(muzzle.x) || !std::isfinite(muzzle.y) || !std::isfinite(muzzle.z)) return 0;
     Batch batch; batch.id=nextId_++;batch.tokens=static_cast<uint32_t>(tokens.size());batch.maxLocks=settings.maxLocks;
@@ -270,7 +270,7 @@ size_t RailLockVolley::Enqueue(std::span<const RailLockToken> tokens,std::span<c
         if(seenShots_.contains(weapons[i].shotId))continue;
         if(std::any_of(lasers_.begin(),lasers_.end(),[&](const auto& s){return s.weapon.shotId==weapons[i].shotId;})) continue;
         if(!std::isfinite(weapons[i].range) || !std::isfinite(weapons[i].damage) || weapons[i].damage<0) continue;
-        Vector3 end;
+        ge3::Vector3 end;
         if(!TargetPosition(tokens[i].target,rail,runtime,end)) continue;
         const float distance=Length(Add(end,Scale(muzzle,-1)));
         if(!std::isfinite(distance) || distance>weapons[i].range || weapons[i].shotId==0) continue;
@@ -288,7 +288,7 @@ size_t RailLockVolley::Enqueue(std::span<const RailLockToken> tokens,std::span<c
     return batch.pending;
 }
 // レーザーの飛行を進め、着弾時にダメージを処理して一斉射撃の結果を集計する。
-void RailLockVolley::Update(float dt,Vector3 muzzle,const RailPath& rail,CourseSpawnRuntime& runtime,
+void RailLockVolley::Update(float dt,ge3::Vector3 muzzle,const RailPath& rail,CourseSpawnRuntime& runtime,
         CourseCollisionSystem& collision,const CourseAsset* course,
         const TerrainGenerationSettings* terrainSettings,const TerrainEditLayer* terrainPreview) {
     hits_.clear();completed_.clear();
@@ -299,7 +299,7 @@ void RailLockVolley::Update(float dt,Vector3 muzzle,const RailPath& rail,CourseS
         laser.age+=dt;
         if(laser.resolved) continue;
         // 対象が移動するので、飛行中も終点を取り直す。
-        Vector3 target;
+        ge3::Vector3 target;
         const bool valid=TargetPosition(laser.target,rail,runtime,target);
         if(valid) {
             laser.end=ResolveEnemyShieldLockEndpoint(laser.target,muzzle,target,runtime);

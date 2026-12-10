@@ -17,10 +17,10 @@ enum class RailVehicleMountedMovementMode : uint8_t {
 };
 
 struct RailVehicleMountDefinition final {
-    Vector3 player{0.0f, 0.0f, 0.0f};
-    Vector3 weapon{0.0f, 1.4f, 1.8f};
-    Vector3 camera{0.0f, 3.2f, -7.5f};
-    Vector3 damageVfx{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 player{0.0f, 0.0f, 0.0f};
+    ge3::Vector3 weapon{0.0f, 1.4f, 1.8f};
+    ge3::Vector3 camera{0.0f, 3.2f, -7.5f};
+    ge3::Vector3 damageVfx{0.0f, 1.0f, 0.0f};
 };
 
 // Immutable vehicle tuning. The vehicle remains kinematic and advances through
@@ -29,7 +29,7 @@ struct RailVehicleDefinition final {
     std::string vehicleId = "rail_vehicle.mine_cart";
     RailVehicleMountedMovementMode mountedMovementMode =
         RailVehicleMountedMovementMode::VehicleMounted;
-    Vector3 collisionHalfExtents{2.4f, 1.4f, 4.0f};
+    ge3::Vector3 collisionHalfExtents{2.4f, 1.4f, 4.0f};
     float bodyVerticalOffset = 1.4f;
     float maximumSpeed = 68.0f;
     float acceleration = 22.0f;
@@ -67,14 +67,14 @@ struct RailVehicleRuntimeState final {
     float signedCurvature = 0.0f;
     float grade = 0.0f;
     uint32_t segmentIndex = 0;
-    Vector3 position{};
-    Vector3 forward{0.0f, 0.0f, 1.0f};
-    Vector3 up{0.0f, 1.0f, 0.0f};
-    Vector3 right{1.0f, 0.0f, 0.0f};
-    Vector3 playerMountPosition{};
-    Vector3 weaponMountPosition{};
-    Vector3 cameraMountPosition{};
-    Vector3 damageVfxMountPosition{};
+    ge3::Vector3 position{};
+    ge3::Vector3 forward{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 up{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 right{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 playerMountPosition{};
+    ge3::Vector3 weaponMountPosition{};
+    ge3::Vector3 cameraMountPosition{};
+    ge3::Vector3 damageVfxMountPosition{};
     bool movementEnabled = false;
     bool emergencyBraking = false;
     bool atCourseEnd = false;

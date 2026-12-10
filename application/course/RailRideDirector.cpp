@@ -5,11 +5,11 @@
 
 namespace {
 
-float Dot(Vector3 a, Vector3 b) {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Cross(Vector3 a, Vector3 b) {
+ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) {
     return {
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,

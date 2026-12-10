@@ -8,7 +8,7 @@
 namespace editor {
 namespace {
 
-float SquaredDistance(Vector2 a, Vector2 b) {
+float SquaredDistance(ge3::Vector2 a, ge3::Vector2 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     return x * x + y * y;
@@ -127,7 +127,7 @@ bool CourseRailElevationProfileEditor::SetSettings(
     return true;
 }
 
-void CourseRailElevationProfileEditor::Pan(Vector2 deltaPixels) {
+void CourseRailElevationProfileEditor::Pan(ge3::Vector2 deltaPixels) {
     if (deltaPixels.x == 0.0f && deltaPixels.y == 0.0f) return;
     CourseRailElevationProfileSettings candidate = settings_;
     candidate.panPixels.x += deltaPixels.x;
@@ -136,7 +136,7 @@ void CourseRailElevationProfileEditor::Pan(Vector2 deltaPixels) {
 }
 
 void CourseRailElevationProfileEditor::ZoomAt(
-    Vector2 mapPosition,
+    ge3::Vector2 mapPosition,
     float distanceFactor,
     float heightFactor) {
     if (!frame_.valid || !std::isfinite(mapPosition.x) || !std::isfinite(mapPosition.y) ||
@@ -306,7 +306,7 @@ void CourseRailElevationProfileEditor::SetFocusDistance(float railDistance) {
     if (multiView_ != nullptr) multiView_->SetFocusDistance(state_.focusDistance);
 }
 
-Vector2 CourseRailElevationProfileEditor::Project(float railDistance, float height) const {
+ge3::Vector2 CourseRailElevationProfileEditor::Project(float railDistance, float height) const {
     const float innerWidth = (std::max)(1.0f, viewport_.width - settings_.paddingPixels * 2.0f);
     const float innerHeight = (std::max)(1.0f, viewport_.height - settings_.paddingPixels * 2.0f);
     const float length = (std::max)(0.001f, frame_.railLength);
@@ -435,7 +435,7 @@ void CourseRailElevationProfileEditor::ClearPublishedPreview() {
     if (multiView_ != nullptr) multiView_->ClearPreviewCourse();
 }
 
-void CourseRailElevationProfileEditor::UpdateHover(Vector2 mapPosition) {
+void CourseRailElevationProfileEditor::UpdateHover(ge3::Vector2 mapPosition) {
     state_.hoveredMarker = -1;
     float best = 100.0f;
     for (uint32_t index = 0; index < frame_.markers.size(); ++index) {

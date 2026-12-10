@@ -6,15 +6,15 @@
 #include <vector>
 #include <Windows.h>
 
-namespace core { class Device; }
+namespace ge3::core { class Device; }
 
-namespace graphics {
+namespace ge3::graphics {
 
     class SwapChain {
     public:
-        bool Create(core::Device& dev, HWND hwnd, UINT width, UINT height, UINT bufferCount = 2);
-        void Resize(core::Device& dev, UINT width, UINT height);
-        HRESULT Present(core::Device& dev, UINT syncInterval = 1);
+        bool Create(ge3::core::Device& dev, HWND hwnd, UINT width, UINT height, UINT bufferCount = 2);
+        void Resize(ge3::core::Device& dev, UINT width, UINT height);
+        HRESULT Present(ge3::core::Device& dev, UINT syncInterval = 1);
         bool SetMaximumFrameLatency(UINT maxLatency);
 
         UINT CurrentIndex() const { return swapChain_->GetCurrentBackBufferIndex(); }
@@ -26,7 +26,7 @@ namespace graphics {
         ID3D12DescriptorHeap* RtvHeap()          const { return rtvHeap_.Get(); }
 
     private:
-        void CreateRTVs(core::Device& dev);
+        void CreateRTVs(ge3::core::Device& dev);
         void ReleaseBuffers();
 
     private:
@@ -39,4 +39,4 @@ namespace graphics {
         bool allowTearing_ = false;
     };
 
-} // namespace graphics
+} // namespace ge3::graphics

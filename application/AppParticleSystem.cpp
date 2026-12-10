@@ -13,7 +13,7 @@ AppParticleSystem::AppParticleSystem()
 
 Microsoft::WRL::ComPtr<ID3D12Resource> AppParticleSystem::CreateInstancingResource(
     ID3D12Device* device) const {
-    return CreateBufferResource(device, sizeof(ParticleForGPU) * maxInstances_);
+    return ge3::graphics::CreateBufferResource(device, sizeof(ParticleForGPU) * maxInstances_);
 }
 
 void AppParticleSystem::InitializeInstancingBuffer(
@@ -37,8 +37,8 @@ void AppParticleSystem::InitializeInstancingBuffer(
     }
 
     for (uint32_t i = 0; i < maxInstances_; ++i) {
-        instancingData_[i].World = MakeIdentity4x4();
-        instancingData_[i].WVP = MakeIdentity4x4();
+        instancingData_[i].World = ge3::MakeIdentity4x4();
+        instancingData_[i].WVP = ge3::MakeIdentity4x4();
         instancingData_[i].uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
         instancingData_[i].textureIndex = 1;
     }
@@ -74,7 +74,7 @@ void AppParticleSystem::SetAccelerationField(const AccelerationField& accelerati
     accelerationField_ = accelerationField;
 }
 
-void AppParticleSystem::AddParticle(const Vector3& baseTranslate) {
+void AppParticleSystem::AddParticle(const ge3::Vector3& baseTranslate) {
     if (!kEnableBackgroundParticles) {
         return;
     }
@@ -102,11 +102,11 @@ Particle AppParticleSystem::MakeNewParticle() {
     Particle particle{};
     const float scale = distScale(randomEngine_);
     const float palette = distPalette(randomEngine_);
-    const Vector4 coolColor = palette < 0.34f
-        ? Vector4{0.02f, 0.62f, 0.74f, 0.1f}
+    const ge3::Vector4 coolColor = palette < 0.34f
+        ? ge3::Vector4{0.02f, 0.62f, 0.74f, 0.1f}
         : (palette < 0.68f
-            ? Vector4{0.02f, 0.22f, 0.62f, 0.08f}
-            : Vector4{0.02f, 0.48f, 0.22f, 0.08f});
+            ? ge3::Vector4{0.02f, 0.22f, 0.62f, 0.08f}
+            : ge3::Vector4{0.02f, 0.48f, 0.22f, 0.08f});
 
     particle.transform.scale = {scale, scale, 1.0f};
     particle.transform.rotate = {0.0f, 0.0f, 0.0f};
@@ -126,7 +126,7 @@ Particle AppParticleSystem::MakeNewParticle() {
     return particle;
 }
 
-Particle AppParticleSystem::MakeNewParticle(const Vector3& baseTranslate) {
+Particle AppParticleSystem::MakeNewParticle(const ge3::Vector3& baseTranslate) {
     Particle particle = MakeNewParticle();
     std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
     std::uniform_real_distribution<float> distScale(0.08f, 0.22f);
@@ -143,7 +143,7 @@ Particle AppParticleSystem::MakeNewParticle(const Vector3& baseTranslate) {
 }
 
 uint32_t AppParticleSystem::UpdateInstances(
-    const Matrix4x4& viewProj,
+    const ge3::Matrix4x4& viewProj,
     float deltaTime) {
     if (!kEnableBackgroundParticles) {
         particles_.clear();
@@ -176,16 +176,16 @@ uint32_t AppParticleSystem::UpdateInstances(
             continue;
         }
 
-        Matrix4x4 world = MakeAffineMatrix(
+        ge3::Matrix4x4 world = ge3::MakeAffineMatrix(
             it->transform.scale,
             it->transform.rotate,
             it->transform.translate);
         instancingData_[numInstances].World = world;
-        instancingData_[numInstances].WVP = Multiply(world, viewProj);
+        instancingData_[numInstances].WVP = ge3::Multiply(world, viewProj);
 
         const float normalizedAge = it->currentTime / it->lifeTime;
         const float alpha = 1.0f - (normalizedAge * normalizedAge);
-        Vector4 color = it->color;
+        ge3::Vector4 color = it->color;
         const float visibility = color.w * alpha;
         color.x *= visibility;
         color.y *= visibility;

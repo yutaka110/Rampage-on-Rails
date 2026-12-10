@@ -17,8 +17,8 @@ struct OutcomeProfile final {
     std::u8string_view headline = u8"防御成功!";
     std::u8string_view perfectHeadline = u8"防御成功!";
     std::u8string_view detailText{};
-    Vector4 primaryColor{0.24f, 1.0f, 0.64f, 1.0f};
-    Vector4 secondaryColor{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 primaryColor{0.24f, 1.0f, 0.64f, 1.0f};
+    ge3::Vector4 secondaryColor{1.0f, 1.0f, 1.0f, 1.0f};
     float displayDurationScale = 1.0f;
     float hapticDurationScale = 1.0f;
     float hapticLow = 0.0f;

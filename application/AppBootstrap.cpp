@@ -19,7 +19,7 @@ bool AppBootstrap::Initialize(HINSTANCE hInstance) {
     SetUnhandledExceptionFilter(ExportDump);
     std::filesystem::create_directory("logs");
 
-    eng::platform::WindowDesc desc;
+    ge3::platform::WindowDesc desc;
     desc.title = u"レールであばレール";
     desc.width = 1280;
     desc.height = 720;

@@ -12,7 +12,7 @@ struct CourseMeshRenderItem;
 namespace app {
 
 struct RailAirframeReviewAim {
-    Vector2 cursorPosition{};
+    ge3::Vector2 cursorPosition{};
     bool firePrimary = false;
 };
 
@@ -23,7 +23,7 @@ std::optional<RailAirframeReviewAim> EvaluateRailAirframeReviewAim(
     float reviewAge,
     const std::vector<CourseMeshRenderItem>& meshItems,
     const std::vector<CourseEnemyActor>& enemies,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     uint32_t viewportWidth,
     uint32_t viewportHeight);
 

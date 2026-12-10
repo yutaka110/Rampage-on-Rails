@@ -6,6 +6,8 @@
 // あなたの環境の CreateBufferResource に合わせて include
 #include "utils/dx12/BufferHelper.h"   // CreateBufferResource(device, size) 的なヘルパーに合わせて
 
+namespace ge3::graphics {
+
 using Microsoft::WRL::ComPtr;
 
 bool SpriteRenderer::Initialize(
@@ -32,8 +34,8 @@ bool SpriteRenderer::Initialize(
 // 四角形ジオメトリ作成（-0.5〜0.5 の板ポリ）
 bool SpriteRenderer::CreateGeometry() {
     struct Vertex {
-        Vector4 position;
-        Vector2 texcoord;
+        ge3::Vector4 position;
+        ge3::Vector2 texcoord;
     };
 
     // 頂点 4, インデックス 6 の矩形
@@ -91,7 +93,7 @@ bool SpriteRenderer::CreateConstantBuffer() {
     cbResource_->Map(0, nullptr, reinterpret_cast<void**>(&cbMapped_));
 
     // 初期値
-    cbMapped_->worldViewProj = MakeIdentity4x4();
+    cbMapped_->worldViewProj = ge3::MakeIdentity4x4();
     cbMapped_->color = { 1, 1, 1, 1 };
     return true;
 }
@@ -103,7 +105,7 @@ void SpriteRenderer::DrawSprite(
     ID3D12RootSignature* rootSignature,
     ID3D12PipelineState* pipelineState,
     const Sprite& sprite,
-    const Matrix4x4& viewProj
+    const ge3::Matrix4x4& viewProj
 ) {
     assert(cmdList);
     assert(rootSignature);
@@ -119,11 +121,11 @@ void SpriteRenderer::DrawSprite(
     cmdList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
     // Sprite の Transform から World 行列を作成
-    Matrix4x4 world =
-        MakeAffineMatrix(sprite.transform.scale, sprite.transform.rotate, sprite.transform.translate);
+    ge3::Matrix4x4 world =
+        ge3::MakeAffineMatrix(sprite.transform.scale, sprite.transform.rotate, sprite.transform.translate);
 
     // WVP = world * viewProj
-    cbMapped_->worldViewProj = Multiply(world, viewProj);
+    cbMapped_->worldViewProj = ge3::Multiply(world, viewProj);
     cbMapped_->color = sprite.color;
 
     // CBV & SRV セット
@@ -141,3 +143,5 @@ void SpriteRenderer::DrawSprite(
     // 描画
     cmdList->DrawIndexedInstanced(6, 1, 0, 0, 0);
 }
+
+} // namespace ge3::graphics

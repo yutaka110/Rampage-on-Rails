@@ -29,11 +29,11 @@ float Clamp(float value, float minimum, float maximum) {
     return (std::max)(minimum, (std::min)(maximum, value));
 }
 
-float Length(const Vector3& value) {
+float Length(const ge3::Vector3& value) {
     return std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
 }
 
-Vector3 NormalizeOr(Vector3 value, Vector3 fallback) {
+ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback) {
     const float length = Length(value);
     if (length <= 1.0e-6f) return fallback;
     value.x /= length;
@@ -42,7 +42,7 @@ Vector3 NormalizeOr(Vector3 value, Vector3 fallback) {
     return value;
 }
 
-Vector3 TransformPointNoDivide(const Vector3& value, const Matrix4x4& matrix) {
+ge3::Vector3 TransformPointNoDivide(const ge3::Vector3& value, const ge3::Matrix4x4& matrix) {
     return {
         value.x * matrix.m[0][0] + value.y * matrix.m[1][0] +
             value.z * matrix.m[2][0] + matrix.m[3][0],
@@ -52,7 +52,7 @@ Vector3 TransformPointNoDivide(const Vector3& value, const Matrix4x4& matrix) {
             value.z * matrix.m[2][2] + matrix.m[3][2]};
 }
 
-Vector3 TransformDirection(const Vector3& value, const Matrix4x4& matrix) {
+ge3::Vector3 TransformDirection(const ge3::Vector3& value, const ge3::Matrix4x4& matrix) {
     return {
         value.x * matrix.m[0][0] + value.y * matrix.m[1][0] + value.z * matrix.m[2][0],
         value.x * matrix.m[0][1] + value.y * matrix.m[1][1] + value.z * matrix.m[2][1],
@@ -81,19 +81,19 @@ bool BoolProperty(const EditorSceneComponent& component, std::string_view name, 
          property->value != "False" && fallback);
 }
 
-Vector3 VectorProperty(const EditorSceneComponent& component, std::string_view name, Vector3 fallback) {
+ge3::Vector3 VectorProperty(const EditorSceneComponent& component, std::string_view name, ge3::Vector3 fallback) {
     const EditorSceneProperty* property = Property(component, name);
     if (property == nullptr) return fallback;
     std::istringstream input(property->value);
-    Vector3 result{};
+    ge3::Vector3 result{};
     if (!(input >> result.x >> result.y >> result.z) || !std::isfinite(result.x) ||
         !std::isfinite(result.y) || !std::isfinite(result.z)) return fallback;
     return result;
 }
 
-Vector4 ColorProperty(const EditorSceneComponent& component) {
+ge3::Vector4 ColorProperty(const EditorSceneComponent& component) {
     const EditorSceneProperty* property = Property(component, "color");
-    Vector4 result{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 result{1.0f, 1.0f, 1.0f, 1.0f};
     if (property == nullptr) return result;
     std::istringstream input(property->value);
     if (!(input >> result.x >> result.y >> result.z)) return {1.0f, 1.0f, 1.0f, 1.0f};
@@ -105,16 +105,16 @@ Vector4 ColorProperty(const EditorSceneComponent& component) {
     return result;
 }
 
-Matrix4x4 ToMatrix4x4(FXMMATRIX value) {
+ge3::Matrix4x4 ToMatrix4x4(FXMMATRIX value) {
     XMFLOAT4X4 stored{};
     XMStoreFloat4x4(&stored, value);
-    Matrix4x4 result{};
+    ge3::Matrix4x4 result{};
     std::memcpy(result.m, stored.m, sizeof(result.m));
     return result;
 }
 
-Matrix4x4 LookAt(const Vector3& eye, const Vector3& target, Vector3 up) {
-    const Vector3 forward = NormalizeOr(
+ge3::Matrix4x4 LookAt(const ge3::Vector3& eye, const ge3::Vector3& target, ge3::Vector3 up) {
+    const ge3::Vector3 forward = NormalizeOr(
         {target.x - eye.x, target.y - eye.y, target.z - eye.z}, {0.0f, 0.0f, 1.0f});
     if (std::abs(forward.x * up.x + forward.y * up.y + forward.z * up.z) > 0.98f)
         up = {0.0f, 0.0f, 1.0f};
@@ -162,7 +162,7 @@ struct LightCandidate {
     const EditorSceneEntity* entity = nullptr;
     const EditorSceneComponent* component = nullptr;
     EditorProductionLightType type = EditorProductionLightType::Directional;
-    Matrix4x4 world = MakeIdentity4x4();
+    ge3::Matrix4x4 world = ge3::MakeIdentity4x4();
     float priority = 0.0f;
     float shadowPriority = 0.0f;
     bool castsShadow = false;
@@ -385,10 +385,10 @@ bool EditorProductionLightingPipeline::CreateShadowPipeline(std::string* errorMe
 
 bool EditorProductionLightingPipeline::Sync(
     const EditorScene& scene,
-    const Vector3& cameraWorldPosition,
-    const Matrix4x4& view,
-    const Matrix4x4& projection,
-    const Matrix4x4& viewProjection,
+    const ge3::Vector3& cameraWorldPosition,
+    const ge3::Matrix4x4& view,
+    const ge3::Matrix4x4& projection,
+    const ge3::Matrix4x4& viewProjection,
     uint32_t viewportWidth,
     uint32_t viewportHeight,
     float nearPlane,
@@ -412,21 +412,21 @@ bool EditorProductionLightingPipeline::Sync(
     stats_ = {};
     stats_.shadowAtlasBytes = atlasBytes;
 
-    std::unordered_map<std::string, Matrix4x4> worlds;
+    std::unordered_map<std::string, ge3::Matrix4x4> worlds;
     std::unordered_map<std::string, bool> hierarchyVisible;
     std::unordered_set<std::string> visiting;
     std::unordered_set<std::string> visibilityVisiting;
-    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> Matrix4x4 {
+    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> ge3::Matrix4x4 {
         if (const auto found = worlds.find(entity.guid); found != worlds.end()) return found->second;
-        if (!visiting.insert(entity.guid).second) return MakeIdentity4x4();
+        if (!visiting.insert(entity.guid).second) return ge3::MakeIdentity4x4();
         const EditorSceneComponent* transform = scene.FindComponent(entity, kEditorTransformComponentType);
-        const Vector3 translation = transform ? VectorProperty(*transform, "translation", {}) : Vector3{};
-        const Vector3 rotation = transform ? VectorProperty(*transform, "rotation", {}) : Vector3{};
-        const Vector3 scale = transform ? VectorProperty(*transform, "scale", {1.0f, 1.0f, 1.0f}) : Vector3{1.0f, 1.0f, 1.0f};
-        Matrix4x4 world = MakeAffineMatrix(scale, rotation, translation);
+        const ge3::Vector3 translation = transform ? VectorProperty(*transform, "translation", {}) : ge3::Vector3{};
+        const ge3::Vector3 rotation = transform ? VectorProperty(*transform, "rotation", {}) : ge3::Vector3{};
+        const ge3::Vector3 scale = transform ? VectorProperty(*transform, "scale", {1.0f, 1.0f, 1.0f}) : ge3::Vector3{1.0f, 1.0f, 1.0f};
+        ge3::Matrix4x4 world = ge3::MakeAffineMatrix(scale, rotation, translation);
         if (!entity.parentGuid.empty()) {
             if (const EditorSceneEntity* parent = scene.FindEntity(entity.parentGuid))
-                world = Multiply(world, self(self, *parent));
+                world = ge3::Multiply(world, self(self, *parent));
         }
         visiting.erase(entity.guid);
         worlds.insert_or_assign(entity.guid, world);
@@ -483,10 +483,10 @@ bool EditorProductionLightingPipeline::Sync(
     lights_.reserve(candidates.size());
     for (const LightCandidate& candidate : candidates) {
         const EditorSceneComponent& component = *candidate.component;
-        const Vector4 color = ColorProperty(component);
+        const ge3::Vector4 color = ColorProperty(component);
         const float intensity = Clamp(FloatProperty(component, "intensity", 1.0f), 0.0f, 100000.0f);
-        const Vector3 position{candidate.world.m[3][0], candidate.world.m[3][1], candidate.world.m[3][2]};
-        Vector3 direction = VectorProperty(component, "direction", {0.0f, -1.0f, 0.0f});
+        const ge3::Vector3 position{candidate.world.m[3][0], candidate.world.m[3][1], candidate.world.m[3][2]};
+        ge3::Vector3 direction = VectorProperty(component, "direction", {0.0f, -1.0f, 0.0f});
         direction = NormalizeOr(TransformDirection(direction, candidate.world), {0.0f, -1.0f, 0.0f});
         float range = 1000000.0f;
         float decay = 0.0f;
@@ -536,21 +536,21 @@ bool EditorProductionLightingPipeline::Sync(
         const uint32_t lightIndex = shadowOrder[slot];
         const LightCandidate& candidate = candidates[lightIndex];
         const EditorProductionGpuLight& light = lights_[lightIndex];
-        const Vector3 position{light.positionRange.x, light.positionRange.y, light.positionRange.z};
-        const Vector3 direction{light.directionType.x, light.directionType.y, light.directionType.z};
-        Matrix4x4 lightView{};
-        Matrix4x4 lightProjection{};
+        const ge3::Vector3 position{light.positionRange.x, light.positionRange.y, light.positionRange.z};
+        const ge3::Vector3 direction{light.directionType.x, light.directionType.y, light.directionType.z};
+        ge3::Matrix4x4 lightView{};
+        ge3::Matrix4x4 lightProjection{};
         if (candidate.type == EditorProductionLightType::Directional) {
-            const Vector3 eye{cameraWorldPosition.x - direction.x * 100.0f,
+            const ge3::Vector3 eye{cameraWorldPosition.x - direction.x * 100.0f,
                 cameraWorldPosition.y - direction.y * 100.0f,
                 cameraWorldPosition.z - direction.z * 100.0f};
             lightView = LookAt(eye, cameraWorldPosition, {0.0f, 1.0f, 0.0f});
-            lightProjection = MakeOrthographicMatrix(-75.0f, 75.0f, 75.0f, -75.0f, 0.1f, 300.0f);
+            lightProjection = ge3::MakeOrthographicMatrix(-75.0f, 75.0f, 75.0f, -75.0f, 0.1f, 300.0f);
         } else {
-            const Vector3 target{position.x + direction.x, position.y + direction.y, position.z + direction.z};
+            const ge3::Vector3 target{position.x + direction.x, position.y + direction.y, position.z + direction.z};
             lightView = LookAt(position, target, {0.0f, 1.0f, 0.0f});
             const float angle = std::acos(Clamp(light.attenuationShadow.y, -0.999f, 0.999f));
-            lightProjection = MakePerspectiveFovMatrix(
+            lightProjection = ge3::MakePerspectiveFovMatrix(
                 (std::max)(0.01f, angle * 2.0f), 1.0f, 0.05f,
                 (std::max)(0.1f, light.positionRange.w));
         }
@@ -559,7 +559,7 @@ bool EditorProductionLightingPipeline::Sync(
         allocation.type = candidate.type;
         allocation.lightIndex = lightIndex;
         allocation.atlasSlice = slot;
-        allocation.lightViewProjection = Multiply(lightView, lightProjection);
+        allocation.lightViewProjection = ge3::Multiply(lightView, lightProjection);
         shadowAllocations_.push_back(allocation);
         lights_[lightIndex].attenuationShadow.z = static_cast<float>(slot);
     }
@@ -613,8 +613,8 @@ bool EditorProductionLightingPipeline::Sync(
                 0, constants_.sliceCount - 1);
             continue;
         }
-        const Vector3 position{light.positionRange.x, light.positionRange.y, light.positionRange.z};
-        const Vector3 viewPosition = TransformPointNoDivide(position, view);
+        const ge3::Vector3 position{light.positionRange.x, light.positionRange.y, light.positionRange.z};
+        const ge3::Vector3 viewPosition = TransformPointNoDivide(position, view);
         const float range = light.positionRange.w;
         if (viewPosition.z + range < nearPlane || viewPosition.z - range > farPlane) continue;
         const float clipX = position.x * viewProjection.m[0][0] +
@@ -673,7 +673,7 @@ void EditorProductionLightingPipeline::UploadCpuData() {
     if (mappedShadowDraws_ != nullptr) {
         for (const EditorProductionShadowAllocation& shadow : shadowAllocations_) {
             std::memcpy(mappedShadowDraws_ + static_cast<uint64_t>(shadow.atlasSlice) * kConstantAlignment,
-                &shadow.lightViewProjection, sizeof(Matrix4x4));
+                &shadow.lightViewProjection, sizeof(ge3::Matrix4x4));
         }
     }
 }

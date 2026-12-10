@@ -56,7 +56,7 @@ struct RailAimAssistSettings {
 
 struct RailAimAssistCandidate {
     RailLockTargetHandle target{};
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     float distance = 0.0f;
     float angularErrorDegrees = 0.0f;
     float angleScore = 0.0f;
@@ -87,7 +87,7 @@ struct RailAimAssistFrame {
     RailAimState assistedAim{};
     std::vector<RailAimAssistCandidate> candidates;
     RailLockTargetHandle target{};
-    Vector3 targetWorldPosition{};
+    ge3::Vector3 targetWorldPosition{};
     float targetScore = 0.0f;
     float correctionDegrees = 0.0f;
     float appliedStrength = 0.0f;

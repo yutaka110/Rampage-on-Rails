@@ -52,7 +52,7 @@ bool DebugSceneRenderer::Initialize(
 
     // DirectionalLight 初期値（main.cpp で directionalLightData に入れていたものと同じ）
     directionalLightInit_.color = { 1.0f, 1.0f, 1.0f, 1.0f };
-    Vector3 dir = { 0.0f, -1.0f, 0.0f };
+    ge3::Vector3 dir = { 0.0f, -1.0f, 0.0f };
     float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
     dir.x /= len; dir.y /= len; dir.z /= len;
     directionalLightInit_.direction = dir;
@@ -61,7 +61,7 @@ bool DebugSceneRenderer::Initialize(
     *directionalLightData_ = directionalLightInit_;
 
     // WVP 初期値（単位行列）
-    *wvpData_ = MakeIdentity4x4();
+    *wvpData_ = ge3::MakeIdentity4x4();
 
     return true;
 }
@@ -164,9 +164,9 @@ bool DebugSceneRenderer::CreateRootSignatureAndPSO(
     // 3. 各種定数バッファを作成
     // ============================
     // Material (b0, PS)
-    materialResourceSprite_ = CreateBufferResource(device_, sizeof(Material));
+    materialResourceSprite_ = ge3::graphics::CreateBufferResource(device_, sizeof(ge3::Material));
     {
-        Material* materialData = nullptr;
+        ge3::Material* materialData = nullptr;
         materialResourceSprite_->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
         // デフォルト値
         materialData->color = { 1.0f, 1.0f, 1.0f, 1.0f };
@@ -174,19 +174,19 @@ bool DebugSceneRenderer::CreateRootSignatureAndPSO(
         materialData->shininess = 8.0f;
         materialData->environmentCoefficient = 0.0f;
         materialData->specularMode = 1;
-        materialData->uvTransform = MakeIdentity4x4();
+        materialData->uvTransform = ge3::MakeIdentity4x4();
         // メンバに保持
         // （ヘッダ側の型が Material* なら）
         // materialDataSprite_ = materialData;
     }
 
     // WVP (b0, VS)
-    wvpResource_ = CreateBufferResource(device_, sizeof(Matrix4x4));
+    wvpResource_ = ge3::graphics::CreateBufferResource(device_, sizeof(ge3::Matrix4x4));
     wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&wvpData_));
-    *wvpData_ = MakeIdentity4x4();
+    *wvpData_ = ge3::MakeIdentity4x4();
 
     // DirectionalLight (b1, PS)
-    directionalLightResource_ = CreateBufferResource(device_, sizeof(DirectionalLight));
+    directionalLightResource_ = ge3::graphics::CreateBufferResource(device_, sizeof(ge3::DirectionalLight));
     directionalLightResource_->Map(0, nullptr, reinterpret_cast<void**>(&directionalLightData_));
     directionalLightData_->color = { 1.0f, 1.0f, 1.0f, 1.0f };
     directionalLightData_->direction = { 0.0f, -1.0f, 0.0f };
@@ -361,19 +361,19 @@ bool DebugSceneRenderer::CreateSpriteGeometry() {
     //   vertexResourceSprite_->Map(...);
     //   indexResourceSprite_->Map(...);
 
-    vertexResourceSprite_ = CreateBufferResource(device_, sizeof(VertexData) * 6);
-    indexResourceSprite_ = CreateBufferResource(device_, sizeof(uint32_t) * 6);
+    vertexResourceSprite_ = ge3::graphics::CreateBufferResource(device_, sizeof(ge3::VertexData) * 6);
+    indexResourceSprite_ = ge3::graphics::CreateBufferResource(device_, sizeof(uint32_t) * 6);
 
     vertexBufferViewSprite_.BufferLocation = vertexResourceSprite_->GetGPUVirtualAddress();
-    vertexBufferViewSprite_.SizeInBytes = sizeof(VertexData) * 6;
-    vertexBufferViewSprite_.StrideInBytes = sizeof(VertexData);
+    vertexBufferViewSprite_.SizeInBytes = sizeof(ge3::VertexData) * 6;
+    vertexBufferViewSprite_.StrideInBytes = sizeof(ge3::VertexData);
 
     indexBufferViewSprite_.BufferLocation = indexResourceSprite_->GetGPUVirtualAddress();
     indexBufferViewSprite_.SizeInBytes = sizeof(uint32_t) * 6;
     indexBufferViewSprite_.Format = DXGI_FORMAT_R32_UINT;
 
     // 頂点 / インデックスの内容は main.cpp と同じでOK
-    VertexData* vtx = nullptr;
+    ge3::VertexData* vtx = nullptr;
     vertexResourceSprite_->Map(0, nullptr, reinterpret_cast<void**>(&vtx));
 
     uint32_t* idx = nullptr;
@@ -392,7 +392,7 @@ bool DebugSceneRenderer::CreateSpriteGeometry() {
 //----------------------------------------
 bool DebugSceneRenderer::CreateConstantBuffers() {
     // Material CBuffer
-    materialResourceSprite_ = CreateBufferResource(device_, sizeof(Material));
+    materialResourceSprite_ = ge3::graphics::CreateBufferResource(device_, sizeof(ge3::Material));
     materialResourceSprite_->Map(
         0, nullptr, reinterpret_cast<void**>(&materialDataSprite_));
     if (materialDataSprite_ != nullptr) {
@@ -401,18 +401,18 @@ bool DebugSceneRenderer::CreateConstantBuffers() {
         materialDataSprite_->shininess = 8.0f;
         materialDataSprite_->environmentCoefficient = 0.0f;
         materialDataSprite_->specularMode = 1;
-        materialDataSprite_->uvTransform = MakeIdentity4x4();
+        materialDataSprite_->uvTransform = ge3::MakeIdentity4x4();
     }
 
     // WVP（CreateRootSignatureAndPSO で作っても OK。どちらか片方で）
     if (!wvpResource_) {
-        wvpResource_ = CreateBufferResource(device_, sizeof(Matrix4x4));
+        wvpResource_ = ge3::graphics::CreateBufferResource(device_, sizeof(ge3::Matrix4x4));
         wvpResource_->Map(0, nullptr, reinterpret_cast<void**>(&wvpData_));
-        *wvpData_ = MakeIdentity4x4();
+        *wvpData_ = ge3::MakeIdentity4x4();
     }
 
     // Light CBuffer
-    directionalLightResource_ = CreateBufferResource(device_, sizeof(DirectionalLight));
+    directionalLightResource_ = ge3::graphics::CreateBufferResource(device_, sizeof(ge3::DirectionalLight));
     directionalLightResource_->Map(
         0, nullptr, reinterpret_cast<void**>(&directionalLightData_));
 
@@ -459,11 +459,11 @@ void DebugSceneRenderer::Update(float deltaTime) {
     directionalLightData_->intensity = directionalLightInit_.intensity;
 
     // WVP 行列を更新（world * view * proj）
-    Matrix4x4 world =
-        MakeAffineMatrix(worldTransform_.scale, worldTransform_.rotate, worldTransform_.translate);
-    Matrix4x4 view = debugCamera_.GetViewMatrix();
-    Matrix4x4 proj = debugCamera_.GetProjectionMatrix();
-    *wvpData_ = Multiply(world, Multiply(view, proj));
+    ge3::Matrix4x4 world =
+        ge3::MakeAffineMatrix(worldTransform_.scale, worldTransform_.rotate, worldTransform_.translate);
+    ge3::Matrix4x4 view = debugCamera_.GetViewMatrix();
+    ge3::Matrix4x4 proj = debugCamera_.GetProjectionMatrix();
+    *wvpData_ = ge3::Multiply(world, ge3::Multiply(view, proj));
 
     // UV Transform などが必要なら materialDataSprite_ に書き込む
 }

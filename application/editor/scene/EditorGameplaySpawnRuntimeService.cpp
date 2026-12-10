@@ -37,11 +37,11 @@ const EditorSceneProperty* FindProperty(
     return found == component.properties.end() ? nullptr : &*found;
 }
 
-bool ParseVector3(std::string_view text, Vector3* value) {
+bool ParseVector3(std::string_view text, ge3::Vector3* value) {
     if (value == nullptr) return false;
     std::istringstream input{std::string(text)};
     input.imbue(std::locale::classic());
-    Vector3 parsed{};
+    ge3::Vector3 parsed{};
     if (!(input >> parsed.x >> parsed.y >> parsed.z)) return false;
     input >> std::ws;
     if (!input.eof() ||
@@ -76,9 +76,9 @@ AffineTransform Multiply(
 }
 
 AffineTransform MakeLocalTransform(
-    const Vector3& translation,
-    const Vector3& rotation,
-    const Vector3& scale) {
+    const ge3::Vector3& translation,
+    const ge3::Vector3& rotation,
+    const ge3::Vector3& scale) {
     const double cx = std::cos(rotation.x);
     const double sx = std::sin(rotation.x);
     const double cy = std::cos(rotation.y);
@@ -120,10 +120,10 @@ bool ReadLocalTransform(
         return true;
     }
 
-    Vector3 translation{};
-    Vector3 rotation{};
-    Vector3 scale{1.0f, 1.0f, 1.0f};
-    const std::array<std::pair<std::string_view, Vector3*>, 3> properties{{
+    ge3::Vector3 translation{};
+    ge3::Vector3 rotation{};
+    ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
+    const std::array<std::pair<std::string_view, ge3::Vector3*>, 3> properties{{
         {"translation", &translation},
         {"rotation", &rotation},
         {"scale", &scale},
@@ -193,12 +193,12 @@ bool ResolveWorldTransform(
     return true;
 }
 
-float Dot(const Vector3& lhs, const Vector3& rhs) {
+float Dot(const ge3::Vector3& lhs, const ge3::Vector3& rhs) {
     return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z;
 }
 
-float DistanceSquared(const Vector3& lhs, const Vector3& rhs) {
-    const Vector3 delta{lhs.x - rhs.x, lhs.y - rhs.y, lhs.z - rhs.z};
+float DistanceSquared(const ge3::Vector3& lhs, const ge3::Vector3& rhs) {
+    const ge3::Vector3 delta{lhs.x - rhs.x, lhs.y - rhs.y, lhs.z - rhs.z};
     return Dot(delta, delta);
 }
 
@@ -245,7 +245,7 @@ EditorGameplayRailSpawnPoint ProjectToRail(
     }
 
     const RailPathSample rail = railPath.Evaluate(bestDistance);
-    const Vector3 delta{
+    const ge3::Vector3 delta{
         point.worldPosition.x - rail.position.x,
         point.worldPosition.y - rail.position.y,
         point.worldPosition.z - rail.position.z,

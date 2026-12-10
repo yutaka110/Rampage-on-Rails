@@ -24,7 +24,7 @@ struct CourseRailSketchSettings final {
 };
 
 struct CourseRailSketchInput final {
-    Vector2 mapPosition{};
+    ge3::Vector2 mapPosition{};
     CourseOverviewMapPickResult hovered{};
     bool primaryPressed = false;
     bool primaryDown = false;
@@ -64,7 +64,7 @@ public:
 
     const CourseRailSketchState& State() const noexcept { return state_; }
     const CourseRailSketchSettings& Settings() const noexcept { return settings_; }
-    const std::vector<Vector2>& RawMapSamples() const noexcept { return mapSamples_; }
+    const std::vector<ge3::Vector2>& RawMapSamples() const noexcept { return mapSamples_; }
     const std::vector<RailPathControlPoint>& FittedControlPoints() const noexcept {
         return lastFit_.controlPoints;
     }
@@ -73,7 +73,7 @@ public:
 private:
     bool CanMutate() const;
     bool Begin(const CourseRailSketchInput& input);
-    void Sample(Vector2 mapPosition, bool force);
+    void Sample(ge3::Vector2 mapPosition, bool force);
     void RefreshPreview(bool finalSample);
     void Commit();
     std::vector<RailPathControlPoint> BuildReplacement(
@@ -89,8 +89,8 @@ private:
     CourseRailSketchState state_{};
     CourseAsset sourceCourse_{};
     CourseAsset previewCourse_{};
-    std::vector<Vector2> mapSamples_;
-    std::vector<Vector3> worldSamples_;
+    std::vector<ge3::Vector2> mapSamples_;
+    std::vector<ge3::Vector3> worldSamples_;
     CourseRailCurveFitResult lastFit_{};
     float drawingDepth_ = 0.0f;
     uint32_t replaceSegmentIndex_ = 0;

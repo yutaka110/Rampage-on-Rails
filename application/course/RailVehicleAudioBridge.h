@@ -49,8 +49,8 @@ struct RailVehicleAudioInput final {
     const RailVehiclePresentationFrame* presentation = nullptr;
     float deltaTime = 0.0f;
     float manualBoostStrength = 0.0f;
-    Vector3 listenerPosition{};
-    Vector3 listenerRight{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 listenerPosition{};
+    ge3::Vector3 listenerRight{1.0f, 0.0f, 0.0f};
     RailVehicleAudioSettings settings{};
 };
 

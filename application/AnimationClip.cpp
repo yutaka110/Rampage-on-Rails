@@ -28,7 +28,7 @@ float NormalizeTicksPerSecond(double ticksPerSecond) {
     return static_cast<float>(ticksPerSecond);
 }
 
-Vector3 Lerp(const Vector3& a, const Vector3& b, float t) {
+ge3::Vector3 Lerp(const ge3::Vector3& a, const ge3::Vector3& b, float t) {
     return {
         a.x + (b.x - a.x) * t,
         a.y + (b.y - a.y) * t,
@@ -97,7 +97,7 @@ AnimationClip LoadAnimationFile(
 
         for (uint32_t keyIndex = 0; keyIndex < nodeAnimationAssimp->mNumPositionKeys; ++keyIndex) {
             const aiVectorKey& keyAssimp = nodeAnimationAssimp->mPositionKeys[keyIndex];
-            Keyframe<Vector3> key{};
+            Keyframe<ge3::Vector3> key{};
             key.time = static_cast<float>(keyAssimp.mTime) / ticksPerSecond;
             key.value = {
                 keyAssimp.mValue.x,
@@ -109,9 +109,9 @@ AnimationClip LoadAnimationFile(
 
         for (uint32_t keyIndex = 0; keyIndex < nodeAnimationAssimp->mNumRotationKeys; ++keyIndex) {
             const aiQuatKey& keyAssimp = nodeAnimationAssimp->mRotationKeys[keyIndex];
-            Keyframe<Quaternion> key{};
+            Keyframe<ge3::Quaternion> key{};
             key.time = static_cast<float>(keyAssimp.mTime) / ticksPerSecond;
-            key.value = Normalize(Quaternion{
+            key.value = ge3::Normalize(ge3::Quaternion{
                 keyAssimp.mValue.x,
                 keyAssimp.mValue.y,
                 keyAssimp.mValue.z,
@@ -122,7 +122,7 @@ AnimationClip LoadAnimationFile(
 
         for (uint32_t keyIndex = 0; keyIndex < nodeAnimationAssimp->mNumScalingKeys; ++keyIndex) {
             const aiVectorKey& keyAssimp = nodeAnimationAssimp->mScalingKeys[keyIndex];
-            Keyframe<Vector3> key{};
+            Keyframe<ge3::Vector3> key{};
             key.time = static_cast<float>(keyAssimp.mTime) / ticksPerSecond;
             key.value = {
                 keyAssimp.mValue.x,
@@ -140,10 +140,10 @@ AnimationClip LoadAnimationFile(
     return animation;
 }
 
-Vector3 CalculateValue(
-    const AnimationCurve<Vector3>& curve,
+ge3::Vector3 CalculateValue(
+    const AnimationCurve<ge3::Vector3>& curve,
     float time,
-    const Vector3& fallback) {
+    const ge3::Vector3& fallback) {
     if (curve.keyframes.empty()) {
         return fallback;
     }
@@ -152,8 +152,8 @@ Vector3 CalculateValue(
     }
 
     for (size_t index = 0; index + 1 < curve.keyframes.size(); ++index) {
-        const Keyframe<Vector3>& current = curve.keyframes[index];
-        const Keyframe<Vector3>& next = curve.keyframes[index + 1];
+        const Keyframe<ge3::Vector3>& current = curve.keyframes[index];
+        const Keyframe<ge3::Vector3>& next = curve.keyframes[index + 1];
         if (current.time <= time && time <= next.time) {
             const float span = next.time - current.time;
             const float t = span > 0.0f ? (time - current.time) / span : 0.0f;
@@ -164,10 +164,10 @@ Vector3 CalculateValue(
     return curve.keyframes.back().value;
 }
 
-Quaternion CalculateValue(
-    const AnimationCurve<Quaternion>& curve,
+ge3::Quaternion CalculateValue(
+    const AnimationCurve<ge3::Quaternion>& curve,
     float time,
-    const Quaternion& fallback) {
+    const ge3::Quaternion& fallback) {
     if (curve.keyframes.empty()) {
         return fallback;
     }
@@ -176,23 +176,23 @@ Quaternion CalculateValue(
     }
 
     for (size_t index = 0; index + 1 < curve.keyframes.size(); ++index) {
-        const Keyframe<Quaternion>& current = curve.keyframes[index];
-        const Keyframe<Quaternion>& next = curve.keyframes[index + 1];
+        const Keyframe<ge3::Quaternion>& current = curve.keyframes[index];
+        const Keyframe<ge3::Quaternion>& next = curve.keyframes[index + 1];
         if (current.time <= time && time <= next.time) {
             const float span = next.time - current.time;
             const float t = span > 0.0f ? (time - current.time) / span : 0.0f;
-            return Slerp(current.value, next.value, t);
+            return ge3::Slerp(current.value, next.value, t);
         }
     }
 
     return curve.keyframes.back().value;
 }
 
-Matrix4x4 MakeNodeAnimationMatrix(
+ge3::Matrix4x4 MakeNodeAnimationMatrix(
     const NodeAnimation& nodeAnimation,
     float time) {
-    const Vector3 translate = CalculateValue(nodeAnimation.translate, time, {0.0f, 0.0f, 0.0f});
-    const Quaternion rotate = CalculateValue(nodeAnimation.rotate, time, {0.0f, 0.0f, 0.0f, 1.0f});
-    const Vector3 scale = CalculateValue(nodeAnimation.scale, time, {1.0f, 1.0f, 1.0f});
-    return MakeAffineMatrix(scale, rotate, translate);
+    const ge3::Vector3 translate = CalculateValue(nodeAnimation.translate, time, {0.0f, 0.0f, 0.0f});
+    const ge3::Quaternion rotate = CalculateValue(nodeAnimation.rotate, time, {0.0f, 0.0f, 0.0f, 1.0f});
+    const ge3::Vector3 scale = CalculateValue(nodeAnimation.scale, time, {1.0f, 1.0f, 1.0f});
+    return ge3::MakeAffineMatrix(scale, rotate, translate);
 }

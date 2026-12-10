@@ -37,8 +37,8 @@ struct EditorMeshBuildSettings {
 };
 
 struct EditorCookedMeshVertex {
-    Vector3 position{};
-    Vector3 normal{};
+    ge3::Vector3 position{};
+    ge3::Vector3 normal{};
     float u = 0.0f;
     float v = 0.0f;
 };
@@ -56,8 +56,8 @@ struct EditorCookedMeshArtifact {
 
     uint64_t sourceGeometryHash = 0;
     uint64_t buildSettingsHash = 0;
-    Vector3 boundsMin{};
-    Vector3 boundsMax{};
+    ge3::Vector3 boundsMin{};
+    ge3::Vector3 boundsMax{};
     std::vector<EditorCookedMeshLod> lods;
 
     bool Validate(std::string* errorMessage = nullptr) const;
@@ -73,9 +73,9 @@ struct EditorCookedCollisionArtifact {
 
     EditorMeshCollisionBuildMode mode = EditorMeshCollisionBuildMode::None;
     uint64_t sourceGeometryHash = 0;
-    Vector3 center{};
-    Vector3 extents{};
-    std::vector<Vector3> vertices;
+    ge3::Vector3 center{};
+    ge3::Vector3 extents{};
+    std::vector<ge3::Vector3> vertices;
     std::vector<uint32_t> indices;
 
     bool Validate(std::string* errorMessage = nullptr) const;

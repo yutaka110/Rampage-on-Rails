@@ -20,17 +20,17 @@ inline float Smooth(float t) {
     return x*x*(3.0f-2.0f*x);
 }
 
-inline float AimVisibility(Vector2 center,float radius,Vector2 reticle,float hudScale) {
+inline float AimVisibility(ge3::Vector2 center,float radius,ge3::Vector2 reticle,float hudScale) {
     const float clearance=std::hypot(center.x-reticle.x,center.y-reticle.y)-radius;
     return Smooth((clearance-32.0f*hudScale)/(26.0f*hudScale));
 }
 
 struct Smoke final {
-    Vector3 origin{}, velocity{}, tint{};
+    ge3::Vector3 origin{}, velocity{}, tint{};
     float age=0, lifetime=.5f, size=.36f, opacity=.5f;
     uint32_t seed=0;
 
-    Vector3 Position() const {
+    ge3::Vector3 Position() const {
         return {origin.x+velocity.x*age,origin.y+velocity.y*age,origin.z+velocity.z*age};
     }
     float Radius() const { return size*(.56f+1.05f*age/lifetime); }
@@ -40,10 +40,10 @@ struct Smoke final {
 };
 
 struct Spark final {
-    Vector3 origin{}, velocity{};
+    ge3::Vector3 origin{}, velocity{};
     float age=0, lifetime=.20f;
 
-    Vector3 Position(float t) const {
+    ge3::Vector3 Position(float t) const {
         return {origin.x+velocity.x*t,origin.y+velocity.y*t-3.8f*t*t,origin.z+velocity.z*t};
     }
 };
@@ -56,7 +56,7 @@ public:
     const auto& Sparks() const { return sparks_; }
     bool Visible() const { return !smoke_.empty() || !sparks_.empty(); }
 
-    void Update(float deltaTime,float healthFraction,const Matrix4x4& world,float speed,bool active) {
+    void Update(float deltaTime,float healthFraction,const ge3::Matrix4x4& world,float speed,bool active) {
         if(!active || !std::isfinite(healthFraction) || healthFraction<=0) {Reset();return;}
         if(!std::isfinite(deltaTime) || deltaTime<=0)return;
         const float dt=(std::min)(deltaTime,.10f);

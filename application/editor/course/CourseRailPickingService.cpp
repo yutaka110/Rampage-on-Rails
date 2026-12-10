@@ -69,7 +69,7 @@ CourseRailPickResult CourseRailPickingService::PickDisplay(
             float bestDistance = radius * radius;
             float bestDepth = 1.0f;
             for (const bool incoming : {true, false}) {
-                const Vector3 handle = model.RuntimePath().TangentHandlePosition(
+                const ge3::Vector3 handle = model.RuntimePath().TangentHandlePosition(
                     *tangentIndex, incoming);
                 const EditorViewportProjectedPoint projected = coordinates.ProjectWorld(handle);
                 if (!projected.valid || !projected.inDepth || !projected.onscreen) continue;

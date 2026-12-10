@@ -9,46 +9,46 @@
 #include "utils/math/MathUtils.h"
 
 struct InstanceTransform {
-    Vector3 scale;
-    Vector3 rotate;
-    Vector3 translate;
+    ge3::Vector3 scale;
+    ge3::Vector3 rotate;
+    ge3::Vector3 translate;
 };
 
 struct Particle {
-    Transform transform;
-    Vector3 velocity;
-    Vector4 color;
+    ge3::Transform transform;
+    ge3::Vector3 velocity;
+    ge3::Vector4 color;
     float lifeTime;
     float currentTime;
 };
 
 struct ParticleForGPU {
-    Matrix4x4 WVP;
-    Matrix4x4 World;
-    Vector4 color;
-    Vector4 uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
+    ge3::Matrix4x4 WVP;
+    ge3::Matrix4x4 World;
+    ge3::Vector4 color;
+    ge3::Vector4 uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
     uint32_t textureIndex = 1;
     uint32_t pad[3]{};
 };
 
 struct Emitter {
-    Transform transform;
+    ge3::Transform transform;
     uint32_t count;
     float frequency;
     float frequencyTime;
 };
 
 struct AABB {
-    Vector3 min;
-    Vector3 max;
+    ge3::Vector3 min;
+    ge3::Vector3 max;
 };
 
 struct AccelerationField {
-    Vector3 acceleration;
+    ge3::Vector3 acceleration;
     AABB area;
 };
 
-inline bool IsCollision(const AABB& aabb, const Vector3& p) {
+inline bool IsCollision(const AABB& aabb, const ge3::Vector3& p) {
     if (p.x < aabb.min.x || p.x > aabb.max.x) {
         return false;
     }
@@ -78,13 +78,13 @@ public:
     uint32_t MaxInstances() const;
 
     void SetAccelerationField(const AccelerationField& accelerationField);
-    void AddParticle(const Vector3& baseTranslate);
+    void AddParticle(const ge3::Vector3& baseTranslate);
     void Emit(const Emitter& emitter);
-    uint32_t UpdateInstances(const Matrix4x4& viewProj, float deltaTime);
+    uint32_t UpdateInstances(const ge3::Matrix4x4& viewProj, float deltaTime);
 
 private:
     Particle MakeNewParticle();
-    Particle MakeNewParticle(const Vector3& baseTranslate);
+    Particle MakeNewParticle(const ge3::Vector3& baseTranslate);
 
     std::vector<Particle> particles_{};
     std::random_device seedGenerator_{};

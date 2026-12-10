@@ -9,15 +9,15 @@ namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
 
-Vector3 Add(Vector3 a, Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-Vector3 Sub(Vector3 a, Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-Vector3 Scale(Vector3 a, float s) { return {a.x * s, a.y * s, a.z * s}; }
-float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-Vector3 Cross(Vector3 a, Vector3 b) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+ge3::Vector3 Sub(ge3::Vector3 a, ge3::Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+ge3::Vector3 Scale(ge3::Vector3 a, float s) { return {a.x * s, a.y * s, a.z * s}; }
+float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
         a.x * b.y - a.y * b.x};
 }
-Vector3 Normalize(Vector3 value, Vector3 fallback) {
+ge3::Vector3 Normalize(ge3::Vector3 value, ge3::Vector3 fallback) {
     const float lengthSquared = Dot(value, value);
     return lengthSquared > 1.0e-8f
         ? Scale(value, 1.0f / std::sqrt(lengthSquared)) : fallback;
@@ -55,12 +55,12 @@ CourseMap3DCameraBasis BuildCourseMap3DCameraBasis(
     return basis;
 }
 
-CourseMap3DProjectedPoint ProjectCourseMap3DPoint(Vector3 world,
+CourseMap3DProjectedPoint ProjectCourseMap3DPoint(ge3::Vector3 world,
     const CourseMap3DCamera& camera, CourseOverviewMapRect viewport) noexcept {
     CourseMap3DProjectedPoint result{};
     if (!viewport.Valid()) return result;
     const CourseMap3DCameraBasis basis = BuildCourseMap3DCameraBasis(camera);
-    const Vector3 relative = Sub(world, basis.position);
+    const ge3::Vector3 relative = Sub(world, basis.position);
     const float depth = Dot(relative, basis.forward);
     if (!std::isfinite(depth) || depth <= camera.nearPlane || depth >= camera.farPlane) {
         return result;
@@ -77,7 +77,7 @@ CourseMap3DProjectedPoint ProjectCourseMap3DPoint(Vector3 world,
     return result;
 }
 
-CourseMap3DRay BuildCourseMap3DScreenRay(Vector2 screen,
+CourseMap3DRay BuildCourseMap3DScreenRay(ge3::Vector2 screen,
     const CourseMap3DCamera& camera, CourseOverviewMapRect viewport) noexcept {
     CourseMap3DRay result{};
     if (!viewport.Valid() || !viewport.Contains(screen)) return result;
@@ -110,13 +110,13 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
         const float extent = settings_.gridExtent;
         const float step = settings_.gridStep;
         for (float offset = -extent; offset <= extent + 0.01f; offset += step) {
-            const Vector3 a{input.camera.target.x - extent, input.camera.target.y,
+            const ge3::Vector3 a{input.camera.target.x - extent, input.camera.target.y,
                 input.camera.target.z + offset};
-            const Vector3 b{input.camera.target.x + extent, input.camera.target.y,
+            const ge3::Vector3 b{input.camera.target.x + extent, input.camera.target.y,
                 input.camera.target.z + offset};
-            const Vector3 c{input.camera.target.x + offset, input.camera.target.y,
+            const ge3::Vector3 c{input.camera.target.x + offset, input.camera.target.y,
                 input.camera.target.z - extent};
-            const Vector3 d{input.camera.target.x + offset, input.camera.target.y,
+            const ge3::Vector3 d{input.camera.target.x + offset, input.camera.target.y,
                 input.camera.target.z + extent};
             for (const auto pair : {std::pair{a, b}, std::pair{c, d}}) {
                 const auto pa = ProjectCourseMap3DPoint(pair.first, input.camera, input.viewport);
@@ -143,9 +143,9 @@ CourseMap3DFrame CourseMap3DViewportRenderer::Build(
                             settings_.terrainTriangleBudget
                         ? i : i * triangleCount / settings_.terrainTriangleBudget;
                     const std::size_t offset = sample * 3u;
-                    const Vector3 a = tile.vertices[tile.indices[offset]].position;
-                    const Vector3 b = tile.vertices[tile.indices[offset + 1u]].position;
-                    const Vector3 c = tile.vertices[tile.indices[offset + 2u]].position;
+                    const ge3::Vector3 a = tile.vertices[tile.indices[offset]].position;
+                    const ge3::Vector3 b = tile.vertices[tile.indices[offset + 1u]].position;
+                    const ge3::Vector3 c = tile.vertices[tile.indices[offset + 2u]].position;
                     const auto pa = ProjectCourseMap3DPoint(a, input.camera, input.viewport);
                     const auto pb = ProjectCourseMap3DPoint(b, input.camera, input.viewport);
                     const auto pc = ProjectCourseMap3DPoint(c, input.camera, input.viewport);

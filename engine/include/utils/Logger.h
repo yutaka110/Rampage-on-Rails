@@ -1,7 +1,7 @@
 #pragma once
 #include <string>
 
-namespace Logger {
+namespace ge3::logging {
     void Info(const std::string& msg);
     void Error(const std::string& msg);
 }

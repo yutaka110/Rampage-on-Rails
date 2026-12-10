@@ -15,7 +15,7 @@
 namespace editor {
 namespace {
 
-bool Finite(Vector3 value) {
+bool Finite(ge3::Vector3 value) {
     return std::isfinite(value.x) && std::isfinite(value.y) &&
         std::isfinite(value.z);
 }

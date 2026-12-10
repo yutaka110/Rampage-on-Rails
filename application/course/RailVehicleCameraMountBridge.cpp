@@ -13,11 +13,11 @@ void SetError(std::string* errorMessage, const std::string& message) {
     if (errorMessage != nullptr) *errorMessage = message;
 }
 
-Vector3 Add(Vector3 lhs, Vector3 rhs) noexcept {
+ge3::Vector3 Add(ge3::Vector3 lhs, ge3::Vector3 rhs) noexcept {
     return {lhs.x + rhs.x, lhs.y + rhs.y, lhs.z + rhs.z};
 }
 
-Vector3 Scale(Vector3 value, float amount) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float amount) noexcept {
     return {value.x * amount, value.y * amount, value.z * amount};
 }
 

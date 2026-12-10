@@ -68,12 +68,12 @@ struct EnemyCombatActorPresentation final {
     float forwardOffset = 0.0f;
     float lateralOffset = 0.0f;
     float verticalOffset = 0.0f;
-    Vector3 rotationOffset{};
-    Vector3 primaryImpactOffset{},primaryImpactRotation{};
-    Vector3 bodyScale{1.0f, 1.0f, 1.0f};
+    ge3::Vector3 rotationOffset{};
+    ge3::Vector3 primaryImpactOffset{},primaryImpactRotation{};
+    ge3::Vector3 bodyScale{1.0f, 1.0f, 1.0f};
     float scaleMultiplier = 1.0f;
-    Vector4 materialColor{1.0f, 1.0f, 1.0f, 1.0f};
-    Vector4 coreColor{0.30f, 0.92f, 1.0f, 1.0f};
+    ge3::Vector4 materialColor{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 coreColor{0.30f, 0.92f, 1.0f, 1.0f};
     float flashStrength = 0.0f;
     float emissiveStrength = 0.0f;
     float silhouetteSpread = 1.0f;
@@ -90,7 +90,7 @@ struct EnemyCombatActorPresentation final {
     bool attackCommittedThisFrame = false;
     bool turret = false;
     bool turretMuzzleActive = false;
-    Vector3 turretWorldRotation{};
+    ge3::Vector3 turretWorldRotation{};
     RailBatteryThermalFrame batteryThermal{};
 };
 
@@ -103,7 +103,7 @@ struct EnemyCombatPresentationAudioCue final {
     EnemyCombatPresentationAudioCueKind kind =
         EnemyCombatPresentationAudioCueKind::Spawn;
     uint32_t actorId = 0;
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     float volume = 0.0f;
     float pitch = 1.0f;
     float pan = 0.0f;
@@ -111,8 +111,8 @@ struct EnemyCombatPresentationAudioCue final {
 
 struct EnemyCombatPresentationVfxCommand final {
     uint32_t actorId = 0;
-    Vector3 worldPosition{};
-    Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};
     const char* cueId = "";
     const char* effectName = "hit_ring";
     float radius = 1.0f;
@@ -121,12 +121,12 @@ struct EnemyCombatPresentationVfxCommand final {
 
 struct EnemyDestructionBurst final {
     uint32_t actorId = 0;
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     float radius = 1.0f;
     float age = 0.0f;
     bool twinShield = false;
     TwinShieldDronePose frozenPose{};
-    Vector3 crashPosition{}, crashNormal{0,1,0};
+    ge3::Vector3 crashPosition{}, crashNormal{0,1,0};
     bool crashEmitted = false;
     RailGroundTurretCollapse::Wreck groundTurret{};
     std::string rigidAirframeMesh;
@@ -157,13 +157,13 @@ struct EnemyCombatPresentationInput final {
     std::span<const EnemyCombatEvent> events{};
     std::span<const RailPrimaryContact> primaryContacts{};
     const WeaponFeedbackSystem* weaponFeedback=nullptr;
-    Vector3 listenerPosition{};
-    Vector3 listenerRight{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 listenerPosition{};
+    ge3::Vector3 listenerRight{1.0f, 0.0f, 0.0f};
     float deltaTime = 0.0f;
     bool gameplayActive = true;
     EnemyCombatPresentationSettings settings{};
     // Called only when a new wreck is created, never during its per-frame fall.
-    std::function<bool(Vector3,Vector3,float,Vector3&,Vector3&)> traceDestructionGround;
+    std::function<bool(ge3::Vector3,ge3::Vector3,float,ge3::Vector3&,ge3::Vector3&)> traceDestructionGround;
     uint32_t counterActorId=0;
     float counterAmount=0,counterHitPulse=0;
     float counterHitAge=-1;

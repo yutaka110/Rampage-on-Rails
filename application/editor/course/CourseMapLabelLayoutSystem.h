@@ -19,8 +19,8 @@ enum class CourseMapLabelPriority : uint16_t {
 };
 
 struct CourseMapLabelCandidate final {
-    Vector2 anchor{};
-    Vector2 preferredPosition{};
+    ge3::Vector2 anchor{};
+    ge3::Vector2 preferredPosition{};
     uint32_t color = 0xffffffffu;
     std::string text;
     std::string stableId;
@@ -30,11 +30,11 @@ struct CourseMapLabelCandidate final {
 };
 
 struct CourseMapPlacedLabel final {
-    Vector2 anchor{};
-    Vector2 position{};
-    Vector2 size{};
-    Vector2 leaderStart{};
-    Vector2 leaderEnd{};
+    ge3::Vector2 anchor{};
+    ge3::Vector2 position{};
+    ge3::Vector2 size{};
+    ge3::Vector2 leaderStart{};
+    ge3::Vector2 leaderEnd{};
     uint32_t color = 0xffffffffu;
     std::string text;
     std::string stableId;

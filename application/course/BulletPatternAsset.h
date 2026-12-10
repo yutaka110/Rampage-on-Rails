@@ -16,7 +16,7 @@ struct BulletPatternAsset {
     float bulletRadius = 0.34f;
     float bulletLifetime = 4.0f;
     float damage = 8.0f;
-    Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};
+    ge3::Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};
 
     bool LoadFromFile(const std::string& path, std::string* errorMessage = nullptr);
 };

@@ -48,7 +48,7 @@ public:
     struct Node {
         Flight flight=Flight::Approach;float age=0,cooldown=0,leaseAge=0;
         bool reserved=false,committed=false;unsigned grants=0;
-        Vector3 formation{};float bank=0;unsigned attacks=0;
+        ge3::Vector3 formation{};float bank=0;unsigned attacks=0;
     };
     void PrepareLightningPreview() {
         nodes_[1].attacks = 1; // The direct entry skips Veil's opening beam.
@@ -198,12 +198,12 @@ private:
     }
     void Move(float dt,size_t i,float counterRemaining) {
         if(!input_.aircraft[i].alive)return;
-        auto& n=nodes_[i];const float t=elapsed_;Vector3 target{};
+        auto& n=nodes_[i];const float t=elapsed_;ge3::Vector3 target{};
         const bool arcing=i==0 && crossfire_.aimVolley;
         float arcProgress=0.0f;
         if(i==0) {
-            target=n.flight==Flight::Recover?Vector3{52+4*std::sin(t*.8f),18+4*std::sin(t*1.3f),9+2*std::sin(t)}:
-                n.flight==Flight::Attack?Vector3{26,5.5f,5.5f}:Vector3{28+2*std::sin(t*.73f),6+3*std::sin(t*1.21f),6.5f+std::sin(t*.83f)};
+            target=n.flight==Flight::Recover?ge3::Vector3{52+4*std::sin(t*.8f),18+4*std::sin(t*1.3f),9+2*std::sin(t)}:
+                n.flight==Flight::Attack?ge3::Vector3{26,5.5f,5.5f}:ge3::Vector3{28+2*std::sin(t*.73f),6+3*std::sin(t*1.21f),6.5f+std::sin(t*.83f)};
             if(arcing) {
                 constexpr float pi=3.14159265f;
                 arcProgress=crossfire_.phase==CrossfirePhase::Warning?0.0f:
@@ -222,8 +222,8 @@ private:
                     std::lerp(4.5f,6.4f,(std::min)(1.0f,crossfire_.age/.90f))};
             }
         } else {
-            target=n.flight==Flight::Recover?Vector3{58+3*std::sin(t*.6f),-23+3*std::sin(t*.9f),14+std::sin(t)}:
-                n.flight==Flight::Attack?(n.attacks%2==0?Vector3{32,0,3.8f}:Vector3{32,-9,8}):Vector3{43+6*std::sin(t*.47f+.7f),-13-4*std::sin(t*.68f),10+1.8f*std::sin(t*.91f)};
+            target=n.flight==Flight::Recover?ge3::Vector3{58+3*std::sin(t*.6f),-23+3*std::sin(t*.9f),14+std::sin(t)}:
+                n.flight==Flight::Attack?(n.attacks%2==0?ge3::Vector3{32,0,3.8f}:ge3::Vector3{32,-9,8}):ge3::Vector3{43+6*std::sin(t*.47f+.7f),-13-4*std::sin(t*.68f),10+1.8f*std::sin(t*.91f)};
         }
         const bool crossing=i==0 && crossfire_.phase==CrossfirePhase::Warning && !crossfire_.aimVolley;
         const bool counter=counterRemaining>0.0f;

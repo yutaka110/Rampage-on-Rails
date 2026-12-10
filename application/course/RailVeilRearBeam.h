@@ -17,7 +17,7 @@ struct Events { bool locked=false, fired=false, hit=false; };
 
 struct Frame {
     Phase phase = Phase::Inactive;
-    Vector3 source{}; // Lateral offset, height and rail distance of the discharge socket.
+    ge3::Vector3 source{}; // Lateral offset, height and rail distance of the discharge socket.
     float height = 1.4f;
     float end = 0, front = 0, secondsToFire = 0, flashAge = 0;
     float fadeAge = 0;
@@ -38,16 +38,16 @@ struct Frame {
     bool Charging() const { return phase==Phase::Tracking || phase==Phase::Locked; }
     float Fade() const { return 1-(std::min)(1.0f,fadeAge/FadeSeconds); }
 
-    Vector2 Center(float distance,Vector3 muzzle) const {
+    ge3::Vector2 Center(float distance,ge3::Vector3 muzzle) const {
         // The short aperture taper joins the muzzle to the centerline.
         const float u=(std::clamp)((distance-muzzle.z)/14.0f,0.0f,1.0f);
         const float blend=u*u*(3-2*u);
         return {std::lerp(muzzle.x,0.0f,blend),std::lerp(muzzle.y,height,blend)};
     }
 
-    Vector2 Center(float distance) const { return Center(distance,source); }
+    ge3::Vector2 Center(float distance) const { return Center(distance,source); }
 
-    void Launch(Vector3 muzzle) {
+    void Launch(ge3::Vector3 muzzle) {
         phase=Phase::Flash;
         source=muzzle;
         front=muzzle.z;

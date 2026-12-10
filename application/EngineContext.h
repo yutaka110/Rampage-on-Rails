@@ -20,9 +20,9 @@ public:
     // Descriptor slots remain stable for all scene and post-process consumers.
     bool ResizeSceneDepth(UINT width, UINT height);
 
-    core::Device& GetDevice() { return dev_; }
-    graphics::SwapChain& GetSwapChain() { return swapChain_; }
-    core::CommandListPool& GetCommandListPool() { return clPool_; }
+    ge3::core::Device& GetDevice() { return dev_; }
+    ge3::graphics::SwapChain& GetSwapChain() { return swapChain_; }
+    ge3::core::CommandListPool& GetCommandListPool() { return clPool_; }
     ge3::core::DescriptorHeapSet& GetHeaps() { return heaps_; }
 
     ID3D12DescriptorHeap* GetSrvHeap() const { return heaps_.srv.GetHeap(); }
@@ -40,9 +40,9 @@ public:
     void SetFenceValue(uint64_t v) { fenceValue_ = v; }
 
 private:
-    core::Device dev_{};
-    graphics::SwapChain swapChain_{};
-    core::CommandListPool clPool_{};
+    ge3::core::Device dev_{};
+    ge3::graphics::SwapChain swapChain_{};
+    ge3::core::CommandListPool clPool_{};
     ge3::core::DescriptorHeapSet heaps_{};
 
     Microsoft::WRL::ComPtr<ID3D12Resource> depthStencil_;

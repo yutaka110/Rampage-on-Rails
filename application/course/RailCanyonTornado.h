@@ -20,14 +20,14 @@ inline constexpr float ThroatTurnSpeed = 2.18f;
 inline constexpr float LiftHeight = 1.35f;
 inline constexpr float LiftEaseSeconds = .24f;
 
-inline Vector3 Add(Vector3 a, Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-inline Vector3 Subtract(Vector3 a, Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-inline Vector3 Scale(Vector3 a, float s) { return {a.x * s, a.y * s, a.z * s}; }
-inline float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-inline Vector3 Cross(Vector3 a, Vector3 b) {
+inline ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+inline ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+inline ge3::Vector3 Scale(ge3::Vector3 a, float s) { return {a.x * s, a.y * s, a.z * s}; }
+inline float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
-inline Vector3 Unit(Vector3 value, Vector3 fallback) {
+inline ge3::Vector3 Unit(ge3::Vector3 value, ge3::Vector3 fallback) {
     const float length = std::sqrt(Dot(value, value));
     return length > .00001f ? Scale(value, 1.0f / length) : fallback;
 }
@@ -38,8 +38,8 @@ inline float Smooth(float low, float high, float value) {
 }
 
 struct Frame {
-    Vector3 ground{};
-    Vector3 discharge{};
+    ge3::Vector3 ground{};
+    ge3::Vector3 discharge{};
     float age = 0.0f;
     float visibility = 0.0f;
     float flash = 0.0f;
@@ -47,7 +47,7 @@ struct Frame {
     unsigned cycle = 0;
 };
 
-inline Frame Sample(Vector3 ground, float gap, float age) {
+inline Frame Sample(ge3::Vector3 ground, float gap, float age) {
     Frame result{};
     result.ground = ground;
     result.age = age;
@@ -63,7 +63,7 @@ inline Frame Sample(Vector3 ground, float gap, float age) {
     return result;
 }
 
-inline Vector3 Axis(float height, float age) {
+inline ge3::Vector3 Axis(float height, float age) {
     const float h = height / Height;
     const float upper = Smooth(.13f, .67f, h);
     const float swing = 2.42f * h * upper;
@@ -72,14 +72,14 @@ inline Vector3 Axis(float height, float age) {
         swing * std::cos(bend) * .64f};
 }
 
-inline Vector3 VortexPoint(const Frame& storm, float height, float angle, float radius) {
+inline ge3::Vector3 VortexPoint(const Frame& storm, float height, float angle, float radius) {
     return Add(storm.ground, Add(Axis(height, storm.age),
         {radius * std::cos(angle), 0.0f, radius * std::sin(angle)}));
 }
 
 struct BoltSpan {
-    Vector3 from;
-    Vector3 to;
+    ge3::Vector3 from;
+    ge3::Vector3 to;
     int steps;
     float spread;
     float seed;
@@ -100,7 +100,7 @@ inline MainBolt SampleMainBolt(const Frame& storm) {
     return {{root, elbow, 8, 1.15f, seed}, {elbow, tip, 9, 1.30f, seed + 4.2f}, angle};
 }
 
-inline Vector3 BoltPoint(const BoltSpan& span, int index) {
+inline ge3::Vector3 BoltPoint(const BoltSpan& span, int index) {
     const float u = float(index) / float(span.steps);
     const float envelope = index == span.steps ? 0.0f : std::sin(u * 3.14159265f) * span.spread;
     const auto point = Add(span.from, Scale(Subtract(span.to, span.from), u));
@@ -120,7 +120,7 @@ inline float TurnAlongFlow(float travel) {
         ThroatTurnSpeed * (travel - ground);
 }
 
-inline Vector3 DustAlongFlow(float travel, float seed, float clock) {
+inline ge3::Vector3 DustAlongFlow(float travel, float seed, float clock) {
     const float intake = std::clamp(travel / IntakeSeconds, 0.0f, 1.0f);
     const float rise = (std::max)(0.0f, travel - IntakeSeconds);
     const float y = std::lerp(.24f, LiftHeight, Smooth(.52f, 1.0f, intake)) +
@@ -133,13 +133,13 @@ inline Vector3 DustAlongFlow(float travel, float seed, float clock) {
 }
 
 template<typename Vertex, typename Billboard>
-void Draw(const Frame& storm, Vector3 eye, Vector3 right, Vector3 up, Vertex vertex, Billboard billboard) {
+void Draw(const Frame& storm, ge3::Vector3 eye, ge3::Vector3 right, ge3::Vector3 up, Vertex vertex, Billboard billboard) {
     const float age = storm.age;
-    const auto local = [&](Vector3 p) { return Add(storm.ground, p); };
+    const auto local = [&](ge3::Vector3 p) { return Add(storm.ground, p); };
     const auto point = [&](float y, float theta, float radius) {
         return VortexPoint(storm, y, theta, radius);
     };
-    const auto ray = [&](Vector3 a, Vector3 b, float halfWidth, Vector4 ink) {
+    const auto ray = [&](ge3::Vector3 a, ge3::Vector3 b, float halfWidth, ge3::Vector4 ink) {
         const auto side = Scale(Unit(Cross(Subtract(b, a), Subtract(eye, a)), right), halfWidth);
         const auto a0 = Subtract(a, side), a1 = Add(a, side);
         const auto b0 = Subtract(b, side), b1 = Add(b, side);
@@ -148,7 +148,7 @@ void Draw(const Frame& storm, Vector3 eye, Vector3 right, Vector3 up, Vertex ver
         vertex(a1, {3711.0f, 0.0f}, ink); vertex(b1, {3711.0f, 1.0f}, ink);
     };
     const auto bolt = [&](const BoltSpan& span, float width, float light) {
-        Vector3 previous = span.from;
+        ge3::Vector3 previous = span.from;
         for (int i = 1; i <= span.steps; ++i) {
             const float u = float(i) / float(span.steps);
             const auto next = BoltPoint(span, i);
@@ -197,9 +197,9 @@ void Draw(const Frame& storm, Vector3 eye, Vector3 right, Vector3 up, Vertex ver
         }
         const float size = .16f + .058f * float(i % 6);
         const float turn = seed * 3.49f + age * (2.7f + .2f * float(i % 4));
-        const Vector3 side{std::cos(turn) * size, .17f * size * std::sin(turn * 1.3f), std::sin(turn) * size};
-        const Vector3 nose{-std::sin(turn) * size * .77f, -.30f * size, std::cos(turn) * size * .77f};
-        const std::array<Vector3, 6> corners{Add(center, {0, size, 0}), Add(center, {0, -.64f * size, 0}),
+        const ge3::Vector3 side{std::cos(turn) * size, .17f * size * std::sin(turn * 1.3f), std::sin(turn) * size};
+        const ge3::Vector3 nose{-std::sin(turn) * size * .77f, -.30f * size, std::cos(turn) * size * .77f};
+        const std::array<ge3::Vector3, 6> corners{Add(center, {0, size, 0}), Add(center, {0, -.64f * size, 0}),
             Add(center, side), Add(center, nose), Subtract(center, Scale(side, .76f)), Subtract(center, Scale(nose, 1.22f))};
         for (int face = 0; face < 8; ++face) {
             const auto a = corners[face / 4];
@@ -207,7 +207,7 @@ void Draw(const Frame& storm, Vector3 eye, Vector3 right, Vector3 up, Vertex ver
             const auto c = corners[2 + (face + 1) % 4];
             const auto normal = Unit(Cross(Subtract(b, a), Subtract(c, a)), {0, 1, 0});
             const float shade = .16f + .48f * std::abs(Dot(normal, {.36f, .84f, -.39f}));
-            const Vector4 tint{.42f * shade + storm.flash * .13f, .32f * shade + storm.flash * .23f,
+            const ge3::Vector4 tint{.42f * shade + storm.flash * .13f, .32f * shade + storm.flash * .23f,
                 .25f * shade + storm.flash * .38f, alpha * .94f};
             vertex(a, {3712.0f, 0.0f}, tint); vertex(b, {3712.0f, 0.0f}, tint); vertex(c, {3712.0f, 0.0f}, tint);
         }

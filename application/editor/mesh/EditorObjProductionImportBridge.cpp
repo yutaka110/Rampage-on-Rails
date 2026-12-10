@@ -85,18 +85,18 @@ uint64_t CurrentTimestamp() {
         std::filesystem::file_time_type::clock::now().time_since_epoch().count());
 }
 
-Vector3 Subtract(const Vector3& left, const Vector3& right) {
+ge3::Vector3 Subtract(const ge3::Vector3& left, const ge3::Vector3& right) {
     return {left.x - right.x, left.y - right.y, left.z - right.z};
 }
 
-Vector3 Cross(const Vector3& left, const Vector3& right) {
+ge3::Vector3 Cross(const ge3::Vector3& left, const ge3::Vector3& right) {
     return {
         left.y * right.z - left.z * right.y,
         left.z * right.x - left.x * right.z,
         left.x * right.y - left.y * right.x};
 }
 
-float LengthSquared(const Vector3& value) {
+float LengthSquared(const ge3::Vector3& value) {
     return value.x * value.x + value.y * value.y + value.z * value.z;
 }
 
@@ -110,7 +110,7 @@ std::string StableElementGuid(
 
 bool ConvertObjModel(
     const EditorAssetRecord& source,
-    const ModelData& model,
+    const ge3::ModelData& model,
     EditorGeometryMesh& geometry,
     uint32_t& materialSlotCount,
     std::vector<std::string>& diagnostics,
@@ -137,7 +137,7 @@ bool ConvertObjModel(
         : BuildEditorAssetProvisionalGuid(source.kind, source.logicalPath);
     geometry.vertices.reserve(model.vertices.size());
     for (std::size_t index = 0; index < model.vertices.size(); ++index) {
-        const VertexData& sourceVertex = model.vertices[index];
+        const ge3::VertexData& sourceVertex = model.vertices[index];
         EditorGeometryVertex vertex{};
         vertex.guid = StableElementGuid(sourceIdentity, 'v', index);
         vertex.position = {
@@ -152,7 +152,7 @@ bool ConvertObjModel(
 
     const std::size_t sourceTriangleCount = model.indices.size() / 3;
     std::vector<uint32_t> triangleMaterialSlots(sourceTriangleCount, 0);
-    for (const SubMeshData& subMesh : model.subMeshes) {
+    for (const ge3::SubMeshData& subMesh : model.subMeshes) {
         if (subMesh.indexStart > model.indices.size() ||
             subMesh.indexCount > model.indices.size() - subMesh.indexStart) {
             if (errorMessage != nullptr) {
@@ -192,10 +192,10 @@ bool ConvertObjModel(
             }
             return false;
         }
-        const Vector3 edgeA = Subtract(
+        const ge3::Vector3 edgeA = Subtract(
             geometry.vertices[b].position,
             geometry.vertices[a].position);
-        const Vector3 edgeB = Subtract(
+        const ge3::Vector3 edgeB = Subtract(
             geometry.vertices[c].position,
             geometry.vertices[a].position);
         if (a == b || b == c || c == a ||
@@ -405,7 +405,7 @@ bool EditorObjProductionImportBridge::LoadSourceGeometry(
         }
         return false;
     }
-    ModelData model = LoadObjFile_Assimp(
+    ge3::ModelData model = LoadObjFile_Assimp(
         sourcePath.parent_path().string(), sourcePath.filename().string());
     uint32_t resolvedMaterialSlotCount = 0;
     std::vector<std::string> localDiagnostics;

@@ -15,7 +15,7 @@ struct CourseRailElevationProfileSettings final {
     float paddingPixels = 24.0f;
     float zoomDistance = 1.0f;
     float zoomHeight = 1.0f;
-    Vector2 panPixels{};
+    ge3::Vector2 panPixels{};
     bool heightSnapEnabled = true;
     float heightSnapStep = 0.5f;
     uint32_t samplesPerSegment = 24;
@@ -24,14 +24,14 @@ struct CourseRailElevationProfileSettings final {
 };
 
 struct CourseRailElevationProfileLine final {
-    Vector2 start{};
-    Vector2 end{};
+    ge3::Vector2 start{};
+    ge3::Vector2 end{};
     uint32_t color = 0xffffffffu;
     float thickness = 1.0f;
 };
 
 struct CourseRailElevationProfileMarker final {
-    Vector2 position{};
+    ge3::Vector2 position{};
     std::string pointGuid;
     uint32_t pointIndex = 0;
     float railDistance = 0.0f;
@@ -57,13 +57,13 @@ struct CourseRailElevationDynamicPlayheadOverlay final {
     bool valid = false;
     bool visible = false;
     CourseOverviewMapRect rect{};
-    Vector2 position{};
+    ge3::Vector2 position{};
     float railDistance = 0.0f;
     uint64_t revision = 0;
 };
 
 struct CourseRailElevationProfileInput final {
-    Vector2 mapPosition{};
+    ge3::Vector2 mapPosition{};
     bool primaryPressed = false;
     bool primaryDown = false;
     bool primaryReleased = false;
@@ -100,8 +100,8 @@ public:
     void SetActive(bool active);
     void SetViewport(CourseOverviewMapRect rect);
     bool SetSettings(CourseRailElevationProfileSettings settings, std::string* errorMessage = nullptr);
-    void Pan(Vector2 deltaPixels);
-    void ZoomAt(Vector2 mapPosition, float distanceFactor, float heightFactor);
+    void Pan(ge3::Vector2 deltaPixels);
+    void ZoomAt(ge3::Vector2 mapPosition, float distanceFactor, float heightFactor);
     void FrameAll();
     bool Rebuild(
         float playheadDistance = -1.0f,
@@ -111,7 +111,7 @@ public:
     void Cancel(std::string message = {});
     void SetFocusDistance(float railDistance);
 
-    Vector2 Project(float railDistance, float height) const;
+    ge3::Vector2 Project(float railDistance, float height) const;
     float UnprojectDistance(float mapX) const;
     float UnprojectHeight(float mapY) const;
     const CourseRailElevationProfileFrame& Frame() const noexcept { return frame_; }
@@ -149,7 +149,7 @@ private:
     void CommitDrag();
     void PublishPreview();
     void ClearPublishedPreview();
-    void UpdateHover(Vector2 mapPosition);
+    void UpdateHover(ge3::Vector2 mapPosition);
     float PointDistance(uint32_t pointIndex, const CourseRailAuthoringModel& rail) const;
     RetainedFrameKey BuildFrameKey(
         const CourseRailConstraintReport* constraints) const;

@@ -14,7 +14,7 @@ std::string Utf8(std::u8string_view text) {
         reinterpret_cast<const char*>(text.data() + text.size())};
 }
 
-Vector4 WithOpacity(Vector4 color, float opacity) {
+ge3::Vector4 WithOpacity(ge3::Vector4 color, float opacity) {
     color.w *= (std::clamp)(opacity, 0.0f, 1.0f);
     return color;
 }
@@ -84,7 +84,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             next.commands.push_back(std::move(command));
         }
     };
-    const auto rect = [&push](float x, float y, float w, float h, Vector4 color) {
+    const auto rect = [&push](float x, float y, float w, float h, ge3::Vector4 color) {
         if (w <= 0.0f || h <= 0.0f || color.w <= 0.0f) return;
         RailShooterHudDrawCommand command{};
         command.x = x; command.y = y; command.width = w; command.height = h;
@@ -96,7 +96,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         float x,
         float y,
         float fontScale,
-        Vector4 color,
+        ge3::Vector4 color,
         RailShooterHudTextAlignment alignment = RailShooterHudTextAlignment::Left,
         RailShooterHudTextStyle style = RailShooterHudTextStyle::Body) {
         if (value.empty() || color.w <= 0.0f) return;
@@ -109,8 +109,8 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         push(std::move(command));
     };
     const auto bar = [&rect](
-        float x, float y, float w, float h, float value, Vector4 color,
-        Vector4 background, float trail = -1.0f) {
+        float x, float y, float w, float h, float value, ge3::Vector4 color,
+        ge3::Vector4 background, float trail = -1.0f) {
         rect(x, y, w, h, background);
         if(trail>value) rect(x+w*value,y,w*((std::min)(trail,1.0f)-value),h,{1.0f,0.72f,0.32f,color.w*0.85f});
         rect(x, y, w * (std::clamp)(value, 0.0f, 1.0f), h, color);
@@ -161,7 +161,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             stillLife.color={1,1,1,a};stillLife.transitionProgress=scene.elapsed;
             push(std::move(stillLife));
         }
-        const Vector4 amber{0.94f,0.72f,0.40f,a},white{1,0.96f,0.88f,m},muted{0.60f,0.57f,0.52f,m};
+        const ge3::Vector4 amber{0.94f,0.72f,0.40f,a},white{1,0.96f,0.88f,m},muted{0.60f,0.57f,0.52f,m};
         text("R U N  T E R M I N A T E D",cx,cy-170*s,0.62f*s,{0.60f,0.48f,0.35f,a},center);
         RailShooterHudDrawCommand headline;
         headline.kind=RailShooterHudDrawCommandKind::Text;headline.textAlignment=center;
@@ -178,7 +178,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             const auto button=GameOverButton(width,height,i);
             const bool enabled=i==1 || input.checkpointRetryAvailable;
             const bool selected=scene.selection==i && enabled;
-            rect(button.x,button.y,button.width,button.height,selected?Vector4{0.17f,0.12f,0.065f,m}:Vector4{0.035f,0.03f,0.025f,m});
+            rect(button.x,button.y,button.width,button.height,selected?ge3::Vector4{0.17f,0.12f,0.065f,m}:ge3::Vector4{0.035f,0.03f,0.025f,m});
             if(selected) {
                 rect(button.x,button.y,3*s,button.height,{0.94f,0.72f,0.40f,m});
                 text(">",button.x+20*s,button.y+39*s,0.90f*s,{0.94f,0.72f,0.40f,m});
@@ -199,7 +199,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const float x=left+128*s,cy=height*.5f;
         const float age=IsRunResult(result)?kShortRunResultDelaySeconds:result.phaseElapsedSeconds;
         const float headline=Reveal(age,0.0f,.28f);
-        const Vector4 mint{.62f,.95f,.86f,1},ivory{.99f,.97f,.90f,1},muted{.78f,.85f,.83f,1};
+        const ge3::Vector4 mint{.62f,.95f,.86f,1},ivory{.99f,.97f,.90f,1},muted{.78f,.85f,.83f,1};
 
         rect(0,0,width,height,{.020f,.037f,.044f,.20f*headline});
         // Shade the text side while leaving the rail and the open valley visible.
@@ -231,7 +231,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                 const bool restart=i==0;
                 const auto button=RunResultButton(width,height,i,true);
                 rect(button.x,button.y,button.width,button.height,
-                    WithOpacity(restart?Vector4{.10f,.22f,.22f,.92f}:Vector4{.035f,.07f,.085f,.84f},menu));
+                    WithOpacity(restart?ge3::Vector4{.10f,.22f,.22f,.92f}:ge3::Vector4{.035f,.07f,.085f,.84f},menu));
                 rect(button.x,button.y,button.width,s,WithOpacity(restart?mint:muted,(restart?.62f:.25f)*menu));
                 text(restart?Utf8(u8"再挑戦"):Utf8(u8"タイトルに戻る"),
                     button.x+14*s,button.y+31*s,.80f*s,WithOpacity(ivory,menu));
@@ -246,9 +246,9 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const float s=(std::min)(width/1600.0f,height/900.0f);
         const float cx=width*0.5f,cy=height*0.5f;
         const auto center=RailShooterHudTextAlignment::Center;
-        const Vector4 accent=result.outcome==GameSessionOutcome::Victory ?
-            Vector4{0.35f,0.94f,0.80f,1}:Vector4{1.0f,0.47f,0.28f,1};
-        const Vector4 white{1,0.98f,0.93f,1},muted{0.75f,0.79f,0.80f,1};
+        const ge3::Vector4 accent=result.outcome==GameSessionOutcome::Victory ?
+            ge3::Vector4{0.35f,0.94f,0.80f,1}:ge3::Vector4{1.0f,0.47f,0.28f,1};
+        const ge3::Vector4 white{1,0.98f,0.93f,1},muted{0.75f,0.79f,0.80f,1};
         // Put essential actions first in the draw budget; no combat HUD or
         // startup opacity can suppress the result screen's navigation.
         rect(0,0,width,height,{0.012f,0.018f,0.025f,0.65f});
@@ -258,7 +258,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             const bool enabled=i!=1 || result.canRetry;
             const auto button=RunResultButton(width,height,i);
             rect(button.x,button.y,button.width,button.height,
-                enabled?Vector4{0.075f,0.11f,0.13f,1}:Vector4{0.035f,0.045f,0.05f,1});
+                enabled?ge3::Vector4{0.075f,0.11f,0.13f,1}:ge3::Vector4{0.035f,0.045f,0.05f,1});
             const std::string labels[]={Utf8(u8"最初から再挑戦  [ ENTER / R ]"),
                 result.canRetry?Utf8(u8"区間から再開  [ C ]"):Utf8(u8"区間から再開できません"),Utf8(u8"タイトルに戻る  [ T ]")};
             text(labels[i],cx,button.y+33*s,0.90f*s,enabled?white:muted,center);
@@ -282,9 +282,9 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const float s = (std::min)(width / 1600.0f, height / 900.0f);
         const float left = (width-1600.0f*s)*0.5f;
         const float top = (height-900.0f*s)*0.5f;
-        const Vector4 accent{0.94f,0.76f,0.43f,1};
-        const Vector4 white{1.0f,0.98f,0.91f,1};
-        const Vector4 muted{0.83f,0.81f,0.75f,1};
+        const ge3::Vector4 accent{0.94f,0.76f,0.43f,1};
+        const ge3::Vector4 white{1.0f,0.98f,0.91f,1};
+        const ge3::Vector4 muted{0.83f,0.81f,0.75f,1};
         // Adjacent bands form a broad, quiet scrim. Overlapping all bands at
         // the left edge made an opaque strip beside the old card-style menu.
         // Leave room for the logo, menu/help and the final transition blackout
@@ -372,15 +372,15 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
 
     enum class TutorialControl { LeftMouse, RightMouse, RightMouseRelease, Brake, Boost, Shield };
     const auto tutorialCard = [&](const char8_t* title, const char8_t* instruction, const char8_t* detail,
-                                  TutorialControl control, Vector4 accent, std::string status = {},
+                                  TutorialControl control, ge3::Vector4 accent, std::string status = {},
                                   float progress = -1.0f) {
         constexpr float cardWidth = 640.0f;
         constexpr float cardHeight = 136.0f;
         const float s = (std::min)({scale, width * .80f / cardWidth, height * .16f / cardHeight});
         const float w = cardWidth * s, h = cardHeight * s, x = (width - w) * .5f, y = height * .18f;
         const float alpha = accent.w;
-        const Vector4 ink{.012f, .025f, .037f, alpha};
-        const Vector4 edge = WithOpacity(accent, .34f);
+        const ge3::Vector4 ink{.012f, .025f, .037f, alpha};
+        const ge3::Vector4 edge = WithOpacity(accent, .34f);
         rect(x - 3*s, y + 4*s, w + 6*s, h + 3*s, {.003f, .008f, .012f, .60f * alpha});
         rect(x, y, w, h, ink);
         rect(x, y, w, 3*s, accent);
@@ -430,7 +430,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         using Lesson=RailBasicTutorial::Lesson;using LockStep=RailBasicTutorial::LockStep;
         const auto lesson=guide.Current();const bool success=guide.Success();
         const float fade=(std::min)(1.0f,guide.Age()*4+.86f)*opacity;
-        const Vector4 accent=WithOpacity(success?Vector4{.48f,1,.72f,1}:Vector4{.37f,.91f,1,1},fade);
+        const ge3::Vector4 accent=WithOpacity(success?ge3::Vector4{.48f,1,.72f,1}:ge3::Vector4{.37f,.91f,1,1},fade);
         if(guide.WaitingForRewardBoost()) {
             const float x=safe,y=height-130*responsive;
             rect(x,y,315*responsive,26*responsive,{.008f,.018f,.028f,.83f*fade});
@@ -513,7 +513,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             input.miniBossPartHealth[input.miniBossCounterPart]>0;
         const float counterProgress=counter?(std::clamp)(input.miniBossCounterRemaining/input.miniBossCounterDuration,0.0f,1.0f):0.0f;
         const float urgency=counter?1.0f-(std::clamp)(input.miniBossCounterRemaining/.58f,0.0f,1.0f):0.0f;
-        const Vector4 counterInk{1.0f,.77f-.36f*urgency,.35f-.18f*urgency,opacity};
+        const ge3::Vector4 counterInk{1.0f,.77f-.36f*urgency,.35f-.18f*urgency,opacity};
         if(counter && input.miniBossCounterInstruction) {
             const bool gatling=input.miniBossCounterPart==0;
             const float cardWidth=(std::min)((gatling?172.0f:182.0f)*scale,width-2*safe);
@@ -536,7 +536,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             const float cardWidth=370*scale;
             const float cardY=y-87*scale,cardX=safe;
             const float cardCenter=cardX+cardWidth*.5f;
-            const Vector4 accent{.30f,.92f,1,opacity};
+            const ge3::Vector4 accent{.30f,.92f,1,opacity};
             rect(cardX,cardY,cardWidth,76*scale,{.012f,.025f,.032f,.90f*opacity});
             rect(cardX,cardY,cardWidth,2*scale,accent);
             text(Utf8(u8"弾の相殺  ")+std::to_string(input.miniBossGatlingIntercepts)+" / 24",
@@ -545,7 +545,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             const float cell=(cardWidth-40*scale)/24;
             for(unsigned round=0;round<24;++round)
                 rect(cardX+20*scale+round*cell,cardY+62*scale,cell*.84f,4*scale,
-                    round<input.miniBossGatlingIntercepts?accent:Vector4{.09f,.18f,.22f,opacity});
+                    round<input.miniBossGatlingIntercepts?accent:ge3::Vector4{.09f,.18f,.22f,opacity});
         }
         if(input.miniBossCounterFeedbackRemaining>0 && input.miniBossCounterDamage>0) {
             const float alpha=(std::clamp)(input.miniBossCounterFeedbackRemaining/.22f,0.0f,1.0f)*opacity;
@@ -572,10 +572,10 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                 (std::clamp)(input.miniBossCounterFeedbackRemaining/.9f,0.0f,1.0f) : -1;
             text((i==0?Utf8(u8"ガトリング"):Utf8(u8"重砲"))+
                 (alive?(exposed?Utf8(u8" 弱点開放"):Utf8(u8" 装甲")):Utf8(u8" 破壊済み")),
-                px,y+22*scale,0.65f*scale,alive?Vector4{0.85f,0.93f,1,opacity}:Vector4{0.5f,0.6f,0.6f,opacity});
+                px,y+22*scale,0.65f*scale,alive?ge3::Vector4{0.85f,0.93f,1,opacity}:ge3::Vector4{0.5f,0.6f,0.6f,opacity});
             bar(px,y+29*scale,250*scale,6*scale,input.miniBossPartHealth[i],
-                counterHit && input.miniBossCounterHitPulse>0?Vector4{1,.96f,.80f,opacity}:
-                    exposed?Vector4{1,.88f,.45f,opacity}:
+                counterHit && input.miniBossCounterHitPulse>0?ge3::Vector4{1,.96f,.80f,opacity}:
+                    exposed?ge3::Vector4{1,.88f,.45f,opacity}:
                     RailEnemyEnergy::Alpha(i==0?RailEnemyEnergy::Gatling.ink:RailEnemyEnergy::Heavy.ink,opacity),{0.1f,0.12f,0.14f,opacity},trail);
             if(alive) {
                 const auto& thermal=input.miniBossThermal[i];
@@ -584,7 +584,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                     const bool charge=phase==Phase::Charging || phase==Phase::Imminent;
                     const auto& palette=i==0?RailEnemyEnergy::Gatling:RailEnemyEnergy::Heavy;
                     const auto color=RailEnemyEnergy::Alpha(phase==Phase::Counter?counterInk:
-                        phase==Phase::Imminent?palette.hotInk:phase==Phase::Cooling?Vector4{.60f,.72f,.78f,1}:palette.ink,opacity);
+                        phase==Phase::Imminent?palette.hotInk:phase==Phase::Cooling?ge3::Vector4{.60f,.72f,.78f,1}:palette.ink,opacity);
                     float fill=phase==Phase::Counter?counterProgress:charge?thermal.charge:phase==Phase::Cooling?thermal.coolingProgress:phase==Phase::Firing?1-thermal.firingProgress:
                         phase==Phase::Standby?1-thermal.remainingSeconds/(std::max)(.01f,thermal.durationSeconds):1;
                     fill=(std::clamp)(fill,0.0f,1.0f);
@@ -613,7 +613,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                 const float charge=input.miniBossPartCharge[i],cooldown=input.miniBossCooldownRemaining[i];
                 const bool charging=charge>0 && !counter;
                 const float fill=charging?charge:cooldown>0?1-cooldown/(std::max)(.01f,input.miniBossCooldownDuration[i]):1;
-                const Vector4 color=charging?Vector4{1,.68f,.2f,opacity}:Vector4{.42f,.61f,.68f,opacity*.75f};
+                const ge3::Vector4 color=charging?ge3::Vector4{1,.68f,.2f,opacity}:ge3::Vector4{.42f,.61f,.68f,opacity*.75f};
                 bar(px,y+40*scale,250*scale,3*scale,(std::clamp)(fill,0.0f,1.0f),color,{.06f,.09f,.11f,opacity});
                 text(charging?Utf8(u8"チャージ"):cooldown>0?Utf8(u8"冷却中"):Utf8(u8"待機"),
                     px,y+56*scale,.5f*scale,color);
@@ -625,15 +625,15 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         text("CARRIER / REACTOR",width*0.5f,y-6*scale,0.68f*scale,{1,0.82f,0.56f,opacity},RailShooterHudTextAlignment::Center);
         bar(x,y+5*scale,w,8*scale,input.bossHealth,{1,0.43f,0.16f,opacity},{0.16f,0.12f,0.10f,opacity});
     }
-    const Vector4 panel = WithOpacity(definition.panelColor, opacity);
-    const Vector4 textColor = WithOpacity(definition.textColor, opacity);
-    const Vector4 muted = WithOpacity(definition.mutedColor, opacity);
-    const Vector4 primary = WithOpacity(definition.primaryColor, opacity);
-    const Vector4 healthy = WithOpacity(definition.healthyColor, opacity);
-    const Vector4 warning = WithOpacity(definition.warningColor, opacity);
+    const ge3::Vector4 panel = WithOpacity(definition.panelColor, opacity);
+    const ge3::Vector4 textColor = WithOpacity(definition.textColor, opacity);
+    const ge3::Vector4 muted = WithOpacity(definition.mutedColor, opacity);
+    const ge3::Vector4 primary = WithOpacity(definition.primaryColor, opacity);
+    const ge3::Vector4 healthy = WithOpacity(definition.healthyColor, opacity);
+    const ge3::Vector4 warning = WithOpacity(definition.warningColor, opacity);
     const float criticalOpacity = opacity * (0.65f + 0.35f * hud.warningPulse);
-    const Vector4 critical = WithOpacity(definition.criticalColor, criticalOpacity);
-    const Vector4 barBackground{0.04f, 0.075f, 0.09f, opacity * 0.92f};
+    const ge3::Vector4 critical = WithOpacity(definition.criticalColor, criticalOpacity);
+    const ge3::Vector4 barBackground{0.04f, 0.075f, 0.09f, opacity * 0.92f};
 
     // Thin stepped markers leave the aiming area clear.
     for(size_t direction=0;direction<4;++direction) {
@@ -642,7 +642,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         for(int band=0;band<3;++band) {
             const float inset=(8+band*5)*responsive;
             const float length=(88-band*18)*responsive;
-            const Vector4 color{1.0f,0.28f+band*0.07f,0.12f,alpha*(1-band*0.24f)};
+            const ge3::Vector4 color{1.0f,0.28f+band*0.07f,0.12f,alpha*(1-band*0.24f)};
             if(direction<2) rect(direction==0?inset:width-inset-3*responsive,
                 height*0.5f-length*0.5f,3*responsive,length,color);
             else rect(width*0.5f-length*0.5f,direction==2?inset:height-inset-3*responsive,
@@ -651,13 +651,13 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
     }
 
 
-    const auto plate = [&](float x,float y,float w,float h,Vector4 color) {
+    const auto plate = [&](float x,float y,float w,float h,ge3::Vector4 color) {
         RailShooterHudDrawCommand command{};
         command.kind=RailShooterHudDrawCommandKind::Plate;
         command.x=x; command.y=y; command.width=w; command.height=h; command.color=color;
         push(std::move(command));
     };
-    const auto ink = [&](const std::string& value,float x,float y,float size,Vector4 color,
+    const auto ink = [&](const std::string& value,float x,float y,float size,ge3::Vector4 color,
                          RailShooterHudTextAlignment align=RailShooterHudTextAlignment::Left) {
         text(value,x+1.5f*scale,y+2*scale,size,{0.015f,0.02f,0.025f,color.w*0.8f},align);
         text(value,x,y,size,color,align);
@@ -675,7 +675,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
     // Vehicle survival leads the mounted HUD.
     if(definition.showVehicleIntegrity) {
         const float y=safe;
-        const Vector4 color=hud.vehicleIntegrityCritical?critical:hud.vehicleIntegrityNormalized<=.30f?warning:primary;
+        const ge3::Vector4 color=hud.vehicleIntegrityCritical?critical:hud.vehicleIntegrityNormalized<=.30f?warning:primary;
         // Small original cart silhouette; no external UI artwork.
         plate(safe,y+7*scale,32*scale,19*scale,color);
         rect(safe+6*scale,y+29*scale,6*scale,6*scale,textColor);
@@ -712,16 +712,16 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         if (showHealth) label += "  " + std::to_string(shield.health) + "/" + std::to_string(shield.maximumHealth);
         const auto status = ready ? u8"SPACE 展開" : charging ? u8"再充填" : broken ? u8"破壊" :
             locked ? u8"未解禁" : u8"SPACE 収納";
-        const Vector4 accent = locked ? muted : Vector4{.58f, .85f, 1.0f, opacity};
+        const ge3::Vector4 accent = locked ? muted : ge3::Vector4{.58f, .85f, 1.0f, opacity};
         ink(label, safe, y + 19.0f * scale, .69f * scale, accent);
         ink(Utf8(status), safe + shieldWidth * .78f, y + 19.0f * scale, .63f * scale, accent, center);
 
-        const Vector4 frameColor{.19f, .45f, .65f, opacity * (locked ? .28f : .72f)};
-        const Vector4 fillColor = charging ? Vector4{.11f, .38f, .69f, opacity} : Vector4{.15f, .66f, .98f, opacity};
+        const ge3::Vector4 frameColor{.19f, .45f, .65f, opacity * (locked ? .28f : .72f)};
+        const ge3::Vector4 fillColor = charging ? ge3::Vector4{.11f, .38f, .69f, opacity} : ge3::Vector4{.15f, .66f, .98f, opacity};
         rect(safe - scale, gaugeY - scale, shieldWidth + 2.0f * scale, thickness + 2.0f * scale, frameColor);
         bar(safe, gaugeY, shieldWidth, thickness, fill, fillColor, {.015f, .045f, .09f, opacity});
         if (!locked && fill > 0.0f) {
-            const Vector4 glow{.32f, .77f, 1.0f, opacity * (charging ? .14f : .28f)};
+            const ge3::Vector4 glow{.32f, .77f, 1.0f, opacity * (charging ? .14f : .28f)};
             rect(safe, gaugeY - 2.0f * scale, shieldWidth * fill, thickness + 4.0f * scale, glow);
             rect(safe, gaugeY + scale, shieldWidth * fill, 2.0f * scale,
                 {.58f, .88f, 1.0f, opacity * (charging ? .48f : .94f)});
@@ -795,7 +795,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                     static_cast<float>(hud.lockCount)/hud.maximumLocks,primary,barBackground);
             } else for(uint32_t i=0;i<slots;++i) {
                 plate(width*0.5f-total*0.5f+i*22*scale,y+33*scale,17*scale,10*scale,
-                    i<hud.lockCount?primary:Vector4{0.12f,0.15f,0.15f,opacity});
+                    i<hud.lockCount?primary:ge3::Vector4{0.12f,0.15f,0.15f,opacity});
             }
         }
         const float x=width-safe-220*scale;
@@ -880,7 +880,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
     const float goAlpha = (std::clamp)(input.goOpacity,0.0f,1.0f)*opacity;
     const float cueY = height * (compactReady ? .38f : .25f);
     const float cueScale = (compactReady ? 2.0f : 4.8f) * scale;
-    const auto startCue = [&](const char* word, float alpha, Vector4 color) {
+    const auto startCue = [&](const char* word, float alpha, ge3::Vector4 color) {
         if(alpha<=0.0f) return;
         const size_t begin=next.commands.size();
         // One close, opaque shadow separates the face from both pale sky and
@@ -894,7 +894,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                 next.commands[i].textStyle=RailShooterHudTextStyle::StartCue;
         }
     };
-    startCue("READY",readyAlpha,compactReady ? Vector4{.82f,.94f,1.0f,1.0f} : Vector4{1.0f,.98f,.94f,1.0f});
+    startCue("READY",readyAlpha,compactReady ? ge3::Vector4{.82f,.94f,1.0f,1.0f} : ge3::Vector4{1.0f,.98f,.94f,1.0f});
     if (!compactReady) startCue("GO",goAlpha,{0.79f,1.0f,0.91f,1.0f});
     const float cueAlpha=(std::max)(readyAlpha,goAlpha);
     if(!compactReady && cueAlpha>0.0f) {
@@ -903,8 +903,8 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const float progress=goAlpha>0.0f ? 1.0f : (std::clamp)(input.readyProgress,0.0f,1.0f);
         const float w=240.0f*scale,h=6.0f*scale;
         const float x=width*0.5f-w*0.5f,y=cueY+24.0f*scale;
-        const Vector4 fill=goAlpha>0.0f ? Vector4{0.60f,1.0f,0.80f,cueAlpha} :
-            Vector4{0.96f,0.77f,0.43f,cueAlpha};
+        const ge3::Vector4 fill=goAlpha>0.0f ? ge3::Vector4{0.60f,1.0f,0.80f,cueAlpha} :
+            ge3::Vector4{0.96f,0.77f,0.43f,cueAlpha};
         rect(x-3*scale,y-3*scale,w+6*scale,h+6*scale,
             {0.018f,0.016f,0.013f,cueAlpha*0.78f});
         rect(x,y,w,h,{0.34f,0.31f,0.25f,cueAlpha*0.60f});

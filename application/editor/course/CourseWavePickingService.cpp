@@ -25,7 +25,7 @@ CourseWavePickResult CourseWavePickingService::PickDisplay(
         if ((!settings.includeHidden && !wave.editorVisible) ||
             (!settings.includeDisabled && !wave.enabled) ||
             (!settings.includeLocked && wave.editorLocked)) continue;
-        const Vector3 world = rail.RuntimePath().Evaluate(wave.triggerRailDistance).position;
+        const ge3::Vector3 world = rail.RuntimePath().Evaluate(wave.triggerRailDistance).position;
         const EditorViewportProjectedPoint projected = coordinates.ProjectWorld(world);
         if (!projected.valid || !projected.inDepth || !projected.onscreen) continue;
         const float dx = displayX - projected.display.x;
@@ -64,7 +64,7 @@ std::vector<CourseWavePickResult> CourseWavePickingService::PickDisplayRect(
         if ((!settings.includeHidden && !wave.editorVisible) ||
             (!settings.includeDisabled && !wave.enabled) ||
             (!settings.includeLocked && wave.editorLocked)) continue;
-        const Vector3 world = rail.RuntimePath().Evaluate(wave.triggerRailDistance).position;
+        const ge3::Vector3 world = rail.RuntimePath().Evaluate(wave.triggerRailDistance).position;
         const EditorViewportProjectedPoint projected = coordinates.ProjectWorld(world);
         if (!projected.valid || !projected.inDepth || !projected.onscreen ||
             projected.display.x < left || projected.display.x > right ||

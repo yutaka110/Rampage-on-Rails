@@ -40,10 +40,10 @@ struct WeaponHitRequest {
     uint32_t sourceIndex = UINT32_MAX;
     RailAimHitKind hitKind = RailAimHitKind::None;
     WeaponDamageType damageType = WeaponDamageType::Kinetic;
-    Vector3 rayOrigin{};
-    Vector3 rayDirection{0.0f, 0.0f, 1.0f};
-    Vector3 hitPoint{};
-    Vector3 hitNormal{};
+    ge3::Vector3 rayOrigin{};
+    ge3::Vector3 rayDirection{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 hitPoint{};
+    ge3::Vector3 hitNormal{};
     float hitDistance = 0.0f;
     float baseDamage = 0.0f;
     // Presentation source only; damage acceptance remains actor/shot-ID based.
@@ -76,7 +76,7 @@ struct DamageResult {
     bool preserveEnemyAttack = false;
     float shieldDamage = 0.0f;
     float remainingShield = 0.0f;
-    Vector3 surfacePosition{},surfaceNormal{};
+    ge3::Vector3 surfacePosition{},surfaceNormal{};
 };
 
 // Actor-ID based damage reception boundary for runtime Course actors and

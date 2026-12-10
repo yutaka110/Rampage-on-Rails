@@ -11,7 +11,7 @@
 #include <DbgHelp.h>
 #pragma comment(lib, "DbgHelp.lib")
 
-namespace debugtools {
+namespace ge3::debugtools {
 
 	void Log(const std::wstring& message) {
 		OutputDebugStringW(message.c_str());
@@ -152,4 +152,4 @@ namespace debugtools {
 		return EXCEPTION_EXECUTE_HANDLER;
 	}
 
-} // namespace debugtools
+} // namespace ge3::debugtools

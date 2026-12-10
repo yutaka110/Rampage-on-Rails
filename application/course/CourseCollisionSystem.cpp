@@ -23,23 +23,23 @@
 #include <utility>
 
 namespace {
-bool Finite(const Vector3& value) {
+bool Finite(const ge3::Vector3& value) {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float LengthSquared(const Vector3& value) {
+float LengthSquared(const ge3::Vector3& value) {
     return value.x * value.x + value.y * value.y + value.z * value.z;
 }
 
-Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float lengthSquared = LengthSquared(value);
     if (!std::isfinite(lengthSquared) || lengthSquared <= 0.000001f) {
         return fallback;
@@ -47,7 +47,7 @@ Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
 }
 
-Vector3 PrimaryMuzzle(const CourseCollisionFrameInput& input,float forwardOffset) {
+ge3::Vector3 PrimaryMuzzle(const CourseCollisionFrameInput& input,float forwardOffset) {
     if(input.combatMount && input.combatMount->valid)
         return Add(input.combatMount->weaponWorldPosition,Scale(input.combatMount->forward,forwardOffset));
     if(input.railPath) {
@@ -55,7 +55,7 @@ Vector3 PrimaryMuzzle(const CourseCollisionFrameInput& input,float forwardOffset
         return Add(mount.position,Add(Scale(mount.right,input.player.lateralOffset),
             Add(Scale(mount.up,input.player.verticalOffset),Scale(mount.tangent,forwardOffset))));
     }
-    return input.worldAim?input.worldAim->worldRayOrigin:Vector3{};
+    return input.worldAim?input.worldAim->worldRayOrigin:ge3::Vector3{};
 }
 
 float Abs(float value) {
@@ -73,7 +73,7 @@ bool PlayerOverlapsObstacle(
     if(obstacle.age>=obstacle.desc.lifetime ||
         (slab?!RailRouteHazards::SlabBlocksCart(obstacle):obstacle.desc.breakable && obstacle.desc.hitPoints<=0))return false;
     const auto center=slab?RailRouteHazards::Stone(obstacle,obstacle.age).rail:
-        Vector3{obstacle.desc.lateralOffset,obstacle.desc.verticalOffset,obstacle.desc.spawnDistance+obstacle.desc.distanceOffset};
+        ge3::Vector3{obstacle.desc.lateralOffset,obstacle.desc.verticalOffset,obstacle.desc.spawnDistance+obstacle.desc.distanceOffset};
     return Abs(player.distance - center.z) <= obstacle.desc.halfExtents.z + player.radius &&
         Abs(player.lateralOffset - center.x) <= obstacle.desc.halfExtents.x + player.radius &&
         Abs(player.verticalOffset - center.y) <= obstacle.desc.halfExtents.y + player.radius;
@@ -158,7 +158,7 @@ WeaponDefinitionReloadReport CourseCollisionSystem::ReloadChangedWeaponDefinitio
 
 // 大型弾へのロック着弾を、銃口からの射線と迎撃条件を確認して処理する。
 EnemyProjectileShootDownResult CourseCollisionSystem::ApplyProjectileLockHit(CourseSpawnRuntime& runtime,const RailPath& rail,
-    uint64_t projectileId,const WeaponShot& shot,Vector3 muzzle,const CourseAsset* course,
+    uint64_t projectileId,const WeaponShot& shot,ge3::Vector3 muzzle,const CourseAsset* course,
     const TerrainGenerationSettings* terrainSettings,const TerrainEditLayer* terrainPreview) {
     EnemyProjectileShootDownResult rejected;rejected.shotId=shot.shotId;
     rejected.rejectReason=EnemyProjectileShootDownRejectReason::InvalidShot;
@@ -403,7 +403,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
             const auto end=point(current,bullet.lateralOffset,bullet.verticalOffset);
             const auto travel=Add(end,Scale(start,-1));
             const float length=std::sqrt(LengthSquared(travel));
-            const auto recordImpact = [&](Vector3 position, Vector3 normal, bool surface) {
+            const auto recordImpact = [&](ge3::Vector3 position, ge3::Vector3 normal, bool surface) {
                 EnemyProjectilePresentationEvent event{};
                 event.kind = EnemyProjectilePresentationEventKind::Impacted;
                 event.projectileId = bullet.projectileId;
@@ -514,13 +514,13 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
         } else if (input.railPath != nullptr) {
             // Entry into the swept hurt sphere, not the closest point (which
             // can be the center or already on the far side of a fast shot).
-            const Vector3 start{bullet.previousLateralOffset - hitbox.previousLateralOffset,
+            const ge3::Vector3 start{bullet.previousLateralOffset - hitbox.previousLateralOffset,
                 bullet.previousVerticalOffset - hitbox.previousVerticalOffset,
                 bullet.spawnDistance + bullet.previousDistanceOffset - hitbox.previousDistance};
-            const Vector3 end{bullet.lateralOffset - hitbox.lateralOffset,
+            const ge3::Vector3 end{bullet.lateralOffset - hitbox.lateralOffset,
                 bullet.verticalOffset - hitbox.verticalOffset,
                 bullet.spawnDistance + bullet.distanceOffset - hitbox.distance};
-            const Vector3 delta{end.x-start.x,end.y-start.y,end.z-start.z};
+            const ge3::Vector3 delta{end.x-start.x,end.y-start.y,end.z-start.z};
             const float a = LengthSquared(delta);
             const float b = start.x*delta.x + start.y*delta.y + start.z*delta.z;
             const float radius = hitbox.hurtRadius + bullet.radius;
@@ -535,7 +535,7 @@ CourseCollisionFrameStats CourseCollisionSystem::Update(
             const auto sample = input.railPath->Evaluate(request.railDistance);
             request.impactWorldPosition = Add(sample.position,Add(Scale(sample.right,request.lateralOffset),
                 Scale(sample.up,request.verticalOffset)));
-            const Vector3 outward = NormalizeOr(Add(start,Scale(delta,t)),
+            const ge3::Vector3 outward = NormalizeOr(Add(start,Scale(delta,t)),
                 NormalizeOr(Scale(delta,-1.0f),{0,0,0}));
             request.impactNormalWorld = Add(Add(Scale(sample.right,outward.x),Scale(sample.up,outward.y)),
                 Scale(sample.tangent,outward.z));
@@ -741,7 +741,7 @@ void CourseCollisionSystem::FirePlayerShot(
         // The camera selects the visible point, but weapon reach starts at the
         // cart's muzzle. Pulling the camera back must not shorten the gun.
         shotAim.worldRayOrigin=muzzle;
-        const Vector3 delta{shotAim.worldAimPoint.x-shotAim.worldRayOrigin.x,
+        const ge3::Vector3 delta{shotAim.worldAimPoint.x-shotAim.worldRayOrigin.x,
             shotAim.worldAimPoint.y-shotAim.worldRayOrigin.y,shotAim.worldAimPoint.z-shotAim.worldRayOrigin.z};
         const auto rawDirection=shotAim.worldRayDirection;
         const float ahead=delta.x*rawDirection.x+delta.y*rawDirection.y+delta.z*rawDirection.z;
@@ -762,7 +762,7 @@ void CourseCollisionSystem::FirePlayerShot(
         if(surface.hit && (!shotAim.hasWorldHit || surface.distance<shotAim.aimDistance-.001f))ApplyRailAimHit(shotAim,surface);
     }
 
-    const Vector3 direction = NormalizeOr(aim->worldRayDirection, {0.0f, 0.0f, 1.0f});
+    const ge3::Vector3 direction = NormalizeOr(aim->worldRayDirection, {0.0f, 0.0f, 1.0f});
     lastShotWorldPoint_ = Add(aim->worldRayOrigin, Scale(direction, shot.range));
     lastShotHasWorldPoint_ = true;
     if (input.railPath != nullptr) {
@@ -867,15 +867,15 @@ void CourseCollisionSystem::AppendDebugDraw(
     const PlayerHitboxRuntimeState& hitbox = playerHitboxSystem_.State();
     if (!hitbox.initialized) return;
     const RailPathSample playerSample = railPath.Evaluate(hitbox.distance);
-    const Vector3 playerCenter{
+    const ge3::Vector3 playerCenter{
         playerSample.position.x + playerSample.right.x * hitbox.lateralOffset + playerSample.up.x * hitbox.verticalOffset,
         playerSample.position.y + playerSample.right.y * hitbox.lateralOffset + playerSample.up.y * hitbox.verticalOffset,
         playerSample.position.z + playerSample.right.z * hitbox.lateralOffset + playerSample.up.z * hitbox.verticalOffset,
     };
-    const Vector4 playerColor =
+    const ge3::Vector4 playerColor =
         player_.invulnerabilityTime > 0.0f ?
-            Vector4{1.0f, 0.35f, 0.15f, 1.0f} :
-            Vector4{0.2f, 1.0f, 0.75f, 1.0f};
+            ge3::Vector4{1.0f, 0.35f, 0.15f, 1.0f} :
+            ge3::Vector4{0.2f, 1.0f, 0.75f, 1.0f};
     debugDraw.AddCircle(
         playerCenter,
         playerSample.right,

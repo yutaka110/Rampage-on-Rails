@@ -12,9 +12,9 @@
 
 namespace {
 struct SpearDrawConstants {
-    Matrix4x4 worldViewProjection{};
-    Vector4 color{};
-    Vector4 spearParams{};
+    ge3::Matrix4x4 worldViewProjection{};
+    ge3::Vector4 color{};
+    ge3::Vector4 spearParams{};
 };
 
 
@@ -94,21 +94,21 @@ void SpearRenderer::Draw(
         const EffectComponentCommon& component = *item.common.componentCommon;
         const EffectCylinderSettings& settings = *item.settings;
 
-        const Vector3 scale = {
+        const ge3::Vector3 scale = {
             instance.transform.scale.x * component.size.x,
             instance.transform.scale.y * component.size.y,
             instance.transform.scale.z * component.size.z,
         };
-        const Matrix4x4 world = MakeAffineMatrix(
+        const ge3::Matrix4x4 world = ge3::MakeAffineMatrix(
             scale,
             instance.transform.rotate,
             instance.transform.translate);
 
         const float alpha = vfx::ResolveComponentFadeAlpha(item.common.normalizedAge, settings.fadeOut);
-        const Vector4 color = vfx::ResolveComponentColor(instance.color, component.color, settings.emissive);
+        const ge3::Vector4 color = vfx::ResolveComponentColor(instance.color, component.color, settings.emissive);
 
         SpearDrawConstants constants{};
-        constants.worldViewProjection = Multiply(world, context.frameState->viewProjectionMatrix);
+        constants.worldViewProjection = ge3::Multiply(world, context.frameState->viewProjectionMatrix);
         constants.color = color;
         constants.spearParams = {
             alpha,

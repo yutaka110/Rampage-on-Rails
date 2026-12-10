@@ -87,7 +87,7 @@ inline float Ease(float time,float start,float end) {
 }
 
 struct BarricadeBeaconSweep {
-    Vector3 direction{}; // Track-local, with -Z toward the approaching cart.
+    ge3::Vector3 direction{}; // Track-local, with -Z toward the approaching cart.
     float panelCenter = 0.0f;
     float panelStrength = 0.0f;
 };
@@ -103,7 +103,7 @@ inline BarricadeBeaconSweep SampleBarricadeBeacon(float age, float side) {
 }
 
 struct SlabPose {
-    Vector3 rail{}; // lateral, vertical, distance
+    ge3::Vector3 rail{}; // lateral, vertical, distance
     float roll=0;
 };
 
@@ -115,7 +115,7 @@ inline SlabPose Stone(const CourseObstacleActor& actor,float age) {
         actor.desc.spawnDistance+actor.desc.distanceOffset},0};
 }
 
-inline Vector3 Strike(const CourseObstacleActor& actor) {
+inline ge3::Vector3 Strike(const CourseObstacleActor& actor) {
     return {actor.desc.lateralOffset,actor.desc.verticalOffset-1.4f,
         actor.desc.spawnDistance+actor.desc.distanceOffset-actor.desc.halfExtents.z};
 }
@@ -127,33 +127,33 @@ inline float HeavyCharge(float distance,float age) {
     return .87f*Ease(distance,1660,SlabTrigger)+.13f*Ramp(age,0,BoltLaunch);
 }
 
-inline Vector3 HeavyGunRotation(const RailMothership::Frame& carrier,Vector3 target) {
+inline ge3::Vector3 HeavyGunRotation(const RailMothership::Frame& carrier,ge3::Vector3 target) {
     return RailMothership::WeaponLookRotation(RailMothership::WeaponLocalDirection(carrier,1,target));
 }
 
-inline Vector3 HeavyPassRotation(const RailMothership::Frame& carrier,const RailPath& path,Vector3 cartRail,
-    Vector3 target,float age) {
+inline ge3::Vector3 HeavyPassRotation(const RailMothership::Frame& carrier,const RailPath& path,ge3::Vector3 cartRail,
+    ge3::Vector3 target,float age) {
     const auto archRotation=RailMothership::Scale(HeavyGunRotation(carrier,target),Ease(cartRail.z,1638,1666));
     const auto cartRotation=RailMothership::WeaponCartRotation(carrier,path,1,cartRail);
     return RailMothership::Mix(archRotation,cartRotation,Ease(age,BoltImpact+.16f,2.14f));
 }
 
-inline Vector3 HeavyGunLocal(Vector3 rotation,Vector3 point) {
+inline ge3::Vector3 HeavyGunLocal(ge3::Vector3 rotation,ge3::Vector3 point) {
     constexpr float scale=RailMothership::PartRadius[1];
-    const auto gun=MakeAffineMatrix(Vector3{scale,scale,scale},rotation,RailMothership::WeaponMount(1));
+    const auto gun=ge3::MakeAffineMatrix(ge3::Vector3{scale,scale,scale},rotation,RailMothership::WeaponMount(1));
     return {point.x*gun.m[0][0]+point.y*gun.m[1][0]+point.z*gun.m[2][0]+gun.m[3][0],
         point.x*gun.m[0][1]+point.y*gun.m[1][1]+point.z*gun.m[2][1]+gun.m[3][1],
         point.x*gun.m[0][2]+point.y*gun.m[1][2]+point.z*gun.m[2][2]+gun.m[3][2]};
 }
 
-inline Vector3 HeavyMuzzle(const RailMothership::Frame& carrier,Vector3 rotation,float recoil=0) {
+inline ge3::Vector3 HeavyMuzzle(const RailMothership::Frame& carrier,ge3::Vector3 rotation,float recoil=0) {
     return carrier.World(HeavyGunLocal(rotation,
         RailTurret::MuzzleLocalAtPhase("carrier_heavy_turret",0,0,recoil)));
 }
 
 inline constexpr float FractureStart=.40f, FractureEnd=SupportBreak;
 
-inline Vector3 LandingContact(const CourseObstacleActor& actor) {
+inline ge3::Vector3 LandingContact(const CourseObstacleActor& actor) {
     const auto slab=Stone(actor,GroundImpact);
     return {slab.rail.x,0,slab.rail.z};
 }
@@ -164,7 +164,7 @@ inline SlabPose VisibleStone(const CourseObstacleActor& actor,float age) {
 
 inline float ChipRelease(unsigned index) {return SupportBreak+.11f*float(index);}
 inline constexpr float ChipFlight=.90f;
-inline Vector3 CrossingChip(const CourseObstacleActor& actor,unsigned index,float age) {
+inline ge3::Vector3 CrossingChip(const CourseObstacleActor& actor,unsigned index,float age) {
     const float release=ChipRelease(index);
     const float t=Ramp(age,release,release+ChipFlight);
     const auto origin=VisibleStone(actor,release).rail;

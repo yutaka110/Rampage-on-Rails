@@ -46,11 +46,11 @@ bool IsFiniteFloat(float value) {
     return std::isfinite(value);
 }
 
-bool IsFiniteVector3(const Vector3& value) {
+bool IsFiniteVector3(const ge3::Vector3& value) {
     return IsFiniteFloat(value.x) && IsFiniteFloat(value.y) && IsFiniteFloat(value.z);
 }
 
-bool IsFiniteVector4(const Vector4& value) {
+bool IsFiniteVector4(const ge3::Vector4& value) {
     return IsFiniteFloat(value.x) && IsFiniteFloat(value.y) && IsFiniteFloat(value.z) && IsFiniteFloat(value.w);
 }
 
@@ -865,7 +865,7 @@ DistortionDedicatedReadbackValidationSummary BuildDistortionDedicatedReadbackVal
     summary.renderBufferValidationOk = summary.renderSamples > 0;
     for (uint32_t i = 0; i < telemetry->sampledRenderCount; ++i) {
         const auto& render = telemetry->renderSamples[i];
-        const Vector3 renderPosition{render.World.m[3][0], render.World.m[3][1], render.World.m[3][2]};
+        const ge3::Vector3 renderPosition{render.World.m[3][0], render.World.m[3][1], render.World.m[3][2]};
         if (!IsFiniteVector3(renderPosition) || !IsFiniteVector4(render.color)) {
             summary.renderBufferValidationOk = false;
             std::ostringstream stream;
@@ -923,7 +923,7 @@ BeamDedicatedReadbackValidationSummary BuildBeamDedicatedReadbackValidationSumma
     summary.renderBufferValidationOk = summary.renderSamples > 0;
     for (uint32_t i = 0; i < telemetry->sampledRenderCount; ++i) {
         const auto& render = telemetry->renderSamples[i];
-        const Vector3 renderPosition{render.World.m[3][0], render.World.m[3][1], render.World.m[3][2]};
+        const ge3::Vector3 renderPosition{render.World.m[3][0], render.World.m[3][1], render.World.m[3][2]};
         if (!IsFiniteVector3(renderPosition) || !IsFiniteVector4(render.color)) {
             summary.renderBufferValidationOk = false;
             std::ostringstream stream;
@@ -1529,7 +1529,7 @@ ParticleDedicatedReadbackRowValidation ValidateParticleDedicatedReadbackRow(
 
     const auto& state = telemetry.stateSamples[sampleIndex];
     const auto& render = telemetry.renderSamples[sampleIndex];
-    const Vector3 renderPosition{render.World.m[3][0], render.World.m[3][1], render.World.m[3][2]};
+    const ge3::Vector3 renderPosition{render.World.m[3][0], render.World.m[3][1], render.World.m[3][2]};
     row.finiteState =
         IsFiniteVector3(state.position) &&
         IsFiniteFloat(state.age) &&

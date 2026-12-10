@@ -262,7 +262,7 @@ void RegisterRailNearShadow(const AppFrameGraphBuildContext& ctx) {
         const auto* shadow=ctx.scene->mappedCascadeShadow;
         const auto eye=ctx.frameState->cameraWorldPosition;
         const auto sun=ctx.runtimeState->directionalLightData.direction;
-        const RailNearShadowConstants constants{Inverse(ctx.frameState->viewProjectionMatrix),shadow->lightViewProjection[1],
+        const RailNearShadowConstants constants{ge3::Inverse(ctx.frameState->viewProjectionMatrix),shadow->lightViewProjection[1],
             {eye.x,eye.y,eye.z,kRailNearShadowRange},{-sun.x,-sun.y,-sun.z,.83f},
             {1.0f/AppSceneResources::kCascadeShadowMapSize,1.0f/kRailCasterShadowDepth,0,0}};
         auto* list=pass.commandList;
@@ -294,7 +294,7 @@ void RegisterSunfall(const AppFrameGraphBuildContext& ctx,const std::string& sce
             if(!ctx.scene->mappedCascadeShadow || !ctx.appPipelines->GetSunfallVolumePSO() ||
                 ctx.depthTextureHandle.ptr==0 || ctx.scene->cascadeShadowSrvGpuHandles[0].ptr==0) return;
             SunfallFrameConstants constants;
-            constants.inverseViewProjection=Inverse(ctx.frameState->viewProjectionMatrix);
+            constants.inverseViewProjection=ge3::Inverse(ctx.frameState->viewProjectionMatrix);
             constants.lightViewProjection=ctx.scene->mappedCascadeShadow->lightViewProjection[0];
             const auto eye=ctx.frameState->cameraWorldPosition;
             constants.cameraAndTime={eye.x,eye.y,eye.z,ctx.beamTime};

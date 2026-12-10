@@ -6,7 +6,7 @@
 namespace RailRearDamageSmoke {
 struct Vent {
     float threshold, interval, lifetime, radius, opacity, rise;
-    Vector3 soot;
+    ge3::Vector3 soot;
 };
 inline constexpr std::array<Vent,3> Vents{{
     {.75f,.138f,.85f,1.03f,.69f,5.4f,{.23f,.24f,.27f}},

@@ -102,7 +102,7 @@ int AppMain::Run() {
 		return -1;
 	}
 
-	core::Device& dev = engineContext.GetDevice();
+	ge3::core::Device& dev = engineContext.GetDevice();
 
 	Microsoft::WRL::ComPtr<ID3D12Device> device = dev.GetDevice();
 	Microsoft::WRL::ComPtr<ID3D12CommandQueue> commandQueue = dev.GetCommandQueue();
@@ -127,13 +127,13 @@ int AppMain::Run() {
 	HANDLE fenceEvent = engineContext.GetFenceEvent();
 
 	ComPtr<ID3D12Resource> wvpResource =
-		CreateBufferResource(device, sizeof(Matrix4x4));
+		ge3::graphics::CreateBufferResource(device, sizeof(ge3::Matrix4x4));
 
-	Matrix4x4* wvpData = nullptr;
+	ge3::Matrix4x4* wvpData = nullptr;
 
 	wvpResource->Map(0, nullptr, reinterpret_cast<void**>(&wvpData));
 
-	*wvpData = MakeIdentity4x4();
+	*wvpData = ge3::MakeIdentity4x4();
 
 AppSceneResources scene;
 AppPipelines appPipelines;
@@ -286,13 +286,13 @@ AppFrameRenderer frameRenderer;
 	const UINT texHeight = 720;
 	DXGI_FORMAT format = DXGI_FORMAT_R8G8B8A8_UNORM;
 	ComPtr<ID3D12Resource> texture =
-		CreateTextureResourceResolution(device, texWidth, texHeight, format);
+		ge3::graphics::CreateTextureResourceResolution(device, texWidth, texHeight, format);
 
 
 
 	D3D12_CPU_DESCRIPTOR_HANDLE receivedSrvHandleCPU =
 		AppRenderResources::GetCPUDescriptorHandle(srvDescriptorHeap, descriptorSizeSRV, 4);
-	CreateTextureSRV(device.Get(), texture.Get(),
+	ge3::graphics::CreateTextureSRV(device.Get(), texture.Get(),
 		receivedSrvHandleCPU);
 
 	AppAudio audio;
@@ -300,7 +300,7 @@ AppFrameRenderer frameRenderer;
 
 
     // No classroom alarm sample on startup; gameplay audio owns playback.
-	DebugCamera debugCamera;
+	ge3::camera::DebugCamera debugCamera;
 	debugCamera.Initialize();
 
 	MSG msg{};

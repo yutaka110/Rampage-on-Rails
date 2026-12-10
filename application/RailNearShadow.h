@@ -14,15 +14,15 @@ struct RailShadowCaster {
     uint32_t modelIndex;
     const GpuMeshResource* mesh;
     D3D12_GPU_VIRTUAL_ADDRESS transform;
-    Matrix4x4 world;
+    ge3::Matrix4x4 world;
 };
 
 struct RailNearShadowConstants {
-    Matrix4x4 inverseViewProjection;
-    Matrix4x4 lightViewProjection;
-    Vector4 eyeAndRange;
-    Vector4 sunAndStrength;
-    Vector4 mapTexelAndDepth;
+    ge3::Matrix4x4 inverseViewProjection;
+    ge3::Matrix4x4 lightViewProjection;
+    ge3::Vector4 eyeAndRange;
+    ge3::Vector4 sunAndStrength;
+    ge3::Vector4 mapTexelAndDepth;
 };
 inline constexpr uint32_t kRailNearShadowDwords=sizeof(RailNearShadowConstants)/sizeof(uint32_t);
 static_assert(kRailNearShadowDwords+5<=64);

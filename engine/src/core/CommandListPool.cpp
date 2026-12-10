@@ -8,7 +8,7 @@
 #include <utility>
 
 using Microsoft::WRL::ComPtr;
-using namespace core;
+namespace ge3::core {
 
 static std::string HexHR(HRESULT hr) {
     std::ostringstream oss;
@@ -88,7 +88,7 @@ void CommandListPool::TransitionTo(const State& next) noexcept {
 bool CommandListPool::InitializeResources(Device& dev, UINT frameCount) {
     auto* d3d = dev.GetDevice();
     if (d3d == nullptr || frameCount == 0) {
-        Logger::Error("[CommandListPool] Initialization requires a device and at least one frame slot.\n");
+        ge3::logging::Error("[CommandListPool] Initialization requires a device and at least one frame slot.\n");
         return false;
     }
 
@@ -101,7 +101,7 @@ bool CommandListPool::InitializeResources(Device& dev, UINT frameCount) {
         if (FAILED(hr)) {
             std::ostringstream oss;
             oss << "[CommandListPool] CreateCommandAllocator[" << i << "] failed: " << HexHR(hr) << "\n";
-            Logger::Error(oss.str());
+            ge3::logging::Error(oss.str());
             return false;
         }
     }
@@ -113,7 +113,7 @@ bool CommandListPool::InitializeResources(Device& dev, UINT frameCount) {
     if (FAILED(hr)) {
         std::ostringstream oss;
         oss << "[CommandListPool] CreateCommandList failed: " << HexHR(hr) << "\n";
-        Logger::Error(oss.str());
+        ge3::logging::Error(oss.str());
         return false;
     }
 
@@ -121,13 +121,13 @@ bool CommandListPool::InitializeResources(Device& dev, UINT frameCount) {
     if (FAILED(hr)) {
         std::ostringstream oss;
         oss << "[CommandListPool] Initial Close() failed: " << HexHR(hr) << "\n";
-        Logger::Error(oss.str());
+        ge3::logging::Error(oss.str());
         return false;
     }
 
     list_ = std::move(list);
     allocators_ = std::move(allocators);
-    Logger::Info("[CommandListPool] Initialized successfully.\n");
+    ge3::logging::Info("[CommandListPool] Initialized successfully.\n");
     return true;
 }
 
@@ -142,7 +142,7 @@ ID3D12GraphicsCommandList* CommandListPool::ReadyState::Begin(
     CommandListPool& pool, UINT frameIndex, ID3D12PipelineState* pso) const {
     auto* allocator = pool.Allocator(frameIndex);
     if (allocator == nullptr) {
-        Logger::Error("[CommandListPool] Begin called with an invalid frame slot.\n");
+        ge3::logging::Error("[CommandListPool] Begin called with an invalid frame slot.\n");
         return nullptr;
     }
 
@@ -150,7 +150,7 @@ ID3D12GraphicsCommandList* CommandListPool::ReadyState::Begin(
     if (FAILED(hr)) {
         std::ostringstream oss;
         oss << "[CommandListPool] CommandAllocator[" << frameIndex << "] Reset() failed: " << HexHR(hr) << "\n";
-        Logger::Error(oss.str());
+        ge3::logging::Error(oss.str());
         return nullptr;
     }
 
@@ -158,7 +158,7 @@ ID3D12GraphicsCommandList* CommandListPool::ReadyState::Begin(
     if (FAILED(hr)) {
         std::ostringstream oss;
         oss << "[CommandListPool] CommandList Reset() failed on frame " << frameIndex << ": " << HexHR(hr) << "\n";
-        Logger::Error(oss.str());
+        ge3::logging::Error(oss.str());
         return nullptr;
     }
 
@@ -177,7 +177,7 @@ bool CommandListPool::RecordingState::EndAndExecute(CommandListPool& pool, Devic
         pool.TransitionTo(UnavailableState::Instance());
         std::ostringstream oss;
         oss << "[CommandListPool] CommandList Close() failed: " << HexHR(hr) << "\n";
-        Logger::Error(oss.str());
+        ge3::logging::Error(oss.str());
         return false;
     }
 
@@ -186,3 +186,5 @@ bool CommandListPool::RecordingState::EndAndExecute(CommandListPool& pool, Devic
     pool.TransitionTo(ReadyState::Instance());
     return true;
 }
+
+} // namespace ge3::core

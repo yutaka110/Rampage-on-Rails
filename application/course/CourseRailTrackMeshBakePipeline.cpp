@@ -7,28 +7,28 @@
 #include <utility>
 
 namespace {
-Vector3 Add(Vector3 a, Vector3 b) { return {a.x+b.x, a.y+b.y, a.z+b.z}; }
-Vector3 Sub(Vector3 a, Vector3 b) { return {a.x-b.x, a.y-b.y, a.z-b.z}; }
-Vector3 Scale(Vector3 value, float scale) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x+b.x, a.y+b.y, a.z+b.z}; }
+ge3::Vector3 Sub(ge3::Vector3 a, ge3::Vector3 b) { return {a.x-b.x, a.y-b.y, a.z-b.z}; }
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) {
     return {value.x*scale, value.y*scale, value.z*scale};
 }
-float Dot(Vector3 a, Vector3 b) { return a.x*b.x + a.y*b.y + a.z*b.z; }
-Vector3 Cross(Vector3 a, Vector3 b) {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x*b.x + a.y*b.y + a.z*b.z; }
+ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x};
 }
-float Length(Vector3 value) { return std::sqrt(Dot(value, value)); }
-Vector3 NormalizeOr(Vector3 value, Vector3 fallback) {
+float Length(ge3::Vector3 value) { return std::sqrt(Dot(value, value)); }
+ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback) {
     const float length = Length(value);
     return length > 0.00001f ? Scale(value, 1.0f/length) : fallback;
 }
 
-Matrix4x4 MakeBasisWorld(
-    Vector3 right,
-    Vector3 up,
-    Vector3 forward,
-    Vector3 scale,
-    Vector3 position) {
-    Matrix4x4 world = MakeIdentity4x4();
+ge3::Matrix4x4 MakeBasisWorld(
+    ge3::Vector3 right,
+    ge3::Vector3 up,
+    ge3::Vector3 forward,
+    ge3::Vector3 scale,
+    ge3::Vector3 position) {
+    ge3::Matrix4x4 world = ge3::MakeIdentity4x4();
     world.m[0][0] = right.x * scale.x;
     world.m[0][1] = right.y * scale.x;
     world.m[0][2] = right.z * scale.x;
@@ -119,19 +119,19 @@ bool CourseRailTrackMeshBakePipeline::Bake(
         const RailPathSample end = EvaluateOpen(railPath, endDistance);
         for (uint32_t sideIndex = 0; sideIndex < 2; ++sideIndex) {
             const float side = sideIndex == 0 ? -1.0f : 1.0f;
-            const Vector3 startHead = Add(
+            const ge3::Vector3 startHead = Add(
                 Add(start.position, Scale(start.right, halfGauge * side)),
                 Scale(start.up, definition.railHeadVerticalOffset));
-            const Vector3 endHead = Add(
+            const ge3::Vector3 endHead = Add(
                 Add(end.position, Scale(end.right, halfGauge * side)),
                 Scale(end.up, definition.railHeadVerticalOffset));
-            const Vector3 chord = Sub(endHead, startHead);
+            const ge3::Vector3 chord = Sub(endHead, startHead);
             const float chordLength = Length(chord);
             if (chordLength <= 0.0001f) continue;
-            const Vector3 forward = Scale(chord, 1.0f/chordLength);
-            Vector3 right = NormalizeOr(Add(start.right, end.right), start.right);
+            const ge3::Vector3 forward = Scale(chord, 1.0f/chordLength);
+            ge3::Vector3 right = NormalizeOr(Add(start.right, end.right), start.right);
             right = NormalizeOr(Sub(right, Scale(forward, Dot(right, forward))), start.right);
-            const Vector3 up = NormalizeOr(Cross(forward, right), start.up);
+            const ge3::Vector3 up = NormalizeOr(Cross(forward, right), start.up);
             CourseRailTrackBakedInstance instance{};
             instance.part = sideIndex == 0
                 ? CourseRailTrackMeshPart::LeftRail
@@ -181,7 +181,7 @@ bool CourseRailTrackMeshBakePipeline::Bake(
                 ? CourseRailTrackMeshPart::LeftSupport
                 : CourseRailTrackMeshPart::RightSupport;
             instance.meshId = definition.trackUnitMeshId;
-            const Vector3 railHead = Add(
+            const ge3::Vector3 railHead = Add(
                 Add(sample.position, Scale(sample.right, halfGauge*side)),
                 Scale(sample.up, definition.railHeadVerticalOffset));
             instance.worldMatrix = MakeBasisWorld(
@@ -204,7 +204,7 @@ bool CourseRailTrackMeshBakePipeline::Bake(
         ? (std::clamp)(rearPresentationLength,0.0f,240.0f) : 0.0f;
     const auto origin=railPath.Evaluate(0.0f);
     const auto appendRear=[&](CourseRailTrackMeshPart part,float begin,float end,
-            float lateral,float vertical,Vector3 scale,Vector4 color,uint32_t ordinal) {
+            float lateral,float vertical,ge3::Vector3 scale,ge3::Vector4 color,uint32_t ordinal) {
         CourseRailTrackBakedInstance instance;
         instance.part=part; instance.meshId=definition.trackUnitMeshId;
         instance.startDistance=begin;instance.endDistance=end;instance.detailOrdinal=ordinal;

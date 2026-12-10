@@ -31,7 +31,7 @@ struct EditorNavigationPolicy {
 struct EditorNavigationNode {
     int32_t gridX = 0;
     int32_t gridZ = 0;
-    Vector3 position{};
+    ge3::Vector3 position{};
     float areaCost = 1.0f;
     std::string areaId = "Default";
 };
@@ -40,7 +40,7 @@ struct EditorNavigationPolygon {
     uint64_t stableReference = 0;
     std::string areaId = "Default";
     float areaCost = 1.0f;
-    std::vector<Vector3> vertices;
+    std::vector<ge3::Vector3> vertices;
 };
 
 struct EditorNavigationTile {
@@ -52,8 +52,8 @@ struct EditorNavigationTile {
 
 struct EditorNavigationDynamicObstacle {
     std::string entityGuid;
-    Vector3 center{};
-    Vector3 halfExtents{0.5f, 0.5f, 0.5f};
+    ge3::Vector3 center{};
+    ge3::Vector3 halfExtents{0.5f, 0.5f, 0.5f};
     bool carve = true;
     uint64_t fingerprint = 0;
 };
@@ -74,7 +74,7 @@ struct EditorNavigationQuerySnapshot {
 
 struct EditorNavigationProjectionResult {
     bool succeeded = false;
-    Vector3 position{};
+    ge3::Vector3 position{};
     EditorWorldPartitionCellKey tile{};
     uint64_t snapshotGeneration = 0;
 };
@@ -90,7 +90,7 @@ enum class EditorNavigationPathStatus : uint8_t {
 
 struct EditorNavigationPathResult {
     EditorNavigationPathStatus status = EditorNavigationPathStatus::InvalidSnapshot;
-    std::vector<Vector3> points;
+    std::vector<ge3::Vector3> points;
     uint32_t visitedNodes = 0;
     float totalCost = 0.0f;
     uint64_t snapshotGeneration = 0;
@@ -101,7 +101,7 @@ struct EditorNavigationPathResult {
 
 struct EditorNavigationRaycastResult {
     bool hit = false;
-    Vector3 position{};
+    ge3::Vector3 position{};
     float distance = 0.0f;
     uint64_t snapshotGeneration = 0;
 };
@@ -157,19 +157,19 @@ public:
     }
     EditorNavigationProjectionResult ProjectPoint(
         const std::shared_ptr<const EditorNavigationQuerySnapshot>& snapshot,
-        const Vector3& point,
-        const Vector3& extent) const;
+        const ge3::Vector3& point,
+        const ge3::Vector3& extent) const;
     EditorNavigationPathResult FindPath(
         const std::shared_ptr<const EditorNavigationQuerySnapshot>& snapshot,
-        const Vector3& start,
-        const Vector3& goal);
+        const ge3::Vector3& start,
+        const ge3::Vector3& goal);
     EditorNavigationPathResult FindPathForProfile(
         const std::shared_ptr<const EditorNavigationQuerySnapshot>& snapshot,
-        const Vector3& start, const Vector3& goal, std::string_view agentProfileId);
+        const ge3::Vector3& start, const ge3::Vector3& goal, std::string_view agentProfileId);
     EditorNavigationRaycastResult RaycastNavigation(
         const std::shared_ptr<const EditorNavigationQuerySnapshot>& snapshot,
-        const Vector3& start,
-        const Vector3& end) const;
+        const ge3::Vector3& start,
+        const ge3::Vector3& end) const;
 
     const EditorNavigationPolicy& Policy() const noexcept { return policy_; }
     const EditorProductionNavigationStats& Stats() const noexcept { return stats_; }

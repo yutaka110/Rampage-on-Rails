@@ -112,7 +112,7 @@ public:
             damageTaken_[i]=(std::max)(damageTaken_[i],initialHull_[i]-remaining);
             if(remaining>0 && initialHull_[i]>0)
                 hullSmoke_[i].Observe(actor.age,remaining/initialHull_[i]);
-            if(i==1)veilSource_=actor.weaponMount.ready?actor.weaponMount.muzzleRail[0]:Vector3{actor.desc.lateralOffset,actor.desc.verticalOffset,actor.desc.spawnDistance+actor.desc.distanceOffset};
+            if(i==1)veilSource_=actor.weaponMount.ready?actor.weaponMount.muzzleRail[0]:ge3::Vector3{actor.desc.lateralOffset,actor.desc.verticalOffset,actor.desc.spawnDistance+actor.desc.distanceOffset};
         }
         UpdatePhase(Phase::Combat,tick);
         UpdatePhase(Phase::Escape,tick);
@@ -297,13 +297,13 @@ public:
         events.hit=veilBeam_.Advance(dt-chargeStep,player,chargeStep/dt);
         return events;
     }
-    static Vector3 VeilMuzzleRail(const CourseEnemyActor& actor,const RailPath& rail,
+    static ge3::Vector3 VeilMuzzleRail(const CourseEnemyActor& actor,const RailPath& rail,
         const RailVeilAttackFrame& attack) {
         const float base=actor.desc.spawnDistance+actor.desc.distanceOffset;
         const auto sample=rail.Evaluate(base);
         const auto muzzle=RailVeilModel::MuzzleWorld(actor.weaponMount.dronePose,attack);
-        const Vector3 offset{muzzle.x-sample.position.x,muzzle.y-sample.position.y,muzzle.z-sample.position.z};
-        const auto project=[&](Vector3 axis){return offset.x*axis.x+offset.y*axis.y+offset.z*axis.z;};
+        const ge3::Vector3 offset{muzzle.x-sample.position.x,muzzle.y-sample.position.y,muzzle.z-sample.position.z};
+        const auto project=[&](ge3::Vector3 axis){return offset.x*axis.x+offset.y*axis.y+offset.z*axis.z;};
         return {project(sample.right),project(sample.up),base+project(sample.tangent)};
     }
     bool InPursuitHandoff() const {
@@ -349,11 +349,11 @@ public:
             if (phase_==Phase::Combat && blend > 0.0f) {
                 const auto cart = path.Evaluate(distance);
                 const auto warning = path.EvaluateExtended(veilLightning_.CameraRailDistance(distance));
-                const auto local = [&cart](Vector3 v) {
-                    const auto dot = [v](Vector3 axis) { return v.x * axis.x + v.y * axis.y + v.z * axis.z; };
-                    return Vector3{dot(cart.right), dot(cart.up), dot(cart.tangent)};
+                const auto local = [&cart](ge3::Vector3 v) {
+                    const auto dot = [v](ge3::Vector3 axis) { return v.x * axis.x + v.y * axis.y + v.z * axis.z; };
+                    return ge3::Vector3{dot(cart.right), dot(cart.up), dot(cart.tangent)};
                 };
-                const Vector3 delta{warning.position.x - cart.position.x, warning.position.y - cart.position.y,
+                const ge3::Vector3 delta{warning.position.x - cart.position.x, warning.position.y - cart.position.y,
                     warning.position.z - cart.position.z};
                 const auto eye = local(RailMothership::Add(delta,
                     RailMothership::Scale(warning.up, RailVeilLightning::CameraWarningHeight)));
@@ -621,7 +621,7 @@ private:
     std::array<float,2> initialHull_{};
     std::array<RailRearDamageSmoke::State,2> hullSmoke_{};
     float combatSeconds_=0;
-    Vector3 veilSource_{};
+    ge3::Vector3 veilSource_{};
     Phase phase_=Phase::Waiting;
     float anchor_=0,age_=0,phaseAge_=0;
     std::array<uint32_t,2> ids_{};

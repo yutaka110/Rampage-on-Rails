@@ -1,6 +1,8 @@
 #include "input/Input.h"
 #include <cassert>
 
+namespace ge3::input {
+
 bool KeyInputDI::Initialize(HINSTANCE hInst, HWND hwnd) {
     hwnd_ = hwnd;
 
@@ -84,3 +86,5 @@ void KeyInputDI::Update() {
         }
     }
 }
+
+} // namespace ge3::input

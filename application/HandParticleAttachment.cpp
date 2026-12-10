@@ -6,11 +6,11 @@
 
 namespace {
 
-Vector3 ExtractWorldPosition(const Matrix4x4& matrix) {
+ge3::Vector3 ExtractWorldPosition(const ge3::Matrix4x4& matrix) {
     return {matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]};
 }
 
-bool IsFinite(const Vector3& value) {
+bool IsFinite(const ge3::Vector3& value) {
     return std::isfinite(value.x) &&
         std::isfinite(value.y) &&
         std::isfinite(value.z);
@@ -21,7 +21,7 @@ bool IsFinite(const Vector3& value) {
 void HandParticleAttachment::Update(
     const HandParticleAttachmentSettings& settings,
     const Skeleton* skeleton,
-    const Matrix4x4& ownerWorldMatrix,
+    const ge3::Matrix4x4& ownerWorldMatrix,
     EffectRuntime& effectRuntime) {
     telemetry_ = {};
     if (!settings.enabled) {
@@ -89,8 +89,8 @@ void HandParticleAttachment::Update(
         return;
     }
 
-    Transform transform = instance->transform;
-    Vector4 color;
+    ge3::Transform transform = instance->transform;
+    ge3::Vector4 color;
     transform.translate = telemetry_.worldPosition;
     transform.scale = {
         instance->asset->size.x * settings.effectScale.x,

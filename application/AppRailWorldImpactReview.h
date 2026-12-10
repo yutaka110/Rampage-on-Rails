@@ -11,7 +11,7 @@ struct CourseMeshRenderItem;
 namespace app {
 
 struct RailWorldImpactReviewAim {
-    Vector2 cursorPosition{};
+    ge3::Vector2 cursorPosition{};
     bool onscreen = false;
     bool inDepth = false;
     bool firePrimary = false;
@@ -26,7 +26,7 @@ RailWorldImpactReviewAim EvaluateRailWorldImpactReviewAim(
     float reviewAge,
     const RailPath& railPath,
     const std::vector<CourseMeshRenderItem>& meshItems,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     uint32_t viewportWidth,
     uint32_t viewportHeight);
 

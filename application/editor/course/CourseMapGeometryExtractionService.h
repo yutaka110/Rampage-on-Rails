@@ -15,10 +15,10 @@ struct CourseMapExtractedGeometry final {
     std::string stableId;
     std::string sourceMeshId;
     CourseMapVisualLayer layer = CourseMapVisualLayer::HeroLandmark;
-    std::vector<Vector3> worldVertices;
+    std::vector<ge3::Vector3> worldVertices;
     std::vector<uint32_t> indices;
-    Vector3 worldMinimum{};
-    Vector3 worldMaximum{};
+    ge3::Vector3 worldMinimum{};
+    ge3::Vector3 worldMaximum{};
     uint64_t sourceGeometryHash = 0;
     CourseTerrainMeshResolutionSource meshResolutionSource =
         CourseTerrainMeshResolutionSource::None;

@@ -37,13 +37,13 @@ uint64_t HashValue(uint64_t hash, const std::string& value) {
     return HashBytes(hash, value.data(), value.size());
 }
 
-uint64_t HashValue(uint64_t hash, const Vector3& value) {
+uint64_t HashValue(uint64_t hash, const ge3::Vector3& value) {
     hash = HashValue(hash, value.x);
     hash = HashValue(hash, value.y);
     return HashValue(hash, value.z);
 }
 
-uint64_t HashValue(uint64_t hash, const Vector4& value) {
+uint64_t HashValue(uint64_t hash, const ge3::Vector4& value) {
     hash = HashValue(hash, value.x);
     hash = HashValue(hash, value.y);
     hash = HashValue(hash, value.z);

@@ -27,19 +27,19 @@ public:
         float distance,
         float lateral,
         float vertical) const;
-    Vector3 SurfacePoint(
+    ge3::Vector3 SurfacePoint(
         float distance,
         float angle,
-        Vector3* outNormal = nullptr) const;
+        ge3::Vector3* outNormal = nullptr) const;
     // Exact zero contour of SampleLocal, including the edited-radius clamp.
     // The render surface offsets edits along a different radial direction;
     // collision must preserve the existing authoritative SDF definition.
-    Vector3 CollisionSurfacePoint(float distance, float angle,
+    ge3::Vector3 CollisionSurfacePoint(float distance, float angle,
         const RailPathSample& pathSample) const;
     float OpeningMask(float distance, float angle) const;
     float OpenCanyonBlend(float distance) const;
     float PaintVariation(float distance, float angle) const;
-    Vector3 EstimateNormal(
+    ge3::Vector3 EstimateNormal(
         float distance,
         float lateral,
         float vertical) const;

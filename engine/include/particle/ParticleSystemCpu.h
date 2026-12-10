@@ -6,40 +6,40 @@
 #include "utils/math/Vector.h"
 #include "utils/math/MathUtils.h"
 
-namespace particlecpu {
+namespace ge3::particlecpu {
 
 struct Particle {
-	Transform transform;
-	Vector3 velocity;
-	Vector4 color;
+	ge3::Transform transform;
+	ge3::Vector3 velocity;
+	ge3::Vector4 color;
 	float lifeTime;
 	float currentTime;
 };
 
 struct ParticleForGPU {
-	Matrix4x4 WVP;
-	Matrix4x4 World;
-	Vector4 color;
+	ge3::Matrix4x4 WVP;
+	ge3::Matrix4x4 World;
+	ge3::Vector4 color;
 };
 
 struct Emitter {
-	Transform transform;
+	ge3::Transform transform;
 	uint32_t count;
 	float frequency;      // 発生周期（秒）
 	float frequencyTime;  // 経過
 };
 
 struct AABB {
-	Vector3 min;
-	Vector3 max;
+	ge3::Vector3 min;
+	ge3::Vector3 max;
 };
 
 struct AccelerationField {
-	Vector3 acceleration; // 加速度（風/重力）
+	ge3::Vector3 acceleration; // 加速度（風/重力）
 	AABB area;            // 影響範囲
 };
 
-bool IsCollision(const AABB& aabb, const Vector3& p)
+bool IsCollision(const AABB& aabb, const ge3::Vector3& p)
 {
 	if (p.x < aabb.min.x || p.x > aabb.max.x) return false;
 	if (p.y < aabb.min.y || p.y > aabb.max.y) return false;
@@ -79,7 +79,7 @@ Particle MakeNewParticle(std::mt19937& randomEngine)
 	return p;
 }
 
-Particle MakeNewParticle(std::mt19937& randomEngine, const Vector3& baseTranslate)
+Particle MakeNewParticle(std::mt19937& randomEngine, const ge3::Vector3& baseTranslate)
 {
 	std::uniform_real_distribution<float> dist(-1.0f, 1.0f);
 	std::uniform_real_distribution<float> distScale(0.1f, 0.5f);
@@ -90,7 +90,7 @@ Particle MakeNewParticle(std::mt19937& randomEngine, const Vector3& baseTranslat
 	p.transform.rotate = { 0,0,0 };
 
 
-	Vector3 randomOffset = { dist(randomEngine), dist(randomEngine), dist(randomEngine) };
+	ge3::Vector3 randomOffset = { dist(randomEngine), dist(randomEngine), dist(randomEngine) };
 	p.transform.translate.x = baseTranslate.x + randomOffset.x;   // ★ここが本体
 	p.transform.translate.y = baseTranslate.y + randomOffset.y;
 	// velocity / color / lifetime も今まで通り
@@ -197,6 +197,6 @@ std::list<Particle> Emit(const Emitter& emitter, std::mt19937& randomEngine)
 
  // structs + globals + helpers up to before UpdateInstanceMatrices_List
 
-uint32_t UpdateInstanceMatrices_List(const Matrix4x4& viewProj, float deltaTime);
+uint32_t UpdateInstanceMatrices_List(const ge3::Matrix4x4& viewProj, float deltaTime);
 
-} // namespace particlecpu
+} // namespace ge3::particlecpu

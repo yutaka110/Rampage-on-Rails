@@ -266,7 +266,7 @@ private:
     EditorGeometryToolBinding* binding_ = nullptr;
     GeometryToolOperation operation_ = GeometryToolOperation::SelectFaces;
     const EditorViewportCoordinateService* coordinates_ = nullptr;
-    Vector3 boxExtents_{0.5f, 0.5f, 0.5f};
+    ge3::Vector3 boxExtents_{0.5f, 0.5f, 0.5f};
     float distance_ = 0.25f;
 };
 

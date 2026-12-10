@@ -47,7 +47,7 @@ struct CourseEnemyWaveBulkEditRequest final {
     std::optional<std::string> bulletPatternOverrideId;
     std::optional<std::string> replacementWaveGroupGuid;
     std::optional<float> activationLeadDistance;
-    std::optional<Vector3> anchorOffsetDelta;
+    std::optional<ge3::Vector3> anchorOffsetDelta;
     std::optional<bool> enabled;
     std::optional<bool> editorVisible;
     std::optional<bool> editorLocked;

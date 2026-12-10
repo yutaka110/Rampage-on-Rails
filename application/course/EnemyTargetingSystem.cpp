@@ -23,19 +23,19 @@ bool CompensatesAutomaticTravel(const CourseEnemyActor& actor) {
             trajectory==EnemyProjectileTrajectory::Homing);
 }
 
-Vector3 Unit(Vector3 v) {
+ge3::Vector3 Unit(ge3::Vector3 v) {
     const float length = std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
-    return length > 0.0001f ? Vector3{v.x/length,v.y/length,v.z/length} : Vector3{0,0,-1};
+    return length > 0.0001f ? ge3::Vector3{v.x/length,v.y/length,v.z/length} : ge3::Vector3{0,0,-1};
 }
 
-Vector3 TransformAnchor(Vector3 p, const TwinShieldDronePose& pose) {
-    const auto matrix=MakeAffineMatrix(pose.scale,pose.rotation,pose.position);
+ge3::Vector3 TransformAnchor(ge3::Vector3 p, const TwinShieldDronePose& pose) {
+    const auto matrix=ge3::MakeAffineMatrix(pose.scale,pose.rotation,pose.position);
     return {p.x*matrix.m[0][0]+p.y*matrix.m[1][0]+p.z*matrix.m[2][0]+matrix.m[3][0],
         p.x*matrix.m[0][1]+p.y*matrix.m[1][1]+p.z*matrix.m[2][1]+matrix.m[3][1],
         p.x*matrix.m[0][2]+p.y*matrix.m[1][2]+p.z*matrix.m[2][2]+matrix.m[3][2]};
 }
 
-Vector3 ProjectMuzzleToRail(const RailPath& rail, Vector3 world, float hint) {
+ge3::Vector3 ProjectMuzzleToRail(const RailPath& rail, ge3::Vector3 world, float hint) {
     // Solve the local rail cross-section, rather than projecting onto only the
     // actor's center tangent. That approximation detaches barrels on bends.
     const auto residual=[&](float d) {
@@ -55,7 +55,7 @@ Vector3 ProjectMuzzleToRail(const RailPath& rail, Vector3 world, float hint) {
         distance=(std::clamp)(distance-(std::clamp)(f/derivative,-8.0f,8.0f),0.0f,rail.Length());
     }
     const auto sample=rail.Evaluate(distance);
-    const Vector3 delta{world.x-sample.position.x,world.y-sample.position.y,world.z-sample.position.z};
+    const ge3::Vector3 delta{world.x-sample.position.x,world.y-sample.position.y,world.z-sample.position.z};
     return {delta.x*sample.right.x+delta.y*sample.right.y+delta.z*sample.right.z,
         delta.x*sample.up.x+delta.y*sample.up.y+delta.z*sample.up.z,distance};
 }
@@ -85,7 +85,7 @@ void PrepareWeaponMount(CourseEnemyActor& actor,const EnemyTargetingFrameInput& 
     pose.position.z+=sample.tangent.z*animation.forwardOffset+sample.right.z*animation.lateralOffset+sample.up.z*animation.verticalOffset;
     if(hadPrevious && std::isfinite(input.deltaTime) && input.deltaTime>0.00001f) {
         const float inverseTime=1.0f/input.deltaTime;
-        const Vector3 velocity{(pose.position.x-previous.position.x)*inverseTime,
+        const ge3::Vector3 velocity{(pose.position.x-previous.position.x)*inverseTime,
             (pose.position.y-previous.position.y)*inverseTime,(pose.position.z-previous.position.z)*inverseTime};
         const float speed2=velocity.x*velocity.x+velocity.y*velocity.y+velocity.z*velocity.z;
         // Reject teleports/editor corrections rather than launching a wreck at
@@ -121,10 +121,10 @@ void PrepareWeaponMount(CourseEnemyActor& actor,const EnemyTargetingFrameInput& 
     // Authored gun lips in TwinShieldHull.obj after Assimp's LH conversion.
     for(int barrel=0;barrel<2;++barrel) {
         const float side=barrel==0?-1.0f:1.0f;
-        const Vector3 local=airframe ? (actor.desc.meshId=="combat_sniper_hull"?
-            Vector3{0,-.02f,-1.235f}:Vector3{side*.19f,-.24f,-1.115f}) :
-            elite ? Vector3{side*.73f,-.18f,actor.desc.actorAssetId=="rear_fang"?-2.03f:-1.43f}
-            : Vector3{side*.30f,-.61f,-.94f};
+        const ge3::Vector3 local=airframe ? (actor.desc.meshId=="combat_sniper_hull"?
+            ge3::Vector3{0,-.02f,-1.235f}:ge3::Vector3{side*.19f,-.24f,-1.115f}) :
+            elite ? ge3::Vector3{side*.73f,-.18f,actor.desc.actorAssetId=="rear_fang"?-2.03f:-1.43f}
+            : ge3::Vector3{side*.30f,-.61f,-.94f};
         mount.muzzleRail[barrel]=ProjectMuzzleToRail(*input.railPath,TransformAnchor(local,pose),distance);
     }
     mount.ready=true;
@@ -150,7 +150,7 @@ uint32_t PrepareScheduledWeaponMount(CourseEnemyActor& actor,
     const bool spacing=home.hoverInitialized && home.hoverGoalReady;
     // Preserve the already resolved home/entrance contribution. Only the
     // smoothed hover correction is advanced; crowd/terrain queries stay live.
-    const Vector3 additive{
+    const ge3::Vector3 additive{
         actor.desc.lateralOffset-behavior.authoredLateralOffset-behavior.behaviorLateralOffset-
             behavior.safetyLateralOffset-(spacing?home.hoverLateralOffset:0.0f),
         actor.desc.verticalOffset-behavior.authoredVerticalOffset-behavior.behaviorVerticalOffset-
@@ -159,7 +159,7 @@ uint32_t PrepareScheduledWeaponMount(CourseEnemyActor& actor,
             behavior.behaviorForwardOffset-(spacing?home.hoverForwardOffset:0.0f)};
     // Follow the moving camera in rail coordinates as well, so camera-facing
     // hulls do not retain today's heading while rounding a future bend.
-    const Vector3 cameraRail=ProjectMuzzleToRail(*input.railPath,input.cameraPosition,input.playerDistance);
+    const ge3::Vector3 cameraRail=ProjectMuzzleToRail(*input.railPath,input.cameraPosition,input.playerDistance);
     const float startDistance=travel->samples.front().distance;
     const float baseStep=travel->samples[1].seconds;
     // Bound work even for unusually long authored charge times. No model or
@@ -227,7 +227,7 @@ double EarliestQuadraticRoot(double a, double b, double c, double minimum, doubl
 
 EnemyForwardInterceptSolution SolveEnemyPredictedForwardIntercept(
         const RailTravelPrediction& prediction, float launchDelaySeconds,
-        Vector3 relativeAtLaunch, float speed, float lifetime) {
+        ge3::Vector3 relativeAtLaunch, float speed, float lifetime) {
     if (prediction.samples.size() < 2 || !std::isfinite(launchDelaySeconds) || launchDelaySeconds < 0.0f ||
         !std::isfinite(relativeAtLaunch.x) || !std::isfinite(relativeAtLaunch.y) || !std::isfinite(relativeAtLaunch.z) ||
         !std::isfinite(speed) || speed <= 0.0f || !std::isfinite(lifetime) || lifetime <= 0.0f)
@@ -262,7 +262,7 @@ EnemyForwardInterceptSolution SolveEnemyPredictedForwardIntercept(
 }
 
 EnemyForwardInterceptSolution SolveEnemyForwardIntercept(
-    Vector3 relative, float forwardVelocity, float speed, float lifetime) {
+    ge3::Vector3 relative, float forwardVelocity, float speed, float lifetime) {
     if (!std::isfinite(relative.x) || !std::isfinite(relative.y) || !std::isfinite(relative.z) ||
         !std::isfinite(forwardVelocity) || !std::isfinite(speed) || !std::isfinite(lifetime) ||
         speed <= 0.0f || lifetime <= 0.0f) return {};
@@ -298,21 +298,21 @@ EnemyForwardInterceptSolution SolveEnemyForwardIntercept(
     return {seconds, EnemyForwardInterceptStatus::Reachable};
 }
 
-Vector3 ResolveEnemyProjectileWorldPosition(const RailPath& rail,Vector3 p) {
+ge3::Vector3 ResolveEnemyProjectileWorldPosition(const RailPath& rail,ge3::Vector3 p) {
     return ResolveEnemyProjectileWorldPosition(rail.Evaluate(p.z),p);
 }
 
-Vector3 ResolveEnemyProjectileWorldPosition(const RailPathSample& sample,Vector3 p) {
+ge3::Vector3 ResolveEnemyProjectileWorldPosition(const RailPathSample& sample,ge3::Vector3 p) {
     return {sample.position.x+sample.right.x*p.x+sample.up.x*p.y,
         sample.position.y+sample.right.y*p.x+sample.up.y*p.y,
         sample.position.z+sample.right.z*p.x+sample.up.z*p.y};
 }
 
-Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& actor,int index,float launchDelaySeconds) {
+ge3::Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& actor,int index,float launchDelaySeconds) {
     if(actor.desc.meshId=="gatling_turret") {
         const auto forward=ResolveTurretAimDirection(actor);
         const auto right=Unit({-forward.z,0,forward.x});
-        const Vector3 up{right.y*forward.z-right.z*forward.y,right.z*forward.x-right.x*forward.z,
+        const ge3::Vector3 up{right.y*forward.z-right.z*forward.y,right.z*forward.x-right.x*forward.z,
             right.x*forward.y-right.y*forward.x};
         const float phase=RailTurret::RotorAngle(actor.turretMotion,actor.age,launchDelaySeconds);
         const float recoil=launchDelaySeconds>0?0:RailTurret::Recoil(actor.turretMotion,actor.desc.meshId,actor.age);
@@ -343,7 +343,7 @@ Vector3 ResolveEnemyProjectileMuzzleRailPosition(const CourseEnemyActor& actor,i
 }
 
 EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
-    const CourseEnemyActor& actor, const Vector3& muzzle, float launchDelaySeconds) {
+    const CourseEnemyActor& actor, const ge3::Vector3& muzzle, float launchDelaySeconds) {
     const auto& state=actor.targetingState;
     const auto& definition=actor.desc.projectileDefinition;
     const float speedScale=RailHeavy::ProjectileSpeedScale(actor.desc.actorAssetId,definition.id,actor.fireSequence);
@@ -371,7 +371,7 @@ EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
             result.reachable=false;
             return result;
         }
-        const auto squared=[&](Vector3 p) {
+        const auto squared=[&](ge3::Vector3 p) {
             const float x=p.x-muzzle.x,y=p.y-muzzle.y,z=p.z-muzzle.z;
             return x*x+y*y+z*z;
         };
@@ -381,7 +381,7 @@ EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
     // The shelf battery opens by cutting across the rail in front of the cart.
     // Later volleys use the ordinary predictive intercept.
     const float crossingLead=actor.desc.waveId==RailGroundBattery::ShelfBatteryWave && actor.fireSequence==0 ? 4.0f : 0.0f;
-    const Vector3 relative{result.targetRail.x-result.muzzleRail.x,result.targetRail.y-result.muzzleRail.y,
+    const ge3::Vector3 relative{result.targetRail.x-result.muzzleRail.x,result.targetRail.y-result.muzzleRail.y,
         playerAtLaunch+crossingLead-result.muzzleRail.z};
     const bool heavyShell=definition.trajectory==EnemyProjectileTrajectory::Predictive &&
         RailHeavy::IsWeapon(actor.desc.actorAssetId) && RailHeavy::IsProjectile(definition.id);
@@ -457,7 +457,7 @@ EnemyProjectileAimSolution ResolveEnemyProjectileAimSolution(
     return result;
 }
 
-Vector3 ResolveEnemyProjectileTargetRailPosition(const CourseEnemyActor& actor, const Vector3& muzzle) {
+ge3::Vector3 ResolveEnemyProjectileTargetRailPosition(const CourseEnemyActor& actor, const ge3::Vector3& muzzle) {
     return ResolveEnemyProjectileAimSolution(actor,muzzle).targetRail;
 }
 
@@ -470,17 +470,17 @@ bool CanEnemyProjectileVolleyReachTarget(const CourseEnemyActor& actor,float lau
     return true;
 }
 
-Vector3 ResolveTurretAimDirection(const CourseEnemyActor& actor) {
+ge3::Vector3 ResolveTurretAimDirection(const CourseEnemyActor& actor) {
     const auto& target = actor.targetingState;
     return Unit({target.targetLateralOffset-actor.desc.lateralOffset,
         target.targetVerticalOffset-actor.desc.verticalOffset-RailTurret::ForMesh(actor.desc.meshId).muzzleHeight*actor.desc.radius,
         target.targetDistance-actor.desc.spawnDistance-actor.desc.distanceOffset});
 }
 
-Vector3 ResolveTurretMuzzleRailPosition(const CourseEnemyActor& actor, float barrelSide) {
-    const Vector3 forward = ResolveTurretAimDirection(actor);
-    const Vector3 right = Unit({-forward.z,0,forward.x});
-    const Vector3 up{right.y*forward.z-right.z*forward.y,
+ge3::Vector3 ResolveTurretMuzzleRailPosition(const CourseEnemyActor& actor, float barrelSide) {
+    const ge3::Vector3 forward = ResolveTurretAimDirection(actor);
+    const ge3::Vector3 right = Unit({-forward.z,0,forward.x});
+    const ge3::Vector3 up{right.y*forward.z-right.z*forward.y,
         right.z*forward.x-right.x*forward.z,right.x*forward.y-right.y*forward.x};
     const float r = actor.desc.radius;
     const auto geometry=RailTurret::ForMesh(actor.desc.meshId);
@@ -568,14 +568,14 @@ void EnemyTargetingSystem::UpdateActors(std::span<CourseEnemyActor> actors,
                 input.playerVerticalOffset-actor.desc.verticalOffset-RailMothership::PartMuzzleHeight*actor.desc.radius,
                 input.playerDistance-actor.desc.spawnDistance-actor.desc.distanceOffset});
         }
-        const Vector3 previousAim = actor.targetingState.turretAimDirection;
+        const ge3::Vector3 previousAim = actor.targetingState.turretAimDirection;
         if (turret && actor.combatState.canBeTargeted) {
             if (!actor.attackState.tokenReserved || !actor.targetingState.solutionLocked) {
                 actor.targetingState.targetDistance = input.playerDistance;
                 actor.targetingState.targetLateralOffset = input.playerLateralOffset;
                 actor.targetingState.targetVerticalOffset = input.playerVerticalOffset;
             }
-            const Vector3 desired = ResolveTurretAimDirection(actor);
+            const ge3::Vector3 desired = ResolveTurretAimDirection(actor);
             const float response=carrierPart==0?12.0f:carrierPart==1?4.8f:8.0f;
             const float blend = 1.0f-std::exp(-response*dt);
             actor.targetingState.turretAimDirection = Unit({
@@ -584,7 +584,7 @@ void EnemyTargetingSystem::UpdateActors(std::span<CourseEnemyActor> actors,
                 previousAim.z+(desired.z-previousAim.z)*blend});
         }
         EnemyTargetingRuntimeState& state = actor.targetingState;
-        const Vector3 previousShotDirection = Unit({state.targetLateralOffset - state.originLateralOffset,
+        const ge3::Vector3 previousShotDirection = Unit({state.targetLateralOffset - state.originLateralOffset,
             state.targetVerticalOffset - state.originVerticalOffset, state.targetDistance - state.originDistance});
         const bool hadPresentedWarning = state.solutionLocked && state.initialized &&
             actor.attackState.telegraphPresented && actor.behaviorState.telegraphPresented &&
@@ -621,7 +621,7 @@ void EnemyTargetingSystem::UpdateActors(std::span<CourseEnemyActor> actors,
         }
         if(state.compensatesForwardTravel) {
             if (dt > 0.0f && state.forwardTravelPrediction && state.forwardInterceptReachable && hadPresentedWarning) {
-                const Vector3 direction = Unit({state.targetLateralOffset - state.originLateralOffset,
+                const ge3::Vector3 direction = Unit({state.targetLateralOffset - state.originLateralOffset,
                     state.targetVerticalOffset - state.originVerticalOffset, state.targetDistance - state.originDistance});
                 const float agreement = direction.x*previousShotDirection.x + direction.y*previousShotDirection.y +
                     direction.z*previousShotDirection.z;
@@ -660,7 +660,7 @@ void EnemyTargetingSystem::LockSolution(
     const EnemyProjectileDefinitionAsset& definition =
         actor.desc.projectileDefinition;
     EnemyTargetingRuntimeState& state = actor.targetingState;
-    const Vector3 previousAim = state.turretAimDirection;
+    const ge3::Vector3 previousAim = state.turretAimDirection;
     state = {};
     state.turretAimDirection = previousAim;
     state.attackIntentSequence = actor.attackState.intentSequence;
@@ -705,7 +705,7 @@ void EnemyTargetingSystem::LockSolution(
     state.solutionLocked = true;
     if(state.compensatesForwardTravel) RefreshForwardIntercept(actor,input,playerForwardVelocity);
     if (RailTurret::IsMesh(actor.desc.meshId)) {
-        const Vector3 muzzle = ResolveTurretMuzzleRailPosition(actor,0.0f);
+        const ge3::Vector3 muzzle = ResolveTurretMuzzleRailPosition(actor,0.0f);
         state.originDistance = muzzle.z;
         state.originLateralOffset = muzzle.x;
         state.originVerticalOffset = muzzle.y;
@@ -727,7 +727,7 @@ void EnemyTargetingSystem::RefreshForwardIntercept(CourseEnemyActor& actor,
     const uint32_t steps=PrepareScheduledWeaponMount(actor,input,state.predictedLaunchDelaySeconds);
     if(actor.weaponMount.scheduledPredictionRequested) ++frame_.muzzleForecastsBuilt;
     frame_.muzzleForecastSteps+=steps;
-    const Vector3 muzzle=ResolveEnemyProjectileMuzzleRailPosition(actor,0);
+    const ge3::Vector3 muzzle=ResolveEnemyProjectileMuzzleRailPosition(actor,0);
     const auto aim=ResolveEnemyProjectileAimSolution(actor,muzzle,state.predictedLaunchDelaySeconds);
     // Warning-direction corrections must use the same future origin as the
     // scheduled launch template, rather than adding the warning lead twice.

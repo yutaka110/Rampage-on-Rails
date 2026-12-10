@@ -37,9 +37,9 @@ struct WeaponFeedbackEvent {
     RailAimHitKind hitKind = RailAimHitKind::None;
     WeaponDamageType damageType = WeaponDamageType::Kinetic;
     HitFeedbackKind feedbackKind = HitFeedbackKind::None;
-    Vector3 worldPosition{};
-    Vector3 worldNormal{};
-    Vector3 incomingDirection{};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector3 worldNormal{};
+    ge3::Vector3 incomingDirection{};
     float requestedDamage = 0.0f;
     float appliedDamage = 0.0f;
     float durabilityDamage = 0.0f;
@@ -53,7 +53,7 @@ struct WeaponFeedbackEvent {
     std::string impactCueId;
     std::string impactEffectName;
     std::string audioCueId;
-    Vector4 impactColor{};
+    ge3::Vector4 impactColor{};
     float impactRadius = 0.0f;
     float impactLifetime = 0.0f;
     bool showHitMarker = false;

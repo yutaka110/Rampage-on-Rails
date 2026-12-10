@@ -7,24 +7,24 @@
 #include <limits>
 
 namespace {
-float Dot(Vector3 a, Vector3 b) noexcept {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
-Vector3 Add(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
-Vector3 Subtract(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
-Vector3 Scale(Vector3 value, float scale) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
-Vector3 NormalizeOr(Vector3 value, Vector3 fallback) noexcept {
+ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback) noexcept {
     const float lengthSquared = Dot(value, value);
     if (!std::isfinite(lengthSquared) || lengthSquared <= 0.000001f) return fallback;
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
 }
-bool Finite(Vector3 value) noexcept {
+bool Finite(ge3::Vector3 value) noexcept {
     return std::isfinite(value.x) && std::isfinite(value.y) &&
         std::isfinite(value.z);
 }
@@ -101,7 +101,7 @@ EnemyProjectileShootDownResult EnemyProjectileShootDownSystem::SubmitRay(
         frame_.revision = ++revision_;
         return lastResult_;
     }
-    const Vector3 direction = NormalizeOr(
+    const ge3::Vector3 direction = NormalizeOr(
         request.rayDirection, {0.0f, 0.0f, 1.0f});
     float distanceLimit = request.maximumDistance;
     if (std::isfinite(request.maximumWorldHitDistance) &&
@@ -111,7 +111,7 @@ EnemyProjectileShootDownResult EnemyProjectileShootDownSystem::SubmitRay(
     }
 
     EnemyProjectileRuntimeState* best = nullptr;
-    Vector3 bestCenter{};
+    ge3::Vector3 bestCenter{};
     float bestDistance = std::numeric_limits<float>::max();
     for (EnemyProjectileRuntimeState& projectile : projectiles) {
         if(request.targetProjectileId && request.targetProjectileId!=projectile.projectileId)continue;
@@ -124,7 +124,7 @@ EnemyProjectileShootDownResult EnemyProjectileShootDownSystem::SubmitRay(
         const float railDistance = projectile.spawnDistance +
             projectile.distanceOffset;
         const RailPathSample sample = railPath.Evaluate(railDistance);
-        const Vector3 center = Add(
+        const ge3::Vector3 center = Add(
             Add(sample.position,
                 Scale(sample.right, projectile.lateralOffset)),
             Scale(sample.up, projectile.verticalOffset));
@@ -141,12 +141,12 @@ EnemyProjectileShootDownResult EnemyProjectileShootDownSystem::SubmitRay(
             const float clashRadius=GatlingClashRadius(request);
             if(Dot(separation,separation)>clashRadius*clashRadius)continue;
         }
-        const Vector3 relative = Subtract(center, request.rayOrigin);
+        const ge3::Vector3 relative = Subtract(center, request.rayOrigin);
         const float projection = Dot(relative, direction);
         if (adjacentTo && (projection < 0.0f || projection > distanceLimit)) continue;
-        const Vector3 closest = Add(request.rayOrigin,
+        const ge3::Vector3 closest = Add(request.rayOrigin,
             Scale(direction, projection));
-        const Vector3 delta = Subtract(center, closest);
+        const ge3::Vector3 delta = Subtract(center, closest);
         const float radius = (std::max)(0.05f,
             projectile.radius * projectile.shootDownRadiusScale) +
             (primaryPulse ? (request.primaryRadius>0 && std::isfinite(request.primaryRadius) ?

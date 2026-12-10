@@ -13,8 +13,10 @@
 #include "RailEnemyEnergyPalette.h"
 
 class EffectRuntime;
+namespace ge3 {
 struct Matrix4x4;
 struct ModelData;
+}
 namespace ge3::debug { class DebugDrawSystem; }
 
 struct EnemyProjectileVfxRendererSettings final {
@@ -47,14 +49,14 @@ struct EnemyProjectileVfxProxy final {
     uint64_t projectileId = 0;
     std::string visualDefinitionId;
     EnemyProjectileVisualStyle style = EnemyProjectileVisualStyle::Bolt;
-    Vector3 worldPosition{};
-    Vector3 trailStart{};
-    Vector3 motionDirection{0.0f, 0.0f, -1.0f};
-    Vector3 cameraRight{1.0f, 0.0f, 0.0f};
-    Vector3 cameraUp{0.0f, 1.0f, 0.0f};
-    Vector4 coreColor{1.0f, 1.0f, 1.0f, 1.0f};
-    Vector4 haloColor{1.0f, 0.08f, 0.72f, 0.86f};
-    Vector4 trailColor{1.0f, 0.05f, 0.58f, 0.62f};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector3 trailStart{};
+    ge3::Vector3 motionDirection{0.0f, 0.0f, -1.0f};
+    ge3::Vector3 cameraRight{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 cameraUp{0.0f, 1.0f, 0.0f};
+    ge3::Vector4 coreColor{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 haloColor{1.0f, 0.08f, 0.72f, 0.86f};
+    ge3::Vector4 trailColor{1.0f, 0.05f, 0.58f, 0.62f};
     float coreRadius = 0.5f;
     float haloRadius = 1.0f;
     float trailWidth = 0.2f;
@@ -74,7 +76,7 @@ struct EnemyProjectileVfxProxy final {
     EnemyProjectileVisualState visualState =
         EnemyProjectileVisualState::Unavailable;
     RailEnemyEnergy::BatteryKind batteryKind=RailEnemyEnergy::BatteryKind::None;
-    Vector4 bodyColor=RailEnemyEnergy::Body,hotColor=RailEnemyEnergy::Hot,surfaceColor=RailEnemyEnergy::Surface;
+    ge3::Vector4 bodyColor=RailEnemyEnergy::Body,hotColor=RailEnemyEnergy::Hot,surfaceColor=RailEnemyEnergy::Surface;
     float bodyUvBase=2000,energyPulse=1,shellIntegrity=1;
 };
 
@@ -93,15 +95,15 @@ struct EnemyProjectileLifecycleVfxProxy final {
     uint64_t projectileId = 0;
     EnemyProjectileLifecycleVisualKind kind =
         EnemyProjectileLifecycleVisualKind::Launch;
-    Vector3 worldPosition{};
-    Vector3 motionDirection{0.0f, 0.0f, -1.0f};
-    Vector3 cameraRight{1.0f, 0.0f, 0.0f};
-    Vector3 cameraUp{0.0f, 1.0f, 0.0f};
-    Vector4 primaryColor{1.0f, 1.0f, 1.0f, 1.0f};
-    Vector4 secondaryColor{1.0f, 0.18f, 0.08f, 0.8f};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector3 motionDirection{0.0f, 0.0f, -1.0f};
+    ge3::Vector3 cameraRight{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 cameraUp{0.0f, 1.0f, 0.0f};
+    ge3::Vector4 primaryColor{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 secondaryColor{1.0f, 0.18f, 0.08f, 0.8f};
     float radius = 1.0f;
     float normalizedAge = 0.0f;
-    Vector3 clashCenter{};
+    ge3::Vector3 clashCenter{};
     float clashRadius = 0.0f;
     bool secondaryClash = false;
     RailEnemyEnergy::BatteryKind batteryKind=RailEnemyEnergy::BatteryKind::None;
@@ -109,8 +111,8 @@ struct EnemyProjectileLifecycleVfxProxy final {
     bool fangImpact=false;
     bool surfaceImpact=false;
     bool vehicleArmourImpact = false;
-    Vector3 impactNormal{};
-    std::optional<Vector3> interceptedBodyCenter;
+    ge3::Vector3 impactNormal{};
+    std::optional<ge3::Vector3> interceptedBodyCenter;
     float interceptedBodyRadius = 0.0f;
     float interceptedBodyUvY = 0.0f;
 };
@@ -138,11 +140,11 @@ struct EnemyProjectileVfxRenderFrame final {
 struct EnemyProjectileVfxRenderInput final {
     const EnemyProjectilePresentationFrame* presentation = nullptr;
     EffectRuntime* effectRuntime = nullptr;
-    const Matrix4x4* vehicleWorld = nullptr;
-    const ModelData* vehicleModel = nullptr;
-    Vector3 cameraWorldPosition{};
-    Vector3 cameraRight{1.0f, 0.0f, 0.0f};
-    Vector3 cameraUp{0.0f, 1.0f, 0.0f};
+    const ge3::Matrix4x4* vehicleWorld = nullptr;
+    const ge3::ModelData* vehicleModel = nullptr;
+    ge3::Vector3 cameraWorldPosition{};
+    ge3::Vector3 cameraRight{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 cameraUp{0.0f, 1.0f, 0.0f};
     float elapsedTime = 0.0f;
     float deltaTime = 1.0f / 60.0f;
     float verticalFovRadians = 0.78539816339f;
@@ -199,24 +201,24 @@ private:
         uint64_t projectileId = 0;
         EnemyProjectileLifecycleVisualKind kind =
             EnemyProjectileLifecycleVisualKind::Launch;
-        Vector3 worldPosition{};
-        Vector3 motionDirection{0.0f, 0.0f, -1.0f};
-        Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};
+        ge3::Vector3 worldPosition{};
+        ge3::Vector3 motionDirection{0.0f, 0.0f, -1.0f};
+        ge3::Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};
         float ageSeconds = 0.0f;
         float durationSeconds = 0.3f;
-        Vector3 clashCenter{};
+        ge3::Vector3 clashCenter{};
         float clashRadius = 0.0f;
         bool secondaryClash = false;
         RailEnemyEnergy::BatteryKind batteryKind=RailEnemyEnergy::BatteryKind::None;
         float bodyRadius=0;
         bool fangImpact=false;
         bool surfaceImpact=false;
-        Vector3 impactNormal{};
-        std::optional<Vector3> interceptedBodyCenter;
+        ge3::Vector3 impactNormal{};
+        std::optional<ge3::Vector3> interceptedBodyCenter;
         float interceptedBodyUvY = 0.0f;
         struct ArmourAnchor {
-            Vector3 position{};
-            Vector3 normal{};
+            ge3::Vector3 position{};
+            ge3::Vector3 normal{};
         };
         std::optional<ArmourAnchor> armourAnchor;
     };

@@ -40,17 +40,17 @@ uint64_t HashValue(uint64_t hash, const T& value) noexcept {
     return HashBytes(&value, sizeof(value), hash);
 }
 
-bool Finite(const Vector3& value) noexcept {
+bool Finite(const ge3::Vector3& value) noexcept {
     return std::isfinite(value.x) && std::isfinite(value.y) &&
         std::isfinite(value.z);
 }
 
-float LengthSquared(const Vector3& value) noexcept {
+float LengthSquared(const ge3::Vector3& value) noexcept {
     return value.x * value.x + value.y * value.y + value.z * value.z;
 }
 
-float DistanceSquared(const Vector3& left, const Vector3& right) noexcept {
-    const Vector3 difference{
+float DistanceSquared(const ge3::Vector3& left, const ge3::Vector3& right) noexcept {
+    const ge3::Vector3 difference{
         left.x - right.x, left.y - right.y, left.z - right.z};
     return LengthSquared(difference);
 }
@@ -114,7 +114,7 @@ bool ParseUnsigned(std::string_view text, uint32_t& output) {
     return true;
 }
 
-bool ParseVector(std::string_view text, Vector3& output) {
+bool ParseVector(std::string_view text, ge3::Vector3& output) {
     std::istringstream input{std::string(text)};
     input.imbue(std::locale::classic());
     if (!(input >> output.x >> output.y >> output.z) || !Finite(output)) {
@@ -124,7 +124,7 @@ bool ParseVector(std::string_view text, Vector3& output) {
     return input.eof();
 }
 
-std::string SerializeVector(const Vector3& value) {
+std::string SerializeVector(const ge3::Vector3& value) {
     std::ostringstream output;
     output.imbue(std::locale::classic());
     output << std::setprecision(std::numeric_limits<float>::max_digits10)

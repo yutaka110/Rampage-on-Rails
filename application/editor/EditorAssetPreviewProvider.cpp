@@ -544,9 +544,9 @@ EditorAssetPreviewInfo BuildMeshPreview(const EditorAssetRecord& record, const s
             info.vertexCount = static_cast<uint32_t>(bakedSource.geometry.vertices.size());
             info.faceCount = static_cast<uint32_t>(bakedSource.geometry.triangles.size());
             uint32_t maxMaterialSlot = 0;
-            const Vector3 first = bakedSource.geometry.vertices.front().position;
-            Vector3 minimum = first;
-            Vector3 maximum = first;
+            const ge3::Vector3 first = bakedSource.geometry.vertices.front().position;
+            ge3::Vector3 minimum = first;
+            ge3::Vector3 maximum = first;
             for (const EditorGeometryVertex& vertex : bakedSource.geometry.vertices) {
                 minimum.x = (std::min)(minimum.x, vertex.position.x);
                 minimum.y = (std::min)(minimum.y, vertex.position.y);

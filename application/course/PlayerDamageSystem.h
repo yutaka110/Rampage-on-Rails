@@ -36,8 +36,8 @@ struct PlayerHitRequest final {
     float railDistance = 0.0f;
     float lateralOffset = 0.0f;
     float verticalOffset = 4.0f;
-    Vector3 impactWorldPosition{};
-    Vector3 impactNormalWorld{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 impactWorldPosition{};
+    ge3::Vector3 impactNormalWorld{0.0f, 1.0f, 0.0f};
     bool hasWorldImpact = false;
 };
 

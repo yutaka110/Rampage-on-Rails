@@ -14,36 +14,36 @@
 namespace editor {
 namespace {
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Cross(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Cross(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
         a.x * b.y - a.y * b.x};
 }
 
-Vector3 Normalize(const Vector3& value) {
+ge3::Vector3 Normalize(const ge3::Vector3& value) {
     const float lengthSquared = Dot(value, value);
     if (lengthSquared <= 1.0e-12f) return {0.0f, 1.0f, 0.0f};
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
 }
 
-bool Finite(const Vector3& value) {
+bool Finite(const ge3::Vector3& value) {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
@@ -138,15 +138,15 @@ bool EditorGeneratedCollision::Valid() const noexcept {
         extents.x > 0.0f && extents.y > 0.0f && extents.z > 0.0f;
 }
 
-EditorGeometryMesh EditorGeometryMesh::MakeBox(const Vector3& extents) {
+EditorGeometryMesh EditorGeometryMesh::MakeBox(const ge3::Vector3& extents) {
     EditorGeometryMesh mesh;
     const float x = (std::max)(0.001f, std::abs(extents.x));
     const float y = (std::max)(0.001f, std::abs(extents.y));
     const float z = (std::max)(0.001f, std::abs(extents.z));
-    const Vector3 positions[] = {
+    const ge3::Vector3 positions[] = {
         {-x, -y, -z}, {x, -y, -z}, {x, y, -z}, {-x, y, -z},
         {-x, -y, z}, {x, -y, z}, {x, y, z}, {-x, y, z}};
-    for (const Vector3& position : positions) {
+    for (const ge3::Vector3& position : positions) {
         mesh.vertices.push_back({GenerateEditorWorldGuid(), position});
     }
     const uint32_t indices[][3] = {
@@ -193,10 +193,10 @@ EditorGeometryValidationReport EditorGeometryMesh::Validate() const {
             ++report.degenerateTriangles;
             continue;
         }
-        const Vector3 edgeA = Subtract(
+        const ge3::Vector3 edgeA = Subtract(
             vertices[triangle.vertices[1]].position,
             vertices[triangle.vertices[0]].position);
-        const Vector3 edgeB = Subtract(
+        const ge3::Vector3 edgeB = Subtract(
             vertices[triangle.vertices[2]].position,
             vertices[triangle.vertices[0]].position);
         if (Dot(Cross(edgeA, edgeB), Cross(edgeA, edgeB)) <= 1.0e-12f) {
@@ -235,7 +235,7 @@ bool EditorGeometryMesh::RecalculateNormals(std::string* errorMessage) {
             SetError(errorMessage, "Normal generation found an invalid triangle index.");
             return false;
         }
-        const Vector3 normal = Cross(
+        const ge3::Vector3 normal = Cross(
             Subtract(vertices[triangle.vertices[1]].position, vertices[triangle.vertices[0]].position),
             Subtract(vertices[triangle.vertices[2]].position, vertices[triangle.vertices[0]].position));
         for (uint32_t index : triangle.vertices) {
@@ -263,12 +263,12 @@ bool EditorGeometryMesh::ExtrudeFaces(
         SetError(errorMessage, "Selected Geometry faces no longer exist.");
         return false;
     }
-    std::unordered_map<uint32_t, Vector3> accumulatedNormals;
+    std::unordered_map<uint32_t, ge3::Vector3> accumulatedNormals;
     std::unordered_map<uint64_t, uint32_t> edgeUse;
     std::unordered_map<uint64_t, std::pair<uint32_t, uint32_t>> directedEdges;
     for (uint32_t triangleIndex : selectedTriangles) {
         const EditorGeometryTriangle& triangle = triangles[triangleIndex];
-        const Vector3 normal = Normalize(Cross(
+        const ge3::Vector3 normal = Normalize(Cross(
             Subtract(vertices[triangle.vertices[1]].position, vertices[triangle.vertices[0]].position),
             Subtract(vertices[triangle.vertices[2]].position, vertices[triangle.vertices[0]].position)));
         for (uint32_t index : triangle.vertices) {
@@ -469,8 +469,8 @@ EditorGeneratedCollision GenerateEditorGeometryBoxCollision(
     const EditorGeometryMesh& mesh) {
     EditorGeneratedCollision collision{};
     if (mesh.vertices.empty()) return collision;
-    Vector3 minimum = mesh.vertices.front().position;
-    Vector3 maximum = minimum;
+    ge3::Vector3 minimum = mesh.vertices.front().position;
+    ge3::Vector3 maximum = minimum;
     for (const EditorGeometryVertex& vertex : mesh.vertices) {
         minimum.x = (std::min)(minimum.x, vertex.position.x);
         minimum.y = (std::min)(minimum.y, vertex.position.y);

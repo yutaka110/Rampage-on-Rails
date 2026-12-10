@@ -2,6 +2,9 @@
 #include <algorithm>
 #include <cmath>
 #include<numbers>
+
+namespace ge3 {
+
 Matrix4x4 MakeIdentity4x4()
 {
 	Matrix4x4 result;
@@ -416,3 +419,5 @@ Matrix4x4 MakeOrthographicMatrix(float left, float top, float right, float botto
 //	return { x, y, z };
 //}
 //
+
+} // namespace ge3

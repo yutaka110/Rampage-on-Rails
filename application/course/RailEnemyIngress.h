@@ -20,7 +20,7 @@ struct RailEnemyIngressRoute {
     RailEnemyIngressKind kind = RailEnemyIngressKind::Rock;
     float distance = 0;
     float side = 1;
-    Vector3 start{}, departure{}, merge{};
+    ge3::Vector3 start{}, departure{}, merge{};
 };
 struct RailEnemyIngressState {
     bool waiting = false, initialized = false, finished = false;
@@ -32,11 +32,11 @@ struct RailEnemyIngressState {
     float targetDistance = 0, pathLength = 0;
     std::array<float,65> arcDistances{};
     bool worldPrepared = false;
-    std::array<Vector3,6> worldControls{};
+    std::array<ge3::Vector3,6> worldControls{};
 };
 struct RailEnemyIngressFlight {
-    Vector3 railPosition{}, rotation{};
-    Vector3 worldPosition{};
+    ge3::Vector3 railPosition{}, rotation{};
+    ge3::Vector3 worldPosition{};
     bool hasWorldPosition = false;
     float progress = 0;
     bool released = false;
@@ -50,7 +50,7 @@ RailEnemyIngressFlight EvaluateRailEnemyIngress(const RailEnemyIngressState& sta
     const RailPath* rail = nullptr);
 void PrepareRailEnemyIngress(RailEnemyIngressState& state, float playerDistance,
     float playerSpeed, const RailPath* rail = nullptr, bool ridgeFormation = false);
-Vector3 ResolveRailEnemyIngressRotation(const RailEnemyIngressState& state,
+ge3::Vector3 ResolveRailEnemyIngressRotation(const RailEnemyIngressState& state,
     const RailPath& rail, float playerDistance, float playerSpeed,
-    Vector3 cameraPosition, bool hasCameraPosition);
+    ge3::Vector3 cameraPosition, bool hasCameraPosition);
 bool ValidateRailEnemyIngress(const RailEnemyIngressState& state);

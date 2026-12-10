@@ -13,9 +13,9 @@ namespace editor {
 struct CourseEnemyPlacementResolution final {
     bool valid = false;
     std::string placementGuid;
-    Vector3 worldPosition{};
-    Vector3 localRotation{};
-    Vector3 localScale{1.0f, 1.0f, 1.0f};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector3 localRotation{};
+    ge3::Vector3 localScale{1.0f, 1.0f, 1.0f};
     float runtimeDistance = 0.0f;
     RailPathSample railSample{};
 };

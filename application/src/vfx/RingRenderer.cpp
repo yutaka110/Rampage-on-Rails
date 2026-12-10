@@ -14,9 +14,9 @@
 
 namespace {
 struct RingDrawConstants {
-    Matrix4x4 worldViewProjection{};
-    Vector4 color{};
-    Vector4 ringParams{};
+    ge3::Matrix4x4 worldViewProjection{};
+    ge3::Vector4 color{};
+    ge3::Vector4 ringParams{};
 };
 
 float Clamp01(float value) {
@@ -94,12 +94,12 @@ void RingRenderer::Draw(
         const EffectComponentCommon& component = *item.common.componentCommon;
         const EffectRingSettings& settings = *item.settings;
 
-        const Vector3 scale = {
+        const ge3::Vector3 scale = {
             instance.transform.scale.x * component.size.x,
             instance.transform.scale.y * component.size.y,
             instance.transform.scale.z * component.size.z,
         };
-        Matrix4x4 world = MakeAffineMatrix(
+        ge3::Matrix4x4 world = ge3::MakeAffineMatrix(
             scale,
             instance.transform.rotate,
             instance.transform.translate);
@@ -108,10 +108,10 @@ void RingRenderer::Draw(
         float innerRadius = (std::max)(0.0f, settings.innerRadius + expand);
         float outerRadius = (std::max)(innerRadius + 0.001f, settings.outerRadius + expand);
         const float alpha = vfx::ResolveComponentFadeAlpha(item.common.normalizedAge, settings.fadeOut);
-        const Vector4 color = vfx::ResolveComponentColor(instance.color, component.color, settings.emissive);
+        const ge3::Vector4 color = vfx::ResolveComponentColor(instance.color, component.color, settings.emissive);
 
         RingDrawConstants constants{};
-        constants.worldViewProjection = Multiply(world, context.frameState->viewProjectionMatrix);
+        constants.worldViewProjection = ge3::Multiply(world, context.frameState->viewProjectionMatrix);
         constants.color = color;
         constants.ringParams = {
             outerRadius,

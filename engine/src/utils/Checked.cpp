@@ -5,6 +5,8 @@
 #include <string>
 #include <cstdio>
 
+namespace ge3 {
+
 void ThrowIfFailed(HRESULT hr) {
     if (!FAILED(hr)) return;
 
@@ -33,3 +35,5 @@ void ThrowIfFailed(HRESULT hr) {
 
     throw std::runtime_error(msg);
 }
+
+} // namespace ge3

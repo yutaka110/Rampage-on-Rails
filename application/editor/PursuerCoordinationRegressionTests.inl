@@ -72,7 +72,7 @@ void TestPursuerCoordination(RegressionRunner& runner) {
     EnemyTargetingSystem targeting;EnemyTargetingFrameInput target;target.railPath=&rail;target.playerDistance=100;
     target.playerVerticalOffset=1.4f;target.hasCameraPosition=true;target.cameraPosition={0,9,117};target.deltaTime=.016f;targeting.Update(runtime,target);
     RailWorldRaycastInput query;query.railPath=&rail;query.spawnRuntime=&runtime;query.includeProceduralTerrain=false;
-    const Vector3 player{0,1.4f,100};
+    const ge3::Vector3 player{0,1.4f,100};
     runner.Expect(RailPursuerHasShotLine(runtime.Enemies().front(),player,query),"an unobstructed live muzzle can see the player");
     CourseObstacleActorDesc wall;wall.id="pursuer-los-test";wall.spawnDistance=70;wall.lateralOffset=-5;wall.verticalOffset=4.7f;
     wall.halfExtents={4,5,2};wall.breakable=false;runtime.SpawnObstacle(wall);

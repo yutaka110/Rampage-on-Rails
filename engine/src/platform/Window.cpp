@@ -4,7 +4,7 @@
 #if !defined(GE3_ENGINE_RUNTIME) || GE3_ENGINE_RUNTIME != 1
 #error Window.cpp must only be compiled by the EngineRuntime module.
 #endif
-using namespace eng::platform;
+namespace ge3::platform {
 
 //void Window::EnableDpiAwareness() {
 //    // Windows 10 以降：システム DPI/Per-monitorV2 に対応
@@ -124,3 +124,5 @@ LRESULT Window::WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     return DefWindowProcW(h, m, w, l);
 }
+
+} // namespace ge3::platform

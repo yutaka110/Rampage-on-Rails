@@ -16,14 +16,14 @@ void SetError(
     }
 }
 
-float VectorLength(const Vector3& value) noexcept {
+float VectorLength(const ge3::Vector3& value) noexcept {
     return std::sqrt(
         value.x * value.x +
         value.y * value.y +
         value.z * value.z);
 }
 
-Vector3 NormalizeDirection(const Vector3& value) noexcept {
+ge3::Vector3 NormalizeDirection(const ge3::Vector3& value) noexcept {
     const float length = VectorLength(value);
     if (!std::isfinite(length) || length <= kEpsilon) {
         return {};
@@ -86,7 +86,7 @@ void EditorGimmickRuntimeInteractionSystem::Update(
             "is inactive.";
         return;
     }
-    const Vector3 direction =
+    const ge3::Vector3 direction =
         NormalizeDirection(input.rayDirection);
     if (VectorLength(direction) <= kEpsilon) {
         snapshot_.blockedReason =

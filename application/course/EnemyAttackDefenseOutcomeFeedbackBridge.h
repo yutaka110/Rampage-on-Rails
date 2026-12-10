@@ -42,8 +42,8 @@ struct EnemyAttackDefenseOutcomeFeedbackFrame final {
     EnemyAttackDefenseGrade grade = EnemyAttackDefenseGrade::None;
     std::string headline;
     std::string detail;
-    Vector4 color{0.25f, 0.92f, 1.0f, 1.0f};
-    Vector4 secondaryColor{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 color{0.25f, 0.92f, 1.0f, 1.0f};
+    ge3::Vector4 secondaryColor{1.0f, 1.0f, 1.0f, 1.0f};
     EnemyAttackDefenseCelebrationStyle celebrationStyle =
         EnemyAttackDefenseCelebrationStyle::None;
     uint32_t scoreAwarded = 0;

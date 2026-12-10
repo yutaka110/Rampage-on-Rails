@@ -33,7 +33,7 @@ struct EditorBlackboardValue {
     bool boolValue = false;
     int64_t intValue = 0;
     double floatValue = 0.0;
-    Vector3 vectorValue{};
+    ge3::Vector3 vectorValue{};
     std::string textValue;
 };
 
@@ -116,7 +116,7 @@ enum class EditorBehaviorStatus : uint8_t {
 
 struct EditorAiPerceivedStimulus {
     std::string entityGuid;
-    Vector3 position{};
+    ge3::Vector3 position{};
     float strength = 0.0f;
     bool seen = false;
     bool heard = false;
@@ -131,7 +131,7 @@ struct EditorAiAgentDebugSnapshot {
     std::vector<std::string> activeNodeTrace;
     std::vector<EditorBlackboardKeyDefinition> blackboard;
     std::vector<EditorAiPerceivedStimulus> perceived;
-    std::vector<Vector3> lastPath;
+    std::vector<ge3::Vector3> lastPath;
     uint32_t executedNodes = 0;
 };
 
@@ -206,7 +206,7 @@ private:
         EditorBehaviorStatus status = EditorBehaviorStatus::InvalidProgram;
         std::vector<std::string> trace;
         std::vector<EditorAiPerceivedStimulus> perceived;
-        std::vector<Vector3> lastPath;
+        std::vector<ge3::Vector3> lastPath;
         uint32_t executedNodes = 0;
     };
 

@@ -45,7 +45,7 @@ struct EnemyAttackTelegraphSettings {
 // remains readable without hue through the label, tier and marker scale.
 struct EnemyAttackTelegraphReadabilityStyle final {
     const char* label = "";
-    Vector4 primaryColor{1.0f, 0.48f, 0.04f, 1.0f};
+    ge3::Vector4 primaryColor{1.0f, 0.48f, 0.04f, 1.0f};
     float glowAlpha = 0.20f;
     float markerScale = 1.0f;
     uint32_t tier = 0;
@@ -71,9 +71,9 @@ struct EnemyAttackTelegraphCue {
     uint64_t attackTokenId = 0;
     CourseEnemyFirePattern attackPattern = CourseEnemyFirePattern::Single;
     EnemyAttackTelegraphPhase phase = EnemyAttackTelegraphPhase::None;
-    Vector3 worldPosition{};
-    Vector2 screenPosition{};
-    Vector2 directionFromCenter{};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector2 screenPosition{};
+    ge3::Vector2 directionFromCenter{};
     float timeToFire = 0.0f;
     float targetRailDistance = 0.0f;
     float targetLateralOffset = 0.0f;
@@ -128,12 +128,12 @@ struct EnemyAttackTelegraphFrame {
 struct EnemyAttackTelegraphFrameInput {
     CourseSpawnRuntime* spawnRuntime = nullptr;
     const RailPath* railPath = nullptr;
-    const Matrix4x4* viewProjection = nullptr;
+    const ge3::Matrix4x4* viewProjection = nullptr;
     const CourseAsset* course = nullptr;
     const TerrainGenerationSettings* terrainSettings = nullptr;
     const TerrainEditLayer* terrainEdits = nullptr;
     const TerrainEditLayer* terrainPreview = nullptr;
-    Vector3 cameraPosition{};
+    ge3::Vector3 cameraPosition{};
     float playerDistance = 0.0f;
     float deltaTime = 0.016f;
     uint32_t viewportWidth = 0;

@@ -2,8 +2,10 @@
 
 #include <algorithm>
 
+namespace ge3::camera {
+
 void VfxCamera::Initialize(
-    const Transform& transform,
+    const ge3::Transform& transform,
     float fovY,
     float aspectRatio,
     float nearZ,
@@ -12,7 +14,7 @@ void VfxCamera::Initialize(
     SetLens(fovY, aspectRatio, nearZ, farZ);
 }
 
-void VfxCamera::SetTransform(const Transform& transform) {
+void VfxCamera::SetTransform(const ge3::Transform& transform) {
     transform_ = transform;
     UpdateMatrices();
 }
@@ -26,11 +28,13 @@ void VfxCamera::SetLens(float fovY, float aspectRatio, float nearZ, float farZ) 
 }
 
 void VfxCamera::UpdateMatrices() {
-    Matrix4x4 worldMatrix = MakeAffineMatrix(
+    ge3::Matrix4x4 worldMatrix = ge3::MakeAffineMatrix(
         transform_.scale,
         transform_.rotate,
         transform_.translate);
-    viewMatrix_ = Inverse(worldMatrix);
-    projectionMatrix_ = MakePerspectiveFovMatrix(fovY_, aspectRatio_, nearZ_, farZ_);
-    viewProjectionMatrix_ = Multiply(viewMatrix_, projectionMatrix_);
+    viewMatrix_ = ge3::Inverse(worldMatrix);
+    projectionMatrix_ = ge3::MakePerspectiveFovMatrix(fovY_, aspectRatio_, nearZ_, farZ_);
+    viewProjectionMatrix_ = ge3::Multiply(viewMatrix_, projectionMatrix_);
 }
+
+} // namespace ge3::camera

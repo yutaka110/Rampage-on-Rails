@@ -3,7 +3,7 @@
 #include <wrl.h>
 #include "utils/utill.h"
 
-
+namespace ge3::graphics {
 
 inline D3D12_CPU_DESCRIPTOR_HANDLE CPUHandle(
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> heap,
@@ -22,3 +22,5 @@ inline D3D12_GPU_DESCRIPTOR_HANDLE GPUHandle(
     h.ptr += static_cast<UINT64>(stride) * index;
     return h;
 }
+
+} // namespace ge3::graphics

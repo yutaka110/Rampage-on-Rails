@@ -234,7 +234,7 @@ bool CourseRailTrackDefinitionAsset::SaveToFile(
          << "trackUnitMeshId=" << trackUnitMeshId << "\n"
          << "wheelProxyMeshId=" << wheelProxyMeshId << "\n"
          << "wheelWidth=" << wheelWidth << "\n";
-    const auto writeColor = [&file](const char* key, const Vector4& color) {
+    const auto writeColor = [&file](const char* key, const ge3::Vector4& color) {
         file << key << "R=" << color.x << "\n" << key << "G=" << color.y << "\n"
              << key << "B=" << color.z << "\n" << key << "A=" << color.w << "\n";
     };
@@ -283,7 +283,7 @@ bool CourseRailTrackDefinitionAsset::Validate(std::string* errorMessage) const {
         maximumVisibleInstances < 32 || maximumVisibleInstances > 4096 ||
         !FiniteRange(wheelWidth, 0.05f, trackGauge * 0.5f))
         return reject("Track visibility or wheel proxy limits are invalid.");
-    const auto validColor = [](const Vector4& value) {
+    const auto validColor = [](const ge3::Vector4& value) {
         return FiniteRange(value.x, 0.0f, 8.0f) && FiniteRange(value.y, 0.0f, 8.0f) &&
             FiniteRange(value.z, 0.0f, 8.0f) && FiniteRange(value.w, 0.0f, 1.0f);
     };

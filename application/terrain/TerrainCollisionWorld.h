@@ -17,7 +17,7 @@ public:
         bool hit = false;
         bool nearSurface = false;
         float distance = 0.0f;
-        Vector3 normal{};
+        ge3::Vector3 normal{};
         uint32_t nodesVisited = 0;
         uint32_t trianglesTested = 0;
     };
@@ -42,7 +42,7 @@ public:
     // resident mesh must never be interpreted as an unobstructed line of sight.
     // Exterior entrance planning can respect cached visual cutouts; ordinary
     // gameplay retains its conservative surface and hybrid validation.
-    Hit Query(const Vector3& origin, const Vector3& unitDirection, float maxDistance,
+    Hit Query(const ge3::Vector3& origin, const ge3::Vector3& unitDirection, float maxDistance,
         float searchStart, float searchEnd, bool respectVisualOpenings = false) const;
     Stats GetStats() const;
 

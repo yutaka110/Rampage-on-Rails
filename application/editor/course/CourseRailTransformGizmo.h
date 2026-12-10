@@ -54,7 +54,7 @@ struct CourseRailTransformGizmoState final {
     uint32_t selectedPointCount = 0;
     CourseRailGizmoHandle hovered = CourseRailGizmoHandle::None;
     CourseRailGizmoHandle active = CourseRailGizmoHandle::None;
-    Vector3 pivot{};
+    ge3::Vector3 pivot{};
     std::string message;
     uint64_t editRevision = 0;
 };
@@ -78,9 +78,9 @@ public:
 
 private:
     struct Basis final {
-        Vector3 x{1.0f, 0.0f, 0.0f};
-        Vector3 y{0.0f, 1.0f, 0.0f};
-        Vector3 z{0.0f, 0.0f, 1.0f};
+        ge3::Vector3 x{1.0f, 0.0f, 0.0f};
+        ge3::Vector3 y{0.0f, 1.0f, 0.0f};
+        ge3::Vector3 z{0.0f, 0.0f, 1.0f};
     };
 
     std::vector<std::string> SelectedPointGuids(const EditorSelection* selection) const;
@@ -90,17 +90,17 @@ private:
     void UpdateDrag(float displayX, float displayY);
     void CommitDrag();
     Basis ResolveBasis(const CourseRailAuthoringModel& model, uint32_t pointIndex) const;
-    Vector3 Axis(CourseRailGizmoHandle handle) const;
-    bool PlaneAxes(CourseRailGizmoHandle handle, Vector3& a, Vector3& b) const;
+    ge3::Vector3 Axis(CourseRailGizmoHandle handle) const;
+    bool PlaneAxes(CourseRailGizmoHandle handle, ge3::Vector3& a, ge3::Vector3& b) const;
     bool RayPlane(
         float displayX, float displayY,
-        const Vector3& planePoint, const Vector3& planeNormal,
-        Vector3& intersection) const;
+        const ge3::Vector3& planePoint, const ge3::Vector3& planeNormal,
+        ge3::Vector3& intersection) const;
     bool RayAxisParameter(
         float displayX, float displayY,
-        const Vector3& origin, const Vector3& axis,
+        const ge3::Vector3& origin, const ge3::Vector3& axis,
         float& parameter) const;
-    Vector3 SnapDelta(Vector3 delta, CourseRailGizmoHandle handle) const;
+    ge3::Vector3 SnapDelta(ge3::Vector3 delta, CourseRailGizmoHandle handle) const;
     void RefreshPreview();
 
     CourseRailEditorController* controller_ = nullptr;
@@ -113,9 +113,9 @@ private:
     float handleLength_ = 5.0f;
     CourseAsset previewCourse_{};
     std::optional<CourseRailAuthoringModel> previewModel_;
-    std::vector<Vector3> originalPositions_;
-    Vector3 dragStartWorld_{};
-    Vector3 dragOriginPivot_{};
+    std::vector<ge3::Vector3> originalPositions_;
+    ge3::Vector3 dragStartWorld_{};
+    ge3::Vector3 dragOriginPivot_{};
     float dragStartAxisParameter_ = 0.0f;
     uint64_t dragExpectedRevision_ = 0;
 };

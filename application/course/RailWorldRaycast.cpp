@@ -24,23 +24,23 @@ namespace {
 constexpr float kEpsilon = 0.00001f;
 constexpr float kTieEpsilon = 0.0001f;
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-float LengthSquared(const Vector3& value) {
+float LengthSquared(const ge3::Vector3& value) {
     return Dot(value, value);
 }
 
@@ -48,11 +48,11 @@ bool Finite(float value) {
     return std::isfinite(value);
 }
 
-bool Finite(const Vector3& value) {
+bool Finite(const ge3::Vector3& value) {
     return Finite(value.x) && Finite(value.y) && Finite(value.z);
 }
 
-Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float lengthSquared = LengthSquared(value);
     if (!Finite(lengthSquared) || lengthSquared <= kEpsilon * kEpsilon) {
         return fallback;
@@ -60,15 +60,15 @@ Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
 }
 
-Vector3 FaceAgainstRay(const Vector3& normal, const Vector3& rayDirection) {
-    Vector3 result = NormalizeOr(normal, Scale(rayDirection, -1.0f));
+ge3::Vector3 FaceAgainstRay(const ge3::Vector3& normal, const ge3::Vector3& rayDirection) {
+    ge3::Vector3 result = NormalizeOr(normal, Scale(rayDirection, -1.0f));
     if (Dot(result, rayDirection) > 0.0f) {
         result = Scale(result, -1.0f);
     }
     return result;
 }
 
-Vector3 ResolveRailLocal(
+ge3::Vector3 ResolveRailLocal(
     const RailPath& railPath,
     float distance,
     float lateral,
@@ -77,14 +77,14 @@ Vector3 ResolveRailLocal(
     return Add(sample.position, Add(Scale(sample.right, lateral), Scale(sample.up, vertical)));
 }
 
-Vector3 RotationFromRailTangent(const Vector3& tangent) {
+ge3::Vector3 RotationFromRailTangent(const ge3::Vector3& tangent) {
     const float yaw = std::atan2(tangent.x, tangent.z);
     const float pitch = std::asin((std::clamp)(-tangent.y, -1.0f, 1.0f));
     return {pitch, yaw, 0.0f};
 }
 
-std::array<Vector3, 3> AxesFromEuler(const Vector3& rotation) {
-    const Matrix4x4 matrix = MakeAffineMatrix(
+std::array<ge3::Vector3, 3> AxesFromEuler(const ge3::Vector3& rotation) {
+    const ge3::Matrix4x4 matrix = ge3::MakeAffineMatrix(
         {1.0f, 1.0f, 1.0f}, rotation, {0.0f, 0.0f, 0.0f});
     return {
         NormalizeOr({matrix.m[0][0], matrix.m[0][1], matrix.m[0][2]}, {1.0f, 0.0f, 0.0f}),
@@ -93,14 +93,14 @@ std::array<Vector3, 3> AxesFromEuler(const Vector3& rotation) {
 }
 
 bool RaySphere(
-    const Vector3& origin,
-    const Vector3& direction,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& direction,
     float maxDistance,
-    const Vector3& center,
+    const ge3::Vector3& center,
     float radius,
     float& outDistance,
-    Vector3& outNormal) {
-    const Vector3 offset = Subtract(origin, center);
+    ge3::Vector3& outNormal) {
+    const ge3::Vector3 offset = Subtract(origin, center);
     const float b = Dot(offset, direction);
     const float c = Dot(offset, offset) - radius * radius;
     const float discriminant = b * b - c;
@@ -115,29 +115,29 @@ bool RaySphere(
     if (distance < 0.0f || distance > maxDistance) {
         return false;
     }
-    const Vector3 point = Add(origin, Scale(direction, distance));
+    const ge3::Vector3 point = Add(origin, Scale(direction, distance));
     outDistance = distance;
     outNormal = FaceAgainstRay(Subtract(point, center), direction);
     return true;
 }
 
 bool RayObb(
-    const Vector3& origin,
-    const Vector3& direction,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& direction,
     float maxDistance,
-    const Vector3& center,
-    const std::array<Vector3, 3>& axes,
-    const Vector3& halfExtents,
+    const ge3::Vector3& center,
+    const std::array<ge3::Vector3, 3>& axes,
+    const ge3::Vector3& halfExtents,
     float& outDistance,
-    Vector3& outNormal) {
-    const Vector3 relativeOrigin = Subtract(origin, center);
+    ge3::Vector3& outNormal) {
+    const ge3::Vector3 relativeOrigin = Subtract(origin, center);
     const float extents[3] = {
         (std::max)(std::abs(halfExtents.x), 0.01f),
         (std::max)(std::abs(halfExtents.y), 0.01f),
         (std::max)(std::abs(halfExtents.z), 0.01f)};
     float nearDistance = 0.0f;
     float farDistance = maxDistance;
-    Vector3 nearNormal = Scale(direction, -1.0f);
+    ge3::Vector3 nearNormal = Scale(direction, -1.0f);
 
     for (uint32_t axisIndex = 0; axisIndex < 3; ++axisIndex) {
         const float originOnAxis = Dot(relativeOrigin, axes[axisIndex]);
@@ -152,8 +152,8 @@ bool RayObb(
 
         float first = (-extents[axisIndex] - originOnAxis) / directionOnAxis;
         float second = (extents[axisIndex] - originOnAxis) / directionOnAxis;
-        Vector3 firstNormal = Scale(axes[axisIndex], -1.0f);
-        Vector3 secondNormal = axes[axisIndex];
+        ge3::Vector3 firstNormal = Scale(axes[axisIndex], -1.0f);
+        ge3::Vector3 secondNormal = axes[axisIndex];
         if (first > second) {
             std::swap(first, second);
             std::swap(firstNormal, secondNormal);
@@ -182,7 +182,7 @@ struct TerrainLocalPoint {
     float vertical = 0.0f;
 };
 
-bool SameVector(const Vector3& a, const Vector3& b) {
+bool SameVector(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x == b.x && a.y == b.y && a.z == b.z;
 }
 
@@ -241,13 +241,13 @@ struct EditSnapshot {
 };
 
 struct TerrainRayResult {
-    Vector3 origin{}, direction{}, normal{};
+    ge3::Vector3 origin{}, direction{}, normal{};
     float maxDistance = 0.0f, playerDistance = 0.0f, hitDistance = 0.0f;
     bool hit = false;
 };
 
 struct TerrainOriginResult {
-    Vector3 origin{};
+    ge3::Vector3 origin{};
     float searchStart=0.0f, searchEnd=0.0f, sdf=0.0f;
     TerrainLocalPoint local{};
 };
@@ -357,7 +357,7 @@ struct TerrainRailProjection {
     float start, end, span;
     uint32_t samples;
     std::array<float, 65> distances{};
-    std::array<Vector3, 65> positions{};
+    std::array<ge3::Vector3, 65> positions{};
 
     TerrainRailProjection(const RailPath& path, float searchStart, float searchEnd)
         : rail(path), start(searchStart), end(searchEnd),
@@ -371,13 +371,13 @@ struct TerrainRailProjection {
         }
     }
 
-    TerrainLocalPoint FindNearest(const Vector3& world) const {
+    TerrainLocalPoint FindNearest(const ge3::Vector3& world) const {
         float bestDistance = start;
         float bestDistanceSquared = (std::numeric_limits<float>::max)();
         for (uint32_t i = 0; i <= samples; ++i) {
             const float distance = gRayCache.scopeDepth > 0 ? distances[i] :
                 start + span * static_cast<float>(i) / static_cast<float>(samples);
-            const Vector3 position = gRayCache.scopeDepth > 0 ? positions[i] :
+            const ge3::Vector3 position = gRayCache.scopeDepth > 0 ? positions[i] :
                 EvaluateTerrainRail(rail, distance).position;
             const float candidate = LengthSquared(Subtract(world, position));
             if (candidate < bestDistanceSquared) {
@@ -402,18 +402,18 @@ struct TerrainRailProjection {
             window *= 0.5f;
         }
         const RailPathSample sample = EvaluateTerrainRail(rail, bestDistance);
-        const Vector3 delta = Subtract(world, sample.position);
+        const ge3::Vector3 delta = Subtract(world, sample.position);
         return {bestDistance, Dot(delta, sample.right), Dot(delta, sample.up)};
     }
 };
 
 bool ComputeProceduralTerrain(
     const RailWorldRaycastInput& input,
-    const Vector3& origin,
-    const Vector3& direction,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& direction,
     float maxDistance,
     float& outDistance,
-    Vector3& outNormal) {
+    ge3::Vector3& outNormal) {
     if (!input.includeProceduralTerrain || input.terrainSettings == nullptr ||
         input.railPath == nullptr || input.railPath->Length() <= 0.0f) {
         return false;
@@ -453,7 +453,7 @@ bool ComputeProceduralTerrain(
     for (uint32_t index = 1; index <= steps; ++index) {
         const float distance = maxDistance * static_cast<float>(index) /
             static_cast<float>(steps);
-        const Vector3 point = Add(origin, Scale(direction, distance));
+        const ge3::Vector3 point = Add(origin, Scale(direction, distance));
         const TerrainLocalPoint local = projection.FindNearest(point);
         const float sdf = field.SampleLocal(
             local.distance, local.lateral, local.vertical).sdf;
@@ -463,7 +463,7 @@ bool ComputeProceduralTerrain(
             TerrainLocalPoint hitLocal = local;
             for (uint32_t refinement = 0; refinement < 10; ++refinement) {
                 const float middle = (low + high) * 0.5f;
-                const Vector3 middlePoint = Add(origin, Scale(direction, middle));
+                const ge3::Vector3 middlePoint = Add(origin, Scale(direction, middle));
                 const TerrainLocalPoint middleLocal = projection.FindNearest(middlePoint);
                 const float middleSdf = field.SampleLocal(
                     middleLocal.distance,
@@ -493,8 +493,8 @@ bool ComputeProceduralTerrain(
 
 bool RayReferenceTerrain(
     const RailWorldRaycastInput& input,
-    const Vector3& origin, const Vector3& direction, float maxDistance,
-    float& outDistance, Vector3& outNormal) {
+    const ge3::Vector3& origin, const ge3::Vector3& direction, float maxDistance,
+    float& outDistance, ge3::Vector3& outNormal) {
     if (!input.includeProceduralTerrain || input.terrainSettings == nullptr ||
         input.railPath == nullptr || input.railPath->Length() <= 0.0f) return false;
     if (gRayCache.scopeDepth == 0) {
@@ -540,8 +540,8 @@ TerrainRaycastMode RuntimeTerrainMode(TerrainRaycastMode requested) {
 
 bool RayProceduralTerrain(
     const RailWorldRaycastInput& input,
-    const Vector3& origin,const Vector3& direction,float maxDistance,
-    const RailAimHit& nearestActor,float& outDistance,Vector3& outNormal) {
+    const ge3::Vector3& origin,const ge3::Vector3& direction,float maxDistance,
+    const RailAimHit& nearestActor,float& outDistance,ge3::Vector3& outNormal) {
     if (!input.includeProceduralTerrain || !input.terrainSettings || !input.railPath ||
         input.railPath->Length()<=0) return false;
     const auto mode=RuntimeTerrainMode(input.terrainMode);
@@ -596,7 +596,7 @@ bool RayProceduralTerrain(
     // uncapped collision triangles intentionally do not introduce a fake wall.
     // Queries beyond a course endpoint must therefore use the reference.
     const TerrainLocalPoint targetLocal=projection.FindNearest(Add(origin,Scale(direction,maxDistance)));
-    const auto endpointOutside=[&](const TerrainLocalPoint& local,const Vector3& position) {
+    const auto endpointOutside=[&](const TerrainLocalPoint& local,const ge3::Vector3& position) {
         if (local.distance>0.05f && local.distance<end-0.05f) return false;
         const auto sample=EvaluateTerrainRail(*input.railPath,local.distance);
         const float along=Dot(Subtract(position,sample.position),sample.tangent);
@@ -660,9 +660,9 @@ void ConsiderHit(
     RailAimHit& best,
     RailAimHitKind kind,
     float distance,
-    const Vector3& origin,
-    const Vector3& direction,
-    const Vector3& normal,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& direction,
+    const ge3::Vector3& normal,
     uint32_t actorId,
     uint32_t sourceIndex) {
     if (!Finite(distance) || distance < 0.0f ||
@@ -709,8 +709,8 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
         return best;
     }
 
-    const Vector3 origin = input.aim->worldRayOrigin;
-    const Vector3 direction = NormalizeOr(input.aim->worldRayDirection, {});
+    const ge3::Vector3 origin = input.aim->worldRayOrigin;
+    const ge3::Vector3 direction = NormalizeOr(input.aim->worldRayDirection, {});
     if (LengthSquared(direction) <= kEpsilon * kEpsilon) {
         return best;
     }
@@ -732,7 +732,7 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
                 if(shield.hit)ConsiderHit(best,RailAimHitKind::Enemy,shield.distance,origin,direction,
                     shield.normal,enemy.actorId,UINT32_MAX);
             }
-            const Vector3 center = enemy.desc.actorAssetId == RailCavernResonance::ActorAsset
+            const ge3::Vector3 center = enemy.desc.actorAssetId == RailCavernResonance::ActorAsset
                 ? RailCavernResonance::WeakPointCenter(enemy, *input.railPath)
                 : ResolveRailLocal(
                 *input.railPath,
@@ -740,7 +740,7 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
                 enemy.desc.lateralOffset,
                 enemy.desc.verticalOffset);
             float distance = 0.0f;
-            Vector3 normal{};
+            ge3::Vector3 normal{};
             const bool sensor=enemy.veilSensorExposed && enemy.veilSensorHitPoints>0;
             if (sensor && enemy.weaponMount.ready) {
                 const auto& pose=enemy.weaponMount.dronePose;
@@ -775,7 +775,7 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
             if (slab ? obstacle.age>=RailRouteHazards::GroundImpact : obstacle.desc.hitPoints<=0.0f) {
                 continue;
             }
-            auto rail=Vector3{obstacle.desc.lateralOffset,obstacle.desc.verticalOffset,
+            auto rail=ge3::Vector3{obstacle.desc.lateralOffset,obstacle.desc.verticalOffset,
                 obstacle.desc.spawnDistance+obstacle.desc.distanceOffset};
             float roll=0;
             if(slab) {
@@ -785,21 +785,21 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
             }
             const float railDistance=rail.z;
             const RailPathSample sample = input.railPath->Evaluate(railDistance);
-            const Vector3 center = ResolveRailLocal(
+            const ge3::Vector3 center = ResolveRailLocal(
                 *input.railPath,
                 railDistance,
                 rail.x,
                 rail.y);
             auto rotation=RotationFromRailTangent(sample.tangent);
             rotation.z+=roll;
-            const std::array<Vector3, 3> axes = AxesFromEuler(
+            const std::array<ge3::Vector3, 3> axes = AxesFromEuler(
                 rotation);
-            const Vector3 halfExtents{
+            const ge3::Vector3 halfExtents{
                 obstacle.desc.halfExtents.x + padding,
                 obstacle.desc.halfExtents.y + padding,
                 obstacle.desc.halfExtents.z + padding};
             float distance = 0.0f;
-            Vector3 normal{};
+            ge3::Vector3 normal{};
             if (RayObb(
                     origin,
                     direction,
@@ -847,22 +847,22 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
             }
             const float railDistance = placement.distance + placement.forwardOffset;
             const RailPathSample sample = input.railPath->Evaluate(railDistance);
-            const Vector3 center = ResolveRailLocal(
+            const ge3::Vector3 center = ResolveRailLocal(
                 *input.railPath,
                 railDistance,
                 placement.lateralOffset,
                 placement.verticalOffset);
-            const Vector3 railRotation = RotationFromRailTangent(sample.tangent);
-            const std::array<Vector3, 3> axes = AxesFromEuler({
+            const ge3::Vector3 railRotation = RotationFromRailTangent(sample.tangent);
+            const std::array<ge3::Vector3, 3> axes = AxesFromEuler({
                 railRotation.x + placement.rotation.x,
                 railRotation.y + placement.rotation.y,
                 railRotation.z + placement.rotation.z});
-            const Vector3 halfExtents{
+            const ge3::Vector3 halfExtents{
                 std::abs(placement.scale.x) + padding,
                 std::abs(placement.scale.y) + padding,
                 std::abs(placement.scale.z) + padding};
             float distance = 0.0f;
-            Vector3 normal{};
+            ge3::Vector3 normal{};
             if (RayObb(
                     origin,
                     direction,
@@ -886,7 +886,7 @@ RailAimHit RailWorldRaycast::Query(const RailWorldRaycastInput& input) {
     }
 
     float terrainDistance = 0.0f;
-    Vector3 terrainNormal{};
+    ge3::Vector3 terrainNormal{};
     if (RayProceduralTerrain(
             input,
             origin,

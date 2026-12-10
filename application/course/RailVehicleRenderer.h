@@ -16,7 +16,7 @@ struct RailVehicleRenderFrame final {
     uint32_t actorId = 0;
     std::string meshId;
     std::string fallbackMeshId;
-    Matrix4x4 worldMatrix = MakeIdentity4x4();
+    ge3::Matrix4x4 worldMatrix = ge3::MakeIdentity4x4();
     float distanceFromCamera = 0.0f;
     float wheelRotationRadians = 0.0f;
     float healthNormalized = 0.0f;
@@ -26,7 +26,7 @@ struct RailVehicleRenderFrame final {
 
 struct RailVehicleRenderInput final {
     const RailVehicleActorFrame* actor = nullptr;
-    Vector3 cameraWorldPosition{};
+    ge3::Vector3 cameraWorldPosition{};
     RailVehicleRendererSettings settings{};
 };
 

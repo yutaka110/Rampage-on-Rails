@@ -110,7 +110,7 @@ struct TerrainAuthoringState {
     bool requestLoadPreset = false;
     bool requestReloadPreset = false;
     TerrainDisplayMode displayMode = TerrainDisplayMode::Lit;
-    Vector4 materialBaseColor = {1.02f, 0.96f, 0.90f, 1.0f};
+    ge3::Vector4 materialBaseColor = {1.02f, 0.96f, 0.90f, 1.0f};
     float materialBrightness = 1.0f;
     float materialNoiseStrength = 1.0f;
     float materialStrataStrength = 1.0f;
@@ -134,8 +134,8 @@ struct TerrainAuthoringState {
     float materialCavityAoStrength = 0.82f;
     float materialSkyFillStrength = 0.30f;
     bool useCanyonSunLighting = true;
-    Vector4 canyonSunColor = {1.0f, 0.74f, 0.46f, 1.0f};
-    Vector3 canyonSunDirection = {-0.38f, -0.52f, 0.76f};
+    ge3::Vector4 canyonSunColor = {1.0f, 0.74f, 0.46f, 1.0f};
+    ge3::Vector3 canyonSunDirection = {-0.38f, -0.52f, 0.76f};
     float canyonSunIntensity = 2.4f;
     bool cascadeShadowEnabled = true;
     float cascadeShadowBias = 0.0018f;

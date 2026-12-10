@@ -19,33 +19,33 @@ uint8_t Alpha(float value) {
     return static_cast<uint8_t>((std::clamp)(value, 0.0f, 1.0f) * 255.0f);
 }
 
-Vector3 Subtract(Vector3 a, Vector3 b) {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Cross(Vector3 a, Vector3 b) {
+ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
         a.x * b.y - a.y * b.x};
 }
 
-float Length(Vector3 value) {
+float Length(ge3::Vector3 value) {
     return std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
 }
 
-float ScreenArea(Vector2 a, Vector2 b, Vector2 c) {
+float ScreenArea(ge3::Vector2 a, ge3::Vector2 b, ge3::Vector2 c) {
     return std::abs((b.x - a.x) * (c.y - a.y) -
         (b.y - a.y) * (c.x - a.x)) * 0.5f;
 }
 
-bool Intersects(const std::vector<Vector2>& points,
+bool Intersects(const std::vector<ge3::Vector2>& points,
     const CourseOverviewMapRect& rect) {
     if (points.empty()) return false;
     float minimumX = points.front().x;
     float maximumX = minimumX;
     float minimumY = points.front().y;
     float maximumY = minimumY;
-    for (Vector2 point : points) {
+    for (ge3::Vector2 point : points) {
         minimumX = (std::min)(minimumX, point.x);
         maximumX = (std::max)(maximumX, point.x);
         minimumY = (std::min)(minimumY, point.y);
@@ -55,8 +55,8 @@ bool Intersects(const std::vector<Vector2>& points,
         maximumY >= rect.y && minimumY <= rect.y + rect.height;
 }
 
-std::vector<Vector3> BoxCorners(Vector3 minimum, Vector3 maximum) {
-    std::vector<Vector3> result;
+std::vector<ge3::Vector3> BoxCorners(ge3::Vector3 minimum, ge3::Vector3 maximum) {
+    std::vector<ge3::Vector3> result;
     result.reserve(8u);
     for (uint32_t corner = 0; corner < 8u; ++corner) {
         result.push_back({(corner & 1u) != 0u ? maximum.x : minimum.x,
@@ -66,12 +66,12 @@ std::vector<Vector3> BoxCorners(Vector3 minimum, Vector3 maximum) {
     return result;
 }
 
-bool ProjectedIntersects(const std::vector<Vector3>& worldPoints,
+bool ProjectedIntersects(const std::vector<ge3::Vector3>& worldPoints,
     const CourseOverviewMapProjection& projection,
-    std::vector<Vector2>* projectedOutput = nullptr) {
-    std::vector<Vector2> projected;
+    std::vector<ge3::Vector2>* projectedOutput = nullptr) {
+    std::vector<ge3::Vector2> projected;
     projected.reserve(worldPoints.size());
-    for (const Vector3& point : worldPoints) {
+    for (const ge3::Vector3& point : worldPoints) {
         const CourseOverviewMapProjectedPoint value =
             projection.ProjectWorldScreenOnly(point);
         if (value.valid) projected.push_back(value.mapPosition);
@@ -229,7 +229,7 @@ const CourseMapCartographyFrame& CourseMapCartographyRenderer::Build(
     }
     if (cache.valid) {
         cache.frame.presentationOffset = CanScreenTranslate(cache.key, key)
-            ? ScreenTranslation(cache.key, key) : Vector2{};
+            ? ScreenTranslation(cache.key, key) : ge3::Vector2{};
         ++lifetimeStats_.retainedFramesWhileBuilding;
         if (cache.frame.presentationOffset.x != 0.0f ||
             cache.frame.presentationOffset.y != 0.0f) {
@@ -302,7 +302,7 @@ CourseMapCartographyFrame CourseMapCartographyRenderer::BuildFrame(
             ++frame.stats.culledRegions;
             continue;
         }
-        std::vector<Vector2> projectedFootprint;
+        std::vector<ge3::Vector2> projectedFootprint;
         if (!ProjectedIntersects(region.footprint, projection, &projectedFootprint)) {
             ++frame.stats.culledRegions;
             continue;
@@ -356,9 +356,9 @@ CourseMapCartographyFrame CourseMapCartographyRenderer::BuildFrame(
             if (ia >= region.worldVertices.size() ||
                 ib >= region.worldVertices.size() ||
                 ic >= region.worldVertices.size()) continue;
-            const Vector3 wa = region.worldVertices[ia];
-            const Vector3 wb = region.worldVertices[ib];
-            const Vector3 wc = region.worldVertices[ic];
+            const ge3::Vector3 wa = region.worldVertices[ia];
+            const ge3::Vector3 wb = region.worldVertices[ib];
+            const ge3::Vector3 wc = region.worldVertices[ic];
             const CourseOverviewMapProjectedPoint pa =
                 projection.ProjectWorldScreenOnly(wa);
             const CourseOverviewMapProjectedPoint pb =
@@ -369,7 +369,7 @@ CourseMapCartographyFrame CourseMapCartographyRenderer::BuildFrame(
                 ScreenArea(pa.mapPosition, pb.mapPosition, pc.mapPosition) < 0.04f) {
                 continue;
             }
-            const Vector3 normal = Cross(Subtract(wb, wa), Subtract(wc, wa));
+            const ge3::Vector3 normal = Cross(Subtract(wb, wa), Subtract(wc, wa));
             const float normalLength = Length(normal);
             const float upward = normalLength > 0.00001f
                 ? std::abs(normal.y) / normalLength : 0.0f;
@@ -557,7 +557,7 @@ bool CourseMapCartographyRenderer::CanScreenTranslate(
             retained.projection, requested.projection);
 }
 
-Vector2 CourseMapCartographyRenderer::ScreenTranslation(
+ge3::Vector2 CourseMapCartographyRenderer::ScreenTranslation(
     const FrameKey& retained,
     const FrameKey& requested) noexcept {
     return {

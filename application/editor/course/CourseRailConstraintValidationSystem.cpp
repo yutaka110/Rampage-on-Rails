@@ -8,18 +8,18 @@
 namespace editor {
 namespace {
 
-Vector3 Subtract(Vector3 a, Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-float Length(Vector3 value) { return std::sqrt(Dot(value, value)); }
-float Distance(Vector3 a, Vector3 b) { return Length(Subtract(a, b)); }
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+float Length(ge3::Vector3 value) { return std::sqrt(Dot(value, value)); }
+float Distance(ge3::Vector3 a, ge3::Vector3 b) { return Length(Subtract(a, b)); }
 
-float Radius(Vector3 a, Vector3 b, Vector3 c) {
+float Radius(ge3::Vector3 a, ge3::Vector3 b, ge3::Vector3 c) {
     const float ab = Distance(a, b);
     const float bc = Distance(b, c);
     const float ca = Distance(c, a);
-    const Vector3 u = Subtract(b, a);
-    const Vector3 v = Subtract(c, a);
-    const Vector3 cross{
+    const ge3::Vector3 u = Subtract(b, a);
+    const ge3::Vector3 v = Subtract(c, a);
+    const ge3::Vector3 cross{
         u.y * v.z - u.z * v.y,
         u.z * v.x - u.x * v.z,
         u.x * v.y - u.y * v.x};
@@ -28,11 +28,11 @@ float Radius(Vector3 a, Vector3 b, Vector3 c) {
     return ab * bc * ca / (2.0f * doubleArea);
 }
 
-float Cross2(Vector3 a, Vector3 b, Vector3 c) {
+float Cross2(ge3::Vector3 a, ge3::Vector3 b, ge3::Vector3 c) {
     return (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
 }
 
-bool IntersectsXZ(Vector3 a, Vector3 b, Vector3 c, Vector3 d) {
+bool IntersectsXZ(ge3::Vector3 a, ge3::Vector3 b, ge3::Vector3 c, ge3::Vector3 d) {
     const float abC = Cross2(a, b, c);
     const float abD = Cross2(a, b, d);
     const float cdA = Cross2(c, d, a);
@@ -132,9 +132,9 @@ CourseRailConstraintReport CourseRailConstraintValidationSystem::Validate(
         sample.turnRadius = (std::numeric_limits<float>::max)();
         if (index > 0 && index + 1 < sampleCount) {
             const float step = rail.Length() / static_cast<float>(sampleCount - 1u);
-            const Vector3 before = EvaluateDistance(
+            const ge3::Vector3 before = EvaluateDistance(
                 rail, (std::max)(0.0f, distance - step)).position;
-            const Vector3 after = EvaluateDistance(
+            const ge3::Vector3 after = EvaluateDistance(
                 rail, (std::min)(rail.Length(), distance + step)).position;
             const float horizontal = std::sqrt(
                 (after.x - before.x) * (after.x - before.x) +
@@ -204,7 +204,7 @@ CourseRailConstraintReport CourseRailConstraintValidationSystem::Validate(
             for (uint32_t second = first + 2; second + 1 < points.size(); ++second) {
                 if (!IntersectsXZ(points[first].position, points[first + 1].position,
                         points[second].position, points[second + 1].position)) continue;
-                const Vector3 midpoint{
+                const ge3::Vector3 midpoint{
                     (points[first].position.x + points[first + 1].position.x) * 0.5f,
                     (points[first].position.y + points[first + 1].position.y) * 0.5f,
                     (points[first].position.z + points[first + 1].position.z) * 0.5f};

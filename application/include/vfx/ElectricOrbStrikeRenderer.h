@@ -34,36 +34,36 @@ public:
 
 private:
     struct Vertex {
-        Vector2 position{};
-        Vector2 texcoord{};
+        ge3::Vector2 position{};
+        ge3::Vector2 texcoord{};
     };
 
     struct DrawConstants {
-        Matrix4x4 worldViewProjection{};
-        Vector4 color{};
-        Vector4 params0{}; // shape, intensity, time, seed
-        Vector4 params1{}; // width/edge, pulse, secondary, alpha
+        ge3::Matrix4x4 worldViewProjection{};
+        ge3::Vector4 color{};
+        ge3::Vector4 params0{}; // shape, intensity, time, seed
+        ge3::Vector4 params1{}; // width/edge, pulse, secondary, alpha
     };
 
     void DrawQuad(
         ID3D12GraphicsCommandList* commandList,
         const VfxRenderContext& context,
-        const Vector3& position,
-        const Vector3& scale,
+        const ge3::Vector3& position,
+        const ge3::Vector3& scale,
         float rotationZ,
-        const Vector4& color,
-        const Vector4& params0,
-        const Vector4& params1) const;
+        const ge3::Vector4& color,
+        const ge3::Vector4& params0,
+        const ge3::Vector4& params1) const;
     void DrawBolt(
         ID3D12GraphicsCommandList* commandList,
         const VfxRenderContext& context,
-        const Vector3& start,
-        const Vector3& end,
+        const ge3::Vector3& start,
+        const ge3::Vector3& end,
         float width,
         float intensity,
         float time,
         float seed,
-        const Vector4& color,
+        const ge3::Vector4& color,
         float plasmaStrength = 1.0f,
         float coreStrength = 1.0f,
         float sparkStrength = 1.0f,
@@ -71,7 +71,7 @@ private:
     void DrawImpact(
         ID3D12GraphicsCommandList* commandList,
         const VfxRenderContext& context,
-        const Vector3& position,
+        const ge3::Vector3& position,
         float localTime,
         float intensity,
         float seed,
@@ -82,14 +82,14 @@ private:
     void DrawSmokeVolume(
         ID3D12GraphicsCommandList* commandList,
         const VfxRenderContext& context,
-        const Vector3& position,
+        const ge3::Vector3& position,
         float localTime,
         float density,
         float seed) const;
     void DrawResidualSmoke(
         ID3D12GraphicsCommandList* commandList,
         const VfxRenderContext& context,
-        const Vector3& position,
+        const ge3::Vector3& position,
         float localTime,
         float intensity,
         float seed) const;

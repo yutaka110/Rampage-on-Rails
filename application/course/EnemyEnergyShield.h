@@ -14,7 +14,7 @@ struct EnemyEnergyShieldDefinition {
         return std::isfinite(maximumHitPoints) && maximumHitPoints>0 && maximumHitPoints<=10000;
     }
 };
-struct EnemyEnergyShieldImpact {Vector2 uv{};float age=10;bool lock=false;};
+struct EnemyEnergyShieldImpact {ge3::Vector2 uv{};float age=10;bool lock=false;};
 struct EnemyEnergyShieldState {
     float hitPoints=0,breakAge=10;
     uint64_t lastShotId=0;
@@ -36,7 +36,7 @@ struct EnemyEnergyShieldState {
             std::abs(hit.uv.x)>1.001f || std::abs(hit.uv.y)>1.001f || !std::isfinite(hit.age) || hit.age<0 || hit.age>10)return false;
         return true;
     }
-    void Contact(uint64_t shot,Vector2 uv,bool lock,float damage) {
+    void Contact(uint64_t shot,ge3::Vector2 uv,bool lock,float damage) {
         lastShotId=shot;impacts[nextImpact]={uv,0,lock};nextImpact=(nextImpact+1)%uint32_t(impacts.size());
         const float previous=hitPoints;
         if(!lock)hitPoints=(std::max)(0.0f,hitPoints-damage);
@@ -46,28 +46,28 @@ struct EnemyEnergyShieldState {
 
 namespace EnemyEnergyShield {
 inline constexpr float HalfWidth=1.48f,HalfHeight=1.13f,EdgeZ=-1.02f,CenterZ=-1.19f;
-inline constexpr std::array<Vector2,6> Corners{{{-.72f,-1},{.72f,-1},{1,0},{.72f,1},{-.72f,1},{-1,0}}};
-inline Vector3 Add(Vector3 a,Vector3 b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
-inline Vector3 Sub(Vector3 a,Vector3 b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
-inline Vector3 Scale(Vector3 a,float s){return {a.x*s,a.y*s,a.z*s};}
-inline float Dot(Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;}
-inline Vector3 Cross(Vector3 a,Vector3 b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
-inline Vector3 Point(const Matrix4x4& m,Vector3 p) {
+inline constexpr std::array<ge3::Vector2,6> Corners{{{-.72f,-1},{.72f,-1},{1,0},{.72f,1},{-.72f,1},{-1,0}}};
+inline ge3::Vector3 Add(ge3::Vector3 a,ge3::Vector3 b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
+inline ge3::Vector3 Sub(ge3::Vector3 a,ge3::Vector3 b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
+inline ge3::Vector3 Scale(ge3::Vector3 a,float s){return {a.x*s,a.y*s,a.z*s};}
+inline float Dot(ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+inline ge3::Vector3 Cross(ge3::Vector3 a,ge3::Vector3 b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+inline ge3::Vector3 Point(const ge3::Matrix4x4& m,ge3::Vector3 p) {
     return {p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+m.m[3][0],
         p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+m.m[3][1],
         p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+m.m[3][2]};
 }
-inline Vector3 Local(Vector2 uv,bool center=false){return {uv.x*HalfWidth,uv.y*HalfHeight,center?CenterZ:EdgeZ};}
-struct Contact {Vector3 position{},normal{};Vector2 uv{};float distance=0;bool hit=false;};
+inline ge3::Vector3 Local(ge3::Vector2 uv,bool center=false){return {uv.x*HalfWidth,uv.y*HalfHeight,center?CenterZ:EdgeZ};}
+struct Contact {ge3::Vector3 position{},normal{};ge3::Vector2 uv{};float distance=0;bool hit=false;};
 // Exact same six shallow facets are submitted to the depth-tested world VFX
 // pass. Full 3D pose is retained through roll, banking, slopes and camera cuts.
-inline Contact Intersect(const TwinShieldDronePose& pose,Vector3 origin,Vector3 direction,float maximumDistance) {
+inline Contact Intersect(const TwinShieldDronePose& pose,ge3::Vector3 origin,ge3::Vector3 direction,float maximumDistance) {
     Contact result;
     const float length=std::sqrt(Dot(direction,direction));
     if(!pose.visible || !std::isfinite(length) || length<.00001f || maximumDistance<0)return result;
     direction=Scale(direction,1/length);
     const auto world=BuildTwinShieldDroneWorldMatrix(pose);
-    const auto front=Normalize(Vector3{-world.m[2][0],-world.m[2][1],-world.m[2][2]});
+    const auto front=ge3::Normalize(ge3::Vector3{-world.m[2][0],-world.m[2][1],-world.m[2][2]});
     if(Dot(direction,front)>=-.15f)return result;
     const auto center=Point(world,Local({},true));
     float nearest=maximumDistance+.05f;

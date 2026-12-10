@@ -89,7 +89,7 @@ void TestRailDamageNumbers(RegressionRunner& runner) {
     const auto accepted = player.Submit(request);
     const auto rejected = player.Submit(request);
     RailCavernShield shield;
-    shield.Update(0.01f, true, true, RailCavernShield::Pose::FromCart(MakeIdentity4x4()));
+    shield.Update(0.01f, true, true, RailCavernShield::Pose::FromCart(ge3::MakeIdentity4x4()));
     RailCavernShield::Contact contact;
     runner.Expect(shield.Intersect({0.0f, 0.94f, 8.0f}, {0.0f, 0.94f, 4.0f}, contact),
         "deployed player shield intercepts a projectile before applying damage");
@@ -190,14 +190,14 @@ void TestEnergyShieldPoseAndRetry(RegressionRunner& runner) {
     for(float bank:{-.7f,0.0f,.7f})for(float scale:{.65f,1.0f,2.2f}) {
         TwinShieldDronePose pose;pose.visible=true;pose.position={17,9,120};pose.scale={scale,scale,scale};pose.rotation={.3f,1.4f,0};pose.flightBank=bank;
         const auto m=BuildTwinShieldDroneWorldMatrix(pose);const auto center=EnemyEnergyShield::Point(m,EnemyEnergyShield::Local({},true));
-        const auto front=Normalize(Vector3{-m.m[2][0],-m.m[2][1],-m.m[2][2]});
+        const auto front=ge3::Normalize(ge3::Vector3{-m.m[2][0],-m.m[2][1],-m.m[2][2]});
         const auto hit=EnemyEnergyShield::Intersect(pose,EnemyEnergyShield::Add(center,EnemyEnergyShield::Scale(front,10)),EnemyEnergyShield::Scale(front,-1),12);
         runner.Expect(hit.hit && std::abs(hit.distance-10)<.001f && std::abs(hit.uv.x)+std::abs(hit.uv.y)<.001f,
             "collision uses the same banked/scaled six facets as the displayed barrier");
         const auto miss=EnemyEnergyShield::Intersect(pose,EnemyEnergyShield::Add(center,EnemyEnergyShield::Scale(front,-10)),front,12);
         runner.Expect(!miss.hit,"rear-facing travel never hits the front-only barrier");
         EnemyEnergyShieldDefinition def;def.enabled=true;EnemyEnergyShieldState state;state.Initialize(def);state.Contact(7,{.1f,.2f},true,0);
-        size_t vertices=0;EnemyEnergyShield::Draw(pose,state,def,1,1,[&](Vector3 p,Vector2 uv,Vector4 color) {
+        size_t vertices=0;EnemyEnergyShield::Draw(pose,state,def,1,1,[&](ge3::Vector3 p,ge3::Vector2 uv,ge3::Vector4 color) {
             ++vertices;runner.Expect(std::isfinite(p.x+p.y+p.z+uv.x+uv.y+color.w) && color.w>=0,"shield geometry remains finite through roll/scale");
         });runner.Expect(vertices<=108 && vertices>=36,"world shield and its local contacts have a fixed bounded vertex budget");
     }
@@ -246,7 +246,7 @@ void TestEnergyShieldDefenseReadability(RegressionRunner& runner) {
         const auto pose=f.runtime.Enemies().front().weaponMount.dronePose;
         auto count=[&](const EnemyEnergyShieldState& state) {
             std::array<size_t,3> result{};
-            EnemyEnergyShield::Draw(pose,state,def,1,1,[&](Vector3,Vector2 uv,Vector4 color) {
+            EnemyEnergyShield::Draw(pose,state,def,1,1,[&](ge3::Vector3,ge3::Vector2 uv,ge3::Vector4 color) {
                 ++result[0];result[1]+=uv.x>=72 && uv.x<=73;result[2]+=uv.x>=76 && uv.x<=77;
                 runner.Expect(std::isfinite(color.w) && color.w>=0,"defense cue alpha stays finite and nonnegative");
             });return result;
@@ -258,7 +258,7 @@ void TestEnergyShieldDefenseReadability(RegressionRunner& runner) {
             feedback.shieldHit && !feedback.destroyed && !feedback.lockOnContact && feedback.feedbackKind==HitFeedbackKind::Blocked,
             "absorbed lock selects its distinct guard cue and readable HUD duration");
         auto state=f.runtime.Enemies().front().energyShield;
-        size_t backing=0;EnemyEnergyShield::DrawBacking(pose,state,def,1,[&](Vector3,Vector2 uv,Vector4 color) {
+        size_t backing=0;EnemyEnergyShield::DrawBacking(pose,state,def,1,[&](ge3::Vector3,ge3::Vector2 uv,ge3::Vector4 color) {
             ++backing;runner.Expect(uv.x>=3000 && uv.x<=3001 && color.z<.1f,"the contrast rim uses its dark alpha-pass material");
         });runner.Expect(backing==18,"six world facets carry the contrast backing");
         for(int i=0;i<=fps;++i) {
@@ -270,7 +270,7 @@ void TestEnergyShieldDefenseReadability(RegressionRunner& runner) {
             state.Update(1.0f/fps);
         }
         for(uint64_t id=9;id<=12;++id)f.collision.ApplyWeaponHit(f.runtime,&f.course,f.Request(id));
-        backing=0;EnemyEnergyShield::DrawBacking(pose,f.runtime.Enemies().front().energyShield,def,1,[&](Vector3,Vector2,Vector4){++backing;});
+        backing=0;EnemyEnergyShield::DrawBacking(pose,f.runtime.Enemies().front().energyShield,def,1,[&](ge3::Vector3,ge3::Vector2,ge3::Vector4){++backing;});
         runner.Expect(backing==0 && count(f.runtime.Enemies().front().energyShield)[1]==0,"a broken shield loses both the protective outline and guard-wave state");
     }
 }

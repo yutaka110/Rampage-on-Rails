@@ -21,9 +21,9 @@ struct EnemyProjectileVisualDefinitionAsset final {
     EnemyProjectileVisualStyle style = EnemyProjectileVisualStyle::Bolt;
     std::string coreEffectId = "enemy_projectile_core";
     std::string haloEffectId = "enemy_projectile_halo";
-    Vector4 coreColor{1.0f, 1.0f, 1.0f, 1.0f};
-    Vector4 haloColor{1.0f, 0.08f, 0.72f, 0.86f};
-    Vector4 trailColor{1.0f, 0.05f, 0.58f, 0.62f};
+    ge3::Vector4 coreColor{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 haloColor{1.0f, 0.08f, 0.72f, 0.86f};
+    ge3::Vector4 trailColor{1.0f, 0.05f, 0.58f, 0.62f};
     float coreRadiusScale = 1.65f;
     float haloRadiusScale = 2.35f;
     float minimumAngularRadius = 0.0045f;

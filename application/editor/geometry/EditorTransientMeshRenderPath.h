@@ -18,7 +18,7 @@ namespace editor {
 struct EditorTransientMeshSource {
     std::string entityGuid;
     uint64_t geometryHash = 0;
-    Matrix4x4 world = MakeIdentity4x4();
+    ge3::Matrix4x4 world = ge3::MakeIdentity4x4();
     uint32_t vertexCount = 0;
     uint32_t triangleCount = 0;
     bool preview = false;
@@ -44,7 +44,7 @@ public:
     bool Sync(
         const EditorScene& scene,
         const EditorGeometryWorkspace* activeWorkspace,
-        const Matrix4x4& viewProjection,
+        const ge3::Matrix4x4& viewProjection,
         ID3D12GraphicsCommandList* uploadCommandList,
         uint64_t completedFenceValue,
         uint64_t scheduledFenceValue,
@@ -79,7 +79,7 @@ private:
     };
     struct GpuTransform {
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
-        TransformationMatrix* mapped = nullptr;
+        ge3::TransformationMatrix* mapped = nullptr;
     };
     struct PendingResource {
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
@@ -97,8 +97,8 @@ private:
         std::string* errorMessage);
     bool EnsureTransform(
         std::string_view entityGuid,
-        const Matrix4x4& world,
-        const Matrix4x4& viewProjection,
+        const ge3::Matrix4x4& world,
+        const ge3::Matrix4x4& viewProjection,
         std::string* errorMessage);
     void RetireMesh(GpuMesh& mesh, uint64_t fenceValue);
     void CollectRetired(uint64_t completedFenceValue);

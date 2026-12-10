@@ -49,7 +49,7 @@ enum SkinningComputeRootParameter : uint32_t {
 
 void UpdateWeaponScreenBounds(
     const AppManagedModelResource& model,
-    const TransformationMatrix& transform,
+    const ge3::TransformationMatrix& transform,
     const D3D12_VIEWPORT& viewport,
     RuntimeWeaponDrawTelemetry& telemetry) {
     float minimumX = (std::numeric_limits<float>::max)();
@@ -60,8 +60,8 @@ void UpdateWeaponScreenBounds(
     float maximumZ = std::numeric_limits<float>::lowest();
     bool hasProjectedVertex = false;
 
-    for (const VertexData& vertex : model.model.vertices) {
-        const Vector4 clip = TransformToClipSpace(vertex.position, transform.WVP);
+    for (const ge3::VertexData& vertex : model.model.vertices) {
+        const ge3::Vector4 clip = ge3::TransformToClipSpace(vertex.position, transform.WVP);
         if (!std::isfinite(clip.x) || !std::isfinite(clip.y) ||
             !std::isfinite(clip.z) || !std::isfinite(clip.w) || clip.w <= 0.00001f) {
             continue;
@@ -558,7 +558,7 @@ bool DrawComputeSkinnedModelInstance(
         return false;
     }
 
-    for (const SubMeshData& subMesh : instance.model.subMeshes) {
+    for (const ge3::SubMeshData& subMesh : instance.model.subMeshes) {
         const AppGpuMaterialResource* material =
             ResolveGpuMaterial(instance.gpuMaterials, subMesh.materialIndex);
         if (material == nullptr || material->constantBuffer == nullptr) {
@@ -622,7 +622,7 @@ bool DrawSkinnedModelInstance(
     }
 
     bool submitted = false;
-    for (const SubMeshData& subMesh : instance.model.subMeshes) {
+    for (const ge3::SubMeshData& subMesh : instance.model.subMeshes) {
         const AppGpuMaterialResource* material =
             ResolveGpuMaterial(instance.gpuMaterials, subMesh.materialIndex);
         if (material == nullptr || material->constantBuffer == nullptr) {
@@ -822,7 +822,7 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                     return 0;
                 }
                 uint32_t submittedSubMeshCount = 0;
-                for (const SubMeshData& subMesh : model.model.subMeshes) {
+                for (const ge3::SubMeshData& subMesh : model.model.subMeshes) {
                     const AppGpuMaterialResource* material =
                         ResolveGpuMaterial(model.gpuMaterials, subMesh.materialIndex);
                     if (material == nullptr || material->constantBuffer == nullptr ||

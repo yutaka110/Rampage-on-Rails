@@ -24,7 +24,7 @@ struct EnemyEncounterCameraCompositionFrame final {
     EnemyEncounterBeatPhase phase = EnemyEncounterBeatPhase::Dormant;
     std::string beatGuid;
     std::string preferredCameraShotId;
-    Vector3 focusWorld{};
+    ge3::Vector3 focusWorld{};
     float blend = 0.0f;
     float preferredCameraShotWeight = 0.0f;
     float focusWeight = 0.0f;
@@ -48,7 +48,7 @@ public:
 private:
     EnemyEncounterCameraCompositionFrame frame_{};
     float blend_ = 0.0f;
-    Vector3 focusOffset_{0,2,42};
+    ge3::Vector3 focusOffset_{0,2,42};
     float previousDistance_ = 0.0f;
     bool hasRailHistory_ = false;
     uint64_t revision_ = 0;

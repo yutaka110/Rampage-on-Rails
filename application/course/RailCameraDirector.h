@@ -192,19 +192,19 @@ struct RailCameraDirectorFrameInput {
     // Cave-exit carrier introduction, released smoothly into the combat view.
     float mothershipCameraWeight = 0.0f;
     float mothershipHeroWeight = 0.0f;
-    Vector3 mothershipCameraSubject{};
+    ge3::Vector3 mothershipCameraSubject{};
     float startupCameraWeight = 0.0f;
     float startupCameraFocusBlend = 0.0f;
     float startupCameraFovY = 0.98f;
-    Vector3 startupCameraEyeOffset{};
-    Vector3 startupCameraDroneOffset{};
+    ge3::Vector3 startupCameraEyeOffset{};
+    ge3::Vector3 startupCameraDroneOffset{};
     uint32_t startupCameraDroneId = 0;
     uint32_t startupCameraWingmanId = 0;
-    Vector3 startupCameraWingmanOffset{};
+    ge3::Vector3 startupCameraWingmanOffset{};
     // Conservative rendered vehicle bounds, including bank and suspension.
     bool vehicleFramingActive = false;
     float vehicleActionFramingWeight = 0.0f;
-    std::array<Vector3, 8> vehicleBoundsCorners{};
+    std::array<ge3::Vector3, 8> vehicleBoundsCorners{};
     const CourseAsset* course = nullptr;
     const RailPath* railPath = nullptr;
     const CourseSection* section = nullptr;
@@ -217,26 +217,26 @@ struct RailCameraDirectorFrameInput {
     bool lockAimFeelActive = false;
     int lockTokenCount = 0;
     int maxLockCount = 1;
-    Vector2 reticleVelocity{};
+    ge3::Vector2 reticleVelocity{};
     const CourseSpawnRuntime* spawnRuntime = nullptr;
     const std::vector<RailLockToken>* lockTokens = nullptr;
     uint32_t viewportWidth = 0;
     uint32_t viewportHeight = 0;
     float nearClipDistance = 0.10f;
     bool mountedCameraActive = false;
-    Vector3 mountedCameraAnchor{};
-    Vector3 mountedCameraOffset{};
-    Vector3 mountedTargetOffset{};
+    ge3::Vector3 mountedCameraAnchor{};
+    ge3::Vector3 mountedCameraOffset{};
+    ge3::Vector3 mountedTargetOffset{};
     float mountedCameraBlend = 0.0f;
     float mountedMaximumCorrection = 0.0f;
     float mountedRollOffsetRadians = 0.0f;
     // Low-frequency inertia is included in the stable gameplay camera. The
     // presentation offsets are added only after gameplay aim is captured.
     bool cameraInertiaActive = false;
-    Vector3 cameraInertiaGameplayPositionOffset{};
-    Vector3 cameraInertiaGameplayTargetOffset{};
-    Vector3 cameraInertiaPresentationPositionOffset{};
-    Vector3 cameraInertiaPresentationTargetOffset{};
+    ge3::Vector3 cameraInertiaGameplayPositionOffset{};
+    ge3::Vector3 cameraInertiaGameplayTargetOffset{};
+    ge3::Vector3 cameraInertiaPresentationPositionOffset{};
+    ge3::Vector3 cameraInertiaPresentationTargetOffset{};
     float cameraInertiaRollOffsetRadians = 0.0f;
     float cameraInertiaFovOffsetRadians = 0.0f;
     std::string preferredCinematicShotId;
@@ -245,7 +245,7 @@ struct RailCameraDirectorFrameInput {
     // existing camera director and never bypasses comfort/safety ownership.
     bool authoredEncounterCompositionActive = false;
     bool authoredEncounterHasFocusWorld = false;
-    Vector3 authoredEncounterFocusWorld{};
+    ge3::Vector3 authoredEncounterFocusWorld{};
     float authoredEncounterCompositionWeight = 0.0f;
     float authoredEncounterFocusWeight = 0.0f;
     float authoredEncounterFovOffsetRadians = 0.0f;
@@ -266,16 +266,16 @@ struct RailCameraDirectorFrame {
     CourseCameraKey rig{};
     // Stable gameplay camera captured before presentation-only shake. Weapon
     // aim and target projection must use these values.
-    Vector3 gameplayPosition{};
-    Vector3 gameplayTarget{};
-    Vector3 gameplayUp{0.0f, 1.0f, 0.0f};
-    Vector3 gameplayForward{0.0f, 0.0f, 1.0f};
-    Vector3 position{};
-    Vector3 target{};
-    Vector3 baseTarget{};
-    Vector3 threatCenter{};
-    Vector3 up{0.0f, 1.0f, 0.0f};
-    Vector3 forward{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 gameplayPosition{};
+    ge3::Vector3 gameplayTarget{};
+    ge3::Vector3 gameplayUp{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 gameplayForward{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 target{};
+    ge3::Vector3 baseTarget{};
+    ge3::Vector3 threatCenter{};
+    ge3::Vector3 up{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 forward{0.0f, 0.0f, 1.0f};
     float fovY = 0.30f * 3.14159265358979323846f;
     float shakeAmount = 0.0f;
     float railSpeed = 0.0f;
@@ -307,7 +307,7 @@ struct RailCameraDirectorFrame {
     float authoredEncounterCompositionWeight = 0.0f;
     float authoredEncounterFocusWeight = 0.0f;
     bool authoredEncounterCompositionActive = false;
-    Vector2 compositionCorrection{};
+    ge3::Vector2 compositionCorrection{};
     int lookAtCandidateCount = 0;
     int compositionCandidateCount = 0;
     int compositionOutOfAimableCount = 0;
@@ -440,8 +440,8 @@ private:
     RailCameraDirectorFrame lastFrame_{};
     bool hasSmoothedRig_ = false;
     bool hasPreviousComfortFrame_ = false;
-    Vector3 previousPosition_{};
-    Vector3 previousForward_{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 previousPosition_{};
+    ge3::Vector3 previousForward_{0.0f, 0.0f, 1.0f};
     float previousFovY_ = 0.30f * 3.14159265358979323846f;
     float previousRoll_ = 0.0f;
     float previousAngularVelocityDeg_ = 0.0f;
@@ -452,8 +452,8 @@ private:
     std::string encounterFramingReason_ = "no encounter";
     float lookAtBlend_ = 0.0f;
     float compositionSafetyBlend_ = 0.0f;
-    Vector2 smoothedCompositionCorrection_{};
-    Vector3 smoothedLookAtTarget_{};
+    ge3::Vector2 smoothedCompositionCorrection_{};
+    ge3::Vector3 smoothedLookAtTarget_{};
     bool hasSmoothedLookAtTarget_ = false;
     RailCameraDirectorFrame segmentTransitionStartFrame_{};
     // Cache before vehicle/collision/shake corrections, which run once after

@@ -6,10 +6,10 @@
 #include <cmath>
 
 namespace {
-Vector3 Mix(Vector3 a, Vector3 b, float t) {
+ge3::Vector3 Mix(ge3::Vector3 a, ge3::Vector3 b, float t) {
     return {std::lerp(a.x,b.x,t),std::lerp(a.y,b.y,t),std::lerp(a.z,b.z,t)};
 }
-bool Finite(Vector3 p) { return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z); }
+bool Finite(ge3::Vector3 p) { return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z); }
 }
 
 std::vector<RailEnemyIngressRoute> BuildRailEnemyIngressRoutes(
@@ -31,8 +31,8 @@ std::vector<RailEnemyIngressRoute> BuildRailEnemyIngressRoutes(
         const auto sample=rail.Evaluate(distance);
         const auto local=[&](float angle,float radius) {
             const auto w=field.SurfacePoint(distance,angle);
-            const Vector3 d{w.x-sample.position.x,w.y-sample.position.y,w.z-sample.position.z};
-            return Vector3{(d.x*sample.right.x+d.y*sample.right.y+d.z*sample.right.z)*radius,
+            const ge3::Vector3 d{w.x-sample.position.x,w.y-sample.position.y,w.z-sample.position.z};
+            return ge3::Vector3{(d.x*sample.right.x+d.y*sample.right.y+d.z*sample.right.z)*radius,
                 (d.x*sample.up.x+d.y*sample.up.y+d.z*sample.up.z)*radius,distance};
         };
         for(float side:{-1.0f,1.0f}) {
@@ -68,9 +68,9 @@ std::vector<RailEnemyIngressRoute> BuildRailEnemyIngressRoutes(
 
 namespace {
 constexpr float Pi=3.14159265359f;
-Vector3 Sub(Vector3 a,Vector3 b) {return {a.x-b.x,a.y-b.y,a.z-b.z};}
-float Length(Vector3 p) {return std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z);}
-Vector3 World(const RailPath* rail,Vector3 p) {
+ge3::Vector3 Sub(ge3::Vector3 a,ge3::Vector3 b) {return {a.x-b.x,a.y-b.y,a.z-b.z};}
+float Length(ge3::Vector3 p) {return std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z);}
+ge3::Vector3 World(const RailPath* rail,ge3::Vector3 p) {
     if(!rail) return p;
     const auto s=rail->Evaluate(p.z);
     return {s.position.x+s.right.x*p.x+s.up.x*p.y,
@@ -89,24 +89,24 @@ float TravelFraction(float t) {
     const float q=(t-(1-fall))/fall;
     return (1-fall-rise*0.5f+fall*0.5f*(q+std::sin(Pi*q)/Pi))/area;
 }
-std::array<Vector3,6> Controls(const RailEnemyIngressState& state) {
+std::array<ge3::Vector3,6> Controls(const RailEnemyIngressState& state) {
     constexpr float split=.42f;
     const auto& gate=state.route.departure;const auto& inner=state.route.merge;
-    const Vector3 tangent{(inner.x-gate.x)*.25f,(inner.y-gate.y)*.25f,0};
+    const ge3::Vector3 tangent{(inner.x-gate.x)*.25f,(inner.y-gate.y)*.25f,0};
     return {state.route.start,
-        Vector3{std::lerp(state.route.start.x,gate.x,.28f),std::lerp(state.route.start.y,gate.y,.80f),gate.z},
-        Vector3{gate.x-tangent.x*split/(1-split),gate.y-tangent.y*split/(1-split),gate.z},
-        gate,Vector3{gate.x+tangent.x,gate.y+tangent.y,gate.z},inner};
+        ge3::Vector3{std::lerp(state.route.start.x,gate.x,.28f),std::lerp(state.route.start.y,gate.y,.80f),gate.z},
+        ge3::Vector3{gate.x-tangent.x*split/(1-split),gate.y-tangent.y*split/(1-split),gate.z},
+        gate,ge3::Vector3{gate.x+tangent.x,gate.y+tangent.y,gate.z},inner};
 }
-Vector3 Curve(const RailEnemyIngressState& state,float u,Vector3 target) {
+ge3::Vector3 Curve(const RailEnemyIngressState& state,float u,ge3::Vector3 target) {
     const auto controls=state.worldPrepared?state.worldControls:Controls(state);
-    const auto bezier=[](Vector3 p0,Vector3 p1,Vector3 p2,Vector3 p3,float q) {
+    const auto bezier=[](ge3::Vector3 p0,ge3::Vector3 p1,ge3::Vector3 p2,ge3::Vector3 p3,float q) {
         return Mix(Mix(Mix(p0,p1,q),Mix(p1,p2,q),q),Mix(Mix(p1,p2,q),Mix(p2,p3,q),q),q);
     };
     if(u<.42f) return bezier(controls[0],controls[1],controls[2],controls[3],u/.42f);
     return bezier(controls[3],controls[4],controls[5],target,(u-.42f)/.58f);
 }
-Vector3 ProjectToRail(const RailPath& rail,Vector3 world,float seed) {
+ge3::Vector3 ProjectToRail(const RailPath& rail,ge3::Vector3 world,float seed) {
     // The cinematic curve lives in world space. Rail distance is a gameplay
     // coordinate, not a flight interpolator: its segment parameterization can
     // change scale abruptly at a control point.
@@ -196,7 +196,7 @@ RailEnemyIngressFlight EvaluateRailEnemyIngress(const RailEnemyIngressState& sta
     RailEnemyIngressFlight flight;
     const float t=(std::clamp)((state.elapsed-state.delay)/state.duration,0.0f,1.0f);
     const float u=ArcParameter(state,TravelFraction(t));
-    const Vector3 target{state.lateral,state.vertical,playerDistance+state.forward};
+    const ge3::Vector3 target{state.lateral,state.vertical,playerDistance+state.forward};
     if(state.worldPrepared && rail) {
         flight.worldPosition=Curve(state,u,World(rail,target));
         flight.hasWorldPosition=true;
@@ -211,8 +211,8 @@ RailEnemyIngressFlight EvaluateRailEnemyIngress(const RailEnemyIngressState& sta
     return flight;
 }
 
-Vector3 ResolveRailEnemyIngressRotation(const RailEnemyIngressState& state,const RailPath& rail,
-        float playerDistance,float playerSpeed,Vector3 cameraPosition,bool hasCameraPosition) {
+ge3::Vector3 ResolveRailEnemyIngressRotation(const RailEnemyIngressState& state,const RailPath& rail,
+        float playerDistance,float playerSpeed,ge3::Vector3 cameraPosition,bool hasCameraPosition) {
     constexpr float h=0.003f;
     auto before=state,after=state;before.elapsed=(std::max)(0.0f,state.elapsed-h);after.elapsed+=h;
     const auto current=EvaluateRailEnemyIngress(state,playerDistance,&rail);
@@ -221,13 +221,13 @@ Vector3 ResolveRailEnemyIngressRotation(const RailEnemyIngressState& state,const
     const auto a=earlier.hasWorldPosition?earlier.worldPosition:World(&rail,earlier.railPosition);
     const auto b=later.hasWorldPosition?later.worldPosition:World(&rail,later.railPosition);
     const auto frame=rail.Evaluate(current.railPosition.z);
-    const auto local=[&](Vector3 d) {return Vector3{
+    const auto local=[&](ge3::Vector3 d) {return ge3::Vector3{
         d.x*frame.right.x+d.y*frame.right.y+d.z*frame.right.z,
         d.x*frame.up.x+d.y*frame.up.y+d.z*frame.up.z,
         d.x*frame.tangent.x+d.y*frame.tangent.y+d.z*frame.tangent.z};};
     auto velocity=local(Sub(b,a));
     if(Length(velocity)<0.00001f) velocity={-state.route.side,0,0};
-    Vector3 rotation{std::atan2(velocity.y,std::sqrt(velocity.x*velocity.x+velocity.z*velocity.z)),
+    ge3::Vector3 rotation{std::atan2(velocity.y,std::sqrt(velocity.x*velocity.x+velocity.z*velocity.z)),
         std::atan2(-velocity.x,-velocity.z),0};
     const auto position=current.hasWorldPosition?current.worldPosition:World(&rail,current.railPosition);
     const auto eye=hasCameraPosition?cameraPosition:World(&rail,{0,5,playerDistance-24});

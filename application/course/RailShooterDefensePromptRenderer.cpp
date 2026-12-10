@@ -12,7 +12,7 @@ std::string Utf8(std::u8string_view text) {
         reinterpret_cast<const char*>(text.data() + text.size())};
 }
 
-Vector4 OptionColor(EnemyAttackDefensePromptAction action, float alpha) {
+ge3::Vector4 OptionColor(EnemyAttackDefensePromptAction action, float alpha) {
     switch (action) {
     case EnemyAttackDefensePromptAction::Interrupt:
         return {1.0f, 0.72f, 0.16f, alpha};
@@ -141,20 +141,20 @@ void RailShooterDefensePromptRenderer::Update(
             ++next.droppedCommands;
         }
     };
-    const auto rect = [&](float x, float y, float w, float h, Vector4 color) {
+    const auto rect = [&](float x, float y, float w, float h, ge3::Vector4 color) {
         RailShooterHudDrawCommand command{};
         command.x = x; command.y = y; command.width = w; command.height = h;
         command.color = color;
         push(std::move(command));
     };
-    const auto plate = [&](float x,float y,float w,float h,Vector4 color) {
+    const auto plate = [&](float x,float y,float w,float h,ge3::Vector4 color) {
         RailShooterHudDrawCommand command{};
         command.kind=RailShooterHudDrawCommandKind::Plate;
         command.x=x; command.y=y; command.width=w; command.height=h; command.color=color;
         push(std::move(command));
     };
     const auto text = [&](std::string value, float x, float y,
-                          float fontScale, Vector4 color) {
+                          float fontScale, ge3::Vector4 color) {
         RailShooterHudDrawCommand command{};
         command.kind = RailShooterHudDrawCommandKind::Text;
         command.textAlignment = RailShooterHudTextAlignment::Center;
@@ -167,9 +167,9 @@ void RailShooterDefensePromptRenderer::Update(
         primary->directionFromCenter.x >= 0.0f;
     const auto drawOutcome = [&](bool compact) {
         const float alpha = input.settings.opacity * input.outcome->alpha;
-        Vector4 color = input.outcome->color;
+        ge3::Vector4 color = input.outcome->color;
         color.w = alpha;
-        Vector4 secondary = input.outcome->secondaryColor;
+        ge3::Vector4 secondary = input.outcome->secondaryColor;
         secondary.w = alpha;
 
         if (compact) {
@@ -219,7 +219,7 @@ void RailShooterDefensePromptRenderer::Update(
         const float centerY = panelY + panelHeight * 0.5f;
 
         if (input.outcome->screenFlashAlpha > 0.001f) {
-            Vector4 flash = color;
+            ge3::Vector4 flash = color;
             flash.w = input.settings.opacity * input.outcome->screenFlashAlpha;
             rect(0.0f, 0.0f, width, height, flash);
         }
@@ -310,9 +310,9 @@ void RailShooterDefensePromptRenderer::Update(
             ? margin : width - margin - panelWidth;
         const float panelY = (std::min)(
             height * 0.68f, height - panelHeight - 24.0f * scale);
-        const Vector4 actionColor = primary->actionSatisfied
-            ? Vector4{0.30f, 1.0f, 0.55f, alpha}
-            : Vector4{primary->color.x, primary->color.y,
+        const ge3::Vector4 actionColor = primary->actionSatisfied
+            ? ge3::Vector4{0.30f, 1.0f, 0.55f, alpha}
+            : ge3::Vector4{primary->color.x, primary->color.y,
                       primary->color.z, alpha};
         plate(panelX, panelY, panelWidth, panelHeight,
              {0.008f, 0.018f, 0.028f, alpha * 0.88f});
@@ -355,8 +355,8 @@ void RailShooterDefensePromptRenderer::Update(
                     ? alpha * 0.18f : (available ? alpha : alpha * 0.40f);
                 const float chipX = contentX +
                     static_cast<float>(index) * (chipWidth + gap);
-                const Vector4 optionColor = option.actionSatisfied
-                    ? Vector4{0.30f, 1.0f, 0.55f, optionAlpha}
+                const ge3::Vector4 optionColor = option.actionSatisfied
+                    ? ge3::Vector4{0.30f, 1.0f, 0.55f, optionAlpha}
                     : OptionColor(option.action, optionAlpha);
                 rect(chipX, chipY, chipWidth, chipHeight,
                      {0.025f, 0.045f, 0.060f,

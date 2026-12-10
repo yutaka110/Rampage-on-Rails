@@ -55,7 +55,7 @@ bool ValidId(const std::string& value) {
 bool InRange(float value, float minimum, float maximum) {
     return std::isfinite(value) && value >= minimum && value <= maximum;
 }
-bool ValidColor(const Vector4& color) {
+bool ValidColor(const ge3::Vector4& color) {
     return InRange(color.x,0.0f,8.0f) && InRange(color.y,0.0f,8.0f) &&
         InRange(color.z,0.0f,8.0f) && InRange(color.w,0.0f,1.0f);
 }
@@ -186,7 +186,7 @@ bool RailShooterHudDefinitionAsset::SaveToFile(
         <<"topCenterWidth="<<topCenterWidth<<"\n"<<"barHeight="<<barHeight<<"\n"
         <<"healthCriticalThreshold="<<healthCriticalThreshold<<"\n"
         <<"vehicleCriticalThreshold="<<vehicleCriticalThreshold<<"\n";
-    const auto color=[&file](const char* key,const Vector4& c){
+    const auto color=[&file](const char* key,const ge3::Vector4& c){
         file<<key<<"R="<<c.x<<"\n"<<key<<"G="<<c.y<<"\n"<<key<<"B="<<c.z<<"\n"<<key<<"A="<<c.w<<"\n";};
     color("panelColor",panelColor); color("primaryColor",primaryColor); color("healthyColor",healthyColor);
     color("warningColor",warningColor); color("criticalColor",criticalColor); color("textColor",textColor);

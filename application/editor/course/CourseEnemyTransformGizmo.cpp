@@ -13,30 +13,30 @@ namespace {
 
 constexpr std::string_view kPlacementPrefix = "course-enemy-placement:";
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Cross(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Cross(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
         a.x * b.y - a.y * b.x};
 }
 
-float LengthSquared(const Vector3& value) { return Dot(value, value); }
+float LengthSquared(const ge3::Vector3& value) { return Dot(value, value); }
 
-Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float lengthSquared = LengthSquared(value);
     return lengthSquared > 0.000001f
         ? Scale(value, 1.0f / std::sqrt(lengthSquared)) : fallback;
@@ -76,7 +76,7 @@ uint32_t HandleColor(CourseEnemyGizmoHandle handle, bool highlighted) {
     return highlighted ? 0xffffffffu : color;
 }
 
-float& AxisComponent(Vector3& value, CourseEnemyGizmoHandle handle) {
+float& AxisComponent(ge3::Vector3& value, CourseEnemyGizmoHandle handle) {
     if (handle == CourseEnemyGizmoHandle::X) return value.x;
     if (handle == CourseEnemyGizmoHandle::Y) return value.y;
     return value.z;
@@ -137,7 +137,7 @@ void CourseEnemyTransformGizmo::BuildViewportOverlay(
     EditorViewportOverlayService& overlay) const {
     if (!state_.visible || coordinates_ == nullptr) return;
     auto sink = overlay.Sink(EditorViewportOverlayLayerId::AuthoringHelpers);
-    const auto line = [&](const Vector3& a, const Vector3& b, uint32_t color, float width) {
+    const auto line = [&](const ge3::Vector3& a, const ge3::Vector3& b, uint32_t color, float width) {
         const auto pa = coordinates_->ProjectWorld(a);
         const auto pb = coordinates_->ProjectWorld(b);
         if (pa.valid && pb.valid && pa.inDepth && pb.inDepth) {
@@ -146,9 +146,9 @@ void CourseEnemyTransformGizmo::BuildViewportOverlay(
         }
     };
     const auto axis = [&](CourseEnemyGizmoHandle handle,
-                          const Vector3& direction,
+                          const ge3::Vector3& direction,
                           const char* label) {
-        const Vector3 end = Add(state_.pivot, Scale(direction, handleLength_));
+        const ge3::Vector3 end = Add(state_.pivot, Scale(direction, handleLength_));
         const bool highlighted = state_.active == handle || state_.hovered == handle;
         const uint32_t color = HandleColor(handle, highlighted);
         line(state_.pivot, end, color, highlighted ? 4.0f : 2.5f);
@@ -166,15 +166,15 @@ void CourseEnemyTransformGizmo::BuildViewportOverlay(
     if (settings_.mode == EditorTransformGizmoMode::Rotate) {
         constexpr uint32_t kSteps = 36;
         const auto ring = [&](CourseEnemyGizmoHandle handle,
-                              const Vector3& a,
-                              const Vector3& b) {
+                              const ge3::Vector3& a,
+                              const ge3::Vector3& b) {
             const bool highlighted = state_.active == handle || state_.hovered == handle;
             const uint32_t color = HandleColor(handle, highlighted);
-            Vector3 previous = Add(state_.pivot, Scale(a, handleLength_ * 0.82f));
+            ge3::Vector3 previous = Add(state_.pivot, Scale(a, handleLength_ * 0.82f));
             for (uint32_t step = 1; step <= kSteps; ++step) {
                 const float angle = static_cast<float>(step) *
                     2.0f * std::numbers::pi_v<float> / static_cast<float>(kSteps);
-                const Vector3 current = Add(state_.pivot,
+                const ge3::Vector3 current = Add(state_.pivot,
                     Add(Scale(a, std::cos(angle) * handleLength_ * 0.82f),
                         Scale(b, std::sin(angle) * handleLength_ * 0.82f)));
                 line(previous, current, color, highlighted ? 3.5f : 2.0f);
@@ -203,14 +203,14 @@ void CourseEnemyTransformGizmo::BuildViewportOverlay(
         return;
     }
     const auto plane = [&](CourseEnemyGizmoHandle handle,
-                           const Vector3& a,
-                           const Vector3& b) {
+                           const ge3::Vector3& a,
+                           const ge3::Vector3& b) {
         const float inner = handleLength_ * 0.16f;
         const float outer = handleLength_ * 0.34f;
-        const Vector3 p0 = Add(state_.pivot, Add(Scale(a, inner), Scale(b, inner)));
-        const Vector3 p1 = Add(state_.pivot, Add(Scale(a, outer), Scale(b, inner)));
-        const Vector3 p2 = Add(state_.pivot, Add(Scale(a, outer), Scale(b, outer)));
-        const Vector3 p3 = Add(state_.pivot, Add(Scale(a, inner), Scale(b, outer)));
+        const ge3::Vector3 p0 = Add(state_.pivot, Add(Scale(a, inner), Scale(b, inner)));
+        const ge3::Vector3 p1 = Add(state_.pivot, Add(Scale(a, outer), Scale(b, inner)));
+        const ge3::Vector3 p2 = Add(state_.pivot, Add(Scale(a, outer), Scale(b, outer)));
+        const ge3::Vector3 p3 = Add(state_.pivot, Add(Scale(a, inner), Scale(b, outer)));
         const bool highlighted = state_.active == handle || state_.hovered == handle;
         const uint32_t color = HandleColor(handle, highlighted);
         line(p0, p1, color, highlighted ? 3.0f : 1.5f);
@@ -310,13 +310,13 @@ CourseEnemyGizmoHandle CourseEnemyTransformGizmo::PickHandle(
                 std::tuple{CourseEnemyGizmoHandle::X, basis_.y, basis_.z},
                 std::tuple{CourseEnemyGizmoHandle::Y, basis_.z, basis_.x},
                 std::tuple{CourseEnemyGizmoHandle::Z, basis_.x, basis_.y}}) {
-            Vector3 previousWorld = Add(state_.pivot,
+            ge3::Vector3 previousWorld = Add(state_.pivot,
                 Scale(std::get<1>(candidate), handleLength_ * 0.82f));
             auto previous = coordinates_->ProjectWorld(previousWorld);
             for (uint32_t step = 1; step <= kSteps; ++step) {
                 const float angle = static_cast<float>(step) *
                     2.0f * std::numbers::pi_v<float> / static_cast<float>(kSteps);
-                const Vector3 currentWorld = Add(state_.pivot,
+                const ge3::Vector3 currentWorld = Add(state_.pivot,
                     Add(Scale(std::get<1>(candidate),
                             std::cos(angle) * handleLength_ * 0.82f),
                         Scale(std::get<2>(candidate),
@@ -359,7 +359,7 @@ CourseEnemyGizmoHandle CourseEnemyTransformGizmo::PickHandle(
             std::tuple{CourseEnemyGizmoHandle::XY, basis_.x, basis_.y},
             std::tuple{CourseEnemyGizmoHandle::YZ, basis_.y, basis_.z},
             std::tuple{CourseEnemyGizmoHandle::ZX, basis_.z, basis_.x}}) {
-        const Vector3 center = Add(state_.pivot,
+        const ge3::Vector3 center = Add(state_.pivot,
             Add(Scale(std::get<1>(candidate), handleLength_ * 0.25f),
                 Scale(std::get<2>(candidate), handleLength_ * 0.25f)));
         const auto projected = coordinates_->ProjectWorld(center);
@@ -403,8 +403,8 @@ bool CourseEnemyTransformGizmo::BeginDrag(
     dragExpectedRevision_ = controller_->State().mutationRevision;
 
     if (settings_.mode == EditorTransformGizmoMode::Rotate) {
-        const Vector3 axis = Axis(handle);
-        Vector3 hit{};
+        const ge3::Vector3 axis = Axis(handle);
+        ge3::Vector3 hit{};
         if (!RayPlane(displayX, displayY, dragOriginPivot_, axis, hit)) {
             Cancel("Enemy rotation plane could not be resolved.");
             return false;
@@ -414,8 +414,8 @@ bool CourseEnemyTransformGizmo::BeginDrag(
         handle == CourseEnemyGizmoHandle::Uniform) {
         dragStartAxisParameter_ = 0.0f;
     } else {
-        Vector3 planeA{};
-        Vector3 planeB{};
+        ge3::Vector3 planeA{};
+        ge3::Vector3 planeB{};
         if (PlaneAxes(handle, planeA, planeB)) {
             if (!RayPlane(displayX, displayY, dragOriginPivot_,
                     NormalizeOr(Cross(planeA, planeB), basis_.y), dragStartWorld_)) {
@@ -436,18 +436,18 @@ bool CourseEnemyTransformGizmo::BeginDrag(
 void CourseEnemyTransformGizmo::UpdateDrag(float displayX, float displayY) {
     if (previewModel_ == std::nullopt) return;
     if (settings_.mode == EditorTransformGizmoMode::Translate) {
-        Vector3 delta{};
-        Vector3 planeA{};
-        Vector3 planeB{};
+        ge3::Vector3 delta{};
+        ge3::Vector3 planeA{};
+        ge3::Vector3 planeB{};
         if (PlaneAxes(state_.active, planeA, planeB)) {
-            Vector3 current{};
-            const Vector3 normal = NormalizeOr(Cross(planeA, planeB), basis_.y);
+            ge3::Vector3 current{};
+            const ge3::Vector3 normal = NormalizeOr(Cross(planeA, planeB), basis_.y);
             if (!RayPlane(displayX, displayY, dragOriginPivot_, normal, current)) return;
-            const Vector3 raw = Subtract(current, dragStartWorld_);
+            const ge3::Vector3 raw = Subtract(current, dragStartWorld_);
             delta = Add(Scale(planeA, Dot(raw, planeA)), Scale(planeB, Dot(raw, planeB)));
         } else {
             float parameter = 0.0f;
-            const Vector3 axis = Axis(state_.active);
+            const ge3::Vector3 axis = Axis(state_.active);
             if (!RayAxisParameter(displayX, displayY, dragOriginPivot_, axis, parameter)) return;
             delta = Scale(axis, parameter - dragStartAxisParameter_);
         }
@@ -491,10 +491,10 @@ void CourseEnemyTransformGizmo::UpdateDrag(float displayX, float displayY) {
             }
         }
     } else {
-        const Vector3 axis = Axis(state_.active);
-        Vector3 hit{};
+        const ge3::Vector3 axis = Axis(state_.active);
+        ge3::Vector3 hit{};
         if (!RayPlane(displayX, displayY, dragOriginPivot_, axis, hit)) return;
-        const Vector3 current = NormalizeOr(Subtract(hit, dragOriginPivot_), dragStartVector_);
+        const ge3::Vector3 current = NormalizeOr(Subtract(hit, dragOriginPivot_), dragStartVector_);
         const float radians = std::atan2(
             Dot(axis, Cross(dragStartVector_, current)),
             Dot(dragStartVector_, current));
@@ -566,7 +566,7 @@ CourseEnemyTransformGizmo::Basis CourseEnemyTransformGizmo::ResolveBasis(
     return result;
 }
 
-Vector3 CourseEnemyTransformGizmo::Axis(CourseEnemyGizmoHandle handle) const {
+ge3::Vector3 CourseEnemyTransformGizmo::Axis(CourseEnemyGizmoHandle handle) const {
     if (handle == CourseEnemyGizmoHandle::X) return basis_.x;
     if (handle == CourseEnemyGizmoHandle::Y) return basis_.y;
     return basis_.z;
@@ -574,8 +574,8 @@ Vector3 CourseEnemyTransformGizmo::Axis(CourseEnemyGizmoHandle handle) const {
 
 bool CourseEnemyTransformGizmo::PlaneAxes(
     CourseEnemyGizmoHandle handle,
-    Vector3& a,
-    Vector3& b) const {
+    ge3::Vector3& a,
+    ge3::Vector3& b) const {
     if (handle == CourseEnemyGizmoHandle::XY) { a = basis_.x; b = basis_.y; return true; }
     if (handle == CourseEnemyGizmoHandle::YZ) { a = basis_.y; b = basis_.z; return true; }
     if (handle == CourseEnemyGizmoHandle::ZX) { a = basis_.z; b = basis_.x; return true; }
@@ -585,9 +585,9 @@ bool CourseEnemyTransformGizmo::PlaneAxes(
 bool CourseEnemyTransformGizmo::RayPlane(
     float displayX,
     float displayY,
-    const Vector3& planePoint,
-    const Vector3& planeNormal,
-    Vector3& intersection) const {
+    const ge3::Vector3& planePoint,
+    const ge3::Vector3& planeNormal,
+    ge3::Vector3& intersection) const {
     if (coordinates_ == nullptr) return false;
     const EditorViewportWorldRay ray = coordinates_->DisplayToWorldRay(displayX, displayY);
     const float denominator = ray.valid ? Dot(ray.direction, planeNormal) : 0.0f;
@@ -601,13 +601,13 @@ bool CourseEnemyTransformGizmo::RayPlane(
 bool CourseEnemyTransformGizmo::RayAxisParameter(
     float displayX,
     float displayY,
-    const Vector3& origin,
-    const Vector3& axis,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& axis,
     float& parameter) const {
     if (coordinates_ == nullptr) return false;
     const EditorViewportWorldRay ray = coordinates_->DisplayToWorldRay(displayX, displayY);
     if (!ray.valid) return false;
-    const Vector3 w0 = Subtract(origin, ray.origin);
+    const ge3::Vector3 w0 = Subtract(origin, ray.origin);
     const float b = Dot(axis, ray.direction);
     const float d = Dot(axis, w0);
     const float e = Dot(ray.direction, w0);
@@ -617,19 +617,19 @@ bool CourseEnemyTransformGizmo::RayAxisParameter(
     return std::isfinite(parameter);
 }
 
-Vector3 CourseEnemyTransformGizmo::SnapTranslation(
-    Vector3 delta,
+ge3::Vector3 CourseEnemyTransformGizmo::SnapTranslation(
+    ge3::Vector3 delta,
     CourseEnemyGizmoHandle handle) const {
     if (!settings_.snapEnabled) return delta;
     const auto snap = [this](float value) {
         return std::round(value / settings_.translationSnap) * settings_.translationSnap;
     };
-    Vector3 a{};
-    Vector3 b{};
+    ge3::Vector3 a{};
+    ge3::Vector3 b{};
     if (PlaneAxes(handle, a, b)) {
         return Add(Scale(a, snap(Dot(delta, a))), Scale(b, snap(Dot(delta, b))));
     }
-    const Vector3 axis = Axis(handle);
+    const ge3::Vector3 axis = Axis(handle);
     return Scale(axis, snap(Dot(delta, axis)));
 }
 

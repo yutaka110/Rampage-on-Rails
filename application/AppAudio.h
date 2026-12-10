@@ -9,25 +9,25 @@ public:
     void Finalize();
     void Update();
 
-    audio::SoundHandle LoadSound(const std::string& path);
-    audio::SoundHandle LoadWave(const std::string& path);
-    audio::SoundHandle CreateTone(
+    ge3::audio::SoundHandle LoadSound(const std::string& path);
+    ge3::audio::SoundHandle LoadWave(const std::string& path);
+    ge3::audio::SoundHandle CreateTone(
         const std::string& id,
         float frequencyHz,
         float durationSeconds,
         float amplitude = 0.5f);
-    bool Play(audio::SoundHandle handle, float volume = 1.0f, bool loop = false);
+    bool Play(ge3::audio::SoundHandle handle, float volume = 1.0f, bool loop = false);
     bool PlaySpatial(
-        audio::SoundHandle handle,
+        ge3::audio::SoundHandle handle,
         float volume,
         float pan,
         float pitch = 1.0f,
         bool loop = false);
-    void Stop(audio::SoundHandle handle);
-    void SetPlayback(audio::SoundHandle handle, float volume, float pitch = 1.0f);
-    void SetPaused(audio::SoundHandle handle, bool paused);
-    void Unload(audio::SoundHandle handle);
+    void Stop(ge3::audio::SoundHandle handle);
+    void SetPlayback(ge3::audio::SoundHandle handle, float volume, float pitch = 1.0f);
+    void SetPaused(ge3::audio::SoundHandle handle, bool paused);
+    void Unload(ge3::audio::SoundHandle handle);
 
 private:
-    audio::AudioSystem audioSystem_;
+    ge3::audio::AudioSystem audioSystem_;
 };

@@ -89,12 +89,12 @@ int32_t IntProperty(
     return input >> value ? value : fallback;
 }
 
-Vector3 VectorProperty(
-    const EditorSceneComponent* component, std::string_view name, Vector3 fallback) {
+ge3::Vector3 VectorProperty(
+    const EditorSceneComponent* component, std::string_view name, ge3::Vector3 fallback) {
     const EditorSceneProperty* property = Property(component, name);
     if (property == nullptr) return fallback;
     std::istringstream input(property->value);
-    Vector3 value{};
+    ge3::Vector3 value{};
     return input >> value.x >> value.y >> value.z && std::isfinite(value.x) &&
         std::isfinite(value.y) && std::isfinite(value.z) ? value : fallback;
 }
@@ -171,17 +171,17 @@ bool ParseNodeType(std::string_view text, EditorBehaviorNodeType& output) {
     return false;
 }
 
-float Length(Vector3 value) {
+float Length(ge3::Vector3 value) {
     return std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
 }
 
-Vector3 NormalizeOr(Vector3 value, Vector3 fallback = {0.0f, 0.0f, 1.0f}) {
+ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback = {0.0f, 0.0f, 1.0f}) {
     const float length = Length(value);
     if (length <= kEpsilon) return fallback;
     return {value.x / length, value.y / length, value.z / length};
 }
 
-float Dot(Vector3 a, Vector3 b) {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
@@ -545,19 +545,19 @@ bool EditorProductionAiPipeline::Sync(
     diagnostics_.clear();
     debugSnapshots_.clear();
 
-    std::unordered_map<std::string, Matrix4x4> worlds;
+    std::unordered_map<std::string, ge3::Matrix4x4> worlds;
     std::unordered_set<std::string> visiting;
-    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> Matrix4x4 {
+    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> ge3::Matrix4x4 {
         if (const auto found = worlds.find(entity.guid); found != worlds.end()) return found->second;
-        if (!visiting.insert(entity.guid).second) return MakeIdentity4x4();
+        if (!visiting.insert(entity.guid).second) return ge3::MakeIdentity4x4();
         const EditorSceneComponent* transform = scene.FindComponent(entity, kEditorTransformComponentType);
-        Matrix4x4 world = MakeAffineMatrix(
+        ge3::Matrix4x4 world = ge3::MakeAffineMatrix(
             VectorProperty(transform, "scale", {1.0f, 1.0f, 1.0f}),
             VectorProperty(transform, "rotation", {}),
             VectorProperty(transform, "translation", {}));
         if (!entity.parentGuid.empty())
             if (const EditorSceneEntity* parent = scene.FindEntity(entity.parentGuid))
-                world = Multiply(world, self(self, *parent));
+                world = ge3::Multiply(world, self(self, *parent));
         visiting.erase(entity.guid);
         worlds.insert_or_assign(entity.guid, world);
         return world;
@@ -565,7 +565,7 @@ bool EditorProductionAiPipeline::Sync(
 
     struct StimulusInput {
         std::string entityGuid;
-        Vector3 position{};
+        ge3::Vector3 position{};
         int32_t team = 0;
         bool visible = true;
         bool audible = true;
@@ -583,7 +583,7 @@ bool EditorProductionAiPipeline::Sync(
             ++stats_.rejectedStimuli;
             continue;
         }
-        const Matrix4x4 world = resolveWorld(resolveWorld, entity);
+        const ge3::Matrix4x4 world = resolveWorld(resolveWorld, entity);
         stimuli.push_back({entity.guid, {world.m[3][0], world.m[3][1], world.m[3][2]},
             IntProperty(component, "team", 0), BoolProperty(component, "visible", true),
             BoolProperty(component, "audible", true),
@@ -596,8 +596,8 @@ bool EditorProductionAiPipeline::Sync(
     struct AgentInput {
         const EditorSceneEntity* entity = nullptr;
         const EditorSceneComponent* component = nullptr;
-        Vector3 position{};
-        Vector3 forward{};
+        ge3::Vector3 position{};
+        ge3::Vector3 forward{};
         std::string assetGuid;
     };
     std::vector<AgentInput> agentInputs;
@@ -611,7 +611,7 @@ bool EditorProductionAiPipeline::Sync(
             ++stats_.rejectedAgents;
             continue;
         }
-        const Matrix4x4 world = resolveWorld(resolveWorld, entity);
+        const ge3::Matrix4x4 world = resolveWorld(resolveWorld, entity);
         agentInputs.push_back({&entity, component,
             {world.m[3][0], world.m[3][1], world.m[3][2]},
             NormalizeOr({world.m[2][0], world.m[2][1], world.m[2][2]}),
@@ -673,7 +673,7 @@ bool EditorProductionAiPipeline::Sync(
         for (const StimulusInput& stimulus : stimuli) {
             if (stimulus.entityGuid == input.entity->guid ||
                 (!detectSameTeam && stimulus.team == team)) continue;
-            const Vector3 delta{stimulus.position.x - input.position.x,
+            const ge3::Vector3 delta{stimulus.position.x - input.position.x,
                 stimulus.position.y - input.position.y,
                 stimulus.position.z - input.position.z};
             const float distance = Length(delta);
@@ -682,7 +682,7 @@ bool EditorProductionAiPipeline::Sync(
             perceived.position = stimulus.position;
             if (stimulus.visible && distance <= sightRadius) {
                 ++stats_.sightTests;
-                const Vector3 direction = NormalizeOr(delta);
+                const ge3::Vector3 direction = NormalizeOr(delta);
                 if (Dot(input.forward, direction) >= minimumSightDot) {
                     const EditorProductionSceneRayHit hit = productionScene.Raycast(
                         input.position, direction, distance);

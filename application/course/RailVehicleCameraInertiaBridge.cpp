@@ -5,8 +5,8 @@
 
 namespace {
 constexpr float kPi = 3.14159265358979323846f;
-Vector3 Add(Vector3 a, Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
-Vector3 Scale(Vector3 v,float s) { return {v.x*s,v.y*s,v.z*s}; }
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
+ge3::Vector3 Scale(ge3::Vector3 v,float s) { return {v.x*s,v.y*s,v.z*s}; }
 float ClampAbs(float value,float maximum) { return (std::clamp)(value,-maximum,maximum); }
 }
 
@@ -53,7 +53,7 @@ const RailVehicleCameraInertiaFrame& RailVehicleCameraInertiaBridge::Update(
     previousVehicleId_=input.state->vehicleId;
     previousDistance_=input.state->distance;
 
-    Vector3 forward=input.state->forward, up=input.state->up, right=input.state->right;
+    ge3::Vector3 forward=input.state->forward, up=input.state->up, right=input.state->right;
     if (input.trackContact && input.trackContact->valid &&
         input.trackContact->sourceVehicleRevision==input.state->revision) {
         forward=input.trackContact->forward; up=input.trackContact->up; right=input.trackContact->right;

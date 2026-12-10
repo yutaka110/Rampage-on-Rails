@@ -39,8 +39,8 @@ struct CourseOverviewMapSnapSettings final {
 
 struct CourseOverviewMapSnapResult final {
     bool valid = false;
-    Vector2 mapPosition{};
-    Vector3 worldPosition{};
+    ge3::Vector2 mapPosition{};
+    ge3::Vector3 worldPosition{};
     RailAnchor railAnchor{};
     float railDistance = 0.0f;
     float depth = 0.0f;
@@ -56,18 +56,18 @@ public:
     const CourseOverviewMapSnapSettings& Settings() const noexcept { return settings_; }
 
     CourseOverviewMapSnapResult SnapControlPoint(
-        Vector2 mapPosition,
+        ge3::Vector2 mapPosition,
         float preservedDepth,
         const CourseOverviewMapProjection& projection,
         const CourseRailAuthoringModel& rail,
         std::string_view ignoredPointGuid = {}) const;
     CourseOverviewMapSnapResult SnapRailAnchor(
-        Vector2 mapPosition,
+        ge3::Vector2 mapPosition,
         float preservedDepth,
         const CourseOverviewMapProjection& projection,
         const CourseRailAuthoringModel& rail) const;
     CourseOverviewMapSnapResult SnapRailDistance(
-        Vector2 mapPosition,
+        ge3::Vector2 mapPosition,
         const CourseOverviewMapProjection& projection,
         const CourseRailAuthoringModel& rail) const;
 

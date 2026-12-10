@@ -28,7 +28,7 @@ const char* GizmoHandleLabel(CourseRailGizmoHandle handle) {
     return handle == CourseRailGizmoHandle::None ? "なし" : ToString(handle);
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
@@ -257,9 +257,9 @@ void CourseRailDetailsPanel::DrawPoint(
         }
         continuous(outgoingChanged, "Edit Outgoing Rail Tangent");
     } else {
-        const Vector3 incoming = Subtract(
+        const ge3::Vector3 incoming = Subtract(
             model->RuntimePath().TangentHandlePosition(*pointIndex, true), buffer_.position);
-        const Vector3 outgoing = Subtract(
+        const ge3::Vector3 outgoing = Subtract(
             model->RuntimePath().TangentHandlePosition(*pointIndex, false), buffer_.position);
         ImGui::TextDisabled("自動接線・入る側: %.3f, %.3f, %.3f", incoming.x, incoming.y, incoming.z);
         ImGui::TextDisabled("自動接線・出る側: %.3f, %.3f, %.3f", outgoing.x, outgoing.y, outgoing.z);

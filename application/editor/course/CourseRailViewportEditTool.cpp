@@ -8,24 +8,24 @@
 namespace editor {
 namespace {
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-float DistanceSquared(const Vector3& a, const Vector3& b) {
-    const Vector3 delta = Subtract(a, b);
+float DistanceSquared(const ge3::Vector3& a, const ge3::Vector3& b) {
+    const ge3::Vector3 delta = Subtract(a, b);
     return Dot(delta, delta);
 }
 
@@ -215,7 +215,7 @@ bool CourseRailViewportEditTool::BeginDrag(
     if (!ray.valid) return false;
     dragPlanePoint_ = pick.worldPosition;
     dragPlaneNormal_ = ray.direction;
-    Vector3 intersection{};
+    ge3::Vector3 intersection{};
     if (!IntersectDragPlane(*input.coordinates, input.displayX, input.displayY, intersection)) {
         return false;
     }
@@ -232,9 +232,9 @@ bool CourseRailViewportEditTool::BeginDrag(
 
 void CourseRailViewportEditTool::UpdateDrag(const CourseRailViewportEditInput& input) {
     if (input.coordinates == nullptr) return;
-    Vector3 intersection{};
+    ge3::Vector3 intersection{};
     if (!IntersectDragPlane(*input.coordinates, input.displayX, input.displayY, intersection)) return;
-    const Vector3 target = Snap(Add(intersection, dragOffset_));
+    const ge3::Vector3 target = Snap(Add(intersection, dragOffset_));
     const auto it = std::find_if(
         previewCourse_.railPoints.begin(), previewCourse_.railPoints.end(),
         [this](const RailPathControlPoint& point) {
@@ -245,7 +245,7 @@ void CourseRailViewportEditTool::UpdateDrag(const CourseRailViewportEditInput& i
     if (dragKind_ == DragKind::Point) {
         it->position = target;
     } else {
-        const Vector3 tangent = Subtract(target, it->position);
+        const ge3::Vector3 tangent = Subtract(target, it->position);
         if (DistanceSquared(target, it->position) < 0.0001f) return;
         if (dragKind_ == DragKind::IncomingTangent) {
             it->incomingTangent = tangent;
@@ -377,7 +377,7 @@ bool CourseRailViewportEditTool::IntersectDragPlane(
     const EditorViewportCoordinateService& coordinates,
     float displayX,
     float displayY,
-    Vector3& worldPosition) const {
+    ge3::Vector3& worldPosition) const {
     const EditorViewportWorldRay ray = coordinates.DisplayToWorldRay(displayX, displayY);
     if (!ray.valid) return false;
     const float denominator = Dot(ray.direction, dragPlaneNormal_);
@@ -389,7 +389,7 @@ bool CourseRailViewportEditTool::IntersectDragPlane(
     return true;
 }
 
-Vector3 CourseRailViewportEditTool::Snap(Vector3 value) const {
+ge3::Vector3 CourseRailViewportEditTool::Snap(ge3::Vector3 value) const {
     if (!settings_.gridSnap || settings_.gridSize <= 0.0f) return value;
     const auto snap = [this](float component) {
         return std::round(component / settings_.gridSize) * settings_.gridSize;

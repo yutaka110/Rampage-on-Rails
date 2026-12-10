@@ -42,12 +42,12 @@ struct RailVehicleMountedEvasionPresentationFrame final {
     bool visible = false;
     RailVehicleOccupantPosePhase posePhase =
         RailVehicleOccupantPosePhase::MountedIdle;
-    Vector3 position{};
-    Vector3 weaponWorldPosition{};
-    Vector3 damageVfxWorldPosition{};
-    Vector3 forward{0.0f, 0.0f, 1.0f};
-    Vector3 right{1.0f, 0.0f, 0.0f};
-    Vector3 up{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 weaponWorldPosition{};
+    ge3::Vector3 damageVfxWorldPosition{};
+    ge3::Vector3 forward{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 right{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 up{0.0f, 1.0f, 0.0f};
     float poseWeight = 0.0f;
     float lateralLeanDegrees = 0.0f;
     float verticalLeanDegrees = 0.0f;

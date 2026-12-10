@@ -5,15 +5,15 @@
 
 namespace {
 
-float Dot(Vector3 a, Vector3 b) noexcept {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Subtract(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-float Length(Vector3 value) noexcept {
+float Length(ge3::Vector3 value) noexcept {
     return std::sqrt(Dot(value, value));
 }
 
@@ -42,7 +42,7 @@ void RailVehicleAudioBridge::Update(const RailVehicleAudioInput& input) {
 
     const RailVehicleActorFrame& actor = *input.actor;
     const RailVehiclePresentationFrame& presentation = *input.presentation;
-    const Vector3 listenerToVehicle = Subtract(actor.position, input.listenerPosition);
+    const ge3::Vector3 listenerToVehicle = Subtract(actor.position, input.listenerPosition);
     const float distance = Length(listenerToVehicle);
     const float referenceDistance = (std::max)(1.0f, input.settings.referenceDistance);
     const float distanceRatio = distance / referenceDistance;

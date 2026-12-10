@@ -5,22 +5,22 @@
 namespace editor {
 namespace {
 
-float Dot(const Vector3& lhs, const Vector3& rhs) noexcept {
+float Dot(const ge3::Vector3& lhs, const ge3::Vector3& rhs) noexcept {
     return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z;
 }
 
-Vector3 Subtract(const Vector3& lhs, const Vector3& rhs) noexcept {
+ge3::Vector3 Subtract(const ge3::Vector3& lhs, const ge3::Vector3& rhs) noexcept {
     return {lhs.x - rhs.x, lhs.y - rhs.y, lhs.z - rhs.z};
 }
 
-Vector3 Cross(const Vector3& lhs, const Vector3& rhs) noexcept {
+ge3::Vector3 Cross(const ge3::Vector3& lhs, const ge3::Vector3& rhs) noexcept {
     return {
         lhs.y * rhs.z - lhs.z * rhs.y,
         lhs.z * rhs.x - lhs.x * rhs.z,
         lhs.x * rhs.y - lhs.y * rhs.x};
 }
 
-Vector3 Normalize(const Vector3& value) noexcept {
+ge3::Vector3 Normalize(const ge3::Vector3& value) noexcept {
     const float lengthSquared = Dot(value, value);
     if (lengthSquared <= 0.000001f) return {};
     const float inverseLength = 1.0f / std::sqrt(lengthSquared);
@@ -30,9 +30,9 @@ Vector3 Normalize(const Vector3& value) noexcept {
 } // namespace
 
 bool IntersectEditorGizmoRayPlane(
-    const Vector3& rayOrigin, const Vector3& rayDirection,
-    const Vector3& planePoint, const Vector3& planeNormal,
-    Vector3* intersection, float* rayParameter) noexcept {
+    const ge3::Vector3& rayOrigin, const ge3::Vector3& rayDirection,
+    const ge3::Vector3& planePoint, const ge3::Vector3& planeNormal,
+    ge3::Vector3* intersection, float* rayParameter) noexcept {
     if (intersection == nullptr) return false;
     const float denominator = Dot(rayDirection, planeNormal);
     if (std::abs(denominator) <= 0.00001f) return false;
@@ -47,11 +47,11 @@ bool IntersectEditorGizmoRayPlane(
 }
 
 bool ClosestEditorGizmoRayAxisParameter(
-    const Vector3& rayOrigin, const Vector3& rayDirection,
-    const Vector3& axisOrigin, const Vector3& axisDirection,
+    const ge3::Vector3& rayOrigin, const ge3::Vector3& rayDirection,
+    const ge3::Vector3& axisOrigin, const ge3::Vector3& axisDirection,
     float* axisParameter) noexcept {
     if (axisParameter == nullptr) return false;
-    const Vector3 w = Subtract(rayOrigin, axisOrigin);
+    const ge3::Vector3 w = Subtract(rayOrigin, axisOrigin);
     const float a = Dot(rayDirection, rayDirection);
     const float b = Dot(rayDirection, axisDirection);
     const float c = Dot(axisDirection, axisDirection);
@@ -63,17 +63,17 @@ bool ClosestEditorGizmoRayAxisParameter(
     return std::isfinite(*axisParameter);
 }
 
-Vector3 ProjectEditorGizmoWorldDeltaToBasis(
-    const Vector3& worldDelta,
-    const Vector3& axisX, const Vector3& axisY, const Vector3& axisZ) noexcept {
+ge3::Vector3 ProjectEditorGizmoWorldDeltaToBasis(
+    const ge3::Vector3& worldDelta,
+    const ge3::Vector3& axisX, const ge3::Vector3& axisY, const ge3::Vector3& axisZ) noexcept {
     return {Dot(worldDelta, axisX), Dot(worldDelta, axisY), Dot(worldDelta, axisZ)};
 }
 
 float EditorGizmoSignedAngle(
-    const Vector3& before, const Vector3& after, const Vector3& normal) noexcept {
-    const Vector3 normalizedBefore = Normalize(before);
-    const Vector3 normalizedAfter = Normalize(after);
-    const Vector3 normalizedNormal = Normalize(normal);
+    const ge3::Vector3& before, const ge3::Vector3& after, const ge3::Vector3& normal) noexcept {
+    const ge3::Vector3 normalizedBefore = Normalize(before);
+    const ge3::Vector3 normalizedAfter = Normalize(after);
+    const ge3::Vector3 normalizedNormal = Normalize(normal);
     return std::atan2(
         Dot(normalizedNormal, Cross(normalizedBefore, normalizedAfter)),
         Dot(normalizedBefore, normalizedAfter));

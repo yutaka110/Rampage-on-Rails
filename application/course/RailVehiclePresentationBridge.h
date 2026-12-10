@@ -22,10 +22,10 @@ struct RailVehiclePresentationSettings final {
 // it must never feed collision, weapon rays or authoritative transforms.
 struct RailVehiclePresentationFrame final {
     bool visible = false;
-    Vector3 visualPosition{};
-    Vector3 forward{0.0f, 0.0f, 1.0f};
-    Vector3 up{0.0f, 1.0f, 0.0f};
-    Vector3 right{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 visualPosition{};
+    ge3::Vector3 forward{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 up{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 right{1.0f, 0.0f, 0.0f};
     float wheelRotationRadians = 0.0f;
     float visualBankDegrees = 0.0f;
     float visualPitchDegrees = 0.0f;

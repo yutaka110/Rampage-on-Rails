@@ -42,12 +42,12 @@ const EditorSceneProperty* Property(
     return found == component->properties.end() ? nullptr : &*found;
 }
 
-Vector3 VectorProperty(
-    const EditorSceneComponent* component, std::string_view name, Vector3 fallback) {
+ge3::Vector3 VectorProperty(
+    const EditorSceneComponent* component, std::string_view name, ge3::Vector3 fallback) {
     const EditorSceneProperty* property = Property(component, name);
     if (property == nullptr) return fallback;
     std::istringstream input(property->value);
-    Vector3 value{};
+    ge3::Vector3 value{};
     if (!(input >> value.x >> value.y >> value.z) || !std::isfinite(value.x) ||
         !std::isfinite(value.y) || !std::isfinite(value.z)) return fallback;
     return value;
@@ -83,7 +83,7 @@ std::string AssetReference(const EditorSceneComponent& component) {
     return found == component.references.end() ? std::string{} : found->assetGuid;
 }
 
-Vector3 TransformPoint(const Vector3& value, const Matrix4x4& matrix) {
+ge3::Vector3 TransformPoint(const ge3::Vector3& value, const ge3::Matrix4x4& matrix) {
     return {
         value.x * matrix.m[0][0] + value.y * matrix.m[1][0] +
             value.z * matrix.m[2][0] + matrix.m[3][0],
@@ -93,24 +93,24 @@ Vector3 TransformPoint(const Vector3& value, const Matrix4x4& matrix) {
             value.z * matrix.m[2][2] + matrix.m[3][2]};
 }
 
-Vector3 TransformDirection(const Vector3& value, const Matrix4x4& matrix) {
+ge3::Vector3 TransformDirection(const ge3::Vector3& value, const ge3::Matrix4x4& matrix) {
     return {
         value.x * matrix.m[0][0] + value.y * matrix.m[1][0] + value.z * matrix.m[2][0],
         value.x * matrix.m[0][1] + value.y * matrix.m[1][1] + value.z * matrix.m[2][1],
         value.x * matrix.m[0][2] + value.y * matrix.m[1][2] + value.z * matrix.m[2][2]};
 }
 
-Vector3 NormalizeLocal(Vector3 value) {
+ge3::Vector3 NormalizeLocal(ge3::Vector3 value) {
     const float length = std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
     if (length <= kEpsilon) return {0.0f, 1.0f, 0.0f};
     return {value.x / length, value.y / length, value.z / length};
 }
 
-float Length(Vector3 value) {
+float Length(ge3::Vector3 value) {
     return std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
 }
 
-bool SphereVisible(Vector3 center, float radius, const Matrix4x4& matrix) {
+bool SphereVisible(ge3::Vector3 center, float radius, const ge3::Matrix4x4& matrix) {
     const float x = center.x * matrix.m[0][0] + center.y * matrix.m[1][0] +
         center.z * matrix.m[2][0] + matrix.m[3][0];
     const float y = center.x * matrix.m[0][1] + center.y * matrix.m[1][1] +
@@ -150,7 +150,7 @@ struct EditorWorldPartitionPipeline::HlodBuildInput {
     struct Source {
         std::vector<EditorCookedMeshVertex> vertices;
         std::vector<uint32_t> indices;
-        Matrix4x4 world = MakeIdentity4x4();
+        ge3::Matrix4x4 world = ge3::MakeIdentity4x4();
     };
     EditorWorldPartitionCellKey key{};
     uint64_t fingerprint = 0;
@@ -162,10 +162,10 @@ struct EditorWorldPartitionPipeline::HlodBuildInput {
 struct EditorWorldPartitionPipeline::HlodBuildResult {
     EditorWorldPartitionCellKey key{};
     uint64_t fingerprint = 0;
-    std::vector<VertexData> vertices;
+    std::vector<ge3::VertexData> vertices;
     std::vector<uint32_t> indices;
-    Vector3 boundsMin{};
-    Vector3 boundsMax{};
+    ge3::Vector3 boundsMin{};
+    ge3::Vector3 boundsMax{};
     bool succeeded = false;
     std::string diagnostic;
 };
@@ -181,12 +181,12 @@ struct EditorWorldPartitionPipeline::ResidentHlod {
     ComPtr<ID3D12Resource> vertexResource;
     ComPtr<ID3D12Resource> indexResource;
     ComPtr<ID3D12Resource> transformResource;
-    TransformationMatrix* mappedTransform = nullptr;
+    ge3::TransformationMatrix* mappedTransform = nullptr;
     D3D12_VERTEX_BUFFER_VIEW vertexBuffer{};
     D3D12_INDEX_BUFFER_VIEW indexBuffer{};
     uint32_t indexCount = 0;
-    Vector3 boundsMin{};
-    Vector3 boundsMax{};
+    ge3::Vector3 boundsMin{};
+    ge3::Vector3 boundsMax{};
     uint64_t gpuBytes = 0;
     uint64_t lastUsedFrame = 0;
 };
@@ -227,7 +227,7 @@ EditorWorldPartitionPipeline::EditorWorldPartitionPipeline() = default;
 EditorWorldPartitionPipeline::~EditorWorldPartitionPipeline() { Shutdown(); }
 
 EditorWorldPartitionCellKey EditorWorldPartitionPipeline::CellForPosition(
-    const Vector3& position, float cellSize, std::string dataLayer) {
+    const ge3::Vector3& position, float cellSize, std::string dataLayer) {
     const float safeSize = (std::max)(1.0f, cellSize);
     return {static_cast<int32_t>(std::floor(position.x / safeSize)),
         static_cast<int32_t>(std::floor(position.z / safeSize)),
@@ -316,7 +316,7 @@ void EditorWorldPartitionPipeline::RetireHlod(
 bool EditorWorldPartitionPipeline::QueueHlodBuild(
     const EditorWorldPartitionCell& cell, const EditorScene& scene,
     const EditorAssetRegistry& registry, EditorProductionMeshRuntimeCache& runtimeCache,
-    const std::unordered_map<std::string, Matrix4x4>& worlds,
+    const std::unordered_map<std::string, ge3::Matrix4x4>& worlds,
     uint64_t scheduledFenceValue) {
     (void)scheduledFenceValue;
     if (pendingBuilds_.size() >= policy_.maximumConcurrentBuilds) return false;
@@ -386,8 +386,8 @@ bool EditorWorldPartitionPipeline::QueueHlodBuild(
             if (result.vertices.size() + source.vertices.size() > input.maximumVertices) break;
             const uint32_t baseVertex = static_cast<uint32_t>(result.vertices.size());
             for (const EditorCookedMeshVertex& vertex : source.vertices) {
-                const Vector3 position = TransformPoint(vertex.position, source.world);
-                const Vector3 normal = NormalizeLocal(TransformDirection(vertex.normal, source.world));
+                const ge3::Vector3 position = TransformPoint(vertex.position, source.world);
+                const ge3::Vector3 normal = NormalizeLocal(TransformDirection(vertex.normal, source.world));
                 result.vertices.push_back({{position.x, position.y, position.z, 1.0f},
                     {vertex.u, vertex.v}, normal});
                 result.boundsMin.x = (std::min)(result.boundsMin.x, position.x);
@@ -424,7 +424,7 @@ bool EditorWorldPartitionPipeline::UploadHlod(
     HlodBuildResult&& result, ID3D12GraphicsCommandList* commandList,
     uint64_t scheduledFenceValue, std::string* errorMessage) {
     if (!result.succeeded || commandList == nullptr) return false;
-    const uint64_t vertexBytes = result.vertices.size() * sizeof(VertexData);
+    const uint64_t vertexBytes = result.vertices.size() * sizeof(ge3::VertexData);
     const uint64_t indexBytes = result.indices.size() * sizeof(uint32_t);
     ResidentHlod built{};
     ComPtr<ID3D12Resource> vertexUpload;
@@ -437,7 +437,7 @@ bool EditorWorldPartitionPipeline::UploadHlod(
             D3D12_RESOURCE_STATE_COMMON, built.indexResource) ||
         !CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_UPLOAD, indexBytes,
             D3D12_RESOURCE_STATE_GENERIC_READ, indexUpload) ||
-        !CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_UPLOAD, sizeof(TransformationMatrix),
+        !CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_UPLOAD, sizeof(ge3::TransformationMatrix),
             D3D12_RESOURCE_STATE_GENERIC_READ, built.transformResource)) {
         SetError(errorMessage, "E-12 failed to allocate HLOD GPU buffers.");
         return false;
@@ -450,7 +450,7 @@ bool EditorWorldPartitionPipeline::UploadHlod(
     std::memcpy(mapped, result.indices.data(), static_cast<size_t>(indexBytes));
     indexUpload->Unmap(0, nullptr);
     if (FAILED(built.transformResource->Map(0, nullptr, &mapped))) return false;
-    built.mappedTransform = static_cast<TransformationMatrix*>(mapped);
+    built.mappedTransform = static_cast<ge3::TransformationMatrix*>(mapped);
 
     D3D12_RESOURCE_BARRIER barriers[2] = {
         CD3DX12_RESOURCE_BARRIER::Transition(built.vertexResource.Get(),
@@ -468,7 +468,7 @@ bool EditorWorldPartitionPipeline::UploadHlod(
 
     built.fingerprint = result.fingerprint;
     built.vertexBuffer = {built.vertexResource->GetGPUVirtualAddress(),
-        static_cast<UINT>(vertexBytes), sizeof(VertexData)};
+        static_cast<UINT>(vertexBytes), sizeof(ge3::VertexData)};
     built.indexBuffer = {built.indexResource->GetGPUVirtualAddress(),
         static_cast<UINT>(indexBytes), DXGI_FORMAT_R32_UINT};
     built.indexCount = static_cast<uint32_t>(result.indices.size());
@@ -512,8 +512,8 @@ void EditorWorldPartitionPipeline::CollectBuilds(
 
 bool EditorWorldPartitionPipeline::Sync(
     const EditorScene& scene, const EditorAssetRegistry& registry,
-    EditorProductionMeshRuntimeCache& runtimeCache, const Vector3& cameraWorldPosition,
-    const Matrix4x4& viewProjection, ID3D12GraphicsCommandList* uploadCommandList,
+    EditorProductionMeshRuntimeCache& runtimeCache, const ge3::Vector3& cameraWorldPosition,
+    const ge3::Matrix4x4& viewProjection, ID3D12GraphicsCommandList* uploadCommandList,
     uint64_t completedFenceValue, uint64_t scheduledFenceValue,
     std::string* errorMessage) {
     if (!device_ || uploadCommandList == nullptr) {
@@ -533,19 +533,19 @@ bool EditorWorldPartitionPipeline::Sync(
     crossCellReferences_.clear();
     hlodPackets_.clear();
 
-    std::unordered_map<std::string, Matrix4x4> worlds;
+    std::unordered_map<std::string, ge3::Matrix4x4> worlds;
     std::unordered_set<std::string> visiting;
-    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> Matrix4x4 {
+    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> ge3::Matrix4x4 {
         if (const auto found = worlds.find(entity.guid); found != worlds.end()) return found->second;
-        if (!visiting.insert(entity.guid).second) return MakeIdentity4x4();
+        if (!visiting.insert(entity.guid).second) return ge3::MakeIdentity4x4();
         const EditorSceneComponent* transform = scene.FindComponent(entity, kEditorTransformComponentType);
-        Matrix4x4 world = MakeAffineMatrix(
+        ge3::Matrix4x4 world = ge3::MakeAffineMatrix(
             VectorProperty(transform, "scale", {1.0f, 1.0f, 1.0f}),
             VectorProperty(transform, "rotation", {}),
             VectorProperty(transform, "translation", {}));
         if (!entity.parentGuid.empty()) {
             if (const EditorSceneEntity* parent = scene.FindEntity(entity.parentGuid))
-                world = Multiply(world, self(self, *parent));
+                world = ge3::Multiply(world, self(self, *parent));
         }
         visiting.erase(entity.guid);
         worlds.insert_or_assign(entity.guid, world);
@@ -556,8 +556,8 @@ bool EditorWorldPartitionPipeline::Sync(
         EditorWorldPartitionCellKeyHash> cellIndices;
     std::unordered_map<std::string, EditorWorldPartitionCellKey> entityCells;
     for (const EditorSceneEntity& entity : scene.entities) {
-        const Matrix4x4 world = resolveWorld(resolveWorld, entity);
-        const Vector3 position{world.m[3][0], world.m[3][1], world.m[3][2]};
+        const ge3::Matrix4x4 world = resolveWorld(resolveWorld, entity);
+        const ge3::Vector3 position{world.m[3][0], world.m[3][1], world.m[3][2]};
         const EditorSceneComponent* overrideComponent = scene.FindComponent(
             entity, kEditorWorldPartitionComponentType);
         const std::string layer = TextProperty(overrideComponent, "dataLayer", "Default");
@@ -763,13 +763,13 @@ bool EditorWorldPartitionPipeline::Sync(
     for (auto& [key, hlod] : residentHlods_) {
         if (hlodWanted.contains(key)) {
             hlod.lastUsedFrame = frameIndex_;
-            hlod.mappedTransform->World = MakeIdentity4x4();
+            hlod.mappedTransform->World = ge3::MakeIdentity4x4();
             hlod.mappedTransform->WVP = viewProjection;
-            hlod.mappedTransform->WorldInverseTranspose = MakeIdentity4x4();
-            const Vector3 center{(hlod.boundsMin.x + hlod.boundsMax.x) * 0.5f,
+            hlod.mappedTransform->WorldInverseTranspose = ge3::MakeIdentity4x4();
+            const ge3::Vector3 center{(hlod.boundsMin.x + hlod.boundsMax.x) * 0.5f,
                 (hlod.boundsMin.y + hlod.boundsMax.y) * 0.5f,
                 (hlod.boundsMin.z + hlod.boundsMax.z) * 0.5f};
-            const Vector3 extent{(hlod.boundsMax.x - hlod.boundsMin.x) * 0.5f,
+            const ge3::Vector3 extent{(hlod.boundsMax.x - hlod.boundsMin.x) * 0.5f,
                 (hlod.boundsMax.y - hlod.boundsMin.y) * 0.5f,
                 (hlod.boundsMax.z - hlod.boundsMin.z) * 0.5f};
             hlodPackets_.push_back({"hlod:" + key.StableName(), "hlod:" + key.StableName(),

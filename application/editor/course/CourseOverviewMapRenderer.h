@@ -24,10 +24,10 @@ enum class CourseOverviewMapItemKind : uint8_t {
 
 struct CourseOverviewMapLine final {
     CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
-    Vector2 start{};
-    Vector2 end{};
-    Vector3 worldStart{};
-    Vector3 worldEnd{};
+    ge3::Vector2 start{};
+    ge3::Vector2 end{};
+    ge3::Vector3 worldStart{};
+    ge3::Vector3 worldEnd{};
     uint32_t color = 0xffffffffu;
     float thickness = 1.0f;
     EditorObjectHandle handle{};
@@ -38,8 +38,8 @@ struct CourseOverviewMapLine final {
 
 struct CourseOverviewMapMarker final {
     CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
-    Vector2 position{};
-    Vector3 worldPosition{};
+    ge3::Vector2 position{};
+    ge3::Vector3 worldPosition{};
     uint32_t color = 0xffffffffu;
     float radius = 4.0f;
     float railDistance = 0.0f;
@@ -52,7 +52,7 @@ struct CourseOverviewMapMarker final {
 };
 
 struct CourseOverviewMapLabel final {
-    Vector2 position{};
+    ge3::Vector2 position{};
     uint32_t color = 0xffffffffu;
     std::string text;
     CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
@@ -84,8 +84,8 @@ struct CourseOverviewMapDynamicPlayheadOverlay final {
     bool valid = false;
     bool visible = false;
     CourseOverviewMapRect rect{};
-    Vector2 position{};
-    Vector3 worldPosition{};
+    ge3::Vector2 position{};
+    ge3::Vector3 worldPosition{};
     uint32_t color = 0xffffffffu;
     float radius = 6.0f;
     float railDistance = 0.0f;

@@ -13,15 +13,15 @@ inline constexpr uint32_t kCourseTerrainMapAssetSchemaVersion = 1;
 inline constexpr uint32_t kCourseTerrainMapBakerVersion = 1;
 
 struct CourseTerrainMapVertex final {
-    Vector3 position{};
-    Vector3 normal{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 normal{0.0f, 1.0f, 0.0f};
 };
 
 struct CourseTerrainMapTile final {
     float startDistance = 0.0f;
     float endDistance = 0.0f;
-    Vector3 worldMinimum{};
-    Vector3 worldMaximum{};
+    ge3::Vector3 worldMinimum{};
+    ge3::Vector3 worldMaximum{};
     std::vector<CourseTerrainMapVertex> vertices;
     std::vector<uint32_t> indices;
 };
@@ -47,8 +47,8 @@ struct CourseTerrainMapAsset final {
     uint64_t sourceFingerprint = 0;
     uint64_t contentRevision = 0;
     float railLength = 0.0f;
-    Vector3 worldMinimum{};
-    Vector3 worldMaximum{};
+    ge3::Vector3 worldMinimum{};
+    ge3::Vector3 worldMaximum{};
     std::vector<CourseTerrainMapLod> lods;
 
     bool Empty() const noexcept;

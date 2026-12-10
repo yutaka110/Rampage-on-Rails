@@ -4,7 +4,7 @@
 enum class RailGatlingAimPhase { None, Guard, Counter };
 struct RailGatlingAimCue {
     RailGatlingAimPhase phase=RailGatlingAimPhase::None;
-    Vector3 world{};
+    ge3::Vector3 world{};
     uint32_t owner=0;
     float progress=0;
 };
@@ -14,7 +14,7 @@ struct RailGatlingAimCue {
 inline RailGatlingAimCue BuildRailGatlingAimCue(const RailMinibossCombatDirector& cycle,
     const CourseSpawnRuntime& runtime,const RailPath& rail,float playerDistance) {
     RailGatlingAimCue cue;
-    Vector3 guard;
+    ge3::Vector3 guard;
     if(cycle.GatlingGuardPoint(playerDistance,guard)) {
         if(std::none_of(runtime.Enemies().begin(),runtime.Enemies().end(),[&](const auto& actor){
             return actor.actorId==cycle.VolleyOwner() && actor.desc.hitPoints>0;}))return cue;

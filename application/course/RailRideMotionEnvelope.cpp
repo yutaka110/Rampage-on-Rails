@@ -12,7 +12,7 @@ namespace {
 constexpr float kMaximumEnvelopeJerk = 10000.0f;
 constexpr float kMinimumActiveBoostMultiplier = 1.00001f;
 
-float Dot(Vector3 a, Vector3 b) noexcept {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 

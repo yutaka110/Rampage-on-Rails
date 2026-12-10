@@ -12,15 +12,15 @@ bool Finite(float value) {
     return std::isfinite(value);
 }
 
-bool Finite(const Vector2& value) {
+bool Finite(const ge3::Vector2& value) {
     return Finite(value.x) && Finite(value.y);
 }
 
-bool Finite(const Vector3& value) {
+bool Finite(const ge3::Vector3& value) {
     return Finite(value.x) && Finite(value.y) && Finite(value.z);
 }
 
-bool Finite(const Matrix4x4& value) {
+bool Finite(const ge3::Matrix4x4& value) {
     for (uint32_t row = 0; row < 4; ++row) {
         for (uint32_t column = 0; column < 4; ++column) {
             if (!Finite(value.m[row][column])) {
@@ -31,15 +31,15 @@ bool Finite(const Matrix4x4& value) {
     return true;
 }
 
-Vector3 TransformCoordinate(const Vector3& point, const Matrix4x4& matrix) {
-    const auto [x, y, z, w] = TransformToClipSpace({point.x, point.y, point.z, 1.0f}, matrix);
+ge3::Vector3 TransformCoordinate(const ge3::Vector3& point, const ge3::Matrix4x4& matrix) {
+    const auto [x, y, z, w] = ge3::TransformToClipSpace({point.x, point.y, point.z, 1.0f}, matrix);
     if (!Finite(w) || std::abs(w) <= kMinimumClipW) {
         return {NAN, NAN, NAN};
     }
     return {x / w, y / w, z / w};
 }
 
-Vector3 NormalizeDirection(const Vector3& value) {
+ge3::Vector3 NormalizeDirection(const ge3::Vector3& value) {
     const float lengthSquared =
         value.x * value.x + value.y * value.y + value.z * value.z;
     if (!Finite(lengthSquared) || lengthSquared <= kMinimumDirectionLengthSquared) {
@@ -54,12 +54,12 @@ Vector3 NormalizeDirection(const Vector3& value) {
 } // namespace
 
 RailAimScreenProjection ProjectRailAimPointToScreen(
-    const Vector3& point,
-    const Matrix4x4& viewProjection,
+    const ge3::Vector3& point,
+    const ge3::Matrix4x4& viewProjection,
     uint32_t viewportWidth,
     uint32_t viewportHeight) {
     const auto [x, y, z, w] =
-        TransformToClipSpace({point.x, point.y, point.z, 1.0f}, viewProjection);
+        ge3::TransformToClipSpace({point.x, point.y, point.z, 1.0f}, viewProjection);
     RailAimScreenProjection result{};
     if (w <= kMinimumClipW) {
         result.behind = true;
@@ -90,7 +90,7 @@ RailAimState BuildRailAimState(const RailAimRayBuildInput& input) {
 
     const float width = static_cast<float>(input.viewportWidth);
     const float height = static_cast<float>(input.viewportHeight);
-    const Vector2 clampedPixel{
+    const ge3::Vector2 clampedPixel{
         (std::clamp)(input.pixelPosition.x, 0.0f, width),
         (std::clamp)(input.pixelPosition.y, 0.0f, height)};
     result.pixelPosition = clampedPixel;
@@ -98,7 +98,7 @@ RailAimState BuildRailAimState(const RailAimRayBuildInput& input) {
         clampedPixel.x / width * 2.0f - 1.0f,
         1.0f - clampedPixel.y / height * 2.0f};
 
-    const Matrix4x4 inverseViewProjection = Inverse(input.gameplayViewProjection);
+    const ge3::Matrix4x4 inverseViewProjection = ge3::Inverse(input.gameplayViewProjection);
     if (!Finite(inverseViewProjection)) {
         return result;
     }
@@ -113,7 +113,7 @@ RailAimState BuildRailAimState(const RailAimRayBuildInput& input) {
         return result;
     }
 
-    result.worldRayDirection = NormalizeDirection(Vector3{
+    result.worldRayDirection = NormalizeDirection(ge3::Vector3{
         result.worldFarPoint.x - result.worldRayOrigin.x,
         result.worldFarPoint.y - result.worldRayOrigin.y,
         result.worldFarPoint.z - result.worldRayOrigin.z});

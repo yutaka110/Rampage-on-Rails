@@ -8,16 +8,16 @@
 
 namespace editor {
 namespace {
-Vector3 Add(Vector3 a, Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
-Vector3 Sub(Vector3 a, Vector3 b) { return {a.x-b.x,a.y-b.y,a.z-b.z}; }
-Vector3 Scale(Vector3 a,float s) { return {a.x*s,a.y*s,a.z*s}; }
-float Dot(Vector3 a,Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
-Vector3 Cross(Vector3 a,Vector3 b) { return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x}; }
-Vector3 Normalize(Vector3 v,Vector3 fallback) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
+ge3::Vector3 Sub(ge3::Vector3 a, ge3::Vector3 b) { return {a.x-b.x,a.y-b.y,a.z-b.z}; }
+ge3::Vector3 Scale(ge3::Vector3 a,float s) { return {a.x*s,a.y*s,a.z*s}; }
+float Dot(ge3::Vector3 a,ge3::Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
+ge3::Vector3 Cross(ge3::Vector3 a,ge3::Vector3 b) { return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x}; }
+ge3::Vector3 Normalize(ge3::Vector3 v,ge3::Vector3 fallback) {
     const float l=std::sqrt(Dot(v,v));return l>0.00001f ? Scale(v,1/l) : fallback;
 }
-float Distance2(Vector2 a,Vector2 b) { return (a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y); }
-float SegmentDistance2(Vector2 p,Vector2 a,Vector2 b) {
+float Distance2(ge3::Vector2 a,ge3::Vector2 b) { return (a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y); }
+float SegmentDistance2(ge3::Vector2 p,ge3::Vector2 a,ge3::Vector2 b) {
     const float length=Distance2(a,b);
     if (length<64) return 1e20f;
     const float t=(std::clamp)(((p.x-a.x)*(b.x-a.x)+(p.y-a.y)*(b.y-a.y))/length,0.25f,1.0f);
@@ -26,7 +26,7 @@ float SegmentDistance2(Vector2 p,Vector2 a,Vector2 b) {
 } // namespace
 
 CourseMapRailPick CourseMapCameraRangeTool::PickRail(const CourseMap3DFrame& frame,
-    const RailPath& path, Vector2 mouse, float preferredDistance) {
+    const RailPath& path, ge3::Vector2 mouse, float preferredDistance) {
     if (!frame.valid || !frame.viewport.Contains(mouse) || !frame.camera.Validate() ||
         !std::isfinite(mouse.x) || !std::isfinite(mouse.y) || path.Length()<MinimumLength) return {};
     const int steps=(std::clamp)(static_cast<int>(std::ceil(path.Length()/2.0f)),128,4096);
@@ -69,7 +69,7 @@ CourseMapRailPick CourseMapCameraRangeTool::PickRail(const CourseMap3DFrame& fra
 }
 
 CourseMapRangeHandle CourseMapCameraRangeTool::PickHandle(const CourseMap3DFrame& frame,
-    const RailPath& path, const CourseCinematicCameraShot& shot, Vector2 mouse) {
+    const RailPath& path, const CourseCinematicCameraShot& shot, ge3::Vector2 mouse) {
     if (!frame.valid || !frame.viewport.Contains(mouse)) return CourseMapRangeHandle::None;
     auto a=ProjectCourseMap3DPoint(path.Evaluate(shot.startDistance).position,frame.camera,frame.viewport);
     auto b=ProjectCourseMap3DPoint(path.Evaluate(shot.endDistance).position,frame.camera,frame.viewport);
@@ -117,7 +117,7 @@ bool CourseMapCameraRangeTool::BeginDrag(const CourseMap3DFrame& frame,
     return true;
 }
 
-bool CourseMapCameraRangeTool::Drag(const RailPath& path,Vector2 mouse) {
+bool CourseMapCameraRangeTool::Drag(const RailPath& path,ge3::Vector2 mouse) {
     if (!dragging_ || path.Length()<MinimumLength) return false;
     const auto& r=dragFrame_.viewport;
     mouse.y+=handle_==CourseMapRangeHandle::Start?12.0f:-12.0f;
@@ -152,7 +152,7 @@ CourseMapCameraGeometry CourseMapCameraEditTool::BuildGeometry(
     const auto center=Add(g.eye,Scale(f,length));
     const float h=std::tan(composition.DisplayFovY()*0.5f)*length;
     const float w=h*composition.AspectRatio();
-    const std::array<Vector3,4> corners{
+    const std::array<ge3::Vector3,4> corners{
         Add(center,Add(Scale(r,-w),Scale(u,h))),Add(center,Add(Scale(r,w),Scale(u,h))),
         Add(center,Add(Scale(r,w),Scale(u,-h))),Add(center,Add(Scale(r,-w),Scale(u,-h)))};
     for (int i=0;i<4;++i) {g.frustum[i]={g.eye,corners[i]};g.frustum[i+4]={corners[i],corners[(i+1)%4]};}
@@ -160,7 +160,7 @@ CourseMapCameraGeometry CourseMapCameraEditTool::BuildGeometry(
     return g;
 }
 
-Vector3 CourseMapCameraEditTool::AxisDirection(CourseMapCameraAxis axis) {
+ge3::Vector3 CourseMapCameraEditTool::AxisDirection(CourseMapCameraAxis axis) {
     switch(axis) {
     case CourseMapCameraAxis::X:return {1,0,0};
     case CourseMapCameraAxis::Y:return {0,1,0};
@@ -181,13 +181,13 @@ CourseMap3DCamera CourseMapCameraEditTool::FocusCamera(
     camera.distance=(std::clamp)(radius*std::sqrt(1+tanHalf*tanHalf)/tanHalf*1.12f,35.0f,200000.0f);
     return camera;
 }
-float CourseMapCameraEditTool::AxisLength(const CourseMap3DFrame& frame,Vector3 origin) {
+float CourseMapCameraEditTool::AxisLength(const CourseMap3DFrame& frame,ge3::Vector3 origin) {
     const auto projected=ProjectCourseMap3DPoint(origin,frame.camera,frame.viewport);
     return (std::clamp)(2*projected.depth*std::tan(frame.camera.verticalFovRadians*0.5f)*
         48.0f/(std::max)(1.0f,frame.viewport.height),0.2f,500.0f);
 }
 CourseMapCameraPick CourseMapCameraEditTool::Pick(const CourseMap3DFrame& frame,
-    const CourseMapCameraGeometry& g,Vector2 mouse,CourseMapCameraHandle selected) {
+    const CourseMapCameraGeometry& g,ge3::Vector2 mouse,CourseMapCameraHandle selected) {
     if (!g.valid || !frame.valid || !frame.viewport.Contains(mouse)) return {};
     const auto eye=ProjectCourseMap3DPoint(g.eye,frame.camera,frame.viewport);
     const auto target=ProjectCourseMap3DPoint(g.target,frame.camera,frame.viewport);
@@ -211,7 +211,7 @@ CourseMapCameraPick CourseMapCameraEditTool::Pick(const CourseMap3DFrame& frame,
     return result;
 }
 
-bool CourseMapCameraEditTool::Intersect(Vector2 mouse,Vector3& hit) const {
+bool CourseMapCameraEditTool::Intersect(ge3::Vector2 mouse,ge3::Vector3& hit) const {
     // Release outside the viewport is allowed; clamp the ray to its last edge.
     mouse.x=(std::clamp)(mouse.x,dragViewport_.x,dragViewport_.x+dragViewport_.width-0.001f);
     mouse.y=(std::clamp)(mouse.y,dragViewport_.y,dragViewport_.y+dragViewport_.height-0.001f);
@@ -224,7 +224,7 @@ bool CourseMapCameraEditTool::Intersect(Vector2 mouse,Vector3& hit) const {
     return true;
 }
 bool CourseMapCameraEditTool::Begin(CourseCameraCompositionController& composition,
-    const CourseMap3DFrame& frame,CourseMapCameraPick pick,Vector2 mouse) {
+    const CourseMap3DFrame& frame,CourseMapCameraPick pick,ge3::Vector2 mouse) {
     if (!composition.Ready() || !frame.valid || !pick.hit) return false;
     originalEye_=composition.Eye();originalTarget_=composition.Target();
     selected_=pick.handle;axis_=pick.axis;
@@ -240,10 +240,10 @@ bool CourseMapCameraEditTool::Begin(CourseCameraCompositionController& compositi
     if (!Intersect(mouse,pressHit_)) return false;
     dragging_=true;message_.clear();return true;
 }
-bool CourseMapCameraEditTool::Drag(CourseCameraCompositionController& composition,Vector2 mouse) {
+bool CourseMapCameraEditTool::Drag(CourseCameraCompositionController& composition,ge3::Vector2 mouse) {
     if (!dragging_) return false;
     if (!composition.Ready()) {End();return false;}
-    Vector3 hit;
+    ge3::Vector3 hit;
     if (!Intersect(mouse,hit)) return false;
     auto delta=Sub(hit,pressHit_);
     if (axis_!=CourseMapCameraAxis::ViewPlane) {

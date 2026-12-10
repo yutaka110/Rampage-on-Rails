@@ -50,10 +50,10 @@ struct RailVehicleCameraInertiaInput final {
 struct RailVehicleCameraInertiaFrame final {
     bool active = false;
     bool historyResetThisFrame = false;
-    Vector3 gameplayPositionOffset{};
-    Vector3 gameplayTargetOffset{};
-    Vector3 presentationPositionOffset{};
-    Vector3 presentationTargetOffset{};
+    ge3::Vector3 gameplayPositionOffset{};
+    ge3::Vector3 gameplayTargetOffset{};
+    ge3::Vector3 presentationPositionOffset{};
+    ge3::Vector3 presentationTargetOffset{};
     float rollOffsetRadians = 0.0f;
     float fovOffsetRadians = 0.0f;
     uint64_t sourceVehicleRevision = 0;

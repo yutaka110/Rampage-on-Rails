@@ -5,6 +5,8 @@
 #include <windows.h>
 #include <wrl/client.h>
 
+namespace ge3::input {
+
 class KeyInputDI {
 public:
     // 初期化 / 破棄
@@ -33,3 +35,5 @@ private:
     std::array<unsigned char, 256> curr_{};
     std::array<unsigned char, 256> prev_{};
 };
+
+} // namespace ge3::input

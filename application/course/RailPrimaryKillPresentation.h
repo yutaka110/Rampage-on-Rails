@@ -10,10 +10,10 @@
 #include <vector>
 
 namespace rail_primary_kill_detail {
-inline Vector3 Add(Vector3 a,Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
-inline Vector3 Scale(Vector3 a,float s) { return {a.x*s,a.y*s,a.z*s}; }
-inline bool Finite(Vector3 p) { return std::isfinite(p.x)&&std::isfinite(p.y)&&std::isfinite(p.z); }
-inline Vector3 Unit(Vector3 p,Vector3 fallback) {
+inline ge3::Vector3 Add(ge3::Vector3 a,ge3::Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
+inline ge3::Vector3 Scale(ge3::Vector3 a,float s) { return {a.x*s,a.y*s,a.z*s}; }
+inline bool Finite(ge3::Vector3 p) { return std::isfinite(p.x)&&std::isfinite(p.y)&&std::isfinite(p.z); }
+inline ge3::Vector3 Unit(ge3::Vector3 p,ge3::Vector3 fallback) {
     const float length=std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z);
     return length>0.0001f&&std::isfinite(length)?Scale(p,1/length):fallback;
 }
@@ -25,12 +25,12 @@ inline float Ramp(float age,float begin,float end) {
 
 enum class RailPrimaryKillStrokeKind { Strike,Cross,Spark };
 struct RailPrimaryKillStroke final {
-    Vector3 start{},end{};
+    ge3::Vector3 start{},end{};
     float width=0,opacity=0;
     RailPrimaryKillStrokeKind kind=RailPrimaryKillStrokeKind::Strike;
 };
 struct RailPrimaryKillCloud final {
-    Vector3 center{};
+    ge3::Vector3 center{};
     float radius=0,aspect=1,rotation=0,opacity=0,phase=0;
     uint32_t variant=0;
 };
@@ -40,13 +40,13 @@ struct RailPrimaryKillFrame final {
     std::array<RailPrimaryKillCloud,5> smoke{};
     size_t count=0;
     size_t fireCount=0,smokeCount=0;
-    Vector3 center{};
+    ge3::Vector3 center{};
     float flash=0;
 };
 struct RailPrimaryContact final {
     static constexpr float Lifetime=.18f;
     uint64_t shotId=0;
-    Vector3 position{},normal{},incoming{};
+    ge3::Vector3 position{},normal{},incoming{};
     float age=0;
     bool plated=false,weakPoint=false;
     uint32_t actorId=0,streak=0;
@@ -62,7 +62,7 @@ struct RailPrimaryKill final {
     static constexpr float Lifetime=0.72f;
     uint64_t shotId=0;
     uint32_t actorId=0;
-    Vector3 position{},normal{},incoming{};
+    ge3::Vector3 position{},normal{},incoming{};
     float size=1,age=0;
     TwinShieldDronePose dronePose{};
     bool hasDronePose=false;
@@ -74,14 +74,14 @@ struct RailPrimaryKill final {
             std::isfinite(event.appliedDamage) && event.appliedDamage>0;
     }
 
-    Vector3 CoreAt(float time) const {
+    ge3::Vector3 CoreAt(float time) const {
         using namespace rail_primary_kill_detail;
         if(!hasDronePose) return Add(position,Scale(normal,(std::max)(0.10f,size*0.06f)));
         const auto body=EvaluateTwinShieldDroneDestructionBody(dronePose,time);
         return {body.m[3][0]-0.94f*body.m[2][0],body.m[3][1]-0.94f*body.m[2][1],
             body.m[3][2]-0.94f*body.m[2][2]};
     }
-    RailPrimaryKillFrame Evaluate(Vector3 cameraRight,Vector3 cameraUp) const {
+    RailPrimaryKillFrame Evaluate(ge3::Vector3 cameraRight,ge3::Vector3 cameraUp) const {
         using namespace rail_primary_kill_detail;
         RailPrimaryKillFrame frame;
         if(age<0 || !std::isfinite(age) || age>=Lifetime) return frame;
@@ -98,7 +98,7 @@ struct RailPrimaryKill final {
         const float sign=shotId%2?1.0f:-1.0f;
         const float tilt=sign*0.68f+0.12f*(incoming.x*right.x+incoming.y*right.y+incoming.z*right.z);
         const auto axis=Add(Scale(right,std::cos(tilt)),Scale(up,std::sin(tilt)));
-        const auto stroke=[&](Vector3 center,Vector3 direction,float halfLength,float width,float opacity,RailPrimaryKillStrokeKind kind) {
+        const auto stroke=[&](ge3::Vector3 center,ge3::Vector3 direction,float halfLength,float width,float opacity,RailPrimaryKillStrokeKind kind) {
             if(opacity<=0.001f || frame.count>=frame.strokes.size()) return;
             frame.strokes[frame.count++]={Add(center,Scale(direction,-halfLength)),
                 Add(center,Scale(direction,halfLength)),width,opacity,kind};
@@ -134,7 +134,7 @@ struct RailPrimaryKill final {
             const float angle=float(i)*2.399963f+float(shotId%19),phase=elapsed/life;
             const auto radial=Add(Scale(emitRight,std::cos(angle)),Scale(emitUp,std::sin(angle)));
             const auto center=Add(CoreAt(0.025f),Add(Scale(radial,size*(0.12f+0.65f*elapsed)),
-                Add(Scale(normal,size*0.14f),Vector3{0,size*elapsed*0.85f,0})));
+                Add(Scale(normal,size*0.14f),ge3::Vector3{0,size*elapsed*0.85f,0})));
             frame.smoke[frame.smokeCount++]={center,size*(0.24f+0.70f*(1-std::exp(-elapsed*5))),
                 1.05f+0.12f*float(i%2),angle+elapsed*0.45f,
                 Ramp(elapsed,0,0.050f)*(1-Ramp(phase,0.18f,1.0f))*0.46f,phase,uint32_t((shotId+i)%64)};
@@ -148,8 +148,8 @@ struct RailPrimaryKill final {
             const auto radial=Add(Scale(emitRight,std::cos(angle)),Scale(emitUp,std::sin(angle)));
             const auto velocity=Scale(Add(Scale(radial,11.0f+float(i%3)*3),Scale(normal,2)),size);
             const float drag=std::exp(-elapsed*5),travel=(1-drag)/5;
-            const auto head=Add(CoreAt(0.045f+0.002f*i),Add(Scale(velocity,travel),Vector3{0,-4.9f*elapsed*elapsed,0}));
-            const auto direction=Unit(Add(Scale(velocity,drag),Vector3{0,-9.8f*elapsed,0}),radial);
+            const auto head=Add(CoreAt(0.045f+0.002f*i),Add(Scale(velocity,travel),ge3::Vector3{0,-4.9f*elapsed*elapsed,0}));
+            const auto direction=Unit(Add(Scale(velocity,drag),ge3::Vector3{0,-9.8f*elapsed,0}),radial);
             const float fade=1-elapsed/life;
             stroke(head,direction,size*(0.07f+0.15f*fade),size*(i%4==0?0.05f:0.028f),fade*fade,RailPrimaryKillStrokeKind::Spark);
         }

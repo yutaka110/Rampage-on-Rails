@@ -83,9 +83,9 @@ struct CourseCollisionFrameInput {
     const TerrainEditLayer* primaryTerrainPreview = nullptr;
     bool firstGatlingDefense = false;
     uint32_t fangHullCounterTargetActorId = 0;
-    std::function<RailAimHit(Vector3, Vector3, float)> traceScenery;
+    std::function<RailAimHit(ge3::Vector3, ge3::Vector3, float)> traceScenery;
 
-    RailAimHit TraceScenery(Vector3 origin, Vector3 direction, float limit) const {
+    RailAimHit TraceScenery(ge3::Vector3 origin, ge3::Vector3 direction, float limit) const {
         return traceScenery ? traceScenery(origin, direction, limit) : RailAimHit{};
     }
 };
@@ -110,9 +110,9 @@ struct CourseCollisionFrameStats {
 // must not reuse the final shot's endpoint or create extra damage requests.
 struct CoursePlayerShotTrace final {
     uint64_t shotId = 0;
-    Vector3 end{};
+    ge3::Vector3 end{};
     float presentationAge = 0.0f;
-    Vector3 start{};
+    ge3::Vector3 start{};
     float radius = RailPulseShot::ContactRadius;
 };
 
@@ -157,8 +157,8 @@ public:
     float LastShotDistance() const { return lastShotDistance_; }
     float LastShotLateralOffset() const { return lastShotLateralOffset_; }
     float LastShotVerticalOffset() const { return lastShotVerticalOffset_; }
-    const Vector3& LastShotWorldPoint() const { return lastShotWorldPoint_; }
-    const Vector3& LastShotWorldNormal() const { return lastShotWorldNormal_; }
+    const ge3::Vector3& LastShotWorldPoint() const { return lastShotWorldPoint_; }
+    const ge3::Vector3& LastShotWorldNormal() const { return lastShotWorldNormal_; }
     RailAimHitKind LastShotHitKind() const { return lastShotHitKind_; }
     uint32_t LastShotHitActorId() const { return lastShotHitActorId_; }
     bool LastShotHasWorldPoint() const { return lastShotHasWorldPoint_; }
@@ -194,7 +194,7 @@ public:
         const CourseAsset* course,
         const WeaponHitRequest& request);
     EnemyProjectileShootDownResult ApplyProjectileLockHit(CourseSpawnRuntime& runtime,const RailPath& rail,
-        uint64_t projectileId,const WeaponShot& shot,Vector3 muzzle,const CourseAsset* course,
+        uint64_t projectileId,const WeaponShot& shot,ge3::Vector3 muzzle,const CourseAsset* course,
         const TerrainGenerationSettings* terrainSettings=nullptr,const TerrainEditLayer* terrainPreview=nullptr);
     PlayerDamageResult ApplyPlayerHit(const PlayerHitRequest& request);
 
@@ -224,8 +224,8 @@ private:
     float lastShotDistance_ = 0.0f;
     float lastShotLateralOffset_ = 0.0f;
     float lastShotVerticalOffset_ = 0.0f;
-    Vector3 lastShotWorldPoint_{};
-    Vector3 lastShotWorldNormal_{};
+    ge3::Vector3 lastShotWorldPoint_{};
+    ge3::Vector3 lastShotWorldNormal_{};
     RailAimHitKind lastShotHitKind_ = RailAimHitKind::None;
     uint32_t lastShotHitActorId_ = 0;
     bool lastShotHasWorldPoint_ = false;

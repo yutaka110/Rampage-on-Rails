@@ -6,12 +6,12 @@
 namespace RailVeilWreck {
 
 struct Spark {
-    Vector3 tail{}, tip{};
+    ge3::Vector3 tail{}, tip{};
     float opacity=0;
 };
 
 struct Smoke {
-    Vector3 position{};
+    ge3::Vector3 position{};
     float radius=0, opacity=0, rotation=0;
     uint32_t variant=0;
 };
@@ -22,7 +22,7 @@ struct Frame {
     size_t smokeCount=0, sparkCount=0;
 };
 
-inline Frame Evaluate(const RailVeilAttackFrame& gun,Vector3 muzzle,Vector3 impact,float age,float fireSeconds) {
+inline Frame Evaluate(const RailVeilAttackFrame& gun,ge3::Vector3 muzzle,ge3::Vector3 impact,float age,float fireSeconds) {
     Frame frame;
     if(!gun.bridgeWreck || !gun.bridgePose.visible)return frame;
 
@@ -63,10 +63,10 @@ inline Frame Evaluate(const RailVeilAttackFrame& gun,Vector3 muzzle,Vector3 impa
         const float elapsed=age-bursts[i];
         if(elapsed<0 || elapsed>=.30f)continue;
         const auto pose=poseAt(bursts[i]);
-        const auto origin=RearSubsystemWorldCenter(pose,i%2?Vector3{-1.22f,.53f,-.66f}:Vector3{-1.23f,.48f,.40f});
+        const auto origin=RearSubsystemWorldCenter(pose,i%2?ge3::Vector3{-1.22f,.53f,-.66f}:ge3::Vector3{-1.23f,.48f,.40f});
         const auto world=BuildTwinShieldDroneWorldMatrix(pose);
-        const auto out=Normalize(Vector3{-world.m[0][0],-world.m[0][1],-world.m[0][2]});
-        const auto aft=Normalize(Vector3{world.m[2][0],world.m[2][1],world.m[2][2]});
+        const auto out=ge3::Normalize(ge3::Vector3{-world.m[0][0],-world.m[0][1],-world.m[0][2]});
+        const auto aft=ge3::Normalize(ge3::Vector3{world.m[2][0],world.m[2][1],world.m[2][2]});
         for(int j=0;j<6 && frame.sparkCount<frame.sparks.size();++j) {
             const float t=elapsed-.008f*float(j);
             const float life=.16f+.024f*float(j);
@@ -75,7 +75,7 @@ inline Frame Evaluate(const RailVeilAttackFrame& gun,Vector3 muzzle,Vector3 impa
             const float kick=5.6f+2.7f*std::sin(seed);
             const float slip=4.3f+3.0f*std::cos(seed);
             const float lift=1.4f+4.6f*std::sin(seed+.8f);
-            const auto point=[&](float u) {return Vector3{origin.x+(out.x*kick+aft.x*slip)*u,
+            const auto point=[&](float u) {return ge3::Vector3{origin.x+(out.x*kick+aft.x*slip)*u,
                 origin.y+(out.y*kick+aft.y*slip+lift)*u-7.0f*u*u,origin.z+(out.z*kick+aft.z*slip)*u};};
             frame.sparks[frame.sparkCount++]={point((std::max)(0.0f,t-.052f)),point(t),1-TwinShieldDestructionSmooth(t,.045f,life)};
         }

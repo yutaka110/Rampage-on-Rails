@@ -427,7 +427,7 @@ bool EditorViewportOverlayService::Submit(EditorViewportOverlayCommand command) 
 
 bool EditorViewportOverlayService::SubmitWorldLabel(
     EditorViewportOverlayLayerId layer,
-    const Vector3& world,
+    const ge3::Vector3& world,
     std::string text,
     uint32_t color,
     const EditorViewportOverlayItemOptions& options) {
@@ -436,7 +436,7 @@ bool EditorViewportOverlayService::SubmitWorldLabel(
     if (!projected.valid || projected.behind || !projected.inDepth || !projected.render.valid) return false;
     EditorViewportOverlayItemOptions resolvedOptions = options;
     if (resolvedOptions.distance < 0.0f) {
-        const Vector3 delta{
+        const ge3::Vector3 delta{
             world.x - frameContext_.cameraWorldPosition.x,
             world.y - frameContext_.cameraWorldPosition.y,
             world.z - frameContext_.cameraWorldPosition.z};

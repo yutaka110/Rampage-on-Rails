@@ -41,7 +41,7 @@ struct RailVehicleEvasionVfxCommand final {
     float verticalOffset = 0.0f;
     float radius = 0.8f;
     float lifetime = 0.20f;
-    Vector4 color{0.20f, 0.88f, 1.0f, 0.70f};
+    ge3::Vector4 color{0.20f, 0.88f, 1.0f, 0.70f};
     uint64_t eventSequence = 0;
 };
 
@@ -95,7 +95,7 @@ private:
         const RailVehicleEvasionFeedbackInput& input,
         float radius,
         float lifetime,
-        Vector4 color);
+        ge3::Vector4 color);
 
     RailVehicleEvasionFeedbackFrame frame_{};
     float afterimageAccumulator_ = 0.0f;

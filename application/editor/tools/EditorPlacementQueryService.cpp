@@ -11,7 +11,7 @@ float SnapValue(float value, float interval) {
     return std::round(value / interval) * interval;
 }
 
-float DistanceSquared(const Vector3& lhs, const Vector3& rhs) {
+float DistanceSquared(const ge3::Vector3& lhs, const ge3::Vector3& rhs) {
     const float x = lhs.x - rhs.x;
     const float y = lhs.y - rhs.y;
     const float z = lhs.z - rhs.z;
@@ -68,8 +68,8 @@ EditorPlacementQueryResult EditorPlacementQueryService::QueryDisplay(
     return result;
 }
 
-Vector3 EditorPlacementQueryService::SnapPosition(
-    Vector3 position,
+ge3::Vector3 EditorPlacementQueryService::SnapPosition(
+    ge3::Vector3 position,
     EditorPlacementPlane plane,
     float planeOffset,
     float gridSize) {
@@ -85,7 +85,7 @@ Vector3 EditorPlacementQueryService::SnapPosition(
 }
 
 void EditorBrushStrokeSampler::Begin(
-    Vector3 position,
+    ge3::Vector3 position,
     const EditorBrushStrokeSettings& settings) {
     samples_.clear();
     active_ = true;
@@ -93,7 +93,7 @@ void EditorBrushStrokeSampler::Begin(
 }
 
 bool EditorBrushStrokeSampler::Append(
-    Vector3 position,
+    ge3::Vector3 position,
     const EditorBrushStrokeSettings& settings) {
     if (!active_ || samples_.size() >= settings.maxSamples) return false;
     if (samples_.empty()) {

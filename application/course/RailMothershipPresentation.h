@@ -14,8 +14,8 @@ inline constexpr std::array<float,2> PartLateral={-20.0f,20.0f};
 inline constexpr std::array<float,2> PartRadius={3.4f,3.8f};
 inline constexpr float PartHeight=18.0f;
 inline constexpr float PartMuzzleHeight=.32f;
-inline constexpr Vector3 ReactorMount{0,-11.0f,-70.0f};
-inline constexpr Vector3 WeaponMount(int part) { return {PartLateral[part],ReactorMount.y,ReactorMount.z}; }
+inline constexpr ge3::Vector3 ReactorMount{0,-11.0f,-70.0f};
+inline constexpr ge3::Vector3 WeaponMount(int part) { return {PartLateral[part],ReactorMount.y,ReactorMount.z}; }
 // Measured from the cart; leave room for the rear camera inside the 92m gun ray.
 inline constexpr float PartForwardDistance=50.0f;
 inline constexpr float BattleStart=3350.0f;
@@ -39,9 +39,9 @@ inline float GatlingPreviewTraverse(float distance) {
 inline float RidgeVistaLift(float distance) {
     return 110.0f*Smooth(distance,2320,2440)*(1.0f-Smooth(distance,2680,2820));
 }
-inline Vector3 Add(Vector3 a, Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
-inline Vector3 Scale(Vector3 a, float s) { return {a.x*s,a.y*s,a.z*s}; }
-inline Vector3 Mix(Vector3 a, Vector3 b, float t) {
+inline ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
+inline ge3::Vector3 Scale(ge3::Vector3 a, float s) { return {a.x*s,a.y*s,a.z*s}; }
+inline ge3::Vector3 Mix(ge3::Vector3 a, ge3::Vector3 b, float t) {
     return Add(Scale(a,1.0f-t),Scale(b,t));
 }
 inline constexpr float Height = 76.0f;
@@ -92,12 +92,12 @@ struct Frame {
     float launchGlow = 0.0f;
     float railVertical = Height;
     float deploymentDelay = 0.0f;
-    Vector3 center{}, right{}, up{}, forward{}, cameraSubject{};
-    Vector3 World(Vector3 local) const {
+    ge3::Vector3 center{}, right{}, up{}, forward{}, cameraSubject{};
+    ge3::Vector3 World(ge3::Vector3 local) const {
         return Add(center,Add(Scale(right,local.x),
             Add(Scale(up,local.y),Scale(forward,local.z))));
     }
-    Vector3 Bay(uint32_t slot) const {
+    ge3::Vector3 Bay(uint32_t slot) const {
         return World({(slot&1u) ? BayLateral : -BayLateral,BayHeight,0.0f});
     }
 };
@@ -123,12 +123,12 @@ inline void ApplyArchFlight(Frame& frame,const RailPath& rail,float distance,flo
     const float weight=approach*(1-leave);
     if(weight<=0)return;
     const auto firing=ArchFiringFrame(rail,archDistance);
-    const auto unit=[](Vector3 v,Vector3 fallback) {
+    const auto unit=[](ge3::Vector3 v,ge3::Vector3 fallback) {
         const float length=std::hypot(v.x,v.y,v.z);
         return length>.0001f?Scale(v,1/length):fallback;
     };
-    const auto cross=[](Vector3 a,Vector3 b) {
-        return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+    const auto cross=[](ge3::Vector3 a,ge3::Vector3 b) {
+        return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
     };
     frame.center=Mix(frame.center,firing.center,weight);
     frame.railDistance=std::lerp(frame.railDistance,firing.railDistance,weight);
@@ -140,32 +140,32 @@ inline void ApplyArchFlight(Frame& frame,const RailPath& rail,float distance,flo
 
 inline void ApplyOpeningCombatClearance(Frame& frame,float distance,float elapsed) {
     const float clear=Smooth(elapsed,1.8f,4.5f)*(1-Smooth(distance,1250,1410));
-    const Vector3 offset=Add(Scale(frame.right,-46.0f*clear),
+    const ge3::Vector3 offset=Add(Scale(frame.right,-46.0f*clear),
         Add(Scale(frame.up,68.0f*clear),Scale(frame.forward,82.0f*clear)));
     frame.center=Add(frame.center,offset);
     frame.railVertical+=68.0f*clear;
     frame.railDistance+=82.0f*clear;
 }
 
-inline Vector3 WeaponLocalDirection(const Frame& carrier,int part,Vector3 target) {
+inline ge3::Vector3 WeaponLocalDirection(const Frame& carrier,int part,ge3::Vector3 target) {
     const auto mount=carrier.World(WeaponMount(part));
-    const Vector3 delta{target.x-mount.x,target.y-mount.y,target.z-mount.z};
-    const auto dot=[&](Vector3 axis){return delta.x*axis.x+delta.y*axis.y+delta.z*axis.z;};
+    const ge3::Vector3 delta{target.x-mount.x,target.y-mount.y,target.z-mount.z};
+    const auto dot=[&](ge3::Vector3 axis){return delta.x*axis.x+delta.y*axis.y+delta.z*axis.z;};
     return {dot(carrier.right),dot(carrier.up),dot(carrier.forward)};
 }
 
-inline Vector3 WeaponLookRotation(Vector3 localDirection) {
+inline ge3::Vector3 WeaponLookRotation(ge3::Vector3 localDirection) {
     return {std::atan2(localDirection.y,std::hypot(localDirection.x,localDirection.z)),
         std::atan2(-localDirection.x,-localDirection.z),0};
 }
 
-inline Vector3 WeaponCartRotation(const Frame& carrier,const RailPath& rail,int part,Vector3 cartRail) {
+inline ge3::Vector3 WeaponCartRotation(const Frame& carrier,const RailPath& rail,int part,ge3::Vector3 cartRail) {
     const auto cart=rail.Evaluate(cartRail.z);
     const auto world=Add(cart.position,Add(Scale(cart.right,cartRail.x),Scale(cart.up,cartRail.y)));
     auto local=WeaponLocalDirection(carrier,part,world);
     local.y-=PartMuzzleHeight*PartRadius[part];
     // Match the live turret's rail-relative aim before the battle takes over.
-    const Vector3 liveDirection{cartRail.x-PartLateral[part],
+    const ge3::Vector3 liveDirection{cartRail.x-PartLateral[part],
         cartRail.y-PartHeight-PartMuzzleHeight*PartRadius[part],-PartForwardDistance};
     const auto rotation=WeaponLookRotation(Mix(local,liveDirection,Smooth(cartRail.z,3290,3340)));
     return {(std::clamp)(rotation.x,-.52f,.20f),(std::clamp)(rotation.y,-.55f,.55f),0};
@@ -253,7 +253,7 @@ struct Deployment {
 };
 struct Flight {
     float distance=0.0f, lateral=0.0f, vertical=0.0f;
-    Vector3 rotation{};
+    ge3::Vector3 rotation{};
     bool released=false;
 };
 inline Flight Evaluate(const Deployment& launch,float playerDistance,bool bridgeEscort=false,bool bridgeLead=false) {

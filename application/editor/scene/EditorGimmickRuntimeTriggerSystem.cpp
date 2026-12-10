@@ -8,10 +8,10 @@ namespace editor {
 namespace {
 
 bool Overlaps(
-    const Vector3& lhsMin,
-    const Vector3& lhsMax,
-    const Vector3& rhsMin,
-    const Vector3& rhsMax) noexcept {
+    const ge3::Vector3& lhsMin,
+    const ge3::Vector3& lhsMax,
+    const ge3::Vector3& rhsMin,
+    const ge3::Vector3& rhsMax) noexcept {
     return lhsMin.x <= rhsMax.x &&
         lhsMax.x >= rhsMin.x &&
         lhsMin.y <= rhsMax.y &&

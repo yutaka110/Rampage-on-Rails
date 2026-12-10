@@ -8,7 +8,7 @@
 namespace editor {
 namespace {
 
-bool Different(Vector3 a, Vector3 b) {
+bool Different(ge3::Vector3 a, ge3::Vector3 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     const float z = a.z - b.z;
@@ -165,7 +165,7 @@ bool CourseOverviewMapEditTool::BeginDrag(const CourseOverviewMapPickResult& pic
     return state_.previewValid;
 }
 
-void CourseOverviewMapEditTool::UpdateDrag(Vector2 mapPosition) {
+void CourseOverviewMapEditTool::UpdateDrag(ge3::Vector2 mapPosition) {
     CourseRailAuthoringModel previewRail(previewCourse_);
     if (!previewRail.IsValid()) return;
     if (state_.dragKind == CourseOverviewMapItemKind::RailControlPoint) {
@@ -253,7 +253,7 @@ void CourseOverviewMapEditTool::CommitDrag() {
     }
 }
 
-void CourseOverviewMapEditTool::AddRailPoint(Vector2 mapPosition) {
+void CourseOverviewMapEditTool::AddRailPoint(ge3::Vector2 mapPosition) {
     if (!CanMutate(CourseOverviewMapItemKind::RailControlPoint) || rail_->Model() == nullptr) return;
     const auto snapped = snapping_->SnapRailAnchor(
         mapPosition, (std::numeric_limits<float>::quiet_NaN)(),
@@ -278,7 +278,7 @@ void CourseOverviewMapEditTool::AddRailPoint(Vector2 mapPosition) {
     }
 }
 
-void CourseOverviewMapEditTool::AddEnemy(Vector2 mapPosition) {
+void CourseOverviewMapEditTool::AddEnemy(ge3::Vector2 mapPosition) {
     if (!CanMutate(CourseOverviewMapItemKind::EnemyPlacement) || enemies_->Model() == nullptr) return;
     const auto snapped = snapping_->SnapRailAnchor(
         mapPosition, (std::numeric_limits<float>::quiet_NaN)(),
@@ -301,7 +301,7 @@ void CourseOverviewMapEditTool::AddEnemy(Vector2 mapPosition) {
     }
 }
 
-void CourseOverviewMapEditTool::AddWave(Vector2 mapPosition) {
+void CourseOverviewMapEditTool::AddWave(ge3::Vector2 mapPosition) {
     if (!CanMutate(CourseOverviewMapItemKind::Wave) || rail_->Model() == nullptr) return;
     const auto snapped = snapping_->SnapRailDistance(
         mapPosition, overview_->Projection(), *rail_->Model());

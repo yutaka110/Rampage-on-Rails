@@ -288,8 +288,8 @@ bool EncounterDirector::HasAimableEnemy(const EncounterDirectorFrameInput& input
     availabilityAge_ = 0.0f;
     availabilityVisible_ = true;
     if (input.visibilityQuery) {
-        const auto origin = input.visibilityQuery->aim ? input.visibilityQuery->aim->worldRayOrigin : Vector3{};
-        const Vector3 delta{candidate->worldPosition.x-origin.x, candidate->worldPosition.y-origin.y,
+        const auto origin = input.visibilityQuery->aim ? input.visibilityQuery->aim->worldRayOrigin : ge3::Vector3{};
+        const ge3::Vector3 delta{candidate->worldPosition.x-origin.x, candidate->worldPosition.y-origin.y,
             candidate->worldPosition.z-origin.z};
         const float length = std::sqrt(delta.x*delta.x + delta.y*delta.y + delta.z*delta.z);
         availabilityVisible_ = false;

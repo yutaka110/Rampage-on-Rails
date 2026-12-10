@@ -119,7 +119,7 @@ BeamRendererOperationalStatus EvaluateBeamRendererOperationalStatus(
 }
 } // namespace vfx
 
-static XMMATRIX ToXmmatrix(const Matrix4x4& matrix)
+static XMMATRIX ToXmmatrix(const ge3::Matrix4x4& matrix)
 {
     return XMMatrixSet(
         matrix.m[0][0], matrix.m[0][1], matrix.m[0][2], matrix.m[0][3],
@@ -262,8 +262,8 @@ void BeamRenderer::Simulate(
     ID3D12DescriptorHeap* descriptorHeaps[] = { context.srvDescriptorHeap };
     commandList->SetDescriptorHeaps(1, descriptorHeaps);
 
-    Vector4 tint = {0.9f, 0.75f, 1.0f, 1.0f};
-    Vector3 scale = {1.0f, 1.0f, 1.0f};
+    ge3::Vector4 tint = {0.9f, 0.75f, 1.0f, 1.0f};
+    ge3::Vector3 scale = {1.0f, 1.0f, 1.0f};
     float emissive = 1.0f;
     if (input.primary.instance != nullptr &&
         input.primary.componentCommon != nullptr &&

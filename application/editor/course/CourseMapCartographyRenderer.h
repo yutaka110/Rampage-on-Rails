@@ -15,9 +15,9 @@
 namespace editor {
 
 struct CourseMapCartographyTriangle final {
-    Vector2 a{};
-    Vector2 b{};
-    Vector2 c{};
+    ge3::Vector2 a{};
+    ge3::Vector2 b{};
+    ge3::Vector2 c{};
     uint32_t fillColor = 0;
     float depth = 0.0f;
     std::string stableId;
@@ -26,7 +26,7 @@ struct CourseMapCartographyTriangle final {
 };
 
 struct CourseMapCartographyOutline final {
-    std::vector<Vector2> points;
+    std::vector<ge3::Vector2> points;
     uint32_t color = 0xffffffffu;
     uint32_t glowColor = 0;
     float thickness = 1.0f;
@@ -72,7 +72,7 @@ struct CourseMapCartographyFrame final {
     // A pan-only projection change does not alter cartographic geometry. The
     // front frame remains immutable and is translated at presentation time
     // until the latest requested projection has been rebuilt.
-    Vector2 presentationOffset{};
+    ge3::Vector2 presentationOffset{};
     std::vector<CourseMapCartographyTriangle> triangles;
     std::vector<CourseMapCartographyOutline> outlines;
     CourseMapCartographyRenderStats stats{};
@@ -167,7 +167,7 @@ private:
     static bool CanScreenTranslate(
         const FrameKey& retained,
         const FrameKey& requested) noexcept;
-    static Vector2 ScreenTranslation(
+    static ge3::Vector2 ScreenTranslation(
         const FrameKey& retained,
         const FrameKey& requested) noexcept;
 

@@ -8,15 +8,15 @@
 namespace {
 constexpr float kPi = 3.14159265358979323846f;
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector3 Multiply(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Multiply(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x * b.x, a.y * b.y, a.z * b.z};
 }
 
@@ -50,7 +50,7 @@ float DegreesToRadians(float degrees) {
     return degrees * kPi / 180.0f;
 }
 
-Vector3 RotationFromRailTangent(const Vector3& tangent) {
+ge3::Vector3 RotationFromRailTangent(const ge3::Vector3& tangent) {
     const float yaw = std::atan2(tangent.x, tangent.z);
     const float pitch = std::asin((std::clamp)(-tangent.y, -1.0f, 1.0f));
     return {pitch, yaw, 0.0f};
@@ -70,7 +70,7 @@ CourseTerrainLayer LayerForClusterType(CourseRockClusterType type) {
     return CourseTerrainLayer::HeroLandmark;
 }
 
-Vector3 ScaleForCluster(
+ge3::Vector3 ScaleForCluster(
     const CourseRockCluster& cluster,
     uint32_t seed,
     float normalizedIndex) {
@@ -109,7 +109,7 @@ float ClampToLaneEdge(float lateral, float clearLaneRadius, float fallbackSign) 
     return sign * (radius + std::abs(lateral) * 0.35f);
 }
 
-Vector3 LocalOffsetForCluster(
+ge3::Vector3 LocalOffsetForCluster(
     const CourseRockCluster& cluster,
     uint32_t seed,
     uint32_t index) {
@@ -191,7 +191,7 @@ void DebrisCompositionSystem::BuildVisibleRockInstances(
                 : 0.0f;
             const float forwardJitter = SignedHash(seed + 53u) * cluster.spread.z;
             const RailPathSample sample = railPath.Evaluate(cluster.distance + forwardJitter);
-            Vector3 offset = LocalOffsetForCluster(cluster, seed, index);
+            ge3::Vector3 offset = LocalOffsetForCluster(cluster, seed, index);
             const CourseRockCluster::InstanceTransformOverride* transformOverride =
                 FindInstanceOverride(cluster, index);
             if (transformOverride != nullptr) {

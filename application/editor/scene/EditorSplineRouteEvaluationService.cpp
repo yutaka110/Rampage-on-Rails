@@ -14,32 +14,32 @@ void SetError(std::string* errorMessage, std::string message) {
     if (errorMessage != nullptr) *errorMessage = std::move(message);
 }
 
-Vector3 Add(const Vector3& left, const Vector3& right) noexcept {
+ge3::Vector3 Add(const ge3::Vector3& left, const ge3::Vector3& right) noexcept {
     return {
         left.x + right.x, left.y + right.y, left.z + right.z};
 }
 
-Vector3 Subtract(const Vector3& left, const Vector3& right) noexcept {
+ge3::Vector3 Subtract(const ge3::Vector3& left, const ge3::Vector3& right) noexcept {
     return {
         left.x - right.x, left.y - right.y, left.z - right.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) noexcept {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector3 Lerp(
-    const Vector3& left,
-    const Vector3& right,
+ge3::Vector3 Lerp(
+    const ge3::Vector3& left,
+    const ge3::Vector3& right,
     float amount) noexcept {
     return Add(left, Scale(Subtract(right, left), amount));
 }
 
-float Dot(const Vector3& left, const Vector3& right) noexcept {
+float Dot(const ge3::Vector3& left, const ge3::Vector3& right) noexcept {
     return left.x * right.x + left.y * right.y + left.z * right.z;
 }
 
-Vector3 Cross(const Vector3& left, const Vector3& right) noexcept {
+ge3::Vector3 Cross(const ge3::Vector3& left, const ge3::Vector3& right) noexcept {
     return {
         left.y * right.z - left.z * right.y,
         left.z * right.x - left.x * right.z,
@@ -47,32 +47,32 @@ Vector3 Cross(const Vector3& left, const Vector3& right) noexcept {
     };
 }
 
-float LengthSquared(const Vector3& value) noexcept {
+float LengthSquared(const ge3::Vector3& value) noexcept {
     return Dot(value, value);
 }
 
-float Length(const Vector3& value) noexcept {
+float Length(const ge3::Vector3& value) noexcept {
     return std::sqrt(LengthSquared(value));
 }
 
-Vector3 NormalizeOr(
-    const Vector3& value,
-    const Vector3& fallback) noexcept {
+ge3::Vector3 NormalizeOr(
+    const ge3::Vector3& value,
+    const ge3::Vector3& fallback) noexcept {
     const float length = Length(value);
     return length > kEpsilon ? Scale(value, 1.0f / length) : fallback;
 }
 
 float DistanceSquared(
-    const Vector3& left,
-    const Vector3& right) noexcept {
+    const ge3::Vector3& left,
+    const ge3::Vector3& right) noexcept {
     return LengthSquared(Subtract(left, right));
 }
 
-Vector3 CatmullRom(
-    const Vector3& p0,
-    const Vector3& p1,
-    const Vector3& p2,
-    const Vector3& p3,
+ge3::Vector3 CatmullRom(
+    const ge3::Vector3& p0,
+    const ge3::Vector3& p1,
+    const ge3::Vector3& p2,
+    const ge3::Vector3& p3,
     float t) noexcept {
     const float t2 = t * t;
     const float t3 = t2 * t;
@@ -89,11 +89,11 @@ Vector3 CatmullRom(
     };
 }
 
-Vector3 CatmullRomDerivative(
-    const Vector3& p0,
-    const Vector3& p1,
-    const Vector3& p2,
-    const Vector3& p3,
+ge3::Vector3 CatmullRomDerivative(
+    const ge3::Vector3& p0,
+    const ge3::Vector3& p1,
+    const ge3::Vector3& p2,
+    const ge3::Vector3& p3,
     float t) noexcept {
     const float t2 = t * t;
     return {
@@ -115,10 +115,10 @@ Vector3 CatmullRomDerivative(
     };
 }
 
-Quaternion QuaternionFromBasis(
-    const Vector3& right,
-    const Vector3& up,
-    const Vector3& forward) noexcept {
+ge3::Quaternion QuaternionFromBasis(
+    const ge3::Vector3& right,
+    const ge3::Vector3& up,
+    const ge3::Vector3& forward) noexcept {
     const float m00 = right.x;
     const float m01 = right.y;
     const float m02 = right.z;
@@ -129,7 +129,7 @@ Quaternion QuaternionFromBasis(
     const float m21 = forward.y;
     const float m22 = forward.z;
     const float trace = m00 + m11 + m22;
-    Quaternion result{};
+    ge3::Quaternion result{};
     if (trace > 0.0f) {
         const float scale = std::sqrt(trace + 1.0f) * 2.0f;
         result.w = 0.25f * scale;
@@ -158,7 +158,7 @@ Quaternion QuaternionFromBasis(
         result.y = (m12 + m21) / scale;
         result.z = 0.25f * scale;
     }
-    return Normalize(result);
+    return ge3::Normalize(result);
 }
 
 float WrapDistance(float distance, float length) noexcept {
@@ -195,7 +195,7 @@ bool EditorSplineRouteEvaluationService::Build(
     }
     built.arcLengthTable_.reserve(
         static_cast<std::size_t>(sampleCount + 1));
-    Vector3 previous = built.EvaluatePositionAtParameter(0.0f);
+    ge3::Vector3 previous = built.EvaluatePositionAtParameter(0.0f);
     built.arcLengthTable_.push_back({0.0f, 0.0f, previous});
     for (uint64_t sampleIndex = 1;
          sampleIndex <= sampleCount;
@@ -203,7 +203,7 @@ bool EditorSplineRouteEvaluationService::Build(
         const float parameter =
             static_cast<float>(sampleIndex) /
             static_cast<float>(component.reparameterizationSteps);
-        const Vector3 position =
+        const ge3::Vector3 position =
             built.EvaluatePositionAtParameter(parameter);
         built.totalLength_ += Length(Subtract(position, previous));
         built.arcLengthTable_.push_back(
@@ -256,26 +256,26 @@ EditorSplineRouteEvaluationService::EvaluateNormalized(
         totalLength_);
 }
 
-Vector3 EditorSplineRouteEvaluationService::EvaluatePosition(
+ge3::Vector3 EditorSplineRouteEvaluationService::EvaluatePosition(
     float distance,
     EditorSplineRouteDistanceMode mode) const {
     return EvaluateDistance(distance, mode).position;
 }
 
-Vector3 EditorSplineRouteEvaluationService::EvaluateTangent(
+ge3::Vector3 EditorSplineRouteEvaluationService::EvaluateTangent(
     float distance,
     EditorSplineRouteDistanceMode mode) const {
     return EvaluateDistance(distance, mode).tangent;
 }
 
-Quaternion EditorSplineRouteEvaluationService::EvaluateRotation(
+ge3::Quaternion EditorSplineRouteEvaluationService::EvaluateRotation(
     float distance,
     EditorSplineRouteDistanceMode mode) const {
     return EvaluateDistance(distance, mode).rotation;
 }
 
 float EditorSplineRouteEvaluationService::FindNearestDistance(
-    const Vector3& localPosition,
+    const ge3::Vector3& localPosition,
     uint32_t refinementIterations) const {
     if (!valid_ || arcLengthTable_.size() < 2) return -1.0f;
     float bestDistance = 0.0f;
@@ -289,7 +289,7 @@ float EditorSplineRouteEvaluationService::FindNearestDistance(
             arcLengthTable_[index - 1];
         const EditorSplineRouteArcLengthEntry& right =
             arcLengthTable_[index];
-        const Vector3 edge = Subtract(right.position, left.position);
+        const ge3::Vector3 edge = Subtract(right.position, left.position);
         const float edgeLengthSquared = LengthSquared(edge);
         const float amount = edgeLengthSquared > kEpsilon
             ? (std::clamp)(
@@ -297,7 +297,7 @@ float EditorSplineRouteEvaluationService::FindNearestDistance(
                     edgeLengthSquared,
                 0.0f, 1.0f)
             : 0.0f;
-        const Vector3 projected =
+        const ge3::Vector3 projected =
             Lerp(left.position, right.position, amount);
         const float candidateSquared =
             DistanceSquared(localPosition, projected);
@@ -338,10 +338,10 @@ float EditorSplineRouteEvaluationService::FindNearestDistance(
         ? refined : bestDistance;
 }
 
-std::vector<Vector3>
+std::vector<ge3::Vector3>
 EditorSplineRouteEvaluationService::SamplePolyline(
     float spacing) const {
-    std::vector<Vector3> result;
+    std::vector<ge3::Vector3> result;
     if (!valid_ || !std::isfinite(spacing) ||
         spacing <= kEpsilon) return result;
     const double requestedIntervals = std::ceil(
@@ -360,7 +360,7 @@ EditorSplineRouteEvaluationService::SamplePolyline(
     return result;
 }
 
-Vector3
+ge3::Vector3
 EditorSplineRouteEvaluationService::EvaluatePositionAtParameter(
     float parameter) const {
     if (component_.controlPoints.size() < 2 ||
@@ -376,7 +376,7 @@ EditorSplineRouteEvaluationService::EvaluatePositionAtParameter(
     }
     const uint32_t count =
         static_cast<uint32_t>(component_.controlPoints.size());
-    const auto point = [&](int64_t index) -> const Vector3& {
+    const auto point = [&](int64_t index) -> const ge3::Vector3& {
         if (component_.closedLoop) {
             const int64_t wrapped =
                 (index % static_cast<int64_t>(count) +
@@ -390,8 +390,8 @@ EditorSplineRouteEvaluationService::EvaluatePositionAtParameter(
         return component_.controlPoints[
             static_cast<std::size_t>(clampedIndex)].position;
     };
-    const Vector3& p1 = point(segment);
-    const Vector3& p2 = point(static_cast<int64_t>(segment) + 1);
+    const ge3::Vector3& p1 = point(segment);
+    const ge3::Vector3& p2 = point(static_cast<int64_t>(segment) + 1);
     if (component_.interpolation ==
         EditorSplineRouteInterpolation::Linear) {
         return Lerp(p1, p2, t);
@@ -403,7 +403,7 @@ EditorSplineRouteEvaluationService::EvaluatePositionAtParameter(
         t);
 }
 
-Vector3
+ge3::Vector3
 EditorSplineRouteEvaluationService::EvaluateDerivativeAtParameter(
     float parameter) const {
     if (component_.controlPoints.size() < 2 ||
@@ -419,7 +419,7 @@ EditorSplineRouteEvaluationService::EvaluateDerivativeAtParameter(
     }
     const uint32_t count =
         static_cast<uint32_t>(component_.controlPoints.size());
-    const auto point = [&](int64_t index) -> const Vector3& {
+    const auto point = [&](int64_t index) -> const ge3::Vector3& {
         if (component_.closedLoop) {
             const int64_t wrapped =
                 (index % static_cast<int64_t>(count) +
@@ -433,8 +433,8 @@ EditorSplineRouteEvaluationService::EvaluateDerivativeAtParameter(
         return component_.controlPoints[
             static_cast<std::size_t>(clampedIndex)].position;
     };
-    const Vector3& p1 = point(segment);
-    const Vector3& p2 = point(static_cast<int64_t>(segment) + 1);
+    const ge3::Vector3& p1 = point(segment);
+    const ge3::Vector3& p2 = point(static_cast<int64_t>(segment) + 1);
     if (component_.interpolation ==
         EditorSplineRouteInterpolation::Linear) {
         return Subtract(p2, p1);
@@ -463,7 +463,7 @@ EditorSplineRouteEvaluationService::EvaluateParameter(
         segmentT = 1.0f;
     }
     sample.position = EvaluatePositionAtParameter(parameter);
-    Vector3 derivative = EvaluateDerivativeAtParameter(parameter);
+    ge3::Vector3 derivative = EvaluateDerivativeAtParameter(parameter);
     if (LengthSquared(derivative) <= kEpsilon) {
         const float parameterDelta =
             1.0f /
@@ -479,14 +479,14 @@ EditorSplineRouteEvaluationService::EvaluateParameter(
     }
     sample.tangent =
         NormalizeOr(derivative, {0.0f, 0.0f, 1.0f});
-    Vector3 desiredUp =
+    ge3::Vector3 desiredUp =
         NormalizeOr(component_.upVector, {0.0f, 1.0f, 0.0f});
     sample.right = Cross(desiredUp, sample.tangent);
     if (LengthSquared(sample.right) <= kEpsilon) {
-        const Vector3 fallbackUp =
+        const ge3::Vector3 fallbackUp =
             std::abs(sample.tangent.y) < 0.99f
-            ? Vector3{0.0f, 1.0f, 0.0f}
-            : Vector3{1.0f, 0.0f, 0.0f};
+            ? ge3::Vector3{0.0f, 1.0f, 0.0f}
+            : ge3::Vector3{1.0f, 0.0f, 0.0f};
         sample.right = Cross(fallbackUp, sample.tangent);
     }
     sample.right =

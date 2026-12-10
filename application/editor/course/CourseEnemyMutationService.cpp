@@ -59,7 +59,7 @@ private:
     CourseEnemyMutationSnapshot after_;
 };
 
-bool SameVector(const Vector3& a, const Vector3& b) {
+bool SameVector(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x == b.x && a.y == b.y && a.z == b.z;
 }
 

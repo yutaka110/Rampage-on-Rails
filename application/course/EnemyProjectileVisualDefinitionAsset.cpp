@@ -85,7 +85,7 @@ bool EnemyProjectileVisualDefinitionAsset::LoadFromFile(
 
 bool EnemyProjectileVisualDefinitionAsset::Validate(
     std::string* errorMessage) const {
-    const auto finiteColor = [](const Vector4& color) {
+    const auto finiteColor = [](const ge3::Vector4& color) {
         return std::isfinite(color.x) && std::isfinite(color.y) &&
             std::isfinite(color.z) && std::isfinite(color.w);
     };

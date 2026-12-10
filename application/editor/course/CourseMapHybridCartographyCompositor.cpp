@@ -11,12 +11,12 @@ namespace {
 constexpr std::size_t kLayerCount =
     static_cast<std::size_t>(CourseMapHybridGeometryLayer::Count);
 
-float PolygonArea(const std::vector<Vector2>& points) {
+float PolygonArea(const std::vector<ge3::Vector2>& points) {
     if (points.size() < 3u) return 0.0f;
     double twiceArea = 0.0;
     for (std::size_t i = 0; i < points.size(); ++i) {
-        const Vector2 a = points[i];
-        const Vector2 b = points[(i + 1u) % points.size()];
+        const ge3::Vector2 a = points[i];
+        const ge3::Vector2 b = points[(i + 1u) % points.size()];
         twiceArea += static_cast<double>(a.x) * b.y -
             static_cast<double>(b.x) * a.y;
     }
@@ -107,7 +107,7 @@ CourseMapHybridCartographyCompositor::BuildFrame(
         float maximumX = minimumX;
         float minimumY = outline.points.front().y;
         float maximumY = minimumY;
-        for (Vector2 point : outline.points) {
+        for (ge3::Vector2 point : outline.points) {
             minimumX = (std::min)(minimumX, point.x);
             maximumX = (std::max)(maximumX, point.x);
             minimumY = (std::min)(minimumY, point.y);

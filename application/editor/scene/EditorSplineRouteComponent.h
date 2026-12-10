@@ -21,7 +21,7 @@ enum class EditorSplineRouteInterpolation : uint32_t {
 
 struct EditorSplineRouteControlPoint {
     std::string id;
-    Vector3 position{};
+    ge3::Vector3 position{};
 };
 
 struct EditorSplineRouteComponent {
@@ -38,7 +38,7 @@ struct EditorSplineRouteComponent {
         EditorSplineRouteInterpolation::CatmullRom;
     bool closedLoop = false;
     uint32_t reparameterizationSteps = 16;
-    Vector3 upVector{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 upVector{0.0f, 1.0f, 0.0f};
     bool debugDraw = true;
 
     bool Validate(std::string* errorMessage = nullptr) const;

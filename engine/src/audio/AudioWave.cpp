@@ -6,7 +6,7 @@
 #include <cstring>
 #include <utility>
 
-namespace audio {
+namespace ge3::audio {
 
 SoundData SoundLoadWave(const char* filename) {
 	// HRESULT result;
@@ -118,4 +118,4 @@ void SoundPlayWave(IXAudio2* xAudio2, const SoundData& soundData) {
 
 
 
-} // namespace audio
+} // namespace ge3::audio

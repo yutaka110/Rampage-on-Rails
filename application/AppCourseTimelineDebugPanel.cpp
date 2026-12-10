@@ -790,7 +790,7 @@ bool InputString(const char* label, std::string& value) {
     return false;
 }
 
-bool DragVector3(const char* label, Vector3& value, float speed, float minValue, float maxValue) {
+bool DragVector3(const char* label, ge3::Vector3& value, float speed, float minValue, float maxValue) {
     float values[3] = {value.x, value.y, value.z};
     if (ImGui::DragFloat3(label, values, speed, minValue, maxValue, "%.2f")) {
         value = {values[0], values[1], values[2]};
@@ -799,7 +799,7 @@ bool DragVector3(const char* label, Vector3& value, float speed, float minValue,
     return false;
 }
 
-bool ColorEditVector4(const char* label, Vector4& value) {
+bool ColorEditVector4(const char* label, ge3::Vector4& value) {
     float values[4] = {value.x, value.y, value.z, value.w};
     if (ImGui::ColorEdit4(label, values)) {
         value = {values[0], values[1], values[2], values[3]};
@@ -949,7 +949,7 @@ std::string FormatPropertyUInt(uint32_t value) {
     return buffer;
 }
 
-std::string FormatPropertyVector3(const Vector3& value) {
+std::string FormatPropertyVector3(const ge3::Vector3& value) {
     char buffer[128]{};
     std::snprintf(buffer, sizeof(buffer), "%.3f, %.3f, %.3f", value.x, value.y, value.z);
     return buffer;
@@ -1071,11 +1071,11 @@ bool TrackedDragVector3(
     const editor::EditorObjectHandle& target,
     const char* label,
     const char* propertyPath,
-    Vector3& value,
+    ge3::Vector3& value,
     float speed,
     float minValue,
     float maxValue) {
-    const Vector3 before = value;
+    const ge3::Vector3 before = value;
     if (!DragVector3(label, value, speed, minValue, maxValue)) {
         return false;
     }
@@ -2109,12 +2109,12 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
         changed |= TrackedDragFloat(input, propertyTarget, "Vertical", "CourseTerrainPlacement.verticalOffset", placement.verticalOffset, 0.25f, -500.0f, 500.0f, "%.2f");
         changed |= TrackedDragFloat(input, propertyTarget, "Forward", "CourseTerrainPlacement.forwardOffset", placement.forwardOffset, 0.25f, -500.0f, 500.0f, "%.2f");
         changed |= TrackedDragVector3(input, propertyTarget, "Scale", "CourseTerrainPlacement.scale", placement.scale, 0.10f, 0.01f, 200.0f);
-        Vector3 rotationDegrees = {
+        ge3::Vector3 rotationDegrees = {
             placement.rotation.x * 180.0f / 3.14159265358979323846f,
             placement.rotation.y * 180.0f / 3.14159265358979323846f,
             placement.rotation.z * 180.0f / 3.14159265358979323846f,
         };
-        const Vector3 beforeRotationDegrees = rotationDegrees;
+        const ge3::Vector3 beforeRotationDegrees = rotationDegrees;
         if (DragVector3("Rotation Deg", rotationDegrees, 0.25f, -360.0f, 360.0f)) {
             placement.rotation = {
                 rotationDegrees.x * 3.14159265358979323846f / 180.0f,
@@ -2192,12 +2192,12 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
                 ToCourseRockClusterTypeString(cluster.type));
             changed = true;
         }
-        Vector3 clusterRotationDegrees = {
+        ge3::Vector3 clusterRotationDegrees = {
             cluster.rotation.x * 180.0f / 3.14159265358979323846f,
             cluster.rotation.y * 180.0f / 3.14159265358979323846f,
             cluster.rotation.z * 180.0f / 3.14159265358979323846f,
         };
-        const Vector3 beforeClusterRotationDegrees = clusterRotationDegrees;
+        const ge3::Vector3 beforeClusterRotationDegrees = clusterRotationDegrees;
         if (DragVector3("Rotation Deg", clusterRotationDegrees, 0.25f, -360.0f, 360.0f)) {
             cluster.rotation = {
                 clusterRotationDegrees.x * 3.14159265358979323846f / 180.0f,
@@ -2319,12 +2319,12 @@ bool DrawCourseObjectEditor(const CourseTimelineDebugPanelInput& input, CourseAs
                     changed = true;
                 }
                 ImGui::TableNextColumn();
-                Vector3 overrideRotationDegrees = {
+                ge3::Vector3 overrideRotationDegrees = {
                     transformOverride.rotation.x * 180.0f / 3.14159265358979323846f,
                     transformOverride.rotation.y * 180.0f / 3.14159265358979323846f,
                     transformOverride.rotation.z * 180.0f / 3.14159265358979323846f,
                 };
-                const Vector3 beforeOverrideRotationDegrees = overrideRotationDegrees;
+                const ge3::Vector3 beforeOverrideRotationDegrees = overrideRotationDegrees;
                 if (DragVector3("##Rotation", overrideRotationDegrees, 0.25f, -360.0f, 360.0f)) {
                     transformOverride.rotation = {
                         overrideRotationDegrees.x * 3.14159265358979323846f / 180.0f,

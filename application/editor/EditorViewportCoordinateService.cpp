@@ -5,11 +5,11 @@
 namespace editor {
 namespace {
 
-Vector3 SubtractVector(const Vector3& a, const Vector3& b) {
+ge3::Vector3 SubtractVector(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float lengthSquared = value.x * value.x + value.y * value.y + value.z * value.z;
     if (lengthSquared <= 0.000001f) {
         return fallback;
@@ -18,8 +18,8 @@ Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
     return {value.x * invLength, value.y * invLength, value.z * invLength};
 }
 
-Vector3 TransformCoordLocal(const Vector3& point, const Matrix4x4& matrix) {
-    const auto [x, y, z, w] = TransformToClipSpace({point.x, point.y, point.z, 1.0f}, matrix);
+ge3::Vector3 TransformCoordLocal(const ge3::Vector3& point, const ge3::Matrix4x4& matrix) {
+    const auto [x, y, z, w] = ge3::TransformToClipSpace({point.x, point.y, point.z, 1.0f}, matrix);
     if (std::abs(w) <= 0.00001f) {
         return {x, y, z};
     }
@@ -102,13 +102,13 @@ EditorViewportCoordinatePoint EditorViewportCoordinateService::RenderToNdc(
         RenderPointVisible(renderX, renderY)};
 }
 
-EditorViewportProjectedPoint EditorViewportCoordinateService::ProjectWorld(const Vector3& world) const {
+EditorViewportProjectedPoint EditorViewportCoordinateService::ProjectWorld(const ge3::Vector3& world) const {
     EditorViewportProjectedPoint result{};
     if (!ViewportAvailable()) {
         return result;
     }
 
-    const Vector4 clip = TransformToClipSpace({world.x, world.y, world.z, 1.0f}, context_.viewProjection);
+    const ge3::Vector4 clip = ge3::TransformToClipSpace({world.x, world.y, world.z, 1.0f}, context_.viewProjection);
     if (clip.w <= 0.00001f) {
         result.behind = true;
         return result;
@@ -135,15 +135,15 @@ EditorViewportProjectedPoint EditorViewportCoordinateService::ProjectWorld(const
     return result;
 }
 
-EditorViewportCoordinatePoint EditorViewportCoordinateService::WorldToNdc(const Vector3& world) const {
+EditorViewportCoordinatePoint EditorViewportCoordinateService::WorldToNdc(const ge3::Vector3& world) const {
     return ProjectWorld(world).ndc;
 }
 
-EditorViewportCoordinatePoint EditorViewportCoordinateService::WorldToRender(const Vector3& world) const {
+EditorViewportCoordinatePoint EditorViewportCoordinateService::WorldToRender(const ge3::Vector3& world) const {
     return ProjectWorld(world).render;
 }
 
-EditorViewportCoordinatePoint EditorViewportCoordinateService::WorldToDisplay(const Vector3& world) const {
+EditorViewportCoordinatePoint EditorViewportCoordinateService::WorldToDisplay(const ge3::Vector3& world) const {
     return ProjectWorld(world).display;
 }
 
@@ -155,9 +155,9 @@ EditorViewportWorldRay EditorViewportCoordinateService::RenderToWorldRay(
         return {};
     }
 
-    const Matrix4x4 inverseViewProjection = Inverse(context_.viewProjection);
-    const Vector3 nearPoint = TransformCoordLocal({ndc.x, ndc.y, 0.0f}, inverseViewProjection);
-    const Vector3 farPoint = TransformCoordLocal({ndc.x, ndc.y, 1.0f}, inverseViewProjection);
+    const ge3::Matrix4x4 inverseViewProjection = ge3::Inverse(context_.viewProjection);
+    const ge3::Vector3 nearPoint = TransformCoordLocal({ndc.x, ndc.y, 0.0f}, inverseViewProjection);
+    const ge3::Vector3 farPoint = TransformCoordLocal({ndc.x, ndc.y, 1.0f}, inverseViewProjection);
     return {
         nearPoint,
         NormalizeOr(SubtractVector(farPoint, nearPoint), {0.0f, 0.0f, 1.0f}),

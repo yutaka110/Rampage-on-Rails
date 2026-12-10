@@ -12,7 +12,7 @@ struct EditorViewportCoordinateContext {
     EditorPanelRect viewportRect{};
     uint32_t renderWidth = 0;
     uint32_t renderHeight = 0;
-    Matrix4x4 viewProjection = MakeIdentity4x4();
+    ge3::Matrix4x4 viewProjection = ge3::MakeIdentity4x4();
 };
 
 struct EditorViewportCoordinatePoint {
@@ -22,8 +22,8 @@ struct EditorViewportCoordinatePoint {
 };
 
 struct EditorViewportWorldRay {
-    Vector3 origin{};
-    Vector3 direction{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 origin{};
+    ge3::Vector3 direction{0.0f, 0.0f, 1.0f};
     bool valid = false;
 };
 
@@ -53,10 +53,10 @@ public:
     EditorViewportCoordinatePoint RenderToNdc(float renderX, float renderY) const;
     EditorViewportWorldRay RenderToWorldRay(float renderX, float renderY) const;
     EditorViewportWorldRay DisplayToWorldRay(float displayX, float displayY) const;
-    EditorViewportProjectedPoint ProjectWorld(const Vector3& world) const;
-    EditorViewportCoordinatePoint WorldToNdc(const Vector3& world) const;
-    EditorViewportCoordinatePoint WorldToRender(const Vector3& world) const;
-    EditorViewportCoordinatePoint WorldToDisplay(const Vector3& world) const;
+    EditorViewportProjectedPoint ProjectWorld(const ge3::Vector3& world) const;
+    EditorViewportCoordinatePoint WorldToNdc(const ge3::Vector3& world) const;
+    EditorViewportCoordinatePoint WorldToRender(const ge3::Vector3& world) const;
+    EditorViewportCoordinatePoint WorldToDisplay(const ge3::Vector3& world) const;
 
     bool DisplayPointInside(float displayX, float displayY) const;
     bool RenderPointVisible(float renderX, float renderY, float margin = 0.0f) const;

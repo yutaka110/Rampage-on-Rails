@@ -17,7 +17,7 @@ public:
     static constexpr float LandingSeconds=1.2f;
     static constexpr float LaunchSpeed=78.0f;
     static constexpr float DepartureRunout=160.0f;
-    void Begin(float distance,Vector3 source,float bridgeOrigin=0,float entrySpeed=36) {
+    void Begin(float distance,ge3::Vector3 source,float bridgeOrigin=0,float entrySpeed=36) {
         *this={};phase_=Phase::Warning;anchor_=distance;source_=source;
         const float stoppingRoom=(std::max)(90.0f,entrySpeed*entrySpeed/84.0f+50);
         arc_.start=bridgeOrigin+std::ceil((distance+stoppingRoom-bridgeOrigin)/20)*20;
@@ -53,9 +53,9 @@ public:
     float PhaseAge()const{return phaseAge_;}
     float Anchor()const{return anchor_;}
     uint32_t Target()const{return target_;}
-    Vector3 Source()const{return source_;}
+    ge3::Vector3 Source()const{return source_;}
     const RailVehicleRideArc& Arc()const{return arc_;}
-    Vector3 TargetRail()const{return {-6.6f,6.5f,arc_.start+25};}
+    ge3::Vector3 TargetRail()const{return {-6.6f,6.5f,arc_.start+25};}
     float Deploy()const{return phase_==Phase::Release?Smooth((phaseAge_-.14f)/(ReleaseSeconds-.14f)):phase_>=Phase::Boost?1.0f:0;}
     float TimeScale()const {
         if(Aiming())return inFlight_?.55f:.22f;
@@ -215,7 +215,7 @@ private:
     void Enter(Phase p){phase_=p;phaseAge_=0;}
     Phase phase_=Phase::Dormant;
     RailVehicleRideArc arc_{};
-    Vector3 source_{};
+    ge3::Vector3 source_{};
     float anchor_=0,age_=0,phaseAge_=0,distance_=0;
     float releaseTimeScale_=.22f,launchStartAge_=-1,launchEntryRequest_=0;
     uint32_t target_=0;

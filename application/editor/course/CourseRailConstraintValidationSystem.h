@@ -32,7 +32,7 @@ struct CourseRailConstraintSettings final {
 struct CourseRailConstraintEnvironment final {
     // Returns available clearance in world units, or a negative value when
     // the environment has no answer for this point.
-    std::function<float(const Vector3&, float corridorRadius)> queryClearance;
+    std::function<float(const ge3::Vector3&, float corridorRadius)> queryClearance;
 };
 
 struct CourseRailConstraintIssue final {
@@ -41,14 +41,14 @@ struct CourseRailConstraintIssue final {
     std::string message;
     std::string pointGuid;
     std::string segmentGuid;
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     float railDistance = 0.0f;
     float measuredValue = 0.0f;
     float limitValue = 0.0f;
 };
 
 struct CourseRailConstraintSample final {
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     float railDistance = 0.0f;
     float grade = 0.0f;
     float turnRadius = 0.0f;

@@ -16,7 +16,7 @@ struct RailPulseShot final {
     static constexpr float TrailSeconds = 0.050f;
     static constexpr float MuzzleSeconds = 0.030f;
     uint64_t shotId = 0;
-    Vector3 start{}, end{}, muzzleOffset{};
+    ge3::Vector3 start{}, end{}, muzzleOffset{};
     float length = 0.0f, age = 0.0f;
     float radius = ContactRadius;
     static float InitialDistance(float length) { return (std::min)(length * .25f, 2.1f); }
@@ -29,15 +29,15 @@ struct RailPulseShot final {
     float HeadDistance() const {
         return std::lerp(InitialDistance(length),length,(std::clamp)(age/Duration(),0.0f,1.0f));
     }
-    Vector3 Head(float side = 0.0f) const { return Position(HeadDistance(),side); }
-    Vector3 Tail(float side = 0.0f) const {
+    ge3::Vector3 Head(float side = 0.0f) const { return Position(HeadDistance(),side); }
+    ge3::Vector3 Tail(float side = 0.0f) const {
         return Position((std::max)(0.0f,HeadDistance()-BoltLength),side);
     }
     float TrailStartDistance() const {
         const float elapsed = age - TrailSeconds;
         return std::clamp(std::lerp(InitialDistance(length), length, elapsed / Duration()), 0.0f, length);
     }
-    Vector3 TrailStart(float side = 0.0f) const { return Position(TrailStartDistance(), side); }
+    ge3::Vector3 TrailStart(float side = 0.0f) const { return Position(TrailStartDistance(), side); }
     float TrailOpacity() const {
         const float remaining = std::clamp((VisibleDuration() - age) / TrailSeconds, 0.0f, 1.0f);
         return remaining * remaining * (3.0f - 2.0f * remaining);
@@ -45,7 +45,7 @@ struct RailPulseShot final {
     float MuzzleOpacity() const { return std::clamp(1.0f - age / MuzzleSeconds, 0.0f, 1.0f); }
 
 private:
-    Vector3 Position(float distance, float side) const {
+    ge3::Vector3 Position(float distance, float side) const {
         const float progress=distance/length;
         return {
             std::lerp(start.x+muzzleOffset.x*side,end.x,progress),
@@ -64,13 +64,13 @@ public:
         for (auto& shot : shots_) shot.age += dt;
         std::erase_if(shots_, [](const auto& shot) { return shot.age >= shot.VisibleDuration(); });
     }
-    bool Enqueue(uint64_t id, Vector3 start, Vector3 end, float age = 0.0f,
-        float radius = RailPulseShot::ContactRadius, Vector3 muzzleOffset = {.9f,0,0}) {
-        const auto finite = [](Vector3 p) { return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z); };
+    bool Enqueue(uint64_t id, ge3::Vector3 start, ge3::Vector3 end, float age = 0.0f,
+        float radius = RailPulseShot::ContactRadius, ge3::Vector3 muzzleOffset = {.9f,0,0}) {
+        const auto finite = [](ge3::Vector3 p) { return std::isfinite(p.x) && std::isfinite(p.y) && std::isfinite(p.z); };
         if (!id || !finite(start) || !finite(end) || !finite(muzzleOffset) || !std::isfinite(age) || age < 0.0f ||
             !std::isfinite(radius) || radius<=0 ||
             std::any_of(shots_.begin(), shots_.end(), [id](const auto& shot) { return shot.shotId == id; })) return false;
-        const Vector3 delta{end.x-start.x, end.y-start.y, end.z-start.z};
+        const ge3::Vector3 delta{end.x-start.x, end.y-start.y, end.z-start.z};
         const float length = std::sqrt(delta.x*delta.x + delta.y*delta.y + delta.z*delta.z);
         if (!std::isfinite(length) || length < 0.05f) return false;
         RailPulseShot shot{id,start,end,muzzleOffset,length,age,radius};

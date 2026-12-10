@@ -50,7 +50,7 @@ float Hash01(float value) {
     return hashed - std::floor(hashed);
 }
 
-Vector3 Lerp(const Vector3& a, const Vector3& b, float t) {
+ge3::Vector3 Lerp(const ge3::Vector3& a, const ge3::Vector3& b, float t) {
     return {
         a.x + (b.x - a.x) * t,
         a.y + (b.y - a.y) * t,
@@ -58,21 +58,21 @@ Vector3 Lerp(const Vector3& a, const Vector3& b, float t) {
     };
 }
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector3 OrbPosition(float time) {
+ge3::Vector3 OrbPosition(float time) {
     const float phase = Clamp01(time / kLifetime);
-    const Vector3 a{-2.05f, 0.88f, -2.12f};
-    const Vector3 b{-1.40f, 1.10f, -1.84f};
-    const Vector3 c{0.30f, 1.34f, -1.66f};
-    const Vector3 d{0.58f, 1.06f, -1.86f};
-    Vector3 p{};
+    const ge3::Vector3 a{-2.05f, 0.88f, -2.12f};
+    const ge3::Vector3 b{-1.40f, 1.10f, -1.84f};
+    const ge3::Vector3 c{0.30f, 1.34f, -1.66f};
+    const ge3::Vector3 d{0.58f, 1.06f, -1.86f};
+    ge3::Vector3 p{};
     if (phase < 0.34f) {
         p = Lerp(a, b, SmoothStep(phase / 0.34f));
     } else if (phase < 0.72f) {
@@ -101,7 +101,7 @@ struct StrikeVisualLayers {
 struct StrikeEvent {
     float start = 0.0f;
     float duration = 0.0f;
-    Vector3 target{};
+    ge3::Vector3 target{};
     float seed = 0.0f;
     bool secondary = false;
     StrikeVisualLayers layers{};
@@ -349,7 +349,7 @@ void ElectricOrbStrikeRenderer::Draw(
     commandList->IASetIndexBuffer(&indexBufferView_);
 
     const float time = Clamp01((std::max)(0.0f, state.electricOrbStrikeTimer) / kLifetime) * kLifetime;
-    const Vector3 orb = OrbPosition(time);
+    const ge3::Vector3 orb = OrbPosition(time);
     float orbCharge = 0.58f + 0.16f * std::sin(time * 10.0f);
     const bool showcaseElectric =
         state.showcaseMode &&
@@ -374,18 +374,18 @@ void ElectricOrbStrikeRenderer::Draw(
         const float residue = Pulse(local - 0.04f, 0.22f, 2.18f);
         const bool hasBoltStartBlend = strike.layers.boltStartBlend > 0.001f;
         if (boltIntensity > 0.001f) {
-            const Vector3 strikeOrb = Add(orb, {
+            const ge3::Vector3 strikeOrb = Add(orb, {
                 std::sin(strike.seed + time * 2.2f) * 0.10f,
                 std::cos(strike.seed * 0.7f + time * 2.5f) * 0.08f,
                 0.0f
             });
-            const Vector3 boltStart = hasBoltStartBlend
+            const ge3::Vector3 boltStart = hasBoltStartBlend
                 ? Lerp(strikeOrb, strike.target, strike.layers.boltStartBlend)
                 : strikeOrb;
             const float width = (strike.secondary ? 0.017f : 0.026f) * (0.92f + strike.layers.plasmaStrength * 0.34f);
-            const Vector4 boltColor = strike.secondary
-                ? Vector4{1.0f, 0.54f, 0.98f, 0.48f + strike.layers.plasmaStrength * 0.22f}
-                : Vector4{1.0f, 0.74f, 1.0f, 0.62f + strike.layers.plasmaStrength * 0.18f};
+            const ge3::Vector4 boltColor = strike.secondary
+                ? ge3::Vector4{1.0f, 0.54f, 0.98f, 0.48f + strike.layers.plasmaStrength * 0.22f}
+                : ge3::Vector4{1.0f, 0.74f, 1.0f, 0.62f + strike.layers.plasmaStrength * 0.18f};
             DrawBolt(
                 commandList,
                 context,
@@ -402,8 +402,8 @@ void ElectricOrbStrikeRenderer::Draw(
                 strike.layers.floorHeatStrength);
             if (hasBoltStartBlend && strike.layers.plasmaStrength > 1.0f) {
                 const float guidedLayer = Clamp01(strike.layers.boltStartBlend / 0.06f);
-                const Vector3 membraneStart = Lerp(boltStart, strike.target, 0.02f);
-                const Vector3 membraneEnd = Lerp(boltStart, strike.target, 0.90f);
+                const ge3::Vector3 membraneStart = Lerp(boltStart, strike.target, 0.02f);
+                const ge3::Vector3 membraneEnd = Lerp(boltStart, strike.target, 0.90f);
                 const float dx = membraneEnd.x - membraneStart.x;
                 const float dy = membraneEnd.y - membraneStart.y;
                 const float length = (std::max)(0.22f, std::sqrt(dx * dx + dy * dy));
@@ -417,7 +417,7 @@ void ElectricOrbStrikeRenderer::Draw(
                     {1.0f, boltIntensity * strike.layers.plasmaStrength * showcaseIntensity * (0.52f + guidedLayer * 0.18f), time, strike.seed + 88.0f},
                     {width * (17.0f + guidedLayer * 4.0f), 0.34f, -2.0f, 0.46f + guidedLayer * 0.08f});
 
-                const Vector3 frontEnd = Lerp(boltStart, strike.target, 0.34f);
+                const ge3::Vector3 frontEnd = Lerp(boltStart, strike.target, 0.34f);
                 const float frontDx = frontEnd.x - boltStart.x;
                 const float frontDy = frontEnd.y - boltStart.y;
                 const float frontLength = (std::max)(0.16f, std::sqrt(frontDx * frontDx + frontDy * frontDy));
@@ -497,8 +497,8 @@ void ElectricOrbStrikeRenderer::Draw(
     const float latePeak = Pulse(lateLocal, 0.22f, 1.62f);
     const float lateResidue = Pulse(lateLocal - 0.46f, 0.42f, 2.24f);
     if (latePeak > 0.001f || lateResidue > 0.001f) {
-        const Vector3 lateTarget{0.78f, -0.68f, -1.22f};
-        const Vector3 lateStart = Add(orb, {
+        const ge3::Vector3 lateTarget{0.78f, -0.68f, -1.22f};
+        const ge3::Vector3 lateStart = Add(orb, {
             std::sin(time * 2.8f + 0.7f) * 0.08f,
             std::cos(time * 2.1f + 1.3f) * 0.06f,
             0.0f});
@@ -539,8 +539,8 @@ void ElectricOrbStrikeRenderer::Draw(
         Pulse(heroLocal - 0.30f, 0.038f, 0.54f) * 0.84f);
     const float heroResidue = Pulse(heroLocal - 0.26f, 0.42f, 1.76f);
     if (heroPeak > 0.001f || heroResidue > 0.001f) {
-        const Vector3 heroTarget{0.88f, -0.68f, -1.22f};
-        const Vector3 heroStart = Add(orb, {
+        const ge3::Vector3 heroTarget{0.88f, -0.68f, -1.22f};
+        const ge3::Vector3 heroStart = Add(orb, {
             std::sin(time * 3.4f + 1.1f) * 0.055f,
             std::cos(time * 2.8f + 0.6f) * 0.050f,
             0.0f});
@@ -559,18 +559,18 @@ void ElectricOrbStrikeRenderer::Draw(
                 181.0f,
                 {1.0f, 0.62f, 0.96f, 0.62f});
 
-            const Vector3 boltRoot = Lerp(heroStart, heroTarget, 0.20f);
+            const ge3::Vector3 boltRoot = Lerp(heroStart, heroTarget, 0.20f);
             for (int i = 0; i < 2; ++i) {
                 const float index = static_cast<float>(i);
                 const float h = Hash01(181.0f + index * 23.0f + std::floor(time * 52.0f));
                 const float t = 0.66f + index * 0.16f + (h - 0.5f) * 0.055f;
-                const Vector3 a = Lerp(boltRoot, heroTarget, Clamp01(t - 0.035f));
-                const Vector3 b = Lerp(boltRoot, heroTarget, Clamp01(t + 0.026f));
+                const ge3::Vector3 a = Lerp(boltRoot, heroTarget, Clamp01(t - 0.035f));
+                const ge3::Vector3 b = Lerp(boltRoot, heroTarget, Clamp01(t + 0.026f));
                 const float dx = b.x - a.x;
                 const float dy = b.y - a.y;
                 const float length = (std::max)(0.105f, std::sqrt(dx * dx + dy * dy)) * (0.62f + h * 0.22f);
                 const float angle = std::atan2(dy, dx) + (h - 0.5f) * 0.48f;
-                const Vector3 mid = Add(Scale(Add(a, b), 0.5f), {
+                const ge3::Vector3 mid = Add(Scale(Add(a, b), 0.5f), {
                     (Hash01(193.0f + index * 17.0f) - 0.5f) * 0.055f,
                     (Hash01(199.0f + index * 13.0f) - 0.5f) * 0.040f,
                     -0.004f});
@@ -626,8 +626,8 @@ void ElectricOrbStrikeRenderer::Draw(
         Pulse(encoreLocal - 0.30f, 0.036f, 0.58f) * 0.96f);
     const float encoreResidue = Pulse(encoreLocal - 0.22f, 0.46f, 1.96f);
     if (encorePeak > 0.001f || encoreResidue > 0.001f) {
-        const Vector3 encoreTarget{0.92f, -0.68f, -1.22f};
-        const Vector3 encoreStart = Add(orb, {
+        const ge3::Vector3 encoreTarget{0.92f, -0.68f, -1.22f};
+        const ge3::Vector3 encoreStart = Add(orb, {
             std::sin(time * 3.8f + 1.9f) * 0.050f,
             std::cos(time * 3.0f + 0.2f) * 0.048f,
             0.0f});
@@ -646,18 +646,18 @@ void ElectricOrbStrikeRenderer::Draw(
                 241.0f,
                 {1.0f, 0.62f, 0.96f, 0.64f});
 
-            const Vector3 boltRoot = Lerp(encoreStart, encoreTarget, 0.20f);
+            const ge3::Vector3 boltRoot = Lerp(encoreStart, encoreTarget, 0.20f);
             for (int i = 0; i < 2; ++i) {
                 const float index = static_cast<float>(i);
                 const float h = Hash01(241.0f + index * 29.0f + std::floor(time * 57.0f));
                 const float t = 0.66f + index * 0.15f + (h - 0.5f) * 0.050f;
-                const Vector3 a = Lerp(boltRoot, encoreTarget, Clamp01(t - 0.034f));
-                const Vector3 b = Lerp(boltRoot, encoreTarget, Clamp01(t + 0.026f));
+                const ge3::Vector3 a = Lerp(boltRoot, encoreTarget, Clamp01(t - 0.034f));
+                const ge3::Vector3 b = Lerp(boltRoot, encoreTarget, Clamp01(t + 0.026f));
                 const float dx = b.x - a.x;
                 const float dy = b.y - a.y;
                 const float length = (std::max)(0.112f, std::sqrt(dx * dx + dy * dy)) * (0.66f + h * 0.22f);
                 const float angle = std::atan2(dy, dx) + (h - 0.5f) * 0.46f;
-                const Vector3 mid = Add(Scale(Add(a, b), 0.5f), {
+                const ge3::Vector3 mid = Add(Scale(Add(a, b), 0.5f), {
                     (Hash01(257.0f + index * 17.0f) - 0.5f) * 0.052f,
                     (Hash01(263.0f + index * 13.0f) - 0.5f) * 0.036f,
                     -0.004f});
@@ -712,8 +712,8 @@ void ElectricOrbStrikeRenderer::Draw(
     const float closingCore = Pulse(closingLocal, 0.020f, 0.28f);
     const float closingEcho = Pulse(closingLocal - 0.22f, 0.030f, 0.30f);
     if (closingCore > 0.001f || closingEcho > 0.001f) {
-        const Vector3 closingRight{0.88f, -0.68f, -1.22f};
-        const Vector3 closingCenter{0.26f, -0.67f, -1.25f};
+        const ge3::Vector3 closingRight{0.88f, -0.68f, -1.22f};
+        const ge3::Vector3 closingCenter{0.26f, -0.67f, -1.25f};
         DrawImpact(
             commandList,
             context,
@@ -764,12 +764,12 @@ void ElectricOrbStrikeRenderer::Draw(
     const float finalResidue = Pulse(finalLocal - 0.16f, 0.28f, 1.18f);
     if (finalPeak > 0.001f || finalResidue > 0.001f) {
         const float finalSpread = SmoothStep(finalLocal / 0.70f);
-        const Vector3 finalTarget{
+        const ge3::Vector3 finalTarget{
             0.92f + std::sin(finalLocal * 8.2f) * 0.035f * finalSpread,
             -0.68f + std::sin(finalLocal * 5.1f + 0.8f) * 0.020f * finalSpread,
             -1.22f};
-        const Vector3 finalEchoTarget = Add(finalTarget, {-0.16f, 0.025f, -0.018f});
-        const Vector3 finalStart = Add(orb, {
+        const ge3::Vector3 finalEchoTarget = Add(finalTarget, {-0.16f, 0.025f, -0.018f});
+        const ge3::Vector3 finalStart = Add(orb, {
             std::sin(time * 3.6f + 2.2f) * 0.05f,
             std::cos(time * 2.7f + 0.4f) * 0.05f,
             0.0f});
@@ -844,21 +844,21 @@ void ElectricOrbStrikeRenderer::Draw(
 void ElectricOrbStrikeRenderer::DrawQuad(
     ID3D12GraphicsCommandList* commandList,
     const VfxRenderContext& context,
-    const Vector3& position,
-    const Vector3& scale,
+    const ge3::Vector3& position,
+    const ge3::Vector3& scale,
     float rotationZ,
-    const Vector4& color,
-    const Vector4& params0,
-    const Vector4& params1) const {
+    const ge3::Vector4& color,
+    const ge3::Vector4& params0,
+    const ge3::Vector4& params1) const {
     if (context.frameState == nullptr) {
         return;
     }
-    const Matrix4x4 world = MakeAffineMatrix(
+    const ge3::Matrix4x4 world = ge3::MakeAffineMatrix(
         scale,
-        Vector3{0.0f, 0.0f, rotationZ},
+        ge3::Vector3{0.0f, 0.0f, rotationZ},
         position);
     DrawConstants constants{};
-    constants.worldViewProjection = Multiply(world, context.frameState->viewProjectionMatrix);
+    constants.worldViewProjection = ge3::Multiply(world, context.frameState->viewProjectionMatrix);
     constants.color = color;
     constants.params0 = params0;
     constants.params1 = params1;
@@ -873,13 +873,13 @@ void ElectricOrbStrikeRenderer::DrawQuad(
 void ElectricOrbStrikeRenderer::DrawBolt(
     ID3D12GraphicsCommandList* commandList,
     const VfxRenderContext& context,
-    const Vector3& start,
-    const Vector3& end,
+    const ge3::Vector3& start,
+    const ge3::Vector3& end,
     float width,
     float intensity,
     float time,
     float seed,
-    const Vector4& color,
+    const ge3::Vector4& color,
     float plasmaStrength,
     float coreStrength,
     float sparkStrength,
@@ -892,7 +892,7 @@ void ElectricOrbStrikeRenderer::DrawBolt(
 
     auto pointOnBolt = [&](float t, float salt) {
         const float clampedT = Clamp01(t);
-        Vector3 p = Lerp(start, end, clampedT);
+        ge3::Vector3 p = Lerp(start, end, clampedT);
         const float body = 1.0f - std::abs(clampedT - 0.5f) * 0.82f;
         const float wave = std::sin((clampedT * 5.8f + seed * 0.13f + frame * 0.07f + salt) * kPi);
         const float snap = Hash01(seed * 3.0f + salt * 17.0f + std::floor(clampedT * 9.0f) * 5.0f + frame) - 0.5f;
@@ -908,9 +908,9 @@ void ElectricOrbStrikeRenderer::DrawBolt(
         const float centerT = (layer + 0.50f + (Hash01(seed + layer * 17.0f + frame) - 0.5f) * 0.22f) /
             static_cast<float>(kPlasmaBandCount);
         const float span = 0.115f + Hash01(seed + layer * 21.0f + frame) * 0.060f;
-        const Vector3 a = pointOnBolt(centerT - span, layer + 17.0f);
-        const Vector3 b = pointOnBolt(centerT + span, layer + 23.0f);
-        const Vector3 center = Add(Scale(Add(a, b), 0.5f), {
+        const ge3::Vector3 a = pointOnBolt(centerT - span, layer + 17.0f);
+        const ge3::Vector3 b = pointOnBolt(centerT + span, layer + 23.0f);
+        const ge3::Vector3 center = Add(Scale(Add(a, b), 0.5f), {
             (Hash01(seed + layer * 37.0f + frame) - 0.5f) * 0.075f,
             (Hash01(seed + layer * 41.0f + frame) - 0.5f) * 0.050f,
             0.0f});
@@ -937,9 +937,9 @@ void ElectricOrbStrikeRenderer::DrawBolt(
         const float index = static_cast<float>(i);
         const float t = 0.30f + index * 0.36f + (Hash01(seed + index * 19.0f + frame) - 0.5f) * 0.075f;
         const float segmentSpan = 0.014f + Hash01(seed + index * 23.0f) * 0.010f;
-        const Vector3 a = pointOnBolt(t - segmentSpan, 101.0f + index * 5.0f);
-        const Vector3 b = pointOnBolt(t + segmentSpan, 105.0f + index * 5.0f);
-        const Vector3 mid = Scale(Add(a, b), 0.5f);
+        const ge3::Vector3 a = pointOnBolt(t - segmentSpan, 101.0f + index * 5.0f);
+        const ge3::Vector3 b = pointOnBolt(t + segmentSpan, 105.0f + index * 5.0f);
+        const ge3::Vector3 mid = Scale(Add(a, b), 0.5f);
         const float dx = b.x - a.x;
         const float dy = b.y - a.y;
         const float length = (std::max)(0.038f, std::sqrt(dx * dx + dy * dy));
@@ -970,9 +970,9 @@ void ElectricOrbStrikeRenderer::DrawBolt(
             continue;
         }
 
-        const Vector3 a = pointOnBolt(baseT - 0.035f, chunkIndex + 1.0f);
-        const Vector3 b = pointOnBolt(baseT + 0.035f, chunkIndex + 2.0f);
-        const Vector3 center = pointOnBolt(baseT, chunkIndex + 3.0f);
+        const ge3::Vector3 a = pointOnBolt(baseT - 0.035f, chunkIndex + 1.0f);
+        const ge3::Vector3 b = pointOnBolt(baseT + 0.035f, chunkIndex + 2.0f);
+        const ge3::Vector3 center = pointOnBolt(baseT, chunkIndex + 3.0f);
         const float tangentAngle = std::atan2(b.y - a.y, b.x - a.x);
         const float angle = tangentAngle + (Hash01(seed + chunkIndex * 31.0f + frame) - 0.5f) * 0.40f;
         const float hot = 0.70f + Hash01(seed * 13.0f + chunkIndex * 5.9f + frame) * 0.72f;
@@ -1013,7 +1013,7 @@ void ElectricOrbStrikeRenderer::DrawBolt(
             const float branchSide = Hash01(seed + chunkIndex * 41.0f) < 0.5f ? -1.0f : 1.0f;
             const float branchAngle = tangentAngle + branchSide * (0.70f + Hash01(seed + chunkIndex * 23.0f) * 0.78f);
             const float branchLength = boltLength * (0.035f + Hash01(seed + chunkIndex * 31.0f) * 0.070f);
-            const Vector3 branchMid = Add(center, {
+            const ge3::Vector3 branchMid = Add(center, {
                 std::cos(branchAngle) * branchLength * 0.36f,
                 std::sin(branchAngle) * branchLength * 0.36f,
                 0.0f});
@@ -1077,7 +1077,7 @@ void ElectricOrbStrikeRenderer::DrawBolt(
 void ElectricOrbStrikeRenderer::DrawImpact(
     ID3D12GraphicsCommandList* commandList,
     const VfxRenderContext& context,
-    const Vector3& position,
+    const ge3::Vector3& position,
     float localTime,
     float intensity,
     float seed,
@@ -1179,7 +1179,7 @@ void ElectricOrbStrikeRenderer::DrawImpact(
     for (int i = 0; i < 8; ++i) {
         const float h = Hash01(seed + static_cast<float>(i) * 8.37f);
         const float side = (i == 0) ? 0.0f : (h < 0.5f ? -1.0f : 1.0f);
-        const Vector3 puffOffset{
+        const ge3::Vector3 puffOffset{
             side * (0.05f + h * 0.32f),
             0.055f + Hash01(seed + i * 12.0f) * 0.145f,
             -0.02f - static_cast<float>(i) * 0.006f};
@@ -1213,7 +1213,7 @@ void ElectricOrbStrikeRenderer::DrawImpact(
         const float rootSide = (Hash01(seed + i * 19.0f) - 0.5f) * 0.18f;
         const float side = (h - 0.5f) * 0.34f + rootSide;
         const float height = (0.11f + Hash01(seed + i * 16.0f) * 0.30f) * verticalPulse;
-        const Vector3 offset{
+        const ge3::Vector3 offset{
             side * verticalPulse,
             0.082f + height * 0.42f,
             0.0f};
@@ -1242,7 +1242,7 @@ void ElectricOrbStrikeRenderer::DrawImpact(
             continue;
         }
         const float length = (0.11f + Hash01(seed + i * 9.0f) * 0.46f) * sparkPulse;
-        const Vector3 offset{
+        const ge3::Vector3 offset{
             std::cos(angle) * length * (family == 0 ? 0.24f : 0.40f) + (Hash01(seed + i * 3.3f) - 0.5f) * 0.090f,
             std::sin(angle) * length * 0.34f + 0.046f + Hash01(seed + i * 5.7f) * 0.038f,
             0.0f};
@@ -1266,7 +1266,7 @@ void ElectricOrbStrikeRenderer::DrawImpact(
             continue;
         }
         const float travel = (0.08f + Hash01(seed + i * 11.0f) * 0.92f) * (1.0f - particleLife * 0.12f);
-        const Vector3 offset{
+        const ge3::Vector3 offset{
             std::cos(angle) * travel * 0.46f,
             std::sin(angle) * travel * 0.30f + 0.045f + h * 0.18f,
             0.0f};
@@ -1286,7 +1286,7 @@ void ElectricOrbStrikeRenderer::DrawImpact(
 void ElectricOrbStrikeRenderer::DrawSmokeVolume(
     ID3D12GraphicsCommandList* commandList,
     const VfxRenderContext& context,
-    const Vector3& position,
+    const ge3::Vector3& position,
     float localTime,
     float density,
     float seed) const {
@@ -1305,7 +1305,7 @@ void ElectricOrbStrikeRenderer::DrawSmokeVolume(
         const float clusterCenter = cluster == 0 ? 0.0f : (cluster == 1 ? -0.34f : 0.34f);
         const float clusterDensity = cluster == 0 ? 0.88f : (cluster == 1 ? 0.76f : 0.82f);
         const float clusterWidth = cluster == 0 ? 0.20f : 0.15f;
-        const Vector3 offset{
+        const ge3::Vector3 offset{
             clusterCenter + (h - 0.5f) * clusterWidth + (h - 0.5f) * 0.12f * drift,
             0.056f + layer * 0.066f + Hash01(seed + i * 5.0f) * 0.045f,
             -0.058f - layer * 0.016f};
@@ -1358,7 +1358,7 @@ void ElectricOrbStrikeRenderer::DrawSmokeVolume(
 void ElectricOrbStrikeRenderer::DrawResidualSmoke(
     ID3D12GraphicsCommandList* commandList,
     const VfxRenderContext& context,
-    const Vector3& position,
+    const ge3::Vector3& position,
     float localTime,
     float intensity,
     float seed) const {

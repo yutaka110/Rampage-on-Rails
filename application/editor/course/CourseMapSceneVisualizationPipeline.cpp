@@ -23,35 +23,35 @@ uint8_t Alpha(float opacity) {
     return static_cast<uint8_t>((std::clamp)(opacity, 0.0f, 1.0f) * 255.0f + 0.5f);
 }
 
-Vector3 Add(Vector3 a, Vector3 b) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(Vector3 a, Vector3 b) {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector2 Add(Vector2 a, Vector2 b) {
+ge3::Vector2 Add(ge3::Vector2 a, ge3::Vector2 b) {
     return {a.x + b.x, a.y + b.y};
 }
 
-Vector2 Subtract(Vector2 a, Vector2 b) {
+ge3::Vector2 Subtract(ge3::Vector2 a, ge3::Vector2 b) {
     return {a.x - b.x, a.y - b.y};
 }
 
-Vector2 Scale(Vector2 value, float scale) {
+ge3::Vector2 Scale(ge3::Vector2 value, float scale) {
     return {value.x * scale, value.y * scale};
 }
 
-float LengthSquared(Vector2 value) {
+float LengthSquared(ge3::Vector2 value) {
     return value.x * value.x + value.y * value.y;
 }
 
-Vector2 Normalize(Vector2 value, Vector2 fallback = {0.0f, -1.0f}) {
+ge3::Vector2 Normalize(ge3::Vector2 value, ge3::Vector2 fallback = {0.0f, -1.0f}) {
     const float lengthSquared = LengthSquared(value);
     if (!std::isfinite(lengthSquared) || lengthSquared <= kEpsilon) return fallback;
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
@@ -83,28 +83,28 @@ float HashUnit(std::string_view stableId, uint32_t index, uint32_t channel) {
         static_cast<float>(0xffffffu);
 }
 
-float Cross(Vector2 origin, Vector2 a, Vector2 b) {
+float Cross(ge3::Vector2 origin, ge3::Vector2 a, ge3::Vector2 b) {
     return (a.x - origin.x) * (b.y - origin.y) -
         (a.y - origin.y) * (b.x - origin.x);
 }
 
-std::vector<Vector2> ConvexHull(std::vector<Vector2> points) {
-    std::sort(points.begin(), points.end(), [](Vector2 a, Vector2 b) {
+std::vector<ge3::Vector2> ConvexHull(std::vector<ge3::Vector2> points) {
+    std::sort(points.begin(), points.end(), [](ge3::Vector2 a, ge3::Vector2 b) {
         return a.x != b.x ? a.x < b.x : a.y < b.y;
     });
-    points.erase(std::unique(points.begin(), points.end(), [](Vector2 a, Vector2 b) {
+    points.erase(std::unique(points.begin(), points.end(), [](ge3::Vector2 a, ge3::Vector2 b) {
         return std::abs(a.x - b.x) <= 0.05f && std::abs(a.y - b.y) <= 0.05f;
     }), points.end());
     if (points.size() < 3) return points;
-    std::vector<Vector2> hull(points.size() * 2u);
+    std::vector<ge3::Vector2> hull(points.size() * 2u);
     std::size_t count = 0;
-    for (Vector2 point : points) {
+    for (ge3::Vector2 point : points) {
         while (count >= 2 && Cross(hull[count - 2], hull[count - 1], point) <= 0.0f) --count;
         hull[count++] = point;
     }
     const std::size_t lower = count + 1;
     for (std::size_t index = points.size() - 1; index > 0; --index) {
-        const Vector2 point = points[index - 1];
+        const ge3::Vector2 point = points[index - 1];
         while (count >= lower && Cross(hull[count - 2], hull[count - 1], point) <= 0.0f) --count;
         hull[count++] = point;
     }
@@ -113,13 +113,13 @@ std::vector<Vector2> ConvexHull(std::vector<Vector2> points) {
     return hull;
 }
 
-bool Intersects(const std::vector<Vector2>& points, const CourseOverviewMapRect& rect) {
+bool Intersects(const std::vector<ge3::Vector2>& points, const CourseOverviewMapRect& rect) {
     if (points.empty()) return false;
     float minX = (std::numeric_limits<float>::max)();
     float minY = (std::numeric_limits<float>::max)();
     float maxX = -(std::numeric_limits<float>::max)();
     float maxY = -(std::numeric_limits<float>::max)();
-    for (Vector2 point : points) {
+    for (ge3::Vector2 point : points) {
         minX = (std::min)(minX, point.x);
         minY = (std::min)(minY, point.y);
         maxX = (std::max)(maxX, point.x);
@@ -129,27 +129,27 @@ bool Intersects(const std::vector<Vector2>& points, const CourseOverviewMapRect&
         minY <= rect.y + rect.height && maxY >= rect.y;
 }
 
-float PolygonArea(const std::vector<Vector2>& points) {
+float PolygonArea(const std::vector<ge3::Vector2>& points) {
     if (points.size() < 3u) return 0.0f;
     float area = 0.0f;
     for (std::size_t i = 0; i < points.size(); ++i) {
-        const Vector2 a = points[i];
-        const Vector2 b = points[(i + 1u) % points.size()];
+        const ge3::Vector2 a = points[i];
+        const ge3::Vector2 b = points[(i + 1u) % points.size()];
         area += a.x * b.y - b.x * a.y;
     }
     return std::abs(area) * 0.5f;
 }
 
-std::vector<Vector2> ProjectBox(
+std::vector<ge3::Vector2> ProjectBox(
     const CourseOverviewMapProjection& projection,
-    Vector3 center,
-    Vector3 axisX,
-    Vector3 axisY,
-    Vector3 axisZ) {
-    std::vector<Vector2> points;
+    ge3::Vector3 center,
+    ge3::Vector3 axisX,
+    ge3::Vector3 axisY,
+    ge3::Vector3 axisZ) {
+    std::vector<ge3::Vector2> points;
     points.reserve(8);
     for (uint32_t corner = 0; corner < 8; ++corner) {
-        Vector3 world = center;
+        ge3::Vector3 world = center;
         world = Add(world, Scale(axisX, (corner & 1u) != 0 ? 1.0f : -1.0f));
         world = Add(world, Scale(axisY, (corner & 2u) != 0 ? 1.0f : -1.0f));
         world = Add(world, Scale(axisZ, (corner & 4u) != 0 ? 1.0f : -1.0f));
@@ -159,7 +159,7 @@ std::vector<Vector2> ProjectBox(
     return ConvexHull(std::move(points));
 }
 
-Vector3 RailLocal(
+ge3::Vector3 RailLocal(
     const CourseRailAuthoringModel& rail,
     float distance,
     float lateral,
@@ -195,16 +195,16 @@ void TerrainColors(
     }
 }
 
-Vector3 ParseVector(
+ge3::Vector3 ParseVector(
     const EditorSceneComponent* component,
     std::string_view name,
-    Vector3 fallback) {
+    ge3::Vector3 fallback) {
     if (component == nullptr) return fallback;
     const auto found = std::find_if(component->properties.begin(), component->properties.end(),
         [&](const EditorSceneProperty& property) { return property.name == name; });
     if (found == component->properties.end()) return fallback;
     std::istringstream stream(found->value);
-    Vector3 result{};
+    ge3::Vector3 result{};
     if (!(stream >> result.x >> result.y >> result.z) ||
         !std::isfinite(result.x) || !std::isfinite(result.y) || !std::isfinite(result.z)) {
         return fallback;
@@ -213,8 +213,8 @@ Vector3 ParseVector(
 }
 
 struct SceneProxyTransform final {
-    Vector3 position{};
-    Vector3 scale{1.0f, 1.0f, 1.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
 };
 
 SceneProxyTransform ResolveSceneProxy(
@@ -272,12 +272,12 @@ bool SelectedByDomainIndex(
         });
 }
 
-std::vector<Vector2> ActorSilhouette(
-    Vector2 center,
-    Vector2 forward,
+std::vector<ge3::Vector2> ActorSilhouette(
+    ge3::Vector2 center,
+    ge3::Vector2 forward,
     float radius,
     std::string_view actorId) {
-    const Vector2 side{-forward.y, forward.x};
+    const ge3::Vector2 side{-forward.y, forward.x};
     const auto point = [&](float along, float across) {
         return Add(center, Add(Scale(forward, along * radius), Scale(side, across * radius)));
     };
@@ -290,7 +290,7 @@ std::vector<Vector2> ActorSilhouette(
             point(-1.0f, 0.0f), point(-0.58f, -0.82f), point(0.42f, -0.88f)};
     }
     if (ContainsInsensitive(actorId, "probe")) {
-        std::vector<Vector2> result;
+        std::vector<ge3::Vector2> result;
         for (uint32_t index = 0; index < 10; ++index) {
             const float angle = static_cast<float>(index) * 0.62831853f;
             result.push_back({center.x + std::cos(angle) * radius,
@@ -481,7 +481,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
     const CourseMapSemanticLODPolicy lod = semanticLod_.Evaluate(projection);
     frame.semanticLod = lod.level;
     std::vector<CourseMapLabelCandidate> labelCandidates;
-    const auto addLabel = [&](Vector2 anchor, Vector2 preferred, uint32_t color,
+    const auto addLabel = [&](ge3::Vector2 anchor, ge3::Vector2 preferred, uint32_t color,
         std::string text, std::string stableId, CourseMapLabelPriority priority,
         bool selected = false) {
         if (!settings_.showLabels || text.empty()) return;
@@ -506,18 +506,18 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
             const float distance = placement.distance + placement.forwardOffset;
             const RailPathSample sample = path.Evaluate(
                 (std::clamp)(distance, 0.0f, rail.Length()));
-            const Vector3 center = RailLocal(
+            const ge3::Vector3 center = RailLocal(
                 rail, distance, placement.lateralOffset, placement.verticalOffset);
             const float yaw = placement.rotation.y * 0.017453292519943295f;
             const float cosine = std::cos(yaw);
             const float sine = std::sin(yaw);
-            const Vector3 localRight = Add(Scale(sample.right, cosine), Scale(sample.tangent, sine));
-            const Vector3 localForward = Add(Scale(sample.tangent, cosine), Scale(sample.right, -sine));
-            const Vector3 axisX = Scale(localRight,
+            const ge3::Vector3 localRight = Add(Scale(sample.right, cosine), Scale(sample.tangent, sine));
+            const ge3::Vector3 localForward = Add(Scale(sample.tangent, cosine), Scale(sample.right, -sine));
+            const ge3::Vector3 axisX = Scale(localRight,
                 (std::max)(1.0f, std::abs(placement.scale.x) * 0.5f));
-            const Vector3 axisY = Scale(sample.up,
+            const ge3::Vector3 axisY = Scale(sample.up,
                 (std::max)(1.0f, std::abs(placement.scale.y) * 0.5f));
-            const Vector3 axisZ = Scale(localForward,
+            const ge3::Vector3 axisZ = Scale(localForward,
                 (std::max)(1.0f, std::abs(placement.scale.z) * 0.5f));
             const auto projectedCenter =
                 projection.ProjectWorldScreenOnly(center);
@@ -550,7 +550,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                 proxy.locked = placement.editorLocked;
                 frame.screenSpaceProxies.push_back(std::move(proxy));
             }
-            std::vector<Vector2> polygon = ProjectBox(projection, center, axisX, axisY, axisZ);
+            std::vector<ge3::Vector2> polygon = ProjectBox(projection, center, axisX, axisY, axisZ);
             if (polygon.size() < 3 || !Intersects(polygon, frame.rect)) continue;
             if (PolygonArea(polygon) < lod.minimumPolygonAreaPixels) {
                 ++frame.stats.lodCulledPolygons;
@@ -602,11 +602,11 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
             } else if (cluster.anchor == CourseRockClusterAnchor::CeilingBreak) {
                 vertical += cluster.spread.y * 0.25f;
             }
-            const Vector3 center = RailLocal(
+            const ge3::Vector3 center = RailLocal(
                 rail, cluster.distance, lateral, vertical);
             const RailPathSample sample = path.Evaluate(
                 (std::clamp)(cluster.distance, 0.0f, rail.Length()));
-            std::vector<Vector2> polygon = ProjectBox(projection, center,
+            std::vector<ge3::Vector2> polygon = ProjectBox(projection, center,
                 Scale(sample.right, (std::max)(2.0f, cluster.spread.x * 0.5f)),
                 Scale(sample.up, (std::max)(2.0f, cluster.spread.y * 0.5f)),
                 Scale(sample.tangent, (std::max)(2.0f, cluster.spread.z * 0.5f)));
@@ -644,11 +644,11 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                 if (cluster.anchor == CourseRockClusterAnchor::CeilingBreak) vertical += cluster.spread.y * 0.5f;
                 const float distance = cluster.distance +
                     (HashUnit(cluster.editorGuid, index, 3) - 0.5f) * cluster.spread.z;
-                const Vector3 center = RailLocal(rail, distance, lateral, vertical);
+                const ge3::Vector3 center = RailLocal(rail, distance, lateral, vertical);
                 const RailPathSample sample = path.Evaluate((std::clamp)(distance, 0.0f, rail.Length()));
                 const float instanceScale = cluster.minScale +
                     (cluster.maxScale - cluster.minScale) * HashUnit(cluster.editorGuid, index, 4);
-                std::vector<Vector2> polygon = ProjectBox(projection, center,
+                std::vector<ge3::Vector2> polygon = ProjectBox(projection, center,
                     Scale(sample.right, (std::max)(0.8f, instanceScale * 2.2f)),
                     Scale(sample.up, (std::max)(0.8f, instanceScale * 1.7f)),
                     Scale(sample.tangent, (std::max)(0.8f, instanceScale * 2.0f)));
@@ -704,7 +704,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                 proxy.locked = entity.locked;
                 frame.screenSpaceProxies.push_back(std::move(proxy));
             }
-            std::vector<Vector2> polygon = ProjectBox(projection, transform.position,
+            std::vector<ge3::Vector2> polygon = ProjectBox(projection, transform.position,
                 {std::abs(transform.scale.x) * 0.5f, 0.0f, 0.0f},
                 {0.0f, std::abs(transform.scale.y) * 0.5f, 0.0f},
                 {0.0f, 0.0f, std::abs(transform.scale.z) * 0.5f});
@@ -730,7 +730,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
         }
     }
 
-    const auto addActor = [&](Vector3 center, Vector3 tangent, float radius,
+    const auto addActor = [&](ge3::Vector3 center, ge3::Vector3 tangent, float radius,
         std::string stableId, std::string actorAssetId, std::string displayName,
         uint32_t color, CourseMapSceneVisualKind kind, bool selected,
         bool enabled, bool locked) {
@@ -739,7 +739,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
         const auto projectedForward = projection.ProjectWorldScreenOnly(
             Add(center, Scale(tangent, (std::max)(4.0f, radius * 3.0f))));
         if (!projected.valid || !projectedForward.valid || !frame.rect.Contains(projected.mapPosition)) return;
-        const Vector2 forward = Normalize(
+        const ge3::Vector2 forward = Normalize(
             Subtract(projectedForward.mapPosition, projected.mapPosition));
         const float minimumRadius = selected
             ? lod.selectedActorRadiusPixels : lod.minimumActorRadiusPixels;
@@ -801,7 +801,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
                 const EnemyWaveUnit& unit = wave->units[unitIndex];
                 const float distance = event.distance + unit.distanceOffset;
                 const RailPathSample sample = path.Evaluate((std::clamp)(distance, 0.0f, rail.Length()));
-                const Vector3 center = RailLocal(
+                const ge3::Vector3 center = RailLocal(
                     rail, distance, unit.lateralOffset, unit.verticalOffset);
                 CourseActorAsset* asset = ResolveActorAsset(unit.actorAssetId);
                 const float radius = asset != nullptr ? asset->radius : unit.radius;
@@ -827,8 +827,8 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
     if (lod.clusterEncounterEnemies) {
         struct Cluster final {
             CourseMapSceneActorProxy actor{};
-            Vector2 sum{};
-            Vector3 worldSum{};
+            ge3::Vector2 sum{};
+            ge3::Vector3 worldSum{};
         };
         std::unordered_map<uint64_t, std::size_t> clusterLookup;
         std::vector<Cluster> clusters;
@@ -864,7 +864,7 @@ CourseMapSceneVisualizationPipeline::BuildFrame(
         }
         for (Cluster& cluster : clusters) {
             const float inverse = 1.0f / static_cast<float>(cluster.actor.clusterCount);
-            const Vector3 worldHeading = Subtract(
+            const ge3::Vector3 worldHeading = Subtract(
                 cluster.actor.worldHeadingEnd, cluster.actor.worldPosition);
             cluster.actor.center = Scale(cluster.sum, inverse);
             cluster.actor.worldPosition = Scale(cluster.worldSum, inverse);

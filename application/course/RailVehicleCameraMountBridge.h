@@ -29,9 +29,9 @@ struct RailVehicleCameraMountInput final {
 // safety, so mount motion can never bypass the existing commercial safeguards.
 struct RailVehicleCameraMountFrame final {
     bool active = false;
-    Vector3 anchorWorldPosition{};
-    Vector3 cameraOffset{};
-    Vector3 targetOffset{};
+    ge3::Vector3 anchorWorldPosition{};
+    ge3::Vector3 cameraOffset{};
+    ge3::Vector3 targetOffset{};
     float anchorBlend = 0.0f;
     float maximumAnchorCorrection = 0.0f;
     float rollOffsetRadians = 0.0f;

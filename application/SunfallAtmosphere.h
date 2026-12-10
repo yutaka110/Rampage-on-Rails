@@ -24,14 +24,14 @@ inline float SunfallOutdoorBlend(float distance,float start,float length,float s
 }
 
 struct SunfallFrameConstants {
-    Matrix4x4 inverseViewProjection{};
-    Matrix4x4 lightViewProjection{};
-    Vector4 cameraAndTime{};
-    Vector4 sunDirectionAndStrength{};
-    Vector4 sunColorAndDensity{};
-    Vector4 rangeHeightAndGround{};
-    Vector4 windAndShadow{};
-    Vector4 skyPalette{};
+    ge3::Matrix4x4 inverseViewProjection{};
+    ge3::Matrix4x4 lightViewProjection{};
+    ge3::Vector4 cameraAndTime{};
+    ge3::Vector4 sunDirectionAndStrength{};
+    ge3::Vector4 sunColorAndDensity{};
+    ge3::Vector4 rangeHeightAndGround{};
+    ge3::Vector4 windAndShadow{};
+    ge3::Vector4 skyPalette{};
 };
 static_assert(sizeof(SunfallFrameConstants) == 56 * sizeof(float));
 inline constexpr unsigned kSunfallFrameDwords=sizeof(SunfallFrameConstants)/sizeof(float);

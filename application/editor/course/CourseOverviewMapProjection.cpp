@@ -7,26 +7,26 @@
 namespace editor {
 namespace {
 
-Vector3 Add(Vector3 a, Vector3 b) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(Vector3 value, float scalar) {
+ge3::Vector3 Scale(ge3::Vector3 value, float scalar) {
     return {value.x * scalar, value.y * scalar, value.z * scalar};
 }
 
-float Dot(Vector3 a, Vector3 b) {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Cross(Vector3 a, Vector3 b) {
+ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) {
     return {
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
         a.x * b.y - a.y * b.x};
 }
 
-Vector3 Normalize(Vector3 value, Vector3 fallback) {
+ge3::Vector3 Normalize(ge3::Vector3 value, ge3::Vector3 fallback) {
     const float lengthSquared = Dot(value, value);
     if (!std::isfinite(lengthSquared) || lengthSquared <= 0.000001f) return fallback;
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
@@ -51,7 +51,7 @@ bool CourseOverviewMapProjection::Configure(
     const CourseOverviewMapProjectionSettings& settings,
     std::string* errorMessage,
     const CourseRailAuthoringModel* boundsRail,
-    const std::vector<Vector3>* additionalFitPoints) {
+    const std::vector<ge3::Vector3>* additionalFitPoints) {
     if (!settings.Validate(errorMessage)) return false;
     if (!std::isfinite(rect.x) || !std::isfinite(rect.y) || !std::isfinite(rect.width) || !std::isfinite(rect.height)) {
         if (errorMessage != nullptr) *errorMessage = "Map viewport must be finite.";
@@ -92,7 +92,7 @@ bool CourseOverviewMapProjection::Configure(
 }
 
 CourseOverviewMapProjectedPoint CourseOverviewMapProjection::ProjectWorld(
-    const Vector3& world) const {
+    const ge3::Vector3& world) const {
     CourseOverviewMapProjectedPoint result = ProjectWorldScreenOnly(world);
     if (!result.valid || settings_.mode ==
             CourseOverviewMapProjectionMode::RailUnwrapped) {
@@ -109,11 +109,11 @@ CourseOverviewMapProjectedPoint CourseOverviewMapProjection::ProjectWorld(
 
 CourseOverviewMapProjectedPoint
 CourseOverviewMapProjection::ProjectWorldScreenOnly(
-    const Vector3& world) const {
+    const ge3::Vector3& world) const {
     CourseOverviewMapProjectedPoint result{};
     if (!state_.valid) return result;
     float depth = 0.0f;
-    Vector2 raw{};
+    ge3::Vector2 raw{};
     float railDistance = 0.0f;
     if (settings_.mode == CourseOverviewMapProjectionMode::RailUnwrapped) {
         const RailAnchorProjection projected = rail_->Project(world);
@@ -158,12 +158,12 @@ CourseOverviewMapProjectedPoint CourseOverviewMapProjection::ProjectRail(
     if (!state_.valid) return result;
     const float distance = (std::clamp)(railDistance, 0.0f, rail_->Length());
     const RailPathSample sample = rail_->RuntimePath().Evaluate(distance);
-    const Vector3 world = Add(
+    const ge3::Vector3 world = Add(
         Add(sample.position, Scale(sample.right, lateralOffset)),
         Scale(sample.up, verticalOffset));
     float depth = 0.0f;
-    const Vector2 raw = settings_.mode == CourseOverviewMapProjectionMode::RailUnwrapped
-        ? Vector2{distance, lateralOffset}
+    const ge3::Vector2 raw = settings_.mode == CourseOverviewMapProjectionMode::RailUnwrapped
+        ? ge3::Vector2{distance, lateralOffset}
         : ProjectRaw(world, &depth);
     result.valid = true;
     result.mapPosition = RawToMap(raw);
@@ -175,11 +175,11 @@ CourseOverviewMapProjectedPoint CourseOverviewMapProjection::ProjectRail(
     return result;
 }
 
-Vector3 CourseOverviewMapProjection::Unproject(
-    Vector2 mapPosition,
+ge3::Vector3 CourseOverviewMapProjection::Unproject(
+    ge3::Vector2 mapPosition,
     float depth) const {
     if (!state_.valid) return {};
-    const Vector2 raw = MapToRaw(mapPosition);
+    const ge3::Vector2 raw = MapToRaw(mapPosition);
     switch (settings_.mode) {
     case CourseOverviewMapProjectionMode::Top:
         return {raw.x, depth, raw.y};
@@ -197,7 +197,7 @@ Vector3 CourseOverviewMapProjection::Unproject(
     return {};
 }
 
-Vector2 CourseOverviewMapProjection::RawToMap(Vector2 rawPosition) const {
+ge3::Vector2 CourseOverviewMapProjection::RawToMap(ge3::Vector2 rawPosition) const {
     const float centerX = state_.rect.x + state_.rect.width * 0.5f + settings_.panPixels.x;
     const float centerY = state_.rect.y + state_.rect.height * 0.5f + settings_.panPixels.y;
     return {
@@ -205,7 +205,7 @@ Vector2 CourseOverviewMapProjection::RawToMap(Vector2 rawPosition) const {
         centerY - (rawPosition.y - state_.rawCenter.y) * state_.effectiveScale};
 }
 
-Vector2 CourseOverviewMapProjection::MapToRaw(Vector2 mapPosition) const {
+ge3::Vector2 CourseOverviewMapProjection::MapToRaw(ge3::Vector2 mapPosition) const {
     if (!state_.valid) return {};
     const float centerX = state_.rect.x + state_.rect.width * 0.5f + settings_.panPixels.x;
     const float centerY = state_.rect.y + state_.rect.height * 0.5f + settings_.panPixels.y;
@@ -214,8 +214,8 @@ Vector2 CourseOverviewMapProjection::MapToRaw(Vector2 mapPosition) const {
         state_.rawCenter.y - (mapPosition.y - centerY) / state_.effectiveScale};
 }
 
-Vector2 CourseOverviewMapProjection::ProjectRaw(
-    const Vector3& world,
+ge3::Vector2 CourseOverviewMapProjection::ProjectRaw(
+    const ge3::Vector3& world,
     float* depth) const {
     switch (settings_.mode) {
     case CourseOverviewMapProjectionMode::Top:
@@ -251,7 +251,7 @@ void CourseOverviewMapProjection::BuildRawBounds() {
     const float maximum = (std::numeric_limits<float>::max)();
     state_.rawMinimum = {maximum, maximum};
     state_.rawMaximum = {-maximum, -maximum};
-    const auto include = [&](Vector2 raw) {
+    const auto include = [&](ge3::Vector2 raw) {
         state_.rawMinimum.x = (std::min)(state_.rawMinimum.x, raw.x);
         state_.rawMinimum.y = (std::min)(state_.rawMinimum.y, raw.y);
         state_.rawMaximum.x = (std::max)(state_.rawMaximum.x, raw.x);
@@ -274,7 +274,7 @@ void CourseOverviewMapProjection::BuildRawBounds() {
         }
     }
     if (additionalFitPoints_ != nullptr) {
-        for (const Vector3& world : *additionalFitPoints_) {
+        for (const ge3::Vector3& world : *additionalFitPoints_) {
             if (settings_.mode == CourseOverviewMapProjectionMode::RailUnwrapped) {
                 const RailAnchorProjection projected = rail_->Project(world, 24);
                 if (!projected.valid) continue;

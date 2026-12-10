@@ -27,7 +27,7 @@ struct EnemyProjectileAudioSettings final {
 struct EnemyProjectileAudioCue final {
     EnemyProjectileAudioCueKind kind = EnemyProjectileAudioCueKind::Launch;
     uint64_t projectileId = 0;
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     float volume = 0.0f;
     float pitch = 1.0f;
     float pan = 0.0f;
@@ -43,8 +43,8 @@ struct EnemyProjectileAudioFrame final {
 struct EnemyProjectileAudioInput final {
     const EnemyProjectilePresentationFrame* presentation = nullptr;
     std::span<const PlayerNearMissResult> nearMissResults{};
-    Vector3 listenerPosition{};
-    Vector3 listenerRight{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 listenerPosition{};
+    ge3::Vector3 listenerRight{1.0f, 0.0f, 0.0f};
     bool gameplayActive = true;
     EnemyProjectileAudioSettings settings{};
 };
@@ -62,7 +62,7 @@ private:
     void PushCue(
         EnemyProjectileAudioCueKind kind,
         uint64_t projectileId,
-        Vector3 worldPosition,
+        ge3::Vector3 worldPosition,
         EnemyProjectileTrajectory trajectory,
         const EnemyProjectileAudioInput& input,
         float gain);

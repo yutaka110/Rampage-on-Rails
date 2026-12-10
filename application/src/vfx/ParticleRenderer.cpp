@@ -211,8 +211,8 @@ ParticleRendererOperationalStatus EvaluateParticleRendererOperationalStatus(
 
 namespace {
 struct ParticleSimulationSettings {
-    Vector4 tint{1.0f, 1.0f, 1.0f, 1.0f};
-    Vector3 scale{1.0f, 1.0f, 1.0f};
+    ge3::Vector4 tint{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
     float emissive = 1.0f;
     float turbulence = 0.0f;
     float pulseSpeed = 5.0f;
@@ -224,8 +224,8 @@ struct ParticleSimulationSettings {
     float randomRotation = 0.0f;
     float scaleYMin = 1.0f;
     float scaleYMax = 1.0f;
-    Vector4 uvRect{0.0f, 0.0f, 1.0f, 1.0f};
-    Vector3 emitterPosition{};
+    ge3::Vector4 uvRect{0.0f, 0.0f, 1.0f, 1.0f};
+    ge3::Vector3 emitterPosition{};
 };
 
 ParticleSimulationSettings ResolveParticleSimulationSettings(const ParticleRenderInput& input) {
@@ -420,14 +420,14 @@ void ParticleRenderer::Simulate(
         context.appPipelines->GetGpuParticlePoolSpawnComputePSO() != nullptr &&
         context.appPipelines->GetGpuParticlePoolArgsComputePSO() != nullptr &&
         context.gpuParticleSystem->IsGpuManagedParticlePoolInitialized();
-    Vector4 gpuManagedFrameTint = {1.0f, 1.0f, 1.0f, 1.0f};
-    Vector3 gpuManagedFrameScale = {1.0f, 1.0f, 1.0f};
+    ge3::Vector4 gpuManagedFrameTint = {1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector3 gpuManagedFrameScale = {1.0f, 1.0f, 1.0f};
     float gpuManagedFrameEmissive = 1.0f;
     float gpuManagedFrameTurbulence = 0.0f;
     float gpuManagedFramePulseSpeed = 5.0f;
     float gpuManagedFrameSpawnRadius = 4.0f;
     float gpuManagedFrameUvScrollSpeed = 0.0f;
-    Vector4 gpuManagedFrameUvRect = {0.0f, 0.0f, 1.0f, 1.0f};
+    ge3::Vector4 gpuManagedFrameUvRect = {0.0f, 0.0f, 1.0f, 1.0f};
     uint32_t gpuManagedFrameTextureIndex =
         context.vfxTextureDescriptorIndex != 0 ? context.vfxTextureDescriptorIndex : 1;
 
@@ -532,13 +532,13 @@ void ParticleRenderer::Simulate(
     auto simulateTerrainDust = [&](const TerrainVfxZone& zone, bool updateExistingParticles, uint32_t emitterIndex) -> uint32_t {
         const float clampedIntensity = std::clamp(zone.intensity, 0.0f, 2.0f);
         const float radius = (std::max)(0.25f, zone.radius);
-        const Vector4 tint = {
+        const ge3::Vector4 tint = {
             0.72f + clampedIntensity * 0.08f,
             0.56f + clampedIntensity * 0.06f,
             0.39f,
             0.36f + clampedIntensity * 0.12f,
         };
-        const Vector3 scale = {
+        const ge3::Vector3 scale = {
             (std::max)(0.35f, radius * 0.16f),
             (std::max)(0.28f, radius * (0.11f + clampedIntensity * 0.025f)),
             1.0f,

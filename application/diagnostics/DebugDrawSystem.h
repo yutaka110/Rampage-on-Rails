@@ -12,8 +12,8 @@
 namespace ge3::debug {
 
 struct DebugLineVertex {
-    Vector4 position;
-    Vector4 color;
+    ge3::Vector4 position;
+    ge3::Vector4 color;
 };
 
 class DebugDrawSystem {
@@ -23,27 +23,27 @@ public:
         uint32_t maxLineVertices = 65536);
 
     void BeginFrame();
-    void AddLine(const Vector3& start, const Vector3& end, const Vector4& color);
+    void AddLine(const ge3::Vector3& start, const ge3::Vector3& end, const ge3::Vector4& color);
     void AddLine(
-        const Vector3& start,
-        const Vector3& end,
-        const Vector4& startColor,
-        const Vector4& endColor);
-    void AddPoint(const Vector3& center, float size, const Vector4& color);
-    void AddBox(const Vector3& min, const Vector3& max, const Vector4& color);
+        const ge3::Vector3& start,
+        const ge3::Vector3& end,
+        const ge3::Vector4& startColor,
+        const ge3::Vector4& endColor);
+    void AddPoint(const ge3::Vector3& center, float size, const ge3::Vector4& color);
+    void AddBox(const ge3::Vector3& min, const ge3::Vector3& max, const ge3::Vector4& color);
     void AddCircle(
-        const Vector3& center,
-        const Vector3& axisU,
-        const Vector3& axisV,
+        const ge3::Vector3& center,
+        const ge3::Vector3& axisU,
+        const ge3::Vector3& axisV,
         float radius,
-        const Vector4& color,
+        const ge3::Vector4& color,
         uint32_t segments = 32);
     void AddPolyline(
-        const std::vector<Vector3>& points,
-        const Vector4& color,
+        const std::vector<ge3::Vector3>& points,
+        const ge3::Vector4& color,
         bool closed = false);
 
-    void Upload(const Matrix4x4& viewProjection);
+    void Upload(const ge3::Matrix4x4& viewProjection);
 
     const D3D12_VERTEX_BUFFER_VIEW& VertexBufferView() const { return vertexBufferView_; }
     D3D12_GPU_VIRTUAL_ADDRESS TransformBufferAddress() const;
@@ -52,12 +52,12 @@ public:
     bool IsReady() const;
 
 private:
-    void PushVertex(const Vector3& position, const Vector4& color);
+    void PushVertex(const ge3::Vector3& position, const ge3::Vector4& color);
 
     Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource_;
     Microsoft::WRL::ComPtr<ID3D12Resource> transformResource_;
     DebugLineVertex* mappedVertices_ = nullptr;
-    TransformationMatrix* mappedTransform_ = nullptr;
+    ge3::TransformationMatrix* mappedTransform_ = nullptr;
     D3D12_VERTEX_BUFFER_VIEW vertexBufferView_{};
     uint32_t maxLineVertices_ = 0;
     uint32_t vertexCount_ = 0;

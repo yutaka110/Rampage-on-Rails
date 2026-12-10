@@ -67,23 +67,23 @@ EnemyCombatAnimationState ResolveAnimation(EnemyCombatPhase phase) noexcept {
     return EnemyCombatAnimationState::Hidden;
 }
 
-Vector3 Add(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(Vector3 a, Vector3 b) noexcept {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-float Length(Vector3 value) noexcept {
+float Length(ge3::Vector3 value) noexcept {
     return std::sqrt(Dot(value, value));
 }
 
@@ -96,7 +96,7 @@ const CourseEnemyActor* FindEnemy(
     return nullptr;
 }
 
-Vector3 ResolveWorldPosition(
+ge3::Vector3 ResolveWorldPosition(
     const CourseEnemyActor& actor,
     const RailPath& railPath) noexcept {
     const RailPathSample sample = railPath.Evaluate(
@@ -389,8 +389,8 @@ void ApplyProceduralAnimation(
         output.weaponCharge = charging ? 0.12f + 0.88f * charge : 0.0f;
         output.emissiveStrength = charging ? 0.85f + 3.8f * charge : 0.5f;
         output.coreColor = charging
-            ? Vector4{1.0f, 0.40f + 0.58f * charge, 0.06f + 0.72f * charge, output.materialColor.w}
-            : Vector4{0.10f, 0.26f, 0.36f, output.materialColor.w};
+            ? ge3::Vector4{1.0f, 0.40f + 0.58f * charge, 0.06f + 0.72f * charge, output.materialColor.w}
+            : ge3::Vector4{0.10f, 0.26f, 0.36f, output.materialColor.w};
         output.contrastBackdropStrength = charging ? 0.62f + 0.18f * charge : 0.38f;
     }
     if (((actor.behaviorDefinition.maintainForwardEngagementBand &&
@@ -454,7 +454,7 @@ void ApplyProceduralAnimation(
 }
 
 struct SpatialMix final {
-    Vector3 position{};
+    ge3::Vector3 position{};
     float attenuation = 1.0f;
     float pan = 0.0f;
 };
@@ -464,7 +464,7 @@ SpatialMix BuildSpatialMix(
     const EnemyCombatPresentationInput& input) noexcept {
     SpatialMix result{};
     result.position = ResolveWorldPosition(actor, *input.railPath);
-    const Vector3 offset = Subtract(result.position, input.listenerPosition);
+    const ge3::Vector3 offset = Subtract(result.position, input.listenerPosition);
     const float reference = (std::max)(1.0f, input.settings.audioReferenceDistance);
     const float distanceRatio = Length(offset) / reference;
     result.attenuation = 1.0f / (1.0f + distanceRatio * distanceRatio);
@@ -582,8 +582,8 @@ void EnemyCombatPresentationBridge::Update(
         if (RailTurret::IsMesh(actor.desc.meshId)) {
             output.turret = true;
             const auto sample = input.railPath->Evaluate(actor.desc.spawnDistance+actor.desc.distanceOffset);
-            const Vector3 local = actor.targetingState.turretAimDirection;
-            const Vector3 forward = Add(Add(Scale(sample.right,local.x),Scale(sample.up,local.y)),Scale(sample.tangent,local.z));
+            const ge3::Vector3 local = actor.targetingState.turretAimDirection;
+            const ge3::Vector3 forward = Add(Add(Scale(sample.right,local.x),Scale(sample.up,local.y)),Scale(sample.tangent,local.z));
             output.turretWorldRotation = {std::asin((std::clamp)(forward.y,-1.0f,1.0f)),
                 std::atan2(-forward.x,-forward.z),0};
             const bool alive = actor.desc.hitPoints > 0 && actor.combatState.phase != EnemyCombatPhase::Dying &&
@@ -601,8 +601,8 @@ void EnemyCombatPresentationBridge::Update(
             output.turretMuzzleActive = warning || firing;
             output.weaponCharge = warning ? 0.18f + 0.82f*Saturate(1.0f-actor.behaviorState.attackTimeRemaining /
                 (std::max)(0.05f,actor.behaviorDefinition.attackLeadSeconds)) : (firing ? 1.0f : 0.0f);
-            output.coreColor = firing ? Vector4{1.0f,1.0f,0.90f,output.materialColor.w} :
-                Vector4{1.0f,0.32f+0.60f*output.weaponCharge,0.06f,output.materialColor.w};
+            output.coreColor = firing ? ge3::Vector4{1.0f,1.0f,0.90f,output.materialColor.w} :
+                ge3::Vector4{1.0f,0.32f+0.60f*output.weaponCharge,0.06f,output.materialColor.w};
             if(actor.desc.actorAssetId=="short_mothership_rapid" || actor.desc.actorAssetId=="short_mothership_heavy") {
                 output.batteryThermal=BuildRailBatteryThermalFrame(actor,*input.runtime,input.minibossCombat,input.attackWarnings,
                     input.counterActorId,input.counterAmount);
@@ -913,7 +913,7 @@ void EnemyCombatPresentationBridge::Update(
                                 for(int segment=1;segment<=12;++segment) {
                                     const float endAge=0.25f*float(segment);
                                     const auto next=trajectory(endAge);
-                                    Vector3 contact{},normal{};
+                                    ge3::Vector3 contact{},normal{};
                                     if(input.traceDestructionGround(previous,next,
                                             actor->desc.spawnDistance+actor->desc.distanceOffset+
                                                 Dot(Subtract(next,pose.position),sample.tangent),contact,normal)) {
@@ -958,7 +958,7 @@ void EnemyCombatPresentationBridge::Update(
                         mix.position,
                         Scale(sample.tangent, -actor->desc.radius * 0.88f));
                     if (RailTurret::IsMesh(actor->desc.meshId)) {
-                        const Vector3 muzzle = ResolveTurretMuzzleRailPosition(*actor,0);
+                        const ge3::Vector3 muzzle = ResolveTurretMuzzleRailPosition(*actor,0);
                         const auto muzzleSample = input.railPath->Evaluate(muzzle.z);
                         vfx.worldPosition = Add(muzzleSample.position,
                             Add(Scale(muzzleSample.right,muzzle.x),Scale(muzzleSample.up,muzzle.y)));
@@ -1018,12 +1018,12 @@ void EnemyCombatPresentationBridge::AppendDestructionPrimitives(
             const float angle = i * 2.399963f + static_cast<float>(burst.actorId % 13u);
             const float y = -0.75f + 1.5f * static_cast<float>(i) / 9.0f;
             const float radial = std::sqrt(1.0f - y * y);
-            const Vector3 direction{std::cos(angle) * radial, y, std::sin(angle) * radial};
-            Vector3 position = Add(burst.worldPosition,
+            const ge3::Vector3 direction{std::cos(angle) * radial, y, std::sin(angle) * radial};
+            ge3::Vector3 position = Add(burst.worldPosition,
                 Scale(direction, burst.radius * (0.25f + 3.5f * t)));
             position.y -= burst.radius * t * t;
-            const Vector3 tail = Subtract(position, Scale(direction, burst.radius * 0.35f));
-            const Vector4 color{1.0f, 0.64f - t * 0.36f, 0.12f, alpha};
+            const ge3::Vector3 tail = Subtract(position, Scale(direction, burst.radius * 0.35f));
+            const ge3::Vector4 color{1.0f, 0.64f - t * 0.36f, 0.12f, alpha};
             draw.AddLine(tail, position, {0.65f, 0.14f, 0.02f, alpha * 0.35f}, color);
             draw.AddPoint(position, burst.radius * 0.055f * (1.0f - t), color);
         }

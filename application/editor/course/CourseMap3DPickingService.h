@@ -18,7 +18,7 @@ struct CourseMap3DPickResult final {
     EditorObjectHandle handle{};
     std::string guid;
     CourseMap3DRay ray{};
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     float railDistance = 0.0f;
     float rayDistance = 0.0f;
     float missDistance = 0.0f;
@@ -30,11 +30,11 @@ class CourseMap3DPickingService final {
 public:
     std::vector<CourseMap3DPickResult> PickAll(
         const CourseMap3DFrame& frame,
-        Vector2 screenPosition,
+        ge3::Vector2 screenPosition,
         CourseMap3DPickSettings settings = {}) const;
     CourseMap3DPickResult Pick(
         const CourseMap3DFrame& frame,
-        Vector2 screenPosition,
+        ge3::Vector2 screenPosition,
         std::size_t cycleOffset = 0,
         CourseMap3DPickSettings settings = {}) const;
 };

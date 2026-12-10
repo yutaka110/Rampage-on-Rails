@@ -47,7 +47,7 @@ void WriteParticleDrawDiagnostic(
 
 } // namespace
 
-Vector4 MultiplyColor(const Vector4& instanceColor, const Vector4& componentColor) noexcept {
+ge3::Vector4 MultiplyColor(const ge3::Vector4& instanceColor, const ge3::Vector4& componentColor) noexcept {
     return {
         instanceColor.x * componentColor.x,
         instanceColor.y * componentColor.y,
@@ -56,9 +56,9 @@ Vector4 MultiplyColor(const Vector4& instanceColor, const Vector4& componentColo
     };
 }
 
-Vector4 ResolveComponentColor(
-    const Vector4& instanceColor, const Vector4& componentColor, float emissive) noexcept {
-    Vector4 color = MultiplyColor(instanceColor, componentColor);
+ge3::Vector4 ResolveComponentColor(
+    const ge3::Vector4& instanceColor, const ge3::Vector4& componentColor, float emissive) noexcept {
+    ge3::Vector4 color = MultiplyColor(instanceColor, componentColor);
     color.x *= emissive;
     color.y *= emissive;
     color.z *= emissive;

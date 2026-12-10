@@ -45,10 +45,10 @@ struct RailShooterHudDrawCommand final {
     float width = 0.0f;
     float height = 0.0f;
     float fontScale = 1.0f;
-    Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};
     std::string text;
     float transitionProgress = 0.0f;
-    Vector2 transitionFocus{0.5f,0.4f};
+    ge3::Vector2 transitionFocus{0.5f,0.4f};
 };
 
 struct RailShooterHudRenderInput final {
@@ -66,7 +66,7 @@ struct RailShooterHudRenderInput final {
     float startupInformationOpacity = 1.0f;
     float readyOpacity = 0.0f, readyProgress = 0.0f, goOpacity = 0.0f;
     bool startCueActive = false;
-    Vector2 titleTransitionFocus{0.5f,0.4f};
+    ge3::Vector2 titleTransitionFocus{0.5f,0.4f};
     const GameSessionRuntimeState* resultSession=nullptr;
     bool shortRun=false;
     float attemptTimeLimitSeconds=210;
@@ -88,13 +88,13 @@ struct RailShooterHudRenderInput final {
     bool unlimitedCheckpointRetries=false;
     float miniBossCounterRemaining=0,miniBossCounterDuration=0;
     int miniBossCounterPart=-1;
-    Vector2 miniBossCounterScreen{};
+    ge3::Vector2 miniBossCounterScreen{};
     float miniBossCounterMarkerRadius=0;
     bool miniBossGatlingFiring=false,miniBossCounterInstruction=false;
     unsigned miniBossGatlingIntercepts=0;
     float miniBossCounterDamage=0,miniBossCounterFeedbackRemaining=0;
     int miniBossCounterFeedbackPart=-1;
-    Vector2 miniBossCounterFeedbackScreen{};
+    ge3::Vector2 miniBossCounterFeedbackScreen{};
     bool miniBossCounterFeedbackOnscreen=false;
     float miniBossCounterHitPulse=0,miniBossCounterDamageRatio=0;
     float damageGaugePulse=0;

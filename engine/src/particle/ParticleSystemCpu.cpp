@@ -1,8 +1,8 @@
 #include "particle/ParticleSystemCpu.h"
 
-namespace particlecpu {
+namespace ge3::particlecpu {
 
-uint32_t UpdateInstanceMatrices_List(const Matrix4x4& viewProj, float deltaTime)
+uint32_t UpdateInstanceMatrices_List(const ge3::Matrix4x4& viewProj, float deltaTime)
 {
 	uint32_t numInstance = 0;
 	static constexpr uint32_t kNumInstance = 1024; // ※ main側のインスタンシングバッファ容量と同じにする
@@ -37,13 +37,13 @@ uint32_t UpdateInstanceMatrices_List(const Matrix4x4& viewProj, float deltaTime)
 		it->currentTime += deltaTime;
 
 		// 行列
-		Matrix4x4 world = MakeAffineMatrix(it->transform.scale, it->transform.rotate, it->transform.translate);
+		ge3::Matrix4x4 world = ge3::MakeAffineMatrix(it->transform.scale, it->transform.rotate, it->transform.translate);
 		gInstancingData[numInstance].World = world;
-		gInstancingData[numInstance].WVP = Multiply(world, viewProj);
+		gInstancingData[numInstance].WVP = ge3::Multiply(world, viewProj);
 
 		// フェード（α）
 		float alpha = 1.0f - (it->currentTime / it->lifeTime);
-		Vector4 c = it->color;
+		ge3::Vector4 c = it->color;
 		c.x *= alpha;
 		c.y *= alpha;
 		c.z *= alpha;
@@ -58,4 +58,4 @@ uint32_t UpdateInstanceMatrices_List(const Matrix4x4& viewProj, float deltaTime)
 }
  // UpdateInstanceMatrices_List
 
-} // namespace particlecpu
+} // namespace ge3::particlecpu

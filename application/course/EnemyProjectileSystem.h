@@ -39,7 +39,7 @@ struct EnemyProjectileRuntimeState final {
     float lifetime = 4.0f;
     float age = 0.0f;
     float damage = 8.0f;
-    Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};
+    ge3::Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};
     std::string trailEffectId;
     std::string impactEffectId = "ice_impact";
     EnemyAttackDefenseResponse defenseResponses =

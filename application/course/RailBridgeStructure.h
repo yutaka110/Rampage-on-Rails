@@ -44,7 +44,7 @@ inline CourseTerrainPlacement TornJoint(const RailBridgeEscape& e,int index,cons
     return p;
 }
 // Endpoints are rail-local (lateral, vertical, distance). Unit cable is along Z.
-inline CourseTerrainPlacement Link(const char* id,Vector3 a,Vector3 b,float radius=.10f) {
+inline CourseTerrainPlacement Link(const char* id,ge3::Vector3 a,ge3::Vector3 b,float radius=.10f) {
     auto p=Piece(id,"bridge_escape_link",(a.z+b.z)*.5f,(a.x+b.x)*.5f,(a.y+b.y)*.5f);
     const float dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;
     const float horizontal=std::hypot(dx,dz),length=std::hypot(horizontal,dy);
@@ -74,7 +74,7 @@ inline void Append(const RailBridgeEscape& e,std::vector<CourseTerrainPlacement>
     const auto pin=e.TargetRail();
     auto post=Piece("escape-clamp-post","bridge_escape_pylon",pin.z,pin.x,0);out.push_back(post);
     const float released=deploy;
-    const Vector3 hook{-5.25f,RampHeight(e,.90f)-.7f,start+36};
+    const ge3::Vector3 hook{-5.25f,RampHeight(e,.90f)-.7f,start+36};
     auto tether=Link("escape-retaining-tether",pin,hook,.12f);
     if(released>0){tether.lateralOffset-=released*3;tether.verticalOffset-=released*12;tether.rotation.z+=released*1.8f;}
     if(released<.95f)out.push_back(tether);

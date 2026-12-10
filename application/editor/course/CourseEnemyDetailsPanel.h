@@ -83,7 +83,7 @@ private:
     std::array<char, 256> bulletPatternBuffer_{};
     std::array<char, 256> waveGroupBuffer_{};
     std::array<char, 256> waveRenameBuffer_{};
-    Vector3 waveOffsetDelta_{};
+    ge3::Vector3 waveOffsetDelta_{};
     bool waveIncludeLocked_ = false;
     std::string lastMessage_;
 };

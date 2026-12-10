@@ -15,8 +15,8 @@ enum class RailAimHitKind : uint8_t {
 
 struct RailAimHit {
     RailAimHitKind kind = RailAimHitKind::None;
-    Vector3 position{};
-    Vector3 normal{};
+    ge3::Vector3 position{};
+    ge3::Vector3 normal{};
     float distance = 0.0f;
     uint32_t actorId = 0;
     uint32_t sourceIndex = UINT32_MAX;
@@ -25,14 +25,14 @@ struct RailAimHit {
 
 // ゲームプレイで使う照準レイと命中点。HUD、武器、照準補助で同じ照準状態を参照する。
 struct RailAimState {
-    Vector2 normalizedPosition{}; // NDC: left/bottom=-1, right/top=+1.
-    Vector2 pixelPosition{};
-    Vector3 worldRayOrigin{};
-    Vector3 worldRayDirection{0.0f, 0.0f, 1.0f};
-    Vector3 worldNearPoint{};
-    Vector3 worldFarPoint{};
-    Vector3 worldAimPoint{};
-    Vector3 worldAimNormal{};
+    ge3::Vector2 normalizedPosition{}; // NDC: left/bottom=-1, right/top=+1.
+    ge3::Vector2 pixelPosition{};
+    ge3::Vector3 worldRayOrigin{};
+    ge3::Vector3 worldRayDirection{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 worldNearPoint{};
+    ge3::Vector3 worldFarPoint{};
+    ge3::Vector3 worldAimPoint{};
+    ge3::Vector3 worldAimNormal{};
     float maxDistance = 0.0f;
     float aimDistance = 0.0f;
     RailAimHitKind hitKind = RailAimHitKind::None;
@@ -43,17 +43,17 @@ struct RailAimState {
 };
 
 struct RailAimRayBuildInput {
-    Vector2 pixelPosition{};
+    ge3::Vector2 pixelPosition{};
     uint32_t viewportWidth = 0;
     uint32_t viewportHeight = 0;
-    Matrix4x4 gameplayViewProjection{};
-    Vector3 gameplayCameraPosition{};
+    ge3::Matrix4x4 gameplayViewProjection{};
+    ge3::Vector3 gameplayCameraPosition{};
     float maxDistance = 120.0f;
 };
 
 struct RailAimScreenProjection {
     // ビューポート左上を原点とするピクセル座標。右と下が正方向。
-    Vector2 screen{};
+    ge3::Vector2 screen{};
     // 透視除算後の深度。Direct3Dの可視範囲は0～1。
     float depth = 0.0f;
     bool behind = false;
@@ -62,8 +62,8 @@ struct RailAimScreenProjection {
 // ワールド座標を照準とロック判定が使う画面座標へ投影する。
 // wが0.00001以下のときはbehindを立てる。画面端と深度の判定は呼び出し側で行う。
 RailAimScreenProjection ProjectRailAimPointToScreen(
-    const Vector3& point,
-    const Matrix4x4& viewProjection,
+    const ge3::Vector3& point,
+    const ge3::Matrix4x4& viewProjection,
     uint32_t viewportWidth,
     uint32_t viewportHeight);
 

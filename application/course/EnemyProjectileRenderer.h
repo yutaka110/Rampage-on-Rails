@@ -22,12 +22,12 @@ struct EnemyProjectileRendererSettings final {
 struct EnemyProjectileRenderProxy final {
     uint64_t projectileId = 0;
     EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::Direct;
-    Vector3 worldPosition{};
-    Vector3 trailStart{};
-    Vector3 cameraRight{1.0f, 0.0f, 0.0f};
-    Vector3 cameraUp{0.0f, 1.0f, 0.0f};
-    Vector4 coreColor{1.0f, 0.3f, 0.12f, 1.0f};
-    Vector4 trailColor{1.0f, 0.18f, 0.08f, 0.45f};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector3 trailStart{};
+    ge3::Vector3 cameraRight{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 cameraUp{0.0f, 1.0f, 0.0f};
+    ge3::Vector4 coreColor{1.0f, 0.3f, 0.12f, 1.0f};
+    ge3::Vector4 trailColor{1.0f, 0.18f, 0.08f, 0.45f};
     float displayRadius = 0.34f;
     float pulse = 1.0f;
     float distanceFromCamera = 0.0f;
@@ -44,9 +44,9 @@ struct EnemyProjectileRenderFrame final {
 
 struct EnemyProjectileRenderInput final {
     const EnemyProjectilePresentationFrame* presentation = nullptr;
-    Vector3 cameraWorldPosition{};
-    Vector3 cameraRight{1.0f, 0.0f, 0.0f};
-    Vector3 cameraUp{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 cameraWorldPosition{};
+    ge3::Vector3 cameraRight{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 cameraUp{0.0f, 1.0f, 0.0f};
     float elapsedTime = 0.0f;
     EnemyProjectileRendererSettings settings{};
 };

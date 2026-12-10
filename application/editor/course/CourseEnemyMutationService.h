@@ -34,7 +34,7 @@ struct CourseEnemyMutationRequest final {
     std::vector<std::string> placementGuids;
     std::vector<CourseEnemyPlacement> placements;
     // x/y/z map to the rail anchor's lateral/vertical/forward offsets.
-    Vector3 duplicateOffset{2.0f, 0.0f, 0.0f};
+    ge3::Vector3 duplicateOffset{2.0f, 0.0f, 0.0f};
     bool stateValue = true;
     bool allowLocked = false;
 };

@@ -18,7 +18,7 @@ struct EnemyWaveUnit {
     float forwardSpeed = 0.0f;
     float radius = 1.2f;
     float lifetime = 8.0f;
-    Vector4 color{1.0f, 0.25f, 0.18f, 1.0f};
+    ge3::Vector4 color{1.0f, 0.25f, 0.18f, 1.0f};
 };
 
 struct EnemyWaveAsset {

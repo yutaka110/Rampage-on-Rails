@@ -59,7 +59,7 @@ struct CourseEnemyTransformGizmoState final {
     uint32_t selectedPlacementCount = 0;
     CourseEnemyGizmoHandle hovered = CourseEnemyGizmoHandle::None;
     CourseEnemyGizmoHandle active = CourseEnemyGizmoHandle::None;
-    Vector3 pivot{};
+    ge3::Vector3 pivot{};
     std::string message;
     uint64_t editRevision = 0;
 };
@@ -87,9 +87,9 @@ public:
 
 private:
     struct Basis final {
-        Vector3 x{1.0f, 0.0f, 0.0f};
-        Vector3 y{0.0f, 1.0f, 0.0f};
-        Vector3 z{0.0f, 0.0f, 1.0f};
+        ge3::Vector3 x{1.0f, 0.0f, 0.0f};
+        ge3::Vector3 y{0.0f, 1.0f, 0.0f};
+        ge3::Vector3 z{0.0f, 0.0f, 1.0f};
     };
 
     std::vector<std::string> SelectedPlacementGuids(
@@ -100,17 +100,17 @@ private:
     void UpdateDrag(float displayX, float displayY);
     void CommitDrag();
     Basis ResolveBasis(const CourseEnemyPlacementResolution& placement) const;
-    Vector3 Axis(CourseEnemyGizmoHandle handle) const;
-    bool PlaneAxes(CourseEnemyGizmoHandle handle, Vector3& a, Vector3& b) const;
+    ge3::Vector3 Axis(CourseEnemyGizmoHandle handle) const;
+    bool PlaneAxes(CourseEnemyGizmoHandle handle, ge3::Vector3& a, ge3::Vector3& b) const;
     bool RayPlane(
         float displayX, float displayY,
-        const Vector3& planePoint, const Vector3& planeNormal,
-        Vector3& intersection) const;
+        const ge3::Vector3& planePoint, const ge3::Vector3& planeNormal,
+        ge3::Vector3& intersection) const;
     bool RayAxisParameter(
         float displayX, float displayY,
-        const Vector3& origin, const Vector3& axis,
+        const ge3::Vector3& origin, const ge3::Vector3& axis,
         float& parameter) const;
-    Vector3 SnapTranslation(Vector3 delta, CourseEnemyGizmoHandle handle) const;
+    ge3::Vector3 SnapTranslation(ge3::Vector3 delta, CourseEnemyGizmoHandle handle) const;
     float SnapRotation(float degrees) const;
     float SnapScale(float factor) const;
     void RefreshPreview();
@@ -126,10 +126,10 @@ private:
     CourseAsset previewCourse_{};
     std::optional<CourseEnemyAuthoringModel> previewModel_;
     std::vector<CourseEnemyPlacement> originalPlacements_;
-    std::vector<Vector3> originalWorldPositions_;
-    Vector3 dragStartWorld_{};
-    Vector3 dragStartVector_{};
-    Vector3 dragOriginPivot_{};
+    std::vector<ge3::Vector3> originalWorldPositions_;
+    ge3::Vector3 dragStartWorld_{};
+    ge3::Vector3 dragStartVector_{};
+    ge3::Vector3 dragOriginPivot_{};
     float dragStartAxisParameter_ = 0.0f;
     float dragStartDisplayY_ = 0.0f;
     uint64_t dragExpectedRevision_ = 0;

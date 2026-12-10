@@ -1,6 +1,8 @@
 #include "utils/dx12/BufferHelper.h"
 #include <cassert>
 
+namespace ge3::graphics {
+
 using Microsoft::WRL::ComPtr;
 
 ComPtr<ID3D12Resource> CreateBufferResource(ComPtr<ID3D12Device> device, size_t sizeInBytes)
@@ -41,3 +43,5 @@ ComPtr<ID3D12Resource> CreateBufferResource(ComPtr<ID3D12Device> device, size_t 
 
     return resource;
 }
+
+} // namespace ge3::graphics

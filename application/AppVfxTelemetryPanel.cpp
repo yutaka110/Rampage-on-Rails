@@ -188,11 +188,11 @@ TrailMeshStreamPanelRowValidation ValidateTrailMeshStreamPanelRow(
 }
 
 ImVec2 TrailDebugToCanvas(
-    const Vector3& point,
+    const ge3::Vector3& point,
     const ImVec2& origin,
     const ImVec2& size,
-    const Vector3& minBounds,
-    const Vector3& maxBounds) {
+    const ge3::Vector3& minBounds,
+    const ge3::Vector3& maxBounds) {
     const float width = (std::max)(0.001f, maxBounds.x - minBounds.x);
     const float height = (std::max)(0.001f, maxBounds.y - minBounds.y);
     const float scale = (std::min)((size.x - 16.0f) / width, (size.y - 16.0f) / height);
@@ -204,7 +204,7 @@ ImVec2 TrailDebugToCanvas(
     };
 }
 
-void ExpandTrailDebugBounds(Vector3& minBounds, Vector3& maxBounds, const Vector3& point) {
+void ExpandTrailDebugBounds(ge3::Vector3& minBounds, ge3::Vector3& maxBounds, const ge3::Vector3& point) {
     minBounds.x = (std::min)(minBounds.x, point.x);
     minBounds.y = (std::min)(minBounds.y, point.y);
     minBounds.z = (std::min)(minBounds.z, point.z);
@@ -229,8 +229,8 @@ void DrawTrailMeshStreamDebugCanvas(const vfx::TrailMeshStreamDebugPreview& prev
         return;
     }
 
-    Vector3 minBounds = preview.points.front().position;
-    Vector3 maxBounds = preview.points.front().position;
+    ge3::Vector3 minBounds = preview.points.front().position;
+    ge3::Vector3 maxBounds = preview.points.front().position;
     for (const auto& point : preview.points) {
         ExpandTrailDebugBounds(minBounds, maxBounds, point.position);
         ExpandTrailDebugBounds(minBounds, maxBounds, {
@@ -254,22 +254,22 @@ void DrawTrailMeshStreamDebugCanvas(const vfx::TrailMeshStreamDebugPreview& prev
     for (size_t i = 1; i < preview.points.size(); ++i) {
         const auto& prev = preview.points[i - 1];
         const auto& current = preview.points[i];
-        const Vector3 prevLeft{
+        const ge3::Vector3 prevLeft{
             prev.position.x - prev.miterOffset.x * prev.width,
             prev.position.y - prev.miterOffset.y * prev.width,
             prev.position.z - prev.miterOffset.z * prev.width,
         };
-        const Vector3 prevRight{
+        const ge3::Vector3 prevRight{
             prev.position.x + prev.miterOffset.x * prev.width,
             prev.position.y + prev.miterOffset.y * prev.width,
             prev.position.z + prev.miterOffset.z * prev.width,
         };
-        const Vector3 currentLeft{
+        const ge3::Vector3 currentLeft{
             current.position.x - current.miterOffset.x * current.width,
             current.position.y - current.miterOffset.y * current.width,
             current.position.z - current.miterOffset.z * current.width,
         };
-        const Vector3 currentRight{
+        const ge3::Vector3 currentRight{
             current.position.x + current.miterOffset.x * current.width,
             current.position.y + current.miterOffset.y * current.width,
             current.position.z + current.miterOffset.z * current.width,
@@ -288,12 +288,12 @@ void DrawTrailMeshStreamDebugCanvas(const vfx::TrailMeshStreamDebugPreview& prev
 
     for (const auto& point : preview.points) {
         const ImVec2 center = TrailDebugToCanvas(point.position, origin, size, minBounds, maxBounds);
-        const Vector3 sideTip{
+        const ge3::Vector3 sideTip{
             point.position.x + point.side.x * point.width,
             point.position.y + point.side.y * point.width,
             point.position.z + point.side.z * point.width,
         };
-        const Vector3 miterTip{
+        const ge3::Vector3 miterTip{
             point.position.x + point.miterOffset.x * point.width,
             point.position.y + point.miterOffset.y * point.width,
             point.position.z + point.miterOffset.z * point.width,

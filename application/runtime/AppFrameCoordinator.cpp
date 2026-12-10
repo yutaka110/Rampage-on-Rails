@@ -76,9 +76,9 @@ void LogFenceFailure(
 } // namespace
 
 AppFrameCoordinator::AppFrameCoordinator(
-    graphics::SwapChain& swapChain,
+    ge3::graphics::SwapChain& swapChain,
     EngineContext& engineContext,
-    core::Device& device,
+    ge3::core::Device& device,
     ID3D12CommandQueue* commandQueue,
     ID3D12Fence* fence,
     HANDLE fenceEvent)

@@ -6,6 +6,8 @@
 #include "graphics/RenderContext.h"
 #include "graphics/Sprite.h"
 
+namespace ge3::graphics {
+
 class SpriteRenderer {
 public:
     SpriteRenderer() = default;
@@ -30,7 +32,7 @@ public:
         ID3D12RootSignature* rootSignature,
         ID3D12PipelineState* pipelineState,
         const Sprite& sprite,
-        const Matrix4x4& viewProj   // 2D なら正射影行列、3D なら通常の VP
+        const ge3::Matrix4x4& viewProj   // 2D なら正射影行列、3D なら通常の VP
     );
 
 private:
@@ -38,8 +40,8 @@ private:
 
     // 内部で使う定数バッファのレイアウト
     struct SpriteCB {
-        Matrix4x4 worldViewProj;
-        Vector4   color;
+        ge3::Matrix4x4 worldViewProj;
+        ge3::Vector4   color;
     };
 
     bool CreateGeometry();       // 1枚の板ポリの VB/IB を作成
@@ -61,3 +63,5 @@ private:
     ComPtr cbResource_;
     SpriteCB* cbMapped_ = nullptr;
 };
+
+} // namespace ge3::graphics

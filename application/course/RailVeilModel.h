@@ -3,7 +3,7 @@
 #include <array>
 
 namespace RailVeilModel {
-inline constexpr Vector3 Muzzle{0,.10f,-1.64f};
+inline constexpr ge3::Vector3 Muzzle{0,.10f,-1.64f};
 inline constexpr float BridgeExtension=.80f, BridgeBraceSetback=.13f, BridgeBraceDip=.65f;
 }
 
@@ -20,7 +20,7 @@ class RailVeilModelPresentation final {
 public:
     void Reset(){*this={};}
     const RailVeilAttackFrame& Frame()const{return frame_;}
-    void UpdateBridge(TwinShieldDronePose pose,Vector3 impact,float age,float fireSeconds,const Vector3* storedMuzzle=nullptr) {
+    void UpdateBridge(TwinShieldDronePose pose,ge3::Vector3 impact,float age,float fireSeconds,const ge3::Vector3* storedMuzzle=nullptr) {
         if(!bridgeActive_)entryOpening_=frame_.opening;
         bridgeActive_=true;
         frame_={};
@@ -41,7 +41,7 @@ public:
 
         pose.position.y-=RailVeilModel::BridgeBraceDip*frame_.brace;
         const auto source=storedMuzzle?*storedMuzzle:pose.position;
-        const auto aim=Normalize(Vector3{impact.x-source.x,impact.y-source.y,impact.z-source.z});
+        const auto aim=ge3::Normalize(ge3::Vector3{impact.x-source.x,impact.y-source.y,impact.z-source.z});
         pose.rotation={std::asin((std::clamp)(aim.y,-1.0f,1.0f)),std::atan2(-aim.x,-aim.z),0.0f};
         pose.flightBank=0.0f;
         if(storedMuzzle) {
@@ -100,7 +100,7 @@ inline constexpr float ShroudAngle=.64f,ShroudRetraction=.42f;
 struct Part {
     const char* id;
     const char* file;
-    Vector3 pivot;
+    ge3::Vector3 pivot;
 };
 inline constexpr std::array<Part,10> Parts{{
     {"veil_hull","VeilHull.obj",{0,0,0}},
@@ -114,10 +114,10 @@ inline constexpr std::array<Part,10> Parts{{
     {"veil_cannon_glow","VeilCannonGlow.obj",{0,.10f,-.72f}},
     {"veil_engine_glow","VeilEngineGlow.obj",{0,0,0}},
 }};
-struct PartPose {Matrix4x4 local=MakeIdentity4x4();bool visible=true;};
+struct PartPose {ge3::Matrix4x4 local=ge3::MakeIdentity4x4();bool visible=true;};
 inline PartPose EvaluatePart(size_t index,const RailVeilAttackFrame& attack,bool sensorExposed,bool sensorDamaged) {
     PartPose result;if(index>=Parts.size()){result.visible=false;return result;}
-    Vector3 rotate{},offset=Parts[index].pivot;
+    ge3::Vector3 rotate{},offset=Parts[index].pivot;
     if(index==0){rotate.x=attack.bodyKick*.008f-attack.brace*.025f;offset.z+=attack.bodyKick*.025f;}
     if(index==1 || index==2) {
         rotate.y=(index==1?1.0f:-1.0f)*(attack.opening*(attack.bridgePose.visible?.34f:.12f)+attack.brace*.10f);
@@ -133,10 +133,10 @@ inline PartPose EvaluatePart(size_t index,const RailVeilAttackFrame& attack,bool
         rotate.x=sensorExposed?1.45f:0.0f;
         result.visible=!sensorDamaged;
     }
-    result.local=MakeAffineMatrix({1,1,1},rotate,offset);
+    result.local=ge3::MakeAffineMatrix({1,1,1},rotate,offset);
     return result;
 }
-inline Vector3 MuzzleWorld(const TwinShieldDronePose& pose,const RailVeilAttackFrame& attack) {
+inline ge3::Vector3 MuzzleWorld(const TwinShieldDronePose& pose,const RailVeilAttackFrame& attack) {
     auto local=Muzzle;local.z+=attack.recoil+attack.brace*BridgeBraceSetback-attack.cannonExtension;return RearSubsystemWorldCenter(pose,local);
 }
 }

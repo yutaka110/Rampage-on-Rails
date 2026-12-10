@@ -12,19 +12,19 @@
 #include "utils/math/MathUtils.h"
 
 struct RuntimeAabbState {
-    Vector3 min{};
-    Vector3 max{};
+    ge3::Vector3 min{};
+    ge3::Vector3 max{};
 };
 
 struct RuntimeEmitterState {
-    Transform transform{};
+    ge3::Transform transform{};
     uint32_t count = 0;
     float frequency = 0.0f;
     float frequencyTime = 0.0f;
 };
 
 struct RuntimeAccelerationFieldState {
-    Vector3 acceleration{};
+    ge3::Vector3 acceleration{};
     RuntimeAabbState area{};
 };
 
@@ -52,13 +52,13 @@ enum class RuntimeSkinningPath : uint8_t {
 inline constexpr uint32_t kRuntimeVfxModelObjectCount = 3;
 
 struct RuntimeVfxModelObjectState {
-    Transform transform{};
+    ge3::Transform transform{};
     uint32_t modelIndex = 0;
     bool visible = true;
 };
 
 struct RuntimeCameraState {
-    Transform transform{};
+    ge3::Transform transform{};
     float fovY = 0.25f * 3.14159265358979323846f;
     float nearZ = 0.1f;
     float farZ = 1000.0f;
@@ -97,17 +97,17 @@ struct RuntimeWeaponDrawTelemetry {
     bool screenBoundsReadable = false;
     uint32_t submittedSubMeshCount = 0;
     uint32_t materialCount = 0;
-    Vector2 screenMinimum{};
-    Vector2 screenMaximum{};
+    ge3::Vector2 screenMinimum{};
+    ge3::Vector2 screenMaximum{};
 };
 
 struct AppRuntimeState {
-    Transform transform{};
-    Transform animatedCubeTransform{};
-    Transform skinnedModelTransform{};
-    Transform transformSprite{};
-    Transform uvTransformSprite{};
-    Material materialData{};
+    ge3::Transform transform{};
+    ge3::Transform animatedCubeTransform{};
+    ge3::Transform skinnedModelTransform{};
+    ge3::Transform transformSprite{};
+    ge3::Transform uvTransformSprite{};
+    ge3::Material materialData{};
 
     D3D12_VIEWPORT viewport{};
     D3D12_RECT scissorRect{};
@@ -123,15 +123,15 @@ struct AppRuntimeState {
     WeaponAttachmentTelemetry weaponAttachmentTelemetry{};
     RuntimeWeaponDrawTelemetry weaponDrawTelemetry{};
 
-    DirectionalLight directionalLightData{};
+    ge3::DirectionalLight directionalLightData{};
     SunfallAtmosphereSettings sunfall{};
-    PointLight pointLightData{};
-    SpotLight spotLight{};
+    ge3::PointLight pointLightData{};
+    ge3::SpotLight spotLight{};
     RuntimeCameraState camera{};
     RuntimeSubmissionShowcaseState submissionShowcase{};
     RuntimeSkinnedAnimationBlendState skinnedAnimationBlend{};
     RuntimeSkinningPath activeSkinningPath = RuntimeSkinningPath::Unavailable;
-    Vector3 cameraWorldPosition{};
+    ge3::Vector3 cameraWorldPosition{};
 
     bool useMonsterBall = false;
     bool showAnimatedCube = true;

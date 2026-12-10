@@ -14,7 +14,7 @@ inline constexpr float CompletionHalfExtent=52.0f;
 inline constexpr float CounterShaderRadius=.72f;
 inline constexpr float CounterRadius(int part) { return part==1?40.0f:34.0f; }
 enum class Layer { Idle, Contact, Completion };
-struct DischargeSegment final {Vector2 start{},end{};float width=0;Vector4 color{};};
+struct DischargeSegment final {ge3::Vector2 start{},end{};float width=0;ge3::Vector4 color{};};
 struct Discharge final {std::array<DischargeSegment,4> segments{};unsigned count=0;};
 struct Guide final {
     std::array<DischargeSegment,48> track{},fill{};
@@ -25,13 +25,13 @@ struct Guide final {
 
 // The outside gauge represents actual intercepted rounds, clockwise from the
 // top. It never advances from elapsed time or from merely holding the trigger.
-inline Guide BuildGuide(Vector2 center,float scale,float progress) {
+inline Guide BuildGuide(ge3::Vector2 center,float scale,float progress) {
     Guide result;
     if(!std::isfinite(center.x) || !std::isfinite(center.y) || !std::isfinite(scale) || scale<=0 ||
         !std::isfinite(progress))return result;
     progress=(std::clamp)(progress,0.0f,1.0f);
     constexpr float tau=6.283185307f,start=-tau*.25f;
-    const auto point=[&](float angle,float radius) {return Vector2{center.x+std::cos(angle)*radius*scale,
+    const auto point=[&](float angle,float radius) {return ge3::Vector2{center.x+std::cos(angle)*radius*scale,
         center.y+std::sin(angle)*radius*scale};};
     for(unsigned i=0;i<48;++i) {
         const float from=float(i)/48,to=float(i+1)/48;
@@ -49,12 +49,12 @@ inline Guide BuildGuide(Vector2 center,float scale,float progress) {
 }
 
 // Four short sparks leave the contact point, outside the aiming area.
-inline Discharge BuildDischarge(Vector2 center,float scale,float life,float contactAngle) {
+inline Discharge BuildDischarge(ge3::Vector2 center,float scale,float life,float contactAngle) {
     Discharge result;
     if(!std::isfinite(center.x) || !std::isfinite(center.y) || !std::isfinite(scale) || scale<=0 ||
         !std::isfinite(life) || life<=0 || !std::isfinite(contactAngle))return result;
     const float fade=std::pow((std::clamp)(life,0.0f,1.0f),2.0f);
-    const auto point=[&](float angle,float radius) {return Vector2{center.x+std::cos(angle)*radius*scale,
+    const auto point=[&](float angle,float radius) {return ge3::Vector2{center.x+std::cos(angle)*radius*scale,
         center.y+std::sin(angle)*radius*scale};};
     for(unsigned i=0;i<result.segments.size();++i) {
         const float angle=contactAngle+(float(i)-1.5f)*.14f;

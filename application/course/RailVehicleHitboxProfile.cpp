@@ -6,7 +6,7 @@ namespace {
 
 bool Finite(float value) noexcept { return std::isfinite(value); }
 
-bool FiniteVector(Vector3 value) noexcept {
+bool FiniteVector(ge3::Vector3 value) noexcept {
     return Finite(value.x) && Finite(value.y) && Finite(value.z);
 }
 

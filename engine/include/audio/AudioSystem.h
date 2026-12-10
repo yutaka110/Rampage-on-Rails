@@ -8,7 +8,7 @@
 #include <wrl/client.h>
 #include <xaudio2.h>
 
-namespace audio {
+namespace ge3::audio {
 
 struct SoundHandle {
     static constexpr uint32_t kInvalidIndex = UINT32_MAX;
@@ -106,4 +106,4 @@ private:
     std::vector<ActiveVoice> activeVoices_;
 };
 
-} // namespace audio
+} // namespace ge3::audio

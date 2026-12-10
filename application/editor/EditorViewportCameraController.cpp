@@ -11,19 +11,19 @@ bool Finite(float value) {
     return std::isfinite(value);
 }
 
-float LengthSquared(const Vector3& value) {
+float LengthSquared(const ge3::Vector3& value) {
     return value.x * value.x + value.y * value.y + value.z * value.z;
 }
 
-Vector3 Add(const Vector3& lhs, const Vector3& rhs) {
+ge3::Vector3 Add(const ge3::Vector3& lhs, const ge3::Vector3& rhs) {
     return {lhs.x + rhs.x, lhs.y + rhs.y, lhs.z + rhs.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector3 NormalizeOrZero(const Vector3& value) {
+ge3::Vector3 NormalizeOrZero(const ge3::Vector3& value) {
     const float lengthSquared = LengthSquared(value);
     if (!Finite(lengthSquared) || lengthSquared <= 1.0e-12f) return {};
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
@@ -32,7 +32,7 @@ Vector3 NormalizeOrZero(const Vector3& value) {
 } // namespace
 
 void EditorViewportCameraController::Initialize(
-    const Transform& transform,
+    const ge3::Transform& transform,
     float fovY,
     float aspectRatio,
     float nearZ,
@@ -42,7 +42,7 @@ void EditorViewportCameraController::Initialize(
     SetLens(fovY, aspectRatio, nearZ, farZ);
 }
 
-void EditorViewportCameraController::SetTransform(const Transform& transform) {
+void EditorViewportCameraController::SetTransform(const ge3::Transform& transform) {
     transform_ = transform;
     transform_.scale = {1.0f, 1.0f, 1.0f};
     if (!Finite(transform_.rotate.x)) transform_.rotate.x = 0.0f;
@@ -89,7 +89,7 @@ bool EditorViewportCameraController::SetSettings(
 }
 
 void EditorViewportCameraController::SyncInspection(
-    bool active, const Transform& source, bool sourceChanged) {
+    bool active, const ge3::Transform& source, bool sourceChanged) {
     if (active && (!inspectionActive_ || sourceChanged)) SetTransform(source);
     inspectionActive_ = active;
 }
@@ -117,7 +117,7 @@ void EditorViewportCameraController::Update(const EditorViewportCameraInput& inp
         Finite(input.deltaTime) ? input.deltaTime : 0.0f,
         0.0f,
         settings_.maximumDeltaTime);
-    Vector3 movement{};
+    ge3::Vector3 movement{};
     if (input.moveForward) movement = Add(movement, Forward());
     if (input.moveBackward) movement = Add(movement, Scale(Forward(), -1.0f));
     if (input.moveRight) movement = Add(movement, Right());
@@ -139,7 +139,7 @@ void EditorViewportCameraController::Update(const EditorViewportCameraInput& inp
     }
 }
 
-Vector3 EditorViewportCameraController::Forward() const {
+ge3::Vector3 EditorViewportCameraController::Forward() const {
     const float pitchCos = std::cos(transform_.rotate.x);
     return NormalizeOrZero({
         pitchCos * std::sin(transform_.rotate.y),
@@ -147,7 +147,7 @@ Vector3 EditorViewportCameraController::Forward() const {
         pitchCos * std::cos(transform_.rotate.y)});
 }
 
-Vector3 EditorViewportCameraController::Right() const {
+ge3::Vector3 EditorViewportCameraController::Right() const {
     return NormalizeOrZero({
         std::cos(transform_.rotate.y),
         0.0f,
@@ -155,11 +155,11 @@ Vector3 EditorViewportCameraController::Right() const {
 }
 
 void EditorViewportCameraController::RebuildMatrices() {
-    Matrix4x4 world = MakeAffineMatrix(
+    ge3::Matrix4x4 world = ge3::MakeAffineMatrix(
         transform_.scale, transform_.rotate, transform_.translate);
-    viewMatrix_ = Inverse(world);
-    projectionMatrix_ = MakePerspectiveFovMatrix(fovY_, aspectRatio_, nearZ_, farZ_);
-    viewProjectionMatrix_ = Multiply(viewMatrix_, projectionMatrix_);
+    viewMatrix_ = ge3::Inverse(world);
+    projectionMatrix_ = ge3::MakePerspectiveFovMatrix(fovY_, aspectRatio_, nearZ_, farZ_);
+    viewProjectionMatrix_ = ge3::Multiply(viewMatrix_, projectionMatrix_);
 }
 
 } // namespace editor

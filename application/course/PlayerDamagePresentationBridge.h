@@ -34,7 +34,7 @@ struct PlayerDamageVfxCommand final {
     float lateralOffset = 0.0f;
     float verticalOffset = 4.0f;
     float radius = 1.6f;
-    Vector4 color{0.68f, 0.90f, 1.0f, 1.0f};
+    ge3::Vector4 color{0.68f, 0.90f, 1.0f, 1.0f};
     bool lethal = false;
 };
 
@@ -47,7 +47,7 @@ struct PlayerDamagePresentationFrame final {
     std::vector<PlayerDamageAudioCue> audioCues;
     std::vector<PlayerDamageVfxCommand> vfxCommands;
     float screenFlashIntensity = 0.0f;
-    Vector4 screenFlashColor{1.0f, 0.22f, 0.10f, 1.0f};
+    ge3::Vector4 screenFlashColor{1.0f, 0.22f, 0.10f, 1.0f};
     float cameraShake = 0.0f;
     float cameraPitchImpulse = 0.0f;
     float cameraYawImpulse = 0.0f;

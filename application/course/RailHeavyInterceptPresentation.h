@@ -21,7 +21,7 @@ public:
     uint32_t Owner()const{return owner_;}
     float Age()const{return age_;}
     float SuccessAge()const{return successAge_;}
-    Vector3 SuccessPoint()const{return successPoint_;}
+    ge3::Vector3 SuccessPoint()const{return successPoint_;}
     float Flash()const{return successPulse_?(std::clamp)(1-successAge_/.22f,0.0f,1.0f):0;}
     float SuccessOpacity()const{return successPulse_?(std::clamp)((.6f-successAge_)/.18f,0.0f,1.0f):0;}
     float TimeScale()const {
@@ -61,7 +61,7 @@ public:
         }
         return step_==Step::Release && previous!=Step::Release;
     }
-    bool Intercept(uint64_t projectile,uint32_t owner,Vector3 point={}) {
+    bool Intercept(uint64_t projectile,uint32_t owner,ge3::Vector3 point={}) {
         if(!Defending() || projectile!=projectile_ || owner!=owner_)return false;
         intercepted_=true;step_=Step::Counter;successAge_=0;age_=0;
         successPulse_=true;successPoint_=point;return true;
@@ -74,7 +74,7 @@ private:
     unsigned locks_=0;
     float age_=0,successAge_=0;
     bool successPulse_=false;
-    Vector3 successPoint_{};
+    ge3::Vector3 successPoint_{};
 };
 
 // Teach the common control on the early LOCK formation, before the boss adds

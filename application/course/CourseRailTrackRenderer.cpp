@@ -13,24 +13,24 @@ bool CourseRailTrackRenderer::Initialize(
     items_.clear();
     items_.resize(capacity);
     for (CourseMeshRenderItem& item : items_) {
-        item.transformResource = CreateBufferResource(device, sizeof(TransformationMatrix));
-        item.materialResource = CreateBufferResource(device, sizeof(Material));
+        item.transformResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
+        item.materialResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
         if (item.transformResource == nullptr || item.materialResource == nullptr) return false;
         item.transformResource->Map(
             0, nullptr, reinterpret_cast<void**>(&item.transformData));
         item.materialResource->Map(
             0, nullptr, reinterpret_cast<void**>(&item.materialData));
         if (item.transformData == nullptr || item.materialData == nullptr) return false;
-        item.transformData->WVP = MakeIdentity4x4();
-        item.transformData->World = MakeIdentity4x4();
-        item.transformData->WorldInverseTranspose = MakeIdentity4x4();
+        item.transformData->WVP = ge3::MakeIdentity4x4();
+        item.transformData->World = ge3::MakeIdentity4x4();
+        item.transformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
         *item.materialData = {};
         item.materialData->color = {1.0f, 1.0f, 1.0f, 1.0f};
         item.materialData->enableLighting = true;
         item.materialData->shininess = 18.0f;
         item.materialData->environmentCoefficient = 0.24f;
         item.materialData->specularMode = 1;
-        item.materialData->uvTransform = MakeIdentity4x4();
+        item.materialData->uvTransform = ge3::MakeIdentity4x4();
     }
     Reset();
     return true;
@@ -52,8 +52,8 @@ void CourseRailTrackRenderer::Sync(
     float currentDistance,
     const RailVehicleWheelContactPresentationFrame* wheels,
     std::span<const CourseMeshModelBinding> models,
-    const Matrix4x4& viewMatrix,
-    const Matrix4x4& projMatrix,const RailVehicleRenderFrame* detachedPanel,
+    const ge3::Matrix4x4& viewMatrix,
+    const ge3::Matrix4x4& projMatrix,const RailVehicleRenderFrame* detachedPanel,
     std::span<const RailVehicleRenderFrame> fractures,const RailVehicleRideArc* gap) {
     Reset();
     stats_.revision = ++revision_;
@@ -61,7 +61,7 @@ void CourseRailTrackRenderer::Sync(
     stats_.sourceBakeRevision = baked.revision;
     stats_.sourceWheelRevision = wheels != nullptr ? wheels->revision : 0;
     if (models.empty()) return;
-    const Matrix4x4 viewProjection = Multiply(viewMatrix, projMatrix);
+    const ge3::Matrix4x4 viewProjection = ge3::Multiply(viewMatrix, projMatrix);
 
     if (baked.valid && baked.definition.enabled) {
         const float minimumDistance = currentDistance - baked.definition.renderBehindDistance;
@@ -162,7 +162,7 @@ CourseMeshRenderItem* CourseRailTrackRenderer::AllocateItem() {
 }
 
 void CourseRailTrackRenderer::AppendVehiclePart(const RailVehicleRenderFrame& frame,
-    std::span<const CourseMeshModelBinding> models,const Matrix4x4& view,const Matrix4x4& projection,const RailVehicleWheelContactVisual* wheel) {
+    std::span<const CourseMeshModelBinding> models,const ge3::Matrix4x4& view,const ge3::Matrix4x4& projection,const RailVehicleWheelContactVisual* wheel) {
     if(!frame.visible || models.empty()) return;
     const auto found=std::find_if(models.begin(),models.end(),[&](const auto& model){return model.loaded && model.name==frame.meshId;});
     if(found==models.end()) return;
@@ -170,7 +170,7 @@ void CourseRailTrackRenderer::AppendVehiclePart(const RailVehicleRenderFrame& fr
     item->kind=wheel?CourseMeshRenderKind::VehicleWheel:CourseMeshRenderKind::Obstacle;
     item->name="rail_vehicle_fragment";item->meshId=frame.meshId;
     item->modelIndex=static_cast<uint32_t>(found-models.begin());item->visible=true;
-    WriteItem(*item,*found,frame.worldMatrix,Multiply(view,projection),wheel?wheel->color:Vector4{1,1,1,1});
+    WriteItem(*item,*found,frame.worldMatrix,ge3::Multiply(view,projection),wheel?wheel->color:ge3::Vector4{1,1,1,1});
     // Solid body pieces retain their paint/trim; wheels keep their iron override.
     item->useMaterialOverride=wheel!=nullptr;
     if(wheel) ++stats_.visibleWheelInstances;
@@ -192,19 +192,19 @@ uint32_t CourseRailTrackRenderer::ResolveModelIndex(
 void CourseRailTrackRenderer::WriteItem(
     CourseMeshRenderItem& item,
     const CourseMeshModelBinding& model,
-    const Matrix4x4& authoredWorld,
-    const Matrix4x4& viewProjection,
-    const Vector4& color) {
-    Matrix4x4 world = Multiply(model.rootLocal, authoredWorld);
+    const ge3::Matrix4x4& authoredWorld,
+    const ge3::Matrix4x4& viewProjection,
+    const ge3::Vector4& color) {
+    ge3::Matrix4x4 world = ge3::Multiply(model.rootLocal, authoredWorld);
     item.transformData->World = world;
-    item.transformData->WVP = Multiply(world, viewProjection);
-    item.transformData->WorldInverseTranspose = Transpose(Inverse(world));
+    item.transformData->WVP = ge3::Multiply(world, viewProjection);
+    item.transformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
     // Reused slots may have held title-only shadow/iron material modes.
     // Restore the gameplay defaults before applying any per-frame overrides.
     *item.materialData = {};
     item.materialData->color = color;
     item.materialData->enableLighting = true;
-    item.materialData->uvTransform = MakeIdentity4x4();
+    item.materialData->uvTransform = ge3::MakeIdentity4x4();
     item.materialData->environmentCoefficient = 0.24f;
     item.materialData->specularMode = 1;
     item.materialData->shininess = item.kind == CourseMeshRenderKind::VehicleWheel ? 10.0f : 22.0f;
@@ -216,7 +216,7 @@ void CourseRailTrackRenderer::WriteItem(
         iron ? CourseSurfaceProfile::Rail : CourseSurfaceProfile::Sleeper;
     *item.materialData = WithCourseSurfaceProfile(*item.materialData,profile);
     if(wheel) {
-        const auto axle=Normalize(Vector3{world.m[0][0],world.m[0][1],world.m[0][2]});
+        const auto axle=ge3::Normalize(ge3::Vector3{world.m[0][0],world.m[0][1],world.m[0][2]});
         item.materialData->padding2[13]=axle.x;
         item.materialData->padding2[14]=axle.y;
         item.materialData->padding2[15]=axle.z;

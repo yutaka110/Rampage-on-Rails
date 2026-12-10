@@ -9,20 +9,20 @@
 namespace editor {
 namespace {
 
-Vector3 Add(Vector3 a, Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-Vector3 Subtract(Vector3 a, Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-Vector3 Scale(Vector3 value, float scale) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
-float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-float Length(Vector3 value) { return std::sqrt(Dot(value, value)); }
-float Distance(Vector3 a, Vector3 b) { return Length(Subtract(a, b)); }
-bool Finite(Vector3 value) {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+float Length(ge3::Vector3 value) { return std::sqrt(Dot(value, value)); }
+float Distance(ge3::Vector3 a, ge3::Vector3 b) { return Length(Subtract(a, b)); }
+bool Finite(ge3::Vector3 value) {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
-float PointSegmentDistance(Vector3 point, Vector3 a, Vector3 b) {
-    const Vector3 ab = Subtract(b, a);
+float PointSegmentDistance(ge3::Vector3 point, ge3::Vector3 a, ge3::Vector3 b) {
+    const ge3::Vector3 ab = Subtract(b, a);
     const float denominator = Dot(ab, ab);
     const float t = denominator > 0.000001f
         ? (std::clamp)(Dot(Subtract(point, a), ab) / denominator, 0.0f, 1.0f)
@@ -31,7 +31,7 @@ float PointSegmentDistance(Vector3 point, Vector3 a, Vector3 b) {
 }
 
 void SimplifyPolyline(
-    const std::vector<Vector3>& points,
+    const std::vector<ge3::Vector3>& points,
     float tolerance,
     std::vector<bool>& keep) {
     if (points.size() < 3) return;
@@ -58,7 +58,7 @@ void SimplifyPolyline(
     }
 }
 
-float PolylineLength(const std::vector<Vector3>& points) {
+float PolylineLength(const std::vector<ge3::Vector3>& points) {
     float length = 0.0f;
     for (std::size_t index = 1; index < points.size(); ++index) {
         length += Distance(points[index - 1], points[index]);
@@ -66,11 +66,11 @@ float PolylineLength(const std::vector<Vector3>& points) {
     return length;
 }
 
-float TriangleRadius(Vector3 a, Vector3 b, Vector3 c) {
+float TriangleRadius(ge3::Vector3 a, ge3::Vector3 b, ge3::Vector3 c) {
     const float ab = Distance(a, b);
     const float bc = Distance(b, c);
     const float ca = Distance(c, a);
-    const Vector3 cross{
+    const ge3::Vector3 cross{
         (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y),
         (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z),
         (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)};
@@ -96,7 +96,7 @@ bool CourseRailCurveFitSettings::Validate(std::string* errorMessage) const {
 }
 
 CourseRailCurveFitResult CourseRailCurveFitService::Fit(
-    const std::vector<Vector3>& samples,
+    const std::vector<ge3::Vector3>& samples,
     CourseRailCurveFitSettings settings,
     float corridorRadius,
     float speed) const {
@@ -120,7 +120,7 @@ CourseRailCurveFitResult CourseRailCurveFitService::Fit(
     corridorRadius = (std::max)(corridorRadius, 0.01f);
     speed = (std::max)(speed, 0.0f);
 
-    std::vector<Vector3> filtered;
+    std::vector<ge3::Vector3> filtered;
     filtered.reserve(samples.size());
     const std::size_t inputLimit = (std::min)(
         samples.size(), static_cast<std::size_t>(settings.maximumInputSamples));
@@ -130,7 +130,7 @@ CourseRailCurveFitResult CourseRailCurveFitService::Fit(
             : static_cast<std::size_t>(std::round(
                 static_cast<double>(limitedIndex) * static_cast<double>(samples.size() - 1) /
                 static_cast<double>(inputLimit - 1)));
-        const Vector3 sample = samples[sourceIndex];
+        const ge3::Vector3 sample = samples[sourceIndex];
         if (!Finite(sample)) continue;
         if (!filtered.empty() && Distance(filtered.back(), sample) < settings.minimumInputSpacing) {
             filtered.back() = sample;
@@ -155,17 +155,17 @@ CourseRailCurveFitResult CourseRailCurveFitService::Fit(
     keep.front() = true;
     keep.back() = true;
     SimplifyPolyline(filtered, settings.simplificationTolerance, keep);
-    std::vector<Vector3> simplified;
+    std::vector<ge3::Vector3> simplified;
     for (std::size_t index = 0; index < filtered.size(); ++index) {
         if (keep[index]) simplified.push_back(filtered[index]);
     }
     result.simplifiedPoints = static_cast<uint32_t>(simplified.size());
 
-    std::vector<Vector3> resampled;
+    std::vector<ge3::Vector3> resampled;
     resampled.push_back(simplified.front());
     for (std::size_t index = 1; index < simplified.size(); ++index) {
-        const Vector3 a = simplified[index - 1];
-        const Vector3 b = simplified[index];
+        const ge3::Vector3 a = simplified[index - 1];
+        const ge3::Vector3 b = simplified[index];
         const float length = Distance(a, b);
         const uint32_t divisions = (std::max)(1u, static_cast<uint32_t>(
             std::ceil(length / settings.maximumControlPointSpacing)));
@@ -175,7 +175,7 @@ CourseRailCurveFitResult CourseRailCurveFitService::Fit(
         }
     }
     if (resampled.size() > settings.maximumControlPoints) {
-        std::vector<Vector3> capped;
+        std::vector<ge3::Vector3> capped;
         capped.reserve(settings.maximumControlPoints);
         for (uint32_t index = 0; index < settings.maximumControlPoints; ++index) {
             const std::size_t sourceIndex = static_cast<std::size_t>(std::round(
@@ -189,9 +189,9 @@ CourseRailCurveFitResult CourseRailCurveFitService::Fit(
     }
 
     for (uint32_t iteration = 0; iteration < settings.smoothingIterations; ++iteration) {
-        std::vector<Vector3> smoothed = resampled;
+        std::vector<ge3::Vector3> smoothed = resampled;
         for (std::size_t index = 1; index + 1 < resampled.size(); ++index) {
-            const Vector3 average = Scale(Add(resampled[index - 1], resampled[index + 1]), 0.5f);
+            const ge3::Vector3 average = Scale(Add(resampled[index - 1], resampled[index + 1]), 0.5f);
             smoothed[index] = Add(
                 Scale(resampled[index], 1.0f - settings.smoothingStrength),
                 Scale(average, settings.smoothingStrength));
@@ -215,7 +215,7 @@ CourseRailCurveFitResult CourseRailCurveFitService::Fit(
     }
 
     result.controlPoints.reserve(resampled.size());
-    for (Vector3 position : resampled) {
+    for (ge3::Vector3 position : resampled) {
         RailPathControlPoint point{};
         point.position = position;
         point.corridorRadius = corridorRadius;

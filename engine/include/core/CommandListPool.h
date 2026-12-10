@@ -3,7 +3,7 @@
 #include <wrl/client.h>
 #include <vector>
 
-namespace core {
+namespace ge3::core {
     class Device;
 
     class CommandListPool {

@@ -7,11 +7,11 @@ namespace {
 
 constexpr float kPi = 3.14159265358979323846f;
 
-Vector3 Add(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
@@ -99,7 +99,7 @@ void RailVehiclePresentationBridge::Update(
     frame_.forward = contact != nullptr ? contact->forward : state.forward;
     frame_.up = contact != nullptr ? contact->up : state.up;
     frame_.right = contact != nullptr ? contact->right : state.right;
-    const Vector3 basePosition = contact != nullptr
+    const ge3::Vector3 basePosition = contact != nullptr
         ? contact->visualPosition : state.position;
     frame_.visualPosition = Add(basePosition, Scale(frame_.up, suspension-input.brakeCompression));
     frame_.wheelRotationRadians = std::fmod(state.distance / wheelRadius, 2.0f * kPi);

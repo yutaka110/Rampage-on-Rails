@@ -21,8 +21,8 @@ struct EditorPlacementQuerySettings {
 };
 
 struct EditorPlacementQueryResult {
-    Vector3 position{};
-    Vector3 normal{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 normal{0.0f, 1.0f, 0.0f};
     EditorViewportCoordinatePoint render{};
     float rayDistance = 0.0f;
     bool usedFallbackPlane = false;
@@ -37,8 +37,8 @@ public:
         float displayY,
         const EditorPlacementQuerySettings& settings) const;
 
-    static Vector3 SnapPosition(
-        Vector3 position,
+    static ge3::Vector3 SnapPosition(
+        ge3::Vector3 position,
         EditorPlacementPlane plane,
         float planeOffset,
         float gridSize);
@@ -51,18 +51,18 @@ struct EditorBrushStrokeSettings {
 
 class EditorBrushStrokeSampler {
 public:
-    void Begin(Vector3 position, const EditorBrushStrokeSettings& settings);
-    bool Append(Vector3 position, const EditorBrushStrokeSettings& settings);
+    void Begin(ge3::Vector3 position, const EditorBrushStrokeSettings& settings);
+    bool Append(ge3::Vector3 position, const EditorBrushStrokeSettings& settings);
     void End() { active_ = false; }
     void Cancel();
 
     bool Active() const { return active_; }
     bool Empty() const { return samples_.empty(); }
-    const std::vector<Vector3>& Samples() const { return samples_; }
+    const std::vector<ge3::Vector3>& Samples() const { return samples_; }
 
 private:
     bool active_ = false;
-    std::vector<Vector3> samples_;
+    std::vector<ge3::Vector3> samples_;
 };
 
 const char* ToString(EditorPlacementPlane plane);

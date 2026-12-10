@@ -24,7 +24,7 @@ struct CourseEnemyPickResult final {
     uint32_t placementIndex = 0;
     float screenDistancePixels = 0.0f;
     float depth = 1.0f;
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     bool enabled = true;
     bool locked = false;
 };

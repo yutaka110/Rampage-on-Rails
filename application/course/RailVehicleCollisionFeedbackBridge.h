@@ -55,9 +55,9 @@ struct RailVehicleCollisionAudioCue final {
 struct RailVehicleCollisionVfxCommand final {
     uint64_t resultSequence = 0;
     std::string effectId = "hit_ring";
-    Vector3 worldPosition{};
-    Vector3 impactNormalWorld{0.0f, 1.0f, 0.0f};
-    Vector4 color{1.0f, 0.58f, 0.12f, 1.0f};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector3 impactNormalWorld{0.0f, 1.0f, 0.0f};
+    ge3::Vector4 color{1.0f, 0.58f, 0.12f, 1.0f};
     float radius = 0.55f;
     float lifetime = 0.38f;
 };
@@ -75,8 +75,8 @@ struct RailVehicleCollisionFeedbackInput final {
     float deltaTime = 0.0f;
     bool gameplayActive = true;
     bool presentProtectedProjectileContacts = false;
-    Vector3 listenerRight{1,0,0};
-    Vector3 listenerForward{0,0,1};
+    ge3::Vector3 listenerRight{1,0,0};
+    ge3::Vector3 listenerForward{0,0,1};
     RailVehicleCollisionFeedbackSettings settings{};
     // Normal rounds follow the gameplay clock so a short recoil remains
     // visible even when presentation time advances through a frame hitch.
@@ -84,7 +84,7 @@ struct RailVehicleCollisionFeedbackInput final {
 };
 
 struct RailVehicleImpactParticle final {
-    Vector3 origin{}, velocity{}, position{}, previousPosition{};
+    ge3::Vector3 origin{}, velocity{}, position{}, previousPosition{};
     float age = 0, lifetime = 0.3f, size = 0.03f;
     bool metal = false;
 };
@@ -99,23 +99,23 @@ struct RailVehicleCollisionFeedbackFrame final {
     size_t audioCueCount = 0;
     size_t vfxCommandCount = 0;
     RailVehicleImpactSlowdownCommand slowdown{};
-    Vector3 bodyTranslationWorld{};
-    Vector3 impactWorldPosition{};
-    Vector3 impactOffsetLocal{};
-    Vector3 impactNormalWorld{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 bodyTranslationWorld{};
+    ge3::Vector3 impactWorldPosition{};
+    ge3::Vector3 impactOffsetLocal{};
+    ge3::Vector3 impactNormalWorld{0.0f, 1.0f, 0.0f};
     float bodyBankDegrees = 0.0f;
     float bodyPitchDegrees = 0.0f;
     float bodyYawDegrees = 0.0f;
     float cameraShake = 0.0f;
     float cameraPitchImpulse = 0.0f;
     float cameraYawImpulse = 0.0f;
-    Vector2 heavyCameraOffset{};
+    ge3::Vector2 heavyCameraOffset{};
     float activeResponseRemainingSeconds = 0.0f;
     // Rear left, rear right, front left, front right. Positive is upward.
     std::array<float, 4> wheelLiftOffsets{};
-    Vector3 impactDirectionLocal{};
+    ge3::Vector3 impactDirectionLocal{};
     bool hasImpactDirection = false;
-    Vector2 impactDirectionScreen{};
+    ge3::Vector2 impactDirectionScreen{};
     std::vector<RailVehicleImpactParticle> particles;
     uint64_t lastConsumedResultSequence = 0;
     uint64_t revision = 0;
@@ -135,15 +135,15 @@ public:
 
 private:
     RailVehicleCollisionFeedbackFrame frame_{};
-    Vector3 responseNormalWorld_{0.0f, 1.0f, 0.0f};
-    Vector3 responseNormalRailLocal_{0.0f, 1.0f, 0.0f};
-    Vector3 responseWorldPosition_{};
-    Vector3 responseOffsetLocal_{};
+    ge3::Vector3 responseNormalWorld_{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 responseNormalRailLocal_{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 responseWorldPosition_{};
+    ge3::Vector3 responseOffsetLocal_{};
     float responseIntensity_ = 0.0f;
     uint64_t lastConsumedResultSequence_ = 0;
     uint64_t revision_ = 0;
     struct ImpactResponse {
-        Vector3 directionLocal{};
+        ge3::Vector3 directionLocal{};
         float elapsed = 0.0f;
         float duration = 0.44f;
         float intensity = 0.0f;

@@ -7,15 +7,15 @@
 namespace editor {
 namespace {
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector4 ToVectorColor(uint32_t rgba) {
+ge3::Vector4 ToVectorColor(uint32_t rgba) {
     return {
         static_cast<float>(rgba & 0xffu) / 255.0f,
         static_cast<float>((rgba >> 8) & 0xffu) / 255.0f,
@@ -26,8 +26,8 @@ Vector4 ToVectorColor(uint32_t rgba) {
 bool SubmitWorldLine(
     const EditorViewportCoordinateService& coordinates,
     EditorViewportOverlayCommandSink& sink,
-    const Vector3& a,
-    const Vector3& b,
+    const ge3::Vector3& a,
+    const ge3::Vector3& b,
     uint32_t color,
     float thickness,
     CourseEnemyViewportRenderStats& stats,

@@ -176,14 +176,14 @@ void DistortionRenderer::Simulate(
     ID3D12DescriptorHeap* descriptorHeaps[] = { context.srvDescriptorHeap };
     commandList->SetDescriptorHeaps(1, descriptorHeaps);
 
-    Vector4 tint = {0.55f, 0.85f, 1.0f, 1.0f};
-    Vector3 scale = {1.0f, 1.0f, 1.0f};
+    ge3::Vector4 tint = {0.55f, 0.85f, 1.0f, 1.0f};
+    ge3::Vector3 scale = {1.0f, 1.0f, 1.0f};
     float emissive = 1.0f;
     float turbulence = 0.0f;
     float pulseSpeed = 4.0f;
     float spawnRadius = 3.0f;
     float uvScrollSpeed = 0.0f;
-    Vector4 uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
+    ge3::Vector4 uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
 
     if (input.primary.instance != nullptr &&
         input.primary.componentCommon != nullptr &&

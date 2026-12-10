@@ -17,11 +17,11 @@ bool IsMatchingJoint(
     return skeleton.joints[static_cast<size_t>(jointIndex)].name == jointName;
 }
 
-float Dot(const Vector3& lhs, const Vector3& rhs) {
+float Dot(const ge3::Vector3& lhs, const ge3::Vector3& rhs) {
     return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z;
 }
 
-Vector3 Cross(const Vector3& lhs, const Vector3& rhs) {
+ge3::Vector3 Cross(const ge3::Vector3& lhs, const ge3::Vector3& rhs) {
     return {
         lhs.y * rhs.z - lhs.z * rhs.y,
         lhs.z * rhs.x - lhs.x * rhs.z,
@@ -29,19 +29,19 @@ Vector3 Cross(const Vector3& lhs, const Vector3& rhs) {
     };
 }
 
-Vector3 Subtract(const Vector3& lhs, const Vector3& rhs) {
+ge3::Vector3 Subtract(const ge3::Vector3& lhs, const ge3::Vector3& rhs) {
     return {lhs.x - rhs.x, lhs.y - rhs.y, lhs.z - rhs.z};
 }
 
-Vector3 Scale(const Vector3& value, float scalar) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scalar) {
     return {value.x * scalar, value.y * scalar, value.z * scalar};
 }
 
-float Length(const Vector3& value) {
+float Length(const ge3::Vector3& value) {
     return std::sqrt(Dot(value, value));
 }
 
-bool NormalizeChecked(Vector3& value) {
+bool NormalizeChecked(ge3::Vector3& value) {
     constexpr float kMinimumBasisLength = 1.0e-7f;
     const float length = Length(value);
     if (!std::isfinite(length) || length <= kMinimumBasisLength) {
@@ -51,7 +51,7 @@ bool NormalizeChecked(Vector3& value) {
     return true;
 }
 
-Vector3 ExtractBasisScale(const Matrix4x4& matrix) {
+ge3::Vector3 ExtractBasisScale(const ge3::Matrix4x4& matrix) {
     return {
         Length({matrix.m[0][0], matrix.m[0][1], matrix.m[0][2]}),
         Length({matrix.m[1][0], matrix.m[1][1], matrix.m[1][2]}),
@@ -60,11 +60,11 @@ Vector3 ExtractBasisScale(const Matrix4x4& matrix) {
 }
 
 bool TryRemoveScalePreserveTranslation(
-    const Matrix4x4& source,
-    Matrix4x4& normalized) {
-    Vector3 x{source.m[0][0], source.m[0][1], source.m[0][2]};
-    Vector3 y{source.m[1][0], source.m[1][1], source.m[1][2]};
-    const Vector3 sourceZ{source.m[2][0], source.m[2][1], source.m[2][2]};
+    const ge3::Matrix4x4& source,
+    ge3::Matrix4x4& normalized) {
+    ge3::Vector3 x{source.m[0][0], source.m[0][1], source.m[0][2]};
+    ge3::Vector3 y{source.m[1][0], source.m[1][1], source.m[1][2]};
+    const ge3::Vector3 sourceZ{source.m[2][0], source.m[2][1], source.m[2][2]};
     if (!NormalizeChecked(x)) {
         return false;
     }
@@ -75,8 +75,8 @@ bool TryRemoveScalePreserveTranslation(
     if (!NormalizeChecked(y)) {
         return false;
     }
-    Vector3 sourceZDirection = sourceZ;
-    Vector3 z = Cross(x, y);
+    ge3::Vector3 sourceZDirection = sourceZ;
+    ge3::Vector3 z = Cross(x, y);
     if (!NormalizeChecked(z) || !NormalizeChecked(sourceZDirection)) {
         return false;
     }
@@ -86,7 +86,7 @@ bool TryRemoveScalePreserveTranslation(
         z = Scale(z, -1.0f);
     }
 
-    normalized = MakeIdentity4x4();
+    normalized = ge3::MakeIdentity4x4();
     normalized.m[0][0] = x.x;
     normalized.m[0][1] = x.y;
     normalized.m[0][2] = x.z;
@@ -148,7 +148,7 @@ BoneSocketStatus ResolveBoneSocket(
 BoneSocketPose EvaluateBoneSocket(
     BoneSocketBinding& binding,
     const Skeleton& skeleton,
-    const Matrix4x4& ownerWorldMatrix) {
+    const ge3::Matrix4x4& ownerWorldMatrix) {
     BoneSocketPose pose{};
     pose.status = ResolveBoneSocket(binding, skeleton);
     if (pose.status != BoneSocketStatus::Resolved) {
@@ -156,14 +156,14 @@ BoneSocketPose EvaluateBoneSocket(
     }
 
     pose.jointIndex = binding.cachedJointIndex;
-    const Matrix4x4 localOffsetMatrix = MakeAffineMatrix(
+    const ge3::Matrix4x4 localOffsetMatrix = ge3::MakeAffineMatrix(
         binding.localOffset.scale,
         binding.localOffset.rotate,
         binding.localOffset.translate);
-    const Matrix4x4& jointMatrix =
+    const ge3::Matrix4x4& jointMatrix =
         skeleton.joints[static_cast<size_t>(pose.jointIndex)].skeletonSpaceMatrix;
     pose.sourceJointScale = ExtractBasisScale(jointMatrix);
-    Matrix4x4 socketJointMatrix = jointMatrix;
+    ge3::Matrix4x4 socketJointMatrix = jointMatrix;
     if (binding.scaleMode == BoneSocketScaleMode::RemoveJointScale) {
         if (!TryRemoveScalePreserveTranslation(jointMatrix, socketJointMatrix)) {
             pose.status = BoneSocketStatus::InvalidJointTransform;
@@ -172,8 +172,8 @@ BoneSocketPose EvaluateBoneSocket(
         }
         pose.jointScaleRemoved = true;
     }
-    pose.worldMatrix = Multiply(
-        Multiply(localOffsetMatrix, socketJointMatrix),
+    pose.worldMatrix = ge3::Multiply(
+        ge3::Multiply(localOffsetMatrix, socketJointMatrix),
         ownerWorldMatrix);
     return pose;
 }

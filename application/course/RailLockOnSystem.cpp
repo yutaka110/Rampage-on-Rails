@@ -141,7 +141,7 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     raycastInput.playerDistance = input.playerDistance;
 
     // 照準の速度と操作デバイスを使って、ワールド空間の照準レイを補正する。
-    const Vector2 reticleVelocity = reticle_.State().velocity;
+    const ge3::Vector2 reticleVelocity = reticle_.State().velocity;
     RailAimAssistFrameInput aimAssistInput{};
     aimAssistInput.rawAim = &reticle_.State().aim;
     aimAssistInput.anchors = &registry_.Anchors();
@@ -194,9 +194,9 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
 void RailLockOnSystem::AppendDebugDraw(ge3::debug::DebugDrawSystem& debugDraw) const {
     const RailAimState& aim = reticle_.State().aim;
     if (aim.valid) {
-        const Vector4 rayColor = aim.hasWorldHit
-            ? Vector4{1.0f, 0.32f, 0.12f, 0.92f}
-            : Vector4{0.24f, 0.72f, 1.0f, 0.56f};
+        const ge3::Vector4 rayColor = aim.hasWorldHit
+            ? ge3::Vector4{1.0f, 0.32f, 0.12f, 0.92f}
+            : ge3::Vector4{0.24f, 0.72f, 1.0f, 0.56f};
         debugDraw.AddLine(aim.worldRayOrigin, aim.worldAimPoint, rayColor);
         debugDraw.AddPoint(aim.worldAimPoint, aim.hasWorldHit ? 0.55f : 0.24f, rayColor);
         if (aim.hasWorldHit) {
@@ -229,7 +229,7 @@ void RailLockOnSystem::AppendDebugDraw(ge3::debug::DebugDrawSystem& debugDraw) c
     }
 
     for (const RailLockCandidate& candidate : debugFrame_.candidates) {
-        Vector4 color{0.25f, 0.65f, 1.0f, 0.75f};
+        ge3::Vector4 color{0.25f, 0.65f, 1.0f, 0.75f};
         if (candidate.lockable) {
             color = {0.1f, 1.0f, 0.45f, 1.0f};
         } else if (candidate.rejectReason == RailLockRejectReason::AlreadyLocked) {

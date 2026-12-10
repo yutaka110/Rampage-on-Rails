@@ -58,23 +58,23 @@ bool BoolProperty(
     return fallback;
 }
 
-Vector3 VectorProperty(
-    const EditorSceneComponent* component, std::string_view name, Vector3 fallback) {
+ge3::Vector3 VectorProperty(
+    const EditorSceneComponent* component, std::string_view name, ge3::Vector3 fallback) {
     const EditorSceneProperty* property = Property(component, name);
     if (property == nullptr) return fallback;
     std::istringstream input(property->value);
-    Vector3 value{};
+    ge3::Vector3 value{};
     return input >> value.x >> value.y >> value.z && std::isfinite(value.x) &&
         std::isfinite(value.y) && std::isfinite(value.z) ? value : fallback;
 }
 
-bool IntersectsXZ(Vector3 aMin, Vector3 aMax, Vector3 bMin, Vector3 bMax) {
+bool IntersectsXZ(ge3::Vector3 aMin, ge3::Vector3 aMax, ge3::Vector3 bMin, ge3::Vector3 bMax) {
     return aMin.x < bMax.x && aMax.x > bMin.x &&
         aMin.z < bMax.z && aMax.z > bMin.z;
 }
 
 bool ContainsExpandedXZ(
-    Vector3 minimum, Vector3 maximum, Vector3 point, float expansion) {
+    ge3::Vector3 minimum, ge3::Vector3 maximum, ge3::Vector3 point, float expansion) {
     return point.x >= minimum.x - expansion && point.x <= maximum.x + expansion &&
         point.z >= minimum.z - expansion && point.z <= maximum.z + expansion;
 }
@@ -84,18 +84,18 @@ uint64_t GridKey(int32_t x, int32_t z) {
         static_cast<uint32_t>(z);
 }
 
-float DistanceSquared(Vector3 a, Vector3 b) {
+float DistanceSquared(ge3::Vector3 a, ge3::Vector3 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     const float z = a.z - b.z;
     return x * x + y * y + z * z;
 }
 
-float Distance(Vector3 a, Vector3 b) {
+float Distance(ge3::Vector3 a, ge3::Vector3 b) {
     return std::sqrt(DistanceSquared(a, b));
 }
 
-Vector3 TransformPointLocal(const Vector3& value, const Matrix4x4& matrix) {
+ge3::Vector3 TransformPointLocal(const ge3::Vector3& value, const ge3::Matrix4x4& matrix) {
     return {
         value.x * matrix.m[0][0] + value.y * matrix.m[1][0] +
             value.z * matrix.m[2][0] + matrix.m[3][0],
@@ -106,8 +106,8 @@ Vector3 TransformPointLocal(const Vector3& value, const Matrix4x4& matrix) {
 }
 
 bool TriangleHeightAtXZ(
-    const Vector3& a, const Vector3& b, const Vector3& c,
-    const Vector3& sample, float& height) {
+    const ge3::Vector3& a, const ge3::Vector3& b, const ge3::Vector3& c,
+    const ge3::Vector3& sample, float& height) {
     const float denominator = (b.z - c.z) * (a.x - c.x) +
         (c.x - b.x) * (a.z - c.z);
     if (std::abs(denominator) <= kEpsilon) return false;
@@ -142,13 +142,13 @@ bool BlockedByDynamicObstacle(
 struct EditorProductionNavigationPipeline::TileBuildInput {
     struct Surface {
         struct Triangle {
-            Vector3 a{};
-            Vector3 b{};
-            Vector3 c{};
+            ge3::Vector3 a{};
+            ge3::Vector3 b{};
+            ge3::Vector3 c{};
         };
         std::string entityGuid;
-        Vector3 boundsMin{};
-        Vector3 boundsMax{};
+        ge3::Vector3 boundsMin{};
+        ge3::Vector3 boundsMax{};
         float areaCost = 1.0f;
         std::string areaId = "Default";
         uint64_t sourceGeometryHash = 0;
@@ -156,12 +156,12 @@ struct EditorProductionNavigationPipeline::TileBuildInput {
         std::vector<Triangle> triangles;
     };
     struct Obstacle {
-        Vector3 boundsMin{};
-        Vector3 boundsMax{};
+        ge3::Vector3 boundsMin{};
+        ge3::Vector3 boundsMax{};
     };
     EditorWorldPartitionCellKey key{};
-    Vector3 boundsMin{};
-    Vector3 boundsMax{};
+    ge3::Vector3 boundsMin{};
+    ge3::Vector3 boundsMax{};
     float voxelSize = 4.0f;
     float agentRadius = 0.5f;
     uint32_t maximumNodes = 4096;
@@ -311,7 +311,7 @@ bool EditorProductionNavigationPipeline::QueueBuild(TileBuildInput input) {
         result.tile.nodes.reserve(static_cast<size_t>(potentialNodes));
         for (int32_t z = firstZ; z < lastZ; ++z) {
             for (int32_t x = firstX; x < lastX; ++x) {
-                const Vector3 sample{(static_cast<float>(x) + 0.5f) * input.voxelSize,
+                const ge3::Vector3 sample{(static_cast<float>(x) + 0.5f) * input.voxelSize,
                     0.0f, (static_cast<float>(z) + 0.5f) * input.voxelSize};
                 const TileBuildInput::Surface* selected = nullptr;
                 float selectedHeight = -(std::numeric_limits<float>::max)();
@@ -333,7 +333,7 @@ bool EditorProductionNavigationPipeline::QueueBuild(TileBuildInput input) {
                     }
                 }
                 if (selected == nullptr) continue;
-                Vector3 position{sample.x, selectedHeight, sample.z};
+                ge3::Vector3 position{sample.x, selectedHeight, sample.z};
                 bool blocked = false;
                 for (const TileBuildInput::Obstacle& obstacle : input.obstacles) {
                     if (ContainsExpandedXZ(
@@ -451,20 +451,20 @@ bool EditorProductionNavigationPipeline::Sync(
     for (const EditorProductionScenePhysicsInstance& instance : productionScene.PhysicsInstances())
         physicsByEntity.emplace(instance.entityGuid, &instance);
 
-    std::unordered_map<std::string, Matrix4x4> worlds;
+    std::unordered_map<std::string, ge3::Matrix4x4> worlds;
     std::unordered_set<std::string> visiting;
-    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> Matrix4x4 {
+    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> ge3::Matrix4x4 {
         if (const auto found = worlds.find(entity.guid); found != worlds.end()) return found->second;
-        if (!visiting.insert(entity.guid).second) return MakeIdentity4x4();
+        if (!visiting.insert(entity.guid).second) return ge3::MakeIdentity4x4();
         const EditorSceneComponent* transform = scene.FindComponent(
             entity, kEditorTransformComponentType);
-        Matrix4x4 world = MakeAffineMatrix(
+        ge3::Matrix4x4 world = ge3::MakeAffineMatrix(
             VectorProperty(transform, "scale", {1.0f, 1.0f, 1.0f}),
             VectorProperty(transform, "rotation", {}),
             VectorProperty(transform, "translation", {}));
         if (!entity.parentGuid.empty()) {
             if (const EditorSceneEntity* parent = scene.FindEntity(entity.parentGuid))
-                world = Multiply(world, self(self, *parent));
+                world = ge3::Multiply(world, self(self, *parent));
         }
         visiting.erase(entity.guid);
         worlds.insert_or_assign(entity.guid, world);
@@ -513,12 +513,12 @@ bool EditorProductionNavigationPipeline::Sync(
                     const uint32_t ic = collision->indices[index + 2];
                     if (ia >= collision->vertices.size() || ib >= collision->vertices.size() ||
                         ic >= collision->vertices.size()) continue;
-                    const Vector3 a = TransformPointLocal(collision->vertices[ia], physics->second->world);
-                    const Vector3 b = TransformPointLocal(collision->vertices[ib], physics->second->world);
-                    const Vector3 c = TransformPointLocal(collision->vertices[ic], physics->second->world);
-                    const Vector3 edgeA{b.x - a.x, b.y - a.y, b.z - a.z};
-                    const Vector3 edgeB{c.x - a.x, c.y - a.y, c.z - a.z};
-                    const Vector3 normal{edgeA.y * edgeB.z - edgeA.z * edgeB.y,
+                    const ge3::Vector3 a = TransformPointLocal(collision->vertices[ia], physics->second->world);
+                    const ge3::Vector3 b = TransformPointLocal(collision->vertices[ib], physics->second->world);
+                    const ge3::Vector3 c = TransformPointLocal(collision->vertices[ic], physics->second->world);
+                    const ge3::Vector3 edgeA{b.x - a.x, b.y - a.y, b.z - a.z};
+                    const ge3::Vector3 edgeB{c.x - a.x, c.y - a.y, c.z - a.z};
+                    const ge3::Vector3 normal{edgeA.y * edgeB.z - edgeA.z * edgeB.y,
                         edgeA.z * edgeB.x - edgeA.x * edgeB.z,
                         edgeA.x * edgeB.y - edgeA.y * edgeB.x};
                     const float normalLength = std::sqrt(
@@ -533,8 +533,8 @@ bool EditorProductionNavigationPipeline::Sync(
             entity, kEditorNavigationObstacleComponentType);
         if (obstacle == nullptr || !obstacle->enabled ||
             !BoolProperty(obstacle, "enabled", true)) continue;
-        Vector3 center{};
-        Vector3 halfExtents = VectorProperty(obstacle, "halfExtents", {0.5f, 0.5f, 0.5f});
+        ge3::Vector3 center{};
+        ge3::Vector3 halfExtents = VectorProperty(obstacle, "halfExtents", {0.5f, 0.5f, 0.5f});
         if (physics != physicsByEntity.end()) {
             center = {(physics->second->boundsMin.x + physics->second->boundsMax.x) * 0.5f,
                 (physics->second->boundsMin.y + physics->second->boundsMax.y) * 0.5f,
@@ -543,9 +543,9 @@ bool EditorProductionNavigationPipeline::Sync(
                 (physics->second->boundsMax.y - physics->second->boundsMin.y) * 0.5f,
                 (physics->second->boundsMax.z - physics->second->boundsMin.z) * 0.5f};
         } else {
-            const Matrix4x4 world = resolveWorld(resolveWorld, entity);
+            const ge3::Matrix4x4 world = resolveWorld(resolveWorld, entity);
             center = {world.m[3][0], world.m[3][1], world.m[3][2]};
-            const Vector3 localHalfExtents = halfExtents;
+            const ge3::Vector3 localHalfExtents = halfExtents;
             halfExtents = {
                 std::abs(world.m[0][0]) * localHalfExtents.x +
                     std::abs(world.m[1][0]) * localHalfExtents.y +
@@ -588,10 +588,10 @@ bool EditorProductionNavigationPipeline::Sync(
 
     std::unordered_set<EditorWorldPartitionCellKey, EditorWorldPartitionCellKeyHash> dirtyObstacleTiles;
     const auto markObstacleTiles = [&](const EditorNavigationDynamicObstacle& obstacle) {
-        const Vector3 minimum{obstacle.center.x - obstacle.halfExtents.x - policy_.agentRadius,
+        const ge3::Vector3 minimum{obstacle.center.x - obstacle.halfExtents.x - policy_.agentRadius,
             obstacle.center.y - obstacle.halfExtents.y,
             obstacle.center.z - obstacle.halfExtents.z - policy_.agentRadius};
-        const Vector3 maximum{obstacle.center.x + obstacle.halfExtents.x + policy_.agentRadius,
+        const ge3::Vector3 maximum{obstacle.center.x + obstacle.halfExtents.x + policy_.agentRadius,
             obstacle.center.y + obstacle.halfExtents.y,
             obstacle.center.z + obstacle.halfExtents.z + policy_.agentRadius};
         for (const EditorWorldPartitionCell& cell : worldPartition.Cells())
@@ -725,7 +725,7 @@ bool EditorProductionNavigationPipeline::Sync(
 
 EditorNavigationProjectionResult EditorProductionNavigationPipeline::ProjectPoint(
     const std::shared_ptr<const EditorNavigationQuerySnapshot>& snapshot,
-    const Vector3& point, const Vector3& extent) const {
+    const ge3::Vector3& point, const ge3::Vector3& extent) const {
     EditorNavigationProjectionResult result{};
     if (snapshot == nullptr) return result;
     float bestDistance = (std::numeric_limits<float>::max)();
@@ -750,13 +750,13 @@ EditorNavigationProjectionResult EditorProductionNavigationPipeline::ProjectPoin
 
 EditorNavigationPathResult EditorProductionNavigationPipeline::FindPath(
     const std::shared_ptr<const EditorNavigationQuerySnapshot>& snapshot,
-    const Vector3& start, const Vector3& goal) {
+    const ge3::Vector3& start, const ge3::Vector3& goal) {
     return FindPathForProfile(snapshot, start, goal, "Default");
 }
 
 EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfile(
     const std::shared_ptr<const EditorNavigationQuerySnapshot>& snapshot,
-    const Vector3& start, const Vector3& goal, std::string_view agentProfileId) {
+    const ge3::Vector3& start, const ge3::Vector3& goal, std::string_view agentProfileId) {
     EditorNavigationPathResult result{};
     result.agentProfileId = std::string(agentProfileId);
     ++stats_.pathQueries;
@@ -778,7 +778,7 @@ EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfil
         ++stats_.failedPaths;
         return result;
     }
-    const Vector3 projectionExtent{snapshot->voxelSize * 2.0f + profile->radius,
+    const ge3::Vector3 projectionExtent{snapshot->voxelSize * 2.0f + profile->radius,
         profile->height * 4.0f, snapshot->voxelSize * 2.0f + profile->radius};
     const EditorNavigationProjectionResult projectedStart =
         ProjectPoint(snapshot, start, projectionExtent);
@@ -933,7 +933,7 @@ EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfil
         ++stats_.failedPaths;
         return result;
     }
-    std::vector<Vector3> reversed;
+    std::vector<ge3::Vector3> reversed;
     std::vector<std::string> reversedLinks;
     for (uint64_t key = goalKey;;) {
         reversed.push_back(nodes.at(key)->position);
@@ -960,7 +960,7 @@ EditorNavigationPathResult EditorProductionNavigationPipeline::FindPathForProfil
 
 EditorNavigationRaycastResult EditorProductionNavigationPipeline::RaycastNavigation(
     const std::shared_ptr<const EditorNavigationQuerySnapshot>& snapshot,
-    const Vector3& start, const Vector3& end) const {
+    const ge3::Vector3& start, const ge3::Vector3& end) const {
     EditorNavigationRaycastResult result{};
     if (snapshot == nullptr || snapshot->tiles.empty()) return result;
     result.snapshotGeneration = snapshot->generation;
@@ -974,7 +974,7 @@ EditorNavigationRaycastResult EditorProductionNavigationPipeline::RaycastNavigat
         std::ceil(length / (snapshot->voxelSize * 0.5f))));
     for (uint32_t step = 0; step <= steps; ++step) {
         const float alpha = static_cast<float>(step) / static_cast<float>(steps);
-        const Vector3 point{start.x + (end.x - start.x) * alpha,
+        const ge3::Vector3 point{start.x + (end.x - start.x) * alpha,
             start.y + (end.y - start.y) * alpha,
             start.z + (end.z - start.z) * alpha};
         const int32_t x = static_cast<int32_t>(std::floor(point.x / snapshot->voxelSize));

@@ -7,13 +7,13 @@
 namespace editor {
 namespace {
 
-float SquaredDistance(Vector2 a, Vector2 b) {
+float SquaredDistance(ge3::Vector2 a, ge3::Vector2 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     return x * x + y * y;
 }
 
-bool SamePosition(Vector3 a, Vector3 b) {
+bool SamePosition(ge3::Vector3 a, ge3::Vector3 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     const float z = a.z - b.z;
@@ -150,14 +150,14 @@ bool CourseRailSketchTool::Begin(const CourseRailSketchInput& input) {
     return true;
 }
 
-void CourseRailSketchTool::Sample(Vector2 mapPosition, bool force) {
+void CourseRailSketchTool::Sample(ge3::Vector2 mapPosition, bool force) {
     if (!state_.drawing) return;
     const float threshold = settings_.minimumSamplePixels * settings_.minimumSamplePixels;
     if (!mapSamples_.empty()) {
         const float screenDistance = SquaredDistance(mapSamples_.back(), mapPosition);
         if (screenDistance <= 0.000001f || (!force && screenDistance < threshold)) return;
     }
-    Vector3 world = overview_->Projection().Unproject(mapPosition, drawingDepth_);
+    ge3::Vector3 world = overview_->Projection().Unproject(mapPosition, drawingDepth_);
     if (!worldSamples_.empty() && SamePosition(worldSamples_.back(), world)) return;
     mapSamples_.push_back(mapPosition);
     worldSamples_.push_back(world);
@@ -167,9 +167,9 @@ void CourseRailSketchTool::Sample(Vector2 mapPosition, bool force) {
 
 void CourseRailSketchTool::RefreshPreview(bool finalSample) {
     if (worldSamples_.size() < 2) return;
-    std::vector<Vector3> fittingSamples = worldSamples_;
+    std::vector<ge3::Vector3> fittingSamples = worldSamples_;
     if (state_.mode == CourseRailSketchMode::ReplaceSegment) {
-        const Vector3 end = sourceCourse_.railPoints[replaceSegmentIndex_ + 1].position;
+        const ge3::Vector3 end = sourceCourse_.railPoints[replaceSegmentIndex_ + 1].position;
         if (!SamePosition(fittingSamples.back(), end)) fittingSamples.push_back(end);
     }
     const RailPathControlPoint& sourceStyle = state_.mode == CourseRailSketchMode::Append

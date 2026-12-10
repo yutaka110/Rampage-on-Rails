@@ -16,11 +16,11 @@
 namespace editor {
 namespace {
 
-Vector3 Add(Vector3 a, Vector3 b) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
@@ -42,14 +42,14 @@ uint64_t HashString(uint64_t hash, std::string_view value) {
     return HashBytes(hash, value.data(), value.size());
 }
 
-Vector3 ParseVector(const EditorSceneComponent* component,
-    std::string_view name, Vector3 fallback) {
+ge3::Vector3 ParseVector(const EditorSceneComponent* component,
+    std::string_view name, ge3::Vector3 fallback) {
     if (component == nullptr) return fallback;
     const auto found = std::find_if(component->properties.begin(), component->properties.end(),
         [&](const EditorSceneProperty& property) { return property.name == name; });
     if (found == component->properties.end()) return fallback;
     std::istringstream stream(found->value);
-    Vector3 result{};
+    ge3::Vector3 result{};
     if (!(stream >> result.x >> result.y >> result.z) ||
         !std::isfinite(result.x) || !std::isfinite(result.y) || !std::isfinite(result.z)) {
         return fallback;
@@ -58,8 +58,8 @@ Vector3 ParseVector(const EditorSceneComponent* component,
 }
 
 struct SceneTransform final {
-    Vector3 position{};
-    Vector3 scale{1.0f, 1.0f, 1.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
 };
 
 SceneTransform ResolveSceneTransform(const EditorScene& scene,
@@ -107,12 +107,12 @@ std::string MeshIdentity(const EditorSceneComponent* mesh,
     return entity.name;
 }
 
-std::vector<Vector3> BoxCorners(Vector3 center,
-    Vector3 axisX, Vector3 axisY, Vector3 axisZ) {
-    std::vector<Vector3> corners;
+std::vector<ge3::Vector3> BoxCorners(ge3::Vector3 center,
+    ge3::Vector3 axisX, ge3::Vector3 axisY, ge3::Vector3 axisZ) {
+    std::vector<ge3::Vector3> corners;
     corners.reserve(8u);
     for (uint32_t corner = 0; corner < 8u; ++corner) {
-        Vector3 point = center;
+        ge3::Vector3 point = center;
         point = Add(point, Scale(axisX, (corner & 1u) != 0u ? 1.0f : -1.0f));
         point = Add(point, Scale(axisY, (corner & 2u) != 0u ? 1.0f : -1.0f));
         point = Add(point, Scale(axisZ, (corner & 4u) != 0u ? 1.0f : -1.0f));
@@ -130,10 +130,10 @@ CourseMapVisualLayer VisualLayer(CourseTerrainLayer layer) {
     return CourseMapVisualLayer::HeroLandmark;
 }
 
-void HeightRange(const std::vector<Vector3>& points, float& minimum, float& maximum) {
+void HeightRange(const std::vector<ge3::Vector3>& points, float& minimum, float& maximum) {
     minimum = (std::numeric_limits<float>::max)();
     maximum = -(std::numeric_limits<float>::max)();
-    for (const Vector3& point : points) {
+    for (const ge3::Vector3& point : points) {
         minimum = (std::min)(minimum, point.y);
         maximum = (std::max)(maximum, point.y);
     }
@@ -281,13 +281,13 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
         const float distance = placement.distance + placement.forwardOffset;
         const RailPathSample sample = path.Evaluate(
             (std::clamp)(distance, 0.0f, input.rail->Length()));
-        const Vector3 center = Add(Add(sample.position,
+        const ge3::Vector3 center = Add(Add(sample.position,
             Scale(sample.right, placement.lateralOffset)),
             Scale(sample.up, placement.verticalOffset));
         const float yaw = placement.rotation.y * 0.017453292519943295f;
-        const Vector3 right = Add(Scale(sample.right, std::cos(yaw)),
+        const ge3::Vector3 right = Add(Scale(sample.right, std::cos(yaw)),
             Scale(sample.tangent, std::sin(yaw)));
-        const Vector3 forward = Add(Scale(sample.tangent, std::cos(yaw)),
+        const ge3::Vector3 forward = Add(Scale(sample.tangent, std::cos(yaw)),
             Scale(sample.right, -std::sin(yaw)));
         const float minimumExtent = settings_.minimumPrimitiveExtent;
         CourseMapVisualPrimitive primitive{};
@@ -320,7 +320,7 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
             else if (cluster.anchor == CourseRockClusterAnchor::RightWall) side = 1.0f;
             const float lateral = side * (cluster.clearLaneRadius +
                 std::abs(cluster.spread.x) * 0.5f);
-            const Vector3 center = Add(sample.position, Scale(sample.right, lateral));
+            const ge3::Vector3 center = Add(sample.position, Scale(sample.right, lateral));
             CourseMapVisualPrimitive primitive{};
             primitive.stableId = "rocks:" + cluster.editorGuid;
             primitive.sourceMeshId = cluster.meshId;
@@ -383,7 +383,7 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
     const float maximum = (std::numeric_limits<float>::max)();
     baked.worldMinimum = {maximum, maximum, maximum};
     baked.worldMaximum = {-maximum, -maximum, -maximum};
-    const auto includeBounds = [&](const Vector3& point) {
+    const auto includeBounds = [&](const ge3::Vector3& point) {
         baked.worldMinimum.x = (std::min)(baked.worldMinimum.x, point.x);
         baked.worldMinimum.y = (std::min)(baked.worldMinimum.y, point.y);
         baked.worldMinimum.z = (std::min)(baked.worldMinimum.z, point.z);
@@ -394,7 +394,7 @@ CourseMapVisualBakeResult CourseMapVisualBakePipeline::Bake(
     std::map<std::pair<int32_t, int32_t>, CourseMapVisualTile> tiles;
     for (uint32_t i = 0; i < baked.primitives.size(); ++i) {
         const CourseMapVisualPrimitive& primitive = baked.primitives[i];
-        for (const Vector3& point : primitive.worldCorners) includeBounds(point);
+        for (const ge3::Vector3& point : primitive.worldCorners) includeBounds(point);
         const int32_t tileX = static_cast<int32_t>(std::floor(
             primitive.worldCenter.x / settings_.tileWorldSize));
         const int32_t tileZ = static_cast<int32_t>(std::floor(

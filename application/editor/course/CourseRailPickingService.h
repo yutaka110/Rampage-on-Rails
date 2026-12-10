@@ -35,7 +35,7 @@ struct CourseRailPickResult final {
     float normalizedT = 0.0f;
     float screenDistancePixels = 0.0f;
     float depth = 1.0f;
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
 
     bool IsTangentHandle() const noexcept {
         return kind == CourseRailPickKind::IncomingTangent ||

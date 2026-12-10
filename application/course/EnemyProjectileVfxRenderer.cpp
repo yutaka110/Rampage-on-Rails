@@ -16,44 +16,44 @@
 #include <unordered_set>
 
 namespace {
-Vector3 Add(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
-Vector3 Subtract(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
-Vector3 Scale(Vector3 value, float scale) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
-float Length(Vector3 value) noexcept {
+float Length(ge3::Vector3 value) noexcept {
     return std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
 }
-Vector3 NormalizeOr(Vector3 value, Vector3 fallback) noexcept {
+ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback) noexcept {
     const float length = Length(value);
     return length > 0.00001f ? Scale(value, 1.0f / length) : fallback;
 }
-float Dot(Vector3 a, Vector3 b) noexcept {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
-Vector3 Cross(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
         a.x * b.y - a.y * b.x};
 }
-Vector3 TransformDirection(Vector3 value, const Matrix4x4& matrix) noexcept {
+ge3::Vector3 TransformDirection(ge3::Vector3 value, const ge3::Matrix4x4& matrix) noexcept {
     return {
         value.x * matrix.m[0][0] + value.y * matrix.m[1][0] + value.z * matrix.m[2][0],
         value.x * matrix.m[0][1] + value.y * matrix.m[1][1] + value.z * matrix.m[2][1],
         value.x * matrix.m[0][2] + value.y * matrix.m[1][2] + value.z * matrix.m[2][2]};
 }
-Vector3 TransformPosition(Vector3 value, const Matrix4x4& matrix) noexcept {
+ge3::Vector3 TransformPosition(ge3::Vector3 value, const ge3::Matrix4x4& matrix) noexcept {
     return Add(TransformDirection(value, matrix),
         {matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]});
 }
 
-bool FindVehicleSurface(const ModelData& model, Vector3 probe, Vector3& point, Vector3& normal) {
+bool FindVehicleSurface(const ge3::ModelData& model, ge3::Vector3 probe, ge3::Vector3& point, ge3::Vector3& normal) {
     float nearest = std::numeric_limits<float>::infinity();
     for (size_t i = 0; i + 2 < model.indices.size(); i += 3) {
-        Vector3 p[3];
+        ge3::Vector3 p[3];
         for (size_t j = 0; j < 3; ++j) {
             const auto& v = model.vertices[model.indices[i + j]].position;
             p[j] = {v.x, v.y, v.z};
@@ -61,7 +61,7 @@ bool FindVehicleSurface(const ModelData& model, Vector3 probe, Vector3& point, V
         const auto faceNormal = NormalizeOr(Cross(Subtract(p[1], p[0]), Subtract(p[2], p[0])), {});
         if (Dot(faceNormal, faceNormal) == 0.0f) continue;
         const auto projected = Subtract(probe, Scale(faceNormal, Dot(Subtract(probe, p[0]), faceNormal)));
-        const auto consider = [&](Vector3 candidate) {
+        const auto consider = [&](ge3::Vector3 candidate) {
             const auto delta = Subtract(candidate, probe);
             const float distanceSquared = Dot(delta, delta);
             if (distanceSquared >= nearest) return;
@@ -83,7 +83,7 @@ bool FindVehicleSurface(const ModelData& model, Vector3 probe, Vector3& point, V
     return std::isfinite(nearest);
 }
 
-Vector4 WithAlphaScale(Vector4 color, float scale) noexcept {
+ge3::Vector4 WithAlphaScale(ge3::Vector4 color, float scale) noexcept {
     color.w *= (std::clamp)(scale, 0.0f, 1.0f);
     return color;
 }
@@ -91,12 +91,12 @@ Vector4 WithAlphaScale(Vector4 color, float scale) noexcept {
 void UpdateEffectInstance(
     EffectRuntime& runtime,
     uint32_t instanceId,
-    const Vector3& position,
-    const Vector4& color,
+    const ge3::Vector3& position,
+    const ge3::Vector4& color,
     float radius) {
     const EffectInstance* instance = runtime.FindInstance(instanceId);
     if (instance == nullptr) return;
-    Transform transform = instance->transform;
+    ge3::Transform transform = instance->transform;
     transform.translate = position;
     transform.scale = {radius, radius, radius};
     if (runtime.SetInstanceAppearance(instanceId, transform, color, true)) runtime.SetEffectPreviewLoop(instanceId, true);
@@ -155,13 +155,13 @@ void AppendProjectilePrimitive(
         }
         return;
     }
-    const Vector3 head = Add(
+    const ge3::Vector3 head = Add(
         proxy.worldPosition,
         Scale(proxy.motionDirection, coreRadius * 1.15f));
-    const Vector3 side = Scale(
+    const ge3::Vector3 side = Scale(
         proxy.cameraRight,
         (std::max)(proxy.trailWidth * 0.42f, coreRadius * 0.12f));
-    const Vector4 tailFade = WithAlphaScale(proxy.trailColor, 0.08f);
+    const ge3::Vector4 tailFade = WithAlphaScale(proxy.trailColor, 0.08f);
     draw.AddLine(
         proxy.trailStart,
         head,
@@ -180,8 +180,8 @@ void AppendProjectilePrimitive(
     // Navy edge plus magenta diamond remains legible against pale terrain.
     draw.AddCircle(proxy.worldPosition, proxy.cameraRight, proxy.cameraUp,
         coreRadius * 1.18f, {0.018f, 0.008f, 0.035f, 0.95f}, 24);
-    const Vector3 diamondRight = Scale(proxy.cameraRight, coreRadius * 1.35f);
-    const Vector3 diamondUp = Scale(proxy.cameraUp, coreRadius * 1.35f);
+    const ge3::Vector3 diamondRight = Scale(proxy.cameraRight, coreRadius * 1.35f);
+    const ge3::Vector3 diamondUp = Scale(proxy.cameraUp, coreRadius * 1.35f);
     draw.AddLine(Add(proxy.worldPosition, diamondRight), Add(proxy.worldPosition, diamondUp), proxy.haloColor);
     draw.AddLine(Add(proxy.worldPosition, diamondUp), Subtract(proxy.worldPosition, diamondRight), proxy.haloColor);
     draw.AddLine(Subtract(proxy.worldPosition, diamondRight), Subtract(proxy.worldPosition, diamondUp), proxy.haloColor);
@@ -210,15 +210,15 @@ void AppendProjectilePrimitive(
         24);
 
     // Repeated chevrons make travel direction readable even in a still frame.
-    const Vector3 tailVector = Subtract(proxy.trailStart, proxy.worldPosition);
+    const ge3::Vector3 tailVector = Subtract(proxy.trailStart, proxy.worldPosition);
     for (int marker = 1; marker <= 2; ++marker) {
         const float t = static_cast<float>(marker) * 0.32f;
-        const Vector3 center = Add(proxy.worldPosition, Scale(tailVector, t));
+        const ge3::Vector3 center = Add(proxy.worldPosition, Scale(tailVector, t));
         const float spread = coreRadius * (0.62f + 0.14f * marker);
-        const Vector3 tip = Add(
+        const ge3::Vector3 tip = Add(
             center,
             Scale(proxy.motionDirection, coreRadius * 0.48f));
-        const Vector4 markerColor = WithAlphaScale(
+        const ge3::Vector4 markerColor = WithAlphaScale(
             proxy.trailColor,
             0.80f - 0.16f * static_cast<float>(marker));
         draw.AddLine(Add(center, Scale(proxy.cameraRight, spread)), tip,
@@ -242,18 +242,18 @@ void AppendProjectilePrimitive(
 
     // Cyan brackets are reserved for projectiles the player can shoot down.
     if (proxy.shootDownEligible) {
-        const Vector4 bracket{0.20f, 0.96f, 1.0f,
+        const ge3::Vector4 bracket{0.20f, 0.96f, 1.0f,
             0.58f + 0.28f * proxy.approachNormalized};
         const float outer = haloRadius * 1.34f;
         const float tick = haloRadius * 0.30f;
-        const Vector3 rightOuter = Scale(proxy.cameraRight, outer);
-        const Vector3 upOuter = Scale(proxy.cameraUp, outer);
-        const Vector3 rightTick = Scale(proxy.cameraRight, tick);
-        const Vector3 upTick = Scale(proxy.cameraUp, tick);
-        const Vector3 right = Add(proxy.worldPosition, rightOuter);
-        const Vector3 left = Subtract(proxy.worldPosition, rightOuter);
-        const Vector3 top = Add(proxy.worldPosition, upOuter);
-        const Vector3 bottom = Subtract(proxy.worldPosition, upOuter);
+        const ge3::Vector3 rightOuter = Scale(proxy.cameraRight, outer);
+        const ge3::Vector3 upOuter = Scale(proxy.cameraUp, outer);
+        const ge3::Vector3 rightTick = Scale(proxy.cameraRight, tick);
+        const ge3::Vector3 upTick = Scale(proxy.cameraUp, tick);
+        const ge3::Vector3 right = Add(proxy.worldPosition, rightOuter);
+        const ge3::Vector3 left = Subtract(proxy.worldPosition, rightOuter);
+        const ge3::Vector3 top = Add(proxy.worldPosition, upOuter);
+        const ge3::Vector3 bottom = Subtract(proxy.worldPosition, upOuter);
         draw.AddLine(Add(right, upTick), Subtract(right, upTick), bracket);
         draw.AddLine(Add(left, upTick), Subtract(left, upTick), bracket);
         draw.AddLine(Add(top, rightTick), Subtract(top, rightTick), bracket);
@@ -261,7 +261,7 @@ void AppendProjectilePrimitive(
     }
 
     if (proxy.style == EnemyProjectileVisualStyle::Missile) {
-        const Vector3 finBase = Add(
+        const ge3::Vector3 finBase = Add(
             proxy.worldPosition,
             Scale(proxy.motionDirection, -coreRadius * 1.35f));
         draw.AddLine(
@@ -275,8 +275,8 @@ void AppendProjectilePrimitive(
             proxy.trailColor,
             proxy.coreColor);
     } else if (proxy.style == EnemyProjectileVisualStyle::Orb) {
-        const Vector3 right = Scale(proxy.cameraRight, haloRadius * 0.78f);
-        const Vector3 up = Scale(proxy.cameraUp, haloRadius * 0.78f);
+        const ge3::Vector3 right = Scale(proxy.cameraRight, haloRadius * 0.78f);
+        const ge3::Vector3 up = Scale(proxy.cameraUp, haloRadius * 0.78f);
         draw.AddLine(Add(proxy.worldPosition, right),
                      Add(proxy.worldPosition, up), proxy.haloColor);
         draw.AddLine(Add(proxy.worldPosition, up),
@@ -303,8 +303,8 @@ void AppendLifecyclePrimitive(
     const float age = (std::clamp)(burst.normalizedAge, 0.0f, 1.0f);
     const float fade = 1.0f - age;
     const float radius = burst.radius;
-    const Vector4 primary = WithAlphaScale(burst.primaryColor, fade);
-    const Vector4 secondary = WithAlphaScale(burst.secondaryColor, fade * fade);
+    const ge3::Vector4 primary = WithAlphaScale(burst.primaryColor, fade);
+    const ge3::Vector4 secondary = WithAlphaScale(burst.secondaryColor, fade * fade);
 
     if(burst.secondaryClash) {
         const float link=(std::clamp)(1.0f-age/.25f,0.0f,1.0f);
@@ -320,7 +320,7 @@ void AppendLifecyclePrimitive(
         if(shellAlpha>0) {
             const auto shell=WithAlphaScale(burst.secondaryColor,shellAlpha*.85f);
             draw.AddCircle(burst.clashCenter,burst.cameraRight,burst.cameraUp,burst.clashRadius,shell,48);
-            const auto normal=NormalizeOr(Vector3{
+            const auto normal=NormalizeOr(ge3::Vector3{
                 burst.cameraRight.y*burst.cameraUp.z-burst.cameraRight.z*burst.cameraUp.y,
                 burst.cameraRight.z*burst.cameraUp.x-burst.cameraRight.x*burst.cameraUp.z,
                 burst.cameraRight.x*burst.cameraUp.y-burst.cameraRight.y*burst.cameraUp.x},{0,0,1});
@@ -347,7 +347,7 @@ void AppendLifecyclePrimitive(
             burst.worldPosition,
             radius * (0.82f - age * 0.42f),
             primary);
-        const Vector3 exhaustCenter = Add(
+        const ge3::Vector3 exhaustCenter = Add(
             burst.worldPosition,
             Scale(burst.motionDirection, -radius * (0.4f + age * 1.8f)));
         draw.AddLine(exhaustCenter, burst.worldPosition, secondary, primary);
@@ -382,7 +382,7 @@ void AppendLifecyclePrimitive(
     for (int ray = 0; ray < rayCount; ++ray) {
         const float angle = kTau * static_cast<float>(ray) /
             static_cast<float>(rayCount);
-        const Vector3 direction = Add(
+        const ge3::Vector3 direction = Add(
             Scale(burst.cameraRight, std::cos(angle)),
             Scale(burst.cameraUp, std::sin(angle)));
         const float alternating = (ray & 1) == 0 ? 1.0f : 0.68f;
@@ -507,9 +507,9 @@ void EnemyProjectileVfxRenderer::Update(
         return burst.ageSeconds >= burst.durationSeconds;
     });
 
-    const Vector3 cameraRight = NormalizeOr(
+    const ge3::Vector3 cameraRight = NormalizeOr(
         input.cameraRight, {1.0f, 0.0f, 0.0f});
-    const Vector3 cameraUp = NormalizeOr(
+    const ge3::Vector3 cameraUp = NormalizeOr(
         input.cameraUp, {0.0f, 1.0f, 0.0f});
     const float maximumDrawDistance = (std::max)(
         1.0f, input.settings.maximumDrawDistance);
@@ -630,7 +630,7 @@ void EnemyProjectileVfxRenderer::Update(
         if (readability.worldLimitReached) {
             ++frame_.readabilityLimitedProjectiles;
         }
-        const Vector3 motionDirection = NormalizeOr(
+        const ge3::Vector3 motionDirection = NormalizeOr(
             projectile.motionDirection, {0.0f, 0.0f, -1.0f});
         proxy.motionDirection = motionDirection;
         const float maximumTail=proxy.batteryKind==RailEnemyEnergy::BatteryKind::Gatling?1.4f:
@@ -710,10 +710,10 @@ void EnemyProjectileVfxRenderer::Update(
 
     const size_t lifecycleBudget = (std::max)(
         static_cast<size_t>(1), input.settings.maximumLifecycleBursts);
-    std::optional<Matrix4x4> worldToVehicle;
-    const auto vehicleInverse = [&]() -> const Matrix4x4& {
+    std::optional<ge3::Matrix4x4> worldToVehicle;
+    const auto vehicleInverse = [&]() -> const ge3::Matrix4x4& {
         if (!worldToVehicle) {
-            worldToVehicle = Inverse(*input.vehicleWorld);
+            worldToVehicle = ge3::Inverse(*input.vehicleWorld);
         }
         return *worldToVehicle;
     };
@@ -810,7 +810,7 @@ void EnemyProjectileVfxRenderer::Update(
             burst.ageSeconds - deltaTime < flashAttachmentSeconds) {
             burst.worldPosition = TransformPosition(burst.armourAnchor->position, *input.vehicleWorld);
             burst.impactNormal = NormalizeOr(
-                TransformDirection(burst.armourAnchor->normal, Transpose(vehicleInverse())),
+                TransformDirection(burst.armourAnchor->normal, ge3::Transpose(vehicleInverse())),
                 burst.impactNormal);
         }
         const float cameraDistance = Length(Subtract(

@@ -36,8 +36,8 @@ struct EnemyEncounterReadabilitySettings final {
 
 struct EnemyEncounterActorReadability final {
     uint32_t actorId = 0;
-    Vector3 worldPosition{};
-    Vector2 screenPosition{};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector2 screenPosition{};
     float projectedDiameterPixels = 0.0f;
     float presentationScale = 1.0f;
     float presentationAlpha = 1.0f;
@@ -58,7 +58,7 @@ struct EnemyEncounterActorReadability final {
 struct EnemyEncounterReadabilityInput final {
     CourseSpawnRuntime* runtime = nullptr;
     const RailPath* railPath = nullptr;
-    const Matrix4x4* viewProjection = nullptr;
+    const ge3::Matrix4x4* viewProjection = nullptr;
     const EnemyAttackTelegraphFrame* telegraph = nullptr;
     const EnemyProjectilePresentationFrame* projectiles = nullptr;
     const EnemyAttackDefensePresentationFrame* defense = nullptr;

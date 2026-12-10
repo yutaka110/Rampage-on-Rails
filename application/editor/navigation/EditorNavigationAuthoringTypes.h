@@ -17,7 +17,7 @@ inline constexpr uint32_t kEditorNavigationMaximumOffMeshLinks = 256;
 struct EditorNavigationAreaDefinition {
     std::string id;
     float cost = 1.0f;
-    Vector3 debugColor{0.25f, 0.75f, 1.0f};
+    ge3::Vector3 debugColor{0.25f, 0.75f, 1.0f};
     bool enabled = true;
 };
 
@@ -31,8 +31,8 @@ struct EditorNavigationAgentProfile {
 
 struct EditorNavigationOffMeshLink {
     std::string id;
-    Vector3 start{};
-    Vector3 end{};
+    ge3::Vector3 start{};
+    ge3::Vector3 end{};
     float radius = 1.0f;
     float costMultiplier = 1.0f;
     bool bidirectional = true;

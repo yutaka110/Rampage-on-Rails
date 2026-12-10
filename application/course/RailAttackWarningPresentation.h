@@ -24,23 +24,23 @@ struct RailWarningSource {
     uint64_t intent=0;
     RailWarningWeapon weapon=RailWarningWeapon::Ordinary;
     bool groundBattery=false;
-    std::array<Vector3,2> muzzles{};
+    std::array<ge3::Vector3,2> muzzles{};
     size_t muzzleCount=0;
     float charge=0,radius=0.6f,flash=0;
     float visibleAge=0,onset=0;
     bool primary=false,fired=false,imminent=false;
     bool firstHeavyCharge=false;
     float shellRadius=0,secondsToFire=0;
-    std::array<Vector3,2> shellDirections{};
+    std::array<ge3::Vector3,2> shellDirections{};
 };
 struct RailWarningSprite {
-    Vector3 center{},horizontal{},vertical{};
-    Vector4 color{};
+    ge3::Vector3 center{},horizontal{},vertical{};
+    ge3::Vector4 color{};
     float atlas=16;
 };
 struct RailIncomingWarning {
     uint64_t projectileId=0;
-    Vector3 world{};
+    ge3::Vector3 world{};
     float timeToApproach=0,missDistance=0,radius=0;
     bool active=false,critical=false,shootable=false;
 };
@@ -54,9 +54,9 @@ struct RailBatteryWarningStyle {
     int litStages=0;
 };
 struct RailBatteryWarningStroke {
-    Vector2 start{},end{};
+    ge3::Vector2 start{},end{};
     float width=0;
-    Vector4 ink{};
+    ge3::Vector4 ink{};
 };
 
 // Presentation only. Every charging source must belong to a lane admitted by
@@ -225,12 +225,12 @@ public:
         if(source.fired || source.weapon==RailWarningWeapon::Ordinary)return strokes;
         const auto& palette=RailEnemyEnergy::For(source.weapon==RailWarningWeapon::Heavy?RailEnemyEnergy::BatteryKind::Heavy:RailEnemyEnergy::BatteryKind::Gatling);
         const auto style=BatteryStyle(source);
-        const auto line=[&](Vector2 a,Vector2 b,float width,Vector4 ink){strokes.push_back({a,b,width,ink});};
+        const auto line=[&](ge3::Vector2 a,ge3::Vector2 b,float width,ge3::Vector4 ink){strokes.push_back({a,b,width,ink});};
         if(source.weapon==RailWarningWeapon::Rapid) {
             for(int stage=0;stage<3;++stage) {
                 const float y=float(stage-1)*11;
                 const bool lit=stage<style.litStages;
-                const Vector4 ink=lit?palette.ink:RailEnemyEnergy::Alpha(palette.ink,.30f);
+                const ge3::Vector4 ink=lit?palette.ink:RailEnemyEnergy::Alpha(palette.ink,.30f);
                 for(float side:{-1.0f,1.0f})
                     line({side*(style.extent+10),y-3},{side*style.extent,y+3},style.stroke,ink);
             }
@@ -240,7 +240,7 @@ public:
             constexpr float halfPi=1.570796327f;
             for(int wedge=0;wedge<4;++wedge) {
                 const float angle=halfPi*wedge,dx=std::cos(angle),dy=std::sin(angle);
-                const Vector2 tip{dx*style.extent,dy*style.extent};
+                const ge3::Vector2 tip{dx*style.extent,dy*style.extent};
                 for(float side:{-1.0f,1.0f})
                     line({tip.x+dx*11-dy*side*7,tip.y+dy*11+dx*side*7},tip,style.stroke,palette.ink);
             }
@@ -256,14 +256,14 @@ public:
         return strokes;
     }
 
-    std::vector<RailWarningSprite> Sprites(Vector3 right,Vector3 up,Vector3 eye={},float pixelWorldScale=0,
+    std::vector<RailWarningSprite> Sprites(ge3::Vector3 right,ge3::Vector3 up,ge3::Vector3 eye={},float pixelWorldScale=0,
         uint32_t customWorldWarningActor=0,uint32_t secondCustomWorldWarningActor=0)const {
         std::vector<RailWarningSprite> sprites;sprites.reserve(160);
-        const auto emit=[&](Vector3 p,Vector3 h,Vector3 v,Vector4 c,float atlas=16.0f){sprites.push_back({p,h,v,c,atlas});};
+        const auto emit=[&](ge3::Vector3 p,ge3::Vector3 h,ge3::Vector3 v,ge3::Vector4 c,float atlas=16.0f){sprites.push_back({p,h,v,c,atlas});};
         constexpr float pi=3.14159265358979323846f;
         for(const auto& source:sources_)for(size_t barrel=0;barrel<(std::min)(source.muzzleCount,source.muzzles.size());++barrel) {
             if(source.actorId==customWorldWarningActor || source.actorId==secondCustomWorldWarningActor)continue;
-            const Vector3 forward{right.y*up.z-right.z*up.y,right.z*up.x-right.x*up.z,right.x*up.y-right.y*up.x};
+            const ge3::Vector3 forward{right.y*up.z-right.z*up.y,right.z*up.x-right.x*up.z,right.x*up.y-right.y*up.x};
             const auto& palette=RailEnemyEnergy::For(source.weapon==RailWarningWeapon::Heavy?RailEnemyEnergy::BatteryKind::Heavy:
                 source.weapon==RailWarningWeapon::Rapid?RailEnemyEnergy::BatteryKind::Gatling:RailEnemyEnergy::BatteryKind::None);
             const auto anchor=source.muzzles[barrel];
@@ -398,13 +398,13 @@ public:
         return best;
     }
 private:
-    struct Flash {uint64_t sequence=0;float started=0;std::array<Vector3,2> muzzles{};size_t count=0;};
+    struct Flash {uint64_t sequence=0;float started=0;std::array<ge3::Vector3,2> muzzles{};size_t count=0;};
     struct DissolvingCharge {RailWarningSource source;float started=0;};
-    static Vector3 Add(Vector3 a,Vector3 b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
-    static Vector3 Sub(Vector3 a,Vector3 b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
-    static Vector3 Mul(Vector3 a,float s){return {a.x*s,a.y*s,a.z*s};}
-    static float Dot(Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;}
-    static float Distance(Vector3 a,Vector3 b){const auto d=Sub(a,b);return std::sqrt(Dot(d,d));}
+    static ge3::Vector3 Add(ge3::Vector3 a,ge3::Vector3 b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
+    static ge3::Vector3 Sub(ge3::Vector3 a,ge3::Vector3 b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
+    static ge3::Vector3 Mul(ge3::Vector3 a,float s){return {a.x*s,a.y*s,a.z*s};}
+    static float Dot(ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+    static float Distance(ge3::Vector3 a,ge3::Vector3 b){const auto d=Sub(a,b);return std::sqrt(Dot(d,d));}
     std::vector<RailWarningSource> sources_;
     std::unordered_map<uint32_t,Flash> flashes_;
     std::vector<DissolvingCharge> dissolving_;

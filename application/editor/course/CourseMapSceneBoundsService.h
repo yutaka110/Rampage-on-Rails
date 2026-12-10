@@ -47,9 +47,9 @@ struct CourseMapSceneBoundsInput final {
 
 struct CourseMapSceneBoundsFrame final {
     bool valid = false;
-    Vector3 worldMinimum{};
-    Vector3 worldMaximum{};
-    std::vector<Vector3> fitPoints;
+    ge3::Vector3 worldMinimum{};
+    ge3::Vector3 worldMaximum{};
+    std::vector<ge3::Vector3> fitPoints;
     CourseMapSceneBoundsStats stats{};
     uint64_t revision = 0;
 };

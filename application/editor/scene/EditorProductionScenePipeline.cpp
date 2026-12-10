@@ -19,36 +19,36 @@ void SetError(std::string* errorMessage, std::string message) {
     if (errorMessage != nullptr) *errorMessage = std::move(message);
 }
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float amount) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float amount) {
     return {value.x * amount, value.y * amount, value.z * amount};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Cross(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Cross(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
 
-float Length(const Vector3& value) {
+float Length(const ge3::Vector3& value) {
     return std::sqrt(Dot(value, value));
 }
 
-Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float length = Length(value);
     return length > kEpsilon ? Scale(value, 1.0f / length) : fallback;
 }
 
-Vector3 TransformPoint(const Vector3& value, const Matrix4x4& matrix) {
+ge3::Vector3 TransformPoint(const ge3::Vector3& value, const ge3::Matrix4x4& matrix) {
     const float w = value.x * matrix.m[0][3] + value.y * matrix.m[1][3] +
         value.z * matrix.m[2][3] + matrix.m[3][3];
     const float inverseW = std::abs(w) > kEpsilon ? 1.0f / w : 1.0f;
@@ -61,20 +61,20 @@ Vector3 TransformPoint(const Vector3& value, const Matrix4x4& matrix) {
             value.z * matrix.m[2][2] + matrix.m[3][2]) * inverseW};
 }
 
-Vector3 TransformDirection(const Vector3& value, const Matrix4x4& matrix) {
+ge3::Vector3 TransformDirection(const ge3::Vector3& value, const ge3::Matrix4x4& matrix) {
     return {
         value.x * matrix.m[0][0] + value.y * matrix.m[1][0] + value.z * matrix.m[2][0],
         value.x * matrix.m[0][1] + value.y * matrix.m[1][1] + value.z * matrix.m[2][1],
         value.x * matrix.m[0][2] + value.y * matrix.m[1][2] + value.z * matrix.m[2][2]};
 }
 
-Vector3 ParseVector(const EditorSceneComponent* component, std::string_view name, Vector3 fallback) {
+ge3::Vector3 ParseVector(const EditorSceneComponent* component, std::string_view name, ge3::Vector3 fallback) {
     if (component == nullptr) return fallback;
     const auto found = std::find_if(component->properties.begin(), component->properties.end(),
         [&](const EditorSceneProperty& property) { return property.name == name; });
     if (found == component->properties.end()) return fallback;
     std::istringstream stream(found->value);
-    Vector3 result{};
+    ge3::Vector3 result{};
     if (!(stream >> result.x >> result.y >> result.z) ||
         !std::isfinite(result.x) || !std::isfinite(result.y) || !std::isfinite(result.z)) {
         return fallback;
@@ -89,21 +89,21 @@ std::string AssetReference(const EditorSceneComponent& component) {
 }
 
 void TransformBounds(
-    const Vector3& localMin,
-    const Vector3& localMax,
-    const Matrix4x4& world,
-    Vector3& worldMin,
-    Vector3& worldMax) {
+    const ge3::Vector3& localMin,
+    const ge3::Vector3& localMax,
+    const ge3::Matrix4x4& world,
+    ge3::Vector3& worldMin,
+    ge3::Vector3& worldMax) {
     worldMin = {(std::numeric_limits<float>::max)(), (std::numeric_limits<float>::max)(),
         (std::numeric_limits<float>::max)()};
     worldMax = {-(std::numeric_limits<float>::max)(), -(std::numeric_limits<float>::max)(),
         -(std::numeric_limits<float>::max)()};
     for (uint32_t corner = 0; corner < 8; ++corner) {
-        const Vector3 local{
+        const ge3::Vector3 local{
             (corner & 1u) != 0 ? localMax.x : localMin.x,
             (corner & 2u) != 0 ? localMax.y : localMin.y,
             (corner & 4u) != 0 ? localMax.z : localMin.z};
-        const Vector3 point = TransformPoint(local, world);
+        const ge3::Vector3 point = TransformPoint(local, world);
         worldMin.x = (std::min)(worldMin.x, point.x);
         worldMin.y = (std::min)(worldMin.y, point.y);
         worldMin.z = (std::min)(worldMin.z, point.z);
@@ -113,10 +113,10 @@ void TransformBounds(
     }
 }
 
-bool FrustumVisible(const Vector3& boundsMin, const Vector3& boundsMax, const Matrix4x4& viewProjection) {
+bool FrustumVisible(const ge3::Vector3& boundsMin, const ge3::Vector3& boundsMax, const ge3::Matrix4x4& viewProjection) {
     std::array<std::array<float, 4>, 8> clip{};
     for (uint32_t corner = 0; corner < 8; ++corner) {
-        const Vector3 point{
+        const ge3::Vector3 point{
             (corner & 1u) != 0 ? boundsMax.x : boundsMin.x,
             (corner & 2u) != 0 ? boundsMax.y : boundsMin.y,
             (corner & 4u) != 0 ? boundsMax.z : boundsMin.z};
@@ -141,7 +141,7 @@ bool FrustumVisible(const Vector3& boundsMin, const Vector3& boundsMax, const Ma
         allOutside([](const auto& p) { return p[2] > p[3]; }));
 }
 
-bool AabbOverlap(const Vector3& aMin, const Vector3& aMax, const Vector3& bMin, const Vector3& bMax) {
+bool AabbOverlap(const ge3::Vector3& aMin, const ge3::Vector3& aMax, const ge3::Vector3& bMin, const ge3::Vector3& bMax) {
     return aMin.x <= bMax.x && aMax.x >= bMin.x &&
         aMin.y <= bMax.y && aMax.y >= bMin.y &&
         aMin.z <= bMax.z && aMax.z >= bMin.z;
@@ -149,8 +149,8 @@ bool AabbOverlap(const Vector3& aMin, const Vector3& aMax, const Vector3& bMin, 
 
 bool CollisionBounds(
     const EditorCookedCollisionArtifact& collision,
-    Vector3& boundsMin,
-    Vector3& boundsMax) {
+    ge3::Vector3& boundsMin,
+    ge3::Vector3& boundsMax) {
     if (collision.mode == EditorMeshCollisionBuildMode::Box) {
         boundsMin = Subtract(collision.center, collision.extents);
         boundsMax = Add(collision.center, collision.extents);
@@ -160,7 +160,7 @@ bool CollisionBounds(
         collision.vertices.empty()) return false;
     boundsMin = collision.vertices.front();
     boundsMax = collision.vertices.front();
-    for (const Vector3& vertex : collision.vertices) {
+    for (const ge3::Vector3& vertex : collision.vertices) {
         boundsMin.x = (std::min)(boundsMin.x, vertex.x);
         boundsMin.y = (std::min)(boundsMin.y, vertex.y);
         boundsMin.z = (std::min)(boundsMin.z, vertex.z);
@@ -172,16 +172,16 @@ bool CollisionBounds(
 }
 
 bool RayAabb(
-    const Vector3& origin,
-    const Vector3& direction,
-    const Vector3& boundsMin,
-    const Vector3& boundsMax,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& direction,
+    const ge3::Vector3& boundsMin,
+    const ge3::Vector3& boundsMax,
     float maximumDistance,
     float& distance,
-    Vector3* normal = nullptr) {
+    ge3::Vector3* normal = nullptr) {
     float nearValue = 0.0f;
     float farValue = maximumDistance;
-    Vector3 nearNormal{};
+    ge3::Vector3 nearNormal{};
     const float originValues[3]{origin.x, origin.y, origin.z};
     const float directionValues[3]{direction.x, direction.y, direction.z};
     const float minValues[3]{boundsMin.x, boundsMin.y, boundsMin.z};
@@ -214,24 +214,24 @@ bool RayAabb(
 }
 
 bool RayTriangle(
-    const Vector3& origin,
-    const Vector3& direction,
-    const Vector3& a,
-    const Vector3& b,
-    const Vector3& c,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& direction,
+    const ge3::Vector3& a,
+    const ge3::Vector3& b,
+    const ge3::Vector3& c,
     float maximumDistance,
     float& distance,
-    Vector3& normal) {
-    const Vector3 edgeA = Subtract(b, a);
-    const Vector3 edgeB = Subtract(c, a);
-    const Vector3 p = Cross(direction, edgeB);
+    ge3::Vector3& normal) {
+    const ge3::Vector3 edgeA = Subtract(b, a);
+    const ge3::Vector3 edgeB = Subtract(c, a);
+    const ge3::Vector3 p = Cross(direction, edgeB);
     const float determinant = Dot(edgeA, p);
     if (std::abs(determinant) <= kEpsilon) return false;
     const float inverse = 1.0f / determinant;
-    const Vector3 t = Subtract(origin, a);
+    const ge3::Vector3 t = Subtract(origin, a);
     const float u = Dot(t, p) * inverse;
     if (u < 0.0f || u > 1.0f) return false;
-    const Vector3 q = Cross(t, edgeA);
+    const ge3::Vector3 q = Cross(t, edgeA);
     const float v = Dot(direction, q) * inverse;
     if (v < 0.0f || u + v > 1.0f) return false;
     distance = Dot(edgeB, q) * inverse;
@@ -442,8 +442,8 @@ bool EditorProductionScenePipeline::Sync(
     const EditorScene& scene,
     const EditorAssetRegistry& registry,
     EditorProductionMeshRuntimeCache& runtimeCache,
-    const Vector3& cameraWorldPosition,
-    const Matrix4x4& viewProjection,
+    const ge3::Vector3& cameraWorldPosition,
+    const ge3::Matrix4x4& viewProjection,
     ID3D12GraphicsCommandList* uploadCommandList,
     uint64_t completedFenceValue,
     uint64_t scheduledFenceValue,
@@ -461,23 +461,23 @@ bool EditorProductionScenePipeline::Sync(
     stats_ = {};
     stats_.uploadedGpuBytes = priorUploadedBytes;
 
-    std::unordered_map<std::string, Matrix4x4> worldMatrices;
+    std::unordered_map<std::string, ge3::Matrix4x4> worldMatrices;
     std::unordered_map<std::string, bool> hierarchyVisibility;
     std::unordered_set<std::string> visiting;
     std::unordered_set<std::string> visibilityVisiting;
-    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> Matrix4x4 {
+    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> ge3::Matrix4x4 {
         if (const auto existing = worldMatrices.find(entity.guid); existing != worldMatrices.end()) {
             return existing->second;
         }
-        if (!visiting.insert(entity.guid).second) return MakeIdentity4x4();
+        if (!visiting.insert(entity.guid).second) return ge3::MakeIdentity4x4();
         const EditorSceneComponent* transform = scene.FindComponent(entity, kEditorTransformComponentType);
-        const Vector3 translation = ParseVector(transform, "translation", {});
-        const Vector3 rotation = ParseVector(transform, "rotation", {});
-        const Vector3 scale = ParseVector(transform, "scale", {1.0f, 1.0f, 1.0f});
-        Matrix4x4 world = MakeAffineMatrix(scale, rotation, translation);
+        const ge3::Vector3 translation = ParseVector(transform, "translation", {});
+        const ge3::Vector3 rotation = ParseVector(transform, "rotation", {});
+        const ge3::Vector3 scale = ParseVector(transform, "scale", {1.0f, 1.0f, 1.0f});
+        ge3::Matrix4x4 world = ge3::MakeAffineMatrix(scale, rotation, translation);
         if (!entity.parentGuid.empty()) {
             if (const EditorSceneEntity* parent = scene.FindEntity(entity.parentGuid)) {
-                world = Multiply(world, self(self, *parent));
+                world = ge3::Multiply(world, self(self, *parent));
             }
         }
         visiting.erase(entity.guid);
@@ -552,7 +552,7 @@ bool EditorProductionScenePipeline::Sync(
         presentation.runtimeCacheReady = true;
         const EditorSceneComponent* transformComponent =
             scene.FindComponent(entity, kEditorTransformComponentType);
-        const Vector3 instanceScale = ParseVector(
+        const ge3::Vector3 instanceScale = ParseVector(
             transformComponent, "scale", {1.0f, 1.0f, 1.0f});
         if (std::abs(instanceScale.x) <= kEpsilon ||
             std::abs(instanceScale.y) <= kEpsilon ||
@@ -568,10 +568,10 @@ bool EditorProductionScenePipeline::Sync(
         instance.entityGuid = entity.guid;
         instance.assetGuid = assetGuid;
         instance.world = resolveWorld(resolveWorld, entity);
-        instance.inverseWorld = Inverse(instance.world);
+        instance.inverseWorld = ge3::Inverse(instance.world);
         TransformBounds(resource->mesh.boundsMin, resource->mesh.boundsMax, instance.world,
             instance.boundsMin, instance.boundsMax);
-        const Vector3 center = Scale(Add(instance.boundsMin, instance.boundsMax), 0.5f);
+        const ge3::Vector3 center = Scale(Add(instance.boundsMin, instance.boundsMax), 0.5f);
         const float radius = Length(Scale(Subtract(instance.boundsMax, instance.boundsMin), 0.5f));
         const float distance = Length(Subtract(center, cameraWorldPosition));
         const uint32_t priorLod = previousLods_.contains(entity.guid) ? previousLods_[entity.guid] : 0;
@@ -593,10 +593,10 @@ bool EditorProductionScenePipeline::Sync(
 
         const EditorMeshPhysicsResourceView physics = runtimeCache.ResolveForPhysics(assetGuid);
         if (physics.Valid()) {
-            Vector3 physicsLocalMin{};
-            Vector3 physicsLocalMax{};
-            Vector3 physicsWorldMin = instance.boundsMin;
-            Vector3 physicsWorldMax = instance.boundsMax;
+            ge3::Vector3 physicsLocalMin{};
+            ge3::Vector3 physicsLocalMax{};
+            ge3::Vector3 physicsWorldMin = instance.boundsMin;
+            ge3::Vector3 physicsWorldMax = instance.boundsMax;
             if (CollisionBounds(*physics.collision, physicsLocalMin, physicsLocalMax)) {
                 TransformBounds(physicsLocalMin, physicsLocalMax, instance.world,
                     physicsWorldMin, physicsWorldMax);
@@ -724,13 +724,13 @@ bool EditorProductionScenePipeline::EnsureGpuAsset(
     built.buildSettingsHash = buildHash;
     built.lods.reserve(resource.mesh.lods.size());
     for (const EditorCookedMeshLod& sourceLod : resource.mesh.lods) {
-        std::vector<VertexData> vertices;
+        std::vector<ge3::VertexData> vertices;
         vertices.reserve(sourceLod.vertices.size());
         for (const EditorCookedMeshVertex& source : sourceLod.vertices) {
             vertices.push_back({{source.position.x, source.position.y, source.position.z, 1.0f},
                 {source.u, source.v}, source.normal});
         }
-        const uint64_t vertexBytes = vertices.size() * sizeof(VertexData);
+        const uint64_t vertexBytes = vertices.size() * sizeof(ge3::VertexData);
         if (vertexBytes == 0 || sourceLod.indices.empty()) {
             SetError(errorMessage, "E-6 cannot upload an empty LOD.");
             return false;
@@ -770,7 +770,7 @@ bool EditorProductionScenePipeline::EnsureGpuAsset(
             D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
         commandList->ResourceBarrier(1, &vertexToRead);
         lod.vertexBuffer = {lod.vertexResource->GetGPUVirtualAddress(),
-            static_cast<UINT>(vertexBytes), sizeof(VertexData)};
+            static_cast<UINT>(vertexBytes), sizeof(ge3::VertexData)};
         lod.bytes = vertexBytes;
         for (const auto& [materialSlot, indices] : indicesByMaterial) {
             const uint64_t indexBytes = indices.size() * sizeof(uint32_t);
@@ -820,28 +820,28 @@ bool EditorProductionScenePipeline::EnsureGpuAsset(
 
 bool EditorProductionScenePipeline::EnsureTransform(
     std::string_view entityGuid,
-    const Matrix4x4& world,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& world,
+    const ge3::Matrix4x4& viewProjection,
     uint64_t scheduledFenceValue,
     std::string* errorMessage) {
     const std::string key(entityGuid);
     auto found = gpuTransforms_.find(key);
     if (found == gpuTransforms_.end()) {
         GpuTransform transform{};
-        if (!CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_UPLOAD, sizeof(TransformationMatrix),
+        if (!CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_UPLOAD, sizeof(ge3::TransformationMatrix),
                 D3D12_RESOURCE_STATE_GENERIC_READ, transform.resource, errorMessage)) return false;
         void* mapped = nullptr;
         if (FAILED(transform.resource->Map(0, nullptr, &mapped))) {
             SetError(errorMessage, "E-6 failed to map an Instance transform buffer.");
             return false;
         }
-        transform.mapped = static_cast<TransformationMatrix*>(mapped);
+        transform.mapped = static_cast<ge3::TransformationMatrix*>(mapped);
         found = gpuTransforms_.emplace(key, std::move(transform)).first;
     }
     (void)scheduledFenceValue;
     found->second.mapped->World = world;
-    found->second.mapped->WVP = Multiply(world, viewProjection);
-    found->second.mapped->WorldInverseTranspose = Transpose(Inverse(world));
+    found->second.mapped->WVP = ge3::Multiply(world, viewProjection);
+    found->second.mapped->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
     return true;
 }
 
@@ -862,27 +862,27 @@ void EditorProductionScenePipeline::CollectRetired(uint64_t completedFenceValue)
 }
 
 EditorProductionSceneRayHit EditorProductionScenePipeline::Raycast(
-    const Vector3& origin,
-    const Vector3& direction,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& direction,
     float maximumDistance) const {
     EditorProductionSceneRayHit result{};
-    const Vector3 normalizedDirection = NormalizeOr(direction, {});
+    const ge3::Vector3 normalizedDirection = NormalizeOr(direction, {});
     if (Length(normalizedDirection) <= kEpsilon || maximumDistance <= 0.0f) return result;
     float nearest = maximumDistance;
     for (const EditorProductionScenePhysicsInstance& instance : physicsInstances_) {
         float broadphaseDistance = 0.0f;
         if (!RayAabb(origin, normalizedDirection, instance.boundsMin, instance.boundsMax,
                 nearest, broadphaseDistance) || instance.collision == nullptr) continue;
-        const Vector3 localOrigin = TransformPoint(origin, instance.inverseWorld);
-        const Vector3 localDirection = NormalizeOr(
+        const ge3::Vector3 localOrigin = TransformPoint(origin, instance.inverseWorld);
+        const ge3::Vector3 localDirection = NormalizeOr(
             TransformDirection(normalizedDirection, instance.inverseWorld), normalizedDirection);
         float localHit = 0.0f;
-        Vector3 localNormal{};
+        ge3::Vector3 localNormal{};
         uint32_t triangleIndex = 0;
         bool hit = false;
         if (instance.collision->mode == EditorMeshCollisionBuildMode::Box) {
-            const Vector3 localMin = Subtract(instance.collision->center, instance.collision->extents);
-            const Vector3 localMax = Add(instance.collision->center, instance.collision->extents);
+            const ge3::Vector3 localMin = Subtract(instance.collision->center, instance.collision->extents);
+            const ge3::Vector3 localMax = Add(instance.collision->center, instance.collision->extents);
             hit = RayAabb(localOrigin, localDirection, localMin, localMax,
                 maximumDistance, localHit, &localNormal);
         } else if (instance.collision->mode == EditorMeshCollisionBuildMode::TriangleMesh) {
@@ -894,7 +894,7 @@ EditorProductionSceneRayHit EditorProductionScenePipeline::Raycast(
                 if (ia >= instance.collision->vertices.size() || ib >= instance.collision->vertices.size() ||
                     ic >= instance.collision->vertices.size()) continue;
                 float candidate = 0.0f;
-                Vector3 candidateNormal{};
+                ge3::Vector3 candidateNormal{};
                 if (RayTriangle(localOrigin, localDirection,
                         instance.collision->vertices[ia], instance.collision->vertices[ib],
                         instance.collision->vertices[ic], maximumDistance,
@@ -908,15 +908,15 @@ EditorProductionSceneRayHit EditorProductionScenePipeline::Raycast(
             }
         }
         if (!hit) continue;
-        const Vector3 localPosition = Add(localOrigin, Scale(localDirection, localHit));
-        const Vector3 worldPosition = TransformPoint(localPosition, instance.world);
+        const ge3::Vector3 localPosition = Add(localOrigin, Scale(localDirection, localHit));
+        const ge3::Vector3 worldPosition = TransformPoint(localPosition, instance.world);
         const float worldDistance = Length(Subtract(worldPosition, origin));
         if (worldDistance > nearest) continue;
         nearest = worldDistance;
         result.entityGuid = instance.entityGuid;
         result.assetGuid = instance.assetGuid;
         result.position = worldPosition;
-        const Matrix4x4 normalMatrix = Transpose(instance.inverseWorld);
+        const ge3::Matrix4x4 normalMatrix = ge3::Transpose(instance.inverseWorld);
         result.normal = NormalizeOr(
             TransformDirection(localNormal, normalMatrix), {0.0f, 1.0f, 0.0f});
         result.distance = worldDistance;
@@ -928,8 +928,8 @@ EditorProductionSceneRayHit EditorProductionScenePipeline::Raycast(
 
 std::vector<const EditorProductionScenePhysicsInstance*>
 EditorProductionScenePipeline::OverlapAabb(
-    const Vector3& boundsMin,
-    const Vector3& boundsMax) const {
+    const ge3::Vector3& boundsMin,
+    const ge3::Vector3& boundsMax) const {
     std::vector<const EditorProductionScenePhysicsInstance*> result;
     if (boundsMin.x > boundsMax.x || boundsMin.y > boundsMax.y || boundsMin.z > boundsMax.z) return result;
     for (const EditorProductionScenePhysicsInstance& instance : physicsInstances_) {

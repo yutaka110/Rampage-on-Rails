@@ -7,7 +7,7 @@
 namespace editor {
 namespace {
 
-float DistanceSquared(Vector2 a, Vector2 b) {
+float DistanceSquared(ge3::Vector2 a, ge3::Vector2 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     return x * x + y * y;
@@ -135,7 +135,7 @@ void CourseOverviewMapController::SetViewport(CourseOverviewMapRect rect) {
 }
 
 void CourseOverviewMapController::SetSceneFitPoints(
-    const std::vector<Vector3>* fitPoints,
+    const std::vector<ge3::Vector3>* fitPoints,
     uint64_t revision) {
     if (sceneFitPoints_ == fitPoints && sceneBoundsRevision_ == revision) return;
     sceneFitPoints_ = fitPoints;
@@ -176,22 +176,22 @@ void CourseOverviewMapController::FrameAll() {
 }
 
 bool CourseOverviewMapController::FrameMapPoints(
-    const std::vector<Vector2>& mapPoints,
+    const std::vector<ge3::Vector2>& mapPoints,
     float minimumZoom,
     float paddingPixels) {
     if (!projection_.State().valid || mapPoints.empty() || !viewport_.Valid()) {
         return false;
     }
-    Vector2 rawMinimum = projection_.MapToRaw(mapPoints.front());
-    Vector2 rawMaximum = rawMinimum;
+    ge3::Vector2 rawMinimum = projection_.MapToRaw(mapPoints.front());
+    ge3::Vector2 rawMaximum = rawMinimum;
     for (std::size_t index = 1; index < mapPoints.size(); ++index) {
-        const Vector2 raw = projection_.MapToRaw(mapPoints[index]);
+        const ge3::Vector2 raw = projection_.MapToRaw(mapPoints[index]);
         rawMinimum.x = (std::min)(rawMinimum.x, raw.x);
         rawMinimum.y = (std::min)(rawMinimum.y, raw.y);
         rawMaximum.x = (std::max)(rawMaximum.x, raw.x);
         rawMaximum.y = (std::max)(rawMaximum.y, raw.y);
     }
-    const Vector2 rawCenter{(rawMinimum.x + rawMaximum.x) * 0.5f,
+    const ge3::Vector2 rawCenter{(rawMinimum.x + rawMaximum.x) * 0.5f,
         (rawMinimum.y + rawMaximum.y) * 0.5f};
     float targetZoom = (std::max)(projectionSettings_.zoom, minimumZoom);
     if (mapPoints.size() > 1u) {
@@ -208,7 +208,7 @@ bool CourseOverviewMapController::FrameMapPoints(
             0.05f, 64.0f);
     }
     projectionSettings_.zoom = (std::clamp)(targetZoom, 0.05f, 64.0f);
-    const Vector2 viewportCenter{viewport_.x + viewport_.width * 0.5f,
+    const ge3::Vector2 viewportCenter{viewport_.x + viewport_.width * 0.5f,
         viewport_.y + viewport_.height * 0.5f};
     // RawToMap used the old scale. Reconfigure a lightweight projection once
     // to center accurately at the new zoom; the retained frame is rebuilt by
@@ -222,7 +222,7 @@ bool CourseOverviewMapController::FrameMapPoints(
             boundsRail, sceneFitPoints_)) {
         return false;
     }
-    const Vector2 projectedCenter = projection_.RawToMap(rawCenter);
+    const ge3::Vector2 projectedCenter = projection_.RawToMap(rawCenter);
     projectionSettings_.panPixels.x += viewportCenter.x - projectedCenter.x;
     projectionSettings_.panPixels.y += viewportCenter.y - projectedCenter.y;
     ++viewportRevision_;
@@ -231,7 +231,7 @@ bool CourseOverviewMapController::FrameMapPoints(
     return true;
 }
 
-void CourseOverviewMapController::PanPixels(Vector2 delta) {
+void CourseOverviewMapController::PanPixels(ge3::Vector2 delta) {
     if (!std::isfinite(delta.x) || !std::isfinite(delta.y) ||
         !std::isfinite(projectionSettings_.panPixels.x + delta.x) ||
         !std::isfinite(projectionSettings_.panPixels.y + delta.y) ||
@@ -261,15 +261,15 @@ bool CourseOverviewMapController::EndInteractivePan() noexcept {
     return changed;
 }
 
-void CourseOverviewMapController::ZoomAt(Vector2 mapPosition, float factor) {
+void CourseOverviewMapController::ZoomAt(ge3::Vector2 mapPosition, float factor) {
     if (!projection_.State().valid || !std::isfinite(factor) || factor <= 0.0f ||
         !std::isfinite(mapPosition.x) || !std::isfinite(mapPosition.y)) return;
-    const Vector2 rawBefore = projection_.MapToRaw(mapPosition);
+    const ge3::Vector2 rawBefore = projection_.MapToRaw(mapPosition);
     projectionSettings_.zoom = (std::clamp)(projectionSettings_.zoom * factor, 0.05f, 64.0f);
     std::string ignored;
     if (!projection_.Configure(binding_.rail->Model(), viewport_, projectionSettings_,
             &ignored, nullptr, sceneFitPoints_)) return;
-    const Vector2 mapAfter = projection_.RawToMap(rawBefore);
+    const ge3::Vector2 mapAfter = projection_.RawToMap(rawBefore);
     projectionSettings_.panPixels.x += mapPosition.x - mapAfter.x;
     projectionSettings_.panPixels.y += mapPosition.y - mapAfter.y;
     ++viewportRevision_;
@@ -445,9 +445,9 @@ void CourseOverviewMapController::InvalidatePlayheadOverlay() noexcept {
     playheadOverlayKey_.reset();
 }
 
-CourseOverviewMapPickResult CourseOverviewMapController::HoverAt(Vector2 mapPosition) {
-    const Vector2 retainedPosition = interactivePanActive_
-        ? Vector2{mapPosition.x - presentationOffset_.x,
+CourseOverviewMapPickResult CourseOverviewMapController::HoverAt(ge3::Vector2 mapPosition) {
+    const ge3::Vector2 retainedPosition = interactivePanActive_
+        ? ge3::Vector2{mapPosition.x - presentationOffset_.x,
             mapPosition.y - presentationOffset_.y}
         : mapPosition;
     state_.hovered = picking_.Pick(frame_, retainedPosition);
@@ -455,13 +455,13 @@ CourseOverviewMapPickResult CourseOverviewMapController::HoverAt(Vector2 mapPosi
 }
 
 CourseOverviewMapPickResult CourseOverviewMapController::SelectAt(
-    Vector2 mapPosition,
+    ge3::Vector2 mapPosition,
     bool additive,
     bool toggle,
     bool cycleOverlaps) {
     if (binding_.selection == nullptr) return {};
-    const Vector2 retainedPosition = interactivePanActive_
-        ? Vector2{mapPosition.x - presentationOffset_.x,
+    const ge3::Vector2 retainedPosition = interactivePanActive_
+        ? ge3::Vector2{mapPosition.x - presentationOffset_.x,
             mapPosition.y - presentationOffset_.y}
         : mapPosition;
     const auto candidates = picking_.PickAll(frame_, retainedPosition);

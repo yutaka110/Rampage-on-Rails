@@ -10,15 +10,15 @@
 namespace editor {
 namespace {
 
-Vector3 Add(Vector3 a, Vector3 b) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(Vector3 a, Vector3 b) {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
@@ -44,7 +44,7 @@ void ResolveBounds(CourseMapExtractedGeometry& source) {
     const float maximum = (std::numeric_limits<float>::max)();
     source.worldMinimum = {maximum, maximum, maximum};
     source.worldMaximum = {-maximum, -maximum, -maximum};
-    for (const Vector3& point : source.worldVertices) {
+    for (const ge3::Vector3& point : source.worldVertices) {
         source.worldMinimum.x = (std::min)(source.worldMinimum.x, point.x);
         source.worldMinimum.y = (std::min)(source.worldMinimum.y, point.y);
         source.worldMinimum.z = (std::min)(source.worldMinimum.z, point.z);
@@ -54,7 +54,7 @@ void ResolveBounds(CourseMapExtractedGeometry& source) {
     }
 }
 
-Vector3 SafeNormalizedPosition(Vector3 position, Vector3 minimum, Vector3 maximum) {
+ge3::Vector3 SafeNormalizedPosition(ge3::Vector3 position, ge3::Vector3 minimum, ge3::Vector3 maximum) {
     const auto axis = [](float value, float low, float high) {
         const float extent = high - low;
         return std::abs(extent) > 0.00001f
@@ -138,7 +138,7 @@ CourseMapGeometryExtractionResult CourseMapGeometryExtractionService::Extract(
         fingerprint = HashString(fingerprint, source.sourceMeshId);
         fingerprint = HashValue(fingerprint, source.sourceGeometryHash);
         fingerprint = HashValue(fingerprint, source.exactSourceGeometry);
-        for (const Vector3& point : source.worldVertices) {
+        for (const ge3::Vector3& point : source.worldVertices) {
             fingerprint = HashValue(fingerprint, point);
         }
         for (uint32_t index : source.indices) {
@@ -177,8 +177,8 @@ bool CourseMapGeometryExtractionService::ExtractProductionMesh(
         diagnostic = "Production Mesh exceeds extraction limits or placement basis is incomplete.";
         return false;
     }
-    Vector3 localMinimum = mesh.vertices.front().position;
-    Vector3 localMaximum = localMinimum;
+    ge3::Vector3 localMinimum = mesh.vertices.front().position;
+    ge3::Vector3 localMaximum = localMinimum;
     for (const EditorGeometryVertex& vertex : mesh.vertices) {
         localMinimum.x = (std::min)(localMinimum.x, vertex.position.x);
         localMinimum.y = (std::min)(localMinimum.y, vertex.position.y);
@@ -187,11 +187,11 @@ bool CourseMapGeometryExtractionService::ExtractProductionMesh(
         localMaximum.y = (std::max)(localMaximum.y, vertex.position.y);
         localMaximum.z = (std::max)(localMaximum.z, vertex.position.z);
     }
-    const Vector3 axisX = Scale(Subtract(
+    const ge3::Vector3 axisX = Scale(Subtract(
         primitive.worldCorners[1], primitive.worldCorners[0]), 0.5f);
-    const Vector3 axisY = Scale(Subtract(
+    const ge3::Vector3 axisY = Scale(Subtract(
         primitive.worldCorners[2], primitive.worldCorners[0]), 0.5f);
-    const Vector3 axisZ = Scale(Subtract(
+    const ge3::Vector3 axisZ = Scale(Subtract(
         primitive.worldCorners[4], primitive.worldCorners[0]), 0.5f);
     output.stableId = primitive.stableId;
     output.sourceMeshId = primitive.sourceMeshId;
@@ -202,9 +202,9 @@ bool CourseMapGeometryExtractionService::ExtractProductionMesh(
     output.locked = primitive.locked;
     output.worldVertices.reserve(mesh.vertices.size());
     for (const EditorGeometryVertex& vertex : mesh.vertices) {
-        const Vector3 normalized = SafeNormalizedPosition(
+        const ge3::Vector3 normalized = SafeNormalizedPosition(
             vertex.position, localMinimum, localMaximum);
-        Vector3 world = primitive.worldCenter;
+        ge3::Vector3 world = primitive.worldCenter;
         world = Add(world, Scale(axisX, normalized.x));
         world = Add(world, Scale(axisY, normalized.y));
         world = Add(world, Scale(axisZ, normalized.z));
@@ -241,7 +241,7 @@ bool CourseMapGeometryExtractionService::ExtractFallbackBox(
     output.locked = primitive.locked;
     uint64_t hash = 1469598103934665603ull;
     hash = HashString(hash, primitive.stableId);
-    for (const Vector3& point : output.worldVertices) {
+    for (const ge3::Vector3& point : output.worldVertices) {
         hash = HashValue(hash, point);
     }
     output.sourceGeometryHash = hash;

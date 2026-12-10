@@ -70,7 +70,7 @@ struct RailShooterHudPresentationFrame final {
     std::string bannerDetail;
     bool showBanner = false;
     float bannerAlpha = 0.0f;
-    Vector4 bannerColor{};
+    ge3::Vector4 bannerColor{};
     bool showDamageNotice = false;
     bool damageNoticeLethal = false;
     float damageNoticeAlpha = 0.0f;

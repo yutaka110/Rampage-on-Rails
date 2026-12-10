@@ -13,7 +13,7 @@ public:
         Kind kind=Kind::Fang;
         uint32_t owner=0;
         uint64_t id=0;
-        Vector3 origin{},direction{0,0,1},contact{};
+        ge3::Vector3 origin{},direction{0,0,1},contact{};
         float age=10,proximity=0;
         bool shockDelivered=true;
         bool Visible()const{return age<(kind==Kind::Veil?.42f:.18f);}
@@ -33,7 +33,7 @@ public:
             }
         }
     }
-    bool FangLaunch(uint64_t id,uint32_t owner,Vector3 origin,Vector3 direction) {
+    bool FangLaunch(uint64_t id,uint32_t owner,ge3::Vector3 origin,ge3::Vector3 direction) {
         if(!enabled_ || !id || Seen(fired_,id))return false;
         fired_[fireSerial_++%fired_.size()]=id;
         auto& p=Allocate();p={Kind::Fang,owner,id,origin,direction,{},0,0,true};
@@ -42,7 +42,7 @@ public:
         if(sinceFang_>1.1f)shake_=(std::max)(shake_,.018f);
         sinceFang_=0;return true;
     }
-    bool VeilLaunch(uint64_t serial,uint32_t owner,Vector3 origin,Vector3 direction,Vector3 contact,float proximity) {
+    bool VeilLaunch(uint64_t serial,uint32_t owner,ge3::Vector3 origin,ge3::Vector3 direction,ge3::Vector3 contact,float proximity) {
         if(!enabled_ || !serial || serial==veilSerial_)return false;
         veilSerial_=serial;auto& p=Allocate();
         p={Kind::Veil,owner,serial,origin,direction,contact,0,(std::clamp)(proximity,0.0f,1.0f),false};

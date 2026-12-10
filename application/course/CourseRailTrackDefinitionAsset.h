@@ -44,10 +44,10 @@ struct CourseRailTrackDefinitionAsset final {
     std::string trackUnitMeshId = "course_rail.track_unit";
     std::string wheelProxyMeshId = "course_rail.wheel_proxy";
     float wheelWidth = 0.42f;
-    Vector4 railColor{0.20f, 0.24f, 0.28f, 1.0f};
-    Vector4 sleeperColor{0.10f, 0.12f, 0.14f, 1.0f};
-    Vector4 supportColor{0.075f, 0.09f, 0.11f, 1.0f};
-    Vector4 wheelColor{0.055f, 0.065f, 0.075f, 1.0f};
+    ge3::Vector4 railColor{0.20f, 0.24f, 0.28f, 1.0f};
+    ge3::Vector4 sleeperColor{0.10f, 0.12f, 0.14f, 1.0f};
+    ge3::Vector4 supportColor{0.075f, 0.09f, 0.11f, 1.0f};
+    ge3::Vector4 wheelColor{0.055f, 0.065f, 0.075f, 1.0f};
 
     bool LoadFromFile(
         const std::filesystem::path& path,

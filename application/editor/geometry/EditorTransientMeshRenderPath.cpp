@@ -28,15 +28,15 @@ const EditorSceneProperty* FindProperty(
     return found == component.properties.end() ? nullptr : &*found;
 }
 
-Vector3 ParseVector(
+ge3::Vector3 ParseVector(
     const EditorSceneComponent* component,
     std::string_view name,
-    Vector3 fallback) {
+    ge3::Vector3 fallback) {
     if (component == nullptr) return fallback;
     const EditorSceneProperty* property = FindProperty(*component, name);
     if (property == nullptr) return fallback;
     std::istringstream stream(property->value);
-    Vector3 value{};
+    ge3::Vector3 value{};
     if (!(stream >> value.x >> value.y >> value.z) ||
         !std::isfinite(value.x) || !std::isfinite(value.y) || !std::isfinite(value.z)) {
         return fallback;
@@ -96,21 +96,21 @@ bool CreateBuffer(
     return true;
 }
 
-Matrix4x4 ResolveWorld(
+ge3::Matrix4x4 ResolveWorld(
     const EditorScene& scene,
     const EditorSceneEntity& entity,
-    std::unordered_map<std::string, Matrix4x4>& cache,
+    std::unordered_map<std::string, ge3::Matrix4x4>& cache,
     std::unordered_set<std::string>& visiting) {
     if (const auto found = cache.find(entity.guid); found != cache.end()) return found->second;
-    if (!visiting.insert(entity.guid).second) return MakeIdentity4x4();
+    if (!visiting.insert(entity.guid).second) return ge3::MakeIdentity4x4();
     const EditorSceneComponent* transform = scene.FindComponent(entity, kEditorTransformComponentType);
-    Matrix4x4 world = MakeAffineMatrix(
+    ge3::Matrix4x4 world = ge3::MakeAffineMatrix(
         ParseVector(transform, "scale", {1.0f, 1.0f, 1.0f}),
         ParseVector(transform, "rotation", {}),
         ParseVector(transform, "translation", {}));
     if (!entity.parentGuid.empty()) {
         if (const EditorSceneEntity* parent = scene.FindEntity(entity.parentGuid)) {
-            world = Multiply(world, ResolveWorld(scene, *parent, cache, visiting));
+            world = ge3::Multiply(world, ResolveWorld(scene, *parent, cache, visiting));
         }
     }
     visiting.erase(entity.guid);
@@ -136,7 +136,7 @@ bool ResolveVisibility(
     return visible;
 }
 
-void GeometryBounds(const EditorGeometryMesh& geometry, Vector3& minimum, Vector3& maximum) {
+void GeometryBounds(const EditorGeometryMesh& geometry, ge3::Vector3& minimum, ge3::Vector3& maximum) {
     minimum = geometry.vertices.front().position;
     maximum = minimum;
     for (const EditorGeometryVertex& vertex : geometry.vertices) {
@@ -154,7 +154,7 @@ void GeometryBounds(const EditorGeometryMesh& geometry, Vector3& minimum, Vector
 bool EditorTransientMeshRenderPath::Sync(
     const EditorScene& scene,
     const EditorGeometryWorkspace* activeWorkspace,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     ID3D12GraphicsCommandList* uploadCommandList,
     uint64_t completedFenceValue,
     uint64_t scheduledFenceValue,
@@ -172,7 +172,7 @@ bool EditorTransientMeshRenderPath::Sync(
     if (uploadCommandList != nullptr &&
         !EnsureDeviceAndMaterials(uploadCommandList, errorMessage)) return false;
 
-    std::unordered_map<std::string, Matrix4x4> worldCache;
+    std::unordered_map<std::string, ge3::Matrix4x4> worldCache;
     std::unordered_map<std::string, bool> visibilityCache;
     std::unordered_set<std::string> worldVisiting;
     std::unordered_set<std::string> visibilityVisiting;
@@ -216,7 +216,7 @@ bool EditorTransientMeshRenderPath::Sync(
 
         overriddenEntities_.insert(entity.guid);
         activeEntities.insert(entity.guid);
-        const Matrix4x4 world = ResolveWorld(
+        const ge3::Matrix4x4 world = ResolveWorld(
             scene, entity, worldCache, worldVisiting);
         const bool visible = ResolveVisibility(
             scene, entity, visibilityCache, visibilityVisiting);
@@ -238,14 +238,14 @@ bool EditorTransientMeshRenderPath::Sync(
         const auto mesh = gpuMeshes_.find(entity.guid);
         const auto transform = gpuTransforms_.find(entity.guid);
         if (mesh == gpuMeshes_.end() || transform == gpuTransforms_.end()) continue;
-        Vector3 boundsMin{};
-        Vector3 boundsMax{};
+        ge3::Vector3 boundsMin{};
+        ge3::Vector3 boundsMax{};
         GeometryBounds(*geometry, boundsMin, boundsMax);
-        const Vector3 center{
+        const ge3::Vector3 center{
             (boundsMin.x + boundsMax.x) * 0.5f,
             (boundsMin.y + boundsMax.y) * 0.5f,
             (boundsMin.z + boundsMax.z) * 0.5f};
-        const Vector3 extent{
+        const ge3::Vector3 extent{
             (boundsMax.x - boundsMin.x) * 0.5f,
             (boundsMax.y - boundsMin.y) * 0.5f,
             (boundsMax.z - boundsMin.z) * 0.5f};
@@ -316,18 +316,18 @@ bool EditorTransientMeshRenderPath::EnsureDeviceAndMaterials(
         device_ = device;
     }
     if (authoredMaterial_ != nullptr && previewMaterial_ != nullptr) return true;
-    if (!CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_UPLOAD, sizeof(Material),
+    if (!CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_UPLOAD, sizeof(ge3::Material),
             D3D12_RESOURCE_STATE_GENERIC_READ, authoredMaterial_, errorMessage) ||
-        !CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_UPLOAD, sizeof(Material),
+        !CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_UPLOAD, sizeof(ge3::Material),
             D3D12_RESOURCE_STATE_GENERIC_READ, previewMaterial_, errorMessage)) return false;
-    const auto initialize = [&](ID3D12Resource* resource, Vector4 color) {
-        Material* material = nullptr;
+    const auto initialize = [&](ID3D12Resource* resource, ge3::Vector4 color) {
+        ge3::Material* material = nullptr;
         if (FAILED(resource->Map(0, nullptr, reinterpret_cast<void**>(&material))) ||
             material == nullptr) return false;
         *material = {};
         material->color = color;
         material->enableLighting = true;
-        material->uvTransform = MakeIdentity4x4();
+        material->uvTransform = ge3::MakeIdentity4x4();
         material->shininess = 12.0f;
         material->environmentCoefficient = 0.15f;
         material->specularMode = 1;
@@ -353,7 +353,7 @@ bool EditorTransientMeshRenderPath::EnsureMesh(
     if (const auto found = gpuMeshes_.find(key);
         found != gpuMeshes_.end() && found->second.geometryHash == geometryHash) return true;
 
-    std::vector<VertexData> vertices;
+    std::vector<ge3::VertexData> vertices;
     vertices.reserve(geometry.vertices.size());
     for (const EditorGeometryVertex& source : geometry.vertices) {
         vertices.push_back({{source.position.x, source.position.y, source.position.z, 1.0f},
@@ -373,7 +373,7 @@ bool EditorTransientMeshRenderPath::EnsureMesh(
 
     GpuMesh built{};
     built.geometryHash = geometryHash;
-    const uint64_t vertexBytes = vertices.size() * sizeof(VertexData);
+    const uint64_t vertexBytes = vertices.size() * sizeof(ge3::VertexData);
     Microsoft::WRL::ComPtr<ID3D12Resource> vertexUpload;
     if (!CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_DEFAULT, vertexBytes,
             D3D12_RESOURCE_STATE_COMMON, built.vertexResource, errorMessage) ||
@@ -397,7 +397,7 @@ bool EditorTransientMeshRenderPath::EnsureMesh(
         D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER);
     commandList->ResourceBarrier(1, &vertexToRead);
     built.vertexBuffer = {built.vertexResource->GetGPUVirtualAddress(),
-        static_cast<UINT>(vertexBytes), sizeof(VertexData)};
+        static_cast<UINT>(vertexBytes), sizeof(ge3::VertexData)};
     built.bytes = vertexBytes;
     pendingResources_.push_back({vertexUpload, scheduledFenceValue});
 
@@ -446,26 +446,26 @@ bool EditorTransientMeshRenderPath::EnsureMesh(
 
 bool EditorTransientMeshRenderPath::EnsureTransform(
     std::string_view entityGuid,
-    const Matrix4x4& world,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& world,
+    const ge3::Matrix4x4& viewProjection,
     std::string* errorMessage) {
     const std::string key(entityGuid);
     auto found = gpuTransforms_.find(key);
     if (found == gpuTransforms_.end()) {
         GpuTransform transform{};
-        if (!CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_UPLOAD, sizeof(TransformationMatrix),
+        if (!CreateBuffer(device_.Get(), D3D12_HEAP_TYPE_UPLOAD, sizeof(ge3::TransformationMatrix),
                 D3D12_RESOURCE_STATE_GENERIC_READ, transform.resource, errorMessage)) return false;
         void* mapped = nullptr;
         if (FAILED(transform.resource->Map(0, nullptr, &mapped))) {
             SetError(errorMessage, "Editor Transient Mesh failed to map a transform buffer.");
             return false;
         }
-        transform.mapped = static_cast<TransformationMatrix*>(mapped);
+        transform.mapped = static_cast<ge3::TransformationMatrix*>(mapped);
         found = gpuTransforms_.emplace(key, std::move(transform)).first;
     }
     found->second.mapped->World = world;
-    found->second.mapped->WVP = Multiply(world, viewProjection);
-    found->second.mapped->WorldInverseTranspose = Transpose(Inverse(world));
+    found->second.mapped->WVP = ge3::Multiply(world, viewProjection);
+    found->second.mapped->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(world));
     return true;
 }
 

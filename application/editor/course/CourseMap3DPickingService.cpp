@@ -7,14 +7,14 @@
 namespace editor {
 namespace {
 
-Vector3 Add(Vector3 a, Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-Vector3 Sub(Vector3 a, Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-Vector3 Scale(Vector3 a, float s) { return {a.x * s, a.y * s, a.z * s}; }
-float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+ge3::Vector3 Sub(ge3::Vector3 a, ge3::Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+ge3::Vector3 Scale(ge3::Vector3 a, float s) { return {a.x * s, a.y * s, a.z * s}; }
+float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 
-bool RaySphere(const CourseMap3DRay& ray, Vector3 center, float radius,
+bool RaySphere(const CourseMap3DRay& ray, ge3::Vector3 center, float radius,
     float& distance) {
-    const Vector3 toCenter = Sub(center, ray.origin);
+    const ge3::Vector3 toCenter = Sub(center, ray.origin);
     const float projected = Dot(toCenter, ray.direction);
     const float perpendicularSquared = Dot(toCenter, toCenter) - projected * projected;
     const float radiusSquared = radius * radius;
@@ -27,10 +27,10 @@ bool RaySphere(const CourseMap3DRay& ray, Vector3 center, float radius,
 }
 
 // Closest points between a ray and a finite segment.
-float RaySegmentDistance(const CourseMap3DRay& ray, Vector3 a, Vector3 b,
+float RaySegmentDistance(const CourseMap3DRay& ray, ge3::Vector3 a, ge3::Vector3 b,
     float& rayDistance, float& segmentT) {
-    const Vector3 v = Sub(b, a);
-    const Vector3 w = Sub(ray.origin, a);
+    const ge3::Vector3 v = Sub(b, a);
+    const ge3::Vector3 w = Sub(ray.origin, a);
     const float aa = Dot(ray.direction, ray.direction);
     const float bb = Dot(ray.direction, v);
     const float cc = Dot(v, v);
@@ -49,9 +49,9 @@ float RaySegmentDistance(const CourseMap3DRay& ray, Vector3 a, Vector3 b,
     }
     t = (std::clamp)(t, 0.0f, 1.0f);
     s = (std::max)(0.0f, (bb * t - dd) / aa);
-    const Vector3 onRay = Add(ray.origin, Scale(ray.direction, s));
-    const Vector3 onSegment = Add(a, Scale(v, t));
-    const Vector3 delta = Sub(onRay, onSegment);
+    const ge3::Vector3 onRay = Add(ray.origin, Scale(ray.direction, s));
+    const ge3::Vector3 onSegment = Add(a, Scale(v, t));
+    const ge3::Vector3 delta = Sub(onRay, onSegment);
     rayDistance = s;
     segmentT = t;
     return std::sqrt(Dot(delta, delta));
@@ -76,7 +76,7 @@ float PixelWorldRadius(float pixels, float depth, const CourseMap3DFrame& frame)
 } // namespace
 
 std::vector<CourseMap3DPickResult> CourseMap3DPickingService::PickAll(
-    const CourseMap3DFrame& frame, Vector2 screenPosition,
+    const CourseMap3DFrame& frame, ge3::Vector2 screenPosition,
     CourseMap3DPickSettings settings) const {
     std::vector<CourseMap3DPickResult> candidates;
     if (!frame.valid || !frame.viewport.Contains(screenPosition)) return candidates;
@@ -131,7 +131,7 @@ std::vector<CourseMap3DPickResult> CourseMap3DPickingService::PickAll(
 }
 
 CourseMap3DPickResult CourseMap3DPickingService::Pick(
-    const CourseMap3DFrame& frame, Vector2 screenPosition,
+    const CourseMap3DFrame& frame, ge3::Vector2 screenPosition,
     std::size_t cycleOffset, CourseMap3DPickSettings settings) const {
     const auto candidates = PickAll(frame, screenPosition, settings);
     return candidates.empty() ? CourseMap3DPickResult{}

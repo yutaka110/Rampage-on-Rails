@@ -74,7 +74,7 @@ struct EditorProductionGpuDrivenPipeline::GpuBatch {
 };
 
 struct alignas(256) EditorProductionGpuDrivenPipeline::GpuConstants {
-    Matrix4x4 viewProjection = MakeIdentity4x4();
+    ge3::Matrix4x4 viewProjection = ge3::MakeIdentity4x4();
     uint32_t instanceCount = 0;
     uint32_t batchCount = 0;
     uint32_t enableOcclusion = 0;
@@ -437,7 +437,7 @@ bool EditorProductionGpuDrivenPipeline::Sync(
     const EditorProductionMaterialPipeline& materials,
     const EditorProductionTexturePipeline& textures,
     const EditorProductionShaderPipeline& shaders,
-    const Matrix4x4& viewProjection, uint64_t completedFenceValue,
+    const ge3::Matrix4x4& viewProjection, uint64_t completedFenceValue,
     uint64_t scheduledFenceValue, std::string* errorMessage) {
     CollectReadbacks(completedFenceValue);
     const uint32_t readbacks = stats_.readbacks;

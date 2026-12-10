@@ -21,7 +21,7 @@ struct RailVehicleWheelContactPresentationSettings final {
     float wheelRadius = 0.62f;
     float wheelWidth = 0.42f;
     std::string wheelMeshId = "course_rail.wheel_proxy";
-    Vector4 color{0.055f, 0.065f, 0.075f, 1.0f};
+    ge3::Vector4 color{0.055f, 0.065f, 0.075f, 1.0f};
 
     bool Validate(std::string* errorMessage = nullptr) const;
 };
@@ -31,10 +31,10 @@ struct RailVehicleWheelContactVisual final {
     bool visible = false;
     bool supported = false;
     std::string meshId;
-    Vector3 railContact{};
-    Vector3 axleCenter{};
-    Matrix4x4 worldMatrix = MakeIdentity4x4();
-    Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector3 railContact{};
+    ge3::Vector3 axleCenter{};
+    ge3::Matrix4x4 worldMatrix = ge3::MakeIdentity4x4();
+    ge3::Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};
     float suspensionOffset = 0.0f;
 };
 

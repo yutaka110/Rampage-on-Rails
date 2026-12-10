@@ -6,15 +6,15 @@
 
 namespace {
 
-Vector3 Subtract(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-float Dot(Vector3 a, Vector3 b) noexcept {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-float Length(Vector3 value) noexcept {
+float Length(ge3::Vector3 value) noexcept {
     return std::sqrt(Dot(value, value));
 }
 
@@ -130,7 +130,7 @@ void EnemyProjectileAudioBridge::Update(
 void EnemyProjectileAudioBridge::PushCue(
     EnemyProjectileAudioCueKind kind,
     uint64_t projectileId,
-    Vector3 worldPosition,
+    ge3::Vector3 worldPosition,
     EnemyProjectileTrajectory trajectory,
     const EnemyProjectileAudioInput& input,
     float gain) {
@@ -138,7 +138,7 @@ void EnemyProjectileAudioBridge::PushCue(
         ++frame_.droppedCues;
         return;
     }
-    const Vector3 listenerToSource = Subtract(
+    const ge3::Vector3 listenerToSource = Subtract(
         worldPosition,
         input.listenerPosition);
     const float distance = Length(listenerToSource);

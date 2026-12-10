@@ -3,7 +3,7 @@
 #include <ostream>
 #include <string>
 
-namespace debugtools {
+namespace ge3::debugtools {
 
 	void Log(const std::wstring& message);
 	void Log(std::ostream& os, const std::string& message);
@@ -16,4 +16,4 @@ namespace debugtools {
 	// Use with SetUnhandledExceptionFilter
 	LONG WINAPI ExportDump(EXCEPTION_POINTERS* exception);
 
-} // namespace debugtools
+} // namespace ge3::debugtools

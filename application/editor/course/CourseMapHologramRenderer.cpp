@@ -18,22 +18,22 @@ uint8_t Alpha(float value) {
     return static_cast<uint8_t>((std::clamp)(value, 0.0f, 1.0f) * 255.0f);
 }
 
-float Cross(Vector2 origin, Vector2 a, Vector2 b) {
+float Cross(ge3::Vector2 origin, ge3::Vector2 a, ge3::Vector2 b) {
     return (a.x - origin.x) * (b.y - origin.y) -
         (a.y - origin.y) * (b.x - origin.x);
 }
 
-std::vector<Vector2> ConvexHull(std::vector<Vector2> points) {
-    std::sort(points.begin(), points.end(), [](Vector2 a, Vector2 b) {
+std::vector<ge3::Vector2> ConvexHull(std::vector<ge3::Vector2> points) {
+    std::sort(points.begin(), points.end(), [](ge3::Vector2 a, ge3::Vector2 b) {
         return a.x < b.x || (a.x == b.x && a.y < b.y);
     });
-    points.erase(std::unique(points.begin(), points.end(), [](Vector2 a, Vector2 b) {
+    points.erase(std::unique(points.begin(), points.end(), [](ge3::Vector2 a, ge3::Vector2 b) {
         return std::abs(a.x - b.x) < 0.001f && std::abs(a.y - b.y) < 0.001f;
     }), points.end());
     if (points.size() < 3u) return points;
-    std::vector<Vector2> hull(points.size() * 2u);
+    std::vector<ge3::Vector2> hull(points.size() * 2u);
     std::size_t count = 0;
-    for (Vector2 point : points) {
+    for (ge3::Vector2 point : points) {
         while (count >= 2u && Cross(hull[count - 2u], hull[count - 1u], point) <= 0.0f) {
             --count;
         }
@@ -41,7 +41,7 @@ std::vector<Vector2> ConvexHull(std::vector<Vector2> points) {
     }
     const std::size_t lowerCount = count;
     for (std::size_t i = points.size() - 1u; i > 0u; --i) {
-        const Vector2 point = points[i - 1u];
+        const ge3::Vector2 point = points[i - 1u];
         while (count > lowerCount && Cross(hull[count - 2u], hull[count - 1u], point) <= 0.0f) {
             --count;
         }
@@ -52,24 +52,24 @@ std::vector<Vector2> ConvexHull(std::vector<Vector2> points) {
     return hull;
 }
 
-float PolygonArea(const std::vector<Vector2>& points) {
+float PolygonArea(const std::vector<ge3::Vector2>& points) {
     if (points.size() < 3u) return 0.0f;
     float twiceArea = 0.0f;
     for (std::size_t i = 0; i < points.size(); ++i) {
-        const Vector2 a = points[i];
-        const Vector2 b = points[(i + 1u) % points.size()];
+        const ge3::Vector2 a = points[i];
+        const ge3::Vector2 b = points[(i + 1u) % points.size()];
         twiceArea += a.x * b.y - b.x * a.y;
     }
     return std::abs(twiceArea) * 0.5f;
 }
 
-bool Intersects(const std::vector<Vector2>& points, const CourseOverviewMapRect& rect) {
+bool Intersects(const std::vector<ge3::Vector2>& points, const CourseOverviewMapRect& rect) {
     if (points.empty()) return false;
     float minX = points.front().x;
     float maxX = minX;
     float minY = points.front().y;
     float maxY = minY;
-    for (Vector2 point : points) {
+    for (ge3::Vector2 point : points) {
         minX = (std::min)(minX, point.x);
         maxX = (std::max)(maxX, point.x);
         minY = (std::min)(minY, point.y);
@@ -197,9 +197,9 @@ CourseMapHologramFrame CourseMapHologramRenderer::BuildFrame(
             ++frame.stats.culledPolygons;
             continue;
         }
-        std::vector<Vector2> projected;
+        std::vector<ge3::Vector2> projected;
         projected.reserve(primitive.worldCorners.size());
-        for (const Vector3& point : primitive.worldCorners) {
+        for (const ge3::Vector3& point : primitive.worldCorners) {
             const CourseOverviewMapProjectedPoint value =
                 projection.ProjectWorldScreenOnly(point);
             if (value.valid) projected.push_back(value.mapPosition);
@@ -229,9 +229,9 @@ CourseMapHologramFrame CourseMapHologramRenderer::BuildFrame(
         for (const CourseMapVisualContour& contour : asset.contours) {
             if (frame.contours.size() >= settings_.maximumContours) break;
             if (lod.level == CourseMapSemanticLODLevel::Course && !contour.major) continue;
-            std::vector<Vector2> points;
+            std::vector<ge3::Vector2> points;
             points.reserve(contour.worldPoints.size());
-            for (const Vector3& point : contour.worldPoints) {
+            for (const ge3::Vector3& point : contour.worldPoints) {
                 const CourseOverviewMapProjectedPoint value =
                     projection.ProjectWorldScreenOnly(point);
                 if (value.valid) points.push_back(value.mapPosition);

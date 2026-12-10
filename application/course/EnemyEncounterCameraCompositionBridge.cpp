@@ -8,10 +8,10 @@
 #include "../terrain/RailPath.h"
 
 namespace {
-Vector3 Add(Vector3 a, Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
-Vector3 Sub(Vector3 a, Vector3 b) { return {a.x-b.x,a.y-b.y,a.z-b.z}; }
-Vector3 Scale(Vector3 v, float s) { return {v.x*s,v.y*s,v.z*s}; }
-float Dot(Vector3 a, Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
+ge3::Vector3 Sub(ge3::Vector3 a, ge3::Vector3 b) { return {a.x-b.x,a.y-b.y,a.z-b.z}; }
+ge3::Vector3 Scale(ge3::Vector3 v, float s) { return {v.x*s,v.y*s,v.z*s}; }
+float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
 float Smooth(float value,float target,float rate,float dt) {
     return value+(target-value)*(1.0f-std::exp(-rate*dt));
 }
@@ -74,7 +74,7 @@ const EnemyEncounterCameraCompositionFrame& EnemyEncounterCameraCompositionBridg
     next.hasFocusWorld = false;
     if (input.railPath && input.railPath->Length()>0) {
         const auto anchor = input.railPath->Evaluate(input.playerDistance);
-        Vector3 desired{0,2,42}, center{};
+        ge3::Vector3 desired{0,2,42}, center{};
         if (requested && input.runtime) {
             for (const auto& actor:input.runtime->Enemies()) {
                 if (actor.desc.waveId!=input.pacing->waveGuid || !Living(actor)) continue;
@@ -93,7 +93,7 @@ const EnemyEncounterCameraCompositionFrame& EnemyEncounterCameraCompositionBridg
         // Store offsets in the moving rail frame: smoothing world coordinates
         // drags the gaze behind a fast cart. Seek/reset clears only this history.
         if (!hasRailHistory_ || std::abs(input.playerDistance-previousDistance_)>80.0f) focusOffset_={0,2,42};
-        Vector3 correction = Scale(Sub(desired,focusOffset_),1.0f-std::exp(-5.0f*dt));
+        ge3::Vector3 correction = Scale(Sub(desired,focusOffset_),1.0f-std::exp(-5.0f*dt));
         const float length = std::sqrt(Dot(correction,correction));
         if (length>24.0f*dt && length>0) correction=Scale(correction,24.0f*dt/length);
         focusOffset_=Add(focusOffset_,correction);

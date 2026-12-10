@@ -102,11 +102,11 @@ using namespace Microsoft::WRL;
 namespace {
 constexpr const char* kFangCounterBurstId="fang_counter_burst";
 constexpr const char* kFangInterceptBurstId="fang_intercept_burst";
-RailCartImpactEnergy::Frame EvaluateCartImpact(const RailCombatImpact::Mark& hit,const Matrix4x4& world,
+RailCartImpactEnergy::Frame EvaluateCartImpact(const RailCombatImpact::Mark& hit,const ge3::Matrix4x4& world,
         const RailVehicleWheelContactPresentationFrame& wheels,bool drawStrokes=true) {
     if(RailCombatImpact::LocalCart(hit.kind))return {};
-    std::array<Vector3,2> rearHubs{{{-2.00f,-.44f,-1.86f},{2.00f,-.44f,-1.86f}}};
-    const auto inverse=Inverse(world);
+    std::array<ge3::Vector3,2> rearHubs{{{-2.00f,-.44f,-1.86f},{2.00f,-.44f,-1.86f}}};
+    const auto inverse=ge3::Inverse(world);
     for(size_t i=0;i<rearHubs.size();++i)if(wheels.wheels[i].visible) {
         rearHubs[i]=RailCombatImpact::Transform(wheels.wheels[i].axleCenter,inverse,1);
         rearHubs[i].x+=std::copysign(.19f,rearHubs[i].x);
@@ -136,9 +136,9 @@ float CrystalSurgeFlash(float age) {
 }
 // The gameplay collider is deliberately simpler than the art. Snap the heat
 // stamp to the first visible triangle near the accepted contact, once per hit.
-bool ProjectPrimaryContactToMesh(const ModelData& model, const Matrix4x4& world, const Vector3& origin,
-    const Vector3& direction, float& nearest, Vector3& point, Vector3& normal) {
-    const auto inverse=Inverse(world);
+bool ProjectPrimaryContactToMesh(const ge3::ModelData& model, const ge3::Matrix4x4& world, const ge3::Vector3& origin,
+    const ge3::Vector3& direction, float& nearest, ge3::Vector3& point, ge3::Vector3& normal) {
+    const auto inverse=ge3::Inverse(world);
     const auto localOrigin=RailCombatImpact::Transform(origin,inverse,1);
     const auto localVector=RailCombatImpact::Transform(direction,inverse,0);
     const auto transformedRay=XMVectorSet(localVector.x,localVector.y,localVector.z,0);
@@ -407,7 +407,7 @@ std::string BuildRailTuningCsvPath() {
     return name.str();
 }
 
-Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float len2 = value.x * value.x + value.y * value.y + value.z * value.z;
     if (len2 <= 0.000001f) {
         return fallback;
@@ -416,24 +416,24 @@ Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
     return {value.x * invLen, value.y * invLen, value.z * invLen};
 }
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-RailBouncePatch MakeRailBouncePatch(const Vector3& position, const Vector3& normal,
-    float radius, const CourseLightingPreset& light, const Vector3& reflectance, float strength) {
+RailBouncePatch MakeRailBouncePatch(const ge3::Vector3& position, const ge3::Vector3& normal,
+    float radius, const CourseLightingPreset& light, const ge3::Vector3& reflectance, float strength) {
     const auto toSun = NormalizeOr(Scale(light.sunDirection, -1.0f), {0, 1, 0});
     const float energy = std::clamp(Dot(normal, toSun) * light.sunIntensity * strength, 0.0f, 1.4f);
     return {{position.x, position.y, position.z, radius}, {normal.x, normal.y, normal.z, 0.0f},
@@ -441,7 +441,7 @@ RailBouncePatch MakeRailBouncePatch(const Vector3& position, const Vector3& norm
             reflectance.z * light.sunColor.z * energy, 0.0f}};
 }
 
-Vector3 Cross(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Cross(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
@@ -449,14 +449,14 @@ Vector3 Cross(const Vector3& a, const Vector3& b) {
     };
 }
 
-Vector3 VeilBeamRailPoint(const RailPath& rail,const RailPostBossSequence::BeamFrame& beam,float distance) {
+ge3::Vector3 VeilBeamRailPoint(const RailPath& rail,const RailPostBossSequence::BeamFrame& beam,float distance) {
     const auto sample=rail.Evaluate(distance);
     const auto center=beam.Center(distance);
     return ResolveEnemyProjectileWorldPosition(sample,{center.x,center.y,distance});
 }
 
-Vector3 RotateAroundAxis(const Vector3& value, const Vector3& axis, float radians) {
-    const Vector3 n = NormalizeOr(axis, {0.0f, 0.0f, 1.0f});
+ge3::Vector3 RotateAroundAxis(const ge3::Vector3& value, const ge3::Vector3& axis, float radians) {
+    const ge3::Vector3 n = NormalizeOr(axis, {0.0f, 0.0f, 1.0f});
     const float c = std::cos(radians);
     const float s = std::sin(radians);
     return Add(
@@ -483,18 +483,18 @@ void TransitionSceneDepthIfNeeded(
     currentState = nextState;
 }
 
-Vector3 TransformCoord(const Vector3& point, const Matrix4x4& matrix) {
-    const auto [x, y, z, w] = TransformToClipSpace({point.x, point.y, point.z, 1.0f}, matrix);
+ge3::Vector3 TransformCoord(const ge3::Vector3& point, const ge3::Matrix4x4& matrix) {
+    const auto [x, y, z, w] = ge3::TransformToClipSpace({point.x, point.y, point.z, 1.0f}, matrix);
     if (std::abs(w) <= 0.00001f) {
         return {x, y, z};
     }
     return {x / w, y / w, z / w};
 }
 
-Matrix4x4 ToMatrix4x4(FXMMATRIX matrix) {
+ge3::Matrix4x4 ToMatrix4x4(FXMMATRIX matrix) {
     XMFLOAT4X4 stored{};
     XMStoreFloat4x4(&stored, matrix);
-    Matrix4x4 result{};
+    ge3::Matrix4x4 result{};
     for (uint32_t row = 0; row < 4; ++row) {
         for (uint32_t column = 0; column < 4; ++column) {
             result.m[row][column] = stored.m[row][column];
@@ -503,10 +503,10 @@ Matrix4x4 ToMatrix4x4(FXMMATRIX matrix) {
     return result;
 }
 
-Matrix4x4 MakeLookAtMatrix(
-    const Vector3& eye,
-    const Vector3& target,
-    const Vector3& up) {
+ge3::Matrix4x4 MakeLookAtMatrix(
+    const ge3::Vector3& eye,
+    const ge3::Vector3& target,
+    const ge3::Vector3& up) {
     const XMVECTOR eyeVector = XMVectorSet(eye.x, eye.y, eye.z, 1.0f);
     const XMVECTOR targetVector = XMVectorSet(target.x, target.y, target.z, 1.0f);
     const XMVECTOR upVector = XMVectorSet(up.x, up.y, up.z, 0.0f);
@@ -543,7 +543,7 @@ uint32_t ReadEnvironmentUInt(const char* name, uint32_t fallback) {
     return static_cast<uint32_t>(parsed);
 }
 
-Vector3 RailLocalPoint(
+ge3::Vector3 RailLocalPoint(
     const RailPath& railPath,
     float distance,
     float lateral,
@@ -555,18 +555,18 @@ Vector3 RailLocalPoint(
         Scale(sample.up, vertical));
 }
 
-Vector3 BridgeCannonContact(const RailPath& railPath,const RailBridgeEscape& escape) {
+ge3::Vector3 BridgeCannonContact(const RailPath& railPath,const RailBridgeEscape& escape) {
     const float jointHeight=RailBridgeStructure::JointHeight(RailBridgeStructure::CollapseAge(escape));
     return RailLocalPoint(railPath,escape.Arc().Launch()+50,0,jointHeight+.10f,0);
 }
 
-Vector3 BridgeCannonStoredMuzzle(const RailPath& railPath,const RailBridgeEscape& escape) {
+ge3::Vector3 BridgeCannonStoredMuzzle(const RailPath& railPath,const RailBridgeEscape& escape) {
     const auto source=escape.Source();
     return RailLocalPoint(railPath,source.z,source.x,source.y,0);
 }
 
 struct RailOverlayProjectedPoint {
-    Vector2 screen{};
+    ge3::Vector2 screen{};
     float depth = 0.0f;
     bool behind = false;
     bool inDepth = false;
@@ -603,8 +603,8 @@ bool CanyonTornadoFixedReview() {
 }
 
 RailOverlayProjectedPoint ProjectRailOverlayPoint(
-    const Vector3& point,
-    const Matrix4x4& matrix,
+    const ge3::Vector3& point,
+    const ge3::Matrix4x4& matrix,
     uint32_t width,
     uint32_t height) {
     editor::EditorViewportCoordinateService coordinates;
@@ -619,7 +619,7 @@ RailOverlayProjectedPoint ProjectRailOverlayPoint(
         matrix});
     const editor::EditorViewportProjectedPoint projected = coordinates.ProjectWorld(point);
     return RailOverlayProjectedPoint{
-        Vector2{projected.render.x, projected.render.y},
+        ge3::Vector2{projected.render.x, projected.render.y},
         projected.depth,
         projected.behind,
         projected.inDepth,
@@ -629,11 +629,11 @@ RailOverlayProjectedPoint ProjectRailOverlayPoint(
 struct CourseObjectBounds {
     int type = -1;
     int index = -1;
-    Vector3 center{};
-    Vector3 extents{};
-    Vector3 axisX{1.0f, 0.0f, 0.0f};
-    Vector3 axisY{0.0f, 1.0f, 0.0f};
-    Vector3 axisZ{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 center{};
+    ge3::Vector3 extents{};
+    ge3::Vector3 axisX{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 axisY{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 axisZ{0.0f, 0.0f, 1.0f};
 };
 
 bool BuildCourseTerrainPlacementBounds(
@@ -746,9 +746,9 @@ bool MakeScreenRay(
     POINT clientPoint,
     uint32_t windowWidth,
     uint32_t windowHeight,
-    const Matrix4x4& viewProjection,
-    Vector3& outOrigin,
-    Vector3& outDirection) {
+    const ge3::Matrix4x4& viewProjection,
+    ge3::Vector3& outOrigin,
+    ge3::Vector3& outDirection) {
     if (windowWidth == 0 || windowHeight == 0) {
         return false;
     }
@@ -780,13 +780,13 @@ bool MakeScreenRay(
 }
 
 bool RayIntersectsAabb(
-    const Vector3& origin,
-    const Vector3& direction,
-    const Vector3& center,
-    const Vector3& extents,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& direction,
+    const ge3::Vector3& center,
+    const ge3::Vector3& extents,
     float& outT) {
-    const Vector3 min = {center.x - extents.x, center.y - extents.y, center.z - extents.z};
-    const Vector3 max = {center.x + extents.x, center.y + extents.y, center.z + extents.z};
+    const ge3::Vector3 min = {center.x - extents.x, center.y - extents.y, center.z - extents.z};
+    const ge3::Vector3 max = {center.x + extents.x, center.y + extents.y, center.z + extents.z};
     float tMin = 0.0f;
     float tMax = 1000000.0f;
 
@@ -814,19 +814,19 @@ bool RayIntersectsAabb(
     return tMax >= 0.0f;
 }
 
-float LengthSquared(const Vector3& value) {
+float LengthSquared(const ge3::Vector3& value) {
     return Dot(value, value);
 }
 
 float DistanceRayToSegment(
-    const Vector3& rayOrigin,
-    const Vector3& rayDirection,
-    const Vector3& segmentStart,
-    const Vector3& segmentEnd,
+    const ge3::Vector3& rayOrigin,
+    const ge3::Vector3& rayDirection,
+    const ge3::Vector3& segmentStart,
+    const ge3::Vector3& segmentEnd,
     float& outRayT) {
-    const Vector3 u = rayDirection;
-    const Vector3 v = Subtract(segmentEnd, segmentStart);
-    const Vector3 w = Subtract(rayOrigin, segmentStart);
+    const ge3::Vector3 u = rayDirection;
+    const ge3::Vector3 v = Subtract(segmentEnd, segmentStart);
+    const ge3::Vector3 w = Subtract(rayOrigin, segmentStart);
     const float a = Dot(u, u);
     const float b = Dot(u, v);
     const float c = Dot(v, v);
@@ -843,8 +843,8 @@ float DistanceRayToSegment(
     rayT = (std::max)(0.0f, rayT);
     segmentT = (std::clamp)(segmentT, 0.0f, 1.0f);
 
-    const Vector3 rayPoint = Add(rayOrigin, Scale(u, rayT));
-    const Vector3 segmentPoint = Add(segmentStart, Scale(v, segmentT));
+    const ge3::Vector3 rayPoint = Add(rayOrigin, Scale(u, rayT));
+    const ge3::Vector3 segmentPoint = Add(segmentStart, Scale(v, segmentT));
     outRayT = rayT;
     return std::sqrt(LengthSquared(Subtract(rayPoint, segmentPoint)));
 }
@@ -856,29 +856,29 @@ float CourseObjectGizmoLength(const CourseObjectBounds& bounds, float padding) {
 
 bool PickCourseObjectGizmoAxis(
     const CourseObjectBounds& bounds,
-    const Vector3& rayOrigin,
-    const Vector3& rayDirection,
+    const ge3::Vector3& rayOrigin,
+    const ge3::Vector3& rayDirection,
     float padding,
     int gizmoMode,
     int& outAxis) {
     const float length = CourseObjectGizmoLength(bounds, padding);
     const float threshold = (std::clamp)(length * 0.075f, 0.65f, 4.0f);
-    const Vector3 axes[3] = {bounds.axisX, bounds.axisY, bounds.axisZ};
+    const ge3::Vector3 axes[3] = {bounds.axisX, bounds.axisY, bounds.axisZ};
     float bestRayT = 1000000.0f;
     int bestAxis = -1;
     if (gizmoMode != 2) {
         constexpr int pairs[3][2] = {{0, 1}, {1, 2}, {2, 0}};
         for (int plane = 0; plane < 3; ++plane) {
-            const Vector3& first = axes[pairs[plane][0]];
-            const Vector3& second = axes[pairs[plane][1]];
-            const Vector3 normal = NormalizeOr(Cross(first, second), {0.0f, 1.0f, 0.0f});
-            Vector3 point{};
+            const ge3::Vector3& first = axes[pairs[plane][0]];
+            const ge3::Vector3& second = axes[pairs[plane][1]];
+            const ge3::Vector3 normal = NormalizeOr(Cross(first, second), {0.0f, 1.0f, 0.0f});
+            ge3::Vector3 point{};
             float rayT = 0.0f;
             if (!editor::IntersectEditorGizmoRayPlane(
                     rayOrigin, rayDirection, bounds.center, normal, &point, &rayT)) {
                 continue;
             }
-            const Vector3 offset = Subtract(point, bounds.center);
+            const ge3::Vector3 offset = Subtract(point, bounds.center);
             const float firstDistance = Dot(offset, first);
             const float secondDistance = Dot(offset, second);
             const float minimum = length * 0.12f;
@@ -891,8 +891,8 @@ bool PickCourseObjectGizmoAxis(
         }
     }
     for (int axis = 0; axis < 3; ++axis) {
-        const Vector3 start = bounds.center;
-        const Vector3 end = Add(bounds.center, Scale(axes[axis], length));
+        const ge3::Vector3 start = bounds.center;
+        const ge3::Vector3 end = Add(bounds.center, Scale(axes[axis], length));
         float rayT = 0.0f;
         const float distance = DistanceRayToSegment(rayOrigin, rayDirection, start, end, rayT);
         if (distance <= threshold && rayT < bestRayT) {
@@ -916,8 +916,8 @@ bool PickCourseObjectGizmoAxis(
 bool PickCourseObject(
     const CourseAsset& course,
     const RailPath& railPath,
-    const Vector3& rayOrigin,
-    const Vector3& rayDirection,
+    const ge3::Vector3& rayOrigin,
+    const ge3::Vector3& rayDirection,
     float padding,
     CourseObjectBounds& outHit) {
     const float safePadding = (std::clamp)(padding, 1.0f, 2.0f);
@@ -967,7 +967,7 @@ float SnapCourseObjectValue(float value, float step) {
     return editor::SnapEditorGizmoValue(value, step);
 }
 
-Vector3 SnapCourseObjectVector(const Vector3& value, float step) {
+ge3::Vector3 SnapCourseObjectVector(const ge3::Vector3& value, float step) {
     return {
         SnapCourseObjectValue(value.x, step),
         SnapCourseObjectValue(value.y, step),
@@ -981,7 +981,7 @@ std::string FormatGizmoFloat(float value) {
     return buffer;
 }
 
-std::string FormatGizmoVector3(const Vector3& value) {
+std::string FormatGizmoVector3(const ge3::Vector3& value) {
     char buffer[128]{};
     std::snprintf(buffer, sizeof(buffer), "%.6f, %.6f, %.6f", value.x, value.y, value.z);
     return buffer;
@@ -994,13 +994,13 @@ bool CourseGizmoFloatChanged(float before, float after) {
     return std::fabs(before - after) > kCourseGizmoPropertyEpsilon;
 }
 
-bool CourseGizmoVectorChanged(const Vector3& before, const Vector3& after) {
+bool CourseGizmoVectorChanged(const ge3::Vector3& before, const ge3::Vector3& after) {
     return CourseGizmoFloatChanged(before.x, after.x) ||
         CourseGizmoFloatChanged(before.y, after.y) ||
         CourseGizmoFloatChanged(before.z, after.z);
 }
 
-Vector3 CourseGizmoRotationDegrees(const Vector3& radians) {
+ge3::Vector3 CourseGizmoRotationDegrees(const ge3::Vector3& radians) {
     return {
         radians.x * kCourseGizmoRadiansToDegrees,
         radians.y * kCourseGizmoRadiansToDegrees,
@@ -1014,7 +1014,7 @@ editor::EditorPropertyValue CourseGizmoFloatValue(float value) {
     return propertyValue;
 }
 
-editor::EditorPropertyValue CourseGizmoVec3Value(const Vector3& value) {
+editor::EditorPropertyValue CourseGizmoVec3Value(const ge3::Vector3& value) {
     editor::EditorPropertyValue propertyValue{};
     propertyValue.vec3Value = value;
     return propertyValue;
@@ -1128,8 +1128,8 @@ std::string FormatGizmoTerrainTransform(
     float lateral,
     float vertical,
     float forward,
-    const Vector3& scale,
-    const Vector3& rotation) {
+    const ge3::Vector3& scale,
+    const ge3::Vector3& rotation) {
     std::ostringstream stream;
     stream << "distance=" << FormatGizmoFloat(distance)
            << " lateral=" << FormatGizmoFloat(lateral)
@@ -1145,9 +1145,9 @@ std::string FormatGizmoRockTransform(
     float distance,
     float minScale,
     float maxScale,
-    const Vector3& spread,
+    const ge3::Vector3& spread,
     float clearLaneRadius,
-    const Vector3& rotation) {
+    const ge3::Vector3& rotation) {
     std::ostringstream stream;
     stream << "distance=" << FormatGizmoFloat(distance)
            << " minScale=" << FormatGizmoFloat(minScale)
@@ -1185,18 +1185,18 @@ const char* CourseGizmoLabel(int gizmoMode) {
 
 void AddSelectionFrameBox(
     ge3::debug::DebugDrawSystem& debugDraw,
-    const Vector3& center,
-    const Vector3& extents,
-    const Vector3& axisX,
-    const Vector3& axisY,
-    const Vector3& axisZ,
+    const ge3::Vector3& center,
+    const ge3::Vector3& extents,
+    const ge3::Vector3& axisX,
+    const ge3::Vector3& axisY,
+    const ge3::Vector3& axisZ,
     float padding,
-    const Vector4& color,
+    const ge3::Vector4& color,
     int gizmoMode,
     bool drawGizmo = true,
     bool drawFrame = true) {
     const float safePadding = (std::clamp)(padding, 1.0f, 2.0f);
-    const Vector3 e = {
+    const ge3::Vector3 e = {
         (std::max)(0.25f, std::abs(extents.x) * safePadding),
         (std::max)(0.25f, std::abs(extents.y) * safePadding),
         (std::max)(0.25f, std::abs(extents.z) * safePadding),
@@ -1238,17 +1238,17 @@ void AddSelectionFrameBox(
         debugDraw.AddCircle(center, axisX, axisY, radius, {0.25f, 0.55f, 1.0f, 1.0f}, 48);
     } else {
         constexpr int pairs[3][2] = {{0, 1}, {1, 2}, {2, 0}};
-        const Vector3 axes[3] = {axisX, axisY, axisZ};
-        const Vector4 colors[3] = {
+        const ge3::Vector3 axes[3] = {axisX, axisY, axisZ};
+        const ge3::Vector4 colors[3] = {
             {1.0f, 0.85f, 0.18f, 0.8f},
             {0.18f, 1.0f, 0.85f, 0.8f},
             {0.85f, 0.18f, 1.0f, 0.8f}};
         for (int plane = 0; plane < 3; ++plane) {
-            const Vector3 a = Scale(axes[pairs[plane][0]], gizmoLength * 0.28f);
-            const Vector3 b = Scale(axes[pairs[plane][1]], gizmoLength * 0.28f);
-            const Vector3 cornerA = Add(center, a);
-            const Vector3 cornerB = Add(center, b);
-            const Vector3 cornerAB = Add(cornerA, b);
+            const ge3::Vector3 a = Scale(axes[pairs[plane][0]], gizmoLength * 0.28f);
+            const ge3::Vector3 b = Scale(axes[pairs[plane][1]], gizmoLength * 0.28f);
+            const ge3::Vector3 cornerA = Add(center, a);
+            const ge3::Vector3 cornerB = Add(center, b);
+            const ge3::Vector3 cornerAB = Add(cornerA, b);
             debugDraw.AddLine(cornerA, cornerAB, colors[plane]);
             debugDraw.AddLine(cornerAB, cornerB, colors[plane]);
         }
@@ -1264,19 +1264,19 @@ void AppendCourseObjectSelectionDebugDraw(
         return;
     }
 
-    constexpr Vector4 kTerrainColor = {0.25f, 0.92f, 1.0f, 1.0f};
-    constexpr Vector4 kRockColor = {1.0f, 0.84f, 0.22f, 1.0f};
-    Vector3 medianCenter{};
+    constexpr ge3::Vector4 kTerrainColor = {0.25f, 0.92f, 1.0f, 1.0f};
+    constexpr ge3::Vector4 kRockColor = {1.0f, 0.84f, 0.22f, 1.0f};
+    ge3::Vector3 medianCenter{};
     uint32_t medianCount = 0;
     CourseObjectBounds medianTemplate{};
-    Vector4 medianColor = kTerrainColor;
-    const auto drawBounds = [&](CourseObjectBounds bounds, const Vector4& color, bool active) {
-        const Vector3 axisX = authoring.courseObjectGizmoSpace == 0
-            ? Vector3{1.0f, 0.0f, 0.0f} : bounds.axisX;
-        const Vector3 axisY = authoring.courseObjectGizmoSpace == 0
-            ? Vector3{0.0f, 1.0f, 0.0f} : bounds.axisY;
-        const Vector3 axisZ = authoring.courseObjectGizmoSpace == 0
-            ? Vector3{0.0f, 0.0f, 1.0f} : bounds.axisZ;
+    ge3::Vector4 medianColor = kTerrainColor;
+    const auto drawBounds = [&](CourseObjectBounds bounds, const ge3::Vector4& color, bool active) {
+        const ge3::Vector3 axisX = authoring.courseObjectGizmoSpace == 0
+            ? ge3::Vector3{1.0f, 0.0f, 0.0f} : bounds.axisX;
+        const ge3::Vector3 axisY = authoring.courseObjectGizmoSpace == 0
+            ? ge3::Vector3{0.0f, 1.0f, 0.0f} : bounds.axisY;
+        const ge3::Vector3 axisZ = authoring.courseObjectGizmoSpace == 0
+            ? ge3::Vector3{0.0f, 0.0f, 1.0f} : bounds.axisZ;
         AddSelectionFrameBox(
             debugDraw, bounds.center, bounds.extents, axisX, axisY, axisZ,
             authoring.courseObjectFramePadding, color, authoring.courseObjectGizmoMode,
@@ -1324,12 +1324,12 @@ void AppendCourseObjectSelectionDebugDraw(
     }
     if (authoring.courseObjectPivotMode == 1 && medianCount > 0) {
         medianTemplate.center = Scale(medianCenter, 1.0f / medianCount);
-        const Vector3 axisX = authoring.courseObjectGizmoSpace == 0
-            ? Vector3{1.0f, 0.0f, 0.0f} : medianTemplate.axisX;
-        const Vector3 axisY = authoring.courseObjectGizmoSpace == 0
-            ? Vector3{0.0f, 1.0f, 0.0f} : medianTemplate.axisY;
-        const Vector3 axisZ = authoring.courseObjectGizmoSpace == 0
-            ? Vector3{0.0f, 0.0f, 1.0f} : medianTemplate.axisZ;
+        const ge3::Vector3 axisX = authoring.courseObjectGizmoSpace == 0
+            ? ge3::Vector3{1.0f, 0.0f, 0.0f} : medianTemplate.axisX;
+        const ge3::Vector3 axisY = authoring.courseObjectGizmoSpace == 0
+            ? ge3::Vector3{0.0f, 1.0f, 0.0f} : medianTemplate.axisY;
+        const ge3::Vector3 axisZ = authoring.courseObjectGizmoSpace == 0
+            ? ge3::Vector3{0.0f, 0.0f, 1.0f} : medianTemplate.axisZ;
         AddSelectionFrameBox(
             debugDraw, medianTemplate.center, medianTemplate.extents,
             axisX, axisY, axisZ, authoring.courseObjectFramePadding,
@@ -1520,9 +1520,9 @@ bool IntersectScreenPointWithZPlane(
     POINT clientPoint,
     uint32_t windowWidth,
     uint32_t windowHeight,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     float planeZ,
-    Vector3& outPosition) {
+    ge3::Vector3& outPosition) {
     if (windowWidth == 0 || windowHeight == 0) {
         return false;
     }
@@ -1541,8 +1541,8 @@ bool IntersectScreenPointWithZPlane(
     if (!ray.valid) {
         return false;
     }
-    const Vector3& nearPoint = ray.origin;
-    const Vector3& direction = ray.direction;
+    const ge3::Vector3& nearPoint = ray.origin;
+    const ge3::Vector3& direction = ray.direction;
     if (std::abs(direction.z) <= 0.00001f) {
         return false;
     }
@@ -1580,7 +1580,7 @@ const char* ShowcaseEffectName(AppVfxRuntimeState::ShowcaseEffect effect) {
 } // namespace
 
 AppRunLoop::AppRunLoop(
-    DebugCamera& debugCamera,
+    ge3::camera::DebugCamera& debugCamera,
     AppRuntimeState& runtimeState,
     AppSceneResources& scene,
     AppParticleSystem& particleSystem,
@@ -1589,14 +1589,14 @@ AppRunLoop::AppRunLoop(
     AppPipelines& appPipelines,
     AppRenderResources& renderResources,
     AppAudio& audio,
-    graphics::SwapChain& swapChain,
-    core::CommandListPool& clPool,
+    ge3::graphics::SwapChain& swapChain,
+    ge3::core::CommandListPool& clPool,
     EngineContext& engineContext,
     ge3::core::DescriptorHeapSet& heaps,
-    core::Device& dev,
+    ge3::core::Device& dev,
     HWND hwnd,
     ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap,
-    Matrix4x4* wvpData,
+    ge3::Matrix4x4* wvpData,
     uint32_t windowWidth,
     uint32_t windowHeight,
     FrameLoopState& frameState,
@@ -3320,7 +3320,7 @@ void AppRunLoop::BuildRailVisibilityDebugOverlay(
         return point.x >= -margin && point.y >= -margin &&
             point.x <= width + margin && point.y <= height + margin;
     };
-    const auto pointInRect = [](const Vector2& point, const ImVec2& minimum, const ImVec2& maximum) {
+    const auto pointInRect = [](const ge3::Vector2& point, const ImVec2& minimum, const ImVec2& maximum) {
         return point.x >= minimum.x && point.x <= maximum.x &&
             point.y >= minimum.y && point.y <= maximum.y;
     };
@@ -3365,11 +3365,11 @@ void AppRunLoop::BuildRailVisibilityDebugOverlay(
         navigation.Line(position.x - radius, position.y, position.x + radius, position.y, color, 1.2f);
         navigation.Line(position.x, position.y - radius, position.x, position.y + radius, color, 1.2f);
     };
-    const auto project = [&frame](const Vector3& world) {
+    const auto project = [&frame](const ge3::Vector3& world) {
         RailOverlayProjectedPoint result{};
         if (frame.coordinates == nullptr) return result;
         const editor::EditorViewportProjectedPoint projected = frame.coordinates->ProjectWorld(world);
-        result.screen = Vector2{projected.render.x, projected.render.y};
+        result.screen = ge3::Vector2{projected.render.x, projected.render.y};
         result.depth = projected.depth;
         result.behind = projected.behind;
         result.inDepth = projected.inDepth;
@@ -3379,7 +3379,7 @@ void AppRunLoop::BuildRailVisibilityDebugOverlay(
 
     if (overlay.showActors) {
         for (const CourseEnemyActor& enemy : railShooterSpawnRuntime_.Enemies()) {
-            const Vector3 center = RailLocalPoint(
+            const ge3::Vector3 center = RailLocalPoint(
                 railPath_, enemy.desc.spawnDistance, enemy.desc.lateralOffset,
                 enemy.desc.verticalOffset, enemy.desc.distanceOffset);
             const RailOverlayProjectedPoint projected = project(center);
@@ -3413,7 +3413,7 @@ void AppRunLoop::BuildRailVisibilityDebugOverlay(
         }
 
         for (const CourseObstacleActor& obstacle : railShooterSpawnRuntime_.Obstacles()) {
-            const Vector3 center = RailLocalPoint(
+            const ge3::Vector3 center = RailLocalPoint(
                 railPath_, obstacle.desc.spawnDistance, obstacle.desc.lateralOffset,
                 obstacle.desc.verticalOffset, obstacle.desc.distanceOffset);
             const RailOverlayProjectedPoint projected = project(center);
@@ -3445,7 +3445,7 @@ void AppRunLoop::BuildRailVisibilityDebugOverlay(
     if (overlay.showThreatCenter) {
         const RailCameraDirectorFrame& cameraFrame = railShooterCameraDirector_.LastFrame();
         const auto submitWorldHelper = [&helpers, &project, &visible, viewportCenter](
-            const Vector3& world, const char* label, ImU32 color) {
+            const ge3::Vector3& world, const char* label, ImU32 color) {
             const RailOverlayProjectedPoint projected = project(world);
             const ImVec2 position(projected.screen.x, projected.screen.y);
             if (!projected.inDepth || !visible(position, 64.0f)) return;
@@ -3469,7 +3469,7 @@ bool AppRunLoop::EnsureRailLockOnHudAtlas(ID3D12GraphicsCommandList* commandList
     ComPtr<ID3D12Device> device = dev_.GetDevice();
 
     if (railLockOnHudAtlasVertexResource_ == nullptr) {
-        railLockOnHudAtlasVertexResource_ = CreateBufferResource(
+        railLockOnHudAtlasVertexResource_ = ge3::graphics::CreateBufferResource(
             device,
             sizeof(RailHudAtlasVertex) * kMaxAtlasVertices);
         if (railLockOnHudAtlasVertexResource_ == nullptr) {
@@ -3942,7 +3942,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     }
 
     const auto uv = [](float x, float y, float w, float h) {
-        return Vector4{
+        return ge3::Vector4{
             x / static_cast<float>(kRailHudAtlasWidth),
             y / static_cast<float>(kRailHudAtlasHeight),
             (x + w) / static_cast<float>(kRailHudAtlasWidth),
@@ -3952,21 +3952,21 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     // inside the solid texel block instead of filtering its transparent border.
     const bool victoryHud=!railTitleScreenVisible_ && IsRailShortCourse(railShooterCoursePath_) &&
         IsRunVictory(railShooterGameSession_.State());
-    const Vector4 uvWhite = (railTitleScreenVisible_ || railGameOverScene_.Active() || victoryHud)
+    const ge3::Vector4 uvWhite = (railTitleScreenVisible_ || railGameOverScene_.Active() || victoryHud)
         ? uv(3.5f, 115.5f, 0.0f, 0.0f)
         : uv(0.0f, 112.0f, 8.0f, 8.0f);
-    const Vector4 uvCircle = uv(16.0f, 88.0f, 32.0f, 32.0f);
-    const Vector4 uvGlow = uv(56.0f, 88.0f, 32.0f, 32.0f);
-    const Vector4 uvPip = uv(101.0f, 93.0f, 22.0f, 22.0f);
+    const ge3::Vector4 uvCircle = uv(16.0f, 88.0f, 32.0f, 32.0f);
+    const ge3::Vector4 uvGlow = uv(56.0f, 88.0f, 32.0f, 32.0f);
+    const ge3::Vector4 uvPip = uv(101.0f, 93.0f, 22.0f, 22.0f);
 
     const auto clip = [&](float x, float y) {
-        return Vector4{
+        return ge3::Vector4{
             x / static_cast<float>(hudWidth) * 2.0f - 1.0f,
             1.0f - y / static_cast<float>(hudHeight) * 2.0f,
             0.0f,
             1.0f};
     };
-    auto push = [&](float x, float y, float u, float v, const Vector4& color) {
+    auto push = [&](float x, float y, float u, float v, const ge3::Vector4& color) {
         if (railLockOnHudAtlasVertexCount_ >= kMaxAtlasVertices) {
             return;
         }
@@ -3975,7 +3975,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             {u, v},
             color};
     };
-    auto addQuad = [&](float x, float y, float w, float h, const Vector4& rect, const Vector4& color) {
+    auto addQuad = [&](float x, float y, float w, float h, const ge3::Vector4& rect, const ge3::Vector4& color) {
         if (w <= 0.0f || h <= 0.0f || railLockOnHudAtlasVertexCount_ + 6 > kMaxAtlasVertices) {
             return;
         }
@@ -3990,7 +3990,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         push(x1, y0, rect.z, rect.y, color);
         push(x1, y1, rect.z, rect.w, color);
     };
-    auto addQuadCorners = [&](const Vector2& a, const Vector2& b, const Vector2& c, const Vector2& d, const Vector4& rect, const Vector4& color) {
+    auto addQuadCorners = [&](const ge3::Vector2& a, const ge3::Vector2& b, const ge3::Vector2& c, const ge3::Vector2& d, const ge3::Vector4& rect, const ge3::Vector4& color) {
         if (railLockOnHudAtlasVertexCount_ + 6 > kMaxAtlasVertices) {
             return;
         }
@@ -4001,20 +4001,20 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         push(b.x, b.y, rect.z, rect.y, color);
         push(d.x, d.y, rect.z, rect.w, color);
     };
-    auto addCentered = [&](const Vector2& center, float size, const Vector4& rect, const Vector4& color) {
+    auto addCentered = [&](const ge3::Vector2& center, float size, const ge3::Vector4& rect, const ge3::Vector4& color) {
         addQuad(center.x - size * 0.5f, center.y - size * 0.5f, size, size, rect, color);
     };
-    auto addCenteredRect = [&](const Vector2& center, float w, float h, const Vector4& rect, const Vector4& color) {
+    auto addCenteredRect = [&](const ge3::Vector2& center, float w, float h, const ge3::Vector4& rect, const ge3::Vector4& color) {
         addQuad(center.x - w * 0.5f, center.y - h * 0.5f, w, h, rect, color);
     };
-    auto addGlyph = [&](char c, float x, float y, float scale, const Vector4& color) {
+    auto addGlyph = [&](char c, float x, float y, float scale, const ge3::Vector4& color) {
         if (c < '0' || c > '9') {
             return;
         }
-        const Vector4 rect = uv(static_cast<float>(c - '0') * 12.0f, 0.0f, 11.0f, 18.0f);
+        const ge3::Vector4 rect = uv(static_cast<float>(c - '0') * 12.0f, 0.0f, 11.0f, 18.0f);
         addQuad(x, y, 11.0f * scale, 18.0f * scale, rect, color);
     };
-    auto addNumber = [&](int value, const Vector2& center, float scale, const Vector4& color) {
+    auto addNumber = [&](int value, const ge3::Vector2& center, float scale, const ge3::Vector4& color) {
         const int clamped = (std::clamp)(value, 0, 99);
         char text[3] = {};
         if (clamped >= 10) {
@@ -4105,7 +4105,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         return width;
     };
     auto addText = [&](const std::string& text, float x, float baseline,
-                       float scale, const Vector4& color,
+                       float scale, const ge3::Vector4& color,
                        RailShooterHudTextStyle style=RailShooterHudTextStyle::Body) {
         if (!submissionHudFontReady_) return;
         float cursor = x;
@@ -4128,15 +4128,15 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         }
     };
     auto addCenteredText = [&](const std::string& text, float centerX,
-                               float baseline, float scale, const Vector4& color,
+                               float baseline, float scale, const ge3::Vector4& color,
                                RailShooterHudTextStyle style=RailShooterHudTextStyle::Body) {
         addText(text, centerX - measureText(text, scale,style) * 0.5f,
                 baseline, scale, color,style);
     };
-    const auto validPoint = [](const Vector2& p) {
+    const auto validPoint = [](const ge3::Vector2& p) {
         return std::isfinite(p.x) && std::isfinite(p.y);
     };
-    auto addLine = [&](const Vector2& start, const Vector2& end, float thickness, const Vector4& color) {
+    auto addLine = [&](const ge3::Vector2& start, const ge3::Vector2& end, float thickness, const ge3::Vector4& color) {
         if (!validPoint(start) || !validPoint(end) || thickness <= 0.0f) {
             return;
         }
@@ -4156,11 +4156,11 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             uvWhite,
             color);
     };
-    auto addSoftLine = [&](const Vector2& start, const Vector2& end, float thickness, const Vector4& color) {
-        addLine(start, end, thickness * 2.4f, Vector4{color.x, color.y, color.z, color.w * 0.16f});
+    auto addSoftLine = [&](const ge3::Vector2& start, const ge3::Vector2& end, float thickness, const ge3::Vector4& color) {
+        addLine(start, end, thickness * 2.4f, ge3::Vector4{color.x, color.y, color.z, color.w * 0.16f});
         addLine(start, end, thickness, color);
     };
-    const auto addChargeLine = [&](Vector2 start,Vector2 end,float thickness,Vector4 energy) {
+    const auto addChargeLine = [&](ge3::Vector2 start,ge3::Vector2 end,float thickness,ge3::Vector4 energy) {
         if(!validPoint(start) || !validPoint(end) || thickness<=0)return;
         const float dx=end.x-start.x,dy=end.y-start.y;
         const float length=std::sqrt(dx*dx+dy*dy);
@@ -4171,33 +4171,33 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         addQuadCorners({start.x+nx,start.y+ny},{end.x+nx,end.y+ny},
             {start.x-nx,start.y-ny},{end.x-nx,end.y-ny},{44,0,45,1},energy);
     };
-    auto addCircleLine = [&](const Vector2& center, float radius, float thickness, const Vector4& color, int segments) {
+    auto addCircleLine = [&](const ge3::Vector2& center, float radius, float thickness, const ge3::Vector4& color, int segments) {
         if (!validPoint(center) || radius <= 0.0f || thickness <= 0.0f) {
             return;
         }
         constexpr float kTau = 6.28318530717958647692f;
         const int safeSegments = (std::clamp)(segments, 8, 48);
-        Vector2 previous{center.x + radius, center.y};
+        ge3::Vector2 previous{center.x + radius, center.y};
         for (int index = 1; index <= safeSegments; ++index) {
             const float t = kTau * static_cast<float>(index) / static_cast<float>(safeSegments);
-            Vector2 current{center.x + std::cos(t) * radius, center.y + std::sin(t) * radius};
+            ge3::Vector2 current{center.x + std::cos(t) * radius, center.y + std::sin(t) * radius};
             addLine(previous, current, thickness, color);
             previous = current;
         }
     };
-    const auto addGatlingRingMaterial=[&](Vector2 center,float half,RailGatlingRing::Layer layer,
+    const auto addGatlingRingMaterial=[&](ge3::Vector2 center,float half,RailGatlingRing::Layer layer,
             float phase,float direction,float opacity=1.0f) {
         constexpr float turnsPerRadian=.1591549431f;
         addQuad(center.x-half,center.y-half,half*2,half*2,{46,0,47,1},
             {phase,direction*turnsPerRadian,static_cast<float>(layer),opacity});
     };
-    const auto addGatlingEnergyRing=[&](Vector2 center,float scale,float progress) {
+    const auto addGatlingEnergyRing=[&](ge3::Vector2 center,float scale,float progress) {
         const float half=RailGatlingRing::Radius*scale/RailGatlingRing::ShaderRadius;
         const float cycle=std::fmod(railMinibossCombat_.GatlingRingTime()/RailGatlingRing::TravelSeconds,1.0f);
         addGatlingRingMaterial(center,half,RailGatlingRing::Layer::Idle,cycle,0);
         const auto guide=RailGatlingRing::BuildGuide(center,scale,progress);
         if(!guide.valid)return;
-        const auto solidStroke=[&](Vector2 start,Vector2 end,float width,Vector4 color) {
+        const auto solidStroke=[&](ge3::Vector2 start,ge3::Vector2 end,float width,ge3::Vector4 color) {
             const float dx=end.x-start.x,dy=end.y-start.y,length=std::sqrt(dx*dx+dy*dy);
             if(length<.0001f)return;
             const float nx=-dy/length*width*.5f,ny=dx/length*width*.5f;
@@ -4217,7 +4217,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             solidStroke(stroke.start,stroke.end,stroke.width,stroke.color);
         }
     };
-    const auto addBatteryDischarge=[&](Vector2 center,float scale,float life,float angle,bool newest,float opacity) {
+    const auto addBatteryDischarge=[&](ge3::Vector2 center,float scale,float life,float angle,bool newest,float opacity) {
         const float half=RailGatlingRing::Radius*scale/RailGatlingRing::ShaderRadius;
         addGatlingRingMaterial(center,half,RailGatlingRing::Layer::Contact,1.0f-life,angle,opacity);
         if(!newest)return;
@@ -4229,11 +4229,11 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             addSoftLine(stroke.start,stroke.end,stroke.width,color);
         }
     };
-    auto addCross = [&](const Vector2& center, float radius, float thickness, const Vector4& color) {
+    auto addCross = [&](const ge3::Vector2& center, float radius, float thickness, const ge3::Vector4& color) {
         addLine({center.x - radius, center.y}, {center.x + radius, center.y}, thickness, color);
         addLine({center.x, center.y - radius}, {center.x, center.y + radius}, thickness, color);
     };
-    auto addBracket = [&](const Vector2& center, float radius, float length, float thickness, const Vector4& color) {
+    auto addBracket = [&](const ge3::Vector2& center, float radius, float length, float thickness, const ge3::Vector4& color) {
         const float inner = radius;
         const float outer = radius + length;
         addLine({center.x - outer, center.y - inner}, {center.x - inner, center.y - inner}, thickness, color);
@@ -4245,7 +4245,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         addLine({center.x + inner, center.y + inner}, {center.x + outer, center.y + inner}, thickness, color);
         addLine({center.x + inner, center.y + inner}, {center.x + inner, center.y + outer}, thickness, color);
     };
-    auto addTickedRing = [&](const Vector2& center, float radius, int ticks, float thickness, const Vector4& color) {
+    auto addTickedRing = [&](const ge3::Vector2& center, float radius, int ticks, float thickness, const ge3::Vector4& color) {
         addCircleLine(center, radius, thickness, color, 36);
         constexpr float kTau = 6.28318530717958647692f;
         const int safeTicks = (std::clamp)(ticks, 1, 8);
@@ -4295,20 +4295,20 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         static_cast<float>(debug.releasedThisFrame) * settings.lockHudReleaseFlash,
         0.0f,
         0.06f);
-    const Vector4 cyan = maxLock
-        ? Vector4{1.0f, 0.78f, 0.26f, opacity}
-        : Vector4{0.25f, 0.92f, 1.0f, opacity};
-    const Vector4 cyanSoft = maxLock
-        ? Vector4{1.0f, 0.66f, 0.20f, opacity * 0.26f}
-        : Vector4{0.16f, 0.78f, 1.0f, opacity * 0.24f};
-    const Vector4 panel = Vector4{0.015f, 0.025f, 0.030f, opacity * 0.56f};
-    const Vector4 panelAccent = maxLock
-        ? Vector4{1.0f, 0.72f, 0.22f, opacity * 0.62f}
-        : Vector4{0.18f, 0.72f, 0.88f, opacity * 0.48f};
-    const Vector4 glass = Vector4{0.72f, 0.96f, 1.0f, opacity * 0.10f};
-    const Vector4 lockLine = maxLock
-        ? Vector4{1.0f, 0.86f, 0.30f, opacity * 0.86f}
-        : Vector4{0.34f, 0.94f, 1.0f, opacity * 0.80f};
+    const ge3::Vector4 cyan = maxLock
+        ? ge3::Vector4{1.0f, 0.78f, 0.26f, opacity}
+        : ge3::Vector4{0.25f, 0.92f, 1.0f, opacity};
+    const ge3::Vector4 cyanSoft = maxLock
+        ? ge3::Vector4{1.0f, 0.66f, 0.20f, opacity * 0.26f}
+        : ge3::Vector4{0.16f, 0.78f, 1.0f, opacity * 0.24f};
+    const ge3::Vector4 panel = ge3::Vector4{0.015f, 0.025f, 0.030f, opacity * 0.56f};
+    const ge3::Vector4 panelAccent = maxLock
+        ? ge3::Vector4{1.0f, 0.72f, 0.22f, opacity * 0.62f}
+        : ge3::Vector4{0.18f, 0.72f, 0.88f, opacity * 0.48f};
+    const ge3::Vector4 glass = ge3::Vector4{0.72f, 0.96f, 1.0f, opacity * 0.10f};
+    const ge3::Vector4 lockLine = maxLock
+        ? ge3::Vector4{1.0f, 0.86f, 0.30f, opacity * 0.86f}
+        : ge3::Vector4{0.34f, 0.94f, 1.0f, opacity * 0.80f};
 
     const auto& killBoost=railShooterSpeedDirector_.KillBoost();
     const bool killBoostHud=!railTitleScreenVisible_ && !railGameOverScene_.Active() && !railPostBossSequence_.EscapeActive() &&
@@ -4333,16 +4333,16 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 remaining.str()+HudUtf8(killBoost.ExtensionPulse()>.05f?u8"秒　延長！":u8"秒　撃破で延長");
         } else if(killBoost.Charge()==RailKillBoost::RequiredKills)label=HudUtf8(u8"ブースト準備完了");
         if(confirmKill)label=HudUtf8(u8"6体撃破 ブースト");
-        const Vector4 ink=confirmKill?Vector4{.84f,1,.94f,1}:
-            killBoost.Active()?Vector4{.42f,1,.72f,.95f}:Vector4{.74f,.90f,.91f,.85f};
+        const ge3::Vector4 ink=confirmKill?ge3::Vector4{.84f,1,.94f,1}:
+            killBoost.Active()?ge3::Vector4{.42f,1,.72f,.95f}:ge3::Vector4{.74f,.90f,.91f,.85f};
         addCenteredText(label,cx+s,y+s,.60f*s,{0,.018f,.025f,.90f});
         addCenteredText(label,cx,y,.60f*s,ink);
         for(unsigned i=0;i<RailKillBoost::RequiredKills;++i) {
             const float x=cx-67*s+float(i)*23*s;
             addQuad(x-s,y+7*s,20*s,6*s,uvWhite,{.015f,.035f,.04f,.85f});
             const bool filled=killBoost.Active()?float(i)<killBoost.HoldRemaining():i<killBoost.Charge();
-            addQuad(x,y+8*s,18*s,4*s,uvWhite,confirmKill?ink:filled?Vector4{.30f,1,.64f,.95f}:
-                Vector4{.22f,.34f,.35f,.72f});
+            addQuad(x,y+8*s,18*s,4*s,uvWhite,confirmKill?ink:filled?ge3::Vector4{.30f,1,.64f,.95f}:
+                ge3::Vector4{.22f,.34f,.35f,.72f});
         }
         if(killBoost.Active()) {
             addQuad(cx-67*s,y+16*s,133*s,2*s,uvWhite,{.015f,.035f,.04f,.72f});
@@ -4351,7 +4351,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     }
 
     if (releaseFlash > 0.0f) {
-        addQuad(0.0f, 0.0f, static_cast<float>(hudWidth), static_cast<float>(hudHeight), uvWhite, Vector4{0.72f, 0.95f, 1.0f, releaseFlash});
+        addQuad(0.0f, 0.0f, static_cast<float>(hudWidth), static_cast<float>(hudHeight), uvWhite, ge3::Vector4{0.72f, 0.95f, 1.0f, releaseFlash});
     }
     const GameSessionPresentationFrame& sessionPresentation =
         railShooterSessionPresentation_.Frame();
@@ -4393,12 +4393,12 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             return mark.owner==RailCombatImpact::CartOwner && mark.seed==lastImpact.sequence &&
                 mark.kind!=RailCombatImpact::Kind::WingCart;
         });
-    Vector3 cartImpactTint=RailCartImpactEnergy::Tint(lastImpact.request.sourceId,{1.0f,.40f,.07f,1.0f});
+    ge3::Vector3 cartImpactTint=RailCartImpactEnergy::Tint(lastImpact.request.sourceId,{1.0f,.40f,.07f,1.0f});
     if(cartDischarge) {
         cartEnergy=EvaluateCartImpact(*cartDischarge,cartRender.worldMatrix,railShooterWheelContactPresentation_.Frame());
     }
     float damageFlashIntensity = sessionPresentation.screenFlashIntensity;
-    Vector4 damageFlashColor{
+    ge3::Vector4 damageFlashColor{
         sessionPresentation.screenFlashColor.r,
         sessionPresentation.screenFlashColor.g,
         sessionPresentation.screenFlashColor.b,
@@ -4416,7 +4416,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         const bool directional=std::any_of(directions.begin(),directions.end(),[](float a){return a>0;});
         const float depth=float((std::min)(hudWidth,hudHeight))*(cavernLightningHit?.11f:heavyCartImpact?.16f:.135f);
         const float u=(uvWhite.x+uvWhite.z)*.5f,v=(uvWhite.y+uvWhite.w)*.5f;
-        const Vector4 clear=cavernLightningHit?Vector4{.18f,.65f,1,0}:Vector4{1,.105f,.045f,0};
+        const ge3::Vector4 clear=cavernLightningHit?ge3::Vector4{.18f,.65f,1,0}:ge3::Vector4{1,.105f,.045f,0};
         for(size_t edge=0;edge<4;++edge) {
             const float weight=directional?directions[edge]:(edge>=2?.55f:0.0f);
             if(weight<=0 || railLockOnHudAtlasVertexCount_+6>kMaxAtlasVertices)continue;
@@ -4442,7 +4442,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             static_cast<float>(hudWidth),
             static_cast<float>(hudHeight),
             uvWhite,
-            Vector4{
+            ge3::Vector4{
                 damageFlashColor.x,
                 damageFlashColor.y,
                 damageFlashColor.z,
@@ -4455,7 +4455,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const float phase=impactAge/impactFlashLength;
             const float alpha=(1-phase)*(1-phase);
             const float size=(heavyCartImpact?17.0f:11.0f)*hudScale;
-            const auto ink=impactKind==RailEnemyEnergy::BatteryKind::None?Vector4{1,.57f,.24f,1}:RailEnemyEnergy::For(impactKind).hotInk;
+            const auto ink=impactKind==RailEnemyEnergy::BatteryKind::None?ge3::Vector4{1,.57f,.24f,1}:RailEnemyEnergy::For(impactKind).hotInk;
             addSoftLine({point.screen.x-size,point.screen.y+size*.29f},
                 {point.screen.x+size,point.screen.y-size*.29f},1.8f*hudScale,RailEnemyEnergy::Alpha(ink,alpha*.88f));
             addSoftLine({point.screen.x-size*.22f,point.screen.y-size*.52f},
@@ -4468,14 +4468,14 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     if (imguiLayer_.WantsDeveloperDiagnostics() && threatResponse.vignetteIntensity > 0.001f) {
         const bool critical =
             threatResponse.band == ThreatResponseBand::Critical;
-        const Vector4 threatColor = critical
-            ? Vector4{1.0f, 0.12f, 0.05f, 1.0f}
-            : Vector4{0.10f, 0.72f, 1.0f, 1.0f};
+        const ge3::Vector4 threatColor = critical
+            ? ge3::Vector4{1.0f, 0.12f, 0.05f, 1.0f}
+            : ge3::Vector4{0.10f, 0.72f, 1.0f, 1.0f};
         const float edge = (std::clamp)(
             26.0f + threatResponse.vignetteIntensity * 54.0f,
             26.0f,
             static_cast<float>((std::min)(hudWidth, hudHeight)) * 0.16f);
-        const Vector4 edgeColor{
+        const ge3::Vector4 edgeColor{
             threatColor.x,
             threatColor.y,
             threatColor.z,
@@ -4508,7 +4508,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         const bool imminent = cue.phase == EnemyAttackTelegraphPhase::Imminent;
         const EnemyAttackTelegraphReadabilityStyle warningStyle =
             ResolveEnemyAttackTelegraphReadabilityStyle(cue.phase, cuePulse);
-        Vector4 warningColor = warningStyle.primaryColor;
+        ge3::Vector4 warningColor = warningStyle.primaryColor;
         warningColor.w *= opacity;
         // Keep the body/muzzle center completely clear. Launch VFX and the
         // projectile own the fired frame; warning UI must not draw over them.
@@ -4528,7 +4528,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         addBracket(cue.screenPosition, radius,
             (4.0f + severity * 2.0f) * hudScale,
             (imminent ? 1.9f : 1.2f) * hudScale,
-            Vector4{warningColor.x, warningColor.y, warningColor.z, warningColor.w * 0.82f});
+            ge3::Vector4{warningColor.x, warningColor.y, warningColor.z, warningColor.w * 0.82f});
         const float labelScale = (imminent ? 0.72f : 0.62f) * hudScale;
         const float labelBaseline = cue.screenPosition.y -
             radius - 28.0f * hudScale;
@@ -4541,7 +4541,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 labelWidth,
                 20.0f * hudScale,
                 uvWhite,
-                Vector4{0.015f, 0.010f, 0.008f, 0.72f * opacity});
+                ge3::Vector4{0.015f, 0.010f, 0.008f, 0.72f * opacity});
             addCenteredText(
                 warningLabel,
                 cue.screenPosition.x,
@@ -4562,7 +4562,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 countdownWidth,
                 20.0f * hudScale,
                 uvWhite,
-                Vector4{0.015f, 0.010f, 0.008f, 0.72f * opacity});
+                ge3::Vector4{0.015f, 0.010f, 0.008f, 0.72f * opacity});
             addCenteredText(
                 countdown,
                 cue.screenPosition.x,
@@ -4586,16 +4586,16 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const auto style=RailAttackWarningPresentation::OrdinaryStyle(source);
                 const auto batteryStyle=RailAttackWarningPresentation::BatteryStyle(source);
                 const float markOpacity=ordinary?style.opacity:batteryStyle.opacity;
-                std::array<Vector2,2> marks{};size_t markCount=0;
+                std::array<ge3::Vector2,2> marks{};size_t markCount=0;
                 for(size_t barrel=0;barrel<(std::min)(source.muzzleCount,source.muzzles.size());++barrel) {
                     const auto p=source.muzzles[barrel];
-                    const Vector4 clip = TransformToClipSpace(
+                    const ge3::Vector4 clip = ge3::TransformToClipSpace(
                         {p.x, p.y, p.z, 1.0f}, frameState_.viewProjectionMatrix);
                     if (clip.w <= .001f) continue;
                     const float nx = clip.x / clip.w;
                     const float ny = -clip.y / clip.w;
                     if(std::abs(nx)>.95f || std::abs(ny)>.90f)continue;
-                    const Vector2 point{(nx*.5f+.5f)*hudWidth,(ny*.5f+.5f)*hudHeight};
+                    const ge3::Vector2 point{(nx*.5f+.5f)*hudWidth,(ny*.5f+.5f)*hudHeight};
                     marks[markCount++]=point;
                 }
                 const float separation=(ordinary?72.0f:source.weapon==RailWarningWeapon::Heavy?144.0f:112.0f)*warningScale;
@@ -4607,7 +4607,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 }
                 for(size_t mark=0;mark<markCount;++mark) {
                     const auto point=marks[mark];
-                    const auto stroke=[&](Vector2 a,Vector2 b,float width,Vector4 ink) {
+                    const auto stroke=[&](ge3::Vector2 a,ge3::Vector2 b,float width,ge3::Vector4 ink) {
                         const float heat=.95f+.65f*source.charge+(source.imminent?.20f:0.0f);
                         ink.x*=heat;ink.y*=heat;ink.z*=heat;ink.w*=markOpacity;
                         addChargeLine(a,b,width*warningScale,ink);
@@ -4635,7 +4635,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                         // when a drone has the primary warning or lock reticle.
                         const float reach=(source.imminent?14.0f:19.0f)*warningScale;
                         const float height=8*warningScale;
-                        const Vector4 amber{1.0f,.56f,.16f,1.0f};
+                        const ge3::Vector4 amber{1.0f,.56f,.16f,1.0f};
                         for(float side:{-1.0f,1.0f}) {
                             const float x=point.x+side*reach;
                             stroke({x,point.y-height},{x,point.y+height},3.1f,amber);
@@ -4653,7 +4653,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                         }
                         if(source.imminent) {
                             const float r=style.coreRadius*warningScale;
-                            const std::array<Vector2,4> diamond{{{point.x,point.y-r},{point.x+r,point.y},
+                            const std::array<ge3::Vector2,4> diamond{{{point.x,point.y-r},{point.x+r,point.y},
                                 {point.x,point.y+r},{point.x-r,point.y}}};
                             for(size_t edge=0;edge<diamond.size();++edge)
                                 stroke(diamond[edge],diamond[(edge+1)%diamond.size()],2.8f,RailEnemyEnergy::HotInk);
@@ -4682,21 +4682,21 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             railShooterDistance_,railShooterPlayerLateralOffset_,railShooterPlayerVerticalOffset_,cartSpeed,1.6f,markedShell);
         if(incoming.active && !rearPursuitCombat) {
             const auto p = incoming.world;
-            const Vector4 clip = TransformToClipSpace(
+            const ge3::Vector4 clip = ge3::TransformToClipSpace(
                 {p.x, p.y, p.z, 1.0f}, frameState_.viewProjectionMatrix);
             const float w = clip.w;
             const float divisor = (std::max)(.001f, std::abs(w));
             const float nx = clip.x / divisor;
             const float ny = -clip.y / divisor;
             const bool onScreen=w>0 && std::abs(nx)<.9f && std::abs(ny)<.85f;
-            const Vector4 c=incoming.critical?Vector4{1,.20f,.05f,.95f}:Vector4{1,.75f,.25f,.8f};
-            Vector2 point{(nx*.5f+.5f)*hudWidth,(ny*.5f+.5f)*hudHeight};
+            const ge3::Vector4 c=incoming.critical?ge3::Vector4{1,.20f,.05f,.95f}:ge3::Vector4{1,.75f,.25f,.8f};
+            ge3::Vector2 point{(nx*.5f+.5f)*hudWidth,(ny*.5f+.5f)*hudHeight};
             if(onScreen) {
                 const float radius=(std::clamp)(incoming.radius*float(hudHeight)*std::abs(frameState_.projMatrix.m[1][1])/(2*w)+8*hudScale,12*hudScale,42*hudScale);
                 for(float side:{-1.0f,1.0f}) {
-                    const Vector2 tip{point.x+side*radius,point.y};
+                    const ge3::Vector2 tip{point.x+side*radius,point.y};
                     for(float vertical:{-1.0f,1.0f}) {
-                        const Vector2 tail{tip.x+side*5*hudScale,tip.y+vertical*5*hudScale};
+                        const ge3::Vector2 tail{tip.x+side*5*hudScale,tip.y+vertical*5*hudScale};
                         addLine(tail,tip,3.8f*hudScale,{.02f,.01f,.005f,.85f});
                         addLine(tail,tip,1.8f*hudScale,c);
                     }
@@ -4708,8 +4708,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float length=(std::max)(.001f,std::sqrt(dx*dx+dy*dy));
                 point={float(hudWidth)*.5f+(dx/length)*(float(hudWidth)*.5f-76*hudScale),
                     float(hudHeight)*.5f+(dy/length)*(float(hudHeight)*.5f-90*hudScale)};
-                const Vector2 along{dx/length*10*hudScale,dy/length*10*hudScale};
-                const Vector2 side{-dy/length*6*hudScale,dx/length*6*hudScale};
+                const ge3::Vector2 along{dx/length*10*hudScale,dy/length*10*hudScale};
+                const ge3::Vector2 side{-dy/length*6*hudScale,dx/length*6*hudScale};
                 addLine({point.x-along.x+side.x,point.y-along.y+side.y},point,3*hudScale,c);
                 addLine({point.x-along.x-side.x,point.y-along.y-side.y},point,3*hudScale,c);
             }
@@ -4727,7 +4727,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         {debug.tokens, debug.elapsedTime, hudWidth, hudHeight, hudScale, opacity},
         enemyBodyRadius,
         drawLockFrame,
-        [&](const Vector2& center, float width, float height, const Vector4& color) {
+        [&](const ge3::Vector2& center, float width, float height, const ge3::Vector4& color) {
             addCenteredRect(center, width, height, uvWhite, color);
         },
         addGlyph);
@@ -4735,7 +4735,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     // 解除後の枠は、登録されたレーザーの終点を画面へ投影して描く。
     DrawRailReleasedLockMarkers(
         railLockVolley_.Lasers(), hudScale, opacity,
-        [&](const Vector3& endpoint) -> std::optional<Vector2> {
+        [&](const ge3::Vector3& endpoint) -> std::optional<ge3::Vector2> {
             const auto projected = ProjectRailOverlayPoint(
                 endpoint, frameState_.viewProjectionMatrix, hudWidth, hudHeight);
             if (!projected.inDepth || !projected.onscreen) {
@@ -4749,8 +4749,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     // The white player cursor is independent of confirmed targets, including
     // at full capacity. Keep its open centre and draw it above target markers.
     const auto& titleEntry=railTitleGameplayEntry_.Frame();
-    const Vector2 entryReticle=titleEntry.blockingGameplay && titleEntry.reticleProgress<=0.0f?
-        Vector2{float(hudWidth)*0.5f,float(hudHeight)*0.5f}:reticle.currentScreenPosition;
+    const ge3::Vector2 entryReticle=titleEntry.blockingGameplay && titleEntry.reticleProgress<=0.0f?
+        ge3::Vector2{float(hudWidth)*0.5f,float(hudHeight)*0.5f}:reticle.currentScreenPosition;
     const bool rearCameraTurning=railPostBossSequence_.CurrentPhase()==RailPostBossSequence::Phase::Turning || railPostBossSequence_.Escape().OwnsControls();
     const auto aimVisual=BuildRailAimReticleVisual(entryReticle,reticle.lockHeld,hudScale,
         (rearCameraTurning || rearPursuitCombat)?0.0f:opacity,
@@ -4768,13 +4768,13 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         const auto marker=ProjectRailOverlayPoint(VeilSensorWorldCenter(pose),
             frameState_.viewProjectionMatrix,hudWidth,hudHeight);
         if(!marker.onscreen) return;
-        const Vector3 face{-1.10f,.38f,-.97f};
+        const ge3::Vector3 face{-1.10f,.38f,-.97f};
         const auto surfaceWorld=RearSubsystemWorldCenter(pose,face);
         const auto surface=ProjectRailOverlayPoint(surfaceWorld,
             frameState_.viewProjectionMatrix,hudWidth,hudHeight);
         if(surface.onscreen) {
             // Retain a small optical glow after the canyon's exposure and fog.
-            const Vector3 eye=frameState_.cameraWorldPosition;
+            const ge3::Vector3 eye=frameState_.cameraWorldPosition;
             const float distance=std::hypot(surfaceWorld.x-eye.x,surfaceWorld.y-eye.y,surfaceWorld.z-eye.z);
             const float radius=(std::clamp)(.24f*float(hudHeight)*pose.scale.x/(std::max)(distance,1.0f),
                 8.0f*hudScale,18.0f*hudScale);
@@ -4802,10 +4802,10 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     const float fangAimCueStart=fangAimPreparing && !crossfireWarning?crossfire.RoundTime(crossfire.rounds-1):0.0f;
     const float fangAimCueEnd=crossfireWarning?crossfire.WarningSeconds():crossfire.RoundTime(crossfire.rounds);
     const bool fangThreat=crossfireWarning && !crossfire.aimVolley;
-    const auto markRearWeakPoint=[&](Vector3 world,std::u8string_view action,float radius) {
+    const auto markRearWeakPoint=[&](ge3::Vector3 world,std::u8string_view action,float radius) {
         const auto marker=ProjectRailOverlayPoint(world,frameState_.viewProjectionMatrix,hudWidth,hudHeight);
         if(!marker.onscreen || !marker.inDepth || marker.behind)return;
-        const Vector4 blue{.42f,.86f,1,.94f*opacity};
+        const ge3::Vector4 blue{.42f,.86f,1,.94f*opacity};
         addCircleLine(marker.screen,radius*hudScale,4*hudScale,{.017f,.038f,.06f,.78f*opacity},24);
         addCircleLine(marker.screen,radius*hudScale,1.7f*hudScale,blue,24);
         const auto label=HudUtf8(action);
@@ -4817,18 +4817,18 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         addQuad(x,y,width,23*hudScale,uvWhite,{.018f,.032f,.048f,.88f*opacity});
         addCenteredText(label,x+width*.5f,y+16*hudScale,font,blue);
     };
-    const auto markFangCounter=[&](Vector3 world) {
+    const auto markFangCounter=[&](ge3::Vector3 world) {
         const auto marker=ProjectRailOverlayPoint(world,frameState_.viewProjectionMatrix,hudWidth,hudHeight);
         if(!marker.onscreen || !marker.inDepth || marker.behind)return;
         const float progress=fangCounterRemaining/RailPostBossSequence::FangHullCounterSeconds;
         const float entry=1-TwinShieldDestructionSmooth(RailPostBossSequence::FangHullCounterSeconds-fangCounterRemaining,0,.11f);
         const float halfWidth=(23+4*entry)*hudScale,halfHeight=(16+3*entry)*hudScale;
-        const Vector4 outline{.018f,.026f,.038f,.87f*opacity};
-        const Vector4 white{.99f,.99f,1.0f,.96f*opacity};
+        const ge3::Vector4 outline{.018f,.026f,.038f,.87f*opacity};
+        const ge3::Vector4 white{.99f,.99f,1.0f,.96f*opacity};
         for(float x:{-1.0f,1.0f})for(float y:{-1.0f,1.0f}) {
-            const Vector2 corner{marker.screen.x+x*halfWidth,marker.screen.y+y*halfHeight};
-            const Vector2 insetX{corner.x-x*7.0f*hudScale,corner.y};
-            const Vector2 insetY{corner.x,corner.y-y*6.0f*hudScale};
+            const ge3::Vector2 corner{marker.screen.x+x*halfWidth,marker.screen.y+y*halfHeight};
+            const ge3::Vector2 insetX{corner.x-x*7.0f*hudScale,corner.y};
+            const ge3::Vector2 insetY{corner.x,corner.y-y*6.0f*hudScale};
             addLine(corner,insetX,3.0f*hudScale,outline);
             addLine(corner,insetY,3.0f*hudScale,outline);
             addLine(corner,insetX,1.35f*hudScale,white);
@@ -4891,7 +4891,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     };
     struct RearCue {
         std::u8string_view threat,action;
-        Vector4 color;
+        ge3::Vector4 color;
         float progress;
     };
     const RearCue fangCue{u8"横切り射撃",u8"翼をロック",{1,.62f,.29f,opacity},
@@ -4920,7 +4920,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         const float x = (std::max)(8.0f * s, float(hudWidth) - safeArea - width);
         const float y = float(hudHeight) * 0.755f;
         const bool locked = lightning.Locked();
-        const Vector4 edge{1.0f, 0.32f, 0.27f, opacity * (locked ? 1.0f : 0.77f)};
+        const ge3::Vector4 edge{1.0f, 0.32f, 0.27f, opacity * (locked ? 1.0f : 0.77f)};
         addQuad(x, y, width, 49.0f * s, uvWhite, {0.036f, 0.021f, 0.030f, 0.92f * opacity});
         addQuad(x, y, 2.0f * s, 49.0f * s, uvWhite, edge);
         addText(HudUtf8(locked ? u8"落雷位置確定" : u8"雷撃範囲"), x + 10.0f * s, y + 18.0f * s, 0.74f * s, edge);
@@ -4937,7 +4937,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         };
         addQuad(trackX, trackY - s, trackWidth, 2.0f * s, uvWhite, {0.48f, 0.40f, 0.45f, 0.85f * opacity});
         const float endX = trackX + trackWidth;
-        const Vector4 trackInk{0.82f, 0.74f, 0.77f, opacity};
+        const ge3::Vector4 trackInk{0.82f, 0.74f, 0.77f, opacity};
         addLine({endX - 5.0f * s, trackY - 4.0f * s}, {endX, trackY}, 1.2f * s, trackInk);
         addLine({endX, trackY}, {endX - 5.0f * s, trackY + 4.0f * s}, 1.2f * s, trackInk);
         for (size_t i = 0; i < lightning.positions.size(); ++i) {
@@ -4979,7 +4979,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         const float markerTime = feedbackSystem.HitMarkerNormalizedTime();
         const float markerAlpha = (std::min)(1.0f, markerTime * 3.0f) * opacity;
         const float markerRadius = (18.0f + (1.0f - markerTime) * 9.0f) * hudScale;
-        Vector4 markerColor{0.74f, 0.98f, 1.0f, markerAlpha};
+        ge3::Vector4 markerColor{0.74f, 0.98f, 1.0f, markerAlpha};
         if (feedback.feedbackKind == HitFeedbackKind::Blocked ||
             feedback.feedbackKind == HitFeedbackKind::ArmorHit) {
             markerColor = {1.0f, 0.58f, 0.20f, markerAlpha};
@@ -4991,12 +4991,12 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             // A closed shield outline means absorption; a split outline means
             // generator break. Neither impersonates a confirmed hull-hit X.
             const float radius=(13.0f+(1-markerTime)*5.0f)*hudScale;
-            const Vector4 ink=feedback.shieldBroken?Vector4{.70f,1,1,markerAlpha}:Vector4{.08f,.84f,1,markerAlpha};
+            const ge3::Vector4 ink=feedback.shieldBroken?ge3::Vector4{.70f,1,1,markerAlpha}:ge3::Vector4{.08f,.84f,1,markerAlpha};
             for(size_t i=0;i<EnemyEnergyShield::Corners.size();++i) {
                 if(feedback.shieldBroken && (i==1 || i==4))continue;
                 const auto p=EnemyEnergyShield::Corners[i],q=EnemyEnergyShield::Corners[(i+1)%EnemyEnergyShield::Corners.size()];
-                const Vector2 a{reticle.currentScreenPosition.x+p.x*radius,reticle.currentScreenPosition.y+p.y*radius};
-                const Vector2 b{reticle.currentScreenPosition.x+q.x*radius,reticle.currentScreenPosition.y+q.y*radius};
+                const ge3::Vector2 a{reticle.currentScreenPosition.x+p.x*radius,reticle.currentScreenPosition.y+p.y*radius};
+                const ge3::Vector2 b{reticle.currentScreenPosition.x+q.x*radius,reticle.currentScreenPosition.y+q.y*radius};
                 addLine(a,b,4.5f*hudScale,{.008f,.025f,.045f,markerAlpha});
                 addLine(a,b,1.8f*hudScale,ink);
             }
@@ -5006,15 +5006,15 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             if(point.onscreen && point.inDepth && !point.behind) {
                 const float radius=(feedback.destroyed?20.0f:13.0f)*hudScale+(1-markerTime)*7.0f*hudScale;
                 addBracket(point.screen,radius,5.0f*hudScale,1.65f*hudScale,
-                    feedback.destroyed?Vector4{1,.74f,.34f,markerAlpha*.82f}:Vector4{.68f,.75f,1,markerAlpha*.72f});
+                    feedback.destroyed?ge3::Vector4{1,.74f,.34f,markerAlpha*.82f}:ge3::Vector4{.68f,.75f,1,markerAlpha*.72f});
             }
         } else {
         // Broken diagonal X for confirmed hits, larger gold X + ring for kills.
         // Leave the aim point open instead of covering it with a solid pip.
         for (int sx : {-1, 1}) for (int sy : {-1, 1}) {
-            const Vector2 a{reticle.currentScreenPosition.x + sx * 7.0f * hudScale,
+            const ge3::Vector2 a{reticle.currentScreenPosition.x + sx * 7.0f * hudScale,
                             reticle.currentScreenPosition.y + sy * 7.0f * hudScale};
-            const Vector2 b{reticle.currentScreenPosition.x + sx * markerRadius,
+            const ge3::Vector2 b{reticle.currentScreenPosition.x + sx * markerRadius,
                             reticle.currentScreenPosition.y + sy * markerRadius};
             addLine(a, b, 5.0f * hudScale, {0.015f, 0.02f, 0.03f, markerAlpha});
             addLine(a, b, (feedback.destroyed ? 3.0f : 2.0f) * hudScale, markerColor);
@@ -5046,11 +5046,11 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     addQuad(meterX, meterY, meterWidth, meterHeight, uvWhite, panel);
     addQuad(meterX, meterY, meterWidth, 3.0f * hudScale, uvWhite, panelAccent);
     addQuad(meterX + 8.0f * hudScale, meterY + meterHeight - 7.0f * hudScale, meterWidth - 16.0f * hudScale, 2.0f * hudScale, uvWhite, glass);
-    const Vector2 countCenter{meterX + meterWidth - 33.0f * hudScale, meterY + meterHeight * 0.50f};
-    addNumber(tokenCount, countCenter, 1.05f * hudScale, maxLock ? Vector4{1.0f, 0.86f, 0.34f, opacity} : Vector4{0.72f, 0.98f, 1.0f, opacity});
+    const ge3::Vector2 countCenter{meterX + meterWidth - 33.0f * hudScale, meterY + meterHeight * 0.50f};
+    addNumber(tokenCount, countCenter, 1.05f * hudScale, maxLock ? ge3::Vector4{1.0f, 0.86f, 0.34f, opacity} : ge3::Vector4{0.72f, 0.98f, 1.0f, opacity});
     for (int index = 0; index < maxLocks; ++index) {
         const bool filled = index < tokenCount;
-        const Vector2 center{
+        const ge3::Vector2 center{
             meterX + 18.0f * hudScale + static_cast<float>(index) * 20.0f * hudScale,
             meterY + meterHeight * 0.50f};
         if (filled) {
@@ -5059,18 +5059,18 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 15.0f * hudScale,
                 28.0f * hudScale,
                 uvWhite,
-                Vector4{0.18f, 0.70f, 0.90f, opacity * 0.18f});
+                ge3::Vector4{0.18f, 0.70f, 0.90f, opacity * 0.18f});
         }
         addCentered(
             center,
             (filled ? 16.0f + acquirePulse * 3.0f : 14.0f) * hudScale,
             uvPip,
-            filled ? cyan : Vector4{0.38f, 0.46f, 0.50f, opacity * 0.42f});
+            filled ? cyan : ge3::Vector4{0.38f, 0.46f, 0.50f, opacity * 0.42f});
         addCircleLine(
             center,
             (filled ? 9.0f + acquirePulse * 2.2f : 8.0f) * hudScale,
             1.0f * hudScale,
-            filled ? lockLine : Vector4{0.38f, 0.46f, 0.50f, opacity * 0.44f},
+            filled ? lockLine : ge3::Vector4{0.38f, 0.46f, 0.50f, opacity * 0.44f},
             18);
     }
 
@@ -5086,18 +5086,18 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         const float left = safeArea;
         const float top = safeArea;
         const bool showRetries=!railShooterGameSession_.Definition().unlimitedCheckpointRetries;
-        const Vector4 sessionPanel{0.012f, 0.022f, 0.030f, opacity * 0.78f};
-        const Vector4 sessionCyan{0.24f, 0.90f, 1.0f, opacity};
-        const Vector4 healthColor = sessionHud.healthNormalized > 0.30f
-            ? Vector4{0.30f, 1.0f, 0.58f, opacity}
-            : Vector4{1.0f, 0.22f, 0.12f, opacity};
+        const ge3::Vector4 sessionPanel{0.012f, 0.022f, 0.030f, opacity * 0.78f};
+        const ge3::Vector4 sessionCyan{0.24f, 0.90f, 1.0f, opacity};
+        const ge3::Vector4 healthColor = sessionHud.healthNormalized > 0.30f
+            ? ge3::Vector4{0.30f, 1.0f, 0.58f, opacity}
+            : ge3::Vector4{1.0f, 0.22f, 0.12f, opacity};
         addQuad(left, top, barWidth + 22.0f * sessionScale,
                 (showRetries?67.0f:52.0f) * sessionScale, uvWhite, sessionPanel);
         addText(HudUtf8(u8"\u8010\u4e45"), left + 10.0f * sessionScale,
                 top + 20.0f * sessionScale, 0.72f * sessionScale, sessionCyan);
         addQuad(left + 10.0f * sessionScale, top + 29.0f * sessionScale,
                 barWidth, barHeight, uvWhite,
-                Vector4{0.06f, 0.10f, 0.12f, opacity * 0.92f});
+                ge3::Vector4{0.06f, 0.10f, 0.12f, opacity * 0.92f});
         addQuad(left + 10.0f * sessionScale, top + 29.0f * sessionScale,
                 barWidth * sessionHud.healthNormalized, barHeight,
                 uvWhite, healthColor);
@@ -5107,7 +5107,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 left + 10.0f * sessionScale,
                 top + 58.0f * sessionScale,
                 0.62f * sessionScale,
-                Vector4{0.72f, 0.90f, 0.96f, opacity});
+                ge3::Vector4{0.72f, 0.90f, 0.96f, opacity});
         }
         if(!rearPursuitCombat) {
             const float progressWidth = 310.0f * sessionScale;
@@ -5119,7 +5119,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                             top + 18.0f * sessionScale, 0.62f * sessionScale, sessionCyan);
             addQuad(progressX, top + 27.0f * sessionScale,
                     progressWidth, 7.0f * sessionScale, uvWhite,
-                    Vector4{0.06f, 0.10f, 0.12f, opacity * 0.92f});
+                    ge3::Vector4{0.06f, 0.10f, 0.12f, opacity * 0.92f});
             addQuad(progressX, top + 27.0f * sessionScale,
                     progressWidth * sessionHud.courseProgressNormalized,
                     7.0f * sessionScale, uvWhite, sessionCyan);
@@ -5139,11 +5139,11 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     uvWhite, sessionPanel);
             addText(scoreText, scoreX + 12.0f * sessionScale,
                     top + 27.0f * sessionScale, 0.70f * sessionScale,
-                    Vector4{0.92f, 0.98f, 1.0f, opacity});
+                    ge3::Vector4{0.92f, 0.98f, 1.0f, opacity});
             if (!comboText.empty()) {
                 addText(comboText, scoreX + 12.0f * sessionScale,
                         top + 53.0f * sessionScale, 0.64f * sessionScale,
-                        Vector4{1.0f, 0.78f, 0.22f, opacity});
+                        ge3::Vector4{1.0f, 0.78f, 0.22f, opacity});
             }
         }
 
@@ -5158,22 +5158,22 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const float alpha = (std::clamp)(sessionHud.bannerAlpha, 0.0f, 1.0f) * opacity;
             const GameSessionPresentationColor& bannerColor = sessionHud.bannerColor;
             addQuad(bannerX, bannerY, bannerWidth, bannerHeight, uvWhite,
-                    Vector4{0.008f, 0.015f, 0.022f, alpha * 0.88f});
+                    ge3::Vector4{0.008f, 0.015f, 0.022f, alpha * 0.88f});
             addQuad(bannerX, bannerY, bannerWidth, 4.0f * sessionScale, uvWhite,
-                    Vector4{bannerColor.r, bannerColor.g, bannerColor.b, alpha});
+                    ge3::Vector4{bannerColor.r, bannerColor.g, bannerColor.b, alpha});
             addCenteredText(
                 sessionHud.headline,
                 static_cast<float>(hudWidth) * 0.5f,
                 bannerY + 49.0f * sessionScale,
                 1.24f * sessionScale,
-                Vector4{bannerColor.r, bannerColor.g, bannerColor.b, alpha});
+                ge3::Vector4{bannerColor.r, bannerColor.g, bannerColor.b, alpha});
             if (!sessionHud.detail.empty()) {
                 addCenteredText(
                     sessionHud.detail,
                     static_cast<float>(hudWidth) * 0.5f,
                     bannerY + 84.0f * sessionScale,
                     0.72f * sessionScale,
-                    Vector4{0.82f, 0.92f, 0.96f, alpha});
+                    ge3::Vector4{0.82f, 0.92f, 0.96f, alpha});
             }
         }
     }
@@ -5296,21 +5296,21 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         hudRenderInput.miniBossCounterScreen=minibossAimPoint.screen;
         hudRenderInput.miniBossCounterMarkerRadius=RailGatlingRing::CounterRadius(hudRenderInput.miniBossCounterPart)*hudScale;
     }
-    const auto projectTransitionPoint=[&](Vector3 world,Vector2& screen) {
-        const Vector4 clip = TransformToClipSpace(
+    const auto projectTransitionPoint=[&](ge3::Vector3 world,ge3::Vector2& screen) {
+        const ge3::Vector4 clip = ge3::TransformToClipSpace(
             {world.x, world.y, world.z, 1.0f}, frameState_.viewProjectionMatrix);
         if (!std::isfinite(clip.w) || clip.w <= 0.1f) return false;
-        const Vector3 point{clip.x / clip.w, clip.y / clip.w, clip.z / clip.w};
+        const ge3::Vector3 point{clip.x / clip.w, clip.y / clip.w, clip.z / clip.w};
         if(!std::isfinite(point.x) || !std::isfinite(point.y) ||
             point.z<0.0f || point.z>1.0f || std::abs(point.x)>2.0f || std::abs(point.y)>2.0f) return false;
         screen={(point.x*0.5f+0.5f)*hudWidth,(0.5f-point.y*0.5f)*hudHeight};
         return true;
     };
-    Vector2 transitionFocus{0.5f,0.4f};
+    ge3::Vector2 transitionFocus{0.5f,0.4f};
     if((hudRenderInput.titleBlackout>0.0f && railTitleScreenVisible_) || titleEntry.blackout>0.0f) {
         const auto& path=railTitleScreenVisible_?railTitleScene_.Path():railPath_;
         const float distance=railTitleScreenVisible_?railTitleScene_.Distance():railShooterDistance_;
-        Vector2 projected;
+        ge3::Vector2 projected;
         if(projectTransitionPoint(path.Evaluate(distance+64.0f).position,projected))
             transitionFocus={(std::clamp)(projected.x/hudWidth,0.25f,0.75f),
                 (std::clamp)(projected.y/hudHeight,0.22f,0.62f)};
@@ -5349,7 +5349,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             } else if (command.kind == RailShooterHudDrawCommandKind::HorizontalFade) {
                 if(railLockOnHudAtlasVertexCount_+6>kMaxAtlasVertices) continue;
                 const float right=command.x+command.width,bottom=command.y+command.height;
-                const Vector4 clear{command.color.x,command.color.y,command.color.z,0.0f};
+                const ge3::Vector4 clear{command.color.x,command.color.y,command.color.z,0.0f};
                 push(command.x,command.y,uvWhite.x,uvWhite.y,command.color);
                 push(right,command.y,uvWhite.x,uvWhite.y,clear);
                 push(command.x,bottom,uvWhite.x,uvWhite.y,command.color);
@@ -5436,7 +5436,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         const float detailsAlpha = opacity * barReveal;
         const float nameBaseline = std::lerp(cy + 31.0f * s, top + 36.0f * s, dock);
         constexpr std::array names{u8"ファング", u8"ヴェイル"};
-        constexpr std::array accents{Vector4{1.0f, 0.72f, 0.45f, 1.0f}, Vector4{0.57f, 0.91f, 1.0f, 1.0f}};
+        constexpr std::array accents{ge3::Vector4{1.0f, 0.72f, 0.45f, 1.0f}, ge3::Vector4{0.57f, 0.91f, 1.0f, 1.0f}};
         const float gap = 17.0f * s;
         const float columnWidth = (width - 34.0f * s - gap) * 0.5f;
         const auto& enemyIds = railPostBossSequence_.ActorIds();
@@ -5500,7 +5500,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const auto p=ProjectRailOverlayPoint(RailLocalPoint(railPath_,r.z,r.x,r.y,0),frameState_.viewProjectionMatrix,hudWidth,hudHeight);
             const bool locked=std::any_of(railShooterLockOnSystem_.Tokens().begin(),railShooterLockOnSystem_.Tokens().end(),
                 [&](const auto& token){return token.target.actorId==escape.Target() && token.target.kind==RailLockTargetKind::Obstacle;});
-            const Vector4 ink=locked?Vector4{.4f,1,.85f,1}:Vector4{1,.84f,.35f,1};
+            const ge3::Vector4 ink=locked?ge3::Vector4{.4f,1,.85f,1}:ge3::Vector4{1,.84f,.35f,1};
             if(p.onscreen && p.inDepth && !p.behind) {
                 addBracket(p.screen,38*s,13*s,3*s,ink);
                 const float labelY=(std::clamp)(p.screen.y+52*s,h*.2f,h*.62f);
@@ -5547,10 +5547,10 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 {.018f, .044f, .094f, .83f});
             addCenteredText(imminent ? HudUtf8(u8"今！  右へ回避  [D + SHIFT]") :
                 HudUtf8(u8"大波接近  右へ回避"), x, y + 4.0f * s, .83f * s,
-                imminent ? Vector4{.88f, .98f, 1.0f, 1.0f} : Vector4{.55f, .80f, 1.0f, .96f});
+                imminent ? ge3::Vector4{.88f, .98f, 1.0f, 1.0f} : ge3::Vector4{.55f, .80f, 1.0f, .96f});
         }
     }
-    const auto addFirstDefenseMeter=[&](int part,float x,float y,float width,Vector4 ink) {
+    const auto addFirstDefenseMeter=[&](int part,float x,float y,float width,ge3::Vector4 ink) {
         if(railMinibossCombat_.FirstDefensePart()!=part)return;
         const float remaining=railMinibossCombat_.FirstDefenseRemainingFraction();
         if(remaining<=0)return;
@@ -5561,14 +5561,14 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     };
     if(hudRenderInput.bossVisible && !railGameOverScene_.Active() && !hudRenderInput.startCueActive) {
         const float s=hudScale;
-        const Vector2 aimPoint=minibossAimPoint.screen;
+        const ge3::Vector2 aimPoint=minibossAimPoint.screen;
         if(minibossAimOnscreen && minibossAimCue.phase==RailGatlingAimPhase::Guard) {
             addGatlingEnergyRing(aimPoint,s,minibossAimCue.progress);
             const bool practicing=railMinibossCombat_.PracticingDefense(0);
             const auto label=HudUtf8(practicing?u8"左クリック長押しで相殺":u8"ここで弾列を相殺")+
                 "  "+std::to_string(railMinibossCombat_.InterceptedCount())+"/24";
             const float labelY=aimPoint.y+(RailGatlingRing::TickOuter+19)*s;
-            const Vector4 cyan{.28f,.92f,1,.92f};
+            const ge3::Vector4 cyan{.28f,.92f,1,.92f};
             if(practicing) {
                 const float font=.88f*s,w=measureText(label,font)+18*s;
                 const float x=(std::clamp)(aimPoint.x,safeArea+w*.5f,float(hudWidth)-safeArea-w*.5f);
@@ -5636,7 +5636,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
     // at 4x scale. It neither creates an interception nor advances combat.
     static const unsigned ringReview=ReadEnvironmentUInt("GE3_GATLING_RING_REVIEW",0);
     if(ringReview>0 && !railTitleScreenVisible_ && !railGameOverScene_.Active()) {
-        const Vector2 center{float(hudWidth)*.5f,float(hudHeight)*.4f};
+        const ge3::Vector2 center{float(hudWidth)*.5f,float(hudHeight)*.4f};
         addGatlingEnergyRing(center,hudScale*4,16.0f/24.0f);
         if(ringReview==2)addBatteryDischarge(center,hudScale*4,.8f,.65f,true,1.0f);
         addCenteredText(ringReview==2?"RING MATERIAL REVIEW: INTERCEPTION":"RING MATERIAL REVIEW: IDLE",
@@ -5655,7 +5655,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             count=(std::min)(2u,count);const float s=hudScale,r=36*s;
             // The same magenta as the actual lock-interceptable shell. The
             // corner frame and two slots also identify it without relying on hue.
-            const Vector4 ink=RailEnemyEnergy::Alpha(RailEnemyEnergy::Heavy.hotInk,.98f);
+            const ge3::Vector4 ink=RailEnemyEnergy::Alpha(RailEnemyEnergy::Heavy.hotInk,.98f);
             addBracket(p.screen,r,13*s,5*s,{.015f,.012f,.025f,.8f});
             addBracket(p.screen,r,13*s,2.5f*s,ink);
             for(unsigned slot=0;slot<2;++slot) {
@@ -5699,7 +5699,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 age<RailMinibossCombatDirector::GatlingCompletionSeconds) {
                 // Reproject the contact's burst radius as the camera advances.
                 const auto& view=frameState_.viewMatrix.m;
-                const Vector3 cameraRight{view[0][0],view[1][0],view[2][0]};
+                const ge3::Vector3 cameraRight{view[0][0],view[1][0],view[2][0]};
                 const auto edge=ProjectRailOverlayPoint(Add(contact,Scale(cameraRight,heavyIntercept->radius)),
                     viewProjection,hudWidth,hudHeight);
                 const float scale=(std::clamp)(std::abs(edge.screen.x-p.screen.x)/RailGatlingRing::Radius,.62f*s,2.05f*s);
@@ -5757,8 +5757,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         const float cx=float(hudWidth)*0.5f,cy=float(hudHeight)*0.5f;
         const float x=cx-180*s,y=cy-46*s,w=360*s,h=92*s;
         const float fade=railTransitionDemo_.ButtonOpacity();
-        const Vector4 accent=railTransitionDemoHover_ ? Vector4{1.0f,0.84f,0.49f,fade} :
-            Vector4{0.90f,0.71f,0.39f,fade*0.85f};
+        const ge3::Vector4 accent=railTransitionDemoHover_ ? ge3::Vector4{1.0f,0.84f,0.49f,fade} :
+            ge3::Vector4{0.90f,0.71f,0.39f,fade*0.85f};
         addQuad(x+4*s,y+6*s,w,h,uvWhite,{0,0,0,fade*0.28f});
         addQuadCorners({x+10*s,y},{x+w,y},{x,y+h},{x+w-10*s,y+h},uvWhite,
             {0.055f,0.043f,0.030f,fade*0.97f});
@@ -5840,10 +5840,10 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const float y = std::clamp(point.screen.y - ((shield ? 41.0f : 15.0f) + 25.0f * rise) * hudScale,
                 27.0f * hudScale, (std::max)(27.0f * hudScale, hudHeight - 8.0f * hudScale));
             const float alpha = opacity * fade;
-            const Vector4 ink = shield ? Vector4{0.45f, 0.92f, 1.0f, alpha}
-                : player ? Vector4{1.0f, 0.45f, 0.40f, alpha}
-                : Vector4{1.0f, 0.89f, 0.70f, alpha};
-            const Vector4 edge{0.025f, 0.035f, 0.055f, alpha * 0.96f};
+            const ge3::Vector4 ink = shield ? ge3::Vector4{0.45f, 0.92f, 1.0f, alpha}
+                : player ? ge3::Vector4{1.0f, 0.45f, 0.40f, alpha}
+                : ge3::Vector4{1.0f, 0.89f, 0.70f, alpha};
+            const ge3::Vector4 edge{0.025f, 0.035f, 0.055f, alpha * 0.96f};
             const float outline = 1.15f * hudScale;
             addText(label, x - outline, y, font, edge);
             addText(label, x + outline, y, font, edge);
@@ -5953,16 +5953,16 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         if(railTitleScreenVisible_ && hudVisible) emitHudCommands(railShooterHudRenderer_.Frame().commands);
         // Append world billboards after the UI range. They retain homogeneous
         // depth and blend over the atmosphere result with read-only depth.
-        const Vector3 right=Normalize(Vector3{frameState_.viewMatrix.m[0][0],frameState_.viewMatrix.m[1][0],frameState_.viewMatrix.m[2][0]});
-        const Vector3 up=Normalize(Vector3{frameState_.viewMatrix.m[0][1],frameState_.viewMatrix.m[1][1],frameState_.viewMatrix.m[2][1]});
-        const Vector3 towardCamera=Scale(Normalize(Vector3{frameState_.viewMatrix.m[0][2],
+        const ge3::Vector3 right=ge3::Normalize(ge3::Vector3{frameState_.viewMatrix.m[0][0],frameState_.viewMatrix.m[1][0],frameState_.viewMatrix.m[2][0]});
+        const ge3::Vector3 up=ge3::Normalize(ge3::Vector3{frameState_.viewMatrix.m[0][1],frameState_.viewMatrix.m[1][1],frameState_.viewMatrix.m[2][1]});
+        const ge3::Vector3 towardCamera=Scale(ge3::Normalize(ge3::Vector3{frameState_.viewMatrix.m[0][2],
             frameState_.viewMatrix.m[1][2],frameState_.viewMatrix.m[2][2]}),-1.0f);
         const auto& wreckGun=railVeilModel_.Frame();
         const auto& wreckEscape=railPostBossSequence_.Escape();
         const auto veilWreck=wreckGun.bridgeWreck?RailVeilWreck::Evaluate(wreckGun,BridgeCannonStoredMuzzle(railPath_,wreckEscape),
             BridgeCannonContact(railPath_,wreckEscape),wreckEscape.Age(),RailBridgeEscape::FireSeconds):RailVeilWreck::Frame{};
-        const auto orbSurface=[&](Vector3 center,float drawRadius,float bodyRadius,
-            float uvBase,float uvY,Vector4 color,int maxSegments=8) {
+        const auto orbSurface=[&](ge3::Vector3 center,float drawRadius,float bodyRadius,
+            float uvBase,float uvY,ge3::Vector4 color,int maxSegments=8) {
             const uint32_t available=kMaxAtlasVertices-railLockOnHudAtlasVertexCount_-railTitleDustVertexCount_;
             const auto delta=Add(center,Scale(frameState_.cameraWorldPosition,-1.0f));
             int segments=Dot(delta,delta)<bodyRadius*bodyRadius*900.0f ? (enemyBulletFrame.proxies.size()>8?4:8) : 2;
@@ -5971,20 +5971,20 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             if(uint32_t(segments*segments*6)>available) return;
             RailProjectileOrbSurface::EmitSurface(center,right,up,towardCamera,
                 drawRadius,bodyRadius,frameState_.viewProjectionMatrix,segments,
-                [&](Vector4 clip,Vector2 uv) {
+                [&](ge3::Vector4 clip,ge3::Vector2 uv) {
                     const uint32_t index=railLockOnHudAtlasVertexCount_+railTitleDustVertexCount_++;
                     railLockOnHudAtlasMappedVertices_[index]={clip,{uvBase+uv.x,uvY+uv.y},color};
                 });
         };
-        auto dustVertex=[&](Vector3 world,Vector2 texcoord,Vector4 color) {
+        auto dustVertex=[&](ge3::Vector3 world,ge3::Vector2 texcoord,ge3::Vector4 color) {
             const uint32_t index=railLockOnHudAtlasVertexCount_+railTitleDustVertexCount_;
             if(index>=kMaxAtlasVertices) return;
-            const Vector4 projected = TransformToClipSpace(
+            const ge3::Vector4 projected = ge3::TransformToClipSpace(
                 {world.x, world.y, world.z, 1.0f}, frameState_.viewProjectionMatrix);
             railLockOnHudAtlasMappedVertices_[index]={projected,texcoord,color};
             ++railTitleDustVertexCount_;
         };
-        const auto glowQuad=[&](Vector3 center,Vector3 h,Vector3 v,float uvBase,Vector4 color,float uvY=0.0f) {
+        const auto glowQuad=[&](ge3::Vector3 center,ge3::Vector3 h,ge3::Vector3 v,float uvBase,ge3::Vector4 color,float uvY=0.0f) {
             if(railLockOnHudAtlasVertexCount_+railTitleDustVertexCount_+6>kMaxAtlasVertices) return;
             const auto a=Add(center,Add(Scale(h,-1),v)),b=Add(center,Add(h,v));
             const auto c=Add(center,Add(Scale(h,-1),Scale(v,-1))),d=Add(center,Add(h,Scale(v,-1)));
@@ -6005,18 +6005,18 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             RailCanyonTornado::Draw(tornado, frameState_.cameraWorldPosition, right, up, dustVertex, glowQuad);
         }
         struct SandBillboard {
-            Vector3 center,horizontal,vertical; Vector4 color; float seed;
-            Vector3 impactOrigin{};
+            ge3::Vector3 center,horizontal,vertical; ge3::Vector4 color; float seed;
+            ge3::Vector3 impactOrigin{};
             float impactLight=0.0f;
             float uvY=0.0f;
             float orbRadius=0.0f;
         };
         std::vector<SandBillboard> billboards;
         billboards.reserve(180+RailTitleScene::CollapseGrainCount+RailTitleScene::CollapsePuffCount);
-        const auto cartWorld=[&](Vector3 local) {
+        const auto cartWorld=[&](ge3::Vector3 local) {
             return RailCombatImpact::Transform(local,cartRender.worldMatrix,1);
         };
-        const auto airEffectAimVisibility=[&](Vector3 center,float extent) {
+        const auto airEffectAimVisibility=[&](ge3::Vector3 center,float extent) {
             const float depth=-Dot(Subtract(center,frameState_.cameraWorldPosition),towardCamera);
             if(depth<1.35f)return 0.0f;
             const auto projected=ProjectRailOverlayPoint(center,frameState_.viewProjectionMatrix,hudWidth,hudHeight);
@@ -6196,7 +6196,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             }
         }
         const auto debrisRadius=[&](const RailLockDebris& chip) {
-            const float w = TransformToClipSpace(
+            const float w = ge3::TransformToClipSpace(
                 {chip.position.x, chip.position.y, chip.position.z, 1.0f}, frameState_.viewProjectionMatrix).w;
             const float pixelWorld=2*(std::max)(0.0f,w)/
                 ((std::max)(0.001f,std::abs(frameState_.projMatrix.m[1][1]))*float(hudHeight));
@@ -6211,15 +6211,15 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float radius=debrisRadius(chip),c=std::cos(chip.rotation),s=std::sin(chip.rotation);
                 const auto h=Scale(Add(Scale(right,c),Scale(up,s)),radius*1.35f);
                 const auto v=Scale(Add(Scale(up,c),Scale(right,-s)),radius*0.70f);
-                const Vector4 color=panelBreak ? Vector4{.18f+chip.heat*.60f,.35f+chip.heat*.24f,.58f,chip.opacity} :
-                    Vector4{.22f+chip.heat*.75f,.18f+chip.heat*.20f,.13f,chip.opacity};
+                const ge3::Vector4 color=panelBreak ? ge3::Vector4{.18f+chip.heat*.60f,.35f+chip.heat*.24f,.58f,chip.opacity} :
+                    ge3::Vector4{.22f+chip.heat*.75f,.18f+chip.heat*.20f,.13f,chip.opacity};
                 billboards.push_back({chip.position,h,v,color,4000.0f});
             }
         }
         // The solid orb body shares the sorted alpha world pass with smoke.
         // Unlike an additive glow this preserves a shaded silhouette outdoors.
-        const auto orbBody=[&](Vector3 center,float radius,float opacity,float animationUvY,
-                Vector4 body=RailEnemyEnergy::Body,float uvBase=2000.0f) {
+        const auto orbBody=[&](ge3::Vector3 center,float radius,float opacity,float animationUvY,
+                ge3::Vector4 body=RailEnemyEnergy::Body,float uvBase=2000.0f) {
             billboards.push_back({center,Scale(right,radius),Scale(up,radius),
                 RailEnemyEnergy::Alpha(body,opacity),uvBase,{},0.0f,animationUvY,radius});
         };
@@ -6257,7 +6257,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     if(age<=0)continue;
                     const float fade=TwinShieldDestructionSmooth(age,0,.054f)*(1-TwinShieldDestructionSmooth(round.age,.105f,.32f));
                     const float radius=.18f+age*1.95f;
-                    const auto drift=Add(Scale(right,(float(puff)-1)*age*1.65f),Vector3{0,.05f+age*(1.8f+.4f*puff),0});
+                    const auto drift=Add(Scale(right,(float(puff)-1)*age*1.65f),ge3::Vector3{0,.05f+age*(1.8f+.4f*puff),0});
                     billboards.push_back({Add(muzzle,drift),Scale(right,radius*1.3f),Scale(up,radius),
                         {.48f,.45f,.39f,fade*.48f},float(2*(3+puff*11))});
                 }
@@ -6270,7 +6270,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float c=std::cos(puff.rotation),s=std::sin(puff.rotation);
                 const auto horizontal=Scale(Add(Scale(right,c),Scale(up,s)),puff.radius*(burst.sand?1.26f:1.05f));
                 const auto vertical=Scale(Add(Scale(up,c),Scale(right,-s)),puff.radius*.78f);
-                const Vector4 tint=burst.sand?Vector4{.60f,.47f,.33f,puff.opacity}:Vector4{.54f,.48f,.40f,puff.opacity};
+                const ge3::Vector4 tint=burst.sand?ge3::Vector4{.60f,.47f,.33f,puff.opacity}:ge3::Vector4{.54f,.48f,.40f,puff.opacity};
                 billboards.push_back({puff.center,horizontal,vertical,tint,
                     1000.0f+2.0f*float((burst.shot+uint64_t(i)*7u)%47u)});
             }
@@ -6322,7 +6322,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float angle=puff*0.785398f+cloud.seed*0.71f;
                 const float spread=0.18f+2.4f*(1.0f-std::exp(-age*3.5f));
                 const float radius=0.38f+0.80f*(1.0f-std::exp(-age*4.0f));
-                const Vector3 center=Add(cloud.origin,{std::cos(angle)*spread,0.20f+age*0.10f,std::sin(angle)*spread});
+                const ge3::Vector3 center=Add(cloud.origin,{std::cos(angle)*spread,0.20f+age*0.10f,std::sin(angle)*spread});
                 billboards.push_back({center,Scale(right,radius),Scale(up,radius*0.32f),
                     {0.62f,0.43f,0.25f,fade*std::exp(-age*1.7f)*0.70f},float(2*(1+puff+cloud.seed%47)),
                     cloud.origin,impactLight});
@@ -6333,12 +6333,12 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float angle=puff*2.399963f+cloud.seed*0.71f;
                 const float spread=(0.25f+0.09f*puff)*(1.0f-std::exp(-elapsed*3.0f));
                 const float rise=(0.85f+0.10f*(puff%4))*(1.0f-std::exp(-elapsed*1.6f));
-                const Vector3 center=Add(cloud.origin,{std::cos(angle)*spread+elapsed*0.35f,
+                const ge3::Vector3 center=Add(cloud.origin,{std::cos(angle)*spread+elapsed*0.35f,
                     0.38f+rise,std::sin(angle)*spread});
                 const float radius=(0.34f+1.1f*(1.0f-std::exp(-elapsed*2.1f)))*(0.82f+0.08f*(puff%4));
                 const float rotation=angle*0.7f+elapsed*0.12f;
-                const Vector3 horizontal=Scale(Add(Scale(right,std::cos(rotation)),Scale(up,std::sin(rotation))),radius);
-                const Vector3 vertical=Scale(Add(Scale(up,std::cos(rotation)),Scale(right,-std::sin(rotation))),radius*0.85f);
+                const ge3::Vector3 horizontal=Scale(Add(Scale(right,std::cos(rotation)),Scale(up,std::sin(rotation))),radius);
+                const ge3::Vector3 vertical=Scale(Add(Scale(up,std::cos(rotation)),Scale(right,-std::sin(rotation))),radius*0.85f);
                 billboards.push_back({center,horizontal,vertical,{0.69f,0.50f,0.31f,fade*0.55f},
                     float(2*(16+puff+cloud.seed%47)),cloud.origin,impactLight});
             }
@@ -6362,7 +6362,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float scale=wreck.groundTurret.scale;
                 const auto center=Add(wreck.crashPosition,Add(Scale(towardCamera,.48f*scale),
                     Add(Scale(right,scale*.40f*age*std::sin(float(i)*2.4f)),
-                        Vector3{0,.28f+age*(2.5f+.32f*i)*std::sqrt(scale),0})));
+                        ge3::Vector3{0,.28f+age*(2.5f+.32f*i)*std::sqrt(scale),0})));
                 const float radius=scale*(.25f+.62f*age);
                 billboards.push_back({center,Scale(right,radius),Scale(up,radius*1.22f),
                     {.073f,.070f,.067f,.65f*fade},200.0f+2.0f*float((i*7+wreck.actorId)%47u)});
@@ -6389,7 +6389,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const float noise = float((static_cast<uint32_t>(newest - i) * 13u + 23u) % 47u);
                     const float eddy = std::sin(noise * .63f + age * 1.5f) * life;
                     const auto center = Add(origin, Add(Scale(wind, age * (.38f + life * .45f)),
-                        Add(Scale(rail.right, eddy * 1.24f), Vector3{0, age * (4.65f - .72f * life), 0})));
+                        Add(Scale(rail.right, eddy * 1.24f), ge3::Vector3{0, age * (4.65f - .72f * life), 0})));
                     const float radius = std::lerp(.43f, 2.05f, life);
                     const float spin = noise * 2.39996f + age * .34f;
                     const auto horizontal = Scale(Add(Scale(right, std::cos(spin)), Scale(up, std::sin(spin))), radius);
@@ -6403,7 +6403,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         if (showRockfallSand) {
             const auto anchors = RailNeedlesRockfall::DustAnchors(
                 railPath_, rockfall->distance + rockfall->forwardOffset, rockfall->lateralOffset);
-            std::array<Vector3, anchors.size()> ground{};
+            std::array<ge3::Vector3, anchors.size()> ground{};
             bool supported = true;
             for (size_t i = 0; i < ground.size(); ++i) {
                 float height = 0.0f;
@@ -6426,10 +6426,10 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const size_t knot = (std::min)(static_cast<size_t>(path), ground.size() - 2);
                     const float mix = path - knot;
                     const float seed = static_cast<float>((static_cast<unsigned>(newest - i) * 19u + 11u) % 47u);
-                    const auto flow = Normalize(Subtract(ground[knot + 1], ground[knot]));
+                    const auto flow = ge3::Normalize(Subtract(ground[knot + 1], ground[knot]));
                     const float lateralDrift = .62f * std::sin(seed * .59f + life * 5.4f) * life;
                     const auto center = Add(Add(ground[knot], Scale(Subtract(ground[knot + 1], ground[knot]), mix)),
-                        Add(Scale(anchors[knot].right, lateralDrift), Vector3{0,.21f + life * .17f,0}));
+                        Add(Scale(anchors[knot].right, lateralDrift), ge3::Vector3{0,.21f + life * .17f,0}));
                     const float length = std::lerp(1.70f, 3.45f, life) * (.88f + .12f * std::sin(seed * .83f));
                     const float fade = RailCartDamage::Smooth(life / .14f) *
                         (1.0f - RailCartDamage::Smooth((life - .54f) / .46f));
@@ -6444,7 +6444,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             }
         }
         if(showPursuerSmoke) {
-            static constexpr std::array<std::array<Vector3,3>,2> vents{{
+            static constexpr std::array<std::array<ge3::Vector3,3>,2> vents{{
                 {{{-.62f,.11f,1.21f},{.66f,.13f,1.19f},{0,.44f,.62f}}},
                 {{{-1.00f,.20f,.42f},{1.00f,.22f,.44f},{0,.46f,.70f}}}
             }};
@@ -6495,8 +6495,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 if(puff.opacity<=0.001f) continue;
                 const auto horizontal=Scale(Add(Scale(right,std::cos(puff.rotation)),Scale(up,std::sin(puff.rotation))),puff.radius);
                 const auto vertical=Scale(Add(Scale(up,std::cos(puff.rotation)),Scale(right,-std::sin(puff.rotation))),puff.radius*1.12f);
-                const Vector4 soot=pose.primaryDestruction?Vector4{.062f,.056f,.052f,puff.opacity*1.36f}:
-                    Vector4{.36f,.34f,.31f,puff.opacity};
+                const ge3::Vector4 soot=pose.primaryDestruction?ge3::Vector4{.062f,.056f,.052f,puff.opacity*1.36f}:
+                    ge3::Vector4{.36f,.34f,.31f,puff.opacity};
                 billboards.push_back({puff.position,horizontal,vertical,
                     soot,200.0f+2.0f*float((uint32_t(sample)+wreck.actorId)%47u),
                     puff.position,puff.heat});
@@ -6511,7 +6511,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         }
         for(const auto& wallImpact:impacts) if(wallImpact.active && wallImpact.wall) {
             const float age=wallImpact.age;
-            const auto side=NormalizeOr(Cross(Vector3{0,1,0},wallImpact.normal),right);
+            const auto side=NormalizeOr(Cross(ge3::Vector3{0,1,0},wallImpact.normal),right);
             const auto vertical=Cross(wallImpact.normal,side);
             for(uint32_t i=0;i<8;++i) {
                 const float t=(std::max)(0.0f,age-0.012f*float(i));
@@ -6519,7 +6519,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float spread=(0.5f+0.08f*float(i))*(1-std::exp(-t*5.0f));
                 const auto center=Add(wallImpact.position,Add(Scale(wallImpact.normal,0.20f+t*2.4f),
                     Add(Scale(side,std::cos(angle)*spread),
-                        Add(Scale(vertical,std::sin(angle)*spread),Vector3{0,-0.8f*t*t,0}))));
+                        Add(Scale(vertical,std::sin(angle)*spread),ge3::Vector3{0,-0.8f*t*t,0}))));
                 const float radius=0.20f+(0.8f+0.06f*float(i))*(1-std::exp(-t*4.0f));
                 const float fade=(1-std::exp(-t*45.0f))*std::exp(-t*2.0f)*titleAlpha;
                 billboards.push_back({center,Scale(right,radius),Scale(up,radius*0.82f),
@@ -6545,8 +6545,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             for(uint32_t i=0;i<RailTitleScene::CollapsePuffCount;++i) {
                 const auto puff=RailTitleScene::EvaluateCollapsePuff(collapse,i);
                 if(puff.opacity<0.001f) continue;
-                const Vector3 horizontal=Scale(Add(Scale(right,std::cos(puff.rotation)),Scale(up,std::sin(puff.rotation))),puff.radius);
-                const Vector3 vertical=Scale(Add(Scale(up,std::cos(puff.rotation)),Scale(right,-std::sin(puff.rotation))),puff.radius*puff.aspect);
+                const ge3::Vector3 horizontal=Scale(Add(Scale(right,std::cos(puff.rotation)),Scale(up,std::sin(puff.rotation))),puff.radius);
+                const ge3::Vector3 vertical=Scale(Add(Scale(up,std::cos(puff.rotation)),Scale(right,-std::sin(puff.rotation))),puff.radius*puff.aspect);
                 // Reserved UV seeds select cohesive collapse dust. Existing
                 // impact dust stays unchanged; the final burn occludes both.
                 const float shade=0.80f+0.08f*float(i%3);
@@ -6589,7 +6589,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             for(size_t i=0;i<wreck.smokeCount;++i) {
                 const auto& puff=wreck.smoke[i];
                 billboards.push_back({puff.center,Scale(right,puff.radius),Scale(up,puff.radius*1.55f),
-                    puff.blast?Vector4{0.065f,0.060f,0.055f,puff.opacity}:Vector4{0.12f,0.11f,0.095f,puff.opacity},
+                    puff.blast?ge3::Vector4{0.065f,0.060f,0.055f,puff.opacity}:ge3::Vector4{0.12f,0.11f,0.095f,puff.opacity},
                     700.0f+2.0f*float(puff.seed),wreck.blastOrigin,wreck.blastLight});
             }
             for(size_t i=0;i<wreck.dustCount;++i) {
@@ -6609,7 +6609,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 for (int j = 0; j < (detonated ? 10 : 9); ++j) {
                     const float seed = float(j) * 2.39996f + float(i) * 1.47f;
                     const float lobe = .44f + .56f * std::abs(std::sin(seed * 8.3f));
-                    const Vector3 drift = Add(Scale(site.basis.right, std::cos(seed)), Scale(site.basis.tangent, std::sin(seed)));
+                    const ge3::Vector3 drift = Add(Scale(site.basis.right, std::cos(seed)), Scale(site.basis.tangent, std::sin(seed)));
                     if (detonated) {
                         const bool core = j < 3;
                         const float localAge = time - (core ? .018f * float(j) : .055f + .14f * (1.0f - lobe));
@@ -6669,7 +6669,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 }
             }
         }
-        const Vector3 eye=frameState_.cameraWorldPosition;
+        const ge3::Vector3 eye=frameState_.cameraWorldPosition;
         const RailEnemyProjectileAtlas::Camera projectileCamera{eye, right, up, towardCamera};
         std::sort(billboards.begin(),billboards.end(),[&](const auto& a,const auto& b) {
             const auto da=Add(a.center,Scale(eye,-1)),db=Add(b.center,Scale(eye,-1));
@@ -6688,8 +6688,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const auto d=Add(puff.center,Add(puff.horizontal,Scale(puff.vertical,-1)));
             // Scatter light from the fixed contact point through the billow.
             // Leave density/alpha untouched; distance and height dim the upper smoke.
-            const auto litColor=[&](Vector3 corner) {
-                Vector4 color=puff.color;
+            const auto litColor=[&](ge3::Vector3 corner) {
+                ge3::Vector4 color=puff.color;
                 const auto offset=Add(corner,Scale(Add(puff.impactOrigin,{0,0.18f,0}),-1));
                 const float light=3.2f*puff.impactLight/
                     (1.0f+2.2f*(offset.x*offset.x+offset.z*offset.z)+3.5f*offset.y*offset.y);
@@ -6719,7 +6719,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float side=i==0?-1.0f:1.0f;
                 const float centerDistance=railShooterDistance_+std::lerp(1.0f,55.0f,t);
                 const float centerLateral=side*std::lerp(2.4f,1.95f,t);
-                const Vector4 color{.045f,.055f,.07f,opacity};
+                const ge3::Vector4 color{.045f,.055f,.07f,opacity};
                 const auto vertex=[&](float u,float v) {
                     const auto point=RailLocalPoint(railPath_,centerDistance,centerLateral+(u-.5f)*3.1f,
                         -.22f,(v-.5f)*14.0f);
@@ -6730,7 +6730,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             }
         }
         struct ChargedShell {
-            Vector3 position,axis;
+            ge3::Vector3 position,axis;
             float radius,heat,opacity,phase;
             RailWarningWeapon weapon;
         };
@@ -6751,15 +6751,15 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                         Orbit(railEnemyProjectilePresentationTime_,source.actorId,source.intent+(rapid?barrel:0),heat),source.weapon});
                 });
         }
-        const auto drawRoadShellBacking=[&](Vector3 center,float radius,float heat,float opacity,float phase) {
+        const auto drawRoadShellBacking=[&](ge3::Vector3 center,float radius,float heat,float opacity,float phase) {
             const float dark=1-RailGroundBatteryCharge::Smooth(heat,RailGroundBatteryCharge::ReleaseHeat,1);
             if(dark>0)
                 orbSurface(center,radius*1.42f,radius,3300,phase,{.12f,.024f,.019f,dark*opacity*.98f});
         };
-        const auto drawHeavyShellBacking=[&](Vector3 position,float radius,float opacity,float phase) {
+        const auto drawHeavyShellBacking=[&](ge3::Vector3 position,float radius,float opacity,float phase) {
             orbSurface(position,radius*1.40f,radius,3300,phase,{.20f,.029f,.36f,.97f*opacity});
         };
-        const auto drawGatlingShellBacking=[&](Vector3 position,float radius,float opacity,float phase) {
+        const auto drawGatlingShellBacking=[&](ge3::Vector3 position,float radius,float opacity,float phase) {
             orbSurface(position,radius*1.35f,radius,3300,phase,{.36f,.085f,.019f,.94f*opacity});
         };
         for(const auto& shell:chargedShells) {
@@ -6774,7 +6774,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 drawGatlingShellBacking, drawHeavyShellBacking, drawRoadShellBacking);
         }
         const auto cavernMuzzle=cavernLightningGunship ? ResolveEnemyProjectileWorldPosition(railPath_,
-            ResolveEnemyProjectileMuzzleRailPosition(*cavernLightningGunship,0)) : Vector3{};
+            ResolveEnemyProjectileMuzzleRailPosition(*cavernLightningGunship,0)) : ge3::Vector3{};
         const auto cavernChargeCenter=Add(cavernMuzzle,Scale(towardCamera,1.16f));
         const auto cavernVortexProgress=[&](const RailWarningSource& source) {
             return RailCavernLightning::VortexProgress(source.charge,
@@ -6816,7 +6816,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     break;
                 const auto span = lightning.Bounds(i);
                 const float fillAlpha = lightning.LocalAge(i) >= 0.0f ? .46f : .34f;
-                const Vector4 fill{0.98f, 0.028f, 0.048f, fillAlpha};
+                const ge3::Vector4 fill{0.98f, 0.028f, 0.048f, fillAlpha};
                 for (int segment = 0; segment < segments; ++segment) {
                     const float u = float(segment) / segments;
                     const float v = float(segment + 1) / segments;
@@ -6837,8 +6837,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         }
         const uint32_t dustCount=railTitleDustVertexCount_;
         struct VortexForegroundFragment {
-            Vector3 center, horizontal, vertical;
-            Vector4 color;
+            ge3::Vector3 center, horizontal, vertical;
+            ge3::Vector4 color;
         };
         std::array<VortexForegroundFragment, 4> vortexForeground{};
         size_t vortexForegroundCount = 0;
@@ -6869,12 +6869,12 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const auto b=railPoint(sweep+6.0f*u0,lane+halfWidth);
                 const auto c=railPoint(sweep+6.0f*u1,lane-halfWidth);
                 const auto d=railPoint(sweep+6.0f*u1,lane+halfWidth);
-                const Vector4 color{1.65f,0.92f,0.34f,reflection};
+                const ge3::Vector4 color{1.65f,0.92f,0.34f,reflection};
                 dustVertex(a,{10+u0,0},color); dustVertex(b,{10+u0,1},color); dustVertex(c,{10+u1,0},color);
                 dustVertex(c,{10+u1,0},color); dustVertex(b,{10+u0,1},color); dustVertex(d,{10+u1,1},color);
             }
         }
-        const auto lightningArc=[&](Vector3 start,Vector3 end,float width,Vector4 color) {
+        const auto lightningArc=[&](ge3::Vector3 start,ge3::Vector3 end,float width,ge3::Vector4 color) {
             const auto half=Scale(Subtract(end,start),.5f);
             const auto center=Add(start,half);
             const auto across=NormalizeOr(Cross(half,Subtract(eye,center)),right);
@@ -6924,8 +6924,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 constexpr float inclinations[] = {-.57f, .48f, -.87f};
                 constexpr uint32_t ribbonSegments = 18;
                 struct RibbonEdge {
-                    Vector3 low, high;
-                    Vector4 color;
+                    ge3::Vector3 low, high;
+                    ge3::Vector4 color;
                 };
                 for (size_t i = 0; i < std::size(inclinations); ++i) {
                     if (railLockOnHudAtlasVertexCount_ + railTitleDustVertexCount_ + ribbonSegments * 6 > kMaxAtlasVertices) break;
@@ -6951,7 +6951,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                         const float width = std::lerp(.21f, .61f, nearSide) * (1.0f - .19f * index) *
                             std::lerp(.50f, 1.0f, u) * std::lerp(1.0f, .46f, collapse);
                         const float fade = appear * (1.0f - .62f * seal);
-                        const Vector4 color{index, age, nearSide, fade};
+                        const ge3::Vector4 color{index, age, nearSide, fade};
                         return RibbonEdge{Subtract(point, Scale(across, width)), Add(point, Scale(across, width)), color};
                     };
                     auto edge = ribbonEdge(0.0f);
@@ -7036,9 +7036,9 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float finish = 1.0f - TwinShieldDestructionSmooth(phase, .90f, 1.0f);
                 constexpr float contactPhase = RailCavernAssembly::ContactPhase;
                 for (const float side : {-1.0f, 1.0f}) {
-                    const auto drawArc = [&](const auto& points, float startPhase, float endPhase, float width, Vector4 color) {
+                    const auto drawArc = [&](const auto& points, float startPhase, float endPhase, float width, ge3::Vector4 color) {
                         const auto sample = [&](size_t index) {
-                            Vector3 p = points[index];
+                            ge3::Vector3 p = points[index];
                             p.x *= side;
                             if (index > 0 && index + 1 < points.size()) {
                                 const float seed = float(index) * 4.31f + side * 2.40f + startPhase * 20.0f;
@@ -7059,7 +7059,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                             const float span = (std::clamp)((phase - start) / (std::max)(.014f, end - start), 0.0f, 1.0f);
                             const float linger = 1.0f - TwinShieldDestructionSmooth(phase - end, .082f, .24f);
                             const float flicker = .83f + .17f * std::sin(phase * 132.0f + float(i) * 1.8f + side);
-                            Vector4 ink = color;
+                            ge3::Vector4 ink = color;
                             ink.w *= finish * linger * flicker * TwinShieldDestructionSmooth(span, 0.0f, .3f);
                             if (ink.w > .004f) lightningArc(a, Add(a, Scale(Subtract(b, a), span)), width * scale, ink);
                             a = b;
@@ -7091,7 +7091,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const float local = railShooterDistance_ - cavernJoin;
             const float feedTime = local < Barrage::LaunchAt ?
                 (local - Barrage::LaunchAt) / 47.0f : resonance.Age();
-            const auto arc = [&](Vector3 a, Vector3 b, float width, Vector4 color,
+            const auto arc = [&](ge3::Vector3 a, ge3::Vector3 b, float width, ge3::Vector4 color,
                 float uv = 192.0f, float uvY = 0.0f) {
                 const auto half = Scale(Subtract(b, a), .5f);
                 const auto center = Add(a, half);
@@ -7114,7 +7114,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float decay = 1.0f - TwinShieldDestructionSmooth(resonance.Age(), .12f, .95f);
                 const float discharge = railEnemyProjectilePresentationTime_;
                 const float tick = std::floor(discharge * 17.0f);
-                const auto frameFade = [&](Vector3 point) {
+                const auto frameFade = [&](ge3::Vector3 point) {
                     const auto projected = ProjectRailOverlayPoint(point, frameState_.viewProjectionMatrix, hudWidth, hudHeight);
                     if (projected.behind || !projected.inDepth) return 0.0f;
                     const float x = projected.screen.x / hudWidth;
@@ -7122,8 +7122,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const float margin = (std::min)({x, 1.0f-x, y, 1.0f-y});
                     return TwinShieldDestructionSmooth(margin, .035f, .15f);
                 };
-                const auto ribbon = [&](Vector3 from, Vector3 to, Vector3 normal, float width,
-                    float seed, Vector4 color, float uv = 204.0f) {
+                const auto ribbon = [&](ge3::Vector3 from, ge3::Vector3 to, ge3::Vector3 normal, float width,
+                    float seed, ge3::Vector4 color, float uv = 204.0f) {
                     if (color.w < .02f || railLockOnHudAtlasVertexCount_ + railTitleDustVertexCount_ + 6 > kMaxAtlasVertices)
                         return;
                     const auto half = Scale(Subtract(to, from), .5f);
@@ -7136,8 +7136,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const float startFade = (std::min)(frameFade(a), frameFade(c));
                     const float endFade = (std::min)(frameFade(b), frameFade(d));
                     if (startFade < .01f && endFade < .01f) return;
-                    const Vector4 startColor{color.x, color.y, color.z, color.w * startFade};
-                    const Vector4 endColor{color.x, color.y, color.z, color.w * endFade};
+                    const ge3::Vector4 startColor{color.x, color.y, color.z, color.w * startFade};
+                    const ge3::Vector4 endColor{color.x, color.y, color.z, color.w * endFade};
                     // Keep the wake fixed in space while the current reshapes.
                     const float shape = uv == 206.0f ? seed : seed + tick * 11.0f;
                     const float uvY = 2.0f * std::floor(std::fmod(shape, 251.0f));
@@ -7148,7 +7148,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     dustVertex(b, {uv + 1.0f, uvY}, endColor);
                     dustVertex(d, {uv + 1.0f, uvY + 1.0f}, endColor);
                 };
-                const auto flare = [&](Vector3 point, float radius, float strength) {
+                const auto flare = [&](ge3::Vector3 point, float radius, float strength) {
                     const float alpha = strength * frameFade(point);
                     if (alpha < .04f) return;
                     glowQuad(point, Scale(right, radius), Scale(up, radius * .82f),
@@ -7179,7 +7179,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                         const auto elbow = Add(Add(from, Scale(run, .36f + .17f * bend)),
                             Scale(across, bend * (mainChannel ? .84f : .42f)));
                         const float width = (mainChannel ? 1.0f : .67f) * (.94f + .29f * pulse);
-                        const Vector4 color{.86f + .64f * pulse, .49f + .81f * pulse, 3.35f + 1.38f * pulse, alpha};
+                        const ge3::Vector4 color{.86f + .64f * pulse, .49f + .81f * pulse, 3.35f + 1.38f * pulse, alpha};
                         ribbon(from, elbow, normal, width, seed, color);
                         ribbon(elbow, to, normal, width, seed + 3.0f, color);
 
@@ -7335,7 +7335,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                                     Add(Scale(basis.right, horizontal), Scale(basis.tangent, depth))));
                             };
                             const auto filament = [&](const auto& path, int segments, float width, float seed,
-                                Vector4 color) {
+                                ge3::Vector4 color) {
                                 const float sampleStep = 1.0f / float(segments);
                                 const float uvY = 2.0f * (float(i) * 37.0f + seed);
                                 const auto edgeAt = [&](float t) {
@@ -7349,7 +7349,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                                 };
                                 const auto inkAt = [&](float t) {
                                     const float flicker = .5f + .5f * std::sin(t * 18.0f - phase * 2.4f + seed);
-                                    return Vector4{color.x, color.y, color.z, color.w * (.49f + .51f * flicker)};
+                                    return ge3::Vector4{color.x, color.y, color.z, color.w * (.49f + .51f * flicker)};
                                 };
                                 auto start = edgeAt(0.0f);
                                 auto startColor = inkAt(0.0f);
@@ -7371,7 +7371,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                                     startColor = endColor;
                                 }
                             };
-                            const auto junction = [&](Vector3 point, float size, float seed) {
+                            const auto junction = [&](ge3::Vector3 point, float size, float seed) {
                                 const float shift = land * 28.0f + seed + float(i) * 1.63f;
                                 const float flash = std::pow(.5f + .5f * std::sin(shift), 5.0f) * energy * .68f;
                                 if (flash < .045f) return;
@@ -7525,7 +7525,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                         const float height = std::lerp(.02f, .84f + .025f * float(index % 7u), progress);
                         const float elevation = std::lerp(std::asin(RailCavernShield::Bottom), 1.5707963f, height);
                         const float horizontal = std::cos(elevation);
-                        const Vector3 unit{std::cos(angle) * horizontal, std::sin(elevation), std::sin(angle) * horizontal};
+                        const ge3::Vector3 unit{std::cos(angle) * horizontal, std::sin(elevation), std::sin(angle) * horizontal};
                         return pose.Point(Scale(unit, 1.027f + .021f * std::sin(progress * 3.1415926f)));
                     };
                     const float lifetime = time / duration;
@@ -7567,7 +7567,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 glowQuad(point, Scale(right, flareSize), Scale(up, flareSize * .92f), 148.0f,
                     {heat, hit.age, float(hit.serial % 13), shellOpacity});
 
-                constexpr Vector3 worldUp{0, 1, 0};
+                constexpr ge3::Vector3 worldUp{0, 1, 0};
                 const auto sparkTangent = NormalizeOr(Cross(hit.normal, worldUp), pose.right);
                 const auto sparkUp = Cross(hit.normal, sparkTangent);
                 const auto reflected = Subtract(hit.incoming, Scale(hit.normal, 2.0f * Dot(hit.incoming, hit.normal)));
@@ -7594,7 +7594,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 }
             }
             constexpr float hazeDuration = 1.28f;
-            const auto eyeUnit = NormalizeOr(pose.ToUnit(eye), Vector3{0, 0, -1});
+            const auto eyeUnit = NormalizeOr(pose.ToUnit(eye), ge3::Vector3{0, 0, -1});
             for (const auto& hit : shield.Impacts()) {
                 if (hit.age >= hazeDuration) continue;
                 const float phase = hit.age / hazeDuration;
@@ -7609,11 +7609,11 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float facing = Dot(pose.Normal(hit.unit), view);
                 const float wrap = 1.0f - RailCavernShield::Smooth((facing + .69f) / .60f);
                 const float side = hit.serial % 2 == 0 ? 1.0f : -1.0f;
-                const Vector3 guide{side * .83f, .52f, 0.0f};
+                const ge3::Vector3 guide{side * .83f, .52f, 0.0f};
                 const auto direction = NormalizeOr(Subtract(guide, Scale(hit.unit, Dot(guide, hit.unit))), {side, 0, 0});
                 const float angle = 1.78f * wrap * RailCavernShield::Smooth((hit.age - .04f) / .30f);
                 const auto hazeCenter = Add(Scale(hit.unit, std::cos(angle)), Scale(direction, std::sin(angle)));
-                const auto across = NormalizeOr(Cross(hazeCenter, Vector3{0, 1, 0}), Vector3{1, 0, 0});
+                const auto across = NormalizeOr(Cross(hazeCenter, ge3::Vector3{0, 1, 0}), ge3::Vector3{1, 0, 0});
                 const auto along = Cross(hazeCenter, across);
 
                 constexpr int divisions = 4;
@@ -7621,7 +7621,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const auto hazeVertex = [&](int x, int y) {
                     const float u = float(x) / divisions;
                     const float v = float(y) / divisions;
-                    const auto unit = Normalize(Add(hazeCenter, Add(Scale(across, (2.0f * u - 1.0f) * spread),
+                    const auto unit = ge3::Normalize(Add(hazeCenter, Add(Scale(across, (2.0f * u - 1.0f) * spread),
                         Scale(along, (2.0f * v - 1.0f) * spread * .89f))));
                     const auto world = pose.Point(Scale(unit, 1.02f + .11f * phase));
                     const float surfaceFacing = Dot(pose.Normal(unit), NormalizeOr(Subtract(eye, world), towardCamera));
@@ -7644,7 +7644,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     if (drift <= 0.0f) continue;
                     const float travel = RailCavernShield::Smooth(drift / .79f);
                     const float wispSide = i == 0 ? -side : side;
-                    const auto unit = Normalize(Add(hazeCenter, Add(Scale(towardRim, .10f + .49f * travel),
+                    const auto unit = ge3::Normalize(Add(hazeCenter, Add(Scale(towardRim, .10f + .49f * travel),
                         Scale(along, wispSide * (.09f + .14f * travel)))));
                     const auto point = pose.Point(unit);
                     const auto normal = pose.Normal(unit);
@@ -7828,7 +7828,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     {1.92f, 4.58f, 7.35f, visibility * opacity});
             }
         }
-        const auto drawFireShell=[&](Vector3 center,Vector3 axis,float radius,float heat,float opacity,float phase,
+        const auto drawFireShell=[&](ge3::Vector3 center,ge3::Vector3 axis,float radius,float heat,float opacity,float phase,
                 float surfaceScale=1.42f,float glintScale=1.0f,bool violet=false) {
             using namespace RailGroundBatteryCharge;
             orbSurface(center,radius*surfaceScale,radius,violet?110.0f:100.0f,BodyPhase(phase,heat),
@@ -7836,7 +7836,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const float glint=.47f*Smooth(heat,.30f,.94f)*opacity*glintScale;
             if(glint>0)
                 glowQuad(Add(center,Scale(axis,radius*.47f)),Scale(right,radius*.64f),Scale(up,radius*.51f),104,
-                    violet?Vector4{2.75f,1.40f,5.0f,glint}:Vector4{5.0f,3.15f,1.17f,glint});
+                    violet?ge3::Vector4{2.75f,1.40f,5.0f,glint}:ge3::Vector4{5.0f,3.15f,1.17f,glint});
         };
         for(const auto& shell:chargedShells) {
             const bool heavy=shell.weapon==RailWarningWeapon::Heavy;
@@ -8001,7 +8001,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         }
         if(routeSlab) {
             using namespace RailRouteHazards;
-            const auto toWorld=[&](Vector3 rail){return RailLocalPoint(railPath_,rail.z,rail.x,rail.y,0);};
+            const auto toWorld=[&](ge3::Vector3 rail){return RailLocalPoint(railPath_,rail.z,rail.x,rail.y,0);};
             const auto impact=toWorld(Strike(*routeSlab));
             const float age=routeSlab->age;
             const auto& carrier=railMothershipBattle_.Current();
@@ -8044,7 +8044,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const auto center=hit?visibleImpact:origin;
                 const float fade=1-Ease(pulse,.025f,.18f),radius=(hit?5.0f:3.35f)+8.5f*pulse;
                 glowQuad(center,Scale(right,radius),Scale(up,radius*.80f),60,
-                    hit?Vector4{6.4f,1.55f,1.65f,fade}:Vector4{5.2f,.15f,2.75f,fade});
+                    hit?ge3::Vector4{6.4f,1.55f,1.65f,fade}:ge3::Vector4{5.2f,.15f,2.75f,fade});
                 const float hot=1-Ease(pulse,.025f,.095f),core=hit?2.75f:1.52f;
                 glowQuad(center,Scale(right,core),Scale(up,core*.82f),16,{6.7f,5.1f,4.8f,hot});
             }
@@ -8104,15 +8104,15 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         if(cartVisible)for(const auto& mark:cartMarks) {
             if(mark.owner!=RailCombatImpact::CartOwner || mark.kind!=RailCombatImpact::Kind::CavernLightningCart ||
                 mark.age>=RailCavernLightning::ImpactSeconds)continue;
-            const auto toLocal=Inverse(cartRender.worldMatrix);
+            const auto toLocal=ge3::Inverse(cartRender.worldMatrix);
             const auto& wheelFrame=railShooterWheelContactPresentation_.Frame();
-            std::array<Vector3,4> wheels;
+            std::array<ge3::Vector3,4> wheels;
             for(size_t i=0;i<wheels.size();++i) {
                 const float side=i%2==0?-1.0f:1.0f;
                 const auto& wheel=wheelFrame.wheels[i];
                 auto rim=wheelFrame.valid
                     ? RailCombatImpact::Transform(wheel.axleCenter,toLocal,1)
-                    : Vector3{side*1.90f,-.34f,i<2?-1.95f:1.95f};
+                    : ge3::Vector3{side*1.90f,-.34f,i<2?-1.95f:1.95f};
                 rim.x+=side*.46f;
                 rim.y+=.28f;
                 wheels[i]=rim;
@@ -8163,11 +8163,11 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     <<cartEnergy.wheels[0].intensity<<','<<cartEnergy.wheels[1].intensity<<','<<cartEnergy.hotTipCount<<std::endl;
             }
             const auto& m=cartRender.worldMatrix.m;
-            const auto world=[&](Vector3 p){return Vector3{
+            const auto world=[&](ge3::Vector3 p){return ge3::Vector3{
                 p.x*m[0][0]+p.y*m[1][0]+p.z*m[2][0]+m[3][0],
                 p.x*m[0][1]+p.y*m[1][1]+p.z*m[2][1]+m[3][1],
                 p.x*m[0][2]+p.y*m[1][2]+p.z*m[2][2]+m[3][2]};};
-            const auto drawStroke=[&](const RailCartImpactEnergy::Stroke& stroke,Vector3 color,float atlas) {
+            const auto drawStroke=[&](const RailCartImpactEnergy::Stroke& stroke,ge3::Vector3 color,float atlas) {
                 const auto start=world(stroke.start),end=world(stroke.end);
                 const auto center=Scale(Add(start,end),.5f),axis=Scale(Subtract(end,start),.5f);
                 const auto across=NormalizeOr(Cross(axis,Subtract(eye,center)),up);
@@ -8175,7 +8175,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     {color.x,color.y,color.z,stroke.opacity});
             };
             const auto tint=cartDischarge?Scale(cartDischarge->tint,
-                cartDischarge->kind==RailCombatImpact::Kind::Heavy?4.1f:3.8f):Vector3{};
+                cartDischarge->kind==RailCombatImpact::Kind::Heavy?4.1f:3.8f):ge3::Vector3{};
             for(size_t i=0;i<cartEnergy.count;++i)drawStroke(cartEnergy.strokes[i],tint,114);
             for(size_t i=0;i<cartEnergy.hotTipCount;++i)drawStroke(cartEnergy.hotTips[i],{5.2f,5.0f,4.9f},116);
             for(const auto& junction:cartEnergy.junctions)if(junction.intensity>.012f) {
@@ -8189,7 +8189,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const auto center=world(wheel.position);
                 glowQuad(center,Scale(right,.25f),Scale(up,.20f),16,
                     {tint.x,tint.y,tint.z,wheel.heat*.86f});
-                const Vector3 edge{std::copysign(.30f,wheel.position.x),-.085f,.065f};
+                const ge3::Vector3 edge{std::copysign(.30f,wheel.position.x),-.085f,.065f};
                 const auto end=Add(wheel.position,edge);
                 drawStroke({wheel.position,end,wheel.heat,.045f},{6.4f,6.1f,6.7f},116);
                 glowQuad(center,Scale(right,.093f),Scale(up,.081f),104,
@@ -8209,7 +8209,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 }
             }
         }
-        const auto drawRearRibbon=[&](const RailCartImpactEnergy::Stroke& stroke,Vector3 tint,
+        const auto drawRearRibbon=[&](const RailCartImpactEnergy::Stroke& stroke,ge3::Vector3 tint,
                 float width,float alpha,float atlas) {
             if(stroke.opacity<.006f)return;
             const auto start=cartWorld(stroke.start),end=cartWorld(stroke.end);
@@ -8224,21 +8224,21 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const bool lightning=mark.kind==RailCombatImpact::Kind::VeilLightningCart;
             const float wingHeat=1.0f-.64f*RailCartImpactEnergy::Smooth(mark.age,.11f,RailRearCartImpact::WingDuration);
             const auto edge=Scale(mark.tint,lightning?3.8f:wing?5.0f*wingHeat:4.8f);
-            const auto core=lightning?Vector3{5.5f,.44f,.42f}:
-                Vector3{2.06f,2.53f,6.2f};
+            const auto core=lightning?ge3::Vector3{5.5f,.44f,.42f}:
+                ge3::Vector3{2.06f,2.53f,6.2f};
             for(size_t i=0;i<arc.count;++i) {
                 drawRearRibbon(arc.strokes[i],edge,lightning?1.95f:1.62f,.86f,wing?118.0f:114.0f);
                 if(!wing)drawRearRibbon(arc.strokes[i],core,.66f,lightning?.56f:.71f,116);
             }
-            const auto tip=lightning?Vector3{6.6f,3.14f,2.65f}:
-                wing?Vector3{7.2f,5.5f,4.8f}:Vector3{4.9f,5.4f,7.6f};
+            const auto tip=lightning?ge3::Vector3{6.6f,3.14f,2.65f}:
+                wing?ge3::Vector3{7.2f,5.5f,4.8f}:ge3::Vector3{4.9f,5.4f,7.6f};
             for(size_t i=0;i<arc.hotTipCount;++i)drawRearRibbon(arc.hotTips[i],tip,wing?1.12f:1.52f,.98f,116);
             for(size_t i=0;i<arc.flashCount;++i) {
                 const auto& flash=arc.flashes[i];
                 const auto center=cartWorld(Add(flash.position,Scale(flash.normal,.074f)));
                 const bool contactHeat=flash.atContact || flash.contactReflection;
                 const float radius=flash.radius*(lightning?.48f:wing && !contactHeat?.28f:.44f);
-                const auto hotCore=contactHeat?Vector3{8.3f,7.1f,6.4f}:wing?Vector3{4.2f,.23f,.08f}:tip;
+                const auto hotCore=contactHeat?ge3::Vector3{8.3f,7.1f,6.4f}:wing?ge3::Vector3{4.2f,.23f,.08f}:tip;
                 glowQuad(center,Scale(right,radius),Scale(up,radius*.81f),16,
                     {edge.x,edge.y,edge.z,.78f*flash.intensity});
                 glowQuad(center,Scale(right,radius*.38f),Scale(up,radius*.32f),wing && !contactHeat?16.0f:104.0f,
@@ -8295,7 +8295,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             // World-space, barrel-oriented pressure ring; its hollow centre
             // leaves the shot and the locked aim readable.
             glowQuad(center,Scale(tangent,ring),Scale(normal,ring),62,
-                heavy?Vector4{3.0f,.36f,.16f,life*life*.52f}:Vector4{3.0f,.08f,.13f,life*life*.60f},uvPhase);
+                heavy?ge3::Vector4{3.0f,.36f,.16f,life*life*.52f}:ge3::Vector4{3.0f,.08f,.13f,life*life*.60f},uvPhase);
             if(pulse.age<(heavy?.07f:.055f)) {
                 const float flash=std::exp(-pulse.age*(heavy?42.0f:60.0f));
                 const float size=heavy?1.8f:.95f;
@@ -8320,14 +8320,14 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const auto mouth=cannon.mouth;
             const float shotAge=escape.Age()-RailBridgeEscape::FireSeconds;
             const float blastAge=RailBridgeStructure::CollapseAge(escape);
-            const auto ribbon=[&](auto point,auto width,int steps,float texture,Vector4 color,float clock) {
+            const auto ribbon=[&](auto point,auto width,int steps,float texture,ge3::Vector4 color,float clock) {
                 if(railLockOnHudAtlasVertexCount_+railTitleDustVertexCount_+6u*steps>kMaxAtlasVertices)return;
                 const auto crossSection=[&](float t) {
                     const auto center=point(t);
                     const auto tangent=Subtract(point((std::min)(1.0f,t+.01f)),point((std::max)(0.0f,t-.01f)));
                     const auto across=NormalizeOr(Cross(tangent,Subtract(eye,center)),right);
                     const auto offset=Scale(across,width(t));
-                    return std::array<Vector3,2>{Subtract(center,offset),Add(center,offset)};
+                    return std::array<ge3::Vector3,2>{Subtract(center,offset),Add(center,offset)};
                 };
                 auto a=crossSection(0);
                 for(int i=0;i<steps;++i) {
@@ -8368,7 +8368,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const auto spur=Scale(facing,side*(.35f+.50f*spark));
                     const auto elbow=Add(root,Add(Scale(along,.21f),spur));
                     const auto end=Add(elbow,Add(Scale(along,.48f),Scale(spur,-.37f)));
-                    const auto stroke=[&](Vector3 a,Vector3 b,float gain) {
+                    const auto stroke=[&](ge3::Vector3 a,ge3::Vector3 b,float gain) {
                         const auto axis=Scale(Subtract(b,a),.5f);
                         const auto center=Add(a,axis);
                         const auto side=NormalizeOr(Cross(axis,Subtract(eye,center)),right);
@@ -8548,7 +8548,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                         const auto center=veilBeam.Center(distance,source);
                         return RailLocalPoint(railPath_,distance,center.x+lateral,center.y,0);
                     };
-                    const auto drawSightline=[&](Vector3 start,Vector3 end,float width,Vector4 ink) {
+                    const auto drawSightline=[&](ge3::Vector3 start,ge3::Vector3 end,float width,ge3::Vector4 ink) {
                         const auto middle=Scale(Add(start,end),.5f);
                         const auto axis=Scale(Subtract(end,start),.5f);
                         const auto side=NormalizeOr(Cross(axis,Subtract(eye,middle)),right);
@@ -8558,8 +8558,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const float progressEnd=std::lerp(source.z,(std::max)(source.z,mark),urgency);
                     const float spacing=locked?4.0f:6.4f;
                     const float visibleLength=locked?spacing:3.4f;
-                    const Vector4 guideInk=locked?Vector4{.66f,.48f,1.68f,.74f}:Vector4{.68f,.70f,2.7f,.82f};
-                    const Vector4 progressInk{1.34f,.16f,3.75f,1.0f};
+                    const ge3::Vector4 guideInk=locked?ge3::Vector4{.66f,.48f,1.68f,.74f}:ge3::Vector4{.68f,.70f,2.7f,.82f};
+                    const ge3::Vector4 progressInk{1.34f,.16f,3.75f,1.0f};
                     for(float a=source.z;a<veilBeam.end;a+=spacing) {
                         const float b=(std::min)(a+visibleLength,veilBeam.end);
                         const auto start=a==source.z?mouth:along(a);
@@ -8762,7 +8762,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const int aimSalvo=round.definitionId==kFangAimVolleyRound?FangAimSalvo(round.sourceRole):-1;
                 const float pathLength=(std::max)(.01f,round.lockedTargetDistance-round.spawnDistance);
                 const auto bow=aimSalvo>=0?FangAimVolleyOffset(aimSalvo,
-                    (std::clamp)(round.distanceOffset/pathLength,0.0f,1.0f)):Vector2{};
+                    (std::clamp)(round.distanceOffset/pathLength,0.0f,1.0f)):ge3::Vector2{};
                 const auto mouth=RailLocalPoint(railPath_,round.spawnDistance,
                     round.lateralOffset-round.lateralSpeed*age-bow.x,round.verticalOffset-round.verticalSpeed*age-bow.y,0);
                 const auto delta=Add(head,Scale(mouth,-1)),middle=Scale(Add(head,mouth),.5f);
@@ -8778,7 +8778,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     {4.1f,.12f,.19f,1-TwinShieldDestructionSmooth(phase,.62f,1.0f)},uvClock);
             }
         }
-        const auto orbTail = [&](Vector3 center, Vector3 tail, Vector3 direction,
+        const auto orbTail = [&](ge3::Vector3 center, ge3::Vector3 tail, ge3::Vector3 direction,
             float radius, float opacity, float animationUvY) {
             RailEnemyProjectileAtlas::DrawOrbTail(projectileCamera, center, tail, direction,
                 radius, opacity, animationUvY, 0.0f, glowQuad, orbSurface);
@@ -8868,7 +8868,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             if(burst.kind==EnemyProjectileLifecycleVisualKind::Launch &&
                 burst.batteryKind==RailEnemyEnergy::BatteryKind::Gatling) {
                 const auto axis=burst.motionDirection;
-                const auto span=NormalizeOr(Cross(Vector3{0,1,0},axis),right);
+                const auto span=NormalizeOr(Cross(ge3::Vector3{0,1,0},axis),right);
                 const auto height=NormalizeOr(Cross(axis,span),up);
                 const float intensity=fade*fade;
                 const auto mouth=burst.worldPosition;
@@ -8891,14 +8891,14 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 burst.kind==EnemyProjectileLifecycleVisualKind::Launch;
             if(burst.kind==EnemyProjectileLifecycleVisualKind::RoadBatteryLaunch || heavyLaunch) {
                 const auto axis=burst.motionDirection;
-                const auto span=NormalizeOr(Cross(Vector3{0,1,0},axis),right);
+                const auto span=NormalizeOr(Cross(ge3::Vector3{0,1,0},axis),right);
                 const auto height=NormalizeOr(Cross(axis,span),up);
                 const float expansion=1-fade*fade;
                 const float radius=r*std::lerp(.83f,heavyLaunch?2.28f:2.65f,expansion);
                 const auto center=Add(burst.worldPosition,Scale(axis,r*(.10f+.34f*expansion)));
                 const float waveFade=1-RailGroundBatteryCharge::Smooth(age,.05f,1);
                 glowQuad(center,Scale(span,radius),Scale(height,radius),heavyLaunch?112.0f:106.0f,
-                    heavyLaunch?Vector4{1.9f,.35f,4.2f,waveFade*.66f}:Vector4{3.85f,1.05f,.14f,waveFade*.82f});
+                    heavyLaunch?ge3::Vector4{1.9f,.35f,4.2f,waveFade*.66f}:ge3::Vector4{3.85f,1.05f,.14f,waveFade*.82f});
 
                 const float time=age*(heavyLaunch?RailGroundBatteryCharge::HeavyLaunchBurstSeconds:RailGroundBatteryCharge::LaunchBurstSeconds);
                 const unsigned sparkCount=heavyLaunch?6:7;
@@ -8913,7 +8913,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const auto middle=Scale(Add(head,tail),.5f);
                     const auto side=NormalizeOr(Cross(direction,Subtract(eye,middle)),height);
                     glowQuad(middle,Scale(Subtract(head,tail),.5f),Scale(side,r*.076f),heavyLaunch?32.0f:44.0f,
-                        heavyLaunch?Vector4{2.4f,.76f,4.8f,fade*fade*.77f}:Vector4{1.10f,fade*.80f,0,fade*fade*.93f});
+                        heavyLaunch?ge3::Vector4{2.4f,.76f,4.8f,fade*fade*.77f}:ge3::Vector4{1.10f,fade*.80f,0,fade*fade*.93f});
                 }
                 continue;
             }
@@ -9029,7 +9029,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             }
             if(burst.fangImpact) {
                 const auto n=NormalizeOr(burst.impactNormal,Scale(burst.motionDirection,-1));
-                const auto axis=NormalizeOr(Cross(n,std::abs(n.y)>.90f?right:Vector3{0,1,0}),right);
+                const auto axis=NormalizeOr(Cross(n,std::abs(n.y)>.90f?right:ge3::Vector3{0,1,0}),right);
                 const auto across=NormalizeOr(Cross(n,axis),up);
                 const float surfaceOffset = burst.vehicleArmourImpact ? .025f :
                     (burst.surfaceImpact ? .075f : .12f);
@@ -9109,7 +9109,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const auto face=Scale(NormalizeOr(Subtract(eye,gun.center),towardCamera),.48f*gun.scale);
             if(voltage>0) {
                 const auto junction=RailGroundTurretCollapse::Point({0,.03f,-.29f},pose.head);
-                const Vector3 ends[]{
+                const ge3::Vector3 ends[]{
                     RailGroundTurretCollapse::Point({.30f,.16f,-.87f},pose.barrel),
                     RailGroundTurretCollapse::Point({-.43f,.24f,.31f},pose.head),
                     RailGroundTurretCollapse::Point({.52f,-.48f,-.33f},pose.base)};
@@ -9145,8 +9145,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 const float t=slamAge-.008f*float(i%4);
                 if(t<=0)continue;
                 const float angle=float(i)*2.39996f;
-                const Vector3 launch{std::cos(angle)*(2.8f+.30f*i),1.3f+.23f*(i%5),std::sin(angle)*(2.8f+.30f*i)};
-                const auto point=[&](float a){return Add(impact,Add(Scale(launch,a),Vector3{0,-5.0f*a*a,0}));};
+                const ge3::Vector3 launch{std::cos(angle)*(2.8f+.30f*i),1.3f+.23f*(i%5),std::sin(angle)*(2.8f+.30f*i)};
+                const auto point=[&](float a){return Add(impact,Add(Scale(launch,a),ge3::Vector3{0,-5.0f*a*a,0}));};
                 const auto tail=point((std::max)(0.0f,t-.032f)),head=point(t);
                 const auto span=Scale(Subtract(head,tail),.58f),center=Scale(Add(tail,head),.5f);
                 const auto edge=NormalizeOr(Cross(span,Subtract(eye,center)),up);
@@ -9186,13 +9186,13 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     }
                     const float arcEnd=RailCombatImpact::ArcLifetime-(blue?RailCombatImpact::BlueArcDelay:0.0f);
                     const float fade=1-TwinShieldDestructionSmooth(age,.035f,arcEnd);
-                    const Vector3 color=blue?Vector3{2.65f,4.25f,8.1f}:Vector3{2.45f,5.1f,3.5f};
+                    const ge3::Vector3 color=blue?ge3::Vector3{2.65f,4.25f,8.1f}:ge3::Vector3{2.45f,5.1f,3.5f};
                     for(int branch=0;branch<3 && mark.surfaceProjected && age>=0;++branch) {
                         const float angle=.27f+2.39996f*branch+.14f*float(mark.seed%11);
                         const auto axis=Add(Scale(tangent,std::cos(angle)),Scale(across,std::sin(angle)));
                         const auto side=Cross(normal,axis);
                         const float length=(1.85f-.25f*branch)*reach;
-                        Vector3 start=root;
+                        ge3::Vector3 start=root;
                         for(int step=1;step<=5;++step) {
                             const float t=float(step)/5;
                             const float bend=std::sin(phase*1.9f+float(step*7+branch*3))*length*.16f*t;
@@ -9238,7 +9238,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     Scale(radial,(rupture?6.1f:rearSparks?5.1f:3.3f)+.67f*(i%4)));
                 const auto position=[&](float time) {
                     return Add(Add(source,Scale(velocity,(1-std::exp(-time*3.8f))/3.8f)),
-                        Vector3{0,-5.8f*time*time,0});
+                        ge3::Vector3{0,-5.8f*time*time,0});
                 };
                 const auto head=position(t),tail=position((std::max)(0.0f,t-.031f));
                 const auto delta=Subtract(head,tail),center=Scale(Add(head,tail),.5f);
@@ -9253,7 +9253,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
         }
         if(!railTitleScreenVisible_) for(const auto& hit:railPrimaryKills_.Contacts()) {
             using rail_primary_kill_detail::Ramp;
-            const auto towardEye=NormalizeOr(Subtract(eye,hit.position),Vector3{0,0,-1});
+            const auto towardEye=NormalizeOr(Subtract(eye,hit.position),ge3::Vector3{0,0,-1});
             const auto origin=Add(hit.position,Add(Scale(hit.normal,.05f),Scale(towardEye,.20f)));
             const auto& vp=frameState_.viewProjectionMatrix.m;
             const float clipW=origin.x*vp[0][3]+origin.y*vp[1][3]+origin.z*vp[2][3]+vp[3][3];
@@ -9270,7 +9270,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             const auto tangent=Dot(incidence,incidence)>.0144f?NormalizeOr(incidence,fallback):fallback;
             const auto across=NormalizeOr(Cross(n,tangent),surfaceUp);
             const float flash=1-Ramp(hit.age,.012f,.042f);
-            const Vector4 material=hit.plated?Vector4{4.4f,2.1f,.42f,1}:Vector4{4.2f,3.1f,1.50f,1};
+            const ge3::Vector4 material=hit.plated?ge3::Vector4{4.4f,2.1f,.42f,1}:ge3::Vector4{4.2f,3.1f,1.50f,1};
             glowQuad(origin,Scale(right,size*.48f),Scale(up,size*.38f),60,
                 {material.x,material.y,material.z,flash*.74f});
             for(unsigned i=0;i<(hit.plated?7u:5u);++i) {
@@ -9334,8 +9334,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             // keep their own depth and projected width even on a long trail.
             const float pixelToWorld = 2.0f /
                 (1080.0f * (std::max)(0.001f, std::abs(frameState_.projMatrix.m[1][1])));
-            const auto drawPulseRibbon = [&](Vector3 tail, Vector3 head, float tailWidth, float headWidth,
-                                             float uvBase, Vector4 ink) {
+            const auto drawPulseRibbon = [&](ge3::Vector3 tail, ge3::Vector3 head, float tailWidth, float headWidth,
+                                             float uvBase, ge3::Vector4 ink) {
                 const auto delta = Subtract(head, tail);
                 if (Dot(delta, delta) < 0.000001f ||
                     railLockOnHudAtlasVertexCount_ + railTitleDustVertexCount_ + 6 > kMaxAtlasVertices) return;
@@ -9416,7 +9416,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                             const float bearing=direction+(branch-1)*1.01f;
                             const auto axis=Add(Scale(across,std::cos(bearing)),Scale(vertical,std::sin(bearing)));
                             const auto side=Cross(front,axis);
-                            Vector3 start=Add(root,Scale(Subtract(source,root),flash*.68f));
+                            ge3::Vector3 start=Add(root,Scale(Subtract(source,root),flash*.68f));
                             for (int step=1;step<=4;++step) {
                                 const float t=float(step)/4;
                                 const float bend=std::sin(jitterFrame*2.15f+step*2.61f+branch*4.1f);
@@ -9433,7 +9433,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                                             !armor.materialData->enableLighting ||
                                             armor.materialData->specularMode==RailRearPanelMaterial::Mode) continue;
                                         const auto* model=scene_.FindManagedModel(armor.modelIndex);
-                                        Vector3 localPoint{},localNormal{};
+                                        ge3::Vector3 localPoint{},localNormal{};
                                         if (model && ProjectPrimaryContactToMesh(model->model,armor.transformData->World,
                                             ray,Scale(front,-1),nearest,localPoint,localNormal)) {
                                             end=Add(RailCombatImpact::Transform(localPoint,armor.transformData->World,1),
@@ -9464,7 +9464,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                                 (1-TwinShieldDestructionSmooth(t,.29f,.58f));
                             const float variation=float((contact.shotId+i*13u)%47u);
                             const auto center=Add(rim,Add(Scale(contact.drift,-t*.44f),
-                                Vector3{.48f*t*std::sin(variation),t*3.10f,.14f*t}));
+                                ge3::Vector3{.48f*t*std::sin(variation),t*3.10f,.14f*t}));
                             const float radius=.30f+t*1.42f;
                             billboards.push_back({center,Scale(right,radius),Scale(up,radius*1.37f),
                                 {.059f,.064f,.077f,alpha},200.0f+2.0f*variation});
@@ -9551,8 +9551,8 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const float extent=(std::max)(impact.pierceExtent,pixelWorld*(contact.destroyed?36.0f:25.0f)*referenceScale);
                     const float width=(std::max)(size*(contact.destroyed?0.15f:0.10f),pixelWorld*(contact.destroyed?2.5f:1.7f)*referenceScale);
                     const float alpha=impact.pierceOpacity*contactGain;
-                    const Vector4 sheath=contact.enemyHull?Vector4{.89f,.40f,2.75f,alpha*.33f}:Vector4{.10f,.72f,1.8f,alpha*.20f};
-                    const Vector4 core=contact.enemyHull?Vector4{1.62f,1.28f,2.9f,alpha}:Vector4{.55f,1.65f,2.6f,alpha};
+                    const ge3::Vector4 sheath=contact.enemyHull?ge3::Vector4{.89f,.40f,2.75f,alpha*.33f}:ge3::Vector4{.10f,.72f,1.8f,alpha*.20f};
+                    const ge3::Vector4 core=contact.enemyHull?ge3::Vector4{1.62f,1.28f,2.9f,alpha}:ge3::Vector4{.55f,1.65f,2.6f,alpha};
                     glowQuad(center,Scale(rotatedRight,extent),Scale(rotatedUp,width*3.2f),38.0f,sheath);
                     glowQuad(center,Scale(rotatedRight,extent),Scale(rotatedUp,width),38.0f,core);
                     for(int jet=0;jet<2;++jet) {
@@ -9591,7 +9591,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const float alpha=impact.shockOpacity*contactGain*(contact.destroyed?1.0f:.85f);
                     glowQuad(center,Scale(rotatedRight,extent),Scale(rotatedUp,extent*(contact.enemyHull?.67f:contact.destroyed?.72f:.88f)),
                         contact.destroyed?36.0f:contact.enemyHull?62.0f:22.0f,
-                        contact.enemyHull?Vector4{.85f,1.40f,4.0f,alpha}:Vector4{.36f,1.50f,2.30f,alpha},
+                        contact.enemyHull?ge3::Vector4{.85f,1.40f,4.0f,alpha}:ge3::Vector4{.36f,1.50f,2.30f,alpha},
                         packedPhase(impact.shockPhase,variant));
                 }
                 if(scoutBlast.fire>.001f) {
@@ -9617,7 +9617,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                     const auto side=NormalizeOr(Cross(NormalizeOr(delta,up),NormalizeOr(Add(eye,Scale(middle,-1)),right)),right);
                     const float radius=debrisRadius(chip);
                     const float light=chip.opacity*chip.heat*contactGain;
-                    const Vector4 ember{2.4f,0.72f+0.90f*chip.heat,0.12f+0.35f*chip.heat,light};
+                    const ge3::Vector4 ember{2.4f,0.72f+0.90f*chip.heat,0.12f+0.35f*chip.heat,light};
                     if(Dot(delta,delta)>0.0001f)
                         glowQuad(middle,Scale(delta,0.5f),Scale(side,radius*0.90f),32.0f,{ember.x,ember.y,ember.z,light*0.72f});
                     glowQuad(chip.position,Scale(right,radius*0.80f),Scale(up,radius*0.80f),24.0f,ember);
@@ -9632,12 +9632,12 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                         Scale(contact.normal,2.0f+0.7f*float(spark%2))),size*(contact.destroyed?1.25f:0.85f));
                     const float drag=std::exp(-t*6.0f),travel=(1-drag)/6.0f;
                     const auto head=Add(contact.scoutImpact?contact.position:center,
-                        Add(Scale(velocity,travel),Vector3{0,-4.9f*t*t,0}));
-                    const auto direction=NormalizeOr(Add(Scale(velocity,drag),Vector3{0,-9.8f*t,0}),radial);
+                        Add(Scale(velocity,travel),ge3::Vector3{0,-4.9f*t*t,0}));
+                    const auto direction=NormalizeOr(Add(Scale(velocity,drag),ge3::Vector3{0,-9.8f*t,0}),radial);
                     const auto width=NormalizeOr(Cross(direction,NormalizeOr(Add(eye,Scale(head,-1)),right)),up);
                     const float fade=(1-t/life)*contactGain;
                     const float halfLength=size*(0.050f+0.15f*(1-t/life));
-                    const Vector4 color=spark%3==0?Vector4{2.8f,1.8f,0.65f,fade}:Vector4{0.55f,1.8f,2.8f,fade};
+                    const ge3::Vector4 color=spark%3==0?ge3::Vector4{2.8f,1.8f,0.65f,fade}:ge3::Vector4{0.55f,1.8f,2.8f,fade};
                     glowQuad(head,Scale(direction,halfLength),Scale(width,size*0.045f),24.0f,color);
                     glowQuad(head,Scale(direction,halfLength*1.8f),Scale(width,size*0.095f),8.0f,
                         {color.x,color.y,color.z,fade*0.18f});
@@ -9759,13 +9759,13 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 {2.2f,1.55f,0.70f,flash*1.8f});
             const float contactGlow=std::exp(-age*10.0f)*(std::max)(0.0f,1.0f-age/0.32f);
             if(railImpact.wall) {
-                const auto wallRight=NormalizeOr(Cross(Vector3{0,1,0},railImpact.normal),right);
+                const auto wallRight=NormalizeOr(Cross(ge3::Vector3{0,1,0},railImpact.normal),right);
                 const auto wallUp=Cross(railImpact.normal,wallRight);
                 glowQuad(Add(railImpact.position,Scale(railImpact.normal,0.035f)),
                     Scale(wallRight,0.90f),Scale(wallUp,0.75f),6.0f,
                     {2.0f,1.05f,0.29f,contactGlow});
             } else {
-                const auto groundRight=NormalizeOr(Cross(Vector3{0,0,1},railImpact.normal),right);
+                const auto groundRight=NormalizeOr(Cross(ge3::Vector3{0,0,1},railImpact.normal),right);
                 const auto groundForward=Cross(railImpact.normal,groundRight);
                 glowQuad(Add(railImpact.position,Scale(railImpact.normal,0.025f)),Scale(groundForward,1.30f),
                     Scale(groundRight,0.28f),6.0f,{2.0f,1.05f,0.29f,contactGlow});
@@ -9812,7 +9812,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
             }
         }
         for(const auto& shot:shots) {
-            const auto direction=Normalize(Add(shot.target,Scale(shot.origin,-1)));
+            const auto direction=ge3::Normalize(Add(shot.target,Scale(shot.origin,-1)));
             const float flown=std::sqrt(Dot(Add(shot.position,Scale(shot.origin,-1)),Add(shot.position,Scale(shot.origin,-1))));
             const float radius=shotRadius(shot),travel=(std::min)(flown,radius*3.0f);
             // Do not let a newly spawned tail extend forward beyond its head.
@@ -9948,7 +9948,7 @@ bool AppRunLoop::BuildRailLockOnHudAtlasQuads(const RailCanyonTornado::Frame& to
                 float opacity=ribbon.opacity;
                 float width=ribbon.width;
                 if(!ribbon.propulsion) {
-                    const Vector4 clip = TransformToClipSpace(
+                    const ge3::Vector4 clip = ge3::TransformToClipSpace(
                         {center.x, center.y, center.z, 1.0f}, frameState_.viewProjectionMatrix);
                     if (clip.w < 0.75f) continue;
                     const float x = clip.x / clip.w;
@@ -10058,17 +10058,17 @@ void AppRunLoop::RegisterRailLockOnHudPass(
             {{"SceneDepth", Access::ReadDepth}, {volume, Access::WriteRtv}}, "",
             [this, tornado, depth = graphContext.depthTextureHandle, volumePipeline](ge3::graphics::RenderPassContext& pass) {
                 struct Constants {
-                    Matrix4x4 inverseViewProjection;
-                    Vector4 eyeAndAge, groundAndHeight, sunAndVisibility, dischargeAndFlash;
-                    Vector4 flowTiming, flowMotion;
-                    std::array<Vector4, 4> middleArc;
+                    ge3::Matrix4x4 inverseViewProjection;
+                    ge3::Vector4 eyeAndAge, groundAndHeight, sunAndVisibility, dischargeAndFlash;
+                    ge3::Vector4 flowTiming, flowMotion;
+                    std::array<ge3::Vector4, 4> middleArc;
                 };
                 static_assert(sizeof(Constants) == kSunfallFrameDwords * sizeof(float));
                 const auto eye = frameState_.cameraWorldPosition;
                 const auto sun = runtimeState_.directionalLightData.direction;
                 const auto ground = tornado.ground;
                 const auto light = tornado.discharge;
-                Constants constants{Inverse(frameState_.viewProjectionMatrix), {eye.x, eye.y, eye.z, tornado.age},
+                Constants constants{ge3::Inverse(frameState_.viewProjectionMatrix), {eye.x, eye.y, eye.z, tornado.age},
                     {ground.x, ground.y, ground.z, RailCanyonTornado::Height}, {-sun.x, -sun.y, -sun.z, tornado.visibility},
                     {light.x, light.y, light.z, tornado.flash},
                     {RailCanyonTornado::IntakeRadius, RailCanyonTornado::ThroatRadius,
@@ -10078,7 +10078,7 @@ void AppRunLoop::RegisterRailLockOnHudPass(
                 if (tornado.flash > .01f) {
                     const auto bolt = RailCanyonTornado::SampleMainBolt(tornado);
                     // Trace the lit area using knots from the visible middle section of the bolt.
-                    const std::array<Vector3, 4> points{RailCanyonTornado::BoltPoint(bolt.lower, 5),
+                    const std::array<ge3::Vector3, 4> points{RailCanyonTornado::BoltPoint(bolt.lower, 5),
                         bolt.upper.from, RailCanyonTornado::BoltPoint(bolt.upper, 4), bolt.upper.to};
                     for (size_t i = 0; i < points.size(); ++i) {
                         const auto p = RailCanyonTornado::Subtract(points[i], ground);
@@ -10231,7 +10231,7 @@ bool AppRunLoop::EnsureSubmissionHudResources(
     if (device == nullptr) {
         return false;
     }
-    submissionHudVertexResource_ = CreateBufferResource(
+    submissionHudVertexResource_ = ge3::graphics::CreateBufferResource(
         device,
         sizeof(RailHudAtlasVertex) * kMaxSubmissionHudVertices);
     if (submissionHudVertexResource_ == nullptr ||
@@ -10276,21 +10276,21 @@ bool AppRunLoop::BuildSubmissionHudQuads() {
         0.72f,
         1.18f);
     const auto uv = [](float x, float y, float w, float h) {
-        return Vector4{
+        return ge3::Vector4{
             x / static_cast<float>(kRailHudAtlasWidth),
             y / static_cast<float>(kRailHudAtlasHeight),
             (x + w) / static_cast<float>(kRailHudAtlasWidth),
             (y + h) / static_cast<float>(kRailHudAtlasHeight)};
     };
-    const Vector4 uvWhite = uv(0.0f, 112.0f, 8.0f, 8.0f);
+    const ge3::Vector4 uvWhite = uv(0.0f, 112.0f, 8.0f, 8.0f);
     const auto clip = [&](float x, float y) {
-        return Vector4{
+        return ge3::Vector4{
             x / static_cast<float>(metrics.width) * 2.0f - 1.0f,
             1.0f - y / static_cast<float>(metrics.height) * 2.0f,
             0.0f,
             1.0f};
     };
-    auto push = [&](float x, float y, float u, float v, const Vector4& color) {
+    auto push = [&](float x, float y, float u, float v, const ge3::Vector4& color) {
         if (submissionHudVertexCount_ >= kMaxSubmissionHudVertices) return;
         submissionHudMappedVertices_[submissionHudVertexCount_++] = {
             clip(x, y),
@@ -10298,7 +10298,7 @@ bool AppRunLoop::BuildSubmissionHudQuads() {
             color};
     };
     auto addQuad = [&](float x, float y, float width, float height,
-                       const Vector4& rect, const Vector4& color) {
+                       const ge3::Vector4& rect, const ge3::Vector4& color) {
         if (width <= 0.0f || height <= 0.0f ||
             submissionHudVertexCount_ + 6 > kMaxSubmissionHudVertices) {
             return;
@@ -10313,7 +10313,7 @@ bool AppRunLoop::BuildSubmissionHudQuads() {
         push(x1, y1, rect.z, rect.w, color);
     };
     auto addText = [&](const char* text, float x, float baseline, float scale,
-                       const Vector4& color) {
+                       const ge3::Vector4& color) {
         float cursor = x;
         for (const char* ch = text; *ch != '\0'; ++ch) {
             const unsigned char codepoint = static_cast<unsigned char>(*ch);
@@ -10345,9 +10345,9 @@ bool AppRunLoop::BuildSubmissionHudQuads() {
     addQuad(panelX, panelY, panelWidth, 2.0f * uiScale, uvWhite,
             {0.25f, 0.86f, 1.0f, 0.75f});
 
-    const Vector4 titleColor{0.92f, 0.98f, 1.0f, 1.0f};
-    const Vector4 keyColor{0.28f, 0.84f, 1.0f, 1.0f};
-    const Vector4 actionColor{0.78f, 0.86f, 0.92f, 1.0f};
+    const ge3::Vector4 titleColor{0.92f, 0.98f, 1.0f, 1.0f};
+    const ge3::Vector4 keyColor{0.28f, 0.84f, 1.0f, 1.0f};
+    const ge3::Vector4 actionColor{0.78f, 0.86f, 0.92f, 1.0f};
     addText("CONTROLS", panelX + 20.0f * uiScale,
             panelY + 42.0f * uiScale, 1.12f * uiScale, titleColor);
 
@@ -10412,7 +10412,7 @@ bool AppRunLoop::BuildSubmissionHudQuads() {
         : "READY";
 
     const char* skinningPath = "WAITING";
-    Vector4 skinningPathColor{0.65f, 0.72f, 0.78f, 1.0f};
+    ge3::Vector4 skinningPathColor{0.65f, 0.72f, 0.78f, 1.0f};
     switch (runtimeState_.activeSkinningPath) {
     case RuntimeSkinningPath::ComputeShader:
         skinningPath = "COMPUTE";
@@ -10433,8 +10433,8 @@ bool AppRunLoop::BuildSubmissionHudQuads() {
         ? std::to_string(activeSkinnedModel->skeleton.joints.size())
         : "0";
 
-    const Vector4 statusLabelColor{0.52f, 0.72f, 0.82f, 1.0f};
-    const Vector4 statusValueColor{0.92f, 0.98f, 1.0f, 1.0f};
+    const ge3::Vector4 statusLabelColor{0.52f, 0.72f, 0.82f, 1.0f};
+    const ge3::Vector4 statusValueColor{0.92f, 0.98f, 1.0f, 1.0f};
     const float statusLabelX = statusPanelX + 20.0f * uiScale;
     const float statusValueX = statusPanelX + 155.0f * uiScale;
     float statusLineY = statusPanelY + 78.0f * uiScale;
@@ -10473,8 +10473,8 @@ bool AppRunLoop::BuildSubmissionHudQuads() {
             {0.08f, 0.14f, 0.18f, 0.94f});
     addQuad(progressX, progressY, progressWidth * blendProgress, progressHeight,
             uvWhite, blend.active
-                ? Vector4{0.20f, 0.78f, 1.0f, 1.0f}
-                : Vector4{0.28f, 0.88f, 0.46f, 0.88f});
+                ? ge3::Vector4{0.20f, 0.78f, 1.0f, 1.0f}
+                : ge3::Vector4{0.28f, 0.88f, 0.46f, 0.88f});
     return submissionHudVertexCount_ > 0;
 }
 
@@ -11832,7 +11832,7 @@ void AppRunLoop::DrawRailLockOnDebugPanel() {
 }
 
 // 指定した始点と終点を使い、氷弾の飛行演出を共通のエフェクト枠へ登録する。
-void AppRunLoop::QueueRailLockIceProjectile(const Vector3& start, const Vector3& target, int shotIndex) {
+void AppRunLoop::QueueRailLockIceProjectile(const ge3::Vector3& start, const ge3::Vector3& target, int shotIndex) {
     const RailLockSettings& settings = railShooterLockOnSystem_.Settings();
     const size_t shotLimit = static_cast<size_t>((std::clamp)(
         settings.lockVfxMaxConcurrentShots,
@@ -11867,7 +11867,7 @@ void AppRunLoop::QueueRailLockIceProjectile(const Vector3& start, const Vector3&
     slot->launchDelay = (std::max)(0.0f, settings.lockVfxReleaseShotInterval) *
         static_cast<float>((std::max)(0, shotIndex));
 
-    const Vector3 delta = Subtract(target, start);
+    const ge3::Vector3 delta = Subtract(target, start);
     const float distance = std::sqrt((std::max)(0.0f, Dot(delta, delta)));
     const float durationDivisor = (std::max)(1.0f, settings.lockVfxTravelDistanceDivisor);
     const float durationMin = (std::max)(0.03f, settings.lockVfxTravelDurationMin);
@@ -11895,7 +11895,7 @@ bool AppRunLoop::IsRailShooterSceneActive() const {
 }
 
 // 武器側に発射を要求し、承認された弾と解除済みのロックを飛行処理へ渡す。
-int AppRunLoop::ProcessRailLockOnRelease(const Vector3& muzzlePosition, float deltaTime) {
+int AppRunLoop::ProcessRailLockOnRelease(const ge3::Vector3& muzzlePosition, float deltaTime) {
     const RailLockRelease& release = railShooterLockOnSystem_.LastRelease();
     if (railPath_.Length() <= 0.0f) {
         return 0;
@@ -12095,9 +12095,9 @@ void AppRunLoop::UpdateHandParticleAttachment() {
     const Skeleton* skeleton = model != nullptr && model->loaded
         ? &model->skeleton
         : nullptr;
-    Matrix4x4 ownerWorld = MakeIdentity4x4();
+    ge3::Matrix4x4 ownerWorld = ge3::MakeIdentity4x4();
     if (model != nullptr && model->loaded) {
-        ownerWorld = MakeAffineMatrix(
+        ownerWorld = ge3::MakeAffineMatrix(
             model->transform.scale,
             model->transform.rotate,
             model->transform.translate);
@@ -12125,9 +12125,9 @@ void AppRunLoop::UpdateWeaponAttachment() {
     const Skeleton* skeleton = model != nullptr && model->loaded
         ? &model->skeleton
         : nullptr;
-    Matrix4x4 ownerWorld = MakeIdentity4x4();
+    ge3::Matrix4x4 ownerWorld = ge3::MakeIdentity4x4();
     if (model != nullptr && model->loaded) {
-        ownerWorld = MakeAffineMatrix(
+        ownerWorld = ge3::MakeAffineMatrix(
             model->transform.scale,
             model->transform.rotate,
             model->transform.translate);
@@ -12711,11 +12711,11 @@ void AppRunLoop::UpdateRailTitleFrame(const RailSceneFrameContext& frame) {
         const bool startRequested = railTitleScene_.Starting();
         const auto openingLight = railShooterCourse_.EvaluateLightingPreset(railShooterDistance_);
         scene_.titleVehicleReferenceLight = {openingLight.sunColor,
-            Normalize(openingLight.sunDirection),openingLight.sunIntensity};
+            ge3::Normalize(openingLight.sunDirection),openingLight.sunIntensity};
         const auto openingPose = railPath_.Evaluate(railShooterDistance_);
         scene_.titleVehicleReferenceNormal = Scale(openingPose.tangent,-1.0f);
-        scene_.titleVehicleReferenceView = Normalize(Add(
-            Scale(openingPose.tangent,-42.0f),Vector3{0,14.0f,0}));
+        scene_.titleVehicleReferenceView = ge3::Normalize(Add(
+            Scale(openingPose.tangent,-42.0f),ge3::Vector3{0,14.0f,0}));
         if (!railTitleScene_.Initialize()) OutputDebugStringA("[RailTitle] Track bake failed.\n");
         if (startRequested) railTitleScene_.BeginStart();
     }
@@ -12733,8 +12733,8 @@ void AppRunLoop::UpdateRailTitleFrame(const RailSceneFrameContext& frame) {
     const auto titleColors = railTitleScene_.Colors(
         railShooterCourse_.EvaluateLightingPreset(railShooterDistance_).sunColor);
     runtimeState_.directionalLightData.color = titleColors.light;
-    runtimeState_.directionalLightData.direction = Normalize(Add(
-        Scale(titleSample.tangent,-0.85f),Add(Scale(titleSample.right,-0.35f),Vector3{0,-0.75f,0})));
+    runtimeState_.directionalLightData.direction = ge3::Normalize(Add(
+        Scale(titleSample.tangent,-0.85f),Add(Scale(titleSample.right,-0.35f),ge3::Vector3{0,-0.75f,0})));
     runtimeState_.directionalLightData.intensity = 2.15f*(1.0f-0.35f*railTitleScene_.TunnelShade());
     runtimeState_.pointLightData.intensity = 0.0f;
     runtimeState_.spotLight.intensity = 0.0f;
@@ -12756,8 +12756,8 @@ void AppRunLoop::UpdateRailTitleFrame(const RailSceneFrameContext& frame) {
     if(railTitleDustTimer_ >= 0.12f && !attackParticlesActive && railTitleScene_.Blackout()<0.2f) {
         railTitleDustTimer_ = std::fmod(railTitleDustTimer_,0.12f);
         for(int wheel=0;wheel<2;++wheel) {
-            Vector3 origin=railTitleScene_.Wheels().wheels[wheel].railContact;
-            origin=Add(origin,Add(Scale(titleSample.tangent,-0.7f),Vector3{0,0.12f,0}));
+            ge3::Vector3 origin=railTitleScene_.Wheels().wheels[wheel].railContact;
+            origin=Add(origin,Add(Scale(titleSample.tangent,-0.7f),ge3::Vector3{0,0.12f,0}));
             const uint32_t id=vfxEngine_.Runtime().PlayEffectWithParams("title_wheel_dust",origin,
                 {1,1,1,1},{1,1,1});
             if(id!=0) railTitleDustIds_.push_back(id);
@@ -12778,12 +12778,12 @@ void AppRunLoop::UpdateRailTitleFrame(const RailSceneFrameContext& frame) {
     vfxEngine_.Update(runtimeState_.vfx,titleDt);
     std::erase_if(railTitleDustIds_,[this](uint32_t id){return vfxEngine_.Runtime().FindInstance(id)==nullptr;});
     runtimeState_.terrain.enabled = false;
-    const Vector3 eye = railTitleScene_.CameraPosition();
+    const ge3::Vector3 eye = railTitleScene_.CameraPosition();
     frameState_.viewMatrix = MakeLookAtMatrix(eye,railTitleScene_.CameraTarget(),{0,1,0});
     // The orbit never approaches geometry closer than several metres.
     // Tight title-only clipping improves depth precision for ground/rail separation.
-    frameState_.projMatrix = MakePerspectiveFovMatrix(railTitleScene_.CameraFov(),metrics.AspectRatio(),0.5f,800.0f);
-    frameState_.viewProjectionMatrix = Multiply(frameState_.viewMatrix,frameState_.projMatrix);
+    frameState_.projMatrix = ge3::MakePerspectiveFovMatrix(railTitleScene_.CameraFov(),metrics.AspectRatio(),0.5f,800.0f);
+    frameState_.viewProjectionMatrix = ge3::Multiply(frameState_.viewMatrix,frameState_.projMatrix);
     frameState_.cameraWorldPosition = eye;
     frameState_.deltaTime = titleDt;
     runtimeState_.cameraWorldPosition = eye;
@@ -12810,7 +12810,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     ++railShooterFrameIndex_;
     ResetRailPerfFrame(railShooterFrameIndex_);
     const RailWorldRaycast::FrameCacheScope raycastFrameCache(&terrainCollisionWorld_);
-    const RailVisualOcclusion visualVisibility([this](const Vector3& eye, const Vector3& target) {
+    const RailVisualOcclusion visualVisibility([this](const ge3::Vector3& eye, const ge3::Vector3& target) {
         const auto delta=Subtract(target,eye);
         const float range=std::hypot(delta.x,delta.y,delta.z);
         if(range<.8f || range>600.0f)return false;
@@ -12826,10 +12826,10 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         for(const auto& item:scene_.CourseMeshes().Items()) {
             if(!item.visible || !item.transformData || !RailSceneryImpact::IsStone(item.meshId))continue;
             const auto* model=scene_.FindManagedModel(item.modelIndex);if(!model)continue;
-            const auto inverse=Inverse(item.transformData->World);
+            const auto inverse=ge3::Inverse(item.transformData->World);
             const auto start=RailSceneryImpact::TransformPoint(eye,inverse,1);
             const auto axis=RailSceneryImpact::TransformPoint(direction,inverse,0);
-            float nearest=limit;Vector3 normal{};
+            float nearest=limit;ge3::Vector3 normal{};
             if(scene_.SceneryCollisionMesh(model->model).Trace(start,axis,nearest,normal))return true;
         }
         return false;
@@ -13361,7 +13361,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
 
     if(railReadyDroneActorIds_[0]!=0 && entryFrame.active) {
         railReadyDroneSalvo_.Update(railTitleGameplayEntry_.Elapsed(),railShooterDistance_,railPath_,1.65f,
-            [&](Vector3 origin,float launchDistance,uint32_t index,Vector3& contact,Vector3& normal) {
+            [&](ge3::Vector3 origin,float launchDistance,uint32_t index,ge3::Vector3& contact,ge3::Vector3& normal) {
                 RailWorldRaycastInput terrain;
                 terrain.railPath=&railPath_;
                 terrain.terrainSettings=&runtimeState_.terrain.settings;
@@ -14199,11 +14199,11 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     const bool bridgeModelActive=postBossEnabled && railPostBossSequence_.EscapeActive() &&
         escapeMotion.Age()<RailBridgeEscape::ImpactSeconds+RailBridgeCannon::DischargeTailSeconds;
     const auto bridgeImpact=bridgeModelActive
-        ? BridgeCannonContact(railPath_,escapeMotion) : Vector3{};
+        ? BridgeCannonContact(railPath_,escapeMotion) : ge3::Vector3{};
     if(bridgeModelActive) {
         TwinShieldDronePose pose;
-        Vector3 wreckMuzzle{};
-        const Vector3* storedMuzzle=nullptr;
+        ge3::Vector3 wreckMuzzle{};
+        const ge3::Vector3* storedMuzzle=nullptr;
         if(const auto* shooter=findBridgeShooter()) {
             pose=shooter->weaponMount.dronePose;
             if(!shooter->weaponMount.ready) {
@@ -14234,7 +14234,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             if(pose.visible) {
                 auto& view=cameraInput.sequenceView;
                 const auto rail=railPath_.Evaluate(railShooterDistance_);
-                const auto local=[&](Vector3 v) { return Vector3{Dot(v,rail.right),Dot(v,rail.up),Dot(v,rail.tangent)}; };
+                const auto local=[&](ge3::Vector3 v) { return ge3::Vector3{Dot(v,rail.right),Dot(v,rail.up),Dot(v,rail.tangent)}; };
                 const auto nose=NormalizeOr(Subtract(bridgeImpact,pose.position),rail.tangent);
                 const float inward=Dot(Subtract(pose.position,rail.position),rail.right)<0?1.0f:-1.0f;
                 const float move=TwinShieldDestructionSmooth(escapeMotion.Age(),.0f,.53f);
@@ -14306,7 +14306,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     if (cameraInput.vehicleFramingActive) {
         // Include the raised safety trim above the collision body. Transform
         // the envelope with the rendered pose so banking/suspension count too.
-        Vector3 half = railShooterVehicleMovement_.Definition().collisionHalfExtents;
+        ge3::Vector3 half = railShooterVehicleMovement_.Definition().collisionHalfExtents;
         half.y += 0.6f;
         half.x += 0.7f; // wheel width and the physical exhaust housings
         half.z += 0.3f;
@@ -14316,7 +14316,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             launchPresentation.SpinDegrees(),launchPresentation.Lift()+launchPresentation.BodyCompression(),
             launchPresentation.BodyPitchDegrees());
         for (size_t index = 0; index < cameraInput.vehicleBoundsCorners.size(); ++index) {
-            const Vector3 local{
+            const ge3::Vector3 local{
                 (index & 1) ? half.x : -half.x,
                 (index & 2) ? half.y : -half.y,
                 (index & 4) ? half.z : -half.z};
@@ -14397,15 +14397,15 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             rideDynamicsFrame,
             directedCamera);
     }
-    const Vector3& cameraPosition = directedCamera.position;
+    const ge3::Vector3& cameraPosition = directedCamera.position;
     // The current rig may have moved since the pre-fire check (hard cuts,
     // banking, encounter framing). Protect its actual pose before presentation.
     fireSafetyInput.cameraPosition = cameraPosition;
     railShooterSpawnRuntime_.EnforceEnemyEngagementClearance(fireSafetyInput);
-    const Vector3& lookTarget = directedCamera.target;
-    const Vector3& forward = directedCamera.forward;
-    const Vector3& cameraUp = directedCamera.up;
-    const auto carrierCuePan=[&](Vector3 point) {
+    const ge3::Vector3& lookTarget = directedCamera.target;
+    const ge3::Vector3& forward = directedCamera.forward;
+    const ge3::Vector3& cameraUp = directedCamera.up;
+    const auto carrierCuePan=[&](ge3::Vector3 point) {
         const auto right=NormalizeOr(Cross(cameraUp,forward),{1,0,0});
         return (std::clamp)(Dot(Subtract(point,cameraPosition),right)/48.0f,-.42f,.42f);
     };
@@ -14416,18 +14416,18 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     // brief crop. The rendered view and gameplay rays share the cropped FOV.
     runtimeState_.camera.fovY = directedCamera.fovY-.085f*firstDefenseFocus;
     frameState_.viewMatrix = MakeLookAtMatrix(cameraPosition, lookTarget, cameraUp);
-    frameState_.projMatrix = MakePerspectiveFovMatrix(
+    frameState_.projMatrix = ge3::MakePerspectiveFovMatrix(
         runtimeState_.camera.fovY,
         aspectRatio,
         runtimeState_.camera.nearZ,
         runtimeState_.camera.farZ);
-    frameState_.viewProjectionMatrix = Multiply(frameState_.viewMatrix, frameState_.projMatrix);
-    const Matrix4x4 gameplayViewMatrix = MakeLookAtMatrix(
+    frameState_.viewProjectionMatrix = ge3::Multiply(frameState_.viewMatrix, frameState_.projMatrix);
+    const ge3::Matrix4x4 gameplayViewMatrix = MakeLookAtMatrix(
         directedCamera.gameplayPosition,
         directedCamera.gameplayTarget,
         directedCamera.gameplayUp);
-    const Matrix4x4 gameplayViewProjectionMatrix =
-        Multiply(gameplayViewMatrix, frameState_.projMatrix);
+    const ge3::Matrix4x4 gameplayViewProjectionMatrix =
+        ge3::Multiply(gameplayViewMatrix, frameState_.projMatrix);
     frameState_.cameraWorldPosition = cameraPosition;
     frameState_.deltaTime = gameplayDeltaTime;
 
@@ -14511,7 +14511,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             gimmickInteractionAllowed});
 
     if (gameplayDeltaTime > 0.0f) {
-        const Vector3 playerWorld = RailLocalPoint(
+        const ge3::Vector3 playerWorld = RailLocalPoint(
             railPath_,
             railShooterDistance_,
             collisionInput.player.lateralOffset,
@@ -14652,9 +14652,9 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             if(!proxy || !proxy->onScreen || !proxy->targetable)continue;
             lockOnInput.hasCursorPosition=true;lockOnInput.cursorPosition=proxy->screenPosition;
             lockOnInput.gamepadConnected=false;shieldAuditAiming=true;
-            const Vector3 muzzle=Add(combatMountFrame.weaponWorldPosition,
+            const ge3::Vector3 muzzle=Add(combatMountFrame.weaponWorldPosition,
                 Scale(combatMountFrame.forward,railShooterLockOnSystem_.Settings().lockVfxMuzzleForwardOffset));
-            Vector3 target;RailLockTargetHandle handle;handle.actorId=enemy.actorId;
+            ge3::Vector3 target;RailLockTargetHandle handle;handle.actorId=enemy.actorId;
             const bool hasPoint=RailLockVolley::TargetPosition(handle,railPath_,railShooterSpawnRuntime_,target);
             const auto delta=Subtract(target,muzzle);
             const auto* lockWeapon=railShooterCollisionSystem_.FindWeaponDefinition(RailWeaponIds::LockOnIce);
@@ -14761,7 +14761,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             if(rear && (auditStage==13 || crossfireCounter || chooseSensor || choosePanel || chooseBeamLock)) {
                 if(!enemy.weaponMount.ready) continue;
                 const auto& pose=enemy.weaponMount.dronePose;
-                const Vector3 subsystem=choosePanel?RearSubsystemWorldCenter(pose,kRearPanelAnchors[panel]):
+                const ge3::Vector3 subsystem=choosePanel?RearSubsystemWorldCenter(pose,kRearPanelAnchors[panel]):
                     ((chooseSensor || chooseBeamSensor)?VeilSensorWorldCenter(pose):pose.position);
                 const auto marker=ProjectRailOverlayPoint(subsystem,
                     frameState_.viewProjectionMatrix,metrics.width,metrics.height);
@@ -14806,7 +14806,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         static float aimSalvoAge=0.0f;
         static float hullAtCounter=-1.0f, hullDamage=0.0f;
         static float warningAge=0.0f, volleyAge=0.0f, counterAge=0.0f;
-        static Vector2 wingAim{}, lastRoundAim{};
+        static ge3::Vector2 wingAim{}, lastRoundAim{};
         using Phase=RailPursuerCoordination::CrossfirePhase;
         const auto& attack=railPostBossSequence_.FangCrossfire();
         const bool anyBurst=fangInterceptReview==2;
@@ -14817,7 +14817,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         const auto fang=std::find_if(actors.begin(),actors.end(),[&](const auto& actor) {
             return actor.actorId==railPostBossSequence_.ActorIds()[0] && actor.weaponMount.ready;
         });
-        const auto aimAt=[&](Vector2 position,bool shoot,bool lock) {
+        const auto aimAt=[&](ge3::Vector2 position,bool shoot,bool lock) {
             lockOnInput.hasCursorPosition=true;lockOnInput.cursorPosition=position;
             lockOnInput.gamepadConnected=false;lockOnInput.hasLockHeldOverride=true;
             lockOnInput.lockHeldOverride=lock;postBossAuditAiming=true;postBossAuditPrimary=shoot;
@@ -14861,7 +14861,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         const int salvo=round && round->definitionId==kFangAimVolleyRound?FangAimSalvo(round->sourceRole):-1;
         const bool reviewVolley=aimVolleyReview ? salvo>=0 :
             fullCycle ? wingStopped && hullDamage==0 : (sawWarning || anyBurst) && (attack.phase==Phase::Volley || anyBurst);
-        Vector2 roundScreen{};
+        ge3::Vector2 roundScreen{};
         if(round && reviewVolley) {
             if(!sawVolley) {
                 sawVolley=true;
@@ -14951,7 +14951,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     if(heavyAudit && !titleEntryBlocked && gameplayDeltaTime>0 &&
        ((!fangInterceptReview && !beamLockReview) || pursuitPhase==RailPostBossSequence::Phase::Waiting)) {
         lockOnInput.hasLockHeldOverride=true;lockOnInput.lockHeldOverride=false;
-        Vector3 target{};bool targetValid=false;
+        ge3::Vector3 target{};bool targetValid=false;
         if(railHeavyIntercept_.Defending()) {
             if(heavyAuditProjectile!=railHeavyIntercept_.Projectile()) {
                 heavyAuditProjectile=railHeavyIntercept_.Projectile();heavyAuditReadyAt=-1;
@@ -15036,7 +15036,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         static bool scoutShotLaunched=false;
         if(singleScoutSample && !railLockVolley_.Lasers().empty())scoutShotLaunched=true;
         const CourseEnemyActor* target=nullptr;
-        Vector2 screen{};
+        ge3::Vector2 screen{};
         for(const auto& actor:railShooterSpawnRuntime_.Enemies()) {
             const auto* proxy=railEnemyEncounterReadabilityDirector_.FindActor(actor.actorId);
             const float forward=actor.desc.spawnDistance+actor.desc.distanceOffset-railShooterDistance_;
@@ -15215,7 +15215,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     }
     const bool crystalImpactReview = ReadEnvironmentUInt("GE3_CRYSTAL_IMPACT_REVIEW", 0) != 0 &&
         GetEnvironmentVariableW(L"GE3_COURSE_FRAME_EXPORT", nullptr, 0) > 0;
-    std::optional<Vector2> crystalDemoAim;
+    std::optional<ge3::Vector2> crystalDemoAim;
     bool crystalDemoFiring = false;
     if (resonanceReview && resonanceGameplay && railCavernResonance_.Exposed() &&
         ravineDistance >= 5312.0f) {
@@ -15312,7 +15312,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
                 std::abs(actor.desc.spawnDistance+actor.desc.distanceOffset-targetDistance)<.5f;
         });
         const float gap=targetDistance-railShooterDistance_;
-        const Vector2 neutral{metrics.width*.22f,metrics.height*.70f};
+        const ge3::Vector2 neutral{metrics.width*.22f,metrics.height*.70f};
         lockOnInput.hasLockHeldOverride=true;lockOnInput.lockHeldOverride=false;
         lockOnInput.hasCursorPosition=true;lockOnInput.cursorPosition=neutral;
         lockOnInput.gamepadConnected=false;basicAuditAiming=true;
@@ -15321,7 +15321,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             const auto& desc=target->desc;
             const auto world=RailLocalPoint(railPath_,targetDistance,0,desc.verticalOffset,0);
             const auto face=ProjectRailOverlayPoint(world,gameplayViewProjectionMatrix,metrics.width,metrics.height);
-            const auto canSee=[&](Vector3 point) {
+            const auto canSee=[&](ge3::Vector3 point) {
                 const auto delta=Subtract(point,frameState_.cameraWorldPosition);
                 const float length=std::hypot(delta.x,delta.y,delta.z);
                 if(length<.5f)return false;
@@ -15373,7 +15373,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         }
     }
     if(routeHazardAudit>=26 && routeHazardAudit<=29 && !titleEntryBlocked && gameplayDeltaTime>0) {
-        const auto aimAt=[&](Vector3 world) {
+        const auto aimAt=[&](ge3::Vector3 world) {
             const auto target=ProjectRailOverlayPoint(world,gameplayViewProjectionMatrix,metrics.width,metrics.height);
             if(!target.onscreen || !target.inDepth || target.behind)return;
             lockOnInput.hasLockHeldOverride=true;lockOnInput.lockHeldOverride=false;
@@ -15408,7 +15408,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     }
     if(batteryCounterReview && !titleEntryBlocked && gameplayDeltaTime>0 && railShooterDistance_>=batteryReviewRecognition) {
         static float sinceRecognition=0;
-        static const Vector2 startAim=railShooterLockOnSystem_.Reticle().currentScreenPosition;
+        static const ge3::Vector2 startAim=railShooterLockOnSystem_.Reticle().currentScreenPosition;
         static float sinceWarning=-1;
         sinceRecognition+=gameplayDeltaTime;
         const auto& actors=railShooterSpawnRuntime_.Enemies();
@@ -15436,7 +15436,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     if(archCounterReview && !titleEntryBlocked && gameplayDeltaTime>0 && railShooterDistance_>=batteryReviewRecognition) {
         static float aimAge=0;
         static float sinceWarning=-1;
-        static const Vector2 startAim=railShooterLockOnSystem_.Reticle().currentScreenPosition;
+        static const ge3::Vector2 startAim=railShooterLockOnSystem_.Reticle().currentScreenPosition;
         static bool warningSeen=false;
         aimAge+=gameplayDeltaTime;
         const auto& actors=railShooterSpawnRuntime_.Enemies();
@@ -15465,7 +15465,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             break;
         }
     }
-    static Vector2 auditPointer{};
+    static ge3::Vector2 auditPointer{};
     static bool auditPointerInitialized=false;
     if(killBoostAuditTarget || shieldAuditAiming || postBossAuditAiming || heavyAuditAiming || basicAuditAiming || crystalDemoAim) {
         if(!auditPointerInitialized) {
@@ -15511,7 +15511,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             captureSound.volume,captureSound.pan,captureSound.pitch);
         logLockPhase("lock",0,0,captureSound.pitch,played);
     }
-    const Vector3 railLockMuzzle = combatMountFrame.valid
+    const ge3::Vector3 railLockMuzzle = combatMountFrame.valid
         ? Add(
             combatMountFrame.weaponWorldPosition,
             Scale(
@@ -15529,7 +15529,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     if(!titleEntryBlocked && gameplayDeltaTime>0) {
         unsigned launches=0,seekCues=0;
         const auto& view=frameState_.viewMatrix.m;
-        const auto cameraRight=NormalizeOr(Vector3{view[0][0],view[1][0],view[2][0]},{1,0,0});
+        const auto cameraRight=NormalizeOr(ge3::Vector3{view[0][0],view[1][0],view[2][0]},{1,0,0});
         for(const auto& laser:railLockVolley_.Lasers()) {
             if(!laser.launched || laser.resolved)continue;
             const float previousAge=(std::max)(0.0f,laser.age-gameplayDeltaTime);
@@ -15727,8 +15727,8 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         collisionInput.bonusDamageMultiplier=1.5f;
     }
     const auto collisionStart = RailPerfClock::now();
-    const auto queryScenery=[this](Vector3 origin,Vector3 direction,float limit,bool crystalOnly=false) {
-        RailAimHit hit;float nearest=limit;std::string_view hitMesh;Vector3 hitLocal{};
+    const auto queryScenery=[this](ge3::Vector3 origin,ge3::Vector3 direction,float limit,bool crystalOnly=false) {
+        RailAimHit hit;float nearest=limit;std::string_view hitMesh;ge3::Vector3 hitLocal{};
         for(const auto& item:scene_.CourseMeshes().Items()) {
             if(!item.visible || !item.transformData)continue;
             const bool crystal=RailCrystalCavern::IsCrystalMesh(item.meshId);
@@ -15748,10 +15748,10 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
                     (actor->entranceExitState.initialized && !actor->entranceExitState.targetable))continue;
             } else if(placement==placements.end())continue;
             const auto* model=scene_.FindManagedModel(item.modelIndex);if(!model)continue;
-            const auto inverse=Inverse(item.transformData->World);
+            const auto inverse=ge3::Inverse(item.transformData->World);
             const auto start=RailSceneryImpact::TransformPoint(origin,inverse,1);
             const auto axis=RailSceneryImpact::TransformPoint(direction,inverse,0);
-            Vector3 normal{};
+            ge3::Vector3 normal{};
             if(!scene_.SceneryCollisionMesh(model->model).Trace(start,axis,nearest,normal))continue;
             // Keep the existing forgiving central aim sphere; additionally
             // receive normal shots on the real wing tips/engines/armour.
@@ -16023,7 +16023,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         const auto battery=std::find_if(enemies.begin(),enemies.end(),[](const auto& actor) {
             return actor.desc.waveId==RailRouteHazards::ShelfBatteryWave;
         });
-        Vector3 rock{};
+        ge3::Vector3 rock{};
         bool visible=false;
         if(shelf!=obstacles.end()) {
             rock=RailRouteHazards::Stone(*shelf,shelf->age).rail;
@@ -16105,14 +16105,14 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     if(impactVehicle.visible && impactVehicle.meshId=="rail_vehicle.mine_cart") {
         using namespace RailCombatImpact;
         const auto scale=railShooterVehicleActor_.Frame().visualScale;
-        const auto addCartMark=[&](uint64_t sequence,Vector3 local,Vector3 origin,Vector3 tint,Kind kind) {
+        const auto addCartMark=[&](uint64_t sequence,ge3::Vector3 local,ge3::Vector3 origin,ge3::Vector3 tint,Kind kind) {
             local={local.x/(std::max)(.01f,scale.x),local.y/(std::max)(.01f,scale.y),local.z/(std::max)(.01f,scale.z)};
             const bool end=std::abs(local.z)>2.90f && std::abs(local.x)<1.80f;
             local.x=end?(std::clamp)(local.x,-1.75f,1.75f):std::copysign(2.29f,local.x);
             local.z=end?std::copysign(3.28f,local.z):(std::clamp)(local.z,-3.23f,3.23f);
             local.y=(std::clamp)(local.y,.53f,end?1.31f:1.88f);
-            const Vector3 localNormal=end?Vector3{0,0,std::copysign(1.0f,local.z)}:
-                Vector3{std::copysign(1.0f,local.x),0,0};
+            const ge3::Vector3 localNormal=end?ge3::Vector3{0,0,std::copysign(1.0f,local.z)}:
+                ge3::Vector3{std::copysign(1.0f,local.x),0,0};
             const auto normal=NormalizeOr(RailCombatImpact::Transform(localNormal,impactVehicle.worldMatrix,0),{0,1,0});
             railCombatImpactMarks_.Add({CartOwner,sequence,local,localNormal,
                 origin,normal,tint,kind,0,kind==Kind::Heavy?1.0f:.71f});
@@ -16121,7 +16121,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         for(size_t i=0;i<collisionFeedback.vfxCommandCount;++i) {
             const auto& impact=collisionFeedback.vfxCommands[i];
             const auto offset=Subtract(impact.worldPosition,cart.position);
-            const Vector3 local{Dot(offset,cart.right),Dot(offset,cart.up),Dot(offset,cart.forward)};
+            const ge3::Vector3 local{Dot(offset,cart.right),Dot(offset,cart.up),Dot(offset,cart.forward)};
             const auto rear=RailRearCartImpact::FromSource(impact.effectId);
             if(rear==RailRearCartImpact::Type::Wing) {
                 const auto normal=impact.impactNormalWorld;
@@ -16134,10 +16134,10 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             }
             if(rear==RailRearCartImpact::Type::Lightning || rear==RailRearCartImpact::Type::Beam) {
                 const bool lightningContact=rear==RailRearCartImpact::Type::Lightning;
-                const Vector3 point{local.x/(std::max)(.01f,scale.x),
+                const ge3::Vector3 point{local.x/(std::max)(.01f,scale.x),
                     local.y/(std::max)(.01f,scale.y),local.z/(std::max)(.01f,scale.z)};
-                const Vector3 normal=lightningContact?Vector3{0,1,0}:Vector3{0,0,-1};
-                const Vector3 tint=lightningContact?Vector3{1.0f,.09f,.035f}:Vector3{.34f,.26f,1.0f};
+                const ge3::Vector3 normal=lightningContact?ge3::Vector3{0,1,0}:ge3::Vector3{0,0,-1};
+                const ge3::Vector3 tint=lightningContact?ge3::Vector3{1.0f,.09f,.035f}:ge3::Vector3{.34f,.26f,1.0f};
                 railCombatImpactMarks_.Add({CartOwner,impact.resultSequence,point,normal,impact.worldPosition,
                     impact.impactNormalWorld,tint,lightningContact?Kind::VeilLightningCart:Kind::VeilBeamCart});
                 continue;
@@ -16149,7 +16149,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         if(cartDamage.accepted && !cartDamage.lethal && hit.kind==PlayerHitKind::EnemyProjectile &&
             hit.hasWorldImpact && hit.sourceId==RailCavernLightning::Projectile &&
             railCombatImpactMarks_.AcceptCart(cartDamage.sequence)) {
-            const auto worldToCart=Inverse(impactVehicle.worldMatrix);
+            const auto worldToCart=ge3::Inverse(impactVehicle.worldMatrix);
             const auto point=RailCombatImpact::Transform(hit.impactWorldPosition,worldToCart,1);
             const auto normal=NormalizeOr(RailCombatImpact::Transform(hit.impactNormalWorld,worldToCart,0),{0,1,0});
             railCombatImpactMarks_.Add({CartOwner,cartDamage.sequence,point,normal,
@@ -16159,7 +16159,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             hit.hasWorldImpact && hit.sourceId!=RailCavernLightning::Projectile &&
             kind!=RailEnemyEnergy::BatteryKind::Gatling && !IsFangChaseRound(hit.sourceId) &&
             railCombatImpactMarks_.AcceptCart(cartDamage.sequence)) {
-            Vector4 projectileColor{1.0f,.40f,.07f,1.0f};
+            ge3::Vector4 projectileColor{1.0f,.40f,.07f,1.0f};
             if(const auto* prior=railEnemyProjectilePresentationBridge_.FindProjectile(hit.sourceProjectileId))
                 projectileColor=prior->color;
             else for(const auto& bullet:railShooterSpawnRuntime_.Bullets())if(bullet.projectileId==hit.sourceProjectileId) {
@@ -16303,7 +16303,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     railEnemyAttackDefenseOutcomeFeedbackBridge_.Update(
         defenseFeedbackInput);
     DispatchEnemyAttackDefenseOutcomeFeedback();
-    const Vector3 projectileCameraRight = NormalizeOr(
+    const ge3::Vector3 projectileCameraRight = NormalizeOr(
         Cross(cameraUp, forward),
         {1.0f, 0.0f, 0.0f});
     if(playerDamagePresentationInput.gameplayActive && manualBrakeHeld && railBrakeVfx_.Load().scrape>0) {
@@ -16873,7 +16873,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
                     for(const auto& item:scene_.CourseMeshes().Items()) {
                         if(item.kind!=CourseMeshRenderKind::Obstacle || item.sourceActorId!=feedback.targetActorId || !item.transformData)continue;
                         const auto* model=scene_.FindManagedModel(item.modelIndex);
-                        Vector3 local{},facing{};
+                        ge3::Vector3 local{},facing{};
                         if(model && ProjectPrimaryContactToMesh(model->model,item.transformData->World,rayOrigin,incoming,nearest,local,facing)) {
                             point=RailCombatImpact::Transform(local,item.transformData->World,1);
                             normal=NormalizeOr(RailCombatImpact::Transform(facing,item.transformData->WorldInverseTranspose,0),normal);
@@ -16913,7 +16913,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         if((contact || kill) && feedback.targetActorId!=RailCombatImpact::CartOwner) {
             using namespace RailCombatImpact;
             const auto normal=NormalizeOr(feedback.worldNormal,{0,0,-1});
-            const Vector3 tint=kill?Vector3{4.0f,1.10f,.18f}:plated?Vector3{2.2f,.91f,.22f}:Vector3{2.4f,1.72f,.85f};
+            const ge3::Vector3 tint=kill?ge3::Vector3{4.0f,1.10f,.18f}:plated?ge3::Vector3{2.2f,.91f,.22f}:ge3::Vector3{2.4f,1.72f,.85f};
             const auto kind=kill?Kind::Kill:plated?Kind::Plate:Kind::Hull;
             Mark mark{feedback.targetActorId,feedback.shotId,{},{},feedback.worldPosition,normal,tint,
                 kind,0,kill?1.28f:plated?.70f:.67f};
@@ -17196,7 +17196,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             const auto* proxy=railEnemyEncounterReadabilityDirector_.FindActor(actor.actorId);
             const auto& entry=actor.terrainIngress;
             auto probe=ridgeVisibilityAim;
-            const auto delta=proxy?Subtract(proxy->worldPosition,probe.worldRayOrigin):Vector3{};
+            const auto delta=proxy?Subtract(proxy->worldPosition,probe.worldRayOrigin):ge3::Vector3{};
             const float range=std::sqrt(Dot(delta,delta));
             bool clear=false;
             if(proxy && proxy->onScreen && entry.initialized && entry.elapsed>=entry.delay && range>0.001f) {
@@ -17467,8 +17467,8 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     float scoutCameraPulse=0.0f;
     for(const auto& contact:railLockVolley_.Contacts())
         scoutCameraPulse=(std::max)(scoutCameraPulse,contact.ScoutBlast().camera);
-    Vector3 renderEye=cameraPosition;
-    const Vector2 heavyShake=collisionFeedback.heavyCameraOffset;
+    ge3::Vector3 renderEye=cameraPosition;
+    const ge3::Vector2 heavyShake=collisionFeedback.heavyCameraOffset;
     if(!rearCameraTurning && (scoutCameraPulse>0.0f || heavyShake.x!=0.0f || heavyShake.y!=0.0f)) {
         // Translate the displayed rig after the gameplay aim is resolved.
         const auto cameraRight=NormalizeOr(Cross(cameraUp,forward),{1,0,0});
@@ -17476,7 +17476,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
             Scale(cameraUp,-.10f*scoutCameraPulse+heavyShake.y));
         renderEye=Add(cameraPosition,offset);
         frameState_.viewMatrix=MakeLookAtMatrix(renderEye,Add(lookTarget,offset),cameraUp);
-        frameState_.viewProjectionMatrix=Multiply(frameState_.viewMatrix,frameState_.projMatrix);
+        frameState_.viewProjectionMatrix=ge3::Multiply(frameState_.viewMatrix,frameState_.projMatrix);
     }
     frameState_.cameraWorldPosition=renderEye;
     runtimeState_.cameraWorldPosition=renderEye;
@@ -17712,7 +17712,7 @@ void AppRunLoop::UpdateSubmissionShowcaseInput(float deltaTime) {
     constexpr float kTurnSpeed = 2.35f;
     constexpr float kMovementFacingSpeed = 9.0f;
     constexpr float kPi = 3.14159265358979323846f;
-    Transform& transform = runtimeState_.skinnedModelTransform;
+    ge3::Transform& transform = runtimeState_.skinnedModelTransform;
     transform.translate.x +=
         moveX * kMoveSpeed * deltaTime;
     transform.translate.z +=
@@ -17947,13 +17947,13 @@ void AppRunLoop::ApplyEditorViewportRenderTargetForRender() {
             windowWidth_,
             windowHeight_);
     ConfigureViewportAndScissor(runtimeState_, metrics.width, metrics.height);
-    frameState_.projMatrix = MakePerspectiveFovMatrix(
+    frameState_.projMatrix = ge3::MakePerspectiveFovMatrix(
         runtimeState_.camera.fovY,
         metrics.AspectRatio(),
         runtimeState_.camera.nearZ,
         runtimeState_.camera.farZ);
     frameState_.viewProjectionMatrix =
-        Multiply(frameState_.viewMatrix, frameState_.projMatrix);
+        ge3::Multiply(frameState_.viewMatrix, frameState_.projMatrix);
     frameState_.drawCount = particleSystem_.UpdateInstances(
         frameState_.viewProjectionMatrix,
         frameState_.deltaTime);
@@ -18382,13 +18382,13 @@ void AppRunLoop::UpdateTerrainAuthoring(float deltaTime) {
         if (terrain.showCascadeBounds) {
             const std::array<float, AppSceneResources::kCascadeShadowCount> splits =
                 GetCascadeShadowSplits(terrain);
-            const Vector4 colors[AppSceneResources::kCascadeShadowCount] = {
+            const ge3::Vector4 colors[AppSceneResources::kCascadeShadowCount] = {
                 {0.20f, 0.85f, 1.0f, 1.0f},
                 {0.30f, 1.0f, 0.40f, 1.0f},
                 {1.0f, 0.86f, 0.22f, 1.0f},
                 {1.0f, 0.32f, 0.20f, 1.0f},
             };
-            Vector3 previous = railPath_.Evaluate(terrain.previewDistance).position;
+            ge3::Vector3 previous = railPath_.Evaluate(terrain.previewDistance).position;
             for (uint32_t cascade = 0; cascade < AppSceneResources::kCascadeShadowCount; ++cascade) {
                 const RailPathSample sample =
                     railPath_.Evaluate(terrain.previewDistance + splits[cascade]);
@@ -18447,14 +18447,14 @@ void AppRunLoop::RenderCascadeShadowMaps(ID3D12GraphicsCommandList* commandList)
     terrain.cascadeShadowStrength = (std::clamp)(terrain.cascadeShadowStrength, 0.0f, 1.0f);
     terrain.shadowDebugCascade = (std::clamp)(terrain.shadowDebugCascade, 0, 3);
 
-    scene_.mappedCascadeShadow->cascadeSplits = Vector4(kSplits[0], kSplits[1], kSplits[2], kSplits[3]);
-    scene_.mappedCascadeShadow->parameters = Vector4(
+    scene_.mappedCascadeShadow->cascadeSplits = ge3::Vector4(kSplits[0], kSplits[1], kSplits[2], kSplits[3]);
+    scene_.mappedCascadeShadow->parameters = ge3::Vector4(
         terrain.cascadeShadowBias,
         terrain.cascadeShadowStrength,
         sunfallOnly ? 2.0f : 1.0f,
         1.0f / static_cast<float>(AppSceneResources::kCascadeShadowMapSize));
 
-    Vector3 lightDirection =
+    ge3::Vector3 lightDirection =
         NormalizeOr(runtimeState_.directionalLightData.direction, {-0.38f, -0.52f, 0.76f});
     XMVECTOR lightForward = XMVector3Normalize(XMVectorSet(
         lightDirection.x,
@@ -18636,11 +18636,11 @@ std::vector<RailShadowCaster> AppRunLoop::CollectRailShadowCasters() const {
     std::vector<RailShadowCaster> casters;
     casters.reserve(RailNearShadow::MaxCasters);
     const auto eye=frameState_.cameraWorldPosition;
-    const auto add=[&](uint32_t index,const TransformationMatrix* transform,
+    const auto add=[&](uint32_t index,const ge3::TransformationMatrix* transform,
         ID3D12Resource* constants,float range) {
         if(!transform || !constants || casters.size()==RailNearShadow::MaxCasters) return;
         const auto& world=transform->World;
-        const Vector3 offset{world.m[3][0]-eye.x,world.m[3][1]-eye.y,world.m[3][2]-eye.z};
+        const ge3::Vector3 offset{world.m[3][0]-eye.x,world.m[3][1]-eye.y,world.m[3][2]-eye.z};
         if(Dot(offset,offset)>range*range) return;
         const auto* model=scene_.FindManagedModel(index);
         if(!model || model->mesh.indexCount==0) return;
@@ -18763,7 +18763,7 @@ void AppRunLoop::DispatchRailEnemyAttackFeedback(
     }
     for (const EnemyAttackTelegraphAudioCommand& command :
          feedback.audioCommands) {
-        audio::SoundHandle sound{};
+        ge3::audio::SoundHandle sound{};
         int phase=0;
         switch (command.kind) {
         case EnemyAttackTelegraphEventKind::Acquired:
@@ -18942,7 +18942,7 @@ void AppRunLoop::DispatchRailVehicleAudio(float deltaTime,float realDeltaTime) {
     }
     for (size_t index = 0; index < audioFrame.cueCount; ++index) {
         const RailVehicleAudioCue& cue = audioFrame.cues[index];
-        audio::SoundHandle sound{};
+        ge3::audio::SoundHandle sound{};
         switch (cue.kind) {
         case RailVehicleAudioCueKind::RollingPulse:
             if(railTitleAmbiencePlaying_) continue; // Continuous bed owns rolling.
@@ -18999,7 +18999,7 @@ void AppRunLoop::DispatchRailTrackFeedback() {
     }
     for (size_t index = 0; index < feedback.cueCount; ++index) {
         const RailTrackFeedbackCue& cue = feedback.cues[index];
-        audio::SoundHandle sound{};
+        ge3::audio::SoundHandle sound{};
         if (cue.audioCueId == "landing") {
             sound = railVehicleStopSound_;
         } else if (cue.audioCueId == "drop") {
@@ -19032,7 +19032,7 @@ void AppRunLoop::DispatchRailVehicleEvasionFeedback() {
         railShooterEvasionFeedback_.Frame();
     for (size_t index = 0; index < feedback.audioCueCount; ++index) {
         const RailVehicleEvasionAudioCue& cue = feedback.audioCues[index];
-        audio::SoundHandle sound{};
+        ge3::audio::SoundHandle sound{};
         switch (cue.kind) {
         case RailVehicleEvasionAudioCueKind::Start:
             sound = railVehicleEvasionStartSound_;
@@ -19153,7 +19153,7 @@ void AppRunLoop::DispatchEnemyCombatPresentation(
     input.listenerPosition = frameState_.cameraWorldPosition;
     input.listenerRight = railPath_.Length() > 0.0f
         ? railPath_.Evaluate(railShooterDistance_).right
-        : Vector3{1.0f, 0.0f, 0.0f};
+        : ge3::Vector3{1.0f, 0.0f, 0.0f};
     input.deltaTime = deltaTime;
     // The wreck and bolt use the same gameplay clock. Window focus only
     // controls delivery of the camera and audio feedback below.
@@ -19166,7 +19166,7 @@ void AppRunLoop::DispatchEnemyCombatPresentation(
     input.counterHitActorId=railMinibossCombat_.FeedbackOwner();
     input.minibossCombat=&railMinibossCombat_;
     input.attackWarnings=&railAttackWarningPresentation_;
-    input.traceDestructionGround=[&](Vector3 from,Vector3 to,float railDistance,Vector3& contact,Vector3& normal) {
+    input.traceDestructionGround=[&](ge3::Vector3 from,ge3::Vector3 to,float railDistance,ge3::Vector3& contact,ge3::Vector3& normal) {
         const auto delta=Add(to,Scale(from,-1));
         const float length=std::sqrt(Dot(delta,delta));
         if(!std::isfinite(length) || length<0.001f) return false;
@@ -19216,7 +19216,7 @@ void AppRunLoop::DispatchEnemyCombatPresentation(
     if(!gameplayActive)return;
     for (const EnemyCombatPresentationAudioCue& cue :
          presentation.audioCues) {
-        audio::SoundHandle sound{};
+        ge3::audio::SoundHandle sound{};
         switch (cue.kind) {
         case EnemyCombatPresentationAudioCueKind::Spawn:
             sound = railEnemySpawnSound_;
@@ -19251,9 +19251,9 @@ void AppRunLoop::DispatchEnemyCombatPresentation(
 void AppRunLoop::DispatchEnemyProjectilePresentation(
     float deltaTime,
     bool gameplayActive,
-    const Vector3& cameraPosition,
-    const Vector3& cameraRight,
-    const Vector3& cameraUp) {
+    const ge3::Vector3& cameraPosition,
+    const ge3::Vector3& cameraRight,
+    const ge3::Vector3& cameraUp) {
     const bool previewActive = coursePreviewActorRuntimeBridge_.Active();
     const CourseSpawnRuntime& presentationRuntime = previewActive
         ? coursePreviewActorRuntimeBridge_.Runtime()
@@ -19344,7 +19344,7 @@ void AppRunLoop::DispatchEnemyProjectilePresentation(
     railEnemyProjectileAudioBridge_.Update(audioInput);
     for (const EnemyProjectileAudioCue& cue :
          railEnemyProjectileAudioBridge_.Frame().cues) {
-        audio::SoundHandle sound{};
+        ge3::audio::SoundHandle sound{};
         switch (cue.kind) {
         case EnemyProjectileAudioCueKind::Launch:
             if(const auto* projectile=railEnemyProjectilePresentationBridge_.FindProjectile(cue.projectileId);
@@ -19418,7 +19418,7 @@ void AppRunLoop::ResetEnemyProjectilePresentation(bool resetGrazeState) {
 
 void AppRunLoop::DispatchEnemyAttackDefenseOutcomeFeedback() {
     // Indexed by EnemyAttackDefenseMethod. Read the current sound handles at dispatch.
-    static constexpr audio::SoundHandle AppRunLoop::* kSuccessSounds[] = {
+    static constexpr ge3::audio::SoundHandle AppRunLoop::* kSuccessSounds[] = {
         &AppRunLoop::railDefenseOutcomeSuccessSound_, // None
         &AppRunLoop::railDefenseInterruptSound_,      // Interrupt
         &AppRunLoop::railDefenseShootDownSound_,      // ShootDown
@@ -19431,7 +19431,7 @@ void AppRunLoop::DispatchEnemyAttackDefenseOutcomeFeedback() {
     for (const EnemyAttackDefenseOutcomeAudioCue& cue : feedback.audioCues) {
         const bool success = cue.outcome == EnemyAttackDefenseOutcome::Success;
         const auto methodIndex = static_cast<size_t>(cue.method);
-        const audio::SoundHandle sound = success && methodIndex < std::size(kSuccessSounds)
+        const ge3::audio::SoundHandle sound = success && methodIndex < std::size(kSuccessSounds)
             ? this->*kSuccessSounds[methodIndex]
             : railDefenseOutcomeFailedSound_;
         if (sound.IsValid() && cue.volume > 0.0f) {
@@ -19459,7 +19459,7 @@ void AppRunLoop::DispatchEnemyAttackDefenseOutcomeFeedback() {
 void AppRunLoop::DispatchThreatResponse() {
     const ThreatResponseFrame& response = railThreatResponseDirector_.Frame();
     for (const ThreatResponseCue& cue : response.cues) {
-        audio::SoundHandle sound{};
+        ge3::audio::SoundHandle sound{};
         float volume = 0.0f;
         switch (cue.kind) {
         case ThreatResponseCueKind::Graze:
@@ -19518,7 +19518,7 @@ void AppRunLoop::DispatchGameSessionPresentation(
     const GameSessionPresentationFrame& presentation =
         railShooterSessionPresentation_.Frame();
     for (const GameSessionPresentationCue& cue : presentation.cues) {
-        audio::SoundHandle sound{};
+        ge3::audio::SoundHandle sound{};
         switch (cue.kind) {
         case GameSessionPresentationCueKind::SessionStarted:
         case GameSessionPresentationCueKind::IntroCompleted:
@@ -19778,7 +19778,7 @@ void AppRunLoop::ProcessPostProcessShowcaseShortcuts() {
 
 bool AppRunLoop::CourseObjectEditSnapshot::HasSameObjects(
     const CourseObjectEditSnapshot& other) const {
-    const auto vectorKey = [](const Vector3& value) {
+    const auto vectorKey = [](const ge3::Vector3& value) {
         return std::tie(value.x, value.y, value.z);
     };
     const auto sameTerrain = [&vectorKey](
@@ -19934,7 +19934,7 @@ bool AppRunLoop::PreviewCourseObjectGizmoEditSession(
         if (item.type == 0) {
             if (courseObjectDrag_.gizmoMode == 2) {
                 if (const auto* value = findValue("CourseTerrainPlacement.rotation")) {
-                    const Vector3 before = CourseGizmoRotationDegrees(courseObjectDrag_.startRotation);
+                    const ge3::Vector3 before = CourseGizmoRotationDegrees(courseObjectDrag_.startRotation);
                     values.push_back({target, "CourseTerrainPlacement.rotation", CourseGizmoVec3Value({
                         CourseGizmoRotationDegrees(item.rotation).x + value->vec3Value.x - before.x,
                         CourseGizmoRotationDegrees(item.rotation).y + value->vec3Value.y - before.y,
@@ -19942,7 +19942,7 @@ bool AppRunLoop::PreviewCourseObjectGizmoEditSession(
                 }
             } else if (courseObjectDrag_.gizmoMode == 1) {
                 if (const auto* value = findValue("CourseTerrainPlacement.scale")) {
-                    const Vector3 start = courseObjectDrag_.startScale;
+                    const ge3::Vector3 start = courseObjectDrag_.startScale;
                     values.push_back({target, "CourseTerrainPlacement.scale", CourseGizmoVec3Value({
                         item.scale.x * value->vec3Value.x / (std::max)(safeEpsilon, start.x),
                         item.scale.y * value->vec3Value.y / (std::max)(safeEpsilon, start.y),
@@ -19965,8 +19965,8 @@ bool AppRunLoop::PreviewCourseObjectGizmoEditSession(
         } else {
             if (courseObjectDrag_.gizmoMode == 2) {
                 if (const auto* value = findValue("CourseRockCluster.rotation")) {
-                    const Vector3 before = CourseGizmoRotationDegrees(courseObjectDrag_.startRotation);
-                    const Vector3 itemDegrees = CourseGizmoRotationDegrees(item.rotation);
+                    const ge3::Vector3 before = CourseGizmoRotationDegrees(courseObjectDrag_.startRotation);
+                    const ge3::Vector3 itemDegrees = CourseGizmoRotationDegrees(item.rotation);
                     values.push_back({target, "CourseRockCluster.rotation", CourseGizmoVec3Value({
                         itemDegrees.x + value->vec3Value.x - before.x,
                         itemDegrees.y + value->vec3Value.y - before.y,
@@ -20074,8 +20074,8 @@ bool AppRunLoop::ApplyCourseObjectGizmoEditThroughServiceIfPossible() {
     const auto addVec3Edit =
         [&](const editor::EditorObjectHandle& target,
             const char* propertyPath,
-            const Vector3& beforeValue,
-            const Vector3& afterValue) {
+            const ge3::Vector3& beforeValue,
+            const ge3::Vector3& afterValue) {
             if (!CourseGizmoVectorChanged(beforeValue, afterValue)) {
                 return;
             }
@@ -20714,8 +20714,8 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
 #endif
 
     if (leftMousePressed && cursorInViewport && !imguiWantsMouse) {
-        Vector3 rayOrigin{};
-        Vector3 rayDirection{};
+        ge3::Vector3 rayOrigin{};
+        ge3::Vector3 rayDirection{};
         bool rayValid = false;
         CourseObjectBounds hit{};
         CourseObjectBounds localHit{};
@@ -20738,7 +20738,7 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
                 const std::vector<int>& indices = selectedBounds.type == 0
                     ? editor.selectedCourseTerrainPlacements
                     : editor.selectedCourseRockClusters;
-                Vector3 centerSum{};
+                ge3::Vector3 centerSum{};
                 uint32_t centerCount = 0;
                 for (const int index : indices) {
                     CourseObjectBounds itemBounds{};
@@ -20869,7 +20869,7 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
                 captureItem(hit.index);
             }
             if (editor.courseObjectPivotMode == 1 && courseObjectDrag_.items.size() > 1) {
-                Vector3 sum{};
+                ge3::Vector3 sum{};
                 uint32_t count = 0;
                 for (const CourseObjectDragState::Item& item : courseObjectDrag_.items) {
                     CourseObjectBounds itemBounds{};
@@ -20952,15 +20952,15 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
         const bool rotateMode = editor.courseObjectGizmoMode == 2;
         float scaleFactor = (std::max)(0.05f, 1.0f + (dx - dy) * scaleSensitivity);
         const float signedDrag = dx - dy;
-        Vector3 localTranslationDelta{
+        ge3::Vector3 localTranslationDelta{
             dx * moveSensitivity,
             -dy * moveSensitivity,
             -dy * moveSensitivity};
         float rotationDelta = signedDrag *
             (std::max)(0.0001f, editor.courseObjectRotateSensitivity);
         const int axis = courseObjectDrag_.axis;
-        Vector3 currentRayOrigin{};
-        Vector3 currentRayDirection{};
+        ge3::Vector3 currentRayOrigin{};
+        ge3::Vector3 currentRayDirection{};
         if (courseObjectDrag_.constraintValid &&
             MakeScreenRay(
                 viewportCursor,
@@ -20970,19 +20970,19 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
                 currentRayOrigin,
                 currentRayDirection)) {
             if (rotateMode && axis >= 0 && axis <= 2) {
-                Vector3 currentPoint{};
+                ge3::Vector3 currentPoint{};
                 if (editor::IntersectEditorGizmoRayPlane(
                         currentRayOrigin,
                         currentRayDirection,
                         courseObjectDrag_.pivotWorld,
                         courseObjectDrag_.constraintPlaneNormal,
                         &currentPoint)) {
-                    const Vector3 before = NormalizeOr(
+                    const ge3::Vector3 before = NormalizeOr(
                         Subtract(
                             courseObjectDrag_.startConstraintPoint,
                             courseObjectDrag_.pivotWorld),
                         courseObjectDrag_.handleAxes[(std::max)(0, (axis + 1) % 3)]);
-                    const Vector3 after = NormalizeOr(
+                    const ge3::Vector3 after = NormalizeOr(
                         Subtract(currentPoint, courseObjectDrag_.pivotWorld), before);
                     rotationDelta = editor::EditorGizmoSignedAngle(
                         before, after, courseObjectDrag_.constraintPlaneNormal);
@@ -20995,7 +20995,7 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
                         courseObjectDrag_.pivotWorld,
                         courseObjectDrag_.handleAxes[axis],
                         &currentParameter)) {
-                    const Vector3 worldDelta = Scale(
+                    const ge3::Vector3 worldDelta = Scale(
                         courseObjectDrag_.handleAxes[axis],
                         currentParameter - courseObjectDrag_.startAxisParameter);
                     localTranslationDelta = editor::ProjectEditorGizmoWorldDeltaToBasis(
@@ -21010,14 +21010,14 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
                     }
                 }
             } else if (axis >= 3 && axis <= 5) {
-                Vector3 currentPoint{};
+                ge3::Vector3 currentPoint{};
                 if (editor::IntersectEditorGizmoRayPlane(
                         currentRayOrigin,
                         currentRayDirection,
                         courseObjectDrag_.pivotWorld,
                         courseObjectDrag_.constraintPlaneNormal,
                         &currentPoint)) {
-                    const Vector3 worldDelta = Subtract(
+                    const ge3::Vector3 worldDelta = Subtract(
                         currentPoint, courseObjectDrag_.startConstraintPoint);
                     localTranslationDelta = editor::ProjectEditorGizmoWorldDeltaToBasis(
                         worldDelta,
@@ -21053,7 +21053,7 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
                     index,
                     runtimeState_.terrain.courseObjectEditRevision);
             if (rotateMode) {
-                Vector3 rotation = courseObjectDrag_.startRotation;
+                ge3::Vector3 rotation = courseObjectDrag_.startRotation;
                 float delta = rotationDelta;
                 if (editor.courseObjectSnapEnabled) {
                     const float snapRadians =
@@ -21062,7 +21062,7 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
                 }
                 const int rotateAxis = axis >= 0 ? axis : 1;
                 if (editor.courseObjectGizmoSpace == 0 && rotateAxis >= 0 && rotateAxis <= 2) {
-                    const Vector3& worldAxis = courseObjectDrag_.handleAxes[rotateAxis];
+                    const ge3::Vector3& worldAxis = courseObjectDrag_.handleAxes[rotateAxis];
                     rotation.x += delta * Dot(worldAxis, courseObjectDrag_.localAxes[0]);
                     rotation.y += delta * Dot(worldAxis, courseObjectDrag_.localAxes[1]);
                     rotation.z += delta * Dot(worldAxis, courseObjectDrag_.localAxes[2]);
@@ -21086,9 +21086,9 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
                                 CourseGizmoVec3Value(CourseGizmoRotationDegrees(rotation))},
                         }) || changed;
             } else if (scaleMode) {
-                Vector3 scale = Scale(courseObjectDrag_.startScale, scaleFactor);
+                ge3::Vector3 scale = Scale(courseObjectDrag_.startScale, scaleFactor);
                 if (editor.courseObjectGizmoSpace == 0 && axis >= 0 && axis <= 2) {
-                    const Vector3& worldAxis = courseObjectDrag_.handleAxes[axis];
+                    const ge3::Vector3& worldAxis = courseObjectDrag_.handleAxes[axis];
                     scale = courseObjectDrag_.startScale;
                     scale.x *= 1.0f + (scaleFactor - 1.0f) *
                         std::abs(Dot(worldAxis, courseObjectDrag_.localAxes[0]));
@@ -21182,7 +21182,7 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
                     index,
                     runtimeState_.terrain.courseObjectEditRevision);
             if (rotateMode) {
-                Vector3 rotation = courseObjectDrag_.startRotation;
+                ge3::Vector3 rotation = courseObjectDrag_.startRotation;
                 float delta = rotationDelta;
                 if (editor.courseObjectSnapEnabled) {
                     const float snapRadians =
@@ -21191,7 +21191,7 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
                 }
                 const int rotateAxis = axis >= 0 ? axis : 1;
                 if (editor.courseObjectGizmoSpace == 0 && rotateAxis >= 0 && rotateAxis <= 2) {
-                    const Vector3& worldAxis = courseObjectDrag_.handleAxes[rotateAxis];
+                    const ge3::Vector3& worldAxis = courseObjectDrag_.handleAxes[rotateAxis];
                     rotation.x += delta * Dot(worldAxis, courseObjectDrag_.localAxes[0]);
                     rotation.y += delta * Dot(worldAxis, courseObjectDrag_.localAxes[1]);
                     rotation.z += delta * Dot(worldAxis, courseObjectDrag_.localAxes[2]);
@@ -21217,9 +21217,9 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
             } else if (scaleMode) {
                 float minScale = courseObjectDrag_.startMinScale * scaleFactor;
                 float maxScale = courseObjectDrag_.startMaxScale * scaleFactor;
-                Vector3 spread = Scale(courseObjectDrag_.startSpread, scaleFactor);
+                ge3::Vector3 spread = Scale(courseObjectDrag_.startSpread, scaleFactor);
                 if (editor.courseObjectGizmoSpace == 0 && axis >= 0 && axis <= 2) {
-                    const Vector3& worldAxis = courseObjectDrag_.handleAxes[axis];
+                    const ge3::Vector3& worldAxis = courseObjectDrag_.handleAxes[axis];
                     minScale = courseObjectDrag_.startMinScale;
                     maxScale = courseObjectDrag_.startMaxScale;
                     spread = courseObjectDrag_.startSpread;
@@ -21298,7 +21298,7 @@ void AppRunLoop::ProcessCourseObjectViewportEditing() {
             } else {
                 float clearLane = courseObjectDrag_.startClearLaneRadius + localTranslationDelta.x;
                 float distance = courseObjectDrag_.startDistance + localTranslationDelta.z;
-                Vector3 spread = courseObjectDrag_.startSpread;
+                ge3::Vector3 spread = courseObjectDrag_.startSpread;
                 spread.y += localTranslationDelta.y;
                 if (axis < 0 && !shiftDown) distance = courseObjectDrag_.startDistance;
                 if (axis < 0 && shiftDown) spread.y = courseObjectDrag_.startSpread.y;
@@ -21690,7 +21690,7 @@ void AppRunLoop::ProcessIceProjectileMouseLaunch() {
         return;
     }
 
-    Vector3 target{};
+    ge3::Vector3 target{};
     if (!IntersectScreenPointWithZPlane(
             viewportCursor,
             viewportWidth,
@@ -21754,9 +21754,9 @@ void AppRunLoop::ProcessIceProjectileMouseLaunch() {
         }
     }
 
-    const Vector3 shotStart = {0.0f, -1.55f, -3.05f};
-    const Vector3 shotTarget = {target.x, target.y, 0.42f};
-    const Vector3 launchNdc = TransformCoord(shotStart, frameState_.viewProjectionMatrix);
+    const ge3::Vector3 shotStart = {0.0f, -1.55f, -3.05f};
+    const ge3::Vector3 shotTarget = {target.x, target.y, 0.42f};
+    const ge3::Vector3 launchNdc = TransformCoord(shotStart, frameState_.viewProjectionMatrix);
     const float cursorNdcX =
         (static_cast<float>(viewportCursor.x) / static_cast<float>(viewportWidth)) * 2.0f - 1.0f;
     const float cursorNdcY =
@@ -22059,7 +22059,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         ? railPostBossSequence_.Escape().LaunchPresentation() : railShooterSpeedDirector_.KillBoost().LaunchPresentation();
     if(!wreckActive && launch.Spinning()) {
         const auto& world=cameraVehicleFrame.worldMatrix;
-        const Vector3 pivot{world.m[3][0],world.m[3][1],world.m[3][2]};
+        const ge3::Vector3 pivot{world.m[3][0],world.m[3][1],world.m[3][2]};
         const auto up=railShooterVehicleMovement_.State().up;
         cameraVehicleFrame.worldMatrix=RailKillBoostPose::Apply(world,pivot,up,launch.SpinDegrees(),
             launch.Lift()+launch.BodyCompression(),launch.BodyPitchDegrees());
@@ -22198,7 +22198,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         }
     }
     if (!railTitleScreenVisible_ && !railGameOverScene_.Active() && graphContext.railEliteLens.w <= .002f) {
-        const auto heatShimmer = [&](Vector3 center, float radius, float strength) {
+        const auto heatShimmer = [&](ge3::Vector3 center, float radius, float strength) {
             if (strength < .03f) return;
             const auto p = ProjectRailOverlayPoint(center,frameState_.viewProjectionMatrix,windowWidth_,windowHeight_);
             if (!p.onscreen || !p.inDepth || p.behind) return;
@@ -22322,11 +22322,11 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                 }
             }
             std::array<float,2> shellLightDistances{185.0f*185.0f,185.0f*185.0f};
-            const auto lightShell=[&](Vector3 position,float strength) {
+            const auto lightShell=[&](ge3::Vector3 position,float strength) {
                 const auto delta=Subtract(position,frameState_.cameraWorldPosition);
                 const float distanceSquared=Dot(delta,delta);
                 if (distanceSquared>=shellLightDistances[1]) return;
-                const Vector4 light={position.x,position.y,position.z,strength};
+                const ge3::Vector4 light={position.x,position.y,position.z,strength};
                 if (distanceSquared<shellLightDistances[0]) {
                     shellLightDistances[1]=shellLightDistances[0];
                     camera.roadBatteryLights[1]=camera.roadBatteryLights[0];
@@ -22394,7 +22394,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                 if(strength<=camera.combatImpactLight.w)continue;
                 const auto point=blue?wreck.groundTurret.contact:wreck.crashPosition;
                 camera.combatImpactLight={point.x,point.y,point.z,strength};
-                camera.combatImpactTint=blue?Vector4{.18f,1.6f,5.4f,6.7f}:Vector4{5.2f,1.04f,.18f,4.8f};
+                camera.combatImpactTint=blue?ge3::Vector4{.18f,1.6f,5.4f,6.7f}:ge3::Vector4{5.2f,1.04f,.18f,4.8f};
             }
             for(const auto& contact:railLockVolley_.Contacts()) {
                 if (contact.rearPanelIndex>=0) {
@@ -22473,8 +22473,8 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                         const auto p=RailCombatImpact::Transform(flash.position,cartPose.worldMatrix,1);
                         const auto n=NormalizeOr(RailCombatImpact::Transform(flash.normal,cartPose.worldMatrix,0),{0,1,0});
                         const float cooling=RailCartImpactEnergy::Smooth(mark.age,.100f,.230f);
-                        const auto hue=flash.contact?Vector3{5.6f,4.8f,4.0f}:
-                            Add(Scale(Vector3{3.1f,2.9f,2.6f},1-cooling),Scale(mark.tint,3.1f*cooling));
+                        const auto hue=flash.contact?ge3::Vector3{5.6f,4.8f,4.0f}:
+                            Add(Scale(ge3::Vector3{3.1f,2.9f,2.6f},1-cooling),Scale(mark.tint,3.1f*cooling));
                         camera.combatMarkPosition[slots]={p.x,p.y,p.z,-.875f};
                         camera.combatMarkNormalAge[slots]={n.x,n.y,n.z,0};
                         camera.combatMarkTintRadius[slots]={hue.x*flash.intensity,hue.y*flash.intensity,hue.z*flash.intensity,flash.radius};
@@ -22488,7 +22488,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                         const auto position=RailCombatImpact::Transform(wheel.position,cartPose.worldMatrix,1);
                         const auto normal=NormalizeOr(RailCombatImpact::Transform(
                             {std::copysign(.56f,wheel.position.x),.22f,-.79f},cartPose.worldMatrix,0),{0,0,-1});
-                        const auto ink=Scale(Add(hit->tint,Vector3{.34f*wheel.heat,.38f*wheel.heat,.18f*wheel.heat}),
+                        const auto ink=Scale(Add(hit->tint,ge3::Vector3{.34f*wheel.heat,.38f*wheel.heat,.18f*wheel.heat}),
                             wheel.intensity*2.45f);
                         camera.combatMarkPosition[slots]={position.x,position.y,position.z,-.875f};
                         camera.combatMarkNormalAge[slots]={normal.x,normal.y,normal.z,0};
@@ -22507,7 +22507,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                         const auto position=RailCombatImpact::Transform(flash.position,cartPose.worldMatrix,1);
                         const auto facing=NormalizeOr(RailCombatImpact::Transform(flash.normal,cartPose.worldMatrix,0),{0,1,0});
                         const bool wing=rear==RailRearCartImpact::Type::Wing;
-                        const auto hue=flash.atContact || flash.contactReflection?Vector3{4.2f,3.4f,2.9f}:
+                        const auto hue=flash.atContact || flash.contactReflection?ge3::Vector3{4.2f,3.4f,2.9f}:
                             wing?Scale(mark.tint,2.65f):Add(Scale(mark.tint,2.65f),{.78f,.65f,.73f});
                         const auto ink=Scale(hue,flash.intensity);
                         camera.combatMarkPosition[slots]={position.x,position.y,position.z,-.875f};
@@ -22516,7 +22516,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                         ++slots;
                     }
                     if(rear==RailRearCartImpact::Type::Lightning) {
-                        const auto light=Add(mark.origin,Vector3{0,.28f,0});
+                        const auto light=Add(mark.origin,ge3::Vector3{0,.28f,0});
                         const float intensity=1.34f*RailRearCartImpact::LightningReflection(mark.age);
                         if(intensity>camera.combatImpactLight.w) {
                             camera.combatImpactLight={light.x,light.y,light.z,intensity};
@@ -22546,8 +22546,8 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                     }
                 }
                 if(slots==DrawCapacity)continue;
-                const Matrix4x4* world=nullptr;
-                const Matrix4x4* normalToWorld=nullptr;
+                const ge3::Matrix4x4* world=nullptr;
+                const ge3::Matrix4x4* normalToWorld=nullptr;
                 if(mark.owner==CartOwner && cart.visible && cart.transformData)world=&cart.transformData->World;
                 if(mark.owner!=CartOwner) {
                     const auto eligible=[&](const auto& item) {
@@ -22595,8 +22595,8 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                         part->materialData->padding[1]=static_cast<float>(mark.owner);
                         if(mark.needsSurfaceBinding) {
                             if(!surfaceProjected) {
-                                mark.localPoint=RailCombatImpact::Transform(mark.origin,Inverse(*world),1);
-                                mark.localNormal=NormalizeOr(RailCombatImpact::Transform(mark.normal,Transpose(*world),0),{0,0,-1});
+                                mark.localPoint=RailCombatImpact::Transform(mark.origin,ge3::Inverse(*world),1);
+                                mark.localNormal=NormalizeOr(RailCombatImpact::Transform(mark.normal,ge3::Transpose(*world),0),{0,0,-1});
                             }
                             if(surfaceProjected && mark.arc==Arc::Blue) {
                                 const auto& rearIds=railPostBossSequence_.ActorIds();
@@ -22626,8 +22626,8 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                     if(strength>camera.combatImpactLight.w) {
                         const auto light=Add(point,Scale(normal,.24f));
                         camera.combatImpactLight={light.x,light.y,light.z,strength};
-                        camera.combatImpactTint=cartDischarge?Vector4{mark.tint.x*2.6f,mark.tint.y*2.6f,mark.tint.z*2.6f,4.4f}:
-                            blue?Vector4{.18f,1.38f,4.9f,5.3f}:Vector4{.22f,2.40f,1.22f,4.6f};
+                        camera.combatImpactTint=cartDischarge?ge3::Vector4{mark.tint.x*2.6f,mark.tint.y*2.6f,mark.tint.z*2.6f,4.4f}:
+                            blue?ge3::Vector4{.18f,1.38f,4.9f,5.3f}:ge3::Vector4{.22f,2.40f,1.22f,4.6f};
                     }
                 }
                 // Quarter steps select the material response. Sixteenths encode arc color and projection.
@@ -22794,7 +22794,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                         crystal.verticalOffset, crystal.forwardOffset);
                     const auto basis = railPath_.Evaluate(crystal.distance + crystal.forwardOffset);
                     // A hanging cluster's emitter lies below its root, inside the cave.
-                    const auto rotation = MakeAffineMatrix(Vector3{1,1,1}, crystal.rotation, Vector3{});
+                    const auto rotation = ge3::MakeAffineMatrix(ge3::Vector3{1,1,1}, crystal.rotation, ge3::Vector3{});
                     const auto core = RailSceneryImpact::TransformPoint({0, crystal.scale.y * .30f, 0}, rotation, 0);
                     const auto position = Add(root, Add(Scale(basis.right, core.x),
                         Add(Scale(basis.up, core.y), Scale(basis.tangent, core.z))));
@@ -22851,10 +22851,10 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         const float covered=entry.blackout;
         graphContext.railCollapseDustStrength=0.68f*(std::clamp)(covered/0.65f,0.0f,1.0f);
     }
-    const auto projectPresentationPoint=[&](Vector3 world,Vector2& uv) {
-        const Vector4 clip = TransformToClipSpace({world.x, world.y, world.z, 1.0f}, frameState_.viewProjectionMatrix);
+    const auto projectPresentationPoint=[&](ge3::Vector3 world,ge3::Vector2& uv) {
+        const ge3::Vector4 clip = ge3::TransformToClipSpace({world.x, world.y, world.z, 1.0f}, frameState_.viewProjectionMatrix);
         if(!std::isfinite(clip.w) || clip.w<=0.1f) return false;
-        const Vector3 point{clip.x / clip.w, clip.y / clip.w, clip.z / clip.w};
+        const ge3::Vector3 point{clip.x / clip.w, clip.y / clip.w, clip.z / clip.w};
         if(!std::isfinite(point.x) || !std::isfinite(point.y) ||
             !std::isfinite(point.z) || point.z<0.0f || point.z>1.0f) return false;
         uv={(std::clamp)(point.x*0.5f+0.5f,0.04f,0.96f),
@@ -22868,7 +22868,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     }
     if(IsRailShooterSceneActive() && !railTitleScreenVisible_ && !railGameOverScene_.Active() &&
         !graphContext.HasRailFilmBurnPresentation() && railMinibossCombat_.FirstDefenseWeight()>.002f) {
-        Vector3 world{};
+        ge3::Vector3 world{};
         bool hasThreat=false;
         if(firstDefensePart==0) {
             const auto cue=BuildRailGatlingAimCue(railMinibossCombat_,railShooterSpawnRuntime_,railPath_,railShooterDistance_);
@@ -22883,7 +22883,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                 break;
             }
         }
-        Vector2 uv;
+        ge3::Vector2 uv;
         if(hasThreat && projectPresentationPoint(world,uv)) {
             railFirstDefenseAnchor_={(std::clamp)(uv.x,.16f,.84f),(std::clamp)(uv.y,.18f,.78f)};
         }
@@ -22903,16 +22903,16 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         // Off-screen/behind-camera roots contribute no clamped edge flare.
         for(size_t source=0;source<2 && source<boost.ribbonCount;++source) {
             const auto root=boost.ribbons[source].head;
-            const Vector4 clip = TransformToClipSpace({root.x, root.y, root.z, 1.0f}, frameState_.viewProjectionMatrix);
+            const ge3::Vector4 clip = ge3::TransformToClipSpace({root.x, root.y, root.z, 1.0f}, frameState_.viewProjectionMatrix);
             if(!std::isfinite(clip.w) || clip.w<=0.1f || !boost.ribbons[source].propulsion) continue;
-            const Vector3 ndc{clip.x / clip.w, clip.y / clip.w, clip.z / clip.w};
+            const ge3::Vector3 ndc{clip.x / clip.w, clip.y / clip.w, clip.z / clip.w};
             if(!std::isfinite(ndc.x+ndc.y+ndc.z) || ndc.z<0 || ndc.z>1) continue;
-            const Vector2 uv={ndc.x*0.5f+0.5f,0.5f-ndc.y*0.5f};
+            const ge3::Vector2 uv={ndc.x*0.5f+0.5f,0.5f-ndc.y*0.5f};
             const float edge=(std::min)({uv.x,1-uv.x,uv.y,1-uv.y});
             graphContext.railBoostLensSources[source]=uv;
             graphContext.railBoostLensVisibility[source]=rail_boost_detail::Smooth(edge/0.06f);
         }
-        Vector2 focus;
+        ge3::Vector2 focus;
         if (projectPresentationPoint(railPath_.Evaluate(railShooterDistance_+70.0f).position,focus))
             graphContext.railBoostBlurFocus={(std::clamp)(focus.x,0.35f,0.65f),
                 (std::clamp)(focus.y,0.28f,0.52f)};
@@ -22920,7 +22920,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     if(railTitleScreenVisible_ || graphContext.railFilmBurnProgress>0.0f) {
         const auto& path=railTitleScreenVisible_?railTitleScene_.Path():railPath_;
         const float distance=railTitleScreenVisible_?railTitleScene_.Distance():railShooterDistance_;
-        Vector2 focus;
+        ge3::Vector2 focus;
         if(projectPresentationPoint(path.Evaluate(distance+64.0f).position,focus))
             graphContext.railFilmBurnFocus={(std::clamp)(focus.x,0.25f,0.75f),
                 (std::clamp)(focus.y,0.22f,0.62f)};
@@ -23215,7 +23215,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     const int lastCarrierCapture=carrierFinishCapture?14:archFlightCapture?3:9;
     static int carrierCaptureIndex=0;
     static float previousCarrierDistance=0;
-    static Vector3 previousCarrierCenter{};
+    static ge3::Vector3 previousCarrierCenter{};
     bool carrierCaptureReady=false;
     if(carrierContinuityCapture) {
         float archAge=-1;
@@ -23415,8 +23415,8 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             static std::ofstream audit("logs/local_cart_review.csv");
             if(localCartSample==0)audit<<"sample,age,source,speed,rear_camera,hp,next_projectiles,r,g,b,x,y,z\n";
             const auto mark=std::find_if(marks.begin(),marks.end(),[&](const auto& m){return m.owner==RailCombatImpact::CartOwner && m.seed==localCartSequence;});
-            const Vector3 tint=mark!=marks.end()?mark->tint:Vector3{};
-            const Vector3 point=mark!=marks.end()?mark->localPoint:Vector3{};
+            const ge3::Vector3 tint=mark!=marks.end()?mark->tint:ge3::Vector3{};
+            const ge3::Vector3 point=mark!=marks.end()?mark->localPoint:ge3::Vector3{};
             size_t next=0;
             for(const auto& bullet:railShooterSpawnRuntime_.Bullets())if(bullet.active && !bullet.hitConsumed)++next;
             audit<<localCartSample<<','<<age<<','<<accepted.request.sourceId<<','<<railShooterVehicleMovement_.State().speed<<','
@@ -23997,7 +23997,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         partsState<<'\n';
         if(batteryLaunch) {
             partsState<<std::setprecision(9);
-            const auto writePoint=[&](const char* node,const char* mesh,Vector3 point) {
+            const auto writePoint=[&](const char* node,const char* mesh,ge3::Vector3 point) {
                 partsState<<batteryLaunch->ownerActorId<<','<<node<<','<<mesh<<','<<point.x<<','<<point.y<<','<<point.z<<'\n';
             };
             writePoint("launch","",RailLocalPoint(railPath_,batteryLaunch->spawnDistance+batteryLaunch->distanceOffset,

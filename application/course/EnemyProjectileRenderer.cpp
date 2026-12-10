@@ -7,23 +7,23 @@
 
 namespace {
 
-Vector3 Add(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Length(Vector3 value) noexcept {
+float Length(ge3::Vector3 value) noexcept {
     return std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
 }
 
-Vector4 TrajectoryColor(EnemyProjectileTrajectory trajectory, Vector4 base) noexcept {
+ge3::Vector4 TrajectoryColor(EnemyProjectileTrajectory trajectory, ge3::Vector4 base) noexcept {
     switch (trajectory) {
     case EnemyProjectileTrajectory::Direct:
         return {1.0f, (std::max)(base.y, 0.18f), 0.08f, base.w};
@@ -56,12 +56,12 @@ void EnemyProjectileRenderer::Update(const EnemyProjectileRenderInput& input) {
     const size_t budget = (std::max)(
         static_cast<size_t>(1),
         input.settings.maximumDrawProjectiles);
-    const Vector3 cameraRight = Length(input.cameraRight) > 0.00001f
+    const ge3::Vector3 cameraRight = Length(input.cameraRight) > 0.00001f
         ? Scale(input.cameraRight, 1.0f / Length(input.cameraRight))
-        : Vector3{1.0f, 0.0f, 0.0f};
-    const Vector3 cameraUp = Length(input.cameraUp) > 0.00001f
+        : ge3::Vector3{1.0f, 0.0f, 0.0f};
+    const ge3::Vector3 cameraUp = Length(input.cameraUp) > 0.00001f
         ? Scale(input.cameraUp, 1.0f / Length(input.cameraUp))
-        : Vector3{0.0f, 1.0f, 0.0f};
+        : ge3::Vector3{0.0f, 1.0f, 0.0f};
 
     frame_.proxies.reserve((std::min)(
         budget,
@@ -146,8 +146,8 @@ void EnemyProjectileRenderer::AppendWorldPrimitives(
                 proxy.trailColor,
                 16);
         } else if (proxy.trajectory == EnemyProjectileTrajectory::Predictive) {
-            const Vector3 right = Scale(proxy.cameraRight, radius * 1.35f);
-            const Vector3 up = Scale(proxy.cameraUp, radius * 1.35f);
+            const ge3::Vector3 right = Scale(proxy.cameraRight, radius * 1.35f);
+            const ge3::Vector3 up = Scale(proxy.cameraUp, radius * 1.35f);
             debugDraw.AddLine(
                 Add(proxy.worldPosition, right),
                 Add(proxy.worldPosition, up),

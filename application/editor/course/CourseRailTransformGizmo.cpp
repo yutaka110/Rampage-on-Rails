@@ -12,30 +12,30 @@ namespace {
 
 constexpr std::string_view kPointPrefix = "course-rail-point:";
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Cross(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Cross(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z,
         a.x * b.y - a.y * b.x};
 }
 
-float LengthSquared(const Vector3& value) { return Dot(value, value); }
+float LengthSquared(const ge3::Vector3& value) { return Dot(value, value); }
 
-Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float lengthSquared = LengthSquared(value);
     return lengthSquared > 0.000001f
         ? Scale(value, 1.0f / std::sqrt(lengthSquared)) : fallback;
@@ -118,7 +118,7 @@ void CourseRailTransformGizmo::BuildViewportOverlay(
     EditorViewportOverlayService& overlay) const {
     if (!state_.visible || coordinates_ == nullptr) return;
     auto sink = overlay.Sink(EditorViewportOverlayLayerId::AuthoringHelpers);
-    const auto submitLine = [&](const Vector3& a, const Vector3& b, uint32_t color, float width) {
+    const auto submitLine = [&](const ge3::Vector3& a, const ge3::Vector3& b, uint32_t color, float width) {
         const EditorViewportProjectedPoint pa = coordinates_->ProjectWorld(a);
         const EditorViewportProjectedPoint pb = coordinates_->ProjectWorld(b);
         if (pa.valid && pb.valid && pa.inDepth && pb.inDepth) {
@@ -126,8 +126,8 @@ void CourseRailTransformGizmo::BuildViewportOverlay(
                 EditorViewportOverlayItemOptions{true});
         }
     };
-    const auto drawAxis = [&](CourseRailGizmoHandle handle, const Vector3& axis, const char* label) {
-        const Vector3 end = Add(state_.pivot, Scale(axis, handleLength_));
+    const auto drawAxis = [&](CourseRailGizmoHandle handle, const ge3::Vector3& axis, const char* label) {
+        const ge3::Vector3 end = Add(state_.pivot, Scale(axis, handleLength_));
         const bool highlighted = state_.active == handle || state_.hovered == handle;
         const uint32_t color = HandleColor(handle, highlighted);
         submitLine(state_.pivot, end, color, highlighted ? 4.0f : 2.5f);
@@ -143,13 +143,13 @@ void CourseRailTransformGizmo::BuildViewportOverlay(
     drawAxis(CourseRailGizmoHandle::Y, basis_.y, "Y");
     drawAxis(CourseRailGizmoHandle::Z, basis_.z, "Z");
 
-    const auto drawPlane = [&](CourseRailGizmoHandle handle, const Vector3& a, const Vector3& b) {
+    const auto drawPlane = [&](CourseRailGizmoHandle handle, const ge3::Vector3& a, const ge3::Vector3& b) {
         const float inner = handleLength_ * 0.16f;
         const float outer = handleLength_ * 0.34f;
-        const Vector3 p0 = Add(state_.pivot, Add(Scale(a, inner), Scale(b, inner)));
-        const Vector3 p1 = Add(state_.pivot, Add(Scale(a, outer), Scale(b, inner)));
-        const Vector3 p2 = Add(state_.pivot, Add(Scale(a, outer), Scale(b, outer)));
-        const Vector3 p3 = Add(state_.pivot, Add(Scale(a, inner), Scale(b, outer)));
+        const ge3::Vector3 p0 = Add(state_.pivot, Add(Scale(a, inner), Scale(b, inner)));
+        const ge3::Vector3 p1 = Add(state_.pivot, Add(Scale(a, outer), Scale(b, inner)));
+        const ge3::Vector3 p2 = Add(state_.pivot, Add(Scale(a, outer), Scale(b, outer)));
+        const ge3::Vector3 p3 = Add(state_.pivot, Add(Scale(a, inner), Scale(b, outer)));
         const bool highlighted = state_.active == handle || state_.hovered == handle;
         const uint32_t color = HandleColor(handle, highlighted);
         submitLine(p0, p1, color, highlighted ? 3.0f : 1.5f);
@@ -233,8 +233,8 @@ CourseRailGizmoHandle CourseRailTransformGizmo::PickHandle(
             std::pair{CourseRailGizmoHandle::X, basis_.x},
             std::pair{CourseRailGizmoHandle::Y, basis_.y},
             std::pair{CourseRailGizmoHandle::Z, basis_.z}}) {
-        const Vector3 startWorld = Add(state_.pivot, Scale(candidate.second, handleLength_ * 0.38f));
-        const Vector3 endWorld = Add(state_.pivot, Scale(candidate.second, handleLength_));
+        const ge3::Vector3 startWorld = Add(state_.pivot, Scale(candidate.second, handleLength_ * 0.38f));
+        const ge3::Vector3 endWorld = Add(state_.pivot, Scale(candidate.second, handleLength_));
         const auto start = coordinates_->ProjectWorld(startWorld);
         const auto end = coordinates_->ProjectWorld(endWorld);
         if (!start.valid || !end.valid || !start.inDepth || !end.inDepth) continue;
@@ -250,7 +250,7 @@ CourseRailGizmoHandle CourseRailTransformGizmo::PickHandle(
             std::tuple{CourseRailGizmoHandle::XY, basis_.x, basis_.y},
             std::tuple{CourseRailGizmoHandle::YZ, basis_.y, basis_.z},
             std::tuple{CourseRailGizmoHandle::ZX, basis_.z, basis_.x}}) {
-        const Vector3 center = Add(state_.pivot,
+        const ge3::Vector3 center = Add(state_.pivot,
             Add(Scale(std::get<1>(candidate), handleLength_ * 0.25f),
                 Scale(std::get<2>(candidate), handleLength_ * 0.25f)));
         const auto projected = coordinates_->ProjectWorld(center);
@@ -285,8 +285,8 @@ bool CourseRailTransformGizmo::BeginDrag(
     state_.dragging = true;
     dragOriginPivot_ = state_.pivot;
     dragExpectedRevision_ = controller_->State().mutationRevision;
-    Vector3 planeA{};
-    Vector3 planeB{};
+    ge3::Vector3 planeA{};
+    ge3::Vector3 planeB{};
     if (PlaneAxes(handle, planeA, planeB)) {
         if (!RayPlane(displayX, displayY, dragOriginPivot_,
                 NormalizeOr(Cross(planeA, planeB), basis_.y), dragStartWorld_)) {
@@ -304,18 +304,18 @@ bool CourseRailTransformGizmo::BeginDrag(
 }
 
 void CourseRailTransformGizmo::UpdateDrag(float displayX, float displayY) {
-    Vector3 delta{};
-    Vector3 planeA{};
-    Vector3 planeB{};
+    ge3::Vector3 delta{};
+    ge3::Vector3 planeA{};
+    ge3::Vector3 planeB{};
     if (PlaneAxes(state_.active, planeA, planeB)) {
-        Vector3 current{};
-        const Vector3 normal = NormalizeOr(Cross(planeA, planeB), basis_.y);
+        ge3::Vector3 current{};
+        const ge3::Vector3 normal = NormalizeOr(Cross(planeA, planeB), basis_.y);
         if (!RayPlane(displayX, displayY, dragOriginPivot_, normal, current)) return;
-        const Vector3 raw = Subtract(current, dragStartWorld_);
+        const ge3::Vector3 raw = Subtract(current, dragStartWorld_);
         delta = Add(Scale(planeA, Dot(raw, planeA)), Scale(planeB, Dot(raw, planeB)));
     } else {
         float parameter = 0.0f;
-        const Vector3 axis = Axis(state_.active);
+        const ge3::Vector3 axis = Axis(state_.active);
         if (!RayAxisParameter(displayX, displayY, dragOriginPivot_, axis, parameter)) return;
         delta = Scale(axis, parameter - dragStartAxisParameter_);
     }
@@ -368,8 +368,8 @@ CourseRailTransformGizmo::Basis CourseRailTransformGizmo::ResolveBasis(
     const RailPath& path = model.RuntimePath();
     const auto& points = path.ControlPoints();
     if (pointIndex >= points.size()) return {};
-    const Vector3 previous = points[pointIndex > 0 ? pointIndex - 1 : pointIndex].position;
-    const Vector3 next = points[(std::min)(pointIndex + 1,
+    const ge3::Vector3 previous = points[pointIndex > 0 ? pointIndex - 1 : pointIndex].position;
+    const ge3::Vector3 next = points[(std::min)(pointIndex + 1,
         static_cast<uint32_t>(points.size() - 1))].position;
     Basis result{};
     result.z = NormalizeOr(Subtract(next, previous), {0.0f, 0.0f, 1.0f});
@@ -378,14 +378,14 @@ CourseRailTransformGizmo::Basis CourseRailTransformGizmo::ResolveBasis(
     return result;
 }
 
-Vector3 CourseRailTransformGizmo::Axis(CourseRailGizmoHandle handle) const {
+ge3::Vector3 CourseRailTransformGizmo::Axis(CourseRailGizmoHandle handle) const {
     if (handle == CourseRailGizmoHandle::X) return basis_.x;
     if (handle == CourseRailGizmoHandle::Y) return basis_.y;
     return basis_.z;
 }
 
 bool CourseRailTransformGizmo::PlaneAxes(
-    CourseRailGizmoHandle handle, Vector3& a, Vector3& b) const {
+    CourseRailGizmoHandle handle, ge3::Vector3& a, ge3::Vector3& b) const {
     if (handle == CourseRailGizmoHandle::XY) { a = basis_.x; b = basis_.y; return true; }
     if (handle == CourseRailGizmoHandle::YZ) { a = basis_.y; b = basis_.z; return true; }
     if (handle == CourseRailGizmoHandle::ZX) { a = basis_.z; b = basis_.x; return true; }
@@ -394,8 +394,8 @@ bool CourseRailTransformGizmo::PlaneAxes(
 
 bool CourseRailTransformGizmo::RayPlane(
     float displayX, float displayY,
-    const Vector3& planePoint, const Vector3& planeNormal,
-    Vector3& intersection) const {
+    const ge3::Vector3& planePoint, const ge3::Vector3& planeNormal,
+    ge3::Vector3& intersection) const {
     if (coordinates_ == nullptr) return false;
     const EditorViewportWorldRay ray = coordinates_->DisplayToWorldRay(displayX, displayY);
     const float denominator = ray.valid ? Dot(ray.direction, planeNormal) : 0.0f;
@@ -408,12 +408,12 @@ bool CourseRailTransformGizmo::RayPlane(
 
 bool CourseRailTransformGizmo::RayAxisParameter(
     float displayX, float displayY,
-    const Vector3& origin, const Vector3& axis,
+    const ge3::Vector3& origin, const ge3::Vector3& axis,
     float& parameter) const {
     if (coordinates_ == nullptr) return false;
     const EditorViewportWorldRay ray = coordinates_->DisplayToWorldRay(displayX, displayY);
     if (!ray.valid) return false;
-    const Vector3 w0 = Subtract(origin, ray.origin);
+    const ge3::Vector3 w0 = Subtract(origin, ray.origin);
     const float b = Dot(axis, ray.direction);
     const float d = Dot(axis, w0);
     const float e = Dot(ray.direction, w0);
@@ -423,18 +423,18 @@ bool CourseRailTransformGizmo::RayAxisParameter(
     return std::isfinite(parameter);
 }
 
-Vector3 CourseRailTransformGizmo::SnapDelta(
-    Vector3 delta, CourseRailGizmoHandle handle) const {
+ge3::Vector3 CourseRailTransformGizmo::SnapDelta(
+    ge3::Vector3 delta, CourseRailGizmoHandle handle) const {
     if (!settings_.snapEnabled) return delta;
     const auto snapped = [this](float value) {
         return std::round(value / settings_.gridSize) * settings_.gridSize;
     };
-    Vector3 a{};
-    Vector3 b{};
+    ge3::Vector3 a{};
+    ge3::Vector3 b{};
     if (PlaneAxes(handle, a, b)) {
         return Add(Scale(a, snapped(Dot(delta, a))), Scale(b, snapped(Dot(delta, b))));
     }
-    const Vector3 axis = Axis(handle);
+    const ge3::Vector3 axis = Axis(handle);
     return Scale(axis, snapped(Dot(delta, axis)));
 }
 

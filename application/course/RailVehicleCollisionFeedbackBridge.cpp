@@ -20,19 +20,19 @@ void SetError(std::string* errorMessage, const char* message) {
 
 bool Finite(float value) noexcept { return std::isfinite(value); }
 
-float Dot(Vector3 a, Vector3 b) noexcept {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Add(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector3 NormalizeOr(Vector3 value, Vector3 fallback) noexcept {
+ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback) noexcept {
     const float lengthSquared = Dot(value, value);
     if (!Finite(lengthSquared) || lengthSquared <= 0.0000001f) return fallback;
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
@@ -161,7 +161,7 @@ void RailVehicleCollisionFeedbackBridge::Update(
             const auto kind = lightning ? RailVehicleImpactKind::VeilLightning : beam ? RailVehicleImpactKind::VeilBeam
                 : wing ? RailVehicleImpactKind::Wing : heavy ? RailVehicleImpactKind::Heavy : gatling ? RailVehicleImpactKind::Gatling
                 : projectile ? RailVehicleImpactKind::Projectile : RailVehicleImpactKind::Contact;
-            const Vector3 normalWorld = NormalizeOr(
+            const ge3::Vector3 normalWorld = NormalizeOr(
                 result.request.impactNormalWorld,
                 Scale(vehicle->forward, -1.0f));
             responseNormalWorld_ = normalWorld;
@@ -172,7 +172,7 @@ void RailVehicleCollisionFeedbackBridge::Update(
             responseWorldPosition_ = result.request.hasWorldImpact
                 ? result.request.impactWorldPosition
                 : vehicle->damageVfxMountPosition;
-            const Vector3 impactOffset{responseWorldPosition_.x-vehicle->position.x,
+            const ge3::Vector3 impactOffset{responseWorldPosition_.x-vehicle->position.x,
                 responseWorldPosition_.y-vehicle->position.y,responseWorldPosition_.z-vehicle->position.z};
             if (accepted) {
                 responseOffsetLocal_ = {Dot(impactOffset,vehicle->right),Dot(impactOffset,vehicle->up),Dot(impactOffset,vehicle->forward)};
@@ -187,22 +187,22 @@ void RailVehicleCollisionFeedbackBridge::Update(
                 0.55f + result.appliedDamage / 100.0f,
                 0.55f, result.lethal ? 1.35f : 1.0f);
 
-            Vector3 direction{};
+            ge3::Vector3 direction{};
             if (result.request.hasWorldImpact &&
                 Finite(result.request.impactWorldPosition.x) && Finite(result.request.impactWorldPosition.y) &&
                 Finite(result.request.impactWorldPosition.z)) {
-                const Vector3 offset{result.request.impactWorldPosition.x-vehicle->position.x,
+                const ge3::Vector3 offset{result.request.impactWorldPosition.x-vehicle->position.x,
                     result.request.impactWorldPosition.y-vehicle->position.y,
                     result.request.impactWorldPosition.z-vehicle->position.z};
                 direction = {Dot(offset,vehicle->right),0,Dot(offset,vehicle->forward)};
                 if (std::abs(direction.x)<(ordinaryProjectile?.035f:.15f)) direction.x=0;
                 if (std::abs(direction.z)<0.15f) direction.z=0;
                 const float extent=(std::max)(1.0f,(std::max)(std::abs(direction.x),std::abs(direction.z)));
-                direction=wing?Vector3{(std::clamp)(direction.x/.85f,-1.0f,1.0f),0,0}:Scale(direction,1.0f/extent);
+                direction=wing?ge3::Vector3{(std::clamp)(direction.x/.85f,-1.0f,1.0f),0,0}:Scale(direction,1.0f/extent);
             }
             frame_.impactDirectionLocal=direction;
             frame_.hasImpactDirection=std::abs(direction.x)+std::abs(direction.z)>0.01f;
-            const Vector3 worldDirection=NormalizeOr(Add(Scale(vehicle->right,direction.x),
+            const ge3::Vector3 worldDirection=NormalizeOr(Add(Scale(vehicle->right,direction.x),
                 Scale(vehicle->forward,direction.z)),{0,0,0});
             frame_.impactDirectionScreen={Dot(worldDirection,input.listenerRight),Dot(worldDirection,input.listenerForward)};
             // Add a smooth impulse instead of restarting an active reaction.
@@ -263,10 +263,10 @@ void RailVehicleCollisionFeedbackBridge::Update(
                 for(uint32_t index=0; index<count && particles_.size()<128; ++index) {
                     RailVehicleImpactParticle particle;
                     particle.metal=gatling ? index==count-1 : index>=count-4;
-                    const Vector3 spread=Add(Add(Scale(vehicle->right,HashSigned(result.sequence,index*3)),
+                    const ge3::Vector3 spread=Add(Add(Scale(vehicle->right,HashSigned(result.sequence,index*3)),
                         Scale(vehicle->up,0.25f+std::abs(HashSigned(result.sequence,index*3+1)))),
                         Scale(vehicle->forward,HashSigned(result.sequence,index*3+2)));
-                    const Vector3 directionOut=NormalizeOr(Add(Scale(spread,input.settings.sparkSpread/0.75f),
+                    const ge3::Vector3 directionOut=NormalizeOr(Add(Scale(spread,input.settings.sparkSpread/0.75f),
                         projectile?Scale(normalWorld,1.05f):Scale(worldDirection,.65f)),vehicle->up);
                     particle.origin=particle.position=particle.previousPosition=responseWorldPosition_;
                     particle.velocity=Add(Scale(directionOut,(particle.metal ? 2.5f : projectile?8.0f:5.5f)*(heavy?1.28f:contact?1.25f:1.0f)),
@@ -298,7 +298,7 @@ void RailVehicleCollisionFeedbackBridge::Update(
     float gatlingHeave=0, gatlingBank=0, gatlingPitch=0;
     float rearHeave=0, rearBank=0, rearPitch=0;
     float projectileHeave=0, projectileBank=0, projectilePitch=0;
-    Vector2 projectilePushLocal{};
+    ge3::Vector2 projectilePushLocal{};
     if(vehicle!=nullptr && vehicle->initialized) for(const auto& response:responses_) {
         if(response.intensity<=0) continue;
         frame_.activeResponseRemainingSeconds=(std::max)(frame_.activeResponseRemainingSeconds,
@@ -394,7 +394,7 @@ void RailVehicleCollisionFeedbackBridge::Update(
             .45f*(std::clamp)(gatlingHeave,-1.15f,.60f) + (std::clamp)(rearHeave,-.48f,2.7f) +
             2.2f*(std::clamp)(projectileHeave,-.40f,1.0f));
         // Keep overlapping rounds within the recoil envelope in every axis.
-        const Vector3 projectilePush = Add(
+        const ge3::Vector3 projectilePush = Add(
             Scale(vehicle->right, -.12f * (std::clamp)(projectilePushLocal.x, -1.0f, 1.0f)),
             Scale(vehicle->forward, -.10f * (std::clamp)(projectilePushLocal.y, -1.0f, 1.0f)));
         frame_.bodyTranslationWorld = Add(Scale(vehicle->up,-bodyTravel),projectilePush);
@@ -424,13 +424,13 @@ void RailVehicleCollisionFeedbackBridge::AppendImpactPrimitives(ge3::debug::Debu
         const float t=particle.age/particle.lifetime;
         const float alpha=(1-t)*(1-t);
         if(particle.metal) {
-            const Vector4 metal{0.66f,0.75f,0.84f,alpha};
+            const ge3::Vector4 metal{0.66f,0.75f,0.84f,alpha};
             const float angle=particle.age*19;
-            const Vector3 edge{std::cos(angle)*particle.size,std::sin(angle)*particle.size,particle.size*0.35f};
+            const ge3::Vector3 edge{std::cos(angle)*particle.size,std::sin(angle)*particle.size,particle.size*0.35f};
             draw.AddLine(Add(particle.position,Scale(edge,-1)),Add(particle.position,edge),metal);
             draw.AddPoint(particle.position,particle.size*0.5f,{0.92f,0.95f,1,alpha});
         } else {
-            const Vector3 tail=Add(particle.position,Scale(NormalizeOr(particle.velocity,{0,1,0}),-0.24f*(1-t)));
+            const ge3::Vector3 tail=Add(particle.position,Scale(NormalizeOr(particle.velocity,{0,1,0}),-0.24f*(1-t)));
             draw.AddLine(tail,particle.position,{1,0.22f,0.035f,alpha*0.35f},{1,0.85f-0.4f*t,0.25f,alpha});
             draw.AddPoint(particle.position,particle.size*(1-t),{1,0.96f,0.75f,alpha});
         }

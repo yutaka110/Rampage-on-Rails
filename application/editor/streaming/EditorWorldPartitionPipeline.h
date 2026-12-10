@@ -61,8 +61,8 @@ struct EditorWorldPartitionCell {
     EditorWorldPartitionCellKey key{};
     EditorWorldPartitionCellState state = EditorWorldPartitionCellState::Unloaded;
     std::vector<std::string> entityGuids;
-    Vector3 boundsMin{};
-    Vector3 boundsMax{};
+    ge3::Vector3 boundsMin{};
+    ge3::Vector3 boundsMax{};
     uint32_t distanceCells = 0;
     bool alwaysLoaded = false;
     bool hardReferencePulled = false;
@@ -113,8 +113,8 @@ public:
         const EditorScene& scene,
         const EditorAssetRegistry& registry,
         EditorProductionMeshRuntimeCache& runtimeCache,
-        const Vector3& cameraWorldPosition,
-        const Matrix4x4& viewProjection,
+        const ge3::Vector3& cameraWorldPosition,
+        const ge3::Matrix4x4& viewProjection,
         ID3D12GraphicsCommandList* uploadCommandList,
         uint64_t completedFenceValue,
         uint64_t scheduledFenceValue,
@@ -136,7 +136,7 @@ public:
     const std::vector<std::string>& Diagnostics() const noexcept { return diagnostics_; }
 
     static EditorWorldPartitionCellKey CellForPosition(
-        const Vector3& position, float cellSize, std::string dataLayer = "Default");
+        const ge3::Vector3& position, float cellSize, std::string dataLayer = "Default");
     static uint32_t ChebyshevDistance(
         const EditorWorldPartitionCellKey& a,
         const EditorWorldPartitionCellKey& b) noexcept;
@@ -157,7 +157,7 @@ private:
         const EditorScene& scene,
         const EditorAssetRegistry& registry,
         EditorProductionMeshRuntimeCache& runtimeCache,
-        const std::unordered_map<std::string, Matrix4x4>& worlds,
+        const std::unordered_map<std::string, ge3::Matrix4x4>& worlds,
         uint64_t scheduledFenceValue);
     bool UploadHlod(
         HlodBuildResult&& result,

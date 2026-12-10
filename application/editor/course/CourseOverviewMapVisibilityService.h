@@ -22,7 +22,7 @@ struct CourseOverviewMapDrawBatch final {
     CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
     uint32_t color = 0xffffffffu;
     float thickness = 1.0f;
-    std::vector<Vector2> points;
+    std::vector<ge3::Vector2> points;
 };
 
 struct CourseOverviewMapVisibilitySettings final {

@@ -25,7 +25,7 @@ struct CourseOverviewMapEditSettings final {
 };
 
 struct CourseOverviewMapEditInput final {
-    Vector2 mapPosition{};
+    ge3::Vector2 mapPosition{};
     CourseOverviewMapPickResult hovered{};
     bool primaryPressed = false;
     bool primaryDown = false;
@@ -77,11 +77,11 @@ public:
 private:
     bool CanMutate(CourseOverviewMapItemKind kind) const;
     bool BeginDrag(const CourseOverviewMapPickResult& pick);
-    void UpdateDrag(Vector2 mapPosition);
+    void UpdateDrag(ge3::Vector2 mapPosition);
     void CommitDrag();
-    void AddRailPoint(Vector2 mapPosition);
-    void AddEnemy(Vector2 mapPosition);
-    void AddWave(Vector2 mapPosition);
+    void AddRailPoint(ge3::Vector2 mapPosition);
+    void AddEnemy(ge3::Vector2 mapPosition);
+    void AddWave(ge3::Vector2 mapPosition);
     void Delete(const CourseOverviewMapPickResult& pick);
     void RefreshPreview();
     void SelectCreated(EditorDomainId domain, std::string guid, std::string displayName);

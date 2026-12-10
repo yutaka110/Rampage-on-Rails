@@ -33,7 +33,7 @@ std::string FormatFloat(float value) {
     return stream.str();
 }
 
-std::string FormatVector(const Vector3& value) {
+std::string FormatVector(const ge3::Vector3& value) {
     return FormatFloat(value.x) + " " + FormatFloat(value.y) + " " + FormatFloat(value.z);
 }
 
@@ -130,7 +130,7 @@ public:
                     ? "Select a supported Asset before placement."
                     : assetBindingError_);
         }
-        std::vector<Vector3> points;
+        std::vector<ge3::Vector3> points;
         if (kind_ == PlacementToolKind::SelectedAssetBrush) {
             points = stroke_.Samples();
         } else if (acceptRequested_) {
@@ -245,7 +245,7 @@ public:
         auto sink = overlay.Sink(EditorViewportOverlayLayerId::AuthoringHelpers);
         const uint32_t previewColor = 0xff55e6ffu;
         const uint32_t strokeColor = 0xff70ff91u;
-        const auto marker = [&](const Vector3& world, uint32_t color, float radius) {
+        const auto marker = [&](const ge3::Vector3& world, uint32_t color, float radius) {
             if (coordinates_ == nullptr) return;
             const EditorViewportProjectedPoint point = coordinates_->ProjectWorld(world);
             if (!point.valid || !point.inDepth || !point.render.valid) return;
@@ -257,7 +257,7 @@ public:
         };
         if (preview_.valid) marker(preview_.position, previewColor,
             kind_ == PlacementToolKind::SelectedAssetBrush ? 18.0f : 12.0f);
-        for (const Vector3& sample : stroke_.Samples()) marker(sample, strokeColor, 7.0f);
+        for (const ge3::Vector3& sample : stroke_.Samples()) marker(sample, strokeColor, 7.0f);
     }
 
     std::string ViewportHint() const override {
@@ -459,7 +459,7 @@ private:
     EditorPlacementQueryResult preview_{};
     const EditorViewportCoordinateService* coordinates_ = nullptr;
     EditorPreparedWorldMutation prepared_{};
-    Vector3 singlePosition_{};
+    ge3::Vector3 singlePosition_{};
     std::string assetGuid_;
     std::string assetType_;
     std::string sourceLabel_;

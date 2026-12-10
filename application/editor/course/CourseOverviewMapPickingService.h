@@ -17,8 +17,8 @@ struct CourseOverviewMapPickResult final {
     CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
     EditorObjectHandle handle{};
     std::string guid;
-    Vector2 mapPosition{};
-    Vector3 worldPosition{};
+    ge3::Vector2 mapPosition{};
+    ge3::Vector3 worldPosition{};
     float railDistance = 0.0f;
     float distancePixels = 0.0f;
 };
@@ -29,11 +29,11 @@ class CourseOverviewMapPickingService final {
 public:
     std::vector<CourseOverviewMapPickResult> PickAll(
         const CourseOverviewMapFrame& frame,
-        Vector2 mapPosition,
+        ge3::Vector2 mapPosition,
         CourseOverviewMapPickSettings settings = {}) const;
     CourseOverviewMapPickResult Pick(
         const CourseOverviewMapFrame& frame,
-        Vector2 mapPosition,
+        ge3::Vector2 mapPosition,
         std::size_t cycleOffset = 0,
         CourseOverviewMapPickSettings settings = {}) const;
 };

@@ -11,15 +11,15 @@
 
 // HUD と回帰テストで共有する画面上の描画データ。白点は照準、色付きの枠と番号は確定ロックを表す。
 struct RailReticleSegment final {
-    Vector2 start{},end{};
+    ge3::Vector2 start{},end{};
     float opacity=1.0f,strokeScale=1.0f,highlight=0.0f;
 };
 struct RailLockReticleVisual final {
     static constexpr float CaptureDuration=0.15f, ReleaseDuration=0.12f;
     std::array<RailReticleSegment,40> segments{};
     size_t segmentCount=0;
-    Vector2 center{},halfExtent{},ordinalPosition{};
-    Vector4 ink{},edge{};
+    ge3::Vector2 center{},halfExtent{},ordinalPosition{};
+    ge3::Vector4 ink{},edge{};
     float stroke=0,edgeWidth=0,dotSize=0,capture=0;
     bool visible=false;
 };
@@ -37,7 +37,7 @@ void DrawRailReticleFrame(
         const auto& segment = visual.segments[i];
         if (segment.highlight > 0.001f) {
             drawSoftLine(segment.start, segment.end, visual.stroke * 3.0f,
-                Vector4{0.12f, 0.78f, 1.0f, visual.ink.w * segment.highlight * 0.32f});
+                ge3::Vector4{0.12f, 0.78f, 1.0f, visual.ink.w * segment.highlight * 0.32f});
         }
     }
     for (std::size_t i = 0; i < visual.segmentCount; ++i) {
@@ -57,7 +57,7 @@ void DrawRailReticleFrame(
 }
 
 // 指定した中心と大きさから、照準枠の四隅を作る。
-inline RailLockReticleVisual BuildRailReticleCorners(Vector2 center,Vector2 extent,
+inline RailLockReticleVisual BuildRailReticleCorners(ge3::Vector2 center,ge3::Vector2 extent,
         float length,float scale,float opacity) {
     RailLockReticleVisual result;
     if(!std::isfinite(center.x) || !std::isfinite(center.y) || !std::isfinite(scale) ||
@@ -67,7 +67,7 @@ inline RailLockReticleVisual BuildRailReticleCorners(Vector2 center,Vector2 exte
     result.stroke=1.6f*scale;result.edgeWidth=1.0f*scale;
     result.edge={0.008f,0.014f,0.022f,0.98f*(std::clamp)(opacity,0.0f,1.0f)};
     for(float sx:{-1.0f,1.0f}) for(float sy:{-1.0f,1.0f}) {
-        const Vector2 corner{center.x+sx*extent.x,center.y+sy*extent.y};
+        const ge3::Vector2 corner{center.x+sx*extent.x,center.y+sy*extent.y};
         result.segments[result.segmentCount++]={corner,{corner.x-sx*length,corner.y}};
         result.segments[result.segmentCount++]={corner,{corner.x,corner.y-sy*length}};
     }
@@ -75,7 +75,7 @@ inline RailLockReticleVisual BuildRailReticleCorners(Vector2 center,Vector2 exte
 }
 
 // プレイヤーの照準位置に白い照準枠を作り、押下状態と開始演出に合わせて広げる。
-inline RailLockReticleVisual BuildRailAimReticleVisual(Vector2 center,bool lockHeld,
+inline RailLockReticleVisual BuildRailAimReticleVisual(ge3::Vector2 center,bool lockHeld,
         float scale,float opacity,float startupSpread=0) {
     if(!std::isfinite(scale) || !std::isfinite(startupSpread)) return {};
     scale=(std::clamp)(scale,0.5f,2.0f);
@@ -100,7 +100,7 @@ inline RailLockReticleVisual BuildRailConfirmedReticleVisual(const RailLockToken
         8.0f*scale,scale,opacity);
     if(!result.visible) return result;
     result.segmentCount=0;
-    const auto append=[&](Vector2 a,Vector2 b,float alpha=1.0f,float width=1.0f,float highlight=0.0f) {
+    const auto append=[&](ge3::Vector2 a,ge3::Vector2 b,float alpha=1.0f,float width=1.0f,float highlight=0.0f) {
         if(result.segmentCount<result.segments.size())
             result.segments[result.segmentCount++]={a,b,alpha,width,highlight};
     };
@@ -110,9 +110,9 @@ inline RailLockReticleVisual BuildRailConfirmedReticleVisual(const RailLockToken
         const float angle=side*0.16f*settle,c=std::cos(angle),s=std::sin(angle);
         const auto point=[&](float x,float y) {
             const float dx=side*x;
-            return Vector2{result.center.x+side*rx+c*dx-s*y,result.center.y+s*dx+c*y};
+            return ge3::Vector2{result.center.x+side*rx+c*dx-s*y,result.center.y+s*dx+c*y};
         };
-        const std::array<Vector2,10> jaw{{{-10*scale,-ry},{-4*scale,-ry},{0,-ry+4*scale},
+        const std::array<ge3::Vector2,10> jaw{{{-10*scale,-ry},{-4*scale,-ry},{0,-ry+4*scale},
             {0,-6*scale},{-3*scale,-3*scale},{-3*scale,3*scale},{0,6*scale},
             {0,ry-4*scale},{-4*scale,ry},{-10*scale,ry}}};
         for(size_t i=1;i<jaw.size();++i) {
@@ -162,7 +162,7 @@ void DrawRailConfirmedLockMarkers(
     const float margin = 120.0f * input.hudScale;
     for (std::size_t index = 0; index < input.tokens.size(); ++index) {
         const RailLockToken& token = input.tokens[index];
-        const Vector2 position = token.acquiredScreenPosition;
+        const ge3::Vector2 position = token.acquiredScreenPosition;
         if (!std::isfinite(position.x) || !std::isfinite(position.y) ||
             position.x < -margin || position.y < -margin ||
             position.x > static_cast<float>(input.viewportWidth) + margin ||
@@ -181,15 +181,15 @@ void DrawRailConfirmedLockMarkers(
 
         // 番号は敵の中央を避け、背景、文字の縁取り、前景の文字の順に描く。
         drawBackground(visual.ordinalPosition, 20.0f * input.hudScale, 13.0f * input.hudScale,
-            Vector4{0.008f, 0.014f, 0.022f, input.opacity * 0.72f});
+            ge3::Vector4{0.008f, 0.014f, 0.022f, input.opacity * 0.72f});
         const float scale = 0.54f * input.hudScale;
         const auto ordinal = (std::min)(index + 1, std::size_t{99});
-        const auto drawOrdinal = [&](Vector2 center, const Vector4& color) {
+        const auto drawOrdinal = [&](ge3::Vector2 center, const ge3::Vector4& color) {
             drawGlyph(static_cast<char>('0' + ordinal / 10), center.x - 12 * scale, center.y - 9 * scale, scale, color);
             drawGlyph(static_cast<char>('0' + ordinal % 10), center.x, center.y - 9 * scale, scale, color);
         };
-        for (const Vector2 offset : {Vector2{-input.hudScale, 0}, Vector2{input.hudScale, 0},
-                 Vector2{0, -input.hudScale}, Vector2{0, input.hudScale}}) {
+        for (const ge3::Vector2 offset : {ge3::Vector2{-input.hudScale, 0}, ge3::Vector2{input.hudScale, 0},
+                 ge3::Vector2{0, -input.hudScale}, ge3::Vector2{0, input.hudScale}}) {
             drawOrdinal({visual.ordinalPosition.x + offset.x, visual.ordinalPosition.y + offset.y}, visual.edge);
         }
         drawOrdinal(visual.ordinalPosition, visual.ink);
@@ -205,11 +205,11 @@ inline RailLockReticleVisual BuildRailReleasedReticleVisual(const RailLockToken&
     if(!result.visible) return result;
     scale=(std::clamp)(scale,0.5f,2.0f);
     const float t=age/RailLockReticleVisual::ReleaseDuration,ease=1-(1-t)*(1-t);
-    const auto open=[&](Vector2 point,float side) {
-        const Vector2 pivot{result.center.x+side*result.halfExtent.x,result.center.y};
+    const auto open=[&](ge3::Vector2 point,float side) {
+        const ge3::Vector2 pivot{result.center.x+side*result.halfExtent.x,result.center.y};
         const float angle=-side*0.10f*ease,c=std::cos(angle),s=std::sin(angle);
         const float dx=point.x-pivot.x,dy=point.y-pivot.y;
-        return Vector2{pivot.x+side*6*scale*ease+c*dx-s*dy,pivot.y+s*dx+c*dy};
+        return ge3::Vector2{pivot.x+side*6*scale*ease+c*dx-s*dy,pivot.y+s*dx+c*dy};
     };
     for(size_t i=0;i<result.segmentCount;++i) {
         auto& segment=result.segments[i];
@@ -236,7 +236,7 @@ void DrawRailReleasedLockMarkers(
         if (laser.age >= RailLockReticleVisual::ReleaseDuration || (laser.resolved && !laser.hit)) {
             continue;
         }
-        const std::optional<Vector2> screenPosition = projectEndpoint(laser.end);
+        const std::optional<ge3::Vector2> screenPosition = projectEndpoint(laser.end);
         if (!screenPosition) {
             continue;
         }
@@ -261,7 +261,7 @@ struct RailLockCaptureSound final {
 
 // 新規取得位置と保持中のロック数から、取得音または上限到達音を決める。
 inline RailLockCaptureSound BuildRailLockCaptureSound(
-    std::optional<Vector2> acquiredScreenPosition,
+    std::optional<ge3::Vector2> acquiredScreenPosition,
     std::size_t lockCount,
     int maximumLocks,
     uint32_t viewportWidth,
@@ -271,7 +271,7 @@ inline RailLockCaptureSound BuildRailLockCaptureSound(
         !acquiredScreenPosition) {
         return result;
     }
-    const Vector2 point = *acquiredScreenPosition;
+    const ge3::Vector2 point = *acquiredScreenPosition;
     if (!std::isfinite(point.x) || !std::isfinite(point.y)) {
         return result;
     }

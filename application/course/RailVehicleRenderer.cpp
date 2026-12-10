@@ -7,7 +7,7 @@ namespace {
 
 constexpr float kDegreesToRadians = 0.01745329251994329577f;
 
-float Distance(Vector3 a, Vector3 b) noexcept {
+float Distance(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     const float z = a.z - b.z;
@@ -36,7 +36,7 @@ void RailVehicleRenderer::Update(const RailVehicleRenderInput& input) {
     const float yaw = std::atan2(actor.forward.x, actor.forward.z);
     const float railPitch = std::asin((std::clamp)(
         -actor.forward.y, -1.0f, 1.0f));
-    const Vector3 rotation{
+    const ge3::Vector3 rotation{
         railPitch + actor.visualPitchDegrees * kDegreesToRadians,
         yaw + actor.visualYawDegrees * kDegreesToRadians,
         -actor.visualBankDegrees * kDegreesToRadians,
@@ -46,7 +46,7 @@ void RailVehicleRenderer::Update(const RailVehicleRenderInput& input) {
     frame_.actorId = actor.actorId;
     frame_.meshId = actor.meshId;
     frame_.fallbackMeshId = actor.fallbackMeshId;
-    frame_.worldMatrix = MakeAffineMatrix(
+    frame_.worldMatrix = ge3::MakeAffineMatrix(
         actor.visualScale,
         rotation,
         actor.position);

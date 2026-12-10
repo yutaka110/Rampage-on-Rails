@@ -657,7 +657,7 @@ EditorAutomationGateResult RunFeatureGuardGate() {
             panelLayout.ViewportRect(),
             1280,
             720,
-            MakeIdentity4x4()});
+            ge3::MakeIdentity4x4()});
     std::vector<EditorViewportPickResult> picks;
     picks.push_back(
         MakeEditorViewportPickResult(
@@ -843,7 +843,7 @@ EditorAutomationGateResult RunViewportCorrectnessGate() {
         EditorPanelRect{100.0f, 50.0f, 800.0f, 450.0f},
         1600,
         900,
-        MakeIdentity4x4()});
+        ge3::MakeIdentity4x4()});
     scenario.Expect(coordinates.ViewportAvailable(), "viewport coordinate context is available");
 
     const EditorViewportCoordinatePoint viewportCenter =
@@ -902,7 +902,7 @@ EditorAutomationGateResult RunViewportCorrectnessGate() {
         "display point outside viewport is rejected before mutation");
 
     const EditorViewportProjectedPoint projectedCenter =
-        coordinates.ProjectWorld(Vector3{0.0f, 0.0f, 0.5f});
+        coordinates.ProjectWorld(ge3::Vector3{0.0f, 0.0f, 0.5f});
     scenario.Expect(projectedCenter.valid, "world point projects through viewport contract");
     scenario.Expect(projectedCenter.inDepth, "world projection reports valid depth");
     scenario.Expect(projectedCenter.onscreen, "world center projection is onscreen");
@@ -915,15 +915,15 @@ EditorAutomationGateResult RunViewportCorrectnessGate() {
     scenario.Expect(nearValue(projectedCenter.display.y, 275.0f), "world center projection display Y");
 
     const EditorViewportProjectedPoint projectedOffscreen =
-        coordinates.ProjectWorld(Vector3{2.0f, 0.0f, 0.5f});
+        coordinates.ProjectWorld(ge3::Vector3{2.0f, 0.0f, 0.5f});
     scenario.Expect(projectedOffscreen.valid, "offscreen world point still produces projection data");
     scenario.Expect(projectedOffscreen.inDepth, "offscreen world point can remain in depth");
     scenario.Expect(!projectedOffscreen.onscreen, "offscreen world point is not considered onscreen");
     scenario.Expect(
-        nearValue(coordinates.WorldToRender(Vector3{0.0f, 0.0f, 0.5f}).x, 800.0f),
+        nearValue(coordinates.WorldToRender(ge3::Vector3{0.0f, 0.0f, 0.5f}).x, 800.0f),
         "WorldToRender shares ProjectWorld render mapping");
     scenario.Expect(
-        nearValue(coordinates.WorldToDisplay(Vector3{0.0f, 0.0f, 0.5f}).y, 275.0f),
+        nearValue(coordinates.WorldToDisplay(ge3::Vector3{0.0f, 0.0f, 0.5f}).y, 275.0f),
         "WorldToDisplay shares ProjectWorld display mapping");
 
     EditorSelection gizmoSelection;
@@ -1130,7 +1130,7 @@ EditorAutomationGateResult RunPerformanceBudgetGate() {
     EditorViewportCoordinateService overlayCoordinates;
     const EditorPanelRect overlayRect{0.0f, 0.0f, 1280.0f, 720.0f};
     overlayCoordinates.Update(EditorViewportCoordinateContext{
-        overlayRect, 1280, 720, MakeIdentity4x4()});
+        overlayRect, 1280, 720, ge3::MakeIdentity4x4()});
     EditorViewportRenderTargetState overlayTarget{};
     overlayTarget.enabled = true;
     overlayTarget.displayRect = overlayRect;
@@ -1148,7 +1148,7 @@ EditorAutomationGateResult RunPerformanceBudgetGate() {
         MeasureMs(
             [&]() {
                 overlay.BeginFrame(EditorViewportOverlayFrameContext{
-                    overlayTarget, 1280, 720, &overlayCoordinates, Vector3{}, 1.0f});
+                    overlayTarget, 1280, 720, &overlayCoordinates, ge3::Vector3{}, 1.0f});
                 auto sink = overlay.Sink(EditorViewportOverlayLayerId::ObjectLabels);
                 for (int index = 0; index < 10000; ++index) {
                     const float x = 320.0f + static_cast<float>(index % 8) * 3.0f;
@@ -1925,7 +1925,7 @@ EditorAutomationGateResult RunProductionPlacementGate() {
 
     EditorViewportCoordinateService coordinates;
     coordinates.Update(EditorViewportCoordinateContext{
-        {0.0f, 0.0f, 100.0f, 100.0f}, 100, 100, MakeIdentity4x4()});
+        {0.0f, 0.0f, 100.0f, 100.0f}, 100, 100, ge3::MakeIdentity4x4()});
     EditorModeRegistry modes;
     RegisterDefaultEditorModes(modes);
     uint32_t committedTools = 0;
@@ -2119,7 +2119,7 @@ EditorAutomationGateResult RunProductionTerrainGate() {
 
     EditorViewportCoordinateService coordinates;
     coordinates.Update(EditorViewportCoordinateContext{
-        {0.0f, 0.0f, 100.0f, 100.0f}, 100, 100, MakeIdentity4x4()});
+        {0.0f, 0.0f, 100.0f, 100.0f}, 100, 100, ge3::MakeIdentity4x4()});
     EditorInteractiveToolEnvironment environment{};
     environment.coordinates = &coordinates;
     environment.execution = &execution;
@@ -2316,7 +2316,7 @@ EditorAutomationGateResult RunProductionGeometryGate() {
 
     EditorViewportCoordinateService coordinates;
     coordinates.Update(EditorViewportCoordinateContext{
-        {0.0f, 0.0f, 100.0f, 100.0f}, 100, 100, MakeIdentity4x4()});
+        {0.0f, 0.0f, 100.0f, 100.0f}, 100, 100, ge3::MakeIdentity4x4()});
     EditorInteractiveToolEnvironment environment{};
     environment.selection = &selection;
     environment.coordinates = &coordinates;
@@ -2682,7 +2682,7 @@ EditorAutomationGateResult RunProductionSceneInstanceGate() {
         "E-6 resolves one durable E-5 Mesh into shared Renderer and Physics views");
 
     EditorProductionScenePipeline pipeline;
-    const Matrix4x4 identity = MakeIdentity4x4();
+    const ge3::Matrix4x4 identity = ge3::MakeIdentity4x4();
     const bool synced = pipeline.Sync(
         scene, registry, runtimeCache, {0.0f, 0.0f, -10.0f}, identity,
         nullptr, 0, 0, &error);
@@ -3465,7 +3465,7 @@ EditorAutomationGateResult RunProductionMultiLightClusterShadowGate() {
     EditorScene scene;
     const auto addLight = [&](std::string guid, std::string_view type,
                               std::vector<EditorSceneProperty> properties,
-                              Vector3 translation = {}) {
+                              ge3::Vector3 translation = {}) {
         EditorSceneEntity* entity = scene.CreateEntity(guid, {}, guid);
         if (entity == nullptr || !scene.AddComponent(guid, std::string(type))) return;
         entity = scene.FindEntity(guid);
@@ -3497,7 +3497,7 @@ EditorAutomationGateResult RunProductionMultiLightClusterShadowGate() {
     policy.maximumShadowMaps = 1;
     policy.shadowMapSize = 512;
     EditorProductionLightingPipeline cpuPipeline(policy);
-    const Matrix4x4 identity = MakeIdentity4x4();
+    const ge3::Matrix4x4 identity = ge3::MakeIdentity4x4();
     const bool cpuReady = cpuPipeline.Sync(
         scene, {}, identity, identity, identity, 1280, 720, 0.1f, 1000.0f, &error);
     scenario.Expect(
@@ -3683,7 +3683,7 @@ EditorAutomationGateResult RunProductionGpuDrivenVisibilityGate() {
     EditorProductionTexturePipeline textures;
     EditorProductionShaderPipeline shaders;
     const bool synced = initialized && pipeline.Sync(
-        {packet}, materials, textures, shaders, MakeIdentity4x4(), 0, 1, &error);
+        {packet}, materials, textures, shaders, ge3::MakeIdentity4x4(), 0, 1, &error);
     scenario.Expect(
         synced && pipeline.Ready() && pipeline.Batches().size() == 1 &&
             pipeline.Batches()[0].range.commandCapacity == 1 &&
@@ -3710,7 +3710,7 @@ EditorAutomationGateResult RunProductionGpuDrivenVisibilityGate() {
     scenario.Expect(dispatched && submitted,
         "WARP executes reset, GPU visibility cull, compact command generation, and asynchronous count readback without device removal");
     if (submitted) pipeline.Sync(
-        {packet}, materials, textures, shaders, MakeIdentity4x4(), 1, 2, &error);
+        {packet}, materials, textures, shaders, ge3::MakeIdentity4x4(), 1, 2, &error);
     scenario.Expect(
         submitted && pipeline.Stats().gpuVisibleInstances == 1 &&
             pipeline.Stats().readbacks == 1 && pipeline.Stats().commandLayoutValidated,
@@ -3719,7 +3719,7 @@ EditorAutomationGateResult RunProductionGpuDrivenVisibilityGate() {
     EditorProductionSceneRenderPacket overflowPacket = packet;
     overflowPacket.entityGuid = "commercial-e11-budget-fallback";
     pipeline.Sync({packet, overflowPacket}, materials, textures, shaders,
-        MakeIdentity4x4(), 1, 3, &error);
+        ge3::MakeIdentity4x4(), 1, 3, &error);
     scenario.Expect(
         pipeline.Policy().maximumInstances == 1 && pipeline.Policy().maximumBatches == 1 &&
             pipeline.Stats().rejectedByInstanceBudget == 1 &&
@@ -3870,7 +3870,7 @@ EditorAutomationGateResult RunProductionWorldPartitionGate() {
     bool hlodReady = false;
     if (initialized) {
         for (uint32_t attempt = 0; attempt < 100 && !hlodReady; ++attempt) {
-            pipeline.Sync(scene, registry, runtimeCache, {}, MakeIdentity4x4(),
+            pipeline.Sync(scene, registry, runtimeCache, {}, ge3::MakeIdentity4x4(),
                 commandList.Get(), 0, 1, &error);
             hlodReady = !pipeline.HlodPackets().empty() &&
                 pipeline.Stats().completedHlodBuilds > 0;
@@ -3915,7 +3915,7 @@ EditorAutomationGateResult RunProductionWorldPartitionGate() {
         SUCCEEDED(commandList->Reset(allocator.Get(), nullptr));
     for (uint32_t attempt = 0; transitionListReady && attempt < 100; ++attempt) {
         pipeline.Sync(scene, registry, runtimeCache, {350.0f, 0.0f, 0.0f},
-            MakeIdentity4x4(), commandList.Get(), 1, 2, &error);
+            ge3::MakeIdentity4x4(), commandList.Get(), 1, 2, &error);
         if (pipeline.IsEntitySourceResident("commercial-e12-far") &&
             !pipeline.IsEntitySourceResident("commercial-e12-near") &&
             !pipeline.IsEntitySourceResident("commercial-e12-target")) break;
@@ -3934,7 +3934,7 @@ EditorAutomationGateResult RunProductionWorldPartitionGate() {
     EditorWorldPartitionPipeline constrained;
     const bool constrainedReady = warpReady && constrained.Initialize(
         device.Get(), constrainedPolicy, &error) && constrained.Sync(
-            scene, registry, runtimeCache, {}, MakeIdentity4x4(),
+            scene, registry, runtimeCache, {}, ge3::MakeIdentity4x4(),
             commandList.Get(), 1, 2, &error);
     scenario.Expect(
         constrainedReady && constrained.Stats().rejectedByCellBudget > 0 &&
@@ -4102,9 +4102,9 @@ EditorAutomationGateResult RunProductionNavigationGate() {
     if (initialized) {
         for (uint32_t attempt = 0; attempt < 120 && !tilesReady; ++attempt) {
             worldPartition.Sync(scene, registry, runtimeCache, {8.0f, 2.0f, 2.0f},
-                MakeIdentity4x4(), commandList.Get(), 0, 1, &error);
+                ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error);
             productionScene.Sync(scene, registry, runtimeCache, {8.0f, 2.0f, 2.0f},
-                MakeIdentity4x4(), commandList.Get(), 0, 1, &error,
+                ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error,
                 &worldPartition.SourceResidentEntities());
             navigation.Sync(scene, productionScene, worldPartition, &error);
             const auto snapshot = navigation.Snapshot();
@@ -4129,7 +4129,7 @@ EditorAutomationGateResult RunProductionNavigationGate() {
     const EditorNavigationPathResult detourPath = navigation.FindPath(
         carvedSnapshot, {2.0f, 1.0f, 2.0f}, {22.0f, 1.0f, 2.0f});
     const bool detoured = std::any_of(detourPath.points.begin(), detourPath.points.end(),
-        [](const Vector3& point) { return point.z > 4.0f; });
+        [](const ge3::Vector3& point) { return point.z > 4.0f; });
     scenario.Expect(
         detourPath.Succeeded() && detourPath.points.size() >= 2 && detoured &&
             detourPath.visitedNodes <= navigationPolicy.maximumQueryNodes,
@@ -4300,9 +4300,9 @@ EditorAutomationGateResult RunProductionAiBehaviorGate() {
     bool synced = false;
     if (initialized) {
         synced = worldPartition.Sync(scene, registry, runtimeCache, {0.0f, 2.0f, 0.0f},
-                MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
+                ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
             productionScene.Sync(scene, registry, runtimeCache, {0.0f, 2.0f, 0.0f},
-                MakeIdentity4x4(), commandList.Get(), 0, 1, &error,
+                ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error,
                 &worldPartition.SourceResidentEntities()) &&
             navigation.Sync(scene, productionScene, worldPartition, &error) &&
             ai.Sync(scene, registry, productionScene, worldPartition, navigation, 0.1f, &error);
@@ -4365,7 +4365,7 @@ EditorAutomationGateResult RunProductionAiBehaviorGate() {
         scene.AddComponent(secondAgent->guid, std::string(kEditorAiAgentComponentType),
             &behaviorReference);
     worldPartition.Sync(scene, registry, runtimeCache, {0.0f, 2.0f, 0.0f},
-        MakeIdentity4x4(), commandList.Get(), 0, 1, &error);
+        ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error);
     EditorProductionAiPolicy capacityPolicy{};
     capacityPolicy.maximumAgents = 1;
     EditorProductionAiPipeline capacity;
@@ -4376,7 +4376,7 @@ EditorAutomationGateResult RunProductionAiBehaviorGate() {
         "deterministic GUID ordering and capacity budgets reject excess Agents with observable telemetry");
 
     const bool unloaded = worldPartition.Sync(scene, registry, runtimeCache,
-            {1600.0f, 2.0f, 1600.0f}, MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
+            {1600.0f, 2.0f, 1600.0f}, ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
         ai.Sync(scene, registry, productionScene, worldPartition, navigation, 0.1f, &error);
     scenario.Expect(unloaded && ai.Stats().activeAgents == 0 && ai.DebugSnapshots().empty(),
         "World Partition Cell unload removes Agent runtime and perception state without stale cross-cell ownership");
@@ -4573,9 +4573,9 @@ EditorAutomationGateResult RunProductionAiWorldGate() {
     bool synced = false;
     if (initialized) {
         synced = worldPartition.Sync(scene, registry, runtimeCache, {0.0f, 2.0f, 0.0f},
-                MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
+                ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
             productionScene.Sync(scene, registry, runtimeCache, {0.0f, 2.0f, 0.0f},
-                MakeIdentity4x4(), commandList.Get(), 0, 1, &error,
+                ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error,
                 &worldPartition.SourceResidentEntities()) &&
             navigation.Sync(scene, productionScene, worldPartition, &error) &&
             behaviorPipeline.Sync(scene, registry, productionScene, worldPartition,
@@ -4589,7 +4589,7 @@ EditorAutomationGateResult RunProductionAiWorldGate() {
 
     const EditorCrowdAgentSnapshot* crowdA = aiWorld.CrowdSnapshot("commercial-e15-agent-a");
     const EditorCrowdAgentSnapshot* crowdB = aiWorld.CrowdSnapshot("commercial-e15-agent-b");
-    const auto speed = [](Vector3 value) {
+    const auto speed = [](ge3::Vector3 value) {
         return std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
     };
     scenario.Expect(crowdA != nullptr && crowdB != nullptr && crowdA->constrained &&
@@ -4689,7 +4689,7 @@ EditorAutomationGateResult RunProductionAiWorldGate() {
         "GUID-stable Crowd/slot capacity and EQS candidate budget reject excess work before frame stalls");
 
     const bool unloaded = worldPartition.Sync(scene, registry, runtimeCache,
-            {1600.0f, 2.0f, 1600.0f}, MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
+            {1600.0f, 2.0f, 1600.0f}, ge3::MakeIdentity4x4(), commandList.Get(), 0, 1, &error) &&
         aiWorld.Sync(scene, worldPartition, behaviorPipeline, 0.1f, &error);
     scenario.Expect(unloaded && aiWorld.CrowdSnapshots().empty() &&
             aiWorld.SmartObjectSlots().empty(),
@@ -4861,7 +4861,7 @@ EditorAutomationGateResult RunProductionAiAuthoringGate() {
     EditorViewportOverlayService overlay;
     overlay.SetCommandBudget(64);
     EditorViewportCoordinateService coordinates;
-    coordinates.Update({{0, 0, 1280, 720}, 1280, 720, MakeIdentity4x4()});
+    coordinates.Update({{0, 0, 1280, 720}, 1280, 720, ge3::MakeIdentity4x4()});
     EditorViewportRenderTargetState target{};
     target.enabled = true; target.displayRect = {0, 0, 1280, 720};
     target.renderWidth = 1280; target.renderHeight = 720;
@@ -5345,7 +5345,7 @@ EditorAutomationGateResult RunNorthStarWorkflowGate() {
         true, false, true, false, true, true, false});
     EditorViewportCoordinateService viewportCoordinates;
     viewportCoordinates.Update(EditorViewportCoordinateContext{
-        {0.0f, 0.0f, 1280.0f, 720.0f}, 1280, 720, MakeIdentity4x4()});
+        {0.0f, 0.0f, 1280.0f, 720.0f}, 1280, 720, ge3::MakeIdentity4x4()});
     EditorTransformGizmoService gizmo;
     bool gizmoModesReady = true;
     const EditorTransformGizmoMode modes[] = {

@@ -87,7 +87,7 @@ inline float SiegePedestalKick(float age) {
     const float u=age/.23f;
     return .045f*std::sin(3.14159265f*u)*(1-u);
 }
-inline Vector3 MuzzleLocalAtPhase(std::string_view mesh,int barrel,float phase,float recoil=0) {
+inline ge3::Vector3 MuzzleLocalAtPhase(std::string_view mesh,int barrel,float phase,float recoil=0) {
     const auto g=ForMesh(mesh);
     if(mesh=="gatling_turret") {
         const float angle=phase+float(barrel%6)*6.28318530718f/6;
@@ -95,7 +95,7 @@ inline Vector3 MuzzleLocalAtPhase(std::string_view mesh,int barrel,float phase,f
     }
     return {(barrel&1?1.0f:-1.0f)*g.muzzleSide,g.muzzleHeight,-g.muzzleForward+recoil};
 }
-inline Vector3 MuzzleLocal(std::string_view mesh,int barrel,float seconds) {
+inline ge3::Vector3 MuzzleLocal(std::string_view mesh,int barrel,float seconds) {
     return MuzzleLocalAtPhase(mesh,barrel,GatlingRotation(seconds));
 }
 }

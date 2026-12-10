@@ -47,31 +47,31 @@ bool Finite(float value) {
     return std::isfinite(value);
 }
 
-bool Finite(const Vector3& value) {
+bool Finite(const ge3::Vector3& value) {
     return Finite(value.x) && Finite(value.y) && Finite(value.z);
 }
 
-Vector3 Add(const Vector3& left, const Vector3& right) {
+ge3::Vector3 Add(const ge3::Vector3& left, const ge3::Vector3& right) {
     return {left.x + right.x, left.y + right.y, left.z + right.z};
 }
 
-Vector3 Subtract(const Vector3& left, const Vector3& right) {
+ge3::Vector3 Subtract(const ge3::Vector3& left, const ge3::Vector3& right) {
     return {left.x - right.x, left.y - right.y, left.z - right.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& left, const Vector3& right) {
+float Dot(const ge3::Vector3& left, const ge3::Vector3& right) {
     return left.x * right.x + left.y * right.y + left.z * right.z;
 }
 
-float LengthSquared(const Vector3& value) {
+float LengthSquared(const ge3::Vector3& value) {
     return Dot(value, value);
 }
 
-Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float lengthSquared = LengthSquared(value);
     if (!Finite(lengthSquared) || lengthSquared <= kDirectionEpsilon) {
         return fallback;
@@ -83,7 +83,7 @@ float Degrees(float radians) {
     return radians * (180.0f / kPi);
 }
 
-float AngleDegrees(const Vector3& left, const Vector3& right) {
+float AngleDegrees(const ge3::Vector3& left, const ge3::Vector3& right) {
     return Degrees(std::acos((std::clamp)(Dot(left, right), -1.0f, 1.0f)));
 }
 
@@ -173,7 +173,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
         return;
     }
 
-    const Vector3 rawDirection = NormalizeOr(input.rawAim->worldRayDirection, {});
+    const ge3::Vector3 rawDirection = NormalizeOr(input.rawAim->worldRayDirection, {});
     if (LengthSquared(rawDirection) <= kDirectionEpsilon) {
         hasRetainedTarget_ = false;
         return;
@@ -189,7 +189,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
         candidate.worldPosition = anchor.worldPosition;
         candidate.retainedTarget = hasRetainedTarget_ && SameTarget(anchor.target, retainedTarget_);
 
-        const Vector3 toTarget = Subtract(anchor.worldPosition, input.rawAim->worldRayOrigin);
+        const ge3::Vector3 toTarget = Subtract(anchor.worldPosition, input.rawAim->worldRayOrigin);
         const float distanceSquared = LengthSquared(toTarget);
         candidate.distance = distanceSquared > 0.0f ? std::sqrt(distanceSquared) : 0.0f;
         if (anchor.target.actorId == 0 || !Finite(anchor.worldPosition) ||
@@ -210,7 +210,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
             continue;
         }
 
-        const Vector3 targetDirection = NormalizeOr(toTarget, rawDirection);
+        const ge3::Vector3 targetDirection = NormalizeOr(toTarget, rawDirection);
         candidate.angularErrorDegrees = AngleDegrees(rawDirection, targetDirection);
         const float candidateAcquireAngle = candidate.retainedTarget
             ? baseAcquireAngle * (std::max)(1.0f, settings.retentionAngleMultiplier)
@@ -330,7 +330,7 @@ void RailAimAssistSystem::Update(const RailAimAssistFrameInput& input) {
     frame_.retainedTarget = best->retainedTarget;
 
     // 操作速度に応じて補助の強さを調整し、補正角度と補正速度に上限を設ける。
-    const Vector3 targetDirection = NormalizeOr(
+    const ge3::Vector3 targetDirection = NormalizeOr(
         Subtract(best->worldPosition, input.rawAim->worldRayOrigin),
         rawDirection);
     const float intent = Clamp01(

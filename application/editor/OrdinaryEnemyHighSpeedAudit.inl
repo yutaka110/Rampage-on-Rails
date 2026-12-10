@@ -51,8 +51,8 @@ void TestOrdinaryAimedIntercept(RegressionRunner& runner) {
             for(int frame=1;frame<=int(std::ceil(aim.flightSeconds*fps));++frame) {
                 step.playerDistance=start+speed*frame*dt;projectiles.Update(bullets,step);
                 const auto& p=bullets[center];
-                const Vector3 a{p.previousLateralOffset,p.previousVerticalOffset-4,p.previousDistanceOffset-(start+speed*(frame-1)*dt)};
-                const Vector3 b{p.lateralOffset-a.x,p.verticalOffset-4-a.y,p.distanceOffset-step.playerDistance-a.z};
+                const ge3::Vector3 a{p.previousLateralOffset,p.previousVerticalOffset-4,p.previousDistanceOffset-(start+speed*(frame-1)*dt)};
+                const ge3::Vector3 b{p.lateralOffset-a.x,p.verticalOffset-4-a.y,p.distanceOffset-step.playerDistance-a.z};
                 const float n=b.x*b.x+b.y*b.y+b.z*b.z;
                 const float t=n>1e-8f?(std::clamp)(-(a.x*b.x+a.y*b.y+a.z*b.z)/n,0.0f,1.0f):0;
                 closest=(std::min)(closest,std::sqrt((a.x+t*b.x)*(a.x+t*b.x)+(a.y+t*b.y)*(a.y+t*b.y)+(a.z+t*b.z)*(a.z+t*b.z)));
@@ -147,8 +147,8 @@ __declspec(noinline) void TestOrdinaryEnemyHighSpeedAudit(RegressionRunner& runn
     attacks<<"scenario,fps,mode,actor,asset,pattern,intent,warning,visible_seconds,fire,contact,accepted_damage,closest_surface,shots,contacts,source_lead,flight,fire_gap,fire_speed,compensated,censored\n";
     struct Attack {float warning=-1,visible=0,fire=-1,contact=-1,damage=0,closest=1000000,lead=0,flight=0,gap=0,speed=0;unsigned shots=0,contacts=0;bool compensated=false;};
     struct Actor {std::string asset,pattern,gate;float screen=0,firstDamage=-1;uint64_t firstIntent=0;bool entered=false,killed=false;float response=-1;};
-    const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
-    const auto unit=[](Vector3 v){const float n=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return RailMothership::Scale(v,1/(std::max)(.0001f,n));};
+    const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+    const auto unit=[](ge3::Vector3 v){const float n=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return RailMothership::Scale(v,1/(std::max)(.0001f,n));};
     unsigned scenarioCount=0,actorCount=0,shotCount=0;
     for(const auto& scenario:scenarios)for(int fps:respond?std::vector<int>{30}:std::vector<int>{30,60,120})for(int mode:{0,1,2}) {
         const float dt=1.0f/fps;const bool boosted=mode==2;const float constantSpeed=mode==0?30.0f:64.0f;
@@ -209,9 +209,9 @@ __declspec(noinline) void TestOrdinaryEnemyHighSpeedAudit(RegressionRunner& runn
             const auto& mf=cameraMount.Frame();ci.mountedCameraActive=mf.active;ci.mountedCameraAnchor=mf.anchorWorldPosition;ci.mountedCameraOffset=mf.cameraOffset;ci.mountedTargetOffset=mf.targetOffset;ci.mountedCameraBlend=mf.anchorBlend;ci.mountedMaximumCorrection=mf.maximumAnchorCorrection;
             ci.vehicleFramingActive=true;auto half=controls.vehicle.collisionHalfExtents;half.y+=.6f;
             for(size_t i=0;i<8;++i){const auto& v=vehicle.State();ci.vehicleBoundsCorners[i]=RailMothership::Add(v.position,RailMothership::Add(RailMothership::Scale(v.right,(i&1)?half.x:-half.x),RailMothership::Add(RailMothership::Scale(v.up,(i&2)?half.y:-half.y),RailMothership::Scale(v.forward,(i&4)?half.z:-half.z))));}
-            const auto view=camera.Evaluate(ci);const auto right=unit(cross(view.gameplayUp,view.gameplayForward)),up=cross(view.gameplayForward,right);auto cameraWorld=MakeIdentity4x4();
-            const Vector3 rows[]={right,up,view.gameplayForward,view.gameplayPosition};for(int row=0;row<4;++row){cameraWorld.m[row][0]=rows[row].x;cameraWorld.m[row][1]=rows[row].y;cameraWorld.m[row][2]=rows[row].z;}
-            const auto vp=Multiply(Inverse(cameraWorld),MakePerspectiveFovMatrix(view.fovY,16.0f/9,.1f,2000));
+            const auto view=camera.Evaluate(ci);const auto right=unit(cross(view.gameplayUp,view.gameplayForward)),up=cross(view.gameplayForward,right);auto cameraWorld=ge3::MakeIdentity4x4();
+            const ge3::Vector3 rows[]={right,up,view.gameplayForward,view.gameplayPosition};for(int row=0;row<4;++row){cameraWorld.m[row][0]=rows[row].x;cameraWorld.m[row][1]=rows[row].y;cameraWorld.m[row][2]=rows[row].z;}
+            const auto vp=ge3::Multiply(ge3::Inverse(cameraWorld),ge3::MakePerspectiveFovMatrix(view.fovY,16.0f/9,.1f,2000));
             const float playerY=controls.vehicle.bodyVerticalOffset+controls.vehicle.mounts.player.y;
             const bool allow=view.allowEnemyFire && view.stableForAiming && !view.hardTransition && !ship.introductionActive;
             CourseEnemyFireSafetyFrameInput safety;safety.railPath=&rail;safety.course=&course;safety.terrainSettings=&terrain;safety.terrainEdits=&course.terrainEditLayer;safety.terrainCollision=&world;safety.ingressRoutes=ingress;

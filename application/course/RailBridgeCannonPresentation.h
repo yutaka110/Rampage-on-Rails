@@ -8,12 +8,12 @@ namespace RailBridgeCannon {
 inline constexpr float DischargeTailSeconds = .80f;
 inline constexpr float ImpactFlashSeconds = .10f;
 
-inline Vector3 LerpPoint(Vector3 a, Vector3 b, float t) {
+inline ge3::Vector3 LerpPoint(ge3::Vector3 a, ge3::Vector3 b, float t) {
     return {std::lerp(a.x,b.x,t),std::lerp(a.y,b.y,t),std::lerp(a.z,b.z,t)};
 }
 
 struct Feed {
-    Vector3 tip{}, bend{}, throat{}, mouth{};
+    ge3::Vector3 tip{}, bend{}, throat{}, mouth{};
     float strength = 0.0f;
     float heatFront = 0.0f;
 
@@ -21,7 +21,7 @@ struct Feed {
         return TwinShieldDestructionSmooth(heatFront,t+.01f,t+.14f);
     }
 
-    Vector3 Point(float t) const {
+    ge3::Vector3 Point(float t) const {
         const auto a=LerpPoint(tip,bend,t);
         const auto b=LerpPoint(bend,throat,t);
         const auto c=LerpPoint(throat,mouth,t);
@@ -31,7 +31,7 @@ struct Feed {
 
 struct Frame {
     std::array<Feed,4> feeds{};
-    Vector3 mouth{}, head{};
+    ge3::Vector3 mouth{}, head{};
     float charge = 0.0f;
     float compression = 0.0f;
     float mouthHeat = 0.0f;
@@ -41,7 +41,7 @@ struct Frame {
     float impactPower = 0.0f;
 };
 
-inline Frame Evaluate(const RailVeilAttackFrame& gun, Vector3 storedMuzzle, Vector3 impact, float age) {
+inline Frame Evaluate(const RailVeilAttackFrame& gun, ge3::Vector3 storedMuzzle, ge3::Vector3 impact, float age) {
     Frame frame;
     const float sinceFire=age-RailBridgeEscape::FireSeconds;
     const float sinceImpact=age-RailBridgeEscape::ImpactSeconds;
@@ -70,8 +70,8 @@ inline Frame Evaluate(const RailVeilAttackFrame& gun, Vector3 storedMuzzle, Vect
         const float side=(i%2)==0?-1.0f:1.0f;
         const float vertical=upper?1.0f:-1.0f;
         const auto wing=RailVeilModel::EvaluatePart(1+i%2,gun,false,false).local;
-        const auto worldPoint=[&](Vector3 p) {
-            const Vector3 local{
+        const auto worldPoint=[&](ge3::Vector3 p) {
+            const ge3::Vector3 local{
                 p.x*wing.m[0][0]+p.y*wing.m[1][0]+p.z*wing.m[2][0]+wing.m[3][0],
                 p.x*wing.m[0][1]+p.y*wing.m[1][1]+p.z*wing.m[2][1]+wing.m[3][1],
                 p.x*wing.m[0][2]+p.y*wing.m[1][2]+p.z*wing.m[2][2]+wing.m[3][2]};

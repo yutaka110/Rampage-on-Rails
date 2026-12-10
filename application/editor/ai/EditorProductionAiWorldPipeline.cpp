@@ -18,33 +18,33 @@ void SetError(std::string* output, std::string value) {
     if (output != nullptr) *output = std::move(value);
 }
 
-float Length(Vector3 value) {
+float Length(ge3::Vector3 value) {
     return std::sqrt(value.x * value.x + value.y * value.y + value.z * value.z);
 }
 
-Vector3 Add(Vector3 a, Vector3 b) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(Vector3 a, Vector3 b) {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector3 NormalizeOrZero(Vector3 value) {
+ge3::Vector3 NormalizeOrZero(ge3::Vector3 value) {
     const float length = Length(value);
-    return length <= kEpsilon ? Vector3{} : Scale(value, 1.0f / length);
+    return length <= kEpsilon ? ge3::Vector3{} : Scale(value, 1.0f / length);
 }
 
-Vector3 ClampLength(Vector3 value, float maximum) {
+ge3::Vector3 ClampLength(ge3::Vector3 value, float maximum) {
     const float length = Length(value);
     return length <= maximum || length <= kEpsilon ? value : Scale(value, maximum / length);
 }
 
-float Dot(Vector3 a, Vector3 b) {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
@@ -341,15 +341,15 @@ bool EditorProductionAiWorldPipeline::Sync(
     stats_.loadedEqsPrograms = loadedPrograms;
     diagnostics_.clear();
 
-    std::unordered_map<std::string, Matrix4x4> worlds;
+    std::unordered_map<std::string, ge3::Matrix4x4> worlds;
     std::unordered_set<std::string> visiting;
-    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> Matrix4x4 {
+    const auto resolveWorld = [&](const auto& self, const EditorSceneEntity& entity) -> ge3::Matrix4x4 {
         if (const auto found = worlds.find(entity.guid); found != worlds.end()) return found->second;
-        if (!visiting.insert(entity.guid).second) return MakeIdentity4x4();
+        if (!visiting.insert(entity.guid).second) return ge3::MakeIdentity4x4();
         const EditorSceneComponent* transform = scene.FindComponent(entity, kEditorTransformComponentType);
-        Vector3 translation{};
-        Vector3 rotation{};
-        Vector3 scale{1.0f, 1.0f, 1.0f};
+        ge3::Vector3 translation{};
+        ge3::Vector3 rotation{};
+        ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
         if (const EditorSceneProperty* value = Property(transform, "translation")) {
             std::istringstream input(value->value); input >> translation.x >> translation.y >> translation.z;
         }
@@ -359,10 +359,10 @@ bool EditorProductionAiWorldPipeline::Sync(
         if (const EditorSceneProperty* value = Property(transform, "scale")) {
             std::istringstream input(value->value); input >> scale.x >> scale.y >> scale.z;
         }
-        Matrix4x4 world = MakeAffineMatrix(scale, rotation, translation);
+        ge3::Matrix4x4 world = ge3::MakeAffineMatrix(scale, rotation, translation);
         if (!entity.parentGuid.empty())
             if (const EditorSceneEntity* parent = scene.FindEntity(entity.parentGuid))
-                world = Multiply(world, self(self, *parent));
+                world = ge3::Multiply(world, self(self, *parent));
         visiting.erase(entity.guid);
         worlds.insert_or_assign(entity.guid, world);
         return world;
@@ -376,7 +376,7 @@ bool EditorProductionAiWorldPipeline::Sync(
         if (component == nullptr || !component->enabled ||
             !BoolProperty(component, "enabled", true)) continue;
         ++stats_.submittedSmartObjectSlots;
-        const Matrix4x4 world = resolveWorld(resolveWorld, entity);
+        const ge3::Matrix4x4 world = resolveWorld(resolveWorld, entity);
         EditorSmartObjectSlot slot{};
         slot.entityGuid = entity.guid;
         slot.slotId = StringProperty(component, "slotId", "Primary");
@@ -425,13 +425,13 @@ bool EditorProductionAiWorldPipeline::Sync(
 
     struct CrowdInput {
         std::string entityGuid;
-        Vector3 position{};
-        Vector3 target{};
+        ge3::Vector3 position{};
+        ge3::Vector3 target{};
         float radius = 0.5f;
         float maximumSpeed = 3.0f;
         float neighborRadius = 4.0f;
         float avoidanceWeight = 1.5f;
-        Vector3 preferredVelocity{};
+        ge3::Vector3 preferredVelocity{};
     };
     std::vector<CrowdInput> inputs;
     for (const EditorSceneEntity& entity : scene.entities) {
@@ -440,9 +440,9 @@ bool EditorProductionAiWorldPipeline::Sync(
         if (component == nullptr || !component->enabled ||
             !BoolProperty(component, "crowdEnabled", true)) continue;
         ++stats_.submittedCrowdAgents;
-        const Matrix4x4 world = resolveWorld(resolveWorld, entity);
-        const Vector3 position{world.m[3][0], world.m[3][1], world.m[3][2]};
-        Vector3 target = position;
+        const ge3::Matrix4x4 world = resolveWorld(resolveWorld, entity);
+        const ge3::Vector3 position{world.m[3][0], world.m[3][1], world.m[3][2]};
+        ge3::Vector3 target = position;
         if (const EditorAiAgentDebugSnapshot* debug = behavior.DebugSnapshot(entity.guid)) {
             if (!debug->lastPath.empty()) target = debug->lastPath.back();
             else if (const EditorBlackboardValue* value = BlackboardValue(*debug, "TargetLocation");
@@ -475,7 +475,7 @@ bool EditorProductionAiWorldPipeline::Sync(
         output.radius = input.radius;
         output.maximumSpeed = input.maximumSpeed;
         output.preferredVelocity = input.preferredVelocity;
-        Vector3 avoidance{};
+        ge3::Vector3 avoidance{};
         std::vector<const CrowdInput*> neighbors;
         for (const CrowdInput& other : inputs) {
             if (other.entityGuid == input.entityGuid) continue;
@@ -496,24 +496,24 @@ bool EditorProductionAiWorldPipeline::Sync(
         }
         output.consideredNeighbors = static_cast<uint32_t>(neighbors.size());
         for (const CrowdInput* neighbor : neighbors) {
-            const Vector3 currentAway = Subtract(input.position, neighbor->position);
-            const Vector3 relativePosition = Subtract(neighbor->position, input.position);
-            const Vector3 relativeVelocity = Subtract(
+            const ge3::Vector3 currentAway = Subtract(input.position, neighbor->position);
+            const ge3::Vector3 relativePosition = Subtract(neighbor->position, input.position);
+            const ge3::Vector3 relativeVelocity = Subtract(
                 neighbor->preferredVelocity, input.preferredVelocity);
             const float relativeSpeedSquared = Dot(relativeVelocity, relativeVelocity);
             const float timeToClosest = relativeSpeedSquared <= kEpsilon ? 0.0f :
                 std::clamp(-Dot(relativePosition, relativeVelocity) / relativeSpeedSquared,
                     0.0f, policy_.crowdPredictionSeconds);
-            const Vector3 predictedAway = Subtract(
+            const ge3::Vector3 predictedAway = Subtract(
                 Add(input.position, Scale(input.preferredVelocity, timeToClosest)),
                 Add(neighbor->position, Scale(neighbor->preferredVelocity, timeToClosest)));
             const float currentDistance = Length(currentAway);
             const float predictedDistance = Length(predictedAway);
-            Vector3 away = predictedDistance < currentDistance ? predictedAway : currentAway;
+            ge3::Vector3 away = predictedDistance < currentDistance ? predictedAway : currentAway;
             float distance = (std::min)(currentDistance, predictedDistance);
             if (distance <= kEpsilon) {
                 const bool lower = input.entityGuid < neighbor->entityGuid;
-                away = lower ? Vector3{-1.0f, 0.0f, 0.0f} : Vector3{1.0f, 0.0f, 0.0f};
+                away = lower ? ge3::Vector3{-1.0f, 0.0f, 0.0f} : ge3::Vector3{1.0f, 0.0f, 0.0f};
                 distance = 0.0f;
             }
             const float separation = input.radius + neighbor->radius;
@@ -659,7 +659,7 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::Query(
                 static_cast<float>(program.candidateCount) * 6.2831853071795864769f;
             const float ring = program.radius *
                 (0.5f + 0.5f * static_cast<float>((index % 3) + 1) / 3.0f);
-            const Vector3 raw{context.origin.x + std::cos(angle) * ring,
+            const ge3::Vector3 raw{context.origin.x + std::cos(angle) * ring,
                 context.origin.y, context.origin.z + std::sin(angle) * ring};
             const EditorNavigationProjectionResult projected = navigation.ProjectPoint(
                 navigationSnapshot, raw, {program.spacing, program.radius, program.spacing});
@@ -670,7 +670,7 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::Query(
             std::sqrt(static_cast<float>(program.candidateCount))));
         for (uint32_t z = 0; z < side && candidates.size() < program.candidateCount; ++z) {
             for (uint32_t x = 0; x < side && candidates.size() < program.candidateCount; ++x) {
-                const Vector3 raw{context.origin.x +
+                const ge3::Vector3 raw{context.origin.x +
                         (static_cast<float>(x) - static_cast<float>(side - 1) * 0.5f) * program.spacing,
                     context.origin.y,
                     context.origin.z +
@@ -719,7 +719,7 @@ EditorEqsQueryResult EditorProductionAiWorldPipeline::Query(
             }
             case EditorEqsTestType::Visibility: {
                 ++stats_.eqsVisibilityQueries;
-                const Vector3 delta = Subtract(item.position, context.origin);
+                const ge3::Vector3 delta = Subtract(item.position, context.origin);
                 const float distance = Length(delta);
                 const EditorProductionSceneRayHit hit = productionScene.Raycast(
                     context.origin, NormalizeOrZero(delta), distance);

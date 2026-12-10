@@ -32,9 +32,9 @@ struct EnemyAttackLaneTelegraphRendererSettings final {
 
 struct EnemyAttackLaneTelegraphProxy final {
     struct PathPoint final {
-        Vector3 world{};
-        Vector3 right{1,0,0};
-        Vector3 up{0,1,0};
+        ge3::Vector3 world{};
+        ge3::Vector3 right{1,0,0};
+        ge3::Vector3 up{0,1,0};
     };
     std::vector<std::vector<PathPoint>> projectilePaths;
     uint32_t actorId = 0;
@@ -43,11 +43,11 @@ struct EnemyAttackLaneTelegraphProxy final {
     EnemyAttackLaneShape shape = EnemyAttackLaneShape::Line;
     EnemyAttackTelegraphPhase phase = EnemyAttackTelegraphPhase::None;
     EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::Direct;
-    Vector3 startWorld{};
-    Vector3 targetWorld{};
-    Vector3 railRight{1.0f, 0.0f, 0.0f};
-    Vector3 railUp{0.0f, 1.0f, 0.0f};
-    Vector4 color{1.0f, 0.08f, 0.72f, 0.65f};
+    ge3::Vector3 startWorld{};
+    ge3::Vector3 targetWorld{};
+    ge3::Vector3 railRight{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 railUp{0.0f, 1.0f, 0.0f};
+    ge3::Vector4 color{1.0f, 0.08f, 0.72f, 0.65f};
     float laneWidth = 0.34f;
     float sourceRadius = 0.48f;
     float targetRadius = 0.72f;

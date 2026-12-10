@@ -4,8 +4,10 @@
 #include <Windows.h>
 #include <numbers>
 
+namespace ge3::camera {
+
 void DebugCamera::Initialize() {
-    Transform transform{};
+    ge3::Transform transform{};
     transform.scale = {1.0f, 1.0f, 1.0f};
     transform.rotate = {0.0f, 0.0f, 0.0f};
     transform.translate = {0.0f, 0.0f, -8.0f};
@@ -17,7 +19,7 @@ void DebugCamera::Initialize() {
         1000.0f);
 }
 
-void DebugCamera::SetTransform(const Transform& transform) {
+void DebugCamera::SetTransform(const ge3::Transform& transform) {
     camera_.SetTransform(transform);
 }
 
@@ -31,7 +33,7 @@ void DebugCamera::SetSpeedMultipliers(float slowMultiplier, float fastMultiplier
 }
 
 void DebugCamera::Update() {
-    Transform transform = camera_.GetTransform();
+    ge3::Transform transform = camera_.GetTransform();
     if (inputEnabled_) {
         float moveSpeed = (std::max)(0.0f, moveSpeed_);
         if (GetAsyncKeyState(VK_SHIFT) & 0x8000) {
@@ -77,3 +79,5 @@ void DebugCamera::Update() {
     transform.scale = {1.0f, 1.0f, 1.0f};
     SetTransform(transform);
 }
+
+} // namespace ge3::camera

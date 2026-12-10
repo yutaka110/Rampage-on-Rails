@@ -53,7 +53,7 @@ struct CourseRailCurveFitResult final {
 class CourseRailCurveFitService final {
 public:
     CourseRailCurveFitResult Fit(
-        const std::vector<Vector3>& samples,
+        const std::vector<ge3::Vector3>& samples,
         CourseRailCurveFitSettings settings,
         float corridorRadius,
         float speed) const;

@@ -11,7 +11,7 @@ void TestBridgeEscapeInteraction(RegressionRunner& runner) {
         bool sawImpactAfterRecoil=false;
         RailVeilModelPresentation gun;
         TwinShieldDronePose pose;pose.visible=true;pose.position={-10,10,990};pose.scale={3,3,3};
-        const Vector3 impact{0,0,1160};
+        const ge3::Vector3 impact{0,0,1160};
         for(int i=0;i<fps*3 && !escape.GapOpen();++i) {
             escape.Tick(dt,1048,runtime);
             gun.UpdateBridge(pose,impact,escape.Age(),RailBridgeEscape::FireSeconds);
@@ -246,7 +246,7 @@ void TestVeilModularModel(RegressionRunner& runner) {
         "sensor geometry uses the actual banked gameplay hit anchor");
     RailVeilModelPresentation lastShot;
     pose.visible=true;
-    const Vector3 storedMuzzle{-22,12,990};
+    const ge3::Vector3 storedMuzzle{-22,12,990};
     lastShot.UpdateBridge(pose,{0,0,1160},RailBridgeEscape::FireSeconds,RailBridgeEscape::FireSeconds,&storedMuzzle);
     const auto& wreck=lastShot.Frame();
     const auto wreckMuzzle=RailVeilModel::MuzzleWorld(wreck.bridgePose,wreck);
@@ -267,9 +267,9 @@ void TestVeilModularModel(RegressionRunner& runner) {
         runner.Expect(visual.Frame().recoil>.02f,"the real fire edge recoils the main cannon");
         const auto cannon=RailVeilModel::EvaluatePart(3,visual.Frame(),false,false);
         const auto parent=BuildTwinShieldDroneWorldMatrix(pose);
-        const auto cannonWorld=Multiply(cannon.local,parent);
-        const Vector3 lipLocal{0,0,-.92f}; // muzzle - cannon pivot
-        Vector3 lip{};for(int i=0;i<3;++i) {
+        const auto cannonWorld=ge3::Multiply(cannon.local,parent);
+        const ge3::Vector3 lipLocal{0,0,-.92f}; // muzzle - cannon pivot
+        ge3::Vector3 lip{};for(int i=0;i<3;++i) {
             const float value=lipLocal.x*cannonWorld.m[0][i]+lipLocal.y*cannonWorld.m[1][i]+lipLocal.z*cannonWorld.m[2][i]+cannonWorld.m[3][i];
             if(i==0)lip.x=value;else if(i==1)lip.y=value;else lip.z=value;
         }
@@ -404,7 +404,7 @@ void TestFangArmourImpact(RegressionRunner& runner) {
     const auto& frame = presentation.Frame();
     const float fraction = (9.0f - vehicle.collisionHalfExtents.z - 0.45f) / 5.0f;
     const auto hull = rail.Evaluate(std::lerp(state.previousDistance, state.distance, fraction));
-    const Vector3 rearPlate = {
+    const ge3::Vector3 rearPlate = {
         hull.position.x + 1.9f, hull.position.y + vehicle.bodyVerticalOffset,
         hull.position.z - vehicle.collisionHalfExtents.z};
     unsigned impacts = 0;
@@ -533,7 +533,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         const float warning=RailPursuerCoordination::AimVolleyWarningSeconds;
         runner.Expect(planner.CrossfireRoundDue() && planner.FangCrossfire().age>=warning &&
             planner.FangCrossfire().age<=warning+dt+.001f,"Fang's turning volley gives a full warning");
-        std::array<Vector3,RailPursuerCoordination::AimSalvoCount> formations{};
+        std::array<ge3::Vector3,RailPursuerCoordination::AimSalvoCount> formations{};
         constexpr auto count=RailPursuerCoordination::AimVolleyRoundCount;
         for(unsigned round=0;round<count;++round) {
             if(round>0) {
@@ -592,7 +592,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         }
         runner.Expect(runtime.Enemies().size()==2,"the full runtime keeps both rear combat actors alive until defeated");
         const auto cart=rail.Evaluate(distance).position;
-        const Vector3 muzzle{cart.x,cart.y+4,cart.z};
+        const ge3::Vector3 muzzle{cart.x,cart.y+4,cart.z};
         RailTargetRegistry registry;RailTargetRegistryFrameInput query;
         query.spawnRuntime=&runtime;query.railPath=&rail;query.playerDistance=distance;
         query.cameraPosition={cart.x,cart.y+7.8f,cart.z+17};query.viewRelativeTargeting=true;query.viewForward={0,0,-1};
@@ -677,7 +677,7 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
             body.baseDamage=10;
             const auto exposed=panelCollision.ApplyWeaponHit(runtime,&course,body);
             runner.Expect(std::abs(exposed.appliedDamage-17.0f)<.01f,"the exposure multiplies actual hull damage");
-            Vector3 position{};
+            ge3::Vector3 position{};
             runner.Expect(!RailLockVolley::TargetPosition(panelTokens.front().target,rail,runtime,position),
                 "absent panels cannot be locked or receive a late volley");
             runtime.UpdateRearArmor(1.21f);
@@ -743,9 +743,9 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
             hit.baseDamage=12;hit.damageType=WeaponDamageType::Energy;hit.rayOrigin=muzzle;
             const auto& actor=runtime.Enemies().front();
             const auto sample=rail.Evaluate(actor.desc.spawnDistance+actor.desc.distanceOffset);
-            const Vector3 center{sample.position.x+actor.desc.lateralOffset,sample.position.y+actor.desc.verticalOffset,sample.position.z};
+            const ge3::Vector3 center{sample.position.x+actor.desc.lateralOffset,sample.position.y+actor.desc.verticalOffset,sample.position.z};
             RailAimState aim;aim.valid=true;aim.worldRayOrigin=hit.rayOrigin;
-            const Vector3 delta{center.x-hit.rayOrigin.x,center.y-hit.rayOrigin.y,center.z-hit.rayOrigin.z};
+            const ge3::Vector3 delta{center.x-hit.rayOrigin.x,center.y-hit.rayOrigin.y,center.z-hit.rayOrigin.z};
             const float length=std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z);
             aim.worldRayDirection={delta.x/length,delta.y/length,delta.z/length};aim.maxDistance=120;
             RailWorldRaycastInput trace;trace.aim=&aim;trace.railPath=&rail;trace.spawnRuntime=&runtime;trace.includeProceduralTerrain=false;

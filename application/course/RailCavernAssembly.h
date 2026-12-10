@@ -14,15 +14,15 @@ inline constexpr float ContactPhase = .49f;
 // One side of the arc paths in each model's local coordinates. The feeder
 // ends at the same point from which the membrane clears the shoulder.
 struct Profile {
-    std::array<Vector3, 8> feeder;
-    std::array<Vector3, 6> upper;
-    std::array<Vector3, 6> lower;
-    std::array<Vector3, 3> outer;
+    std::array<ge3::Vector3, 8> feeder;
+    std::array<ge3::Vector3, 6> upper;
+    std::array<ge3::Vector3, 6> lower;
+    std::array<ge3::Vector3, 3> outer;
 
-    constexpr Vector3 Shoulder() const { return feeder.back(); }
+    constexpr ge3::Vector3 Shoulder() const { return feeder.back(); }
 };
 
-inline constexpr Vector3 LightningShoulder{.94f, .49f, -1.125f};
+inline constexpr ge3::Vector3 LightningShoulder{.94f, .49f, -1.125f};
 inline constexpr Profile Lightning{
     {{ {.427f, -.145f, -1.461f}, {.505f, -.049f, -1.41f}, {.57f, .019f, -1.35f},
        {.64f, .162f, -1.29f}, {.728f, .226f, -1.25f}, {.802f, .343f, -1.19f},
@@ -34,7 +34,7 @@ inline constexpr Profile Lightning{
     {{ {1.137f, .779f, -.972f}, {1.079f, .832f, -.835f}, {.976f, .859f, -.711f} }}
 };
 
-inline constexpr Vector3 GatlingShoulder{1.07f, .277f, -.665f};
+inline constexpr ge3::Vector3 GatlingShoulder{1.07f, .277f, -.665f};
 inline constexpr Profile Gatling{
     {{ {.22f, -.19f, -1.34f}, {.32f, -.12f, -1.19f}, {.41f, -.03f, -1.06f},
        {.52f, .06f, -.94f}, {.65f, .13f, -.84f}, {.80f, .184f, -.77f},
@@ -46,7 +46,7 @@ inline constexpr Profile Gatling{
     {{ {1.25f, .396f, -.48f}, {1.19f, .407f, -.22f}, {1.16f, .407f, .06f} }}
 };
 
-inline constexpr Vector3 VortexShoulder{.81f, .48f, -.496f};
+inline constexpr ge3::Vector3 VortexShoulder{.81f, .48f, -.496f};
 inline constexpr Profile Vortex{
     {{ {.292f, .253f, -1.225f}, {.34f, .278f, -1.08f}, {.35f, .271f, -.92f},
        {.41f, .262f, -.71f}, {.52f, .281f, -.54f}, {.60f, .34f, -.50f},

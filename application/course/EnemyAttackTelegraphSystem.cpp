@@ -22,23 +22,23 @@ float Clamp01(float value) {
     return (std::clamp)(value, 0.0f, 1.0f);
 }
 
-Vector3 Add(const Vector3& left, const Vector3& right) {
+ge3::Vector3 Add(const ge3::Vector3& left, const ge3::Vector3& right) {
     return {left.x + right.x, left.y + right.y, left.z + right.z};
 }
 
-Vector3 Subtract(const Vector3& left, const Vector3& right) {
+ge3::Vector3 Subtract(const ge3::Vector3& left, const ge3::Vector3& right) {
     return {left.x - right.x, left.y - right.y, left.z - right.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float LengthSquared(const Vector3& value) {
+float LengthSquared(const ge3::Vector3& value) {
     return value.x * value.x + value.y * value.y + value.z * value.z;
 }
 
-Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float lengthSquared = LengthSquared(value);
     if (!std::isfinite(lengthSquared) || lengthSquared <= kEpsilon) {
         return fallback;
@@ -46,7 +46,7 @@ Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
 }
 
-Vector2 NormalizeOr(const Vector2& value, const Vector2& fallback) {
+ge3::Vector2 NormalizeOr(const ge3::Vector2& value, const ge3::Vector2& fallback) {
     const float lengthSquared = value.x * value.x + value.y * value.y;
     if (!std::isfinite(lengthSquared) || lengthSquared <= kEpsilon) {
         return fallback;
@@ -55,7 +55,7 @@ Vector2 NormalizeOr(const Vector2& value, const Vector2& fallback) {
     return {value.x * invLength, value.y * invLength};
 }
 
-Vector3 EnemyWorldPosition(const CourseEnemyActor& enemy, const RailPath& railPath) {
+ge3::Vector3 EnemyWorldPosition(const CourseEnemyActor& enemy, const RailPath& railPath) {
     if (enemy.desc.actorAssetId == RailGatling::CavernWeapon && enemy.weaponMount.ready)
         return ResolveEnemyProjectileWorldPosition(railPath, enemy.weaponMount.muzzleRail[0]);
     const RailPathSample sample = railPath.Evaluate(
@@ -66,9 +66,9 @@ Vector3 EnemyWorldPosition(const CourseEnemyActor& enemy, const RailPath& railPa
 }
 
 struct ProjectedThreat {
-    Vector2 rawScreen{};
-    Vector2 screen{};
-    Vector2 directionFromCenter{};
+    ge3::Vector2 rawScreen{};
+    ge3::Vector2 screen{};
+    ge3::Vector2 directionFromCenter{};
     float depth = 0.0f;
     bool withinViewport = false;
     bool onScreen = false;
@@ -76,13 +76,13 @@ struct ProjectedThreat {
 };
 
 ProjectedThreat ProjectThreat(
-    const Vector3& world,
-    const Matrix4x4& matrix,
+    const ge3::Vector3& world,
+    const ge3::Matrix4x4& matrix,
     uint32_t width,
     uint32_t height,
     float safeAreaPixels) {
     const auto [clipX, clipY, clipZ, clipW] =
-        TransformToClipSpace({world.x, world.y, world.z, 1.0f}, matrix);
+        ge3::TransformToClipSpace({world.x, world.y, world.z, 1.0f}, matrix);
 
     ProjectedThreat result{};
     result.behind = clipW <= kEpsilon;
@@ -98,10 +98,10 @@ ProjectedThreat ProjectThreat(
         (ndcX * 0.5f + 0.5f) * static_cast<float>(width),
         (1.0f - (ndcY * 0.5f + 0.5f)) * static_cast<float>(height)};
 
-    const Vector2 center{
+    const ge3::Vector2 center{
         static_cast<float>(width) * 0.5f,
         static_cast<float>(height) * 0.5f};
-    Vector2 fromCenter{
+    ge3::Vector2 fromCenter{
         result.rawScreen.x - center.x,
         result.rawScreen.y - center.y};
     if (result.behind &&
@@ -171,8 +171,8 @@ bool IsVisibilityWarmup(const CourseEnemyActor& enemy) {
 bool IsOccluded(
     const EnemyAttackTelegraphFrameInput& input,
     const CourseEnemyActor& enemy,
-    const Vector3& targetPosition) {
-    const Vector3 toTarget = Subtract(targetPosition, input.cameraPosition);
+    const ge3::Vector3& targetPosition) {
+    const ge3::Vector3 toTarget = Subtract(targetPosition, input.cameraPosition);
     const float distanceSquared = LengthSquared(toTarget);
     if (distanceSquared <= kEpsilon) {
         return false;

@@ -67,15 +67,15 @@ bool ValidProjectile(const CourseBulletActor& p) {
         p.shootDownMaximumHitPoints >= p.shootDownHitPoints && p.shootDownRadiusScale > 0.0f;
 }
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector4 FadeColor(Vector4 color, float age, float lifetime, float floorAlpha = 0.20f) {
+ge3::Vector4 FadeColor(ge3::Vector4 color, float age, float lifetime, float floorAlpha = 0.20f) {
     const float t = lifetime > 0.0f ? (std::clamp)(age / lifetime, 0.0f, 1.0f) : 1.0f;
     color.w *= (std::max)(floorAlpha, 1.0f - t);
     return color;
@@ -667,7 +667,7 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
                         ground.terrainCollision=safetyInput.terrainCollision;ground.playerDistance=safetyInput.playerDistance;
                         const auto hit=RailWorldRaycast::Query(ground);
                         if(!hit.hit || hit.normal.x*anchor.up.x+hit.normal.y*anchor.up.y+hit.normal.z*anchor.up.z<0.35f) {placed=false;continue;}
-                        const auto delta=Vector3{hit.position.x-anchor.position.x,hit.position.y-anchor.position.y,hit.position.z-anchor.position.z};
+                        const auto delta=ge3::Vector3{hit.position.x-anchor.position.x,hit.position.y-anchor.position.y,hit.position.z-anchor.position.z};
                         support=(std::max)(support,delta.x*anchor.up.x+delta.y*anchor.up.y+delta.z*anchor.up.z);
                     }
                 }
@@ -714,7 +714,7 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
             const float radius=actor.desc.radius*3.0f*
                 (std::max)({actor.desc.localScale.x,actor.desc.localScale.y,actor.desc.localScale.z})+2.0f;
             const auto outside=[&](int axis,float sign) {
-                const Vector3 normal{m[0][3]+sign*m[0][axis],m[1][3]+sign*m[1][axis],m[2][3]+sign*m[2][axis]};
+                const ge3::Vector3 normal{m[0][3]+sign*m[0][axis],m[1][3]+sign*m[1][axis],m[2][3]+sign*m[2][axis]};
                 const float planeDistance=position.x*normal.x+position.y*normal.y+position.z*normal.z+
                     m[3][3]+sign*m[3][axis];
                 return planeDistance < -radius*std::hypot(normal.x,normal.y,normal.z);
@@ -841,11 +841,11 @@ void CourseSpawnRuntime::Update(float deltaTime, const CourseEnemyFireSafetyFram
 void CourseSpawnRuntime::EnforceEnemyEngagementClearance(
     const CourseEnemyFireSafetyFrameInput& input) {
     const drone_perf::Scope profile(drone_perf::Stage::Clearance);
-    const auto dot = [](const Vector3& a, const Vector3& b) {
+    const auto dot = [](const ge3::Vector3& a, const ge3::Vector3& b) {
         return a.x * b.x + a.y * b.y + a.z * b.z;
     };
-    const auto subtract = [](const Vector3& a, const Vector3& b) {
-        return Vector3{a.x - b.x, a.y - b.y, a.z - b.z};
+    const auto subtract = [](const ge3::Vector3& a, const ge3::Vector3& b) {
+        return ge3::Vector3{a.x - b.x, a.y - b.y, a.z - b.z};
     };
     for (CourseEnemyActor& actor : enemies_) {
         const auto& definition = actor.behaviorDefinition;
@@ -870,9 +870,9 @@ void CourseSpawnRuntime::EnforceEnemyEngagementClearance(
         bool unsafeSpatialPose = false;
         if (input.railPath != nullptr && input.railPath->Length() > 0.0f) {
             const RailPath& rail = *input.railPath;
-            const Vector3 position = ResolveRailLocal(rail, actor.desc.spawnDistance,
+            const ge3::Vector3 position = ResolveRailLocal(rail, actor.desc.spawnDistance,
                 actor.desc.distanceOffset, actor.desc.lateralOffset, actor.desc.verticalOffset);
-            const Vector3 cart = ResolveRailLocal(rail, input.playerDistance, 0.0f,
+            const ge3::Vector3 cart = ResolveRailLocal(rail, input.playerDistance, 0.0f,
                 input.playerLateralOffset, input.playerVerticalOffset);
             const float scale = (std::max)({1.0f, std::abs(actor.desc.localScale.x),
                 std::abs(actor.desc.localScale.y), std::abs(actor.desc.localScale.z)});
@@ -883,8 +883,8 @@ void CourseSpawnRuntime::EnforceEnemyEngagementClearance(
             const float cartClearance = (std::max)(kMinimumEnemyCartClearance,
                 definition.engagementBandDisengageForwardDistance) + radius;
             const float cameraClearance = kMinimumEnemyCameraClearance + radius;
-            const Vector3 toCart = subtract(position, cart);
-            const Vector3 toCamera = subtract(position, input.cameraPosition);
+            const ge3::Vector3 toCart = subtract(position, cart);
+            const ge3::Vector3 toCamera = subtract(position, input.cameraPosition);
             unsafeSpatialPose = dot(toCart, toCart) < cartClearance * cartClearance ||
                 (input.hasCameraPosition &&
                  dot(toCamera, toCamera) < cameraClearance * cameraClearance);
@@ -899,10 +899,10 @@ void CourseSpawnRuntime::EnforceEnemyEngagementClearance(
                     for (float ahead = definition.engagementBandMinimumForwardDistance;
                          ahead <= definition.engagementBandMaximumForwardDistance; ahead += 2.0f) {
                         const float distance = input.playerDistance + engagementSign*ahead;
-                        const Vector3 candidate = ResolveRailLocal(rail, distance, 0.0f,
+                        const ge3::Vector3 candidate = ResolveRailLocal(rail, distance, 0.0f,
                             actor.desc.lateralOffset, actor.desc.verticalOffset);
-                        const Vector3 cartDelta = subtract(candidate, cart);
-                        const Vector3 cameraDelta = subtract(candidate, input.cameraPosition);
+                        const ge3::Vector3 cartDelta = subtract(candidate, cart);
+                        const ge3::Vector3 cameraDelta = subtract(candidate, input.cameraPosition);
                         if (dot(cartDelta, cartDelta) < cartClearance * cartClearance ||
                             (input.hasCameraPosition && dot(cameraDelta, cameraDelta) < cameraClearance * cameraClearance)) continue;
                         const float score = std::abs(distance - currentDistance);
@@ -922,9 +922,9 @@ void CourseSpawnRuntime::EnforceEnemyEngagementClearance(
                     // At an endpoint there may be no clear place ahead.
                     // Preserve both exclusion spheres without removing actors.
                     const float side = behavior.authoredLateralOffset < -0.1f ? -1.0f : 1.0f;
-                    const Vector3 direction = Scale(rail.Evaluate(
+                    const ge3::Vector3 direction = Scale(rail.Evaluate(
                         actor.desc.spawnDistance + actor.desc.distanceOffset).right, side);
-                    const auto outwardShift = [&](const Vector3& offset, float clearance) {
+                    const auto outwardShift = [&](const ge3::Vector3& offset, float clearance) {
                         const float projection = dot(offset, direction);
                         const float discriminant = projection * projection -
                             dot(offset, offset) + clearance * clearance;
@@ -1059,10 +1059,10 @@ bool CourseSpawnRuntime::UpdateEnemyFireEnvironment(
     }
     // Never admit an attack solely through an offscreen HUD indicator.
     if (safetyInput.railPath != nullptr && safetyInput.viewProjection != nullptr) {
-        const Vector3 world = ResolveRailLocal(*safetyInput.railPath,
+        const ge3::Vector3 world = ResolveRailLocal(*safetyInput.railPath,
             enemy.desc.spawnDistance, enemy.desc.distanceOffset,
             enemy.desc.lateralOffset, enemy.desc.verticalOffset);
-        const Vector4 clip = TransformToClipSpace(
+        const ge3::Vector4 clip = ge3::TransformToClipSpace(
             {world.x, world.y, world.z, 1.0f}, *safetyInput.viewProjection);
         if (clip.w <= 0.0001f || clip.z < 0.0f || clip.z > clip.w ||
             std::abs(clip.x) >= clip.w * 0.90f || std::abs(clip.y) >= clip.w * 0.90f) {
@@ -1081,10 +1081,10 @@ bool CourseSpawnRuntime::UpdateEnemyFireEnvironment(
     if (!cavernVisibilityEvaluated && enemy.behaviorDefinition.commercialBehavior && enemy.behaviorState.attackIntentActive &&
         safetyInput.railPath != nullptr && safetyInput.hasCameraPosition &&
         (safetyInput.course != nullptr || safetyInput.terrainSettings != nullptr || !obstacles_.empty())) {
-        const Vector3 world = ResolveRailLocal(*safetyInput.railPath,
+        const ge3::Vector3 world = ResolveRailLocal(*safetyInput.railPath,
             enemy.desc.spawnDistance, enemy.desc.distanceOffset,
             enemy.desc.lateralOffset, enemy.desc.verticalOffset);
-        const Vector3 delta{world.x - safetyInput.cameraPosition.x,
+        const ge3::Vector3 delta{world.x - safetyInput.cameraPosition.x,
             world.y - safetyInput.cameraPosition.y, world.z - safetyInput.cameraPosition.z};
         const float distance = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
         if (distance > 0.001f) {
@@ -1337,7 +1337,7 @@ bool CourseSpawnRuntime::SpawnEnemyActor(CourseEnemyActorDesc desc, std::string*
     return true;
 }
 
-bool CourseSpawnRuntime::SetEnemyLocalRotation(uint32_t actorId, Vector3 rotation) {
+bool CourseSpawnRuntime::SetEnemyLocalRotation(uint32_t actorId, ge3::Vector3 rotation) {
     if (!std::isfinite(rotation.x) || !std::isfinite(rotation.y) || !std::isfinite(rotation.z)) return false;
     for (auto& actor : enemies_) {
         if (actor.actorId != actorId) continue;
@@ -1349,7 +1349,7 @@ bool CourseSpawnRuntime::SetEnemyLocalRotation(uint32_t actorId, Vector3 rotatio
 }
 
 bool CourseSpawnRuntime::SetEnemyStartupFlight(uint32_t actorId, float playerDistance,
-        float forward, float lateral, float vertical, Vector3 rotation,
+        float forward, float lateral, float vertical, ge3::Vector3 rotation,
         bool releaseToCombat, float playerSpeed) {
     if(!FiniteValues({playerDistance,forward,lateral,vertical,rotation.x,rotation.y,
             rotation.z,playerSpeed})) return false;
@@ -1420,8 +1420,8 @@ void CourseSpawnRuntime::StageCarrierDeployments(float playerDistance,
         if(!bridge || !rail) return;
         const auto sample=rail->EvaluateExtended(carrier.railDistance);
         const auto bay=carrier.Bay(0);
-        const Vector3 offset{bay.x-sample.position.x,bay.y-sample.position.y,bay.z-sample.position.z};
-        const auto project=[&](Vector3 axis) { return offset.x*axis.x+offset.y*axis.y+offset.z*axis.z; };
+        const ge3::Vector3 offset{bay.x-sample.position.x,bay.y-sample.position.y,bay.z-sample.position.z};
+        const auto project=[&](ge3::Vector3 axis) { return offset.x*axis.x+offset.y*axis.y+offset.z*axis.z; };
         launch.launchLateral=project(sample.right);
         launch.launchVertical=project(sample.up);
         launch.launchDistance+=project(sample.tangent);
@@ -1589,7 +1589,7 @@ void CourseSpawnRuntime::UpdateTerrainIngresses(float deltaTime,const CourseEnem
                     auto forecast=plan;forecast.delay=0;forecast.elapsed=0;
                     auto previous=EvaluateRailEnemyIngress(forecast,input.playerDistance,input.railPath).railPosition;
                     bool clear=true;
-                    const auto world=[&](Vector3 p) {
+                    const auto world=[&](ge3::Vector3 p) {
                         const auto s=input.railPath->Evaluate(p.z);
                         return Add(s.position,Add(Scale(s.right,p.x),Scale(s.up,p.y)));
                     };
@@ -1599,11 +1599,11 @@ void CourseSpawnRuntime::UpdateTerrainIngresses(float deltaTime,const CourseEnem
                     const float body=actor.desc.radius*2;
                     // The exterior launch must be hidden by the ORIGINAL
                     // terrain, rather than made invisible in open air.
-                    for(const auto& offset:{Vector3{},Scale(sourceSample.right,body),Scale(sourceSample.right,-body),
+                    for(const auto& offset:{ge3::Vector3{},Scale(sourceSample.right,body),Scale(sourceSample.right,-body),
                             Scale(sourceSample.up,body),Scale(sourceSample.up,-body)}) {
                         --validationBudget;
                         const auto source=Add(world(previous),offset);
-                        const Vector3 d{source.x-eye.x,source.y-eye.y,source.z-eye.z};
+                        const ge3::Vector3 d{source.x-eye.x,source.y-eye.y,source.z-eye.z};
                         const float length=std::sqrt(d.x*d.x+d.y*d.y+d.z*d.z);
                         const auto hit=input.terrainCollision->Query(eye,Scale(d,1/(std::max)(0.001f,length)),length,
                             (std::max)(0.0f,input.playerDistance-36),
@@ -1616,7 +1616,7 @@ void CourseSpawnRuntime::UpdateTerrainIngresses(float deltaTime,const CourseEnem
                         const auto next=EvaluateRailEnemyIngress(forecast,input.playerDistance+
                             (std::max)(0.0f,input.playerSpeed)*(forecast.elapsed+entry.delay),input.railPath).railPosition;
                         const auto from=world(previous),to=world(next);
-                        const Vector3 d{to.x-from.x,to.y-from.y,to.z-from.z};
+                        const ge3::Vector3 d{to.x-from.x,to.y-from.y,to.z-from.z};
                         const float length=std::sqrt(d.x*d.x+d.y*d.y+d.z*d.z);
                         if(length>0.001f) {
                             const auto hit=input.terrainCollision->Query(from,Scale(d,1/length),length+actor.desc.radius,
@@ -1722,7 +1722,7 @@ void CourseSpawnRuntime::SubmitPendingVfx(EffectRuntime& effectRuntime, const Ra
             continue;
         }
 
-        const Vector3 center = cue.desc.hasWorldPosition
+        const ge3::Vector3 center = cue.desc.hasWorldPosition
             ? cue.desc.worldPosition
             : ResolveRailLocal(
                 railPath,
@@ -1752,13 +1752,13 @@ void CourseSpawnRuntime::AppendDebugDraw(
 
     for (const CourseEnemyActor& enemy : enemies_) {
         const RailPathSample sample = railPath.Evaluate(enemy.desc.spawnDistance + enemy.desc.distanceOffset);
-        const Vector3 center = ResolveRailLocal(
+        const ge3::Vector3 center = ResolveRailLocal(
             railPath,
             enemy.desc.spawnDistance,
             enemy.desc.distanceOffset,
             enemy.desc.lateralOffset,
             enemy.desc.verticalOffset);
-        const Vector4 color = enemy.HoldsCombatPositionUntilResolved() ? enemy.desc.color :
+        const ge3::Vector4 color = enemy.HoldsCombatPositionUntilResolved() ? enemy.desc.color :
             FadeColor(enemy.desc.color, enemy.age, enemy.desc.lifetime);
         debugDraw.AddPoint(center, enemy.desc.radius, color);
         debugDraw.AddCircle(center, sample.right, sample.up, enemy.desc.radius * 1.35f, color, 20);
@@ -1766,14 +1766,14 @@ void CourseSpawnRuntime::AppendDebugDraw(
     }
 
     for (const CourseObstacleActor& obstacle : obstacles_) {
-        const Vector3 center = ResolveRailLocal(
+        const ge3::Vector3 center = ResolveRailLocal(
             railPath,
             obstacle.desc.spawnDistance,
             obstacle.desc.distanceOffset,
             obstacle.desc.lateralOffset,
             obstacle.desc.verticalOffset);
-        const Vector3 extent = obstacle.desc.halfExtents;
-        const Vector4 color = FadeColor(obstacle.desc.color, obstacle.age, obstacle.desc.lifetime);
+        const ge3::Vector3 extent = obstacle.desc.halfExtents;
+        const ge3::Vector4 color = FadeColor(obstacle.desc.color, obstacle.age, obstacle.desc.lifetime);
         debugDraw.AddBox(
             {center.x - extent.x, center.y - extent.y, center.z - extent.z},
             {center.x + extent.x, center.y + extent.y, center.z + extent.z},
@@ -1782,7 +1782,7 @@ void CourseSpawnRuntime::AppendDebugDraw(
 
     for (const CourseVfxCue& cue : vfxCues_) {
         const RailPathSample sample = railPath.Evaluate(cue.desc.spawnDistance + cue.desc.distanceOffset);
-        const Vector3 center = cue.desc.hasWorldPosition
+        const ge3::Vector3 center = cue.desc.hasWorldPosition
             ? cue.desc.worldPosition
             : ResolveRailLocal(
                 railPath,
@@ -1790,13 +1790,13 @@ void CourseSpawnRuntime::AppendDebugDraw(
                 cue.desc.distanceOffset,
                 cue.desc.lateralOffset,
                 cue.desc.verticalOffset);
-        const Vector3 axisU = cue.desc.hasWorldPosition
-            ? Vector3{1.0f, 0.0f, 0.0f}
+        const ge3::Vector3 axisU = cue.desc.hasWorldPosition
+            ? ge3::Vector3{1.0f, 0.0f, 0.0f}
             : sample.right;
-        const Vector3 axisV = cue.desc.hasWorldPosition
-            ? Vector3{0.0f, 1.0f, 0.0f}
+        const ge3::Vector3 axisV = cue.desc.hasWorldPosition
+            ? ge3::Vector3{0.0f, 1.0f, 0.0f}
             : sample.up;
-        const Vector4 color = FadeColor(cue.desc.color, cue.age, cue.desc.lifetime);
+        const ge3::Vector4 color = FadeColor(cue.desc.color, cue.age, cue.desc.lifetime);
         debugDraw.AddCircle(center, axisU, axisV, cue.desc.radius, color, 32);
         debugDraw.AddLine(center, Add(center, Scale(axisV, cue.desc.radius * 1.4f)), color);
     }

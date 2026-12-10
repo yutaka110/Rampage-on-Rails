@@ -131,8 +131,8 @@ void PlayerDamagePresentationBridge::Update(
                 vfx.verticalOffset = result.request.verticalOffset;
                 vfx.radius = result.lethal ? 2.6f : 1.5f + normalizedDamage * 0.7f;
                 vfx.color = result.request.kind == PlayerHitKind::EnemyProjectile
-                    ? Vector4{0.68f, 0.90f, 1.0f, 1.0f}
-                    : Vector4{1.0f, 0.55f, 0.18f, 1.0f};
+                    ? ge3::Vector4{0.68f, 0.90f, 1.0f, 1.0f}
+                    : ge3::Vector4{1.0f, 0.55f, 0.18f, 1.0f};
                 vfx.lethal = result.lethal;
                 frame_.vfxCommands.push_back(std::move(vfx));
             }
@@ -149,8 +149,8 @@ void PlayerDamagePresentationBridge::Update(
         (lastDamage_.lethal || damageNoticeRemainingSeconds_ > 0.0f);
     frame_.screenFlashIntensity = flashIntensity_;
     frame_.screenFlashColor = frame_.lethal
-        ? Vector4{1.0f, 0.08f, 0.04f, 1.0f}
-        : Vector4{1.0f, 0.22f, 0.10f, 1.0f};
+        ? ge3::Vector4{1.0f, 0.08f, 0.04f, 1.0f}
+        : ge3::Vector4{1.0f, 0.22f, 0.10f, 1.0f};
     frame_.hapticLow = hapticLow_;
     frame_.hapticHigh = hapticHigh_;
     frame_.hapticRemainingSeconds = hapticRemainingSeconds_;

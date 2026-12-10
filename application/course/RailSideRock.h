@@ -13,14 +13,14 @@ inline constexpr std::array<const char*,8> Pieces{{"side_rock_0","side_rock_1","
     "side_rock_4","side_rock_5","side_rock_6","side_rock_7"}};
 inline bool Is(const CourseObstacleActor& rock) {return rock.desc.id==Id;}
 inline float Smooth(float x,float a,float b) {const float t=(std::clamp)((x-a)/(b-a),0.0f,1.0f);return t*t*(3-2*t);}
-struct Contact {Vector3 point{},normal{};bool valid=false;};
+struct Contact {ge3::Vector3 point{},normal{};bool valid=false;};
 inline Contact Impact(const CourseObstacleActor& rock) {
     Contact result;
     std::istringstream data(rock.desc.payload);
     result.valid=bool(data>>result.point.x>>result.point.y>>result.point.z>>result.normal.x>>result.normal.y>>result.normal.z);
     return result;
 }
-inline void Hit(CourseObstacleActor& rock,Vector3 point,Vector3 normal) {
+inline void Hit(CourseObstacleActor& rock,ge3::Vector3 point,ge3::Vector3 normal) {
     // This retained contact also survives checkpoints; no parallel VFX actor
     // can outlive or accidentally break a new instance after retry.
     rock.desc.payload=std::to_string(point.x)+" "+std::to_string(point.y)+" "+std::to_string(point.z)+" "+
@@ -28,7 +28,7 @@ inline void Hit(CourseObstacleActor& rock,Vector3 point,Vector3 normal) {
     rock.age=0;
     if(rock.desc.hitPoints<=0)rock.desc.lifetime=DebrisSeconds;
 }
-struct Fragment {Vector3 rail{},rotation{};float alpha=1;};
+struct Fragment {ge3::Vector3 rail{},rotation{};float alpha=1;};
 inline Fragment Evaluate(const CourseObstacleActor& rock,size_t index) {
     const auto p=RailSideRockGeometry::Pivots[index];const auto size=rock.desc.halfExtents;
     const float t=(std::max)(0.0f,rock.age-.018f);

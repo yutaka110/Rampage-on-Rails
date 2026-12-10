@@ -57,7 +57,7 @@ inline auto BuildBreakers() {
 }
 
 struct CurlJet {
-    Vector3 origin; // lateral, height, rail distance
+    ge3::Vector3 origin; // lateral, height, rail distance
     float birth;
     float radius;
     float thickness;
@@ -80,7 +80,7 @@ inline float JetExtent(float t) {
     return 1.0f - .57f * Smooth(.082f, .244f, t);
 }
 
-inline Vector3 SampleCurlJet(const CurlJet& jet, float t, float along) {
+inline ge3::Vector3 SampleCurlJet(const CurlJet& jet, float t, float along) {
     constexpr float rootAngle = -.69f;
     const float growth = Smooth(.0f, .109f, t);
     const float angle = rootAngle + along * (.45f + 2.28f * growth);
@@ -93,15 +93,15 @@ inline Vector3 SampleCurlJet(const CurlJet& jet, float t, float along) {
 }
 
 template<typename WorldPoint, typename Vertex, typename Billboard>
-RefractionSpan Draw(const Attack& wave, float playerDistance, Vector3 cameraRight, Vector3 cameraUp, uint32_t vertexBudget,
+RefractionSpan Draw(const Attack& wave, float playerDistance, ge3::Vector3 cameraRight, ge3::Vector3 cameraUp, uint32_t vertexBudget,
           WorldPoint worldPoint, Vertex vertex, Billboard billboard) {
     static const auto breakers = BuildBreakers();
     const float age = wave.Age();
     const float tick = 2.0f * std::floor(age * 60.0f);
     RefractionSpan refraction{};
     uint32_t surfaceVertices = 0;
-    const auto quad = [&](Vector3 a, Vector3 b, Vector3 c, Vector3 d,
-                          Vector2 uv0, Vector2 uv1, Vector4 leftColor, Vector4 rightColor) {
+    const auto quad = [&](ge3::Vector3 a, ge3::Vector3 b, ge3::Vector3 c, ge3::Vector3 d,
+                          ge3::Vector2 uv0, ge3::Vector2 uv1, ge3::Vector4 leftColor, ge3::Vector4 rightColor) {
         vertex(a, uv0, leftColor);
         vertex(b, {uv1.x, uv0.y}, rightColor);
         vertex(c, {uv0.x, uv1.y}, leftColor);
@@ -110,8 +110,8 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, Vector3 cameraRigh
         vertex(d, uv1, rightColor);
         surfaceVertices += 6;
     };
-    const auto surface = [&](Vector3 a, Vector3 b, Vector3 c, Vector3 d,
-                             Vector2 uv0, Vector2 uv1, Vector4 color) {
+    const auto surface = [&](ge3::Vector3 a, ge3::Vector3 b, ge3::Vector3 c, ge3::Vector3 d,
+                             ge3::Vector2 uv0, ge3::Vector2 uv1, ge3::Vector4 color) {
         quad(a, b, c, d, uv0, uv1, color, color);
     };
 
@@ -122,7 +122,7 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, Vector3 cameraRigh
                 float(segment) / WarningSegments);
             const float end = std::lerp(playerDistance + 1.0f, wave.CrestDistance(age, Left),
                 float(segment + 1) / WarningSegments);
-            const auto strip = [&](float left, float right, Vector4 color) {
+            const auto strip = [&](float left, float right, ge3::Vector4 color) {
                 surface(worldPoint(start, left, .24f), worldPoint(start, right, .24f),
                     worldPoint(end, left, .24f), worldPoint(end, right, .24f),
                     {WarningUv, tick}, {WarningUv + 1.0f, tick + 1.0f}, color);
@@ -157,8 +157,8 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, Vector3 cameraRigh
     if (rise > 0.0f && opacity > 0.0f) {
         // The curl moves down and breaks apart around each emitter. Its
         // leading rail distance stays tied to the swept collision plane.
-        std::array<std::array<Vector3, CrestSegments + 1>, BodyDepth.size()> points{};
-        std::array<Vector4, CrestSegments + 1> colors{};
+        std::array<std::array<ge3::Vector3, CrestSegments + 1>, BodyDepth.size()> points{};
+        std::array<ge3::Vector4, CrestSegments + 1> colors{};
         const float lip = wave.Fired() ? 1.0f : .34f + .40f * rise;
         for (int i = 0; i <= CrestSegments; ++i) {
             const float u = float(i) / CrestSegments;
@@ -201,8 +201,8 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, Vector3 cameraRigh
 
     if (!wave.Fired()) return refraction;
     uint32_t sprites = (vertexBudget - surfaceVertices) / 6;
-    const auto stretch = [](Vector3 axis, float size) {
-        return Vector3{axis.x * size, axis.y * size, axis.z * size};
+    const auto stretch = [](ge3::Vector3 axis, float size) {
+        return ge3::Vector3{axis.x * size, axis.y * size, axis.z * size};
     };
 
     std::array<CurlJet, BreakerCount * JetsPerBreaker> jets{};
@@ -221,17 +221,17 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, Vector3 cameraRigh
         const float amount = Smooth(0.0f, .039f, t) * (1.0f - Smooth(.112f, .265f, t));
         if (amount <= 0.0f) continue;
         const float extent = JetExtent(t);
-        std::array<std::array<Vector3, JetSides>, JetSegments + 1> rings{};
+        std::array<std::array<ge3::Vector3, JetSides>, JetSegments + 1> rings{};
         for (int ring = 0; ring <= JetSegments; ++ring) {
             const float u = float(ring) / JetSegments;
             const float along = u * extent;
             const auto point = SampleCurlJet(jet, t, along);
             const auto ahead = SampleCurlJet(jet, t, along + .015f);
-            const Vector3 tangent{ahead.x - point.x, ahead.y - point.y, ahead.z - point.z};
+            const ge3::Vector3 tangent{ahead.x - point.x, ahead.y - point.y, ahead.z - point.z};
             const float directionLength = std::hypot(tangent.x, tangent.y, tangent.z);
             const float crossLength = std::hypot(tangent.y, tangent.z);
-            const Vector3 radialUp{0.0f, -tangent.z / crossLength, tangent.y / crossLength};
-            const Vector3 radialRight{crossLength / directionLength,
+            const ge3::Vector3 radialUp{0.0f, -tangent.z / crossLength, tangent.y / crossLength};
+            const ge3::Vector3 radialRight{crossLength / directionLength,
                 -tangent.x * tangent.y / (crossLength * directionLength),
                 -tangent.x * tangent.z / (crossLength * directionLength)};
             const float taper = std::pow((std::max)(.001f, 1.0f - u * u), .62f);
@@ -244,7 +244,7 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, Vector3 cameraRigh
                     point.x + radialRight.x * across, point.y + radialRight.y * across + radialUp.y * up);
             }
         }
-        const Vector4 waterColor{1.0f, .88f, .79f, amount * .88f};
+        const ge3::Vector4 waterColor{1.0f, .88f, .79f, amount * .88f};
         for (int ring = 0; ring < JetSegments; ++ring) {
             const float u0 = float(ring) / JetSegments;
             const float u1 = float(ring + 1) / JetSegments;

@@ -31,11 +31,11 @@ struct TrailMeshStreamConstants {
     float width = 1.0f;
     float length = 1.0f;
     uint32_t historyCount = 0;
-    Vector4 origin = {0.0f, 0.0f, 0.0f, 1.0f};
-    Vector4 trailVector = {1.0f, 0.0f, 0.0f, 0.0f};
-    Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
-    Vector4 widthAlpha = {1.0f, 0.35f, 0.0f, 0.0f};
-    Vector4 colorTail = {0.65f, 0.65f, 0.65f, 1.0f};
+    ge3::Vector4 origin = {0.0f, 0.0f, 0.0f, 1.0f};
+    ge3::Vector4 trailVector = {1.0f, 0.0f, 0.0f, 0.0f};
+    ge3::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 widthAlpha = {1.0f, 0.35f, 0.0f, 0.0f};
+    ge3::Vector4 colorTail = {0.65f, 0.65f, 0.65f, 1.0f};
 };
 
 struct TrailMeshBuildConstants {
@@ -43,26 +43,26 @@ struct TrailMeshBuildConstants {
     uint32_t segmentBudget = 0;
     uint32_t hasPrimary = 0;
     uint32_t padding0 = 0;
-    Vector4 cameraPosition = {0.0f, 0.0f, -1.0f, 1.0f};
-    Vector4 joinParams = {2.0f, 0.0f, 0.0f, 0.0f};
+    ge3::Vector4 cameraPosition = {0.0f, 0.0f, -1.0f, 1.0f};
+    ge3::Vector4 joinParams = {2.0f, 0.0f, 0.0f, 0.0f};
 };
 
-float LengthSq(const Vector3& value) {
+float LengthSq(const ge3::Vector3& value) {
     return value.x * value.x + value.y * value.y + value.z * value.z;
 }
 
-float DistanceSq(const Vector3& a, const Vector3& b) {
+float DistanceSq(const ge3::Vector3& a, const ge3::Vector3& b) {
     const float dx = a.x - b.x;
     const float dy = a.y - b.y;
     const float dz = a.z - b.z;
     return dx * dx + dy * dy + dz * dz;
 }
 
-float Distance(const Vector3& a, const Vector3& b) {
+float Distance(const ge3::Vector3& a, const ge3::Vector3& b) {
     return std::sqrt(DistanceSq(a, b));
 }
 
-Vector3 Lerp(const Vector3& a, const Vector3& b, float t) {
+ge3::Vector3 Lerp(const ge3::Vector3& a, const ge3::Vector3& b, float t) {
     return {
         a.x + (b.x - a.x) * t,
         a.y + (b.y - a.y) * t,
@@ -70,7 +70,7 @@ Vector3 Lerp(const Vector3& a, const Vector3& b, float t) {
     };
 }
 
-Vector3 Average(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Average(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {
         (a.x + b.x) * 0.5f,
         (a.y + b.y) * 0.5f,
@@ -78,23 +78,23 @@ Vector3 Average(const Vector3& a, const Vector3& b) {
     };
 }
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Cross(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Cross(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
@@ -102,7 +102,7 @@ Vector3 Cross(const Vector3& a, const Vector3& b) {
     };
 }
 
-Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float lengthSq = LengthSq(value);
     if (lengthSq <= kTrailMovementEpsilonSq) {
         return fallback;
@@ -111,7 +111,7 @@ Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
     return {value.x * invLength, value.y * invLength, value.z * invLength};
 }
 
-Vector3 AlignSide(const Vector3& side, const Vector3& referenceSide) {
+ge3::Vector3 AlignSide(const ge3::Vector3& side, const ge3::Vector3& referenceSide) {
     return Dot(side, referenceSide) < 0.0f ? Scale(side, -1.0f) : side;
 }
 
@@ -119,11 +119,11 @@ bool ShouldBuildTrailMeshStreamProbe(const AppRuntimeState* runtimeState) {
     return runtimeState != nullptr && runtimeState->vfx.enableTrailMeshStream;
 }
 
-std::vector<Vector4> BuildTrailHistoryUpload(
+std::vector<ge3::Vector4> BuildTrailHistoryUpload(
     const EffectInstance& instance,
     uint32_t controlPointCount,
     float smoothing) {
-    std::vector<Vector4> points;
+    std::vector<ge3::Vector4> points;
     points.reserve(controlPointCount);
     if (controlPointCount == 0) {
         return points;
@@ -132,13 +132,13 @@ std::vector<Vector4> BuildTrailHistoryUpload(
     const uint32_t available = (std::min)(instance.trailHistoryCount, kEffectTrailHistoryCapacity);
     if (available == 0) {
         for (uint32_t i = 0; i < controlPointCount; ++i) {
-            const Vector3& point = instance.transform.translate;
+            const ge3::Vector3& point = instance.transform.translate;
             points.push_back({point.x, point.y, point.z, 1.0f});
         }
         return points;
     }
 
-    std::vector<Vector3> history;
+    std::vector<ge3::Vector3> history;
     history.reserve(available);
     for (uint32_t i = 0; i < available; ++i) {
         const uint32_t index = (instance.trailHistoryHead + i) % kEffectTrailHistoryCapacity;
@@ -147,7 +147,7 @@ std::vector<Vector4> BuildTrailHistoryUpload(
 
     smoothing = (std::clamp)(smoothing, 0.0f, 1.0f);
     if (smoothing > 0.0f && history.size() > 2) {
-        std::vector<Vector3> smoothed = history;
+        std::vector<ge3::Vector3> smoothed = history;
         for (uint32_t i = 1; i + 1 < static_cast<uint32_t>(history.size()); ++i) {
             smoothed[i] = Lerp(history[i], Average(history[i - 1], history[i + 1]), smoothing);
         }
@@ -164,7 +164,7 @@ std::vector<Vector4> BuildTrailHistoryUpload(
     }
 
     if (available == 1 || totalLength <= 0.0001f || controlPointCount == 1) {
-        const Vector3& point = history.front();
+        const ge3::Vector3& point = history.front();
         for (uint32_t i = 0; i < controlPointCount; ++i) {
             points.push_back({point.x, point.y, point.z, 1.0f});
         }
@@ -185,7 +185,7 @@ std::vector<Vector4> BuildTrailHistoryUpload(
         const float localT = segmentLength > 0.0001f
             ? (targetDistance - segmentStartDistance) / segmentLength
             : 0.0f;
-        const Vector3 point = Lerp(
+        const ge3::Vector3 point = Lerp(
             history[segmentIndex],
             history[(std::min)(segmentIndex + 1, static_cast<uint32_t>(history.size() - 1))],
             (std::clamp)(localT, 0.0f, 1.0f));
@@ -194,14 +194,14 @@ std::vector<Vector4> BuildTrailHistoryUpload(
     return points;
 }
 
-Vector3 ToVector3(const Vector4& value) {
+ge3::Vector3 ToVector3(const ge3::Vector4& value) {
     return {value.x, value.y, value.z};
 }
 
-Vector3 ComputeControlPointTangent(
-    const std::vector<Vector3>& positions,
+ge3::Vector3 ComputeControlPointTangent(
+    const std::vector<ge3::Vector3>& positions,
     uint32_t index,
-    const Vector3& fallback) {
+    const ge3::Vector3& fallback) {
     if (positions.empty()) {
         return fallback;
     }
@@ -212,21 +212,21 @@ Vector3 ComputeControlPointTangent(
     return NormalizeOr(Subtract(positions[next], positions[prev]), fallback);
 }
 
-Vector3 ComputeControlPointSide(
-    const Vector3& position,
-    const Vector3& tangent,
-    const Vector3& cameraWorldPosition,
-    const Vector3& fallbackSide) {
-    const Vector3 viewDirection = NormalizeOr(Subtract(cameraWorldPosition, position), {0.0f, 0.0f, -1.0f});
+ge3::Vector3 ComputeControlPointSide(
+    const ge3::Vector3& position,
+    const ge3::Vector3& tangent,
+    const ge3::Vector3& cameraWorldPosition,
+    const ge3::Vector3& fallbackSide) {
+    const ge3::Vector3 viewDirection = NormalizeOr(Subtract(cameraWorldPosition, position), {0.0f, 0.0f, -1.0f});
     return NormalizeOr(Cross(viewDirection, tangent), fallbackSide);
 }
 
-Vector3 ComputeControlPointMiterOffset(
-    const std::vector<Vector3>& positions,
+ge3::Vector3 ComputeControlPointMiterOffset(
+    const std::vector<ge3::Vector3>& positions,
     uint32_t index,
-    const Vector3& fallbackTangent,
-    const Vector3& currentSegmentSide,
-    const Vector3& cameraWorldPosition,
+    const ge3::Vector3& fallbackTangent,
+    const ge3::Vector3& currentSegmentSide,
+    const ge3::Vector3& cameraWorldPosition,
     float miterLimit) {
     if (positions.empty()) {
         return currentSegmentSide;
@@ -236,15 +236,15 @@ Vector3 ComputeControlPointMiterOffset(
     const uint32_t current = (std::min)(index, last);
     const uint32_t prev = current > 0 ? current - 1 : current;
     const uint32_t next = (std::min)(current + 1, last);
-    const Vector3& currentPosition = positions[current];
-    const Vector3 prevTangent = NormalizeOr(Subtract(currentPosition, positions[prev]), fallbackTangent);
-    const Vector3 nextTangent = NormalizeOr(Subtract(positions[next], currentPosition), fallbackTangent);
-    const Vector3 viewDirection = NormalizeOr(Subtract(cameraWorldPosition, currentPosition), {0.0f, 0.0f, -1.0f});
-    const Vector3 prevSide = AlignSide(NormalizeOr(Cross(viewDirection, prevTangent), currentSegmentSide), currentSegmentSide);
-    const Vector3 nextSide = AlignSide(NormalizeOr(Cross(viewDirection, nextTangent), currentSegmentSide), currentSegmentSide);
+    const ge3::Vector3& currentPosition = positions[current];
+    const ge3::Vector3 prevTangent = NormalizeOr(Subtract(currentPosition, positions[prev]), fallbackTangent);
+    const ge3::Vector3 nextTangent = NormalizeOr(Subtract(positions[next], currentPosition), fallbackTangent);
+    const ge3::Vector3 viewDirection = NormalizeOr(Subtract(cameraWorldPosition, currentPosition), {0.0f, 0.0f, -1.0f});
+    const ge3::Vector3 prevSide = AlignSide(NormalizeOr(Cross(viewDirection, prevTangent), currentSegmentSide), currentSegmentSide);
+    const ge3::Vector3 nextSide = AlignSide(NormalizeOr(Cross(viewDirection, nextTangent), currentSegmentSide), currentSegmentSide);
 
     const bool isEndpoint = current == 0 || current == last;
-    Vector3 miterSide = isEndpoint ? currentSegmentSide : NormalizeOr(Add(prevSide, nextSide), currentSegmentSide);
+    ge3::Vector3 miterSide = isEndpoint ? currentSegmentSide : NormalizeOr(Add(prevSide, nextSide), currentSegmentSide);
     miterSide = AlignSide(miterSide, currentSegmentSide);
     const float projection = std::abs(Dot(miterSide, currentSegmentSide));
     const float miterScale = isEndpoint ? 1.0f : (std::min)((std::max)(1.0f, miterLimit), 1.0f / (std::max)(0.35f, projection));
@@ -357,7 +357,7 @@ void TrailRenderer::Simulate(
         const float width = (std::max)(0.001f, settings.width * instance.transform.scale.x);
         const float length = (std::max)(0.001f, settings.length * instance.transform.scale.y);
         const float yaw = instance.transform.rotate.z;
-        Vector3 direction{std::cos(yaw), std::sin(yaw), 0.0f};
+        ge3::Vector3 direction{std::cos(yaw), std::sin(yaw), 0.0f};
         if (settings.followMode == EffectTrailFollowMode::InstanceUp) {
             direction = {-std::sin(yaw), std::cos(yaw), 0.0f};
         } else if (settings.followMode == EffectTrailFollowMode::WorldX) {
@@ -393,7 +393,7 @@ void TrailRenderer::Simulate(
             settings.colorTail.w,
         };
         const uint32_t requestedControlPoints = constants.segmentBudget + 1u;
-        const std::vector<Vector4> history =
+        const std::vector<ge3::Vector4> history =
             BuildTrailHistoryUpload(instance, requestedControlPoints, settings.smoothing);
         constants.historyCount = static_cast<uint32_t>(history.size());
         historySrv = context.gpuParticleSystem->UpdateTrailHistory(
@@ -628,7 +628,7 @@ vfx::TrailMeshStreamDrawStatus vfx::EvaluateTrailMeshStreamDrawStatus(
 
 vfx::TrailMeshStreamDebugPreview vfx::BuildTrailMeshStreamDebugPreview(
     const TrailRenderInput& input,
-    const Vector3& cameraWorldPosition,
+    const ge3::Vector3& cameraWorldPosition,
     uint32_t maxPreviewPoints) {
     TrailMeshStreamDebugPreview preview{};
     preview.hasPrimaryItem =
@@ -647,7 +647,7 @@ vfx::TrailMeshStreamDebugPreview vfx::BuildTrailMeshStreamDebugPreview(
     const uint32_t previewControlPoints = (std::min)(
         (std::max)(maxPreviewPoints, 2u),
         requestedControlPoints);
-    const std::vector<Vector4> historyUpload =
+    const std::vector<ge3::Vector4> historyUpload =
         BuildTrailHistoryUpload(instance, previewControlPoints, settings.smoothing);
     if (historyUpload.empty()) {
         return preview;
@@ -658,25 +658,25 @@ vfx::TrailMeshStreamDebugPreview vfx::BuildTrailMeshStreamDebugPreview(
     preview.smoothing = settings.smoothing;
     preview.miterLimit = settings.miterLimit;
 
-    std::vector<Vector3> positions;
+    std::vector<ge3::Vector3> positions;
     positions.reserve(historyUpload.size());
-    for (const Vector4& point : historyUpload) {
+    for (const ge3::Vector4& point : historyUpload) {
         positions.push_back(ToVector3(point));
     }
 
     preview.points.reserve(positions.size());
-    Vector3 previousSide{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 previousSide{1.0f, 0.0f, 0.0f};
     const float baseWidth = (std::max)(0.001f, settings.width * instance.transform.scale.x);
     for (uint32_t i = 0; i < static_cast<uint32_t>(positions.size()); ++i) {
         const float t = positions.size() > 1
             ? static_cast<float>(i) / static_cast<float>(positions.size() - 1)
             : 0.0f;
         const uint32_t nextIndex = (std::min)(i + 1, static_cast<uint32_t>(positions.size() - 1));
-        const Vector3 segmentTangent = NormalizeOr(Subtract(positions[nextIndex], positions[i]), {0.0f, 1.0f, 0.0f});
-        const Vector3 tangent = ComputeControlPointTangent(positions, i, segmentTangent);
-        Vector3 side = ComputeControlPointSide(positions[i], tangent, cameraWorldPosition, previousSide);
+        const ge3::Vector3 segmentTangent = NormalizeOr(Subtract(positions[nextIndex], positions[i]), {0.0f, 1.0f, 0.0f});
+        const ge3::Vector3 tangent = ComputeControlPointTangent(positions, i, segmentTangent);
+        ge3::Vector3 side = ComputeControlPointSide(positions[i], tangent, cameraWorldPosition, previousSide);
         side = AlignSide(side, previousSide);
-        Vector3 miterOffset = ComputeControlPointMiterOffset(
+        ge3::Vector3 miterOffset = ComputeControlPointMiterOffset(
             positions,
             i,
             tangent,

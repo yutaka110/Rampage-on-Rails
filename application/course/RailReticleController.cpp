@@ -19,7 +19,7 @@ float AxisValue(bool negative, bool positive) {
 }
 
 // 照準位置をビューポートのピクセル範囲内に収める。
-Vector2 ClampToViewport(Vector2 value, uint32_t width, uint32_t height) {
+ge3::Vector2 ClampToViewport(ge3::Vector2 value, uint32_t width, uint32_t height) {
     const float maxX = width > 0 ? static_cast<float>(width - 1u) : 0.0f;
     const float maxY = height > 0 ? static_cast<float>(height - 1u) : 0.0f;
     value.x = (std::clamp)(value.x, 0.0f, maxX);
@@ -28,7 +28,7 @@ Vector2 ClampToViewport(Vector2 value, uint32_t width, uint32_t height) {
 }
 
 // カーソルをウィンドウ内の座標に変換し、ビューポート内にある場合に位置を返す。
-bool CursorInClient(HWND hwnd, uint32_t width, uint32_t height, Vector2& outPosition) {
+bool CursorInClient(HWND hwnd, uint32_t width, uint32_t height, ge3::Vector2& outPosition) {
     if (hwnd == nullptr || width == 0 || height == 0) {
         return false;
     }
@@ -51,7 +51,7 @@ float Clamp01(float value) {
 }
 
 // 画面上の2点間の直線距離を求める。
-float Distance(Vector2 a, Vector2 b) {
+float Distance(ge3::Vector2 a, ge3::Vector2 b) {
     const float dx = a.x - b.x;
     const float dy = a.y - b.y;
     return std::sqrt(dx * dx + dy * dy);
@@ -67,7 +67,7 @@ float SafeRange01(float value, float minValue, float maxValue) {
 }
 
 // 引き寄せ量の上限内で照準を対象へ動かし、対象の位置で止める。
-Vector2 PullToward(Vector2 current, Vector2 target, float pullPixels) {
+ge3::Vector2 PullToward(ge3::Vector2 current, ge3::Vector2 target, float pullPixels) {
     const float dx = target.x - current.x;
     const float dy = target.y - current.y;
     const float distance = std::sqrt(dx * dx + dy * dy);
@@ -111,8 +111,8 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
     state_.aimFeelPullPixels = 0.0f;
     state_.aimFeelTargetScore = 0.0f;
 
-    Vector2 next = state_.currentScreenPosition;
-    Vector2 cursor{};
+    ge3::Vector2 next = state_.currentScreenPosition;
+    ge3::Vector2 cursor{};
     bool hasPointerSample = false;
     // 渡されたカーソル位置を優先し、指定がなければウィンドウから取得する。
     if (input.hasCursorPosition) {
@@ -138,7 +138,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
                 KeyDown('W') || KeyDown(VK_UP),
                 KeyDown('S') || KeyDown(VK_DOWN)));
     const float axisLength = std::sqrt(xAxis * xAxis + yAxis * yAxis);
-    Vector2 mouseDelta{};
+    ge3::Vector2 mouseDelta{};
     bool initialPointerSample = false;
     // 初回のカーソル位置を基準にし、以降は前回からの移動量を求める。
     if (hasPointerSample) {
@@ -225,7 +225,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
         input.gameplayViewProjection != nullptr &&
         input.viewportWidth > 0 &&
         input.viewportHeight > 0) {
-        const Vector2 screenCenter{
+        const ge3::Vector2 screenCenter{
             static_cast<float>(input.viewportWidth) * 0.5f,
             static_cast<float>(input.viewportHeight) * 0.5f};
         const float halfDiagonal = (std::max)(
@@ -239,7 +239,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
                 input.settings.lockAimForwardIntentWeight +
                 input.settings.lockPriorityAnchorWeight * 0.20f);
 
-        Vector2 bestTarget{};
+        ge3::Vector2 bestTarget{};
         float bestDistance = 0.0f;
         float bestScore = -(std::numeric_limits<float>::max)();
         bool hasBest = false;

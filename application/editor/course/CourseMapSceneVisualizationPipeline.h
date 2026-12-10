@@ -32,7 +32,7 @@ enum class CourseMapSceneVisualKind : uint8_t {
 
 struct CourseMapScenePolygon final {
     CourseMapSceneVisualKind kind = CourseMapSceneVisualKind::HeroLandmark;
-    std::vector<Vector2> points;
+    std::vector<ge3::Vector2> points;
     uint32_t fillColor = 0;
     uint32_t outlineColor = 0xffffffffu;
     float outlineThickness = 1.0f;
@@ -43,9 +43,9 @@ struct CourseMapScenePolygon final {
 
 struct CourseMapSceneActorProxy final {
     CourseMapSceneVisualKind kind = CourseMapSceneVisualKind::EncounterEnemy;
-    Vector2 center{};
-    Vector2 headingEnd{};
-    std::vector<Vector2> silhouette;
+    ge3::Vector2 center{};
+    ge3::Vector2 headingEnd{};
+    std::vector<ge3::Vector2> silhouette;
     uint32_t fillColor = 0;
     uint32_t outlineColor = 0xffffffffu;
     float radiusPixels = 6.0f;
@@ -58,16 +58,16 @@ struct CourseMapSceneActorProxy final {
     uint32_t clusterCount = 1;
     // Retained world data lets perspective map views reuse the exact same
     // semantic actor set without reverse-projecting a 2D silhouette.
-    Vector3 worldPosition{};
-    Vector3 worldHeadingEnd{};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector3 worldHeadingEnd{};
 };
 
 // Editor-only billboard layered over true projected geometry. Its radius is
 // expressed in pixels, so long Course assets remain readable at Frame All.
 struct CourseMapScreenSpaceProxy final {
     CourseMapSceneVisualKind kind = CourseMapSceneVisualKind::SceneStructure;
-    Vector2 center{};
-    Vector3 worldPosition{};
+    ge3::Vector2 center{};
+    ge3::Vector3 worldPosition{};
     float radiusPixels = 10.0f;
     uint32_t fillColor = 0;
     uint32_t outlineColor = 0xffffffffu;

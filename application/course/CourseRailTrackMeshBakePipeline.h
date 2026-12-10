@@ -19,8 +19,8 @@ enum class CourseRailTrackMeshPart : uint8_t {
 struct CourseRailTrackBakedInstance final {
     CourseRailTrackMeshPart part = CourseRailTrackMeshPart::LeftRail;
     std::string meshId;
-    Matrix4x4 worldMatrix = MakeIdentity4x4();
-    Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Matrix4x4 worldMatrix = ge3::MakeIdentity4x4();
+    ge3::Vector4 color{1.0f, 1.0f, 1.0f, 1.0f};
     float startDistance = 0.0f;
     float endDistance = 0.0f;
     uint32_t detailOrdinal = 0;

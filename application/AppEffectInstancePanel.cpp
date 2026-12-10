@@ -398,8 +398,8 @@ void DrawEffectInstancePanel(
             if (ImGui::DragFloat("Timeline Age", &timelineAge, 0.02f, 0.0f, 60.0f, "%.2f")) {
                 effectRuntime.SetInstanceAge(selectedInstance->id, timelineAge);
             }
-            Transform appearance = selectedInstance->transform;
-            Vector4 color = selectedInstance->color;
+            ge3::Transform appearance = selectedInstance->transform;
+            ge3::Vector4 color = selectedInstance->color;
             bool changed = ImGui::DragFloat3("Position", &appearance.translate.x, 0.05f, -100.0f, 100.0f);
             changed |= ImGui::DragFloat3("Scale", &appearance.scale.x, 0.02f, 0.01f, 20.0f);
             changed |= ImGui::ColorEdit4("Color", &color.x);

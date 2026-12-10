@@ -30,7 +30,7 @@ void TestEliteFirePresentation(RegressionRunner& runner) {
 
 void TestFangRigidParts(RegressionRunner& runner) {
     using Key=std::array<long long,9>;
-    const auto triangles=[](const ModelData& mesh,const Matrix4x4& matrix) {
+    const auto triangles=[](const ge3::ModelData& mesh,const ge3::Matrix4x4& matrix) {
         std::map<Key,unsigned> result;
         for(size_t i=0;i<mesh.indices.size();i+=3) {
             std::array<std::array<long long,3>,3> points{};
@@ -54,7 +54,7 @@ void TestFangRigidParts(RegressionRunner& runner) {
             const std::string file=i==0?"FangBody"+suffix+".obj":RailFangModel::Parts[i].file;
             const auto part=LoadObjFile_Assimp(RailFangModel::Directory,file);
             runner.Expect(!part.indices.empty() && ValidateModelGeometryOrientation(part) && AuditModelClosedSurface(part).IsValid(),"Fang rigid part is closed and correctly wound: "+file);
-            for(const auto& [key,count]:triangles(part,Multiply(part.rootNode.localMatrix,pose.local)))assembled[key]+=count;
+            for(const auto& [key,count]:triangles(part,ge3::Multiply(part.rootNode.localMatrix,pose.local)))assembled[key]+=count;
         }
         runner.Expect(assembled==triangles(whole,whole.rootNode.localMatrix),"eight pivot-local Fang parts exactly reconstruct every original triangle in fitted, exposed and damaged states");
     }

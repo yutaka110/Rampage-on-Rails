@@ -4,7 +4,7 @@
 
 namespace {
 
-bool IsFinite(const Matrix4x4& matrix) {
+bool IsFinite(const ge3::Matrix4x4& matrix) {
     for (const auto& row : matrix.m) {
         for (const float value : row) {
             if (!std::isfinite(value)) {
@@ -15,7 +15,7 @@ bool IsFinite(const Matrix4x4& matrix) {
     return true;
 }
 
-Vector3 ExtractWorldPosition(const Matrix4x4& matrix) {
+ge3::Vector3 ExtractWorldPosition(const ge3::Matrix4x4& matrix) {
     return {matrix.m[3][0], matrix.m[3][1], matrix.m[3][2]};
 }
 
@@ -23,7 +23,7 @@ float BasisLength(float x, float y, float z) {
     return std::sqrt(x * x + y * y + z * z);
 }
 
-Vector3 ExtractWorldScale(const Matrix4x4& matrix) {
+ge3::Vector3 ExtractWorldScale(const ge3::Matrix4x4& matrix) {
     return {
         BasisLength(matrix.m[0][0], matrix.m[0][1], matrix.m[0][2]),
         BasisLength(matrix.m[1][0], matrix.m[1][1], matrix.m[1][2]),
@@ -36,7 +36,7 @@ Vector3 ExtractWorldScale(const Matrix4x4& matrix) {
 void WeaponAttachment::Update(
     const WeaponAttachmentSettings& settings,
     const Skeleton* skeleton,
-    const Matrix4x4& ownerWorldMatrix,
+    const ge3::Matrix4x4& ownerWorldMatrix,
     uint32_t modelIndex,
     bool modelAvailable) {
     telemetry_ = {};
@@ -56,7 +56,7 @@ void WeaponAttachment::Update(
     socketBinding_.enabled = true;
     socketBinding_.scaleMode = settings.scaleMode;
     socketBinding_.localOffset = settings.socketOffset;
-    socketBinding_.localOffset.rotate = Normalize(
+    socketBinding_.localOffset.rotate = ge3::Normalize(
         socketBinding_.localOffset.rotate);
 
     const BoneSocketPose socketPose = EvaluateBoneSocket(

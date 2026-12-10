@@ -22,20 +22,20 @@ constexpr uint32_t kRadialSegments = 128;
 constexpr uint32_t kLeafTriangles = 8;
 constexpr uint32_t kMaximumWorkers = 2;
 constexpr float kTau = 6.28318530717958647692f;
-Vector3 Add(Vector3 a, Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
-Vector3 Sub(Vector3 a, Vector3 b) { return {a.x-b.x,a.y-b.y,a.z-b.z}; }
-Vector3 Mul(Vector3 a, float s) { return {a.x*s,a.y*s,a.z*s}; }
-float Dot(Vector3 a, Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
-Vector3 Cross(Vector3 a, Vector3 b) { return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x}; }
-float Axis(Vector3 a, uint32_t axis) { return axis==0?a.x:(axis==1?a.y:a.z); }
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
+ge3::Vector3 Sub(ge3::Vector3 a, ge3::Vector3 b) { return {a.x-b.x,a.y-b.y,a.z-b.z}; }
+ge3::Vector3 Mul(ge3::Vector3 a, float s) { return {a.x*s,a.y*s,a.z*s}; }
+float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
+ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) { return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x}; }
+float Axis(ge3::Vector3 a, uint32_t axis) { return axis==0?a.x:(axis==1?a.y:a.z); }
 struct Bounds {
-    Vector3 low{FLT_MAX,FLT_MAX,FLT_MAX}, high{-FLT_MAX,-FLT_MAX,-FLT_MAX};
-    void Include(Vector3 p) {
+    ge3::Vector3 low{FLT_MAX,FLT_MAX,FLT_MAX}, high{-FLT_MAX,-FLT_MAX,-FLT_MAX};
+    void Include(ge3::Vector3 p) {
         low = {(std::min)(low.x,p.x),(std::min)(low.y,p.y),(std::min)(low.z,p.z)};
         high = {(std::max)(high.x,p.x),(std::max)(high.y,p.y),(std::max)(high.z,p.z)};
     }
     void Include(const Bounds& b) { Include(b.low); Include(b.high); }
-    bool Intersects(Vector3 origin, Vector3 direction, float limit, float padding=0.0001f) const {
+    bool Intersects(ge3::Vector3 origin, ge3::Vector3 direction, float limit, float padding=0.0001f) const {
         float nearDistance=0, farDistance=limit;
         for (uint32_t axis=0;axis<3;++axis) {
             const float o=Axis(origin,axis), d=Axis(direction,axis);
@@ -50,7 +50,7 @@ struct Bounds {
         return true;
     }
 };
-struct Triangle { Vector3 a{},edge1{},edge2{}; Bounds bounds{}; float openingA=0,openingB=0,openingC=0; };
+struct Triangle { ge3::Vector3 a{},edge1{},edge2{}; Bounds bounds{}; float openingA=0,openingB=0,openingC=0; };
 struct Node { Bounds bounds{}; uint32_t first=0,count=0,right=0; };
 struct Chunk {
     int index=0;
@@ -67,7 +67,7 @@ struct Chunk {
         }
         nodes[index].bounds=bounds;
         if (count<=kLeafTriangles) { nodes[index].first=first; nodes[index].count=count; return index; }
-        const Vector3 span=Sub(centroids.high,centroids.low);
+        const ge3::Vector3 span=Sub(centroids.high,centroids.low);
         uint32_t axis=span.y>span.x?1u:0u;
         if (span.z>Axis(span,axis)) axis=2;
         const uint32_t middle=first+count/2;
@@ -80,7 +80,7 @@ struct Chunk {
         nodes[index].first=left; nodes[index].right=right;
         return index;
     }
-    void Cast(Vector3 origin,Vector3 direction,TerrainCollisionWorld::Hit& best,bool respectVisualOpenings) const {
+    void Cast(ge3::Vector3 origin,ge3::Vector3 direction,TerrainCollisionWorld::Hit& best,bool respectVisualOpenings) const {
         if (nodes.empty()) return;
         // Median splits have depth < 32 for the fixed-resolution chunk.
         std::array<uint32_t,64> stack{}; uint32_t size=1; stack[0]=0;
@@ -92,15 +92,15 @@ struct Chunk {
                 ++best.trianglesTested;
                 const Triangle& t=triangles[i];
                 if (t.bounds.Intersects(origin,direction,best.distance,1.5f)) best.nearSurface=true;
-                const Vector3 p=Cross(direction,t.edge2);
+                const ge3::Vector3 p=Cross(direction,t.edge2);
                 const float determinant=Dot(t.edge1,p);
                 // Two-sided: rays start inside caves, with either winding.
                 if (std::abs(determinant)<1.0e-8f) continue;
                 const float inverse=1.0f/determinant;
-                const Vector3 offset=Sub(origin,t.a);
+                const ge3::Vector3 offset=Sub(origin,t.a);
                 const float u=Dot(offset,p)*inverse;
                 if (u< -0.00001f || u>1.00001f) continue;
-                const Vector3 q=Cross(offset,t.edge1);
+                const ge3::Vector3 q=Cross(offset,t.edge1);
                 const float v=Dot(direction,q)*inverse;
                 if (v< -0.00001f || u+v>1.00001f) continue;
                 const float distance=Dot(t.edge2,q)*inverse;
@@ -108,7 +108,7 @@ struct Chunk {
                 // Cached vertex masks match the visible surface's clipped
                 // opening threshold. No procedural field evaluation per ray.
                 if(respectVisualOpenings && t.openingA*(1-u-v)+t.openingB*u+t.openingC*v>=0.42f) continue;
-                Vector3 normal=Cross(t.edge1,t.edge2);
+                ge3::Vector3 normal=Cross(t.edge1,t.edge2);
                 const float length=std::sqrt(Dot(normal,normal));
                 if (length<1.0e-8f) continue;
                 normal=Mul(normal,1.0f/length);
@@ -157,7 +157,7 @@ std::shared_ptr<const Chunk> BuildChunk(const std::shared_ptr<Source>& source,in
     if (chunk->end<=chunk->start) return nullptr;
     const uint32_t rings=static_cast<uint32_t>(std::ceil((chunk->end-chunk->start)/kRingStep));
     TerrainVolumeField field(source->rail,source->settings,&source->edits,&source->preview);
-    std::vector<Vector3> vertices; vertices.reserve((rings+1)*(kRadialSegments+1));
+    std::vector<ge3::Vector3> vertices; vertices.reserve((rings+1)*(kRadialSegments+1));
     std::vector<float> openings;openings.reserve((rings+1)*(kRadialSegments+1));
     for (uint32_t s=0;s<=rings;++s) {
         if (source->cancelled) return nullptr;
@@ -275,10 +275,10 @@ void TerrainCollisionWorld::BuildSynchronously(const RailPath& rail,const Terrai
         if (chunk) impl_->chunks.push_back(chunk);
     }
 }
-TerrainCollisionWorld::Hit TerrainCollisionWorld::Query(const Vector3& origin,const Vector3& direction,
+TerrainCollisionWorld::Hit TerrainCollisionWorld::Query(const ge3::Vector3& origin,const ge3::Vector3& direction,
     float maxDistance,float searchStart,float searchEnd,bool respectVisualOpenings) const {
     Hit hit{};
-    const auto finite=[](Vector3 v){return std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);};
+    const auto finite=[](ge3::Vector3 v){return std::isfinite(v.x)&&std::isfinite(v.y)&&std::isfinite(v.z);};
     if (!impl_->source || !finite(origin) || !finite(direction) || std::abs(Dot(direction,direction)-1.0f)>0.001f ||
         !std::isfinite(maxDistance) || maxDistance<=0 ||
         !std::isfinite(searchStart) || !std::isfinite(searchEnd) || searchEnd<searchStart) return hit;

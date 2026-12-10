@@ -23,12 +23,12 @@ class DebugDrawSystem;
 }
 
 struct TerrainSpawnCandidate {
-    Vector3 position{};
+    ge3::Vector3 position{};
     uint32_t kind = 0;
 };
 
 struct TerrainVfxZone {
-    Vector3 position{};
+    ge3::Vector3 position{};
     float radius = 1.0f;
     float intensity = 1.0f;
     uint32_t kind = 0;
@@ -36,17 +36,17 @@ struct TerrainVfxZone {
 };
 
 struct TerrainRockScatterDebug {
-    Vector3 position{};
-    Vector3 normal{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 normal{0.0f, 1.0f, 0.0f};
     float radius = 1.0f;
     uint32_t kind = 0;
 };
 
 struct TerrainDebrisInstance {
-    Vector3 position{};
-    Vector3 tangent{1.0f, 0.0f, 0.0f};
-    Vector3 right{0.0f, 0.0f, 1.0f};
-    Vector3 up{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 tangent{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 right{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 up{0.0f, 1.0f, 0.0f};
     float radiusA = 0.1f;
     float radiusB = 0.1f;
     float radiusN = 0.1f;
@@ -60,11 +60,11 @@ struct TerrainDebrisInstance {
 };
 
 struct TerrainDebrisInstanceGpu {
-    Vector4 positionLod{};
-    Vector4 tangentRadiusA{};
-    Vector4 rightRadiusB{};
-    Vector4 upRadiusN{};
-    Vector4 attributes{};
+    ge3::Vector4 positionLod{};
+    ge3::Vector4 tangentRadiusA{};
+    ge3::Vector4 rightRadiusB{};
+    ge3::Vector4 upRadiusN{};
+    ge3::Vector4 attributes{};
 };
 
 // Small placement-only surface: extracted once on the mesh worker, never
@@ -81,11 +81,11 @@ struct TerrainChunkCpuBuild {
     uint64_t editHash = 0;
     bool cancelled = false;
     std::vector<TerrainGroundTriangle> groundTriangles;
-    std::vector<VertexData> vertices;
+    std::vector<ge3::VertexData> vertices;
     std::vector<uint32_t> indices;
     std::vector<TerrainDebrisInstanceGpu> debrisInstances;
     Microsoft::WRL::ComPtr<ID3D12Resource> terrainPackedResource;
-    TransformationMatrix* terrainMappedTransform = nullptr;
+    ge3::TransformationMatrix* terrainMappedTransform = nullptr;
     size_t terrainIndexOffset = 0;
     size_t terrainTransformOffset = 0;
     size_t terrainVertexBytes = 0;
@@ -153,7 +153,7 @@ struct TerrainRenderChunk {
     Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource;
     Microsoft::WRL::ComPtr<ID3D12Resource> indexResource;
     Microsoft::WRL::ComPtr<ID3D12Resource> transformResource;
-    TransformationMatrix* mappedTransform = nullptr;
+    ge3::TransformationMatrix* mappedTransform = nullptr;
     D3D12_GPU_VIRTUAL_ADDRESS transformGpuAddress = 0;
     D3D12_VERTEX_BUFFER_VIEW vbv{};
     D3D12_INDEX_BUFFER_VIEW ibv{};
@@ -169,7 +169,7 @@ struct TerrainRenderChunk {
     D3D12_VERTEX_BUFFER_VIEW debrisInstanceVbv{};
     D3D12_VERTEX_BUFFER_VIEW debrisVisibleInstanceVbv{};
     D3D12_INDEX_BUFFER_VIEW debrisIbv{};
-    Vector3 debrisBoundsCenter{};
+    ge3::Vector3 debrisBoundsCenter{};
     float debrisBoundsRadius = 0.0f;
     D3D12_RESOURCE_STATES debrisVisibleInstanceState = D3D12_RESOURCE_STATE_COMMON;
     D3D12_RESOURCE_STATES debrisIndirectArgsState = D3D12_RESOURCE_STATE_COMMON;
@@ -236,12 +236,12 @@ struct RetiredTerrainRenderChunks {
 };
 
 // Shares the current camera with world actors even while streaming is paused.
-void SyncTerrainRenderChunkCamera(std::span<TerrainRenderChunk> chunks,const Matrix4x4& viewProjection);
+void SyncTerrainRenderChunkCamera(std::span<TerrainRenderChunk> chunks,const ge3::Matrix4x4& viewProjection);
 
 class TerrainChunkManager {
 public:
     ~TerrainChunkManager();
-    void SyncViewProjection(const Matrix4x4& viewProjection);
+    void SyncViewProjection(const ge3::Matrix4x4& viewProjection);
     void InvalidateRailFrom(float distance);
 
     void Update(
@@ -252,7 +252,7 @@ public:
         const TerrainEditLayer* editLayer,
         const TerrainEditLayer* previewLayer,
         float focusDistance,
-        const Matrix4x4& viewProjection,
+        const ge3::Matrix4x4& viewProjection,
         float closedEndExtension = 0.0f);
 
     void DispatchDebrisCulling(
@@ -264,8 +264,8 @@ public:
         ID3D12PipelineState* hiZPipelineState,
         ID3D12RootSignature* rootSignature,
         ID3D12PipelineState* pipelineState,
-        const Vector3& cameraPosition,
-        const Matrix4x4& viewProjection,
+        const ge3::Vector3& cameraPosition,
+        const ge3::Matrix4x4& viewProjection,
         float maxVisibleDistance,
         int occlusionMip,
         float occlusionStrength,
@@ -288,7 +288,7 @@ public:
     const TerrainDebrisCullingStats& LastDebrisCullingStats() const { return lastDebrisCullingStats_; }
     D3D12_GPU_DESCRIPTOR_HANDLE GetHiZDebugSrv(uint32_t level) const;
     bool IsHiZFresh(
-        const Matrix4x4& viewProjection,
+        const ge3::Matrix4x4& viewProjection,
         uint64_t maximumFrameAge = 1,
         float matrixTolerance = 0.05f) const;
     uint64_t HiZAgeFrames() const;
@@ -304,7 +304,7 @@ private:
         float closedEndExtension);
     void RetireRenderChunks(std::vector<TerrainRenderChunk>&& chunks);
     void TrimRetiredRenderChunks();
-    void UpdateChunkTransforms(const Matrix4x4& viewProjection);
+    void UpdateChunkTransforms(const ge3::Matrix4x4& viewProjection);
     bool HasMatchingRenderChunks() const;
     bool EnsureHiZResources(ID3D12Device* device, ge3::core::DescriptorHeap* srvHeap);
     bool BuildHiZPyramid(
@@ -337,7 +337,7 @@ private:
     std::array<D3D12_RESOURCE_STATES, kHiZMipCount> hiZStates_{};
     bool hiZResourcesReady_ = false;
     uint64_t hiZBuildFrameSerial_ = 0;
-    Matrix4x4 hiZViewProjection_ = MakeIdentity4x4();
+    ge3::Matrix4x4 hiZViewProjection_ = ge3::MakeIdentity4x4();
     bool hiZViewProjectionValid_ = false;
     TerrainDebrisCullingStats lastDebrisCullingStats_{};
     uint32_t debrisCullingFrameCounter_ = 0;

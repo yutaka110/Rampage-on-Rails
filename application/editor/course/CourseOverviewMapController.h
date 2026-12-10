@@ -43,29 +43,29 @@ public:
 
     void SetViewport(CourseOverviewMapRect rect);
     void SetSceneFitPoints(
-        const std::vector<Vector3>* fitPoints,
+        const std::vector<ge3::Vector3>* fitPoints,
         uint64_t revision);
     void SetMode(CourseOverviewMapProjectionMode mode);
     void FrameAll();
     bool FrameMapPoints(
-        const std::vector<Vector2>& mapPoints,
+        const std::vector<ge3::Vector2>& mapPoints,
         float minimumZoom = 5.5f,
         float paddingPixels = 96.0f);
     // Interactive pan is a presentation transaction: canonical projection
     // settings accumulate immediately, while the retained frame is translated
     // in screen space until EndInteractivePan commits one rebuild.
     void BeginInteractivePan() noexcept;
-    void PanPixels(Vector2 delta);
+    void PanPixels(ge3::Vector2 delta);
     bool EndInteractivePan() noexcept;
-    void ZoomAt(Vector2 mapPosition, float factor);
+    void ZoomAt(ge3::Vector2 mapPosition, float factor);
     bool Rebuild(float fallbackPlayheadDistance = -1.0f, std::string* errorMessage = nullptr);
     void SetPreviewCourse(const CourseAsset* previewCourse);
     void ClearPreviewCourse();
     bool HasPreviewCourse() const noexcept { return previewRail_.has_value(); }
 
-    CourseOverviewMapPickResult HoverAt(Vector2 mapPosition);
+    CourseOverviewMapPickResult HoverAt(ge3::Vector2 mapPosition);
     CourseOverviewMapPickResult SelectAt(
-        Vector2 mapPosition,
+        ge3::Vector2 mapPosition,
         bool additive = false,
         bool toggle = false,
         bool cycleOverlaps = false);
@@ -79,7 +79,7 @@ public:
     }
     const CourseOverviewMapProjection& Projection() const noexcept { return projection_; }
     bool InteractivePanActive() const noexcept { return interactivePanActive_; }
-    Vector2 PresentationOffset() const noexcept { return presentationOffset_; }
+    ge3::Vector2 PresentationOffset() const noexcept { return presentationOffset_; }
     const CourseOverviewMapControllerState& State() const noexcept { return state_; }
     const CourseOverviewMapProjectionSettings& ProjectionSettings() const noexcept {
         return projectionSettings_;
@@ -129,7 +129,7 @@ private:
     CourseOverviewMapControllerState state_{};
     CourseOverviewMapRect viewport_{};
     CourseOverviewMapProjectionSettings projectionSettings_{};
-    const std::vector<Vector3>* sceneFitPoints_ = nullptr;
+    const std::vector<ge3::Vector3>* sceneFitPoints_ = nullptr;
     uint64_t sceneBoundsRevision_ = 0;
     CourseOverviewMapProjection projection_{};
     CourseOverviewMapRenderer renderer_{};
@@ -142,11 +142,11 @@ private:
     uint64_t previewRevision_ = 0;
     uint64_t viewportRevision_ = 0;
     bool interactivePanActive_ = false;
-    Vector2 presentationOffset_{};
+    ge3::Vector2 presentationOffset_{};
     std::optional<CourseRailAuthoringModel> previewRail_;
     std::optional<CourseEnemyAuthoringModel> previewEnemies_;
     std::optional<CourseWaveAuthoringModel> previewWaves_;
-    Vector2 lastPickPosition_{};
+    ge3::Vector2 lastPickPosition_{};
     std::string lastPickStableId_;
     std::size_t overlapCycle_ = 0;
 };

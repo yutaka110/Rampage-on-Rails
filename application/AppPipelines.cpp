@@ -2526,13 +2526,13 @@ bool AppPipelines::Initialize(ID3D12Device* device) {
     D3D12_INPUT_ELEMENT_DESC sharedSpriteElements[3] = {};
     sharedSpriteElements[0].SemanticName = "POSITION";
     sharedSpriteElements[0].Format = DXGI_FORMAT_R32G32B32A32_FLOAT;
-    sharedSpriteElements[0].AlignedByteOffset = static_cast<UINT>(offsetof(VertexData, position));
+    sharedSpriteElements[0].AlignedByteOffset = static_cast<UINT>(offsetof(ge3::VertexData, position));
     sharedSpriteElements[1].SemanticName = "TEXCOORD";
     sharedSpriteElements[1].Format = DXGI_FORMAT_R32G32_FLOAT;
-    sharedSpriteElements[1].AlignedByteOffset = static_cast<UINT>(offsetof(VertexData, texcoord));
+    sharedSpriteElements[1].AlignedByteOffset = static_cast<UINT>(offsetof(ge3::VertexData, texcoord));
     sharedSpriteElements[2].SemanticName = "NORMAL";
     sharedSpriteElements[2].Format = DXGI_FORMAT_R32G32B32_FLOAT;
-    sharedSpriteElements[2].AlignedByteOffset = static_cast<UINT>(offsetof(VertexData, normal));
+    sharedSpriteElements[2].AlignedByteOffset = static_cast<UINT>(offsetof(ge3::VertexData, normal));
     D3D12_INPUT_LAYOUT_DESC sharedSpriteInputLayout{};
     sharedSpriteInputLayout.pInputElementDescs = sharedSpriteElements;
     sharedSpriteInputLayout.NumElements = _countof(sharedSpriteElements);

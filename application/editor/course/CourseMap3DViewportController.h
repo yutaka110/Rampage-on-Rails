@@ -38,8 +38,8 @@ public:
     void SetActive(bool active) noexcept;
     void SetViewport(CourseOverviewMapRect viewport);
 
-    void Orbit(Vector2 deltaPixels);
-    void Pan(Vector2 deltaPixels);
+    void Orbit(ge3::Vector2 deltaPixels);
+    void Pan(ge3::Vector2 deltaPixels);
     void Dolly(float wheelSteps);
     void FrameAll(const CourseTerrainMapAsset* terrain = nullptr,
         const CourseMapSceneVisualizationFrame* sceneVisualization = nullptr);
@@ -49,8 +49,8 @@ public:
         const CourseMapSceneVisualizationFrame* sceneVisualization = nullptr,
         std::string* errorMessage = nullptr);
     void UpdatePlayhead(float railDistance);
-    CourseMap3DPickResult HoverAt(Vector2 screenPosition);
-    CourseMap3DPickResult SelectAt(Vector2 screenPosition,
+    CourseMap3DPickResult HoverAt(ge3::Vector2 screenPosition);
+    CourseMap3DPickResult SelectAt(ge3::Vector2 screenPosition,
         bool additive = false, bool toggle = false, bool cycleOverlaps = false);
 
     const CourseMap3DFrame& Frame() const noexcept { return frame_; }
@@ -76,7 +76,7 @@ private:
     };
 
     bool ValidateBinding(std::string* errorMessage) const;
-    std::optional<Vector3> SelectedWorldPosition() const;
+    std::optional<ge3::Vector3> SelectedWorldPosition() const;
     static bool SameKey(const FrameKey& a, const FrameKey& b) noexcept;
     void TouchCamera() noexcept;
 
@@ -91,7 +91,7 @@ private:
     std::optional<FrameKey> frameKey_{};
     uint64_t overlaySourceFrameRevision_ = 0;
     float overlayRailDistance_ = -1.0f;
-    Vector2 lastPickPosition_{};
+    ge3::Vector2 lastPickPosition_{};
     std::string lastPickStableId_;
     std::size_t overlapCycle_ = 0;
 };

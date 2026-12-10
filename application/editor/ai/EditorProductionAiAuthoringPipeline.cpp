@@ -646,7 +646,7 @@ void EditorProductionAiAuthoringPipeline::Build(
         }
     }
     for (const auto& crowd : frame->crowd) {
-        const Vector3 end{crowd.position.x + crowd.steeringVelocity.x,
+        const ge3::Vector3 end{crowd.position.x + crowd.steeringVelocity.x,
             crowd.position.y + crowd.steeringVelocity.y,
             crowd.position.z + crowd.steeringVelocity.z};
         const auto a = context.coordinates->ProjectWorld(crowd.position);
@@ -865,7 +865,7 @@ bool DecodeEditorAiSimulationRecording(std::string_view input,
                 agent.perceived.push_back(std::move(perceived));
             }
             for (std::size_t index = 0; index < pathCount; ++index) {
-                Vector3 point{};
+                ge3::Vector3 point{};
                 if (!(stream >> token) || token != "PATH" || !(stream >> point.x >> point.y >> point.z)) return false;
                 agent.lastPath.push_back(point);
             }

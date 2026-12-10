@@ -8,7 +8,7 @@
 struct WeaponAttachmentSettings {
     bool enabled = false;
     std::string jointName = "mixamorig:RightHand";
-    QuaternionTransform socketOffset{
+    ge3::QuaternionTransform socketOffset{
         {1.0f, 1.0f, 1.0f},
         {0.0f, 0.0f, 0.0f, 1.0f},
         {0.0f, 0.0f, 0.0f},
@@ -29,10 +29,10 @@ struct WeaponAttachmentTelemetry {
     WeaponAttachmentStatus status = WeaponAttachmentStatus::Disabled;
     BoneSocketStatus socketStatus = BoneSocketStatus::Unresolved;
     uint32_t modelIndex = UINT32_MAX;
-    Matrix4x4 worldMatrix = MakeIdentity4x4();
-    Vector3 worldPosition{};
-    Vector3 sourceJointScale{1.0f, 1.0f, 1.0f};
-    Vector3 worldScale{1.0f, 1.0f, 1.0f};
+    ge3::Matrix4x4 worldMatrix = ge3::MakeIdentity4x4();
+    ge3::Vector3 worldPosition{};
+    ge3::Vector3 sourceJointScale{1.0f, 1.0f, 1.0f};
+    ge3::Vector3 worldScale{1.0f, 1.0f, 1.0f};
     bool jointScaleRemoved = false;
 };
 
@@ -43,7 +43,7 @@ public:
     void Update(
         const WeaponAttachmentSettings& settings,
         const Skeleton* skeleton,
-        const Matrix4x4& ownerWorldMatrix,
+        const ge3::Matrix4x4& ownerWorldMatrix,
         uint32_t modelIndex,
         bool modelAvailable);
     void Reset() noexcept;

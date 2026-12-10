@@ -119,7 +119,7 @@ void TestBasicTutorialLayoutAndRunway(RegressionRunner& runner) {
         const std::string value(reinterpret_cast<const char*>(text.data()),text.size());
         return std::any_of(commands.begin(),commands.end(),[&](const auto& c){return c.text.find(value)!=std::string::npos;});
     };
-    for(auto size:{Vector2{320,180},Vector2{1280,720},Vector2{1600,900},Vector2{1024,768},Vector2{2560,1080}}) {
+    for(auto size:{ge3::Vector2{320,180},ge3::Vector2{1280,720},ge3::Vector2{1600,900},ge3::Vector2{1024,768},ge3::Vector2{2560,1080}}) {
         input.viewportWidth=uint32_t(size.x);input.viewportHeight=uint32_t(size.y);
         RailShooterHudRenderer renderer;renderer.Update(input);
         runner.Expect(has(renderer.Frame().commands,u8"左クリックを長押し") && !has(renderer.Frame().commands,u8"砲台が"),"HUD teaches operation without prescribing combat tactics");

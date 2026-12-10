@@ -38,8 +38,8 @@ public:
         float currentDistance,
         const RailVehicleWheelContactPresentationFrame* wheels,
         std::span<const CourseMeshModelBinding> models,
-        const Matrix4x4& viewMatrix,
-        const Matrix4x4& projMatrix,
+        const ge3::Matrix4x4& viewMatrix,
+        const ge3::Matrix4x4& projMatrix,
         const RailVehicleRenderFrame* detachedPanel=nullptr,
         std::span<const RailVehicleRenderFrame> fractures={},
         const RailVehicleRideArc* gap=nullptr);
@@ -48,7 +48,7 @@ public:
     const CourseRailTrackRenderStats& Stats() const noexcept { return stats_; }
     void AppendVehiclePart(const RailVehicleRenderFrame& frame,
         std::span<const CourseMeshModelBinding> models,
-        const Matrix4x4& view,const Matrix4x4& projection,
+        const ge3::Matrix4x4& view,const ge3::Matrix4x4& projection,
         const RailVehicleWheelContactVisual* wheel=nullptr);
 
 private:
@@ -60,9 +60,9 @@ private:
     void WriteItem(
         CourseMeshRenderItem& item,
         const CourseMeshModelBinding& model,
-        const Matrix4x4& authoredWorld,
-        const Matrix4x4& viewProjection,
-        const Vector4& color);
+        const ge3::Matrix4x4& authoredWorld,
+        const ge3::Matrix4x4& viewProjection,
+        const ge3::Vector4& color);
 
     std::vector<CourseMeshRenderItem> items_;
     size_t visibleCount_ = 0;

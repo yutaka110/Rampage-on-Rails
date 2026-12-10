@@ -13,20 +13,20 @@ inline constexpr float kFangHullCounterDamageMultiplier = 1.5f;
 inline constexpr float kVeilSensorHitPoints = 24.0f;
 inline constexpr uint32_t kVeilSensorHitSource = UINT32_MAX - 2;
 inline constexpr const char* kVeilBeamSource = "rear_veil_beam";
-inline Vector3 RearSubsystemWorldCenter(const TwinShieldDronePose& pose, Vector3 local) {
+inline ge3::Vector3 RearSubsystemWorldCenter(const TwinShieldDronePose& pose, ge3::Vector3 local) {
     const auto world=BuildTwinShieldDroneWorldMatrix(pose);
     return {local.x*world.m[0][0]+local.y*world.m[1][0]+local.z*world.m[2][0]+world.m[3][0],
         local.x*world.m[0][1]+local.y*world.m[1][1]+local.z*world.m[2][1]+world.m[3][1],
         local.x*world.m[0][2]+local.y*world.m[1][2]+local.z*world.m[2][2]+world.m[3][2]};
 }
-inline Vector3 VeilSensorWorldCenter(const TwinShieldDronePose& pose) {
+inline ge3::Vector3 VeilSensorWorldCenter(const TwinShieldDronePose& pose) {
     return RearSubsystemWorldCenter(pose,{-1.10f,.38f,-.68f});
 }
 inline bool IsRearSubsystemHit(uint32_t source) {
     return source==kVeilSensorHitSource;
 }
 inline constexpr uint32_t kRearPanelSourceBase = UINT32_MAX - 10;
-inline constexpr std::array<Vector3,3> kRearPanelAnchors{{
+inline constexpr std::array<ge3::Vector3,3> kRearPanelAnchors{{
     {-1.64f,.31f,-.65f}, {0,.84f,-.32f}, {1.64f,.31f,-.65f}
 }};
 inline bool IsRearPanelHit(uint32_t source) {
@@ -76,7 +76,7 @@ inline constexpr char kFangAimVolleyRound[] = "enemy_fang_aim_volley";
 inline constexpr std::array<const char*,3> kFangAimVolleyRoles{
     "fang_aim_left","fang_aim_high","fang_aim_right"
 };
-inline constexpr std::array<Vector2,3> kFangAimVolleyExtents{{
+inline constexpr std::array<ge3::Vector2,3> kFangAimVolleyExtents{{
     {4.9f,.5f},{0,4.7f},{-4.9f,.5f}
 }};
 inline int FangAimSalvo(std::string_view role) {
@@ -84,7 +84,7 @@ inline int FangAimSalvo(std::string_view role) {
         if(role==kFangAimVolleyRoles[i])return int(i);
     return -1;
 }
-inline Vector2 FangAimVolleyOffset(int salvo,float progress) {
+inline ge3::Vector2 FangAimVolleyOffset(int salvo,float progress) {
     const float arc=4.0f*progress*(1.0f-progress);
     const auto extent=kFangAimVolleyExtents[salvo];
     return {extent.x*arc*arc,extent.y*arc*arc};

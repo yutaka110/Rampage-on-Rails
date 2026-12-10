@@ -18,7 +18,7 @@ enum class EditorSplineRouteDistanceMode : uint32_t {
 struct EditorSplineRouteArcLengthEntry {
     float distance = 0.0f;
     float parameter = 0.0f;
-    Vector3 position{};
+    ge3::Vector3 position{};
 };
 
 struct EditorSplineRouteSample {
@@ -27,11 +27,11 @@ struct EditorSplineRouteSample {
     float normalizedDistance = 0.0f;
     uint32_t segmentIndex = 0;
     float segmentT = 0.0f;
-    Vector3 position{};
-    Vector3 tangent{0.0f, 0.0f, 1.0f};
-    Vector3 up{0.0f, 1.0f, 0.0f};
-    Vector3 right{1.0f, 0.0f, 0.0f};
-    Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 tangent{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 up{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 right{1.0f, 0.0f, 0.0f};
+    ge3::Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
 };
 
 class EditorSplineRouteEvaluationService {
@@ -59,27 +59,27 @@ public:
             EditorSplineRouteDistanceMode::Clamp) const;
     EditorSplineRouteSample EvaluateNormalized(float normalizedDistance) const;
 
-    Vector3 EvaluatePosition(
+    ge3::Vector3 EvaluatePosition(
         float distance,
         EditorSplineRouteDistanceMode mode =
             EditorSplineRouteDistanceMode::Clamp) const;
-    Vector3 EvaluateTangent(
+    ge3::Vector3 EvaluateTangent(
         float distance,
         EditorSplineRouteDistanceMode mode =
             EditorSplineRouteDistanceMode::Clamp) const;
-    Quaternion EvaluateRotation(
+    ge3::Quaternion EvaluateRotation(
         float distance,
         EditorSplineRouteDistanceMode mode =
             EditorSplineRouteDistanceMode::Clamp) const;
 
     float FindNearestDistance(
-        const Vector3& localPosition,
+        const ge3::Vector3& localPosition,
         uint32_t refinementIterations = 8) const;
-    std::vector<Vector3> SamplePolyline(float spacing) const;
+    std::vector<ge3::Vector3> SamplePolyline(float spacing) const;
 
 private:
-    Vector3 EvaluatePositionAtParameter(float parameter) const;
-    Vector3 EvaluateDerivativeAtParameter(float parameter) const;
+    ge3::Vector3 EvaluatePositionAtParameter(float parameter) const;
+    ge3::Vector3 EvaluateDerivativeAtParameter(float parameter) const;
     EditorSplineRouteSample EvaluateParameter(
         float parameter,
         float distance) const;

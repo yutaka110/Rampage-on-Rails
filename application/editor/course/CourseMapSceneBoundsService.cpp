@@ -12,22 +12,22 @@
 namespace editor {
 namespace {
 
-Vector3 Add(Vector3 a, Vector3 b) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-Vector3 ParseVector(const EditorSceneComponent* component,
-    std::string_view name, Vector3 fallback) {
+ge3::Vector3 ParseVector(const EditorSceneComponent* component,
+    std::string_view name, ge3::Vector3 fallback) {
     if (component == nullptr) return fallback;
     const auto found = std::find_if(component->properties.begin(), component->properties.end(),
         [&](const EditorSceneProperty& property) { return property.name == name; });
     if (found == component->properties.end()) return fallback;
     std::istringstream stream(found->value);
-    Vector3 result{};
+    ge3::Vector3 result{};
     if (!(stream >> result.x >> result.y >> result.z) ||
         !std::isfinite(result.x) || !std::isfinite(result.y) || !std::isfinite(result.z)) {
         return fallback;
@@ -36,8 +36,8 @@ Vector3 ParseVector(const EditorSceneComponent* component,
 }
 
 struct SceneTransform final {
-    Vector3 position{};
-    Vector3 scale{1.0f, 1.0f, 1.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
 };
 
 SceneTransform ResolveSceneTransform(const EditorScene& scene,
@@ -126,7 +126,7 @@ const CourseMapSceneBoundsFrame& CourseMapSceneBoundsService::Build(
     const float maximum = (std::numeric_limits<float>::max)();
     frame_.worldMinimum = {maximum, maximum, maximum};
     frame_.worldMaximum = {-maximum, -maximum, -maximum};
-    const auto include = [&](Vector3 point) {
+    const auto include = [&](ge3::Vector3 point) {
         if (frame_.fitPoints.size() >= settings_.maximumFitPoints ||
             !std::isfinite(point.x) || !std::isfinite(point.y) || !std::isfinite(point.z)) return;
         frame_.worldMinimum.x = (std::min)(frame_.worldMinimum.x, point.x);
@@ -137,9 +137,9 @@ const CourseMapSceneBoundsFrame& CourseMapSceneBoundsService::Build(
         frame_.worldMaximum.z = (std::max)(frame_.worldMaximum.z, point.z);
         frame_.fitPoints.push_back(point);
     };
-    const auto includeBox = [&](Vector3 center, Vector3 axisX, Vector3 axisY, Vector3 axisZ) {
+    const auto includeBox = [&](ge3::Vector3 center, ge3::Vector3 axisX, ge3::Vector3 axisY, ge3::Vector3 axisZ) {
         for (uint32_t corner = 0; corner < 8u; ++corner) {
-            Vector3 point = center;
+            ge3::Vector3 point = center;
             point = Add(point, Scale(axisX, (corner & 1u) != 0u ? 1.0f : -1.0f));
             point = Add(point, Scale(axisY, (corner & 2u) != 0u ? 1.0f : -1.0f));
             point = Add(point, Scale(axisZ, (corner & 4u) != 0u ? 1.0f : -1.0f));
@@ -158,13 +158,13 @@ const CourseMapSceneBoundsFrame& CourseMapSceneBoundsService::Build(
         const float distance = placement.distance + placement.forwardOffset;
         const RailPathSample sample = path.Evaluate(
             (std::clamp)(distance, 0.0f, input.rail->Length()));
-        const Vector3 center = Add(Add(sample.position,
+        const ge3::Vector3 center = Add(Add(sample.position,
             Scale(sample.right, placement.lateralOffset)),
             Scale(sample.up, placement.verticalOffset));
         const float yaw = placement.rotation.y * 0.017453292519943295f;
-        const Vector3 right = Add(Scale(sample.right, std::cos(yaw)),
+        const ge3::Vector3 right = Add(Scale(sample.right, std::cos(yaw)),
             Scale(sample.tangent, std::sin(yaw)));
-        const Vector3 forward = Add(Scale(sample.tangent, std::cos(yaw)),
+        const ge3::Vector3 forward = Add(Scale(sample.tangent, std::cos(yaw)),
             Scale(sample.right, -std::sin(yaw)));
         includeBox(center,
             Scale(right, (std::max)(1.0f, std::abs(placement.scale.x) * 0.5f)),
@@ -225,7 +225,7 @@ const CourseMapSceneBoundsFrame& CourseMapSceneBoundsService::Build(
         frame_.worldMinimum = {};
         frame_.worldMaximum = {};
     } else if (settings_.worldPadding > 0.0f) {
-        const Vector3 padding{settings_.worldPadding,
+        const ge3::Vector3 padding{settings_.worldPadding,
             settings_.worldPadding, settings_.worldPadding};
         include(Add(frame_.worldMinimum, Scale(padding, -1.0f)));
         include(Add(frame_.worldMaximum, padding));

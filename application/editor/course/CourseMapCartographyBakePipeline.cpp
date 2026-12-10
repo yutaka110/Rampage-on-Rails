@@ -40,10 +40,10 @@ float Cross(FootprintPoint origin, FootprintPoint a, FootprintPoint b) {
         (a.z - origin.z) * (b.x - origin.x);
 }
 
-std::vector<FootprintPoint> ConvexHull(const std::vector<Vector3>& vertices) {
+std::vector<FootprintPoint> ConvexHull(const std::vector<ge3::Vector3>& vertices) {
     std::vector<FootprintPoint> points;
     points.reserve(vertices.size());
-    for (const Vector3& vertex : vertices) points.push_back({vertex.x, vertex.z});
+    for (const ge3::Vector3& vertex : vertices) points.push_back({vertex.x, vertex.z});
     std::sort(points.begin(), points.end(), [](FootprintPoint a, FootprintPoint b) {
         return a.x < b.x || (a.x == b.x && a.z < b.z);
     });
@@ -366,7 +366,7 @@ CourseMapCartographyBakeResult CourseMapCartographyBakePipeline::Bake(
         ReduceTriangles(*source, settings_.maximumTrianglesPerRegion, region);
         if (region.indices.empty()) continue;
         region.worldCentroid = {};
-        for (const Vector3& point : region.worldVertices) {
+        for (const ge3::Vector3& point : region.worldVertices) {
             region.worldCentroid.x += point.x;
             region.worldCentroid.y += point.y;
             region.worldCentroid.z += point.z;

@@ -18,9 +18,9 @@ struct AnimationCurve {
 };
 
 struct NodeAnimation {
-    AnimationCurve<Vector3> translate;
-    AnimationCurve<Quaternion> rotate;
-    AnimationCurve<Vector3> scale;
+    AnimationCurve<ge3::Vector3> translate;
+    AnimationCurve<ge3::Quaternion> rotate;
+    AnimationCurve<ge3::Vector3> scale;
 };
 
 struct AnimationClip {
@@ -41,16 +41,16 @@ AnimationClip LoadAnimationFile(
     const std::string& directoryPath,
     const std::string& filename);
 
-Vector3 CalculateValue(
-    const AnimationCurve<Vector3>& curve,
+ge3::Vector3 CalculateValue(
+    const AnimationCurve<ge3::Vector3>& curve,
     float time,
-    const Vector3& fallback);
+    const ge3::Vector3& fallback);
 
-Quaternion CalculateValue(
-    const AnimationCurve<Quaternion>& curve,
+ge3::Quaternion CalculateValue(
+    const AnimationCurve<ge3::Quaternion>& curve,
     float time,
-    const Quaternion& fallback);
+    const ge3::Quaternion& fallback);
 
-Matrix4x4 MakeNodeAnimationMatrix(
+ge3::Matrix4x4 MakeNodeAnimationMatrix(
     const NodeAnimation& nodeAnimation,
     float time);

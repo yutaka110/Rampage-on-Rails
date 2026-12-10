@@ -6,20 +6,20 @@
 namespace {
 
 int32_t CreateJoint(
-    const Node& node,
+    const ge3::Node& node,
     std::optional<int32_t> parent,
     std::vector<Joint>& joints) {
     Joint joint{};
     joint.transform = node.transform;
     joint.bindTransform = node.transform;
     joint.localMatrix = node.localMatrix;
-    joint.skeletonSpaceMatrix = MakeIdentity4x4();
+    joint.skeletonSpaceMatrix = ge3::MakeIdentity4x4();
     joint.name = node.name;
     joint.index = static_cast<int32_t>(joints.size());
     joint.parent = parent;
     joints.push_back(joint);
 
-    for (const Node& child : node.children) {
+    for (const ge3::Node& child : node.children) {
         const int32_t childIndex = CreateJoint(child, joint.index, joints);
         joints[static_cast<size_t>(joint.index)].children.push_back(childIndex);
     }
@@ -27,13 +27,13 @@ int32_t CreateJoint(
     return joint.index;
 }
 
-Matrix4x4 MakeLocalMatrix(const QuaternionTransform& transform) {
-    return MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
+ge3::Matrix4x4 MakeLocalMatrix(const ge3::QuaternionTransform& transform) {
+    return ge3::MakeAffineMatrix(transform.scale, transform.rotate, transform.translate);
 }
 
 } // namespace
 
-Skeleton CreateSkeleton(const Node& rootNode) {
+Skeleton CreateSkeleton(const ge3::Node& rootNode) {
     Skeleton skeleton{};
     skeleton.root = CreateJoint(rootNode, std::nullopt, skeleton.joints);
     for (const Joint& joint : skeleton.joints) {
@@ -66,8 +66,8 @@ void ApplyAnimationBlend(Skeleton& skeleton,
     const AnimationClip& toAnimation, float toTime, float blendAlpha) {
     const float alpha = (std::clamp)(blendAlpha, 0.0f, 1.0f);
     for (Joint& joint : skeleton.joints) {
-        QuaternionTransform from = joint.bindTransform;
-        QuaternionTransform to = joint.bindTransform;
+        ge3::QuaternionTransform from = joint.bindTransform;
+        ge3::QuaternionTransform to = joint.bindTransform;
         const auto fromFound = fromAnimation.nodeAnimations.find(joint.name);
         if (fromFound != fromAnimation.nodeAnimations.end()) {
             from.translate = CalculateValue(fromFound->second.translate, fromTime, from.translate);
@@ -88,7 +88,7 @@ void ApplyAnimationBlend(Skeleton& skeleton,
             from.scale.x + (to.scale.x - from.scale.x) * alpha,
             from.scale.y + (to.scale.y - from.scale.y) * alpha,
             from.scale.z + (to.scale.z - from.scale.z) * alpha};
-        joint.transform.rotate = Slerp(from.rotate, to.rotate, alpha);
+        joint.transform.rotate = ge3::Slerp(from.rotate, to.rotate, alpha);
         joint.localMatrix = MakeLocalMatrix(joint.transform);
     }
 }
@@ -97,26 +97,26 @@ void UpdateSkeleton(Skeleton& skeleton) {
     for (Joint& joint : skeleton.joints) {
         if (joint.parent.has_value()) {
             const Joint& parent = skeleton.joints[static_cast<size_t>(*joint.parent)];
-            joint.skeletonSpaceMatrix = Multiply(joint.localMatrix, parent.skeletonSpaceMatrix);
+            joint.skeletonSpaceMatrix = ge3::Multiply(joint.localMatrix, parent.skeletonSpaceMatrix);
         } else {
             joint.skeletonSpaceMatrix = joint.localMatrix;
         }
     }
 }
 
-Matrix4x4 BuildMeshSpaceSkinningMatrix(
-    const Matrix4x4& inverseBindPoseMatrix,
-    const Matrix4x4& jointGlobalMatrix,
-    const Matrix4x4& meshRootInverseMatrix) {
-    return Multiply(
-        Multiply(inverseBindPoseMatrix, jointGlobalMatrix),
+ge3::Matrix4x4 BuildMeshSpaceSkinningMatrix(
+    const ge3::Matrix4x4& inverseBindPoseMatrix,
+    const ge3::Matrix4x4& jointGlobalMatrix,
+    const ge3::Matrix4x4& meshRootInverseMatrix) {
+    return ge3::Multiply(
+        ge3::Multiply(inverseBindPoseMatrix, jointGlobalMatrix),
         meshRootInverseMatrix);
 }
 
 bool TryBuildMeshRootBindMatrix(
     const Skeleton& skeleton,
-    const ModelData& model,
-    Matrix4x4& outMeshRootBindMatrix,
+    const ge3::ModelData& model,
+    ge3::Matrix4x4& outMeshRootBindMatrix,
     float* outMaximumDeviation) {
     Skeleton bindPoseSkeleton = skeleton;
     for (Joint& joint : bindPoseSkeleton.joints) {
@@ -127,14 +127,14 @@ bool TryBuildMeshRootBindMatrix(
 
     bool foundCandidate = false;
     float maximumDeviation = 0.0f;
-    Matrix4x4 meshRootBindMatrix = MakeIdentity4x4();
+    ge3::Matrix4x4 meshRootBindMatrix = ge3::MakeIdentity4x4();
     for (const auto& [jointName, jointWeight] : model.skinClusterData) {
         const auto jointIt = bindPoseSkeleton.jointMap.find(jointName);
         if (jointIt == bindPoseSkeleton.jointMap.end() || jointIt->second < 0 ||
             static_cast<size_t>(jointIt->second) >= bindPoseSkeleton.joints.size()) {
             continue;
         }
-        const Matrix4x4 candidate = Multiply(
+        const ge3::Matrix4x4 candidate = ge3::Multiply(
             jointWeight.inverseBindPoseMatrix,
             bindPoseSkeleton.joints[static_cast<size_t>(jointIt->second)].skeletonSpaceMatrix);
         if (!foundCandidate) {
@@ -156,7 +156,7 @@ bool TryBuildMeshRootBindMatrix(
         *outMaximumDeviation = maximumDeviation;
     }
     if (!foundCandidate) {
-        outMeshRootBindMatrix = MakeIdentity4x4();
+        outMeshRootBindMatrix = ge3::MakeIdentity4x4();
         return false;
     }
     outMeshRootBindMatrix = meshRootBindMatrix;

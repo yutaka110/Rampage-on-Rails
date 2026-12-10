@@ -11,23 +11,23 @@
 namespace editor {
 namespace {
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-bool Finite(const Vector3& value) {
+bool Finite(const ge3::Vector3& value) {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
@@ -170,7 +170,7 @@ RailAnchorResolution CourseRailAuthoringModel::Resolve(const RailAnchor& anchor)
 }
 
 RailAnchorProjection CourseRailAuthoringModel::Project(
-    const Vector3& worldPosition,
+    const ge3::Vector3& worldPosition,
     uint32_t subdivisionsPerSegment) const {
     RailAnchorProjection best{};
     if (!IsValid() || !Finite(worldPosition)) return best;
@@ -181,16 +181,16 @@ RailAnchorProjection CourseRailAuthoringModel::Project(
         for (uint32_t step = 0; step < subdivisions; ++step) {
             const float t0 = static_cast<float>(step) / static_cast<float>(subdivisions);
             const float t1 = static_cast<float>(step + 1) / static_cast<float>(subdivisions);
-            const Vector3 a = railPath_.EvaluateSegmentAt(segment.pointIndex, t0).position;
-            const Vector3 b = railPath_.EvaluateSegmentAt(segment.pointIndex, t1).position;
-            const Vector3 ab = Subtract(b, a);
+            const ge3::Vector3 a = railPath_.EvaluateSegmentAt(segment.pointIndex, t0).position;
+            const ge3::Vector3 b = railPath_.EvaluateSegmentAt(segment.pointIndex, t1).position;
+            const ge3::Vector3 ab = Subtract(b, a);
             const float denominator = Dot(ab, ab);
             const float chordT = denominator > 0.000001f
                 ? (std::clamp)(Dot(Subtract(worldPosition, a), ab) / denominator, 0.0f, 1.0f)
                 : 0.0f;
             const float railT = t0 + (t1 - t0) * chordT;
             const RailPathSample sample = railPath_.EvaluateSegmentAt(segment.pointIndex, railT);
-            const Vector3 delta = Subtract(worldPosition, sample.position);
+            const ge3::Vector3 delta = Subtract(worldPosition, sample.position);
             const float distanceSquared = Dot(delta, delta);
             if (distanceSquared >= bestDistance) continue;
 

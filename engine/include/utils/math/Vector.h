@@ -1,6 +1,8 @@
 #pragma once
 #include <cstdint>
 
+namespace ge3 {
+
 // ----------------------
 // ベクトル型
 // ----------------------
@@ -34,3 +36,5 @@ struct VertexData
     Vector2 texcoord;
     Vector3 normal;
 };
+
+} // namespace ge3

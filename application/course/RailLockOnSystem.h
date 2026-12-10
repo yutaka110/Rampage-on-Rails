@@ -19,23 +19,23 @@ struct RailLockOnFrameInput {
     uint32_t viewportWidth = 0;
     uint32_t viewportHeight = 0;
     bool hasCursorPosition = false;
-    Vector2 cursorPosition{};
+    ge3::Vector2 cursorPosition{};
     // 呼び出し側がロック入力を指定する場合に使う。指定がなければキーや右ボタンを読む。
     bool hasLockHeldOverride=false;
     bool lockHeldOverride=false;
-    const Matrix4x4* gameplayViewProjection = nullptr;
+    const ge3::Matrix4x4* gameplayViewProjection = nullptr;
     const RailPath* railPath = nullptr;
     const CourseSpawnRuntime* spawnRuntime = nullptr;
     const CourseAsset* course = nullptr;
     const TerrainGenerationSettings* terrainSettings = nullptr;
     const TerrainEditLayer* terrainEdits = nullptr;
     const TerrainEditLayer* terrainPreview = nullptr;
-    Vector3 gameplayCameraPosition{};
+    ge3::Vector3 gameplayCameraPosition{};
     bool viewRelativeTargeting = false;
-    Vector3 viewForward{0, 0, 1};
+    ge3::Vector3 viewForward{0, 0, 1};
     float aimRayMaxDistance = 120.0f;
     bool gamepadConnected = false;
-    Vector2 gamepadAim{};
+    ge3::Vector2 gamepadAim{};
     bool keyboardDirectionalAimEnabled = true;
     bool shiftLockEnabled = true;
     bool aimAssistEnabled = true;
@@ -57,7 +57,7 @@ public:
     const std::vector<RailLockToken>& Tokens() const { return resolver_.Tokens(); }
     // 直近のロック判定で評価した候補。ロックが成立しなかった候補も含む。
     const std::vector<RailLockCandidate>& Candidates() const { return resolver_.Candidates(); }
-    std::optional<Vector2> AcquiredScreenPositionThisFrame() const {
+    std::optional<ge3::Vector2> AcquiredScreenPositionThisFrame() const {
         return resolver_.AcquiredScreenPositionThisFrame();
     }
     // 直近の通常更新で解除時に取り出したロック。通常更新ごとに作り直す。

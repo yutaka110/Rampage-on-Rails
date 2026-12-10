@@ -53,31 +53,31 @@ namespace {
     };
 
     struct SkyboxVertex {
-        Vector4 position;
+        ge3::Vector4 position;
     };
 
     struct RingVertex {
-        Vector4 position;
-        Vector2 texcoord;
-        Vector3 normal;
+        ge3::Vector4 position;
+        ge3::Vector2 texcoord;
+        ge3::Vector3 normal;
     };
 
     struct CylinderVertex {
-        Vector4 position;
-        Vector2 texcoord;
-        Vector3 normal;
+        ge3::Vector4 position;
+        ge3::Vector2 texcoord;
+        ge3::Vector3 normal;
     };
 
     struct SpearVertex {
-        Vector4 position;
-        Vector2 texcoord;
-        Vector3 normal;
+        ge3::Vector4 position;
+        ge3::Vector2 texcoord;
+        ge3::Vector3 normal;
     };
 
     struct OrbitRibbonVertex {
-        Vector4 position;
-        Vector2 texcoord;
-        Vector3 normal;
+        ge3::Vector4 position;
+        ge3::Vector2 texcoord;
+        ge3::Vector3 normal;
     };
 
     constexpr uint32_t kSkinningDescriptorBaseIndex = 20;
@@ -882,14 +882,14 @@ namespace {
 
     std::vector<SkyboxVertex> BuildSkyboxVertices() {
         constexpr float k = 1.0f;
-        const Vector4 p000{-k, -k, -k, 1.0f};
-        const Vector4 p001{-k, -k,  k, 1.0f};
-        const Vector4 p010{-k,  k, -k, 1.0f};
-        const Vector4 p011{-k,  k,  k, 1.0f};
-        const Vector4 p100{ k, -k, -k, 1.0f};
-        const Vector4 p101{ k, -k,  k, 1.0f};
-        const Vector4 p110{ k,  k, -k, 1.0f};
-        const Vector4 p111{ k,  k,  k, 1.0f};
+        const ge3::Vector4 p000{-k, -k, -k, 1.0f};
+        const ge3::Vector4 p001{-k, -k,  k, 1.0f};
+        const ge3::Vector4 p010{-k,  k, -k, 1.0f};
+        const ge3::Vector4 p011{-k,  k,  k, 1.0f};
+        const ge3::Vector4 p100{ k, -k, -k, 1.0f};
+        const ge3::Vector4 p101{ k, -k,  k, 1.0f};
+        const ge3::Vector4 p110{ k,  k, -k, 1.0f};
+        const ge3::Vector4 p111{ k,  k,  k, 1.0f};
 
         return {
             {p100}, {p110}, {p111}, {p100}, {p111}, {p101},
@@ -1043,10 +1043,10 @@ namespace {
     }
 
     void AppendBox(
-        ModelData& model,
-        const Vector3& minimum,
-        const Vector3& maximum) {
-        const Vector3 corners[8] = {
+        ge3::ModelData& model,
+        const ge3::Vector3& minimum,
+        const ge3::Vector3& maximum) {
+        const ge3::Vector3 corners[8] = {
             {minimum.x, minimum.y, minimum.z},
             {minimum.x, maximum.y, minimum.z},
             {maximum.x, maximum.y, minimum.z},
@@ -1058,7 +1058,7 @@ namespace {
         };
         struct Face {
             uint32_t corners[4];
-            Vector3 normal;
+            ge3::Vector3 normal;
         };
         const Face faces[6] = {
             {{4, 5, 6, 7}, {0.0f, 0.0f, 1.0f}},
@@ -1068,7 +1068,7 @@ namespace {
             {{5, 1, 2, 6}, {0.0f, 1.0f, 0.0f}},
             {{0, 4, 7, 3}, {0.0f, -1.0f, 0.0f}},
         };
-        const Vector2 uvs[4] = {
+        const ge3::Vector2 uvs[4] = {
             {0.0f, 1.0f},
             {0.0f, 0.0f},
             {1.0f, 0.0f},
@@ -1078,7 +1078,7 @@ namespace {
         for (const Face& face : faces) {
             const uint32_t base = static_cast<uint32_t>(model.vertices.size());
             for (uint32_t corner = 0; corner < 4; ++corner) {
-                const Vector3& position = corners[face.corners[corner]];
+                const ge3::Vector3& position = corners[face.corners[corner]];
                 model.vertices.push_back({
                     {position.x, position.y, position.z, 1.0f},
                     uvs[corner],
@@ -1092,8 +1092,8 @@ namespace {
         }
     }
 
-    ModelData BuildTrainingSwordModelData() {
-        ModelData model;
+    ge3::ModelData BuildTrainingSwordModelData() {
+        ge3::ModelData model;
         // The socket origin sits inside the grip and the blade extends along
         // local +Y. A white albedo preserves the authored material colours;
         // using the dark VFX gradation texture made the weapon effectively
@@ -1133,11 +1133,11 @@ namespace {
             {0.0f, 0.0f, 0.0f, 1.0f},
             {0.0f, 0.0f, 0.0f},
         };
-        model.rootNode.localMatrix = MakeIdentity4x4();
-        EnsureModelDataMaterialLayout(model);
+        model.rootNode.localMatrix = ge3::MakeIdentity4x4();
+        ge3::EnsureModelDataMaterialLayout(model);
         const ModelGeometryOrientationStats orientation =
             RepairModelGeometryOrientation(model);
-        if (!ValidateModelDataMaterialLayout(model) ||
+        if (!ge3::ValidateModelDataMaterialLayout(model) ||
             !ValidateModelGeometryOrientation(model) ||
             orientation.degenerateTriangleCount != 0) {
             OutputDebugStringA(
@@ -1148,7 +1148,7 @@ namespace {
 
     // Closed chamfered solid: six inset faces, twelve edge strips and eight
     // corner triangles. Face normals keep the narrow bevel highlight crisp.
-    void AppendCartBeveledBox(ModelData& model, Vector3 minimum, Vector3 maximum, float bevel) {
+    void AppendCartBeveledBox(ge3::ModelData& model, ge3::Vector3 minimum, ge3::Vector3 maximum, float bevel) {
         const float lo[3]={minimum.x,minimum.y,minimum.z};
         const float hi[3]={maximum.x,maximum.y,maximum.z};
         bevel=(std::min)(bevel,(std::min)({hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]})*0.24f);
@@ -1156,16 +1156,16 @@ namespace {
             float p[3];
             for(int i=0;i<3;++i) p[i]=signs[i]>0 ? hi[i]-(i==outerAxis?0.0f:bevel)
                 : lo[i]+(i==outerAxis?0.0f:bevel);
-            return Vector3{p[0],p[1],p[2]};
+            return ge3::Vector3{p[0],p[1],p[2]};
         };
-        auto face=[&](std::vector<Vector3> points, Vector3 normal, bool edge) {
-            const Vector3 a={points[1].x-points[0].x,points[1].y-points[0].y,points[1].z-points[0].z};
-            const Vector3 b={points[2].x-points[0].x,points[2].y-points[0].y,points[2].z-points[0].z};
-            const Vector3 cross={a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+        auto face=[&](std::vector<ge3::Vector3> points, ge3::Vector3 normal, bool edge) {
+            const ge3::Vector3 a={points[1].x-points[0].x,points[1].y-points[0].y,points[1].z-points[0].z};
+            const ge3::Vector3 b={points[2].x-points[0].x,points[2].y-points[0].y,points[2].z-points[0].z};
+            const ge3::Vector3 cross={a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
             if(cross.x*normal.x+cross.y*normal.y+cross.z*normal.z<0.0f)
                 std::reverse(points.begin(),points.end());
             const uint32_t base=static_cast<uint32_t>(model.vertices.size());
-            const Vector2 uv[4]={{0,1},{0,0},{1,0},{1,1}};
+            const ge3::Vector2 uv[4]={{0,1},{0,0},{1,0},{1,1}};
             for(size_t i=0;i<points.size();++i) {
                 const auto& p=points[i];
                 // U+2 marks chamfers for title edge wear; the shared white
@@ -1177,7 +1177,7 @@ namespace {
         };
         for(int axis=0;axis<3;++axis) for(int sign : {-1,1}) {
             const int b=(axis+1)%3,c=(axis+2)%3;
-            std::vector<Vector3> points;
+            std::vector<ge3::Vector3> points;
             for(const auto& pair : {std::pair{-1,-1},std::pair{-1,1},std::pair{1,1},std::pair{1,-1}}) {
                 int signs[3]; signs[axis]=sign; signs[b]=pair.first; signs[c]=pair.second;
                 points.push_back(point(signs,axis));
@@ -1188,15 +1188,15 @@ namespace {
         for(int a=0;a<3;++a) for(int b=a+1;b<3;++b) for(int sa : {-1,1}) for(int sb : {-1,1}) {
             const int c=3-a-b;
             int signs[3]; signs[a]=sa;signs[b]=sb;signs[c]=-1;
-            std::vector<Vector3> points={point(signs,a),point(signs,b)};
+            std::vector<ge3::Vector3> points={point(signs,a),point(signs,b)};
             signs[c]=1; points.push_back(point(signs,b));points.push_back(point(signs,a));
             float n[3]={};n[a]=static_cast<float>(sa);n[b]=static_cast<float>(sb);
-            face(points,Normalize(Vector3{n[0],n[1],n[2]}),true);
+            face(points,ge3::Normalize(ge3::Vector3{n[0],n[1],n[2]}),true);
         }
         for(int x : {-1,1}) for(int y : {-1,1}) for(int z : {-1,1}) {
             const int signs[3]={x,y,z};
             face({point(signs,0),point(signs,1),point(signs,2)},
-                Normalize(Vector3{static_cast<float>(x),static_cast<float>(y),static_cast<float>(z)}),true);
+                ge3::Normalize(ge3::Vector3{static_cast<float>(x),static_cast<float>(y),static_cast<float>(z)}),true);
         }
     }
 
@@ -1204,9 +1204,9 @@ namespace {
         RearFloor, FrontFloor, RightWall, RearWall, FrontWall, RearAxle, FrontAxle, LeftDrive, RightDrive,
     };
 
-    ModelData BuildRailVehicleModelData(bool damaged = false, bool panelOnly = false,
+    ge3::ModelData BuildRailVehicleModelData(bool damaged = false, bool panelOnly = false,
         std::optional<CartFracturePart> fracturePart = std::nullopt) {
-        ModelData model;
+        ge3::ModelData model;
         constexpr const char* kWhiteAlbedo = "Resources/human/white.png";
         model.materials = {
             {"painted_body", kWhiteAlbedo, {}, {0.075f, 0.30f, 0.35f, 1.0f}},
@@ -1298,11 +1298,11 @@ namespace {
             {0.0f, 0.0f, 0.0f, 1.0f},
             {0.0f, 0.0f, 0.0f},
         };
-        model.rootNode.localMatrix = MakeIdentity4x4();
-        EnsureModelDataMaterialLayout(model);
+        model.rootNode.localMatrix = ge3::MakeIdentity4x4();
+        ge3::EnsureModelDataMaterialLayout(model);
         const ModelGeometryOrientationStats orientation =
             RepairModelGeometryOrientation(model);
-        if (!ValidateModelDataMaterialLayout(model) ||
+        if (!ge3::ValidateModelDataMaterialLayout(model) ||
             !ValidateModelGeometryOrientation(model) ||
             orientation.degenerateTriangleCount != 0) {
             OutputDebugStringA(
@@ -1311,15 +1311,15 @@ namespace {
         return model;
     }
 
-    ModelData BuildRailVehicleOccupantModelData() {
-        ModelData model;
+    ge3::ModelData BuildRailVehicleOccupantModelData() {
+        ge3::ModelData model;
         constexpr auto albedo="Resources/human/white.png";
         model.materials={
             {"painted_body",albedo,{}, {.20f,.24f,.26f,1}},
             {"iron_running_gear",albedo,{}, {.06f,.08f,.09f,1}},
             {"safety_trim",albedo,{}, {.84f,.37f,.057f,1}}};
         model.material=model.materials.front();
-        const auto add=[&](const char* name,uint32_t material,Vector3 lo,Vector3 hi,float bevel) {
+        const auto add=[&](const char* name,uint32_t material,ge3::Vector3 lo,ge3::Vector3 hi,float bevel) {
             const auto start=static_cast<uint32_t>(model.indices.size());
             AppendCartBeveledBox(model,lo,hi,bevel);
             model.subMeshes.push_back({name,start,static_cast<uint32_t>(model.indices.size())-start,material});
@@ -1331,14 +1331,14 @@ namespace {
         add("visor",1,{-.58f,.62f,.52f},{.58f,.97f,.71f},.085f);
         add("helmet_stripe",2,{-.13f,.78f,-.67f},{.13f,1.11f,-.61f},.012f);
         model.rootNode.name="rail_vehicle_occupant";
-        model.rootNode.localMatrix=MakeIdentity4x4();
-        EnsureModelDataMaterialLayout(model);
+        model.rootNode.localMatrix=ge3::MakeIdentity4x4();
+        ge3::EnsureModelDataMaterialLayout(model);
         RepairModelGeometryOrientation(model);
         return model;
     }
 
-    ModelData BuildCourseRailTrackUnitModelData() {
-        ModelData model;
+    ge3::ModelData BuildCourseRailTrackUnitModelData() {
+        ge3::ModelData model;
         constexpr const char* kWhiteAlbedo = "Resources/human/white.png";
         model.materials = {
             {"track_metal", kWhiteAlbedo, {}, {1.0f, 1.0f, 1.0f, 1.0f}},
@@ -1350,14 +1350,14 @@ namespace {
         model.rootNode.name = "course_rail_track_unit_root";
         model.rootNode.transform = {
             {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f}};
-        model.rootNode.localMatrix = MakeIdentity4x4();
-        EnsureModelDataMaterialLayout(model);
+        model.rootNode.localMatrix = ge3::MakeIdentity4x4();
+        ge3::EnsureModelDataMaterialLayout(model);
         RepairModelGeometryOrientation(model);
         return model;
     }
 
-    ModelData BuildRavineTrackSpanModelData() {
-        ModelData model;
+    ge3::ModelData BuildRavineTrackSpanModelData() {
+        ge3::ModelData model;
         constexpr const char* white = "Resources/human/white.png";
         model.materials = {
             {"rail", white, {}, {.45f, .51f, .57f, 1.0f}},
@@ -1392,20 +1392,20 @@ namespace {
             AppendBox(model, {.94f, -12.0f, -.34f}, {1.27f, -.90f, .34f});
         });
         model.rootNode.name = "crystal_ravine_track_span";
-        model.rootNode.localMatrix = MakeIdentity4x4();
-        EnsureModelDataMaterialLayout(model);
+        model.rootNode.localMatrix = ge3::MakeIdentity4x4();
+        ge3::EnsureModelDataMaterialLayout(model);
         RepairModelGeometryOrientation(model);
         return model;
     }
 
-    ModelData BuildRailStartupRearFloorModelData() {
-        ModelData model=BuildCourseRailTrackUnitModelData();
+    ge3::ModelData BuildRailStartupRearFloorModelData() {
+        ge3::ModelData model=BuildCourseRailTrackUnitModelData();
         model.vertices.clear(); model.indices.clear();
         for(float z=-200.0f;z<40.0f;z+=4.0f) {
             const auto first=model.vertices.size();
             AppendBox(model,{-80,-1,z},{80,0,z+4});
             const float h0=RailStartupRearFloorHeight(z),h1=RailStartupRearFloorHeight(z+4);
-            const auto normal=Normalize(Vector3{0,1,-(h1-h0)/4.0f});
+            const auto normal=ge3::Normalize(ge3::Vector3{0,1,-(h1-h0)/4.0f});
             for(size_t i=first;i<model.vertices.size();++i) {
                 auto& vertex=model.vertices[i];
                 vertex.position.y+=vertex.position.z==z?h0:h1;
@@ -1419,8 +1419,8 @@ namespace {
         return model;
     }
 
-    ModelData BuildCourseRailWheelProxyModelData() {
-        ModelData model;
+    ge3::ModelData BuildCourseRailWheelProxyModelData() {
+        ge3::ModelData model;
         constexpr const char* kWhiteAlbedo = "Resources/human/white.png";
         model.materials = {
             {"wheel_iron", kWhiteAlbedo, {}, {1.0f, 1.0f, 1.0f, 1.0f}},
@@ -1460,8 +1460,8 @@ namespace {
         model.rootNode.name = "course_rail_wheel_proxy_root";
         model.rootNode.transform = {
             {1.0f, 1.0f, 1.0f}, {0.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, 0.0f}};
-        model.rootNode.localMatrix = MakeIdentity4x4();
-        EnsureModelDataMaterialLayout(model);
+        model.rootNode.localMatrix = ge3::MakeIdentity4x4();
+        ge3::EnsureModelDataMaterialLayout(model);
         RepairModelGeometryOrientation(model);
         return model;
     }
@@ -1505,13 +1505,13 @@ namespace {
 
     const NodeAnimation* FindNodeAnimationRecursive(
         const AnimationClip& animation,
-        const Node& node) {
+        const ge3::Node& node) {
         auto found = animation.nodeAnimations.find(node.name);
         if (found != animation.nodeAnimations.end()) {
             return &found->second;
         }
 
-        for (const Node& child : node.children) {
+        for (const ge3::Node& child : node.children) {
             if (const NodeAnimation* childAnimation =
                     FindNodeAnimationRecursive(animation, child)) {
                 return childAnimation;
@@ -1522,7 +1522,7 @@ namespace {
 
     const NodeAnimation* FindAnimatedCubeNodeAnimation(
         const AnimationClip& animation,
-        const Node& rootNode) {
+        const ge3::Node& rootNode) {
         if (const NodeAnimation* nodeAnimation =
                 FindNodeAnimationRecursive(animation, rootNode)) {
             return nodeAnimation;
@@ -1533,7 +1533,7 @@ namespace {
         return nullptr;
     }
 
-    Vector3 ExtractTranslation(const Matrix4x4& matrix) {
+    ge3::Vector3 ExtractTranslation(const ge3::Matrix4x4& matrix) {
         return { matrix.m[3][0], matrix.m[3][1], matrix.m[3][2] };
     }
 
@@ -1611,7 +1611,7 @@ namespace {
         assert(source != nullptr);
         assert(sizeInBytes > 0);
 
-        ComPtr<ID3D12Resource> uploadResource = CreateBufferResource(device, sizeInBytes);
+        ComPtr<ID3D12Resource> uploadResource = ge3::graphics::CreateBufferResource(device, sizeInBytes);
         void* mappedData = nullptr;
         uploadResource->Map(0, nullptr, &mappedData);
         std::memcpy(mappedData, source, sizeInBytes);
@@ -1646,7 +1646,7 @@ namespace {
     GpuMeshResource CreateGpuMeshResource(
         ComPtr<ID3D12Device> device,
         ID3D12GraphicsCommandList* uploadCommandList,
-        const ModelData& modelData,
+        const ge3::ModelData& modelData,
         std::vector<ComPtr<ID3D12Resource>>& retainedUploadResources) {
         GpuMeshResource mesh{};
         mesh.vertexCount = UINT(modelData.vertices.size());
@@ -1662,20 +1662,20 @@ namespace {
         mesh.vertexResource =
             CreateDefaultBufferResource(
                 device,
-                sizeof(VertexData) * modelData.vertices.size(),
+                sizeof(ge3::VertexData) * modelData.vertices.size(),
                 D3D12_RESOURCE_STATE_COMMON);
         UploadStaticBufferData(
             device,
             uploadCommandList,
             mesh.vertexResource.Get(),
             modelData.vertices.data(),
-            sizeof(VertexData) * modelData.vertices.size(),
+            sizeof(ge3::VertexData) * modelData.vertices.size(),
             kStaticVertexReadState,
             retainedUploadResources);
 
         mesh.vbv.BufferLocation = mesh.vertexResource->GetGPUVirtualAddress();
-        mesh.vbv.SizeInBytes = UINT(sizeof(VertexData) * modelData.vertices.size());
-        mesh.vbv.StrideInBytes = sizeof(VertexData);
+        mesh.vbv.SizeInBytes = UINT(sizeof(ge3::VertexData) * modelData.vertices.size());
+        mesh.vbv.StrideInBytes = sizeof(ge3::VertexData);
 
         mesh.indexResource =
             CreateDefaultBufferResource(
@@ -1700,7 +1700,7 @@ namespace {
     SkinCluster CreateSkinCluster(
         ComPtr<ID3D12Device> device,
         const Skeleton& skeleton,
-        const ModelData& modelData,
+        const ge3::ModelData& modelData,
         const GpuMeshResource& mesh,
         ID3D12GraphicsCommandList* uploadCommandList,
         ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap,
@@ -1723,14 +1723,14 @@ namespace {
         std::fill(
             skinCluster.inverseBindPoseMatrices.begin(),
             skinCluster.inverseBindPoseMatrices.end(),
-            MakeIdentity4x4());
-        skinCluster.meshRootInverseMatrix = MakeIdentity4x4();
-        Matrix4x4 meshRootBindMatrix = MakeIdentity4x4();
+            ge3::MakeIdentity4x4());
+        skinCluster.meshRootInverseMatrix = ge3::MakeIdentity4x4();
+        ge3::Matrix4x4 meshRootBindMatrix = ge3::MakeIdentity4x4();
         if (TryBuildMeshRootBindMatrix(
                 skeleton,
                 modelData,
                 meshRootBindMatrix)) {
-            skinCluster.meshRootInverseMatrix = Inverse(meshRootBindMatrix);
+            skinCluster.meshRootInverseMatrix = ge3::Inverse(meshRootBindMatrix);
         }
 
         skinCluster.paletteEntries.resize(jointCount);
@@ -1741,7 +1741,7 @@ namespace {
                 D3D12_RESOURCE_STATE_COMMON);
         skinCluster.paletteState = D3D12_RESOURCE_STATE_COMMON;
         skinCluster.paletteUploadResource =
-            CreateBufferResource(device, sizeof(JointPaletteEntry) * jointCount);
+            ge3::graphics::CreateBufferResource(device, sizeof(JointPaletteEntry) * jointCount);
         skinCluster.paletteUploadResource->Map(
             0,
             nullptr,
@@ -1788,7 +1788,7 @@ namespace {
         vertexSrvDesc.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
         vertexSrvDesc.Buffer.FirstElement = 0;
         vertexSrvDesc.Buffer.NumElements = UINT(vertexCount);
-        vertexSrvDesc.Buffer.StructureByteStride = sizeof(VertexData);
+        vertexSrvDesc.Buffer.StructureByteStride = sizeof(ge3::VertexData);
         vertexSrvDesc.Buffer.Flags = D3D12_BUFFER_SRV_FLAG_NONE;
         device->CreateShaderResourceView(
             mesh.vertexResource.Get(),
@@ -1837,14 +1837,14 @@ namespace {
 
         skinCluster.skinnedVertexResource = CreateUavBufferResource(
             device,
-            sizeof(VertexData) * vertexCount,
+            sizeof(ge3::VertexData) * vertexCount,
             D3D12_RESOURCE_STATE_COMMON);
         skinCluster.skinnedVertexState = D3D12_RESOURCE_STATE_COMMON;
         skinCluster.skinnedVertexBufferView.BufferLocation =
             skinCluster.skinnedVertexResource->GetGPUVirtualAddress();
         skinCluster.skinnedVertexBufferView.SizeInBytes =
-            UINT(sizeof(VertexData) * vertexCount);
-        skinCluster.skinnedVertexBufferView.StrideInBytes = sizeof(VertexData);
+            UINT(sizeof(ge3::VertexData) * vertexCount);
+        skinCluster.skinnedVertexBufferView.StrideInBytes = sizeof(ge3::VertexData);
 
         skinCluster.skinnedVertexUavCpu =
             AppRenderResources::GetCPUDescriptorHandle(
@@ -1862,7 +1862,7 @@ namespace {
         skinnedVertexUavDesc.ViewDimension = D3D12_UAV_DIMENSION_BUFFER;
         skinnedVertexUavDesc.Buffer.FirstElement = 0;
         skinnedVertexUavDesc.Buffer.NumElements = UINT(vertexCount);
-        skinnedVertexUavDesc.Buffer.StructureByteStride = sizeof(VertexData);
+        skinnedVertexUavDesc.Buffer.StructureByteStride = sizeof(ge3::VertexData);
         skinnedVertexUavDesc.Buffer.CounterOffsetInBytes = 0;
         skinnedVertexUavDesc.Buffer.Flags = D3D12_BUFFER_UAV_FLAG_NONE;
         device->CreateUnorderedAccessView(
@@ -1872,7 +1872,7 @@ namespace {
             skinCluster.skinnedVertexUavCpu);
 
         skinCluster.skinningInfoResource =
-            CreateBufferResource(device, sizeof(SkinningInformation));
+            ge3::graphics::CreateBufferResource(device, sizeof(SkinningInformation));
         skinCluster.skinningInfoResource->Map(
             0,
             nullptr,
@@ -1892,7 +1892,7 @@ namespace {
             skinCluster.inverseBindPoseMatrices[jointIndex] =
                 jointWeight.inverseBindPoseMatrix;
 
-            for (const VertexWeightData& vertexWeight : jointWeight.vertexWeights) {
+            for (const ge3::VertexWeightData& vertexWeight : jointWeight.vertexWeights) {
                 if (vertexWeight.vertexIndex >= influences.size()) {
                     continue;
                 }
@@ -1949,13 +1949,13 @@ namespace {
                 break;
             }
 
-            Matrix4x4 skinMatrix = BuildMeshSpaceSkinningMatrix(
+            ge3::Matrix4x4 skinMatrix = BuildMeshSpaceSkinningMatrix(
                 skinCluster.inverseBindPoseMatrices[jointIndex],
                 skeleton.joints[jointIndex].skeletonSpaceMatrix,
                 skinCluster.meshRootInverseMatrix);
             skinCluster.paletteEntries[jointIndex].skeletonSpaceMatrix = skinMatrix;
             skinCluster.paletteEntries[jointIndex].skeletonSpaceInverseTransposeMatrix =
-                Transpose(Inverse(skinMatrix));
+                ge3::Transpose(ge3::Inverse(skinMatrix));
         }
         skinCluster.paletteDirty = true;
     }
@@ -1971,7 +1971,7 @@ namespace {
         const std::string& name,
         const std::string& directory,
         const std::string& filename,
-        const Transform& transform) {
+        const ge3::Transform& transform) {
         instance = {};
         instance.name = name;
         instance.directory = directory;
@@ -2015,14 +2015,14 @@ namespace {
             retainedUploadResources);
         UpdateSkinCluster(instance.skinCluster, instance.skeleton);
 
-        instance.transformResource = CreateBufferResource(device, sizeof(TransformationMatrix));
+        instance.transformResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
         instance.transformResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&instance.transformData));
-        instance.transformData->WVP = MakeIdentity4x4();
-        instance.transformData->World = MakeIdentity4x4();
-        instance.transformData->WorldInverseTranspose = MakeIdentity4x4();
+        instance.transformData->WVP = ge3::MakeIdentity4x4();
+        instance.transformData->World = ge3::MakeIdentity4x4();
+        instance.transformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
         instance.loaded = instance.mesh.indexCount > 0 &&
             instance.skinCluster.paletteSrvGpu.ptr != 0 &&
             instance.transformData != nullptr;
@@ -2065,56 +2065,56 @@ namespace {
 
     void UpdateSkinnedModelInstanceTransform(
         SkinnedModelInstance& instance,
-        const Matrix4x4& viewMatrix,
-        const Matrix4x4& projMatrix) {
+        const ge3::Matrix4x4& viewMatrix,
+        const ge3::Matrix4x4& projMatrix) {
         if (!instance.loaded || instance.transformData == nullptr) {
             return;
         }
 
-        Matrix4x4 baseWorld = MakeAffineMatrix(
+        ge3::Matrix4x4 baseWorld = ge3::MakeAffineMatrix(
             instance.transform.scale,
             instance.transform.rotate,
             instance.transform.translate);
         instance.transformData->World = baseWorld;
-        instance.transformData->WVP = Multiply(baseWorld, Multiply(viewMatrix, projMatrix));
-        instance.transformData->WorldInverseTranspose = Transpose(Inverse(baseWorld));
+        instance.transformData->WVP = ge3::Multiply(baseWorld, ge3::Multiply(viewMatrix, projMatrix));
+        instance.transformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(baseWorld));
     }
 
 } // namespace
 
-ModelData BuildTrainingSwordModelDataForSubmission() {
+ge3::ModelData BuildTrainingSwordModelDataForSubmission() {
     return BuildTrainingSwordModelData();
 }
 
-ModelData BuildRailVehicleModelDataForSubmission() {
+ge3::ModelData BuildRailVehicleModelDataForSubmission() {
     return BuildRailVehicleModelData();
 }
 
-ModelData BuildRailGameOverWheelModelData() { return BuildCourseRailWheelProxyModelData(); }
+ge3::ModelData BuildRailGameOverWheelModelData() { return BuildCourseRailWheelProxyModelData(); }
 
-ModelData BuildRailVehicleBreakawayModelData(bool panelOnly) {
+ge3::ModelData BuildRailVehicleBreakawayModelData(bool panelOnly) {
     return BuildRailVehicleModelData(true,panelOnly);
 }
 
-ModelData BuildRailVehicleFractureModelData(size_t part) {
+ge3::ModelData BuildRailVehicleFractureModelData(size_t part) {
     if (part >= RailVehicleBreakaway::FractureParts.size()) return {};
     return BuildRailVehicleModelData(true, false, static_cast<CartFracturePart>(part));
 }
 
-Material BuildRailVehicleTitleMaterial(const MaterialData& source, const Material& gameplayMaterial,
-    const DirectionalLight& gameplayLight, Vector3 referenceNormal,
-    Vector3 referenceView, float exposureRatio) {
-    Material material{};
+ge3::Material BuildRailVehicleTitleMaterial(const ge3::MaterialData& source, const ge3::Material& gameplayMaterial,
+    const ge3::DirectionalLight& gameplayLight, ge3::Vector3 referenceNormal,
+    ge3::Vector3 referenceView, float exposureRatio) {
+    ge3::Material material{};
     // Shade the same linear paint used by gameplay. Baking a legacy highlight
     // into albedo clipped all three paint channels and turned the teal cart grey.
     (void)gameplayLight; (void)referenceNormal; (void)referenceView;
     const bool iron=source.name=="iron_running_gear";
     const bool trim=source.name=="safety_trim";
-    const Vector3 base=iron?Vector3{.095f,.115f,.13f}:trim?Vector3{.84f,.37f,.057f}:
-        Vector3{source.baseColorFactor.x,source.baseColorFactor.y,source.baseColorFactor.z};
+    const ge3::Vector3 base=iron?ge3::Vector3{.095f,.115f,.13f}:trim?ge3::Vector3{.84f,.37f,.057f}:
+        ge3::Vector3{source.baseColorFactor.x,source.baseColorFactor.y,source.baseColorFactor.z};
     material.color={base.x,base.y,base.z,source.baseColorFactor.w*gameplayMaterial.color.w};
     material.enableLighting=true;
-    material.uvTransform=MakeIdentity4x4();
+    material.uvTransform=ge3::MakeIdentity4x4();
     material.shininess=iron?.46f:trim?.48f:.60f;
     material.environmentCoefficient=iron?.64f:.04f;
     material.specularMode=8;
@@ -2135,18 +2135,18 @@ bool AppSceneResources::Initialize(
     // =========================================================
     // Sprite geometry
     // =========================================================
-    indexResourceSprite = CreateBufferResource(device, sizeof(uint32_t) * 6);
-    vertexResourceSprite = CreateBufferResource(device, sizeof(VertexData) * 6);
+    indexResourceSprite = ge3::graphics::CreateBufferResource(device, sizeof(uint32_t) * 6);
+    vertexResourceSprite = ge3::graphics::CreateBufferResource(device, sizeof(ge3::VertexData) * 6);
 
     transformationMatrixResourceSprite =
-        CreateBufferResource(device, sizeof(TransformationMatrix));
+        ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
     transformationMatrixResourceSprite->Map(
         0,
         nullptr,
         reinterpret_cast<void**>(&transformationMatrixDataSprite));
-    transformationMatrixDataSprite->WVP = MakeIdentity4x4();
-    transformationMatrixDataSprite->World = MakeIdentity4x4();
-    transformationMatrixDataSprite->WorldInverseTranspose = MakeIdentity4x4();
+    transformationMatrixDataSprite->WVP = ge3::MakeIdentity4x4();
+    transformationMatrixDataSprite->World = ge3::MakeIdentity4x4();
+    transformationMatrixDataSprite->WorldInverseTranspose = ge3::MakeIdentity4x4();
 
     indexBufferViewSprite.BufferLocation =
         indexResourceSprite->GetGPUVirtualAddress();
@@ -2155,8 +2155,8 @@ bool AppSceneResources::Initialize(
 
     vertexBufferViewSprite.BufferLocation =
         vertexResourceSprite->GetGPUVirtualAddress();
-    vertexBufferViewSprite.SizeInBytes = sizeof(VertexData) * 6;
-    vertexBufferViewSprite.StrideInBytes = sizeof(VertexData);
+    vertexBufferViewSprite.SizeInBytes = sizeof(ge3::VertexData) * 6;
+    vertexBufferViewSprite.StrideInBytes = sizeof(ge3::VertexData);
 
     uint32_t* indexDataSprite = nullptr;
     indexResourceSprite->Map(
@@ -2170,7 +2170,7 @@ bool AppSceneResources::Initialize(
     indexDataSprite[4] = 4;
     indexDataSprite[5] = 5;
 
-    VertexData* vertexDataSprite = nullptr;
+    ge3::VertexData* vertexDataSprite = nullptr;
     vertexResourceSprite->Map(
         0,
         nullptr,
@@ -2197,54 +2197,54 @@ bool AppSceneResources::Initialize(
     // =========================================================
     // Materials
     // =========================================================
-    materialResource = CreateBufferResource(device, sizeof(Material));
+    materialResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
     materialResource->Map(0, nullptr, reinterpret_cast<void**>(&materialData));
-    materialData->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+    materialData->color = ge3::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
     materialData->enableLighting = true;
     materialData->shininess = 3.0f;
     materialData->environmentCoefficient = 0.3f;
     materialData->specularMode = 1;
-    materialData->uvTransform = MakeIdentity4x4();
+    materialData->uvTransform = ge3::MakeIdentity4x4();
 
-    terrainMaterialResource = CreateBufferResource(device, sizeof(Material));
+    terrainMaterialResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
     terrainMaterialResource->Map(0, nullptr, reinterpret_cast<void**>(&terrainMaterialData));
-    terrainMaterialData->color = Vector4(1.02f, 0.96f, 0.90f, 1.0f);
+    terrainMaterialData->color = ge3::Vector4(1.02f, 0.96f, 0.90f, 1.0f);
     terrainMaterialData->enableLighting = true;
     terrainMaterialData->shininess = 2.0f;
     terrainMaterialData->environmentCoefficient = 0.0f;
     terrainMaterialData->specularMode = 1;
-    terrainMaterialData->uvTransform = MakeIdentity4x4();
+    terrainMaterialData->uvTransform = ge3::MakeIdentity4x4();
 
     terrainPbrMaterialResource =
-        CreateBufferResource(device, sizeof(TerrainPbrLibraryGpuConstants));
+        ge3::graphics::CreateBufferResource(device, sizeof(TerrainPbrLibraryGpuConstants));
     terrainPbrMaterialResource->Map(
         0,
         nullptr,
         reinterpret_cast<void**>(&terrainPbrMaterialData));
     *terrainPbrMaterialData = {};
 
-    materialResourceSprite = CreateBufferResource(device, sizeof(Material));
+    materialResourceSprite = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
     materialResourceSprite->Map(
         0,
         nullptr,
         reinterpret_cast<void**>(&materialDataSprite));
-    materialDataSprite->color = Vector4(1.0f, 1.0f, 1.0f, 1.0f);
+    materialDataSprite->color = ge3::Vector4(1.0f, 1.0f, 1.0f, 1.0f);
     materialDataSprite->enableLighting = false;
     materialDataSprite->shininess = 1.0f;
     materialDataSprite->environmentCoefficient = 0.0f;
     materialDataSprite->specularMode = 1;
-    materialDataSprite->uvTransform = MakeIdentity4x4();
+    materialDataSprite->uvTransform = ge3::MakeIdentity4x4();
 
     // =========================================================
     // Lights
     // =========================================================
     directionalLightData.color = { 1.0f, 1.0f, 1.0f, 1.0f };
-    Vector3 dir = { 0.0f, -1.0f, 0.0f };
-    dir = Normalize(dir);
+    ge3::Vector3 dir = { 0.0f, -1.0f, 0.0f };
+    dir = ge3::Normalize(dir);
     directionalLightData.direction = dir;
     directionalLightData.intensity = 1.5f;
 
-    directionalLightResource = CreateBufferResource(device, sizeof(DirectionalLight));
+    directionalLightResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::DirectionalLight));
     directionalLightResource->Map(
         0,
         nullptr,
@@ -2257,7 +2257,7 @@ bool AppSceneResources::Initialize(
     pointLightData.radius = 10.0f;
     pointLightData.decay = 2.0f;
 
-    pointLightResource = CreateBufferResource(device, sizeof(PointLight));
+    pointLightResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::PointLight));
     pointLightResource->Map(
         0,
         nullptr,
@@ -2266,13 +2266,13 @@ bool AppSceneResources::Initialize(
 
     spotLight.color = { 1,1,1,1 };
     spotLight.position = { 2.0f, 1.25f, 0.0f };
-    spotLight.direction = Normalize(Vector3{ -1.0f, -1.0f, 0.0f });
+    spotLight.direction = ge3::Normalize(ge3::Vector3{ -1.0f, -1.0f, 0.0f });
     spotLight.distance = 7.0f;
     spotLight.intensity = 5.0f;
     spotLight.decay = 2.0f;
     spotLight.cosAngle = std::cos(std::numbers::pi_v<float> / 3.0f);
 
-    spotLightResource = CreateBufferResource(device, sizeof(SpotLight));
+    spotLightResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::SpotLight));
     spotLightResource->Map(
         0,
         nullptr,
@@ -2282,26 +2282,26 @@ bool AppSceneResources::Initialize(
     // =========================================================
     // Camera
     // =========================================================
-    cameraResource = CreateBufferResource(device, sizeof(CameraForGPU));
+    cameraResource = ge3::graphics::CreateBufferResource(device, sizeof(CameraForGPU));
     cameraResource->Map(0, nullptr, reinterpret_cast<void**>(&mappedCamera));
     *mappedCamera = {};
-    mappedCamera->worldPosition = Vector3{ 0.0f, 0.0f, -5.0f };
+    mappedCamera->worldPosition = ge3::Vector3{ 0.0f, 0.0f, -5.0f };
     mappedCamera->padding = 0.0f;
 
     // =========================================================
     // Cascaded shadow maps
     // =========================================================
-    cascadeShadowResource = CreateBufferResource(device, sizeof(CascadeShadowData));
+    cascadeShadowResource = ge3::graphics::CreateBufferResource(device, sizeof(CascadeShadowData));
     cascadeShadowResource->Map(0, nullptr, reinterpret_cast<void**>(&mappedCascadeShadow));
-    mappedCascadeShadow->cascadeSplits = Vector4(120.0f, 260.0f, 520.0f, 960.0f);
-    mappedCascadeShadow->parameters = Vector4(
+    mappedCascadeShadow->cascadeSplits = ge3::Vector4(120.0f, 260.0f, 520.0f, 960.0f);
+    mappedCascadeShadow->parameters = ge3::Vector4(
         0.0018f,
         0.62f,
         1.0f,
         1.0f / static_cast<float>(kCascadeShadowMapSize));
 
     for (uint32_t cascade = 0; cascade < kCascadeShadowCount; ++cascade) {
-        cascadeShadowDrawResources[cascade] = CreateBufferResource(device, sizeof(CascadeShadowData));
+        cascadeShadowDrawResources[cascade] = ge3::graphics::CreateBufferResource(device, sizeof(CascadeShadowData));
         cascadeShadowDrawResources[cascade]->Map(
             0,
             nullptr,
@@ -3002,15 +3002,15 @@ bool AppSceneResources::Initialize(
         return gpu;
     };
     auto buildGpuMaterials = [&](
-        ModelData& sourceModel,
+        ge3::ModelData& sourceModel,
         D3D12_GPU_DESCRIPTOR_HANDLE fallbackAlbedo) {
-        EnsureModelDataMaterialLayout(sourceModel);
+        ge3::EnsureModelDataMaterialLayout(sourceModel);
         std::vector<AppGpuMaterialResource> result;
         result.reserve(sourceModel.materials.size());
-        for (const MaterialData& sourceMaterial : sourceModel.materials) {
+        for (const ge3::MaterialData& sourceMaterial : sourceModel.materials) {
             AppGpuMaterialResource gpuMaterial;
             gpuMaterial.source = sourceMaterial;
-            gpuMaterial.constantBuffer = CreateBufferResource(device, sizeof(Material));
+            gpuMaterial.constantBuffer = ge3::graphics::CreateBufferResource(device, sizeof(ge3::Material));
             gpuMaterial.constantBuffer->Map(
                 0,
                 nullptr,
@@ -3046,7 +3046,7 @@ bool AppSceneResources::Initialize(
 
         sphere.vertexCount = (UINT)sphereVerts.size();
         sphere.vertexResource =
-            CreateBufferResource(device, sizeof(SphereVertex) * sphere.vertexCount);
+            ge3::graphics::CreateBufferResource(device, sizeof(SphereVertex) * sphere.vertexCount);
 
         SphereVertex* mappedVB = nullptr;
         sphere.vertexResource->Map(
@@ -3059,14 +3059,14 @@ bool AppSceneResources::Initialize(
         sphere.vbv.SizeInBytes = (UINT)(sizeof(SphereVertex) * sphere.vertexCount);
         sphere.vbv.StrideInBytes = sizeof(SphereVertex);
 
-        sphere.cbvResource = CreateBufferResource(device, sizeof(TransformationMatrix));
+        sphere.cbvResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
         sphere.cbvResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&sphere.mappedCBV));
-        sphere.mappedCBV->WVP = MakeIdentity4x4();
-        sphere.mappedCBV->World = MakeIdentity4x4();
-        sphere.mappedCBV->WorldInverseTranspose = MakeIdentity4x4();
+        sphere.mappedCBV->WVP = ge3::MakeIdentity4x4();
+        sphere.mappedCBV->World = ge3::MakeIdentity4x4();
+        sphere.mappedCBV->WorldInverseTranspose = ge3::MakeIdentity4x4();
     }
 
     // =========================================================
@@ -3076,7 +3076,7 @@ bool AppSceneResources::Initialize(
         const std::vector<SkyboxVertex> skyboxVerts = BuildSkyboxVertices();
         skybox.vertexCount = UINT(skyboxVerts.size());
         skybox.vertexResource =
-            CreateBufferResource(device, sizeof(SkyboxVertex) * skybox.vertexCount);
+            ge3::graphics::CreateBufferResource(device, sizeof(SkyboxVertex) * skybox.vertexCount);
 
         SkyboxVertex* mappedVB = nullptr;
         skybox.vertexResource->Map(
@@ -3089,14 +3089,14 @@ bool AppSceneResources::Initialize(
         skybox.vbv.SizeInBytes = UINT(sizeof(SkyboxVertex) * skybox.vertexCount);
         skybox.vbv.StrideInBytes = sizeof(SkyboxVertex);
 
-        skybox.cbvResource = CreateBufferResource(device, sizeof(TransformationMatrix));
+        skybox.cbvResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
         skybox.cbvResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&skybox.mappedCBV));
-        skybox.mappedCBV->WVP = MakeIdentity4x4();
-        skybox.mappedCBV->World = MakeIdentity4x4();
-        skybox.mappedCBV->WorldInverseTranspose = MakeIdentity4x4();
+        skybox.mappedCBV->WVP = ge3::MakeIdentity4x4();
+        skybox.mappedCBV->World = ge3::MakeIdentity4x4();
+        skybox.mappedCBV->WorldInverseTranspose = ge3::MakeIdentity4x4();
     }
 
     // =========================================================
@@ -3106,7 +3106,7 @@ bool AppSceneResources::Initialize(
         const std::vector<RingVertex> ringVerts = BuildRingVertices(128);
         ring.vertexCount = UINT(ringVerts.size());
         ring.vertexResource =
-            CreateBufferResource(device, sizeof(RingVertex) * ring.vertexCount);
+            ge3::graphics::CreateBufferResource(device, sizeof(RingVertex) * ring.vertexCount);
 
         RingVertex* mappedVB = nullptr;
         ring.vertexResource->Map(
@@ -3127,7 +3127,7 @@ bool AppSceneResources::Initialize(
         const std::vector<CylinderVertex> cylinderVerts = BuildCylinderVertices(128);
         cylinder.vertexCount = UINT(cylinderVerts.size());
         cylinder.vertexResource =
-            CreateBufferResource(device, sizeof(CylinderVertex) * cylinder.vertexCount);
+            ge3::graphics::CreateBufferResource(device, sizeof(CylinderVertex) * cylinder.vertexCount);
 
         CylinderVertex* mappedVB = nullptr;
         cylinder.vertexResource->Map(
@@ -3148,7 +3148,7 @@ bool AppSceneResources::Initialize(
         const std::vector<SpearVertex> spearVerts = BuildSpearVertices();
         spear.vertexCount = UINT(spearVerts.size());
         spear.vertexResource =
-            CreateBufferResource(device, sizeof(SpearVertex) * spear.vertexCount);
+            ge3::graphics::CreateBufferResource(device, sizeof(SpearVertex) * spear.vertexCount);
 
         SpearVertex* mappedVB = nullptr;
         spear.vertexResource->Map(
@@ -3169,7 +3169,7 @@ bool AppSceneResources::Initialize(
         const std::vector<OrbitRibbonVertex> orbitRibbonVerts = BuildOrbitRibbonVertices();
         orbitRibbon.vertexCount = UINT(orbitRibbonVerts.size());
         orbitRibbon.vertexResource =
-            CreateBufferResource(device, sizeof(OrbitRibbonVertex) * orbitRibbon.vertexCount);
+            ge3::graphics::CreateBufferResource(device, sizeof(OrbitRibbonVertex) * orbitRibbon.vertexCount);
 
         OrbitRibbonVertex* mappedVB = nullptr;
         orbitRibbon.vertexResource->Map(
@@ -3209,14 +3209,14 @@ bool AppSceneResources::Initialize(
             animatedCubeData,
             initialUploadResources_);
 
-        animatedCubeTransformResource = CreateBufferResource(device, sizeof(TransformationMatrix));
+        animatedCubeTransformResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
         animatedCubeTransformResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&animatedCubeTransformData));
-        animatedCubeTransformData->WVP = MakeIdentity4x4();
-        animatedCubeTransformData->World = MakeIdentity4x4();
-        animatedCubeTransformData->WorldInverseTranspose = MakeIdentity4x4();
+        animatedCubeTransformData->WVP = ge3::MakeIdentity4x4();
+        animatedCubeTransformData->World = ge3::MakeIdentity4x4();
+        animatedCubeTransformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
 
     } else {
         OutputDebugStringA("[AppSceneResources] AnimatedCube model has no indexed mesh data.\n");
@@ -3261,7 +3261,7 @@ bool AppSceneResources::Initialize(
         if (!std::filesystem::is_regular_file(std::filesystem::path(directory) / filename)) {
             return;
         }
-        ModelData courseMeshData = LoadObjFile_Assimp(directory, filename);
+        ge3::ModelData courseMeshData = LoadObjFile_Assimp(directory, filename);
         if (courseMeshData.vertices.empty() || courseMeshData.indices.empty()) {
             OutputDebugStringA(("[AppSceneResources] Course mesh has no indexed data: " + std::string(name) + "\n").c_str());
             return;
@@ -3455,7 +3455,7 @@ bool AppSceneResources::Initialize(
     registerCourseMesh("rib_tunnel_inner", "Resources/course_meshes/RibTunnelInner", "RibTunnelInner.obj", "courseRibRock");
 
     railVehicleModelIndex = UINT32_MAX;
-    ModelData railVehicleData = BuildRailVehicleModelDataForSubmission();
+    ge3::ModelData railVehicleData = BuildRailVehicleModelDataForSubmission();
     GpuMeshResource railVehicleMesh = CreateGpuMeshResource(
         device,
         uploadCommandList,
@@ -3479,7 +3479,7 @@ bool AppSceneResources::Initialize(
     }
 
     const auto registerProceduralModel = [&] (
-        const char* name, ModelData modelData) {
+        const char* name, ge3::ModelData modelData) {
         GpuMeshResource mesh = CreateGpuMeshResource(
             device, uploadCommandList, modelData, initialUploadResources_);
         const D3D12_GPU_DESCRIPTOR_HANDLE texture = findManagedTextureGpu("default");
@@ -3505,7 +3505,7 @@ bool AppSceneResources::Initialize(
         "course_rail.wheel_proxy", BuildCourseRailWheelProxyModelData());
 
     trainingSwordModelIndex = UINT32_MAX;
-    ModelData trainingSwordData = BuildTrainingSwordModelDataForSubmission();
+    ge3::ModelData trainingSwordData = BuildTrainingSwordModelDataForSubmission();
     GpuMeshResource trainingSwordMesh = CreateGpuMeshResource(
         device,
         uploadCommandList,
@@ -3535,7 +3535,7 @@ bool AppSceneResources::Initialize(
                 ? managedModel.textureGpu
                 : textureSrvHandleGPU2);
         managedModel.loaded = managedModel.loaded &&
-            ValidateModelDataMaterialLayout(managedModel.model) &&
+            ge3::ValidateModelDataMaterialLayout(managedModel.model) &&
             !managedModel.gpuMaterials.empty();
     }
 
@@ -3548,14 +3548,14 @@ bool AppSceneResources::Initialize(
             ? 0
             : static_cast<uint32_t>(index % vfxModelLibrary.size());
         object.visible = true;
-        object.transformResource = CreateBufferResource(device, sizeof(TransformationMatrix));
+        object.transformResource = ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
         object.transformResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&object.transformData));
-        object.transformData->WVP = MakeIdentity4x4();
-        object.transformData->World = MakeIdentity4x4();
-        object.transformData->WorldInverseTranspose = MakeIdentity4x4();
+        object.transformData->WVP = ge3::MakeIdentity4x4();
+        object.transformData->World = ge3::MakeIdentity4x4();
+        object.transformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
     }
 
     weaponAttachmentObject = {};
@@ -3563,48 +3563,48 @@ bool AppSceneResources::Initialize(
     weaponAttachmentObject.modelIndex = trainingSwordModelIndex;
     weaponAttachmentObject.visible = false;
     weaponAttachmentObject.transformResource =
-        CreateBufferResource(device, sizeof(TransformationMatrix));
+        ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
     weaponAttachmentObject.transformResource->Map(
         0,
         nullptr,
         reinterpret_cast<void**>(&weaponAttachmentObject.transformData));
-    weaponAttachmentObject.transformData->WVP = MakeIdentity4x4();
-    weaponAttachmentObject.transformData->World = MakeIdentity4x4();
-    weaponAttachmentObject.transformData->WorldInverseTranspose = MakeIdentity4x4();
+    weaponAttachmentObject.transformData->WVP = ge3::MakeIdentity4x4();
+    weaponAttachmentObject.transformData->World = ge3::MakeIdentity4x4();
+    weaponAttachmentObject.transformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
 
     railVehicleObject = {};
     railVehicleObject.name = "rail_vehicle_actor";
     railVehicleObject.modelIndex = railVehicleModelIndex;
     railVehicleObject.visible = false;
     railVehicleObject.transformResource =
-        CreateBufferResource(device, sizeof(TransformationMatrix));
+        ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
     railVehicleObject.transformResource->Map(
         0,
         nullptr,
         reinterpret_cast<void**>(&railVehicleObject.transformData));
-    railVehicleObject.transformData->WVP = MakeIdentity4x4();
-    railVehicleObject.transformData->World = MakeIdentity4x4();
-    railVehicleObject.transformData->WorldInverseTranspose = MakeIdentity4x4();
+    railVehicleObject.transformData->WVP = ge3::MakeIdentity4x4();
+    railVehicleObject.transformData->World = ge3::MakeIdentity4x4();
+    railVehicleObject.transformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
 
     railVehicleOccupantObject = {};
     railVehicleOccupantObject.name = "rail_vehicle_occupant_actor";
     railVehicleOccupantObject.modelIndex = UINT32_MAX;
     railVehicleOccupantObject.visible = false;
     railVehicleOccupantObject.transformResource =
-        CreateBufferResource(device, sizeof(TransformationMatrix));
+        ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
     railVehicleOccupantObject.transformResource->Map(
         0,
         nullptr,
         reinterpret_cast<void**>(&railVehicleOccupantObject.transformData));
-    railVehicleOccupantObject.transformData->WVP = MakeIdentity4x4();
-    railVehicleOccupantObject.transformData->World = MakeIdentity4x4();
+    railVehicleOccupantObject.transformData->WVP = ge3::MakeIdentity4x4();
+    railVehicleOccupantObject.transformData->World = ge3::MakeIdentity4x4();
     railVehicleOccupantObject.transformData->WorldInverseTranspose =
-        MakeIdentity4x4();
+        ge3::MakeIdentity4x4();
 
     // =========================================================
     // Skinned model instances
     // =========================================================
-    const Transform skinnedDefaultTransform{
+    const ge3::Transform skinnedDefaultTransform{
         { 0.45f, 0.45f, 0.45f },
         { 0.0f, 0.0f, 0.0f },
         { 0.0f, -0.4f, -6.3f },
@@ -3653,7 +3653,7 @@ bool AppSceneResources::Initialize(
             skinnedModel.model,
             textureSrvHandleGPU);
         skinnedModel.loaded = skinnedModel.loaded &&
-            ValidateModelDataMaterialLayout(skinnedModel.model) &&
+            ge3::ValidateModelDataMaterialLayout(skinnedModel.model) &&
             !skinnedModel.gpuMaterials.empty();
     }
 
@@ -3669,7 +3669,7 @@ bool AppSceneResources::Initialize(
         const size_t jointMarkerVertices = maxJointCount * 6;
         skeletonDebugVertexCapacity =
             UINT(hierarchyLineVertices + fallbackAnimatedJointLineVertices + jointMarkerVertices);
-        skeletonDebugVertexResource = CreateBufferResource(
+        skeletonDebugVertexResource = ge3::graphics::CreateBufferResource(
             device,
             sizeof(SkeletonDebugLineVertex) * skeletonDebugVertexCapacity);
         skeletonDebugVertexResource->Map(
@@ -3682,14 +3682,14 @@ bool AppSceneResources::Initialize(
         skeletonDebugVBV.StrideInBytes = sizeof(SkeletonDebugLineVertex);
 
         skeletonDebugTransformResource =
-            CreateBufferResource(device, sizeof(TransformationMatrix));
+            ge3::graphics::CreateBufferResource(device, sizeof(ge3::TransformationMatrix));
         skeletonDebugTransformResource->Map(
             0,
             nullptr,
             reinterpret_cast<void**>(&skeletonDebugTransformData));
-        skeletonDebugTransformData->WVP = MakeIdentity4x4();
-        skeletonDebugTransformData->World = MakeIdentity4x4();
-        skeletonDebugTransformData->WorldInverseTranspose = MakeIdentity4x4();
+        skeletonDebugTransformData->WVP = ge3::MakeIdentity4x4();
+        skeletonDebugTransformData->World = ge3::MakeIdentity4x4();
+        skeletonDebugTransformData->WorldInverseTranspose = ge3::MakeIdentity4x4();
     }
 
     if (!debugDraw.Initialize(device, 65536)) {
@@ -3998,7 +3998,7 @@ void AppSceneResources::ReleaseInitialUploadResources() {
     initialUploadResources_.clear();
 }
 
-void AppSceneResources::UpdateCameraWorldPosition(const Vector3& worldPosition) {
+void AppSceneResources::UpdateCameraWorldPosition(const ge3::Vector3& worldPosition) {
     if (mappedCamera == nullptr) {
         return;
     }
@@ -4050,8 +4050,8 @@ const AppManagedModelResource* AppSceneResources::FindManagedModel(uint32_t mode
 
 void AppSceneResources::UpdateWeaponAttachment(
     const WeaponAttachmentTelemetry& telemetry,
-    const Matrix4x4& viewMatrix,
-    const Matrix4x4& projMatrix) {
+    const ge3::Matrix4x4& viewMatrix,
+    const ge3::Matrix4x4& projMatrix) {
     weaponAttachmentObject.modelIndex = telemetry.modelIndex;
     weaponAttachmentObject.visible =
         telemetry.status == WeaponAttachmentStatus::Active &&
@@ -4061,12 +4061,12 @@ void AppSceneResources::UpdateWeaponAttachment(
         return;
     }
 
-    Matrix4x4 worldMatrix = telemetry.worldMatrix;
+    ge3::Matrix4x4 worldMatrix = telemetry.worldMatrix;
     weaponAttachmentObject.transformData->World = worldMatrix;
     weaponAttachmentObject.transformData->WVP =
-        Multiply(worldMatrix, Multiply(viewMatrix, projMatrix));
+        ge3::Multiply(worldMatrix, ge3::Multiply(viewMatrix, projMatrix));
     weaponAttachmentObject.transformData->WorldInverseTranspose =
-        Transpose(Inverse(worldMatrix));
+        ge3::Transpose(ge3::Inverse(worldMatrix));
 }
 
 void AppSceneResources::SyncCourseMeshRenderQueue(
@@ -4074,14 +4074,14 @@ void AppSceneResources::SyncCourseMeshRenderQueue(
     const CourseAsset* course,
     float currentDistance,
     const RailPath& railPath,
-    const Matrix4x4& viewMatrix,
-    const Matrix4x4& projMatrix,
+    const ge3::Matrix4x4& viewMatrix,
+    const ge3::Matrix4x4& projMatrix,
     const EnemyCombatPresentationBridge* enemyPresentation,
     const EnemyEncounterReadabilityDirector* enemyReadability,
     const TwinShieldDronePose* titlePursuer,
     bool includeStartupRearScenery,
     const RailMothership::Frame* mothership,std::span<const CourseTerrainPlacement> sequenceScenery,
-    const RailVeilAttackFrame* veilAttack,const RailEliteFirePresentation* eliteFire,Vector2 cartAimOffsets,
+    const RailVeilAttackFrame* veilAttack,const RailEliteFirePresentation* eliteFire,ge3::Vector2 cartAimOffsets,
     const TerrainChunkManager* terrain) {
     std::vector<CourseMeshModelBinding> bindings;
     bindings.reserve(vfxModelLibrary.size());
@@ -4111,7 +4111,7 @@ void AppSceneResources::SyncCourseMeshRenderQueue(
     if(mothership) {
         const auto& carrier=*mothership;
         float shotAge=-1;
-        Vector3 shotTarget{};
+        ge3::Vector3 shotTarget{};
         if(carrier.visible && currentDistance>=RailRouteHazards::ArchDistance-130.0f &&
             currentDistance<RailRouteHazards::ArchDistance+110.0f) {
             for(const auto& obstacle:courseRuntime.Obstacles())if(RailRouteHazards::IsSlab(obstacle) &&
@@ -4130,8 +4130,8 @@ void AppSceneResources::SyncCourseMeshRenderQueue(
 
 void AppSceneResources::SyncRailVehicleRenderFrame(
     const RailVehicleRenderFrame& frame,
-    const Matrix4x4& viewMatrix,
-    const Matrix4x4& projMatrix) {
+    const ge3::Matrix4x4& viewMatrix,
+    const ge3::Matrix4x4& projMatrix) {
     railVehicleObject.visible = false;
     if (!frame.visible || railVehicleObject.transformData == nullptr) return;
 
@@ -4155,22 +4155,22 @@ void AppSceneResources::SyncRailVehicleRenderFrame(
 
     railVehicleObject.modelIndex = modelIndex;
     railVehicleObject.visible = true;
-    Matrix4x4 world = Multiply(
+    ge3::Matrix4x4 world = ge3::Multiply(
         model->model.rootNode.localMatrix,
         frame.worldMatrix);
     railVehicleObject.transformData->World = world;
     railVehicleObject.transformData->WVP =
-        Multiply(world, Multiply(viewMatrix, projMatrix));
+        ge3::Multiply(world, ge3::Multiply(viewMatrix, projMatrix));
     railVehicleObject.transformData->WorldInverseTranspose =
-        Transpose(Inverse(world));
+        ge3::Transpose(ge3::Inverse(world));
 }
 
 void AppSceneResources::SyncCourseRailTrackRenderer(
     const CourseRailTrackMeshBakeResult& baked,
     float currentDistance,
     const RailVehicleWheelContactPresentationFrame* wheels,
-    const Matrix4x4& viewMatrix,
-    const Matrix4x4& projMatrix,const RailVehicleRenderFrame* detachedPanel,
+    const ge3::Matrix4x4& viewMatrix,
+    const ge3::Matrix4x4& projMatrix,const RailVehicleRenderFrame* detachedPanel,
     std::span<const RailVehicleRenderFrame> fractures,const RailVehicleRideArc* gap) {
     std::vector<CourseMeshModelBinding> bindings;
     bindings.reserve(vfxModelLibrary.size());
@@ -4198,8 +4198,8 @@ void AppSceneResources::SyncCourseRailTrackRenderer(
 
 void AppSceneResources::SyncRailVehicleOccupantActorFrame(
     const RailVehicleOccupantActorFrame& frame,
-    const Matrix4x4& viewMatrix,
-    const Matrix4x4& projMatrix) {
+    const ge3::Matrix4x4& viewMatrix,
+    const ge3::Matrix4x4& projMatrix) {
     railVehicleOccupantObject.visible = false;
     if (!frame.visible || railVehicleOccupantObject.transformData == nullptr) {
         return;
@@ -4221,37 +4221,37 @@ void AppSceneResources::SyncRailVehicleOccupantActorFrame(
 
     railVehicleOccupantObject.modelIndex = modelIndex;
     railVehicleOccupantObject.visible = true;
-    Matrix4x4 world = Multiply(
+    ge3::Matrix4x4 world = ge3::Multiply(
         model->model.rootNode.localMatrix,
         frame.worldMatrix);
     railVehicleOccupantObject.transformData->World = world;
     railVehicleOccupantObject.transformData->WVP =
-        Multiply(world, Multiply(viewMatrix, projMatrix));
+        ge3::Multiply(world, ge3::Multiply(viewMatrix, projMatrix));
     railVehicleOccupantObject.transformData->WorldInverseTranspose =
-        Transpose(Inverse(world));
+        ge3::Transpose(ge3::Inverse(world));
 }
 
 void AppSceneResources::UpdateTransforms(
     const AppRuntimeState& runtimeState,
-    Matrix4x4* wvpData,
-    const Matrix4x4& viewMatrix,
-    const Matrix4x4& projMatrix,
+    ge3::Matrix4x4* wvpData,
+    const ge3::Matrix4x4& viewMatrix,
+    const ge3::Matrix4x4& projMatrix,
     uint32_t windowWidth,
     uint32_t windowHeight) {
     if (wvpData != nullptr) {
-        Matrix4x4 worldMatrix = MakeAffineMatrix(
+        ge3::Matrix4x4 worldMatrix = ge3::MakeAffineMatrix(
             runtimeState.transform.scale,
             runtimeState.transform.rotate,
             runtimeState.transform.translate);
-        *wvpData = Multiply(worldMatrix, Multiply(viewMatrix, projMatrix));
+        *wvpData = ge3::Multiply(worldMatrix, ge3::Multiply(viewMatrix, projMatrix));
     }
 
     if (transformationMatrixDataSprite != nullptr) {
-        Matrix4x4 worldMatrixSprite = MakeAffineMatrix(
+        ge3::Matrix4x4 worldMatrixSprite = ge3::MakeAffineMatrix(
             runtimeState.transformSprite.scale,
             runtimeState.transformSprite.rotate,
             runtimeState.transformSprite.translate);
-        Matrix4x4 projectionMatrixSprite = MakeOrthographicMatrix(
+        ge3::Matrix4x4 projectionMatrixSprite = ge3::MakeOrthographicMatrix(
             0.0f,
             0.0f,
             float(windowWidth),
@@ -4259,52 +4259,52 @@ void AppSceneResources::UpdateTransforms(
             0.0f,
             100.0f);
         transformationMatrixDataSprite->World = worldMatrixSprite;
-        transformationMatrixDataSprite->WVP = Multiply(
+        transformationMatrixDataSprite->WVP = ge3::Multiply(
             worldMatrixSprite,
-            Multiply(MakeIdentity4x4(), projectionMatrixSprite));
+            ge3::Multiply(ge3::MakeIdentity4x4(), projectionMatrixSprite));
         transformationMatrixDataSprite->WorldInverseTranspose =
-            Transpose(Inverse(worldMatrixSprite));
+            ge3::Transpose(ge3::Inverse(worldMatrixSprite));
     }
 
     if (materialDataSprite != nullptr) {
-        Matrix4x4 uvTransformMatrix = MakeScaleMatrix(runtimeState.uvTransformSprite.scale);
-        uvTransformMatrix = Multiply(
+        ge3::Matrix4x4 uvTransformMatrix = ge3::MakeScaleMatrix(runtimeState.uvTransformSprite.scale);
+        uvTransformMatrix = ge3::Multiply(
             uvTransformMatrix,
-            MakeRoateZMatrix(runtimeState.uvTransformSprite.rotate.z));
-        uvTransformMatrix = Multiply(
+            ge3::MakeRoateZMatrix(runtimeState.uvTransformSprite.rotate.z));
+        uvTransformMatrix = ge3::Multiply(
             uvTransformMatrix,
-            MakeTranslateMatrix(runtimeState.uvTransformSprite.translate));
+            ge3::MakeTranslateMatrix(runtimeState.uvTransformSprite.translate));
         materialDataSprite->uvTransform = uvTransformMatrix;
     }
 
     if (sphere.mappedCBV != nullptr) {
-        Matrix4x4 worldMatrixSphere = MakeAffineMatrix(
+        ge3::Matrix4x4 worldMatrixSphere = ge3::MakeAffineMatrix(
             runtimeState.transform.scale,
             runtimeState.transform.rotate,
             runtimeState.transform.translate);
-        const Matrix4x4& rootLocal = modelData.rootNode.localMatrix;
-        Matrix4x4 worldWithNode = Multiply(rootLocal, worldMatrixSphere);
-        Matrix4x4 wvpWithNode = Multiply(worldWithNode, Multiply(viewMatrix, projMatrix));
+        const ge3::Matrix4x4& rootLocal = modelData.rootNode.localMatrix;
+        ge3::Matrix4x4 worldWithNode = ge3::Multiply(rootLocal, worldMatrixSphere);
+        ge3::Matrix4x4 wvpWithNode = ge3::Multiply(worldWithNode, ge3::Multiply(viewMatrix, projMatrix));
         sphere.mappedCBV->World = worldWithNode;
         sphere.mappedCBV->WVP = wvpWithNode;
-        sphere.mappedCBV->WorldInverseTranspose = Transpose(Inverse(worldWithNode));
+        sphere.mappedCBV->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(worldWithNode));
     }
 
     if (animatedCubeTransformData != nullptr) {
-        Matrix4x4 animatedLocal = animatedCubeData.rootNode.localMatrix;
+        ge3::Matrix4x4 animatedLocal = animatedCubeData.rootNode.localMatrix;
         if (const NodeAnimation* nodeAnimation =
                 FindAnimatedCubeNodeAnimation(animatedCubeAnimation, animatedCubeData.rootNode)) {
             animatedLocal = MakeNodeAnimationMatrix(*nodeAnimation, runtimeState.animatedCubeTime);
         }
 
-        Matrix4x4 baseWorld = MakeAffineMatrix(
+        ge3::Matrix4x4 baseWorld = ge3::MakeAffineMatrix(
             runtimeState.animatedCubeTransform.scale,
             runtimeState.animatedCubeTransform.rotate,
             runtimeState.animatedCubeTransform.translate);
-        Matrix4x4 worldMatrix = Multiply(animatedLocal, baseWorld);
+        ge3::Matrix4x4 worldMatrix = ge3::Multiply(animatedLocal, baseWorld);
         animatedCubeTransformData->World = worldMatrix;
-        animatedCubeTransformData->WVP = Multiply(worldMatrix, Multiply(viewMatrix, projMatrix));
-        animatedCubeTransformData->WorldInverseTranspose = Transpose(Inverse(worldMatrix));
+        animatedCubeTransformData->WVP = ge3::Multiply(worldMatrix, ge3::Multiply(viewMatrix, projMatrix));
+        animatedCubeTransformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(worldMatrix));
 
     }
 
@@ -4333,14 +4333,14 @@ void AppSceneResources::UpdateTransforms(
             continue;
         }
 
-        Matrix4x4 worldMatrix = MakeAffineMatrix(
+        ge3::Matrix4x4 worldMatrix = ge3::MakeAffineMatrix(
             object.transform.scale,
             object.transform.rotate,
             object.transform.translate);
-        worldMatrix = Multiply(managedModel->model.rootNode.localMatrix, worldMatrix);
+        worldMatrix = ge3::Multiply(managedModel->model.rootNode.localMatrix, worldMatrix);
         object.transformData->World = worldMatrix;
-        object.transformData->WVP = Multiply(worldMatrix, Multiply(viewMatrix, projMatrix));
-        object.transformData->WorldInverseTranspose = Transpose(Inverse(worldMatrix));
+        object.transformData->WVP = ge3::Multiply(worldMatrix, ge3::Multiply(viewMatrix, projMatrix));
+        object.transformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(worldMatrix));
     }
 
     SkinnedModelInstance* activeSkinnedModel = GetActiveSkinnedModel();
@@ -4355,16 +4355,16 @@ void AppSceneResources::UpdateTransforms(
             mappedSkeletonDebugLines != nullptr &&
             skeletonDebugTransformData != nullptr) {
             skeletonDebugVertexCount = 0;
-            const Vector4 rootColor = { 1.0f, 0.9f, 0.1f, 1.0f };
-            const Vector4 childColor = { 0.0f, 0.95f, 1.0f, 1.0f };
-            const Vector4 markerXColor = { 1.0f, 0.15f, 0.15f, 1.0f };
-            const Vector4 markerYColor = { 0.1f, 1.0f, 0.25f, 1.0f };
-            const Vector4 markerZColor = { 0.2f, 0.55f, 1.0f, 1.0f };
-            const Vector4 fallbackLinkColor = { 1.0f, 0.15f, 1.0f, 1.0f };
+            const ge3::Vector4 rootColor = { 1.0f, 0.9f, 0.1f, 1.0f };
+            const ge3::Vector4 childColor = { 0.0f, 0.95f, 1.0f, 1.0f };
+            const ge3::Vector4 markerXColor = { 1.0f, 0.15f, 0.15f, 1.0f };
+            const ge3::Vector4 markerYColor = { 0.1f, 1.0f, 0.25f, 1.0f };
+            const ge3::Vector4 markerZColor = { 0.2f, 0.55f, 1.0f, 1.0f };
+            const ge3::Vector4 fallbackLinkColor = { 1.0f, 0.15f, 1.0f, 1.0f };
             const float markerSize = 0.06f;
-            std::vector<Vector3> animatedJointPositions;
+            std::vector<ge3::Vector3> animatedJointPositions;
             size_t animatedHierarchyLinkCount = 0;
-            auto pushLine = [&](const Vector3& a, const Vector3& b, const Vector4& colorA, const Vector4& colorB) {
+            auto pushLine = [&](const ge3::Vector3& a, const ge3::Vector3& b, const ge3::Vector4& colorA, const ge3::Vector4& colorB) {
                 if (skeletonDebugVertexCount + 2 > skeletonDebugVertexCapacity) {
                     return;
                 }
@@ -4377,7 +4377,7 @@ void AppSceneResources::UpdateTransforms(
                     colorB,
                 };
             };
-            auto distanceSquared = [](const Vector3& a, const Vector3& b) {
+            auto distanceSquared = [](const ge3::Vector3& a, const ge3::Vector3& b) {
                 const float dx = a.x - b.x;
                 const float dy = a.y - b.y;
                 const float dz = a.z - b.z;
@@ -4387,7 +4387,7 @@ void AppSceneResources::UpdateTransforms(
             const Skeleton& skeleton = activeSkinnedModel->skeleton;
             const AnimationClip& animation = activeSkinnedModel->animation;
             for (const Joint& joint : skeleton.joints) {
-                const Vector3 jointPosition = ExtractTranslation(joint.skeletonSpaceMatrix);
+                const ge3::Vector3 jointPosition = ExtractTranslation(joint.skeletonSpaceMatrix);
                 const bool isAnimatedJoint =
                     animation.nodeAnimations.find(joint.name) != animation.nodeAnimations.end();
                 if (isAnimatedJoint) {
@@ -4415,7 +4415,7 @@ void AppSceneResources::UpdateTransforms(
                 }
 
                 const Joint& parent = skeleton.joints[static_cast<size_t>(*joint.parent)];
-                const Vector3 parentPosition = ExtractTranslation(parent.skeletonSpaceMatrix);
+                const ge3::Vector3 parentPosition = ExtractTranslation(parent.skeletonSpaceMatrix);
                 const bool parentIsAnimatedJoint =
                     animation.nodeAnimations.find(parent.name) != animation.nodeAnimations.end();
                 if (isAnimatedJoint && parentIsAnimatedJoint &&
@@ -4435,13 +4435,13 @@ void AppSceneResources::UpdateTransforms(
                 }
             }
 
-            Matrix4x4 baseWorld = MakeAffineMatrix(
+            ge3::Matrix4x4 baseWorld = ge3::MakeAffineMatrix(
                 activeSkinnedModel->transform.scale,
                 activeSkinnedModel->transform.rotate,
                 activeSkinnedModel->transform.translate);
             skeletonDebugTransformData->World = baseWorld;
-            skeletonDebugTransformData->WVP = Multiply(baseWorld, Multiply(viewMatrix, projMatrix));
-            skeletonDebugTransformData->WorldInverseTranspose = Transpose(Inverse(baseWorld));
+            skeletonDebugTransformData->WVP = ge3::Multiply(baseWorld, ge3::Multiply(viewMatrix, projMatrix));
+            skeletonDebugTransformData->WorldInverseTranspose = ge3::Transpose(ge3::Inverse(baseWorld));
         } else {
             skeletonDebugVertexCount = 0;
         }
@@ -4450,13 +4450,13 @@ void AppSceneResources::UpdateTransforms(
     }
 
     if (skybox.mappedCBV != nullptr) {
-        Matrix4x4 skyboxView = viewMatrix;
+        ge3::Matrix4x4 skyboxView = viewMatrix;
         skyboxView.m[3][0] = 0.0f;
         skyboxView.m[3][1] = 0.0f;
         skyboxView.m[3][2] = 0.0f;
-        skybox.mappedCBV->World = MakeIdentity4x4();
-        skybox.mappedCBV->WVP = Multiply(skyboxView, projMatrix);
-        skybox.mappedCBV->WorldInverseTranspose = MakeIdentity4x4();
+        skybox.mappedCBV->World = ge3::MakeIdentity4x4();
+        skybox.mappedCBV->WVP = ge3::Multiply(skyboxView, projMatrix);
+        skybox.mappedCBV->WorldInverseTranspose = ge3::MakeIdentity4x4();
     }
 }
 
@@ -4579,7 +4579,7 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
     }
 
     directionalLightData = runtimeState.directionalLightData;
-    directionalLightData.direction = Normalize(directionalLightData.direction);
+    directionalLightData.direction = ge3::Normalize(directionalLightData.direction);
     runtimeState.directionalLightData.direction = directionalLightData.direction;
     if (mappedLight != nullptr) {
         *mappedLight = directionalLightData;
@@ -4593,7 +4593,7 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
     }
 
     spotLight = runtimeState.spotLight;
-    spotLight.direction = Normalize(spotLight.direction);
+    spotLight.direction = ge3::Normalize(spotLight.direction);
     runtimeState.spotLight.direction = spotLight.direction;
     if (mappedSpotLight != nullptr) {
         *mappedSpotLight = spotLight;
@@ -4631,8 +4631,8 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
                     const auto profile = iron ? CourseSurfaceProfile::RunningGear :
                         trim ? CourseSurfaceProfile::SafetyTrim : CourseSurfaceProfile::CartPaint;
                     const auto& paint = gpuMaterial.source.baseColorFactor;
-                    const Vector3 base = iron ? Vector3{.095f,.115f,.13f} :
-                        trim ? Vector3{.84f,.37f,.057f} : Vector3{paint.x,paint.y,paint.z};
+                    const ge3::Vector3 base = iron ? ge3::Vector3{.095f,.115f,.13f} :
+                        trim ? ge3::Vector3{.84f,.37f,.057f} : ge3::Vector3{paint.x,paint.y,paint.z};
                     *gpuMaterial.mappedConstants = WithCourseSurfaceProfile(
                         WithCaveSurfaceLighting(*gpuMaterial.mappedConstants,base,
                             iron?.56f:trim?.48f:.55f,iron?.64f:.04f,iron?.69f:.94f),profile);
@@ -4698,7 +4698,7 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
         terrainMaterialData->padding2[13] = terrain.materialStrataBreakupStrength;
         terrainMaterialData->padding2[14] = terrain.materialFloorSandShadowStrength;
         terrainMaterialData->padding2[15] = terrain.materialBacklightRimBoost;
-        terrainMaterialData->uvTransform = MakeIdentity4x4();
+        terrainMaterialData->uvTransform = ge3::MakeIdentity4x4();
         courseMeshRenderQueue.SyncStartupRearMaterial(*terrainMaterialData);
     }
 }

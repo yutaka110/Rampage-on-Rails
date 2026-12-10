@@ -7,9 +7,9 @@
 #endif
 
 using Microsoft::WRL::ComPtr;
-using namespace graphics;
+namespace ge3::graphics {
 
-bool SwapChain::Create(core::Device& dev, HWND hwnd, UINT w, UINT h, UINT bufferCount)
+bool SwapChain::Create(ge3::core::Device& dev, HWND hwnd, UINT w, UINT h, UINT bufferCount)
 {
     bufferCount_ = bufferCount;
     allowTearing_ = dev.IsTearingSupported();
@@ -50,7 +50,7 @@ bool SwapChain::Create(core::Device& dev, HWND hwnd, UINT w, UINT h, UINT buffer
     return true;
 }
 
-void SwapChain::CreateRTVs(core::Device& dev)
+void SwapChain::CreateRTVs(ge3::core::Device& dev)
 {
     ReleaseBuffers();
     backBuffers_.resize(bufferCount_);
@@ -74,7 +74,7 @@ void SwapChain::ReleaseBuffers()
     rtvHandles_.clear();
 }
 
-void SwapChain::Resize(core::Device& dev, UINT w, UINT h)
+void SwapChain::Resize(ge3::core::Device& dev, UINT w, UINT h)
 {
     if (!swapChain_) return;
 
@@ -110,7 +110,7 @@ void SwapChain::Resize(core::Device& dev, UINT w, UINT h)
 }
 
 
-HRESULT SwapChain::Present(core::Device& dev, UINT syncInterval)
+HRESULT SwapChain::Present(ge3::core::Device& dev, UINT syncInterval)
 {
     UINT flags = (allowTearing_ && syncInterval == 0) ? DXGI_PRESENT_ALLOW_TEARING : 0;
     return swapChain_->Present(syncInterval, flags);
@@ -129,3 +129,5 @@ bool SwapChain::SetMaximumFrameLatency(UINT maxLatency)
 
     return SUCCEEDED(swapChain2->SetMaximumFrameLatency(maxLatency));
 }
+
+} // namespace ge3::graphics

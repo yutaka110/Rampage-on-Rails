@@ -4,7 +4,7 @@
 #include <string>
 #include <windows.h>
 
-namespace eng::platform {
+namespace ge3::platform {
 
     struct WindowDesc {
         std::u16string title = u"Engine";
@@ -51,4 +51,4 @@ namespace eng::platform {
         MessageCallback onMessage_;
     };
 
-} // namespace eng::platform
+} // namespace ge3::platform

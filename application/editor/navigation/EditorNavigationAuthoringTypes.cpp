@@ -34,11 +34,11 @@ uint64_t HashText(uint64_t hash, std::string_view value) {
     return HashBytes(hash, value.data(), value.size());
 }
 
-bool Finite(Vector3 value) {
+bool Finite(ge3::Vector3 value) {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
-float DistanceSquared(Vector3 a, Vector3 b) {
+float DistanceSquared(ge3::Vector3 a, ge3::Vector3 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     const float z = a.z - b.z;

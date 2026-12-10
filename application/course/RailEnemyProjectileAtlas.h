@@ -18,10 +18,10 @@
 namespace RailEnemyProjectileAtlas {
 
 struct Camera {
-    Vector3 eye;
-    Vector3 right;
-    Vector3 up;
-    Vector3 towardCamera;
+    ge3::Vector3 eye;
+    ge3::Vector3 right;
+    ge3::Vector3 up;
+    ge3::Vector3 towardCamera;
 };
 
 struct FlightInput {
@@ -34,7 +34,7 @@ struct FlightInput {
 
 namespace detail {
 
-inline Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
+inline ge3::Vector3 NormalizeOr(const ge3::Vector3& value, const ge3::Vector3& fallback) {
     const float len2 = value.x * value.x + value.y * value.y + value.z * value.z;
     if (len2 <= 0.000001f) {
         return fallback;
@@ -43,23 +43,23 @@ inline Vector3 NormalizeOr(const Vector3& value, const Vector3& fallback) {
     return {value.x * invLen, value.y * invLen, value.z * invLen};
 }
 
-inline Vector3 Add(const Vector3& a, const Vector3& b) {
+inline ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-inline Vector3 Subtract(const Vector3& a, const Vector3& b) {
+inline ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-inline Vector3 Scale(const Vector3& value, float scale) {
+inline ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-inline float Dot(const Vector3& a, const Vector3& b) {
+inline float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-inline Vector3 Cross(const Vector3& a, const Vector3& b) {
+inline ge3::Vector3 Cross(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
@@ -88,7 +88,7 @@ inline bool IsCavernLightning(const EnemyProjectileVfxProxy& p) {
 }
 
 struct LightningHead {
-    Vector3 forward, side;
+    ge3::Vector3 forward, side;
     float length, width, projectedTravel, phase, heat;
 };
 inline LightningHead BuildLightningHead(const EnemyProjectileVfxProxy& shot, const Camera& camera, float clock) {
@@ -169,7 +169,7 @@ void DrawBackings(
 // 通常弾の尾と球面の発光を、呼び出し側の頂点出力を通じて描く。
 template <class DrawGlowQuad, class DrawOrbSurface>
 void DrawOrbTail(
-    const Camera& camera, Vector3 center, Vector3 tail, Vector3 direction,
+    const Camera& camera, ge3::Vector3 center, ge3::Vector3 tail, ge3::Vector3 direction,
     float radius, float opacity, float animationUvY, float haloRadius,
     DrawGlowQuad&& glowQuad, DrawOrbSurface&& orbSurface) {
     using namespace detail;
@@ -238,7 +238,7 @@ void DrawLightningFlight(
                 const float hot=flicker*flicker*(1.0f-t);
                 const float fade=1.0f-TwinShieldDestructionSmooth(t,.47f,.97f);
                 const float gain=fade*(.17f+.83f*flicker);
-                const Vector4 color{.17f+.52f*hot,1.22f+2.1f*hot,4.25f+2.05f*hot,gain};
+                const ge3::Vector4 color{.17f+.52f*hot,1.22f+2.1f*hot,4.25f+2.05f*hot,gain};
                 lightningArc(end,start,radius*(.061f+.089f*hot),color);
                 if((segment+strand*2)%3==1 && segment<10) {
                     const auto center=Subtract(tailRoot,Scale(axis,t*length));
@@ -384,7 +384,7 @@ void DrawLightningFlight(
         const auto& band=bands[bandIndex];
         const float bandSeed=seed+float(bandIndex)*2.71f;
         const float sway=.15f*std::sin(head.phase*.79f+bandSeed);
-        std::array<Vector3,rimSegments+joinSegments+1> points;
+        std::array<ge3::Vector3,rimSegments+joinSegments+1> points;
         std::array<float,rimSegments+joinSegments+1> widths;
         for(int i=0;i<=rimSegments;++i) {
             const float t=float(i)/rimSegments;
@@ -418,12 +418,12 @@ void DrawLightningFlight(
             last+=joinSegments;
         }
         if (!canAppendVertices(static_cast<uint32_t>(last * 6))) break;
-        std::array<Vector3,rimSegments+joinSegments+1> crossSections;
+        std::array<ge3::Vector3,rimSegments+joinSegments+1> crossSections;
         for(int i=0;i<=last;++i) {
             const auto along=Subtract(points[(std::min)(i+1,last)],points[(std::max)(0,i-1)]);
             crossSections[i]=Scale(NormalizeOr(Cross(along,Subtract(eye,points[i])),side),widths[i]);
         }
-        const Vector4 shade{head.phase,bandSeed,head.heat,bandIndex==0?.95f:.79f};
+        const ge3::Vector4 shade{head.phase,bandSeed,head.heat,bandIndex==0?.95f:.79f};
         for(int i=0;i<last;++i) {
             const float u=RailCavernLightning::FlightRibbonUv+float(i)/last;
             const float v=RailCavernLightning::FlightRibbonUv+float(i+1)/last;
@@ -481,7 +481,7 @@ void DrawFlight(
             if(halfTail>.025f)
                 glowQuad(Add(p.worldPosition,Scale(axis,-halfTail-radius*.34f)),
                     Scale(axis,halfTail),Scale(side,radius*(heavy?.67f:gatling?.56f:.84f)),heavy?108.0f:96.0f,
-                    heavy?Vector4{1.34f,.16f,3.70f,.79f*wake}:Vector4{3.35f,.71f,.10f,wake*(gatling?.60f:.91f)},phase);
+                    heavy?ge3::Vector4{1.34f,.16f,3.70f,.79f*wake}:ge3::Vector4{3.35f,.71f,.10f,wake*(gatling?.60f:.91f)},phase);
             // 炎の大きさを既存の迎撃半径に合わせる。
             drawFireShell(p.worldPosition,axis,radius,heat,heavy?.88f*p.energyPulse:gatling?.79f:1.0f,phase,
                 heavy?1.28f:gatling?1.23f:1.42f,heavy?.54f:gatling?0.0f:1.0f,heavy);

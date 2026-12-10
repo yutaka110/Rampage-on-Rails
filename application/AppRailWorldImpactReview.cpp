@@ -27,7 +27,7 @@ RailWorldImpactReviewAim EvaluateRailWorldImpactReviewAim(
     float reviewAge,
     const RailPath& railPath,
     const std::vector<CourseMeshRenderItem>& meshItems,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     uint32_t viewportWidth,
     uint32_t viewportHeight) {
     const float targetDistance = reviewMode == 3 ? 2320.0f : 2275.0f;
@@ -42,7 +42,7 @@ RailWorldImpactReviewAim EvaluateRailWorldImpactReviewAim(
     }
 
     const RailPathSample sample = railPath.Evaluate(targetDistance);
-    Vector3 target{
+    ge3::Vector3 target{
         (sample.position.x + sample.right.x * lateral) + sample.up.x * vertical,
         (sample.position.y + sample.right.y * lateral) + sample.up.y * vertical,
         (sample.position.z + sample.right.z * lateral) + sample.up.z * vertical,
@@ -55,7 +55,7 @@ RailWorldImpactReviewAim EvaluateRailWorldImpactReviewAim(
             return item.name == meshName && item.transformData;
         });
         if (mesh != meshItems.end()) {
-            const Vector3 localPoint = reviewMode == 5 ? Vector3{0.75f, -0.30f, 0.0f} : Vector3{};
+            const ge3::Vector3 localPoint = reviewMode == 5 ? ge3::Vector3{0.75f, -0.30f, 0.0f} : ge3::Vector3{};
             target = RailSceneryImpact::TransformPoint(localPoint, mesh->transformData->World, 1);
         }
     }

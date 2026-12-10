@@ -19,7 +19,7 @@ namespace ge3 {
             // ★ SwapChain は渡さない設計に変更
             bool Initialize(
                 ID3D12Device* device,
-                core::DescriptorHeapSet* heaps,
+                ge3::core::DescriptorHeapSet* heaps,
                 std::uint32_t width,
                 std::uint32_t height
             );
@@ -48,7 +48,7 @@ namespace ge3 {
 
         private:
             ID3D12Device* device_ = nullptr;   // 所有しない
-            core::DescriptorHeapSet* heaps_ = nullptr;   // 所有しない
+            ge3::core::DescriptorHeapSet* heaps_ = nullptr;   // 所有しない
 
             Microsoft::WRL::ComPtr<ID3D12Resource> depthStencil_;
             D3D12_CPU_DESCRIPTOR_HANDLE  dsvHandle_{};

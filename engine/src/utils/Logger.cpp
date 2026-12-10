@@ -5,10 +5,10 @@
 #error Logger.cpp must only be compiled by the EngineCore module.
 #endif
 
-void Logger::Info(const std::string& msg) {
+void ge3::logging::Info(const std::string& msg) {
     OutputDebugStringA(("[INFO] " + msg + "\n").c_str());
 }
 
-void Logger::Error(const std::string& msg) {
+void ge3::logging::Error(const std::string& msg) {
     OutputDebugStringA(("[ERROR] " + msg + "\n").c_str());
 }

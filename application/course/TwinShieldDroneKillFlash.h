@@ -5,7 +5,7 @@
 
 enum class TwinShieldKillStrokeKind { Cut,Arc,Spark };
 struct TwinShieldKillStroke final {
-    Vector3 start{},end{};
+    ge3::Vector3 start{},end{};
     float width=0,opacity=0;
     TwinShieldKillStrokeKind kind=TwinShieldKillStrokeKind::Cut;
 };
@@ -13,7 +13,7 @@ struct TwinShieldDroneKillFlash final {
     static constexpr float CutLifetime=0.17f, ArcBegin=0.15f, Lifetime=0.32f;
     std::array<TwinShieldKillStroke,19> strokes{};
     size_t count=0;
-    Vector3 core{};
+    ge3::Vector3 core{};
 };
 
 // Evaluated from the frozen lethal-contact pose and its simulation clock.
@@ -21,20 +21,20 @@ struct TwinShieldDroneKillFlash final {
 inline TwinShieldDroneKillFlash EvaluateTwinShieldDroneKillFlash(const TwinShieldDronePose& pose,float age) {
     TwinShieldDroneKillFlash result;
     if(!pose.visible || !std::isfinite(age) || age<0 || age>=TwinShieldDroneKillFlash::Lifetime) return result;
-    const auto add=[](Vector3 a,Vector3 b) {return Vector3{a.x+b.x,a.y+b.y,a.z+b.z};};
-    const auto scale=[](Vector3 a,float s) {return Vector3{a.x*s,a.y*s,a.z*s};};
-    const auto dot=[](Vector3 a,Vector3 b) {return a.x*b.x+a.y*b.y+a.z*b.z;};
+    const auto add=[](ge3::Vector3 a,ge3::Vector3 b) {return ge3::Vector3{a.x+b.x,a.y+b.y,a.z+b.z};};
+    const auto scale=[](ge3::Vector3 a,float s) {return ge3::Vector3{a.x*s,a.y*s,a.z*s};};
+    const auto dot=[](ge3::Vector3 a,ge3::Vector3 b) {return a.x*b.x+a.y*b.y+a.z*b.z;};
     const auto anchor=BuildTwinShieldDroneWorldMatrix(pose);
     const auto body=EvaluateTwinShieldDroneDestructionBody(pose,age);
-    const auto transform=[&](Vector3 p) {
-        return Vector3{p.x*body.m[0][0]+p.y*body.m[1][0]+p.z*body.m[2][0]+body.m[3][0],
+    const auto transform=[&](ge3::Vector3 p) {
+        return ge3::Vector3{p.x*body.m[0][0]+p.y*body.m[1][0]+p.z*body.m[2][0]+body.m[3][0],
             p.x*body.m[0][1]+p.y*body.m[1][1]+p.z*body.m[2][1]+body.m[3][1],
             p.x*body.m[0][2]+p.y*body.m[1][2]+p.z*body.m[2][2]+body.m[3][2]};
     };
-    const auto right=Normalize(Vector3{anchor.m[0][0],anchor.m[0][1],anchor.m[0][2]});
-    const auto up=Normalize(Vector3{anchor.m[1][0],anchor.m[1][1],anchor.m[1][2]});
+    const auto right=ge3::Normalize(ge3::Vector3{anchor.m[0][0],anchor.m[0][1],anchor.m[0][2]});
+    const auto up=ge3::Normalize(ge3::Vector3{anchor.m[1][0],anchor.m[1][1],anchor.m[1][2]});
     const float size=(std::clamp)((pose.scale.x+pose.scale.y+pose.scale.z)/3.0f,0.25f,8.0f);
-    const auto append=[&](Vector3 a,Vector3 b,float width,float opacity,TwinShieldKillStrokeKind kind) {
+    const auto append=[&](ge3::Vector3 a,ge3::Vector3 b,float width,float opacity,TwinShieldKillStrokeKind kind) {
         if(opacity<=0.001f || result.count>=result.strokes.size()) return;
         result.strokes[result.count++]={a,b,width,opacity,kind};
     };
@@ -43,7 +43,7 @@ inline TwinShieldDroneKillFlash EvaluateTwinShieldDroneKillFlash(const TwinShiel
     const float side=TwinShieldDestructionSide(pose);
     const float angle=side*0.48f+0.22f*dot(pose.destructionHitDirection,up)+
         0.12f*dot(pose.destructionHitDirection,right);
-    const auto direction=Normalize(add(scale(right,std::cos(angle)),scale(up,std::sin(angle))));
+    const auto direction=ge3::Normalize(add(scale(right,std::cos(angle)),scale(up,std::sin(angle))));
     if(age<TwinShieldDroneKillFlash::CutLifetime) {
         const float t=age/TwinShieldDroneKillFlash::CutLifetime;
         const float halfLength=size*(1.15f+0.48f*(1-std::exp(-age*160)));
@@ -65,11 +65,11 @@ inline TwinShieldDroneKillFlash EvaluateTwinShieldDroneKillFlash(const TwinShiel
         const auto& shield=wing<0?breakup.leftWorld:breakup.rightWorld;
         // Shield matrices contain their actor-space hinge offset, including
         // the detached motion. This is the same inner joint as x=+/-1.03.
-        const Vector3 joint{shield.m[3][0]-wing*0.06f*shield.m[0][0]-0.96f*shield.m[2][0],
+        const ge3::Vector3 joint{shield.m[3][0]-wing*0.06f*shield.m[0][0]-0.96f*shield.m[2][0],
             shield.m[3][1]-wing*0.06f*shield.m[0][1]-0.96f*shield.m[2][1],
             shield.m[3][2]-wing*0.06f*shield.m[0][2]-0.96f*shield.m[2][2]};
         const float front=TwinShieldDestructionSmooth(age,TwinShieldDroneKillFlash::ArcBegin,0.205f);
-        Vector3 previous=origin;
+        ge3::Vector3 previous=origin;
         for(int segment=1;segment<=6;++segment) {
             const float begin=float(segment-1)/6;
             if(front<=begin) break;

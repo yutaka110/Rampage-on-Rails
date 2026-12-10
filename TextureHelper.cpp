@@ -1,8 +1,11 @@
-// D3D12Helpers.cpp
+#include "TextureHelper.h"
+
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <wrl.h>
 #include <cassert>
+
+namespace ge3::graphics {
 
 using Microsoft::WRL::ComPtr;
 
@@ -92,3 +95,5 @@ ComPtr<ID3D12Resource> CreateTextureWithUAV(ComPtr<ID3D12Device> device, UINT w,
 
     return tex;
 }
+
+} // namespace ge3::graphics

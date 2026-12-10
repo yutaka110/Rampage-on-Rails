@@ -15,8 +15,8 @@ inline constexpr std::string_view kEditorGeneratedCollisionProperty = "generated
 
 struct EditorGeometryVertex {
     std::string guid;
-    Vector3 position{};
-    Vector3 normal{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 normal{0.0f, 1.0f, 0.0f};
     float u = 0.0f;
     float v = 0.0f;
 };
@@ -41,8 +41,8 @@ struct EditorGeneratedCollision {
     enum class Kind : uint32_t { None = 0, Box = 1 };
 
     Kind kind = Kind::None;
-    Vector3 center{};
-    Vector3 extents{};
+    ge3::Vector3 center{};
+    ge3::Vector3 extents{};
     uint64_t sourceHash = 0;
 
     bool Valid() const noexcept;
@@ -57,7 +57,7 @@ public:
     std::vector<EditorGeometryVertex> vertices;
     std::vector<EditorGeometryTriangle> triangles;
 
-    static EditorGeometryMesh MakeBox(const Vector3& extents = {0.5f, 0.5f, 0.5f});
+    static EditorGeometryMesh MakeBox(const ge3::Vector3& extents = {0.5f, 0.5f, 0.5f});
 
     EditorGeometryValidationReport Validate() const;
     bool RecalculateNormals(std::string* errorMessage = nullptr);

@@ -9,7 +9,7 @@ void SetError(std::string* errorMessage, const char* message) {
     if (errorMessage != nullptr) *errorMessage = message;
 }
 
-bool FiniteVector(Vector3 value) noexcept {
+bool FiniteVector(ge3::Vector3 value) noexcept {
     return std::isfinite(value.x) && std::isfinite(value.y) &&
         std::isfinite(value.z);
 }

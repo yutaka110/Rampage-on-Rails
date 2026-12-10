@@ -28,7 +28,7 @@ void HashValue(uint64_t& hash, const T& value) {
     HashBytes(hash, &value, sizeof(value));
 }
 
-void HashVector3(uint64_t& hash, const Vector3& value) {
+void HashVector3(uint64_t& hash, const ge3::Vector3& value) {
     HashValue(hash, value.x);
     HashValue(hash, value.y);
     HashValue(hash, value.z);

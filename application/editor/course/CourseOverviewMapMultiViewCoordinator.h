@@ -31,9 +31,9 @@ struct CourseOverviewMapMultiViewBinding final {
 struct CourseOverviewMapMultiViewCrosshair final {
     bool valid = false;
     float railDistance = 0.0f;
-    Vector3 worldPosition{};
-    Vector2 topPosition{};
-    Vector2 sidePosition{};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector2 topPosition{};
+    ge3::Vector2 sidePosition{};
 };
 
 struct CourseOverviewMapMultiViewState final {
@@ -59,29 +59,29 @@ public:
     void SetEnabled(bool enabled);
     void SetViewport(CourseOverviewMapRect rect);
     void SetSceneFitPoints(
-        const std::vector<Vector3>* fitPoints,
+        const std::vector<ge3::Vector3>* fitPoints,
         uint64_t revision);
     void SetPreviewCourse(const CourseAsset* previewCourse);
     void ClearPreviewCourse();
     bool Rebuild(float fallbackPlayheadDistance = -1.0f, std::string* errorMessage = nullptr);
 
-    CourseOverviewMapViewId ViewAt(Vector2 mapPosition) const;
-    CourseOverviewMapPickResult HoverAt(Vector2 mapPosition);
+    CourseOverviewMapViewId ViewAt(ge3::Vector2 mapPosition) const;
+    CourseOverviewMapPickResult HoverAt(ge3::Vector2 mapPosition);
     CourseOverviewMapPickResult SelectAt(
-        Vector2 mapPosition,
+        ge3::Vector2 mapPosition,
         bool additive = false,
         bool toggle = false,
         bool cycle = false);
-    bool UpdateCrosshair(Vector2 mapPosition);
+    bool UpdateCrosshair(ge3::Vector2 mapPosition);
     void SetFocusDistance(float railDistance);
     void BeginInteractivePan(CourseOverviewMapViewId view) noexcept;
-    void Pan(CourseOverviewMapViewId view, Vector2 deltaPixels);
+    void Pan(CourseOverviewMapViewId view, ge3::Vector2 deltaPixels);
     bool EndInteractivePan() noexcept;
-    void ZoomAt(CourseOverviewMapViewId view, Vector2 mapPosition, float factor);
+    void ZoomAt(CourseOverviewMapViewId view, ge3::Vector2 mapPosition, float factor);
     void FrameAll();
     bool FrameMapPoints(
         CourseOverviewMapViewId view,
-        const std::vector<Vector2>& mapPoints,
+        const std::vector<ge3::Vector2>& mapPoints,
         float minimumZoom = 5.5f,
         float paddingPixels = 72.0f);
 
@@ -108,8 +108,8 @@ public:
     CourseOverviewMapViewId InteractivePanView() const noexcept {
         return interactivePanView_;
     }
-    Vector2 PresentationOffset(CourseOverviewMapViewId view) const noexcept {
-        return view == interactivePanView_ ? presentationOffset_ : Vector2{};
+    ge3::Vector2 PresentationOffset(CourseOverviewMapViewId view) const noexcept {
+        return view == interactivePanView_ ? presentationOffset_ : ge3::Vector2{};
     }
     CourseOverviewMapVisibilityService& TopVisibility() noexcept {
         return topVisibility_;
@@ -165,7 +165,7 @@ private:
     CourseOverviewMapRect viewport_{};
     CourseOverviewMapProjectionSettings topSettings_{};
     CourseOverviewMapProjectionSettings sideSettings_{};
-    const std::vector<Vector3>* sceneFitPoints_ = nullptr;
+    const std::vector<ge3::Vector3>* sceneFitPoints_ = nullptr;
     uint64_t sceneBoundsRevision_ = 0;
     CourseOverviewMapProjection topProjection_{};
     CourseOverviewMapProjection sideProjection_{};
@@ -182,12 +182,12 @@ private:
     uint64_t previewRevision_ = 0;
     uint64_t viewportRevision_ = 0;
     CourseOverviewMapViewId interactivePanView_ = CourseOverviewMapViewId::None;
-    Vector2 presentationOffset_{};
+    ge3::Vector2 presentationOffset_{};
     CourseAsset previewCourse_{};
     std::optional<CourseRailAuthoringModel> previewRail_;
     std::optional<CourseEnemyAuthoringModel> previewEnemies_;
     std::optional<CourseWaveAuthoringModel> previewWaves_;
-    Vector2 lastPickPosition_{};
+    ge3::Vector2 lastPickPosition_{};
     std::size_t cycleOffset_ = 0;
 };
 

@@ -2857,7 +2857,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             editorViewportTarget.renderHeight,
             context.frameState != nullptr
                 ? context.frameState->viewProjectionMatrix
-                : MakeIdentity4x4()});
+                : ge3::MakeIdentity4x4()});
     editorLayoutPersistence_.EnsureLoaded();
     if (!courseMapEditorWorkspace_.IsRestored()) {
         courseMapEditorWorkspace_.Restore(
@@ -2916,7 +2916,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             &editorViewportCoordinates_,
             context.frameState != nullptr
                 ? context.frameState->cameraWorldPosition
-                : Vector3{},
+                : ge3::Vector3{},
             1.0f});
     {
         const bool playSessionActive = editorPlaySession_.IsActive();
@@ -2991,7 +2991,7 @@ void AppImGuiLayer::BuildUi(const AppImGuiFrameContext& context) {
             float maximumY = -FLT_MAX;
             bool projected = false;
             for (uint32_t corner = 0; corner < 8; ++corner) {
-                const Vector3 point{
+                const ge3::Vector3 point{
                     (corner & 1u) != 0 ? instance.boundsMax.x : instance.boundsMin.x,
                     (corner & 2u) != 0 ? instance.boundsMax.y : instance.boundsMin.y,
                     (corner & 4u) != 0 ? instance.boundsMax.z : instance.boundsMin.z};

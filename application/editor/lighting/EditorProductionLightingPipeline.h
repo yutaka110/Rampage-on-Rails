@@ -28,10 +28,10 @@ enum class EditorProductionLightType : uint32_t {
 };
 
 struct alignas(16) EditorProductionGpuLight {
-    Vector4 colorIntensity{};
-    Vector4 positionRange{};
-    Vector4 directionType{};
-    Vector4 attenuationShadow{};
+    ge3::Vector4 colorIntensity{};
+    ge3::Vector4 positionRange{};
+    ge3::Vector4 directionType{};
+    ge3::Vector4 attenuationShadow{};
 };
 
 struct EditorProductionClusterRange {
@@ -44,7 +44,7 @@ struct EditorProductionShadowAllocation {
     EditorProductionLightType type = EditorProductionLightType::Directional;
     uint32_t lightIndex = 0;
     uint32_t atlasSlice = 0;
-    Matrix4x4 lightViewProjection = MakeIdentity4x4();
+    ge3::Matrix4x4 lightViewProjection = ge3::MakeIdentity4x4();
 };
 
 struct alignas(16) EditorProductionLightingConstants {
@@ -56,11 +56,11 @@ struct alignas(16) EditorProductionLightingConstants {
     uint32_t shadowCount = 0;
     float nearPlane = 0.1f;
     float farPlane = 1000.0f;
-    Vector4 viewportAndInverse{1.0f, 1.0f, 1.0f, 1.0f};
-    Vector4 clusterParameters{64.0f, 0.0f, 0.0f, 0.0f};
-    Vector4 cameraPosition{};
-    std::array<Matrix4x4, kEditorProductionMaximumShadowMaps> shadowViewProjection{};
-    std::array<Vector4, kEditorProductionMaximumShadowMaps> shadowParameters{};
+    ge3::Vector4 viewportAndInverse{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 clusterParameters{64.0f, 0.0f, 0.0f, 0.0f};
+    ge3::Vector4 cameraPosition{};
+    std::array<ge3::Matrix4x4, kEditorProductionMaximumShadowMaps> shadowViewProjection{};
+    std::array<ge3::Vector4, kEditorProductionMaximumShadowMaps> shadowParameters{};
 };
 
 struct EditorProductionLightingPolicy {
@@ -110,10 +110,10 @@ public:
 
     bool Sync(
         const EditorScene& scene,
-        const Vector3& cameraWorldPosition,
-        const Matrix4x4& view,
-        const Matrix4x4& projection,
-        const Matrix4x4& viewProjection,
+        const ge3::Vector3& cameraWorldPosition,
+        const ge3::Matrix4x4& view,
+        const ge3::Matrix4x4& projection,
+        const ge3::Matrix4x4& viewProjection,
         uint32_t viewportWidth,
         uint32_t viewportHeight,
         float nearPlane,

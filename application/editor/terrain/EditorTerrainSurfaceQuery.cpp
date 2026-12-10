@@ -10,23 +10,23 @@ namespace editor {
 namespace {
 constexpr float kPi = 3.14159265358979323846f;
 
-Vector3 Add(const Vector3& lhs, const Vector3& rhs) {
+ge3::Vector3 Add(const ge3::Vector3& lhs, const ge3::Vector3& rhs) {
     return {lhs.x + rhs.x, lhs.y + rhs.y, lhs.z + rhs.z};
 }
 
-Vector3 Subtract(const Vector3& lhs, const Vector3& rhs) {
+ge3::Vector3 Subtract(const ge3::Vector3& lhs, const ge3::Vector3& rhs) {
     return {lhs.x - rhs.x, lhs.y - rhs.y, lhs.z - rhs.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& lhs, const Vector3& rhs) {
+float Dot(const ge3::Vector3& lhs, const ge3::Vector3& rhs) {
     return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z;
 }
 
-float LengthSquared(const Vector3& value) {
+float LengthSquared(const ge3::Vector3& value) {
     return Dot(value, value);
 }
 
@@ -41,7 +41,7 @@ struct LocalPoint {
 LocalPoint FindNearestRailPoint(
     const RailPath& railPath,
     const TerrainGenerationSettings& settings,
-    const Vector3& world) {
+    const ge3::Vector3& world) {
     const float length = railPath.Length();
     constexpr uint32_t kCoarseSamples = 48;
     float bestDistance = 0.0f;
@@ -74,7 +74,7 @@ LocalPoint FindNearestRailPoint(
     }
 
     const RailPathSample sample = railPath.Evaluate(bestDistance);
-    const Vector3 delta = Subtract(world, sample.position);
+    const ge3::Vector3 delta = Subtract(world, sample.position);
     const float lateral = Dot(delta, sample.right);
     const float vertical = Dot(delta, sample.up);
     const float lateralRadius = (std::max)(settings.canyonHalfWidth, settings.corridorRadius + 4.0f);
@@ -139,7 +139,7 @@ EditorTerrainSurfaceHit EditorTerrainSurfaceQueryService::Query(
     for (uint32_t index = 0; index <= kSteps; ++index) {
         const float t = kMaxRayDistance * static_cast<float>(index) /
             static_cast<float>(kSteps);
-        const Vector3 point = Add(ray.origin, Scale(ray.direction, t));
+        const ge3::Vector3 point = Add(ray.origin, Scale(ray.direction, t));
         const LocalPoint local = FindNearestRailPoint(railPath, settings, point);
         const float sdf = field.SampleLocal(
             local.distance, local.lateral, local.vertical).sdf;
@@ -156,7 +156,7 @@ EditorTerrainSurfaceHit EditorTerrainSurfaceQueryService::Query(
             LocalPoint hitLocal = local;
             for (uint32_t refinement = 0; refinement < 8; ++refinement) {
                 const float middle = (low + high) * 0.5f;
-                const Vector3 middlePoint = Add(ray.origin, Scale(ray.direction, middle));
+                const ge3::Vector3 middlePoint = Add(ray.origin, Scale(ray.direction, middle));
                 hitLocal = FindNearestRailPoint(railPath, settings, middlePoint);
                 const float middleSdf = field.SampleLocal(
                     hitLocal.distance, hitLocal.lateral, hitLocal.vertical).sdf;

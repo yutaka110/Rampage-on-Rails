@@ -28,14 +28,14 @@ void EffectRuntimeFrame::Clear() {
 namespace {
 constexpr float kTrailHistoryMinSampleDistance = 0.03f;
 
-float DistanceSq(const Vector3& a, const Vector3& b) {
+float DistanceSq(const ge3::Vector3& a, const ge3::Vector3& b) {
     const float dx = a.x - b.x;
     const float dy = a.y - b.y;
     const float dz = a.z - b.z;
     return dx * dx + dy * dy + dz * dz;
 }
 
-Vector3 LatestTrailHistoryPoint(const EffectInstance& instance) {
+ge3::Vector3 LatestTrailHistoryPoint(const EffectInstance& instance) {
     if (instance.trailHistoryCount == 0) {
         return instance.transform.translate;
     }
@@ -70,7 +70,7 @@ float ResolveTrailHistorySampleDistance(const EffectInstance& instance) {
 
 bool ShouldPushTrailHistoryPoint(
     const EffectInstance& instance,
-    const Vector3& position,
+    const ge3::Vector3& position,
     float sampleDistance) {
     if (instance.trailHistoryCount == 0) {
         return true;
@@ -239,7 +239,7 @@ void NormalizeComponentCommon(
 
 } // namespace
 
-void PushTrailHistoryPoint(EffectInstance& instance, const Vector3& position) {
+void PushTrailHistoryPoint(EffectInstance& instance, const ge3::Vector3& position) {
     instance.trailHistoryHead =
         (instance.trailHistoryHead + kEffectTrailHistoryCapacity - 1) % kEffectTrailHistoryCapacity;
     instance.trailHistory[instance.trailHistoryHead] = position;
@@ -319,9 +319,9 @@ CylinderRenderInput EffectRuntimeFrame::CylinderInput() const {
 
 
 namespace {
-bool FiniteVector(const Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
-bool FiniteVector(const Vector4& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z) && std::isfinite(v.w); }
-bool ValidTransform(const Transform& t) {
+bool FiniteVector(const ge3::Vector3& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
+bool FiniteVector(const ge3::Vector4& v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z) && std::isfinite(v.w); }
+bool ValidTransform(const ge3::Transform& t) {
     return FiniteVector(t.translate) && FiniteVector(t.rotate) && FiniteVector(t.scale) &&
         t.scale.x >= 0.0f && t.scale.y >= 0.0f && t.scale.z >= 0.0f;
 }
@@ -446,7 +446,7 @@ bool EffectSystem::ReplaceAssets(std::unordered_map<std::string, EffectAsset> as
     return true;
 }
 
-bool EffectSystem::SetInstanceAppearance(uint32_t id, const Transform& transform, const Vector4& color, bool attached) {
+bool EffectSystem::SetInstanceAppearance(uint32_t id, const ge3::Transform& transform, const ge3::Vector4& color, bool attached) {
     if (!ValidTransform(transform) || !FiniteVector(color)) return false;
     EffectInstance* instance = FindMutableInstance(id);
     if (instance == nullptr) return false;
@@ -454,7 +454,7 @@ bool EffectSystem::SetInstanceAppearance(uint32_t id, const Transform& transform
     return true;
 }
 
-bool EffectSystem::MoveInstance(uint32_t id, const Vector3& position, bool resetVelocity) {
+bool EffectSystem::MoveInstance(uint32_t id, const ge3::Vector3& position, bool resetVelocity) {
     if (!FiniteVector(position)) return false;
     EffectInstance* instance = FindMutableInstance(id);
     if (instance == nullptr) return false;
@@ -487,7 +487,7 @@ const EffectAsset* EffectSystem::FindAsset(std::string_view name) const {
     return &found->second;
 }
 
-uint32_t EffectSystem::PlayEffect(std::string_view name, const Vector3& position) {
+uint32_t EffectSystem::PlayEffect(std::string_view name, const ge3::Vector3& position) {
     return PlayEffectWithParams(
         name,
         position,
@@ -497,9 +497,9 @@ uint32_t EffectSystem::PlayEffect(std::string_view name, const Vector3& position
 
 uint32_t EffectSystem::PlayEffectWithParams(
     std::string_view name,
-    const Vector3& position,
-    const Vector4& color,
-    const Vector3& scale) {
+    const ge3::Vector3& position,
+    const ge3::Vector4& color,
+    const ge3::Vector3& scale) {
     const EffectAsset* asset = FindAsset(name);
     if (asset == nullptr) {
         return 0;
@@ -553,7 +553,7 @@ void EffectSystem::StopEffect(uint32_t id) {
 void EffectSystem::Update(float deltaTime) {
     if (!std::isfinite(deltaTime) || deltaTime < 0.0f) return;
     for (EffectInstance& instance : instances_) {
-        const Vector3 currentPosition = instance.transform.translate;
+        const ge3::Vector3 currentPosition = instance.transform.translate;
         if (deltaTime > 0.0f) {
             instance.velocity = {
                 (currentPosition.x - instance.previousPosition.x) / deltaTime,

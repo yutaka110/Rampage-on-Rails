@@ -8,7 +8,7 @@
 #endif
 
 using Microsoft::WRL::ComPtr;
-using namespace core;
+namespace ge3::core {
 
 namespace {
 #if defined(_DEBUG)
@@ -215,3 +215,5 @@ void Device::CheckTearingSupport()
         }
     }
 }
+
+} // namespace ge3::core

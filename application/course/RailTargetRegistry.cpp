@@ -27,7 +27,7 @@ constexpr float kHeavyRoundScreenRadiusPixels = 32.0f;
 constexpr float kHeavyRoundLockPriority = 1.15f;
 constexpr float kObstacleLockPriority = 0.8f;
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
@@ -44,7 +44,7 @@ float ObstacleDistance(const CourseObstacleActor& obstacle) {
 bool ResolveLineOfSightBlock(
     const RailTargetRegistryFrameInput& input,
     const RailLockTargetHandle& target,
-    const Vector3& targetPosition,
+    const ge3::Vector3& targetPosition,
     uint32_t& outOccluderActorId,
     float& outBlockT) {
     if (!input.settings.lockLineOfSightEnabled) {
@@ -69,13 +69,13 @@ bool ResolveLineOfSightBlock(
             continue;
         }
 
-        const Vector3 center = ResolveRailLocal(
+        const ge3::Vector3 center = ResolveRailLocal(
             *input.railPath,
             obstacle.desc.spawnDistance,
             obstacle.desc.distanceOffset,
             obstacle.desc.lateralOffset,
             obstacle.desc.verticalOffset);
-        const Vector3 extent{
+        const ge3::Vector3 extent{
             obstacle.desc.halfExtents.x + padding,
             obstacle.desc.halfExtents.y + padding,
             obstacle.desc.halfExtents.z + padding,

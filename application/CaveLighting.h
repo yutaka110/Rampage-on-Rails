@@ -9,16 +9,16 @@
 #include "terrain/TerrainVolumeField.h"
 
 struct RailBouncePatch {
-    Vector4 positionRadius{};
-    Vector4 normal{};
-    Vector4 radiance{};
+    ge3::Vector4 positionRadius{};
+    ge3::Vector4 normal{};
+    ge3::Vector4 radiance{};
 };
 
 // Four persistent world-space opening probes. Rebuild only the bin entering
 // the local window; camera motion must not repeat terrain queries per actor.
 class CaveOpeningLighting final {
 public:
-    const std::array<Vector4, 4>& Update(const RailPath& rail,
+    const std::array<ge3::Vector4, 4>& Update(const RailPath& rail,
         const TerrainGenerationSettings& settings, float distance,
         const TerrainEditLayer* edits = nullptr, const TerrainEditLayer* preview = nullptr,
         bool sealedStart = false) {
@@ -79,7 +79,7 @@ public:
                         }
                     }
                     if (best > 0.46f) {
-                        Vector3 normal;
+                        ge3::Vector3 normal;
                         const auto p = field.SurfacePoint(bestDistance, bestAngle, &normal);
                         entry.opening = {p.x - normal.x * 0.8f, p.y - normal.y * 0.8f,
                             p.z - normal.z * 0.8f,
@@ -94,8 +94,8 @@ public:
     uint64_t BuildCount() const { return buildCount_; }
 private:
     static constexpr float kBinLength = 80.0f;
-    struct Entry { int32_t bin = (std::numeric_limits<int32_t>::min)(); Vector4 opening{}; };
+    struct Entry { int32_t bin = (std::numeric_limits<int32_t>::min)(); ge3::Vector4 opening{}; };
     std::array<Entry, 4> entries_{};
-    std::array<Vector4, 4> openings_{};
+    std::array<ge3::Vector4, 4> openings_{};
     uint64_t signature_ = 0, buildCount_ = 0;
 };

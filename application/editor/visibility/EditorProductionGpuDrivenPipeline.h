@@ -99,7 +99,7 @@ public:
         const EditorProductionMaterialPipeline& materials,
         const EditorProductionTexturePipeline& textures,
         const EditorProductionShaderPipeline& shaders,
-        const Matrix4x4& viewProjection,
+        const ge3::Matrix4x4& viewProjection,
         uint64_t completedFenceValue,
         uint64_t scheduledFenceValue,
         std::string* errorMessage = nullptr);

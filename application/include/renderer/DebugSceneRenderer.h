@@ -24,8 +24,6 @@ using Microsoft::WRL::ComPtr;
 ////    IDxcCompiler* dxcCompiler,
 ////    IDxcIncludeHandler* includeHandler);
 
-struct DirectionalLight;  // 既存の struct を前方宣言
-
 // シンプルな Debug 用描画クラス。
 // ・Object3D.VS/PS.hlsl を使った1枚ポリゴン描画
 // ・ライト / WVP / マテリアルは main.cpp と同じレイアウトを想定
@@ -94,21 +92,21 @@ private:
     ComPtr<ID3D12Resource> wvpResource_;
     ComPtr<ID3D12Resource> directionalLightResource_;
 
-    Material* materialDataSprite_ = nullptr;
-    Matrix4x4* wvpData_ = nullptr;
-    DirectionalLight* directionalLightData_ = nullptr;
+    ge3::Material* materialDataSprite_ = nullptr;
+    ge3::Matrix4x4* wvpData_ = nullptr;
+    ge3::DirectionalLight* directionalLightData_ = nullptr;
 
     // SRV (t0) : uvChecker
     D3D12_CPU_DESCRIPTOR_HANDLE textureSrvCPU_{};
     D3D12_GPU_DESCRIPTOR_HANDLE textureSrvGPU_{};
 
     // カメラ / Transform
-    DebugCamera debugCamera_;
-    Transform   worldTransform_;      // 1枚ポリゴンのワールド
-    Transform   uvTransformSprite_;   // マテリアル側 UV 行列
+    ge3::camera::DebugCamera debugCamera_;
+    ge3::Transform   worldTransform_;      // 1枚ポリゴンのワールド
+    ge3::Transform   uvTransformSprite_;   // マテリアル側 UV 行列
 
     // ライトパラメータ
-    DirectionalLight directionalLightInit_{};
+    ge3::DirectionalLight directionalLightInit_{};
 
     ge3::core::ShaderCompiler shaderCompiler_;
 };

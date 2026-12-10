@@ -14,7 +14,7 @@ namespace editor {
 
 struct CourseMapHologramPolygon final {
     CourseMapVisualLayer layer = CourseMapVisualLayer::HeroLandmark;
-    std::vector<Vector2> points;
+    std::vector<ge3::Vector2> points;
     uint32_t fillColor = 0;
     uint32_t outlineColor = 0xffffffffu;
     uint32_t glowColor = 0;
@@ -25,7 +25,7 @@ struct CourseMapHologramPolygon final {
 };
 
 struct CourseMapHologramLineBatch final {
-    std::vector<Vector2> points;
+    std::vector<ge3::Vector2> points;
     uint32_t color = 0xffffffffu;
     uint32_t glowColor = 0;
     float thickness = 1.0f;

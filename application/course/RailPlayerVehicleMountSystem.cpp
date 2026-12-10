@@ -2,11 +2,11 @@
 
 namespace {
 
-Vector3 Add(Vector3 lhs, Vector3 rhs) noexcept {
+ge3::Vector3 Add(ge3::Vector3 lhs, ge3::Vector3 rhs) noexcept {
     return {lhs.x + rhs.x, lhs.y + rhs.y, lhs.z + rhs.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 

@@ -7,11 +7,11 @@
 namespace editor {
 namespace {
 
-Vector3 Add(Vector3 a, Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-Vector3 Sub(Vector3 a, Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-Vector3 Scale(Vector3 a, float s) { return {a.x * s, a.y * s, a.z * s}; }
-float Length(Vector3 a) { return std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
-bool SamePosition(Vector2 a, Vector2 b) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+ge3::Vector3 Sub(ge3::Vector3 a, ge3::Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+ge3::Vector3 Scale(ge3::Vector3 a, float s) { return {a.x * s, a.y * s, a.z * s}; }
+float Length(ge3::Vector3 a) { return std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z); }
+bool SamePosition(ge3::Vector2 a, ge3::Vector2 b) {
     const float x = a.x - b.x;
     const float y = a.y - b.y;
     return x * x + y * y < 1.0f;
@@ -80,7 +80,7 @@ void CourseMap3DViewportController::SetViewport(CourseOverviewMapRect viewport) 
     frameKey_.reset();
 }
 
-void CourseMap3DViewportController::Orbit(Vector2 deltaPixels) {
+void CourseMap3DViewportController::Orbit(ge3::Vector2 deltaPixels) {
     if (!std::isfinite(deltaPixels.x) || !std::isfinite(deltaPixels.y)) return;
     camera_.yawRadians = std::remainder(camera_.yawRadians + deltaPixels.x * 0.006f, 6.283185307f);
     camera_.pitchRadians = (std::clamp)(camera_.pitchRadians + deltaPixels.y * 0.006f,
@@ -88,7 +88,7 @@ void CourseMap3DViewportController::Orbit(Vector2 deltaPixels) {
     TouchCamera();
 }
 
-void CourseMap3DViewportController::Pan(Vector2 deltaPixels) {
+void CourseMap3DViewportController::Pan(ge3::Vector2 deltaPixels) {
     if (!viewport_.Valid() || !std::isfinite(deltaPixels.x) || !std::isfinite(deltaPixels.y)) return;
     const CourseMap3DCameraBasis basis = BuildCourseMap3DCameraBasis(camera_);
     const float worldPerPixel = 2.0f * camera_.distance *
@@ -112,9 +112,9 @@ void CourseMap3DViewportController::FrameAll(const CourseTerrainMapAsset* terrai
     if (binding_.rail == nullptr || binding_.rail->Model() == nullptr ||
         !binding_.rail->Model()->IsValid()) return;
     const float maximum = (std::numeric_limits<float>::max)();
-    Vector3 minimum{maximum, maximum, maximum};
-    Vector3 maximumPoint{-maximum, -maximum, -maximum};
-    const auto include = [&](Vector3 point) {
+    ge3::Vector3 minimum{maximum, maximum, maximum};
+    ge3::Vector3 maximumPoint{-maximum, -maximum, -maximum};
+    const auto include = [&](ge3::Vector3 point) {
         minimum.x = (std::min)(minimum.x, point.x);
         minimum.y = (std::min)(minimum.y, point.y);
         minimum.z = (std::min)(minimum.z, point.z);
@@ -147,7 +147,7 @@ void CourseMap3DViewportController::FrameAll(const CourseTerrainMapAsset* terrai
 }
 
 bool CourseMap3DViewportController::FrameSelected() {
-    const std::optional<Vector3> selected = SelectedWorldPosition();
+    const std::optional<ge3::Vector3> selected = SelectedWorldPosition();
     if (!selected.has_value()) return false;
     camera_.target = *selected;
     camera_.distance = (std::max)(20.0f, camera_.distance * 0.35f);
@@ -210,7 +210,7 @@ void CourseMap3DViewportController::UpdatePlayhead(float railDistance) {
     overlay.railDistance = clamped;
     if (projected.valid) {
         const float headingLength = (std::max)(8.0f, camera_.distance * 0.04f);
-        const Vector3 headingWorld = Add(sample.position,
+        const ge3::Vector3 headingWorld = Add(sample.position,
             Scale(sample.tangent, headingLength));
         const CourseMap3DProjectedPoint heading = ProjectCourseMap3DPoint(
             headingWorld, camera_, viewport_);
@@ -249,13 +249,13 @@ void CourseMap3DViewportController::UpdatePlayhead(float railDistance) {
 }
 
 CourseMap3DPickResult CourseMap3DViewportController::HoverAt(
-    Vector2 screenPosition) {
+    ge3::Vector2 screenPosition) {
     state_.hovered = picking_.Pick(frame_, screenPosition);
     return state_.hovered;
 }
 
 CourseMap3DPickResult CourseMap3DViewportController::SelectAt(
-    Vector2 screenPosition, bool additive, bool toggle, bool cycleOverlaps) {
+    ge3::Vector2 screenPosition, bool additive, bool toggle, bool cycleOverlaps) {
     if (!cycleOverlaps || !SamePosition(lastPickPosition_, screenPosition)) {
         overlapCycle_ = 0;
     } else {
@@ -291,7 +291,7 @@ bool CourseMap3DViewportController::ValidateBinding(
     return true;
 }
 
-std::optional<Vector3> CourseMap3DViewportController::SelectedWorldPosition() const {
+std::optional<ge3::Vector3> CourseMap3DViewportController::SelectedWorldPosition() const {
     if (binding_.selection == nullptr || binding_.selection->Primary() == nullptr ||
         binding_.rail == nullptr || binding_.rail->Model() == nullptr) return std::nullopt;
     const EditorObjectHandle& selected = *binding_.selection->Primary();

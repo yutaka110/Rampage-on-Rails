@@ -4,14 +4,14 @@
 #include <algorithm>
 #include <cstddef>
 
-static_assert(offsetof(Material, padding2) + sizeof(float) == 112);
-static_assert(sizeof(Material::padding2) == 16 * sizeof(float));
+static_assert(offsetof(ge3::Material, padding2) + sizeof(float) == 112);
+static_assert(sizeof(ge3::Material::padding2) == 16 * sizeof(float));
 
 // Mode 10 reuses the mode-15 material slots without changing the GPU ABI.
 // Store world-to-part columns as three float4s; contact shading then follows
 // the actual shield transform, including banking and detached wreck pieces.
-inline void SetTwinShieldDroneContactShading(Material& material,
-        const Matrix4x4& worldInverseTranspose, float side,
+inline void SetTwinShieldDroneContactShading(ge3::Material& material,
+        const ge3::Matrix4x4& worldInverseTranspose, float side,
         float leftAttachment, float rightAttachment) {
     for (int axis = 0; axis < 3; ++axis)
         for (int component = 0; component < 4; ++component)

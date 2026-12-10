@@ -14,22 +14,22 @@ void SetError(std::string* errorMessage, const std::string& message) {
 
 bool Finite(float value) noexcept { return std::isfinite(value); }
 
-float Dot(Vector3 a, Vector3 b) noexcept {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Cross(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
         a.x * b.y - a.y * b.x};
 }
 
-Vector3 Add(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
@@ -38,7 +38,7 @@ float Approach(float current, float target, float maximumDelta) noexcept {
     return (std::max)(current - maximumDelta, target);
 }
 
-bool FiniteVector(Vector3 value) noexcept {
+bool FiniteVector(ge3::Vector3 value) noexcept {
     return Finite(value.x) && Finite(value.y) && Finite(value.z);
 }
 
@@ -309,7 +309,7 @@ const RailVehicleMovementFrame& RailVehicleMovementSystem::Update(
     if(input.rideArc && input.rideArc->enabled) {
         const auto sample=railPath.Evaluate(state_.distance);
         state_.position=Add(state_.position,Scale(sample.up,input.rideArc->Height(state_.distance)));
-        const Vector3 tangent=Add(sample.tangent,Scale(sample.up,input.rideArc->Slope(state_.distance)));
+        const ge3::Vector3 tangent=Add(sample.tangent,Scale(sample.up,input.rideArc->Slope(state_.distance)));
         const float length=std::sqrt(Dot(tangent,tangent));
         state_.forward=Scale(tangent,1.0f/(std::max)(length,.001f));
         state_.up=Cross(state_.forward,state_.right);
@@ -335,7 +335,7 @@ float RailVehicleMovementSystem::ComputeSafeSpeed(const RailPath& railPath, floa
     const float dot = (std::clamp)(Dot(before.tangent, after.tangent), -1.0f, 1.0f);
     const float angle = std::acos(dot);
     state_.curvature = angle / lookAhead;
-    const Vector3 turn = Cross(before.tangent, after.tangent);
+    const ge3::Vector3 turn = Cross(before.tangent, after.tangent);
     state_.signedCurvature = state_.curvature *
         (Dot(turn, before.up) < 0.0f ? -1.0f : 1.0f);
     if (state_.curvature <= 0.00001f) return speedCeiling;
@@ -366,8 +366,8 @@ void RailVehicleMovementSystem::EvaluatePose(const RailPath& railPath) {
 }
 
 void RailVehicleMovementSystem::UpdateMounts() {
-    const auto transformMount = [this](Vector3 local) {
-        Vector3 world = state_.position;
+    const auto transformMount = [this](ge3::Vector3 local) {
+        ge3::Vector3 world = state_.position;
         world = Add(world, Scale(state_.right, local.x));
         world = Add(world, Scale(state_.up, local.y));
         world = Add(world, Scale(state_.forward, local.z));

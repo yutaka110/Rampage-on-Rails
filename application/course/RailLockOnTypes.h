@@ -48,9 +48,9 @@ struct RailLockAnchor {
     RailLockTargetHandle target{};
     uint32_t anchorId = 0;
     std::string label;
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     // Resolverが投影したロック点。ビューポート左上を原点とするピクセル座標。
-    Vector2 screenPosition{};
+    ge3::Vector2 screenPosition{};
     // 対象固有の半径（px）。ロック判定では共通のassistRadiusを足す。
     float screenRadius = 32.0f;
     float forwardDistance = 0.0f;
@@ -85,7 +85,7 @@ struct RailLockToken {
     // ロック取得時のロックオン経過時間（秒）。取得後もこの時刻を保持する。
     float acquiredTime = 0.0f;
     // 取得済みロック枠の表示位置（px）。対象を追従し、遮蔽時やカメラ背面では画面外の値を使う。
-    Vector2 acquiredScreenPosition{};
+    ge3::Vector2 acquiredScreenPosition{};
     // 取得時の照準の軌跡との距離（px）。対象を追従してもこの距離を保持する。
     float acquiredScreenDistance = 0.0f;
     std::string label;
@@ -151,11 +151,11 @@ struct RailLockSettings {
 struct RailReticleState {
     RailAimState aim{};
     // 前回・今回の照準位置（px）。ビューポート左上を原点とし、右と下が正方向。
-    Vector2 previousScreenPosition{};
-    Vector2 currentScreenPosition{};
+    ge3::Vector2 previousScreenPosition{};
+    ge3::Vector2 currentScreenPosition{};
     // 前回から今回までの照準の移動速度（px/秒）。
-    Vector2 velocity{};
-    Vector2 aimFeelTargetScreenPosition{};
+    ge3::Vector2 velocity{};
+    ge3::Vector2 aimFeelTargetScreenPosition{};
     float aimFeelStrength = 0.0f;
     float aimFeelPullPixels = 0.0f;
     float aimFeelTargetScore = 0.0f;

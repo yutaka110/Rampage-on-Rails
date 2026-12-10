@@ -401,12 +401,12 @@ __declspec(noinline) void TestBoostLaunchComposition(RegressionRunner& runner) {
             ci.cameraInertiaActive=true;ci.cameraInertiaGameplayPositionOffset=motion.gameplayPositionOffset;
             ci.cameraInertiaGameplayTargetOffset=motion.gameplayTargetOffset;ci.cameraInertiaFovOffsetRadians=motion.fovOffsetRadians;
             ci.lockAimFeelActive=focus;ci.railSpeed=state.speed;
-            auto world=MakeIdentity4x4();
+            auto world=ge3::MakeIdentity4x4();
             for(int axis=0;axis<3;++axis) {
-                const Vector3 v=axis==0?sample.right:axis==1?sample.up:sample.tangent;
+                const ge3::Vector3 v=axis==0?sample.right:axis==1?sample.up:sample.tangent;
                 world.m[axis][0]=v.x;world.m[axis][1]=v.y;world.m[axis][2]=v.z;
             }
-            const Vector3 pivot=RailMothership::Add(sample.position,RailMothership::Scale(sample.up,1.4f));
+            const ge3::Vector3 pivot=RailMothership::Add(sample.position,RailMothership::Scale(sample.up,1.4f));
             world.m[3][0]=pivot.x;world.m[3][1]=pivot.y;world.m[3][2]=pivot.z;
             world=RailKillBoostPose::Apply(world,pivot,sample.up,boost.SpinDegrees(),boost.Lift()+boost.BodyCompression(),boost.BodyPitchDegrees());
             for(size_t i=0;i<ci.vehicleBoundsCorners.size();++i)
@@ -479,8 +479,8 @@ __declspec(noinline) void TestKillBoostFloatingTurn(RegressionRunner& runner) {
     for(int fps:{30,60,120}) {
         auto reward=at(0);RailBoostPresentation exhaust;
         float previous=0,peakAngular=0,highest=0,lowest=0;bool steady=false,landing=false;
-        const Vector3 pivot{3,4,5};const auto stable=MakeAffineMatrix(Vector3{1,1,1},Vector3{},pivot);
-        const auto wheel=MakeAffineMatrix(Vector3{1,1,1},Vector3{},Vector3{5,3,8});
+        const ge3::Vector3 pivot{3,4,5};const auto stable=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{},pivot);
+        const auto wheel=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{},ge3::Vector3{5,3,8});
         for(int frame=1;frame<=fps;++frame) {
             reward.Update(1.0f/fps);
             const float turn=reward.SpinDegrees(),lift=reward.Lift();
@@ -785,7 +785,7 @@ __declspec(noinline) void TestKillBoostSpinAndMuzzle(RegressionRunner& runner) {
             const auto& vehicle=live.vehicle.State();
             RailVehicleCombatMountInput mi;mi.vehicleDefinition=&live.vehicle.Definition();mi.vehicleState=&vehicle;mounts.Update(mi);
             const auto mount=mounts.Frame();
-            Matrix4x4 stable=MakeAffineMatrix(Vector3{1,1,1},Vector3{0,0,0},vehicle.position);
+            ge3::Matrix4x4 stable=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{0,0,0},vehicle.position);
             const auto original=stable;
             const auto visual=RailKillBoostPose::Apply(stable,vehicle.position,vehicle.up,reward.SpinDegrees(),reward.Lift());
             runner.Expect(stable.m[0][0]==original.m[0][0] && stable.m[3][2]==original.m[3][2],
@@ -815,7 +815,7 @@ __declspec(noinline) void TestKillBoostSpinAndMuzzle(RegressionRunner& runner) {
         runner.Expect(sidePose && shot && !live.speed.KillBoost().Spinning(),"the full turn is visible, permits firing and completes within the ignition phase");
     }
     // Wheels use the same rigid render turn about the cart pivot.
-    const Vector3 pivot{10,4,20};const auto wheel=MakeAffineMatrix(Vector3{1,1,1},Vector3{0,0,0},{12,3,23});
+    const ge3::Vector3 pivot{10,4,20};const auto wheel=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{0,0,0},{12,3,23});
     const auto turned=RailKillBoostPose::Apply(wheel,pivot,{0,1,0},90,.2f);
     runner.Expect(std::abs(turned.m[3][0]-13)<.001f && std::abs(turned.m[3][2]-18)<.001f &&
         std::abs(turned.m[3][1]-3.2f)<.001f,"rendered wheels rotate and lift with the body without altering rail contact authority");

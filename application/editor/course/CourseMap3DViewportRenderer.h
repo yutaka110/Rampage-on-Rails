@@ -15,7 +15,7 @@
 namespace editor {
 
 struct CourseMap3DCamera final {
-    Vector3 target{};
+    ge3::Vector3 target{};
     float yawRadians = 0.65f;
     float pitchRadians = -0.45f;
     float distance = 600.0f;
@@ -27,41 +27,41 @@ struct CourseMap3DCamera final {
 };
 
 struct CourseMap3DCameraBasis final {
-    Vector3 position{};
-    Vector3 forward{0.0f, 0.0f, 1.0f};
-    Vector3 right{1.0f, 0.0f, 0.0f};
-    Vector3 up{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 forward{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 right{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 up{0.0f, 1.0f, 0.0f};
 };
 
 struct CourseMap3DProjectedPoint final {
     bool valid = false;
-    Vector2 screen{};
+    ge3::Vector2 screen{};
     float depth = 0.0f;
 };
 
 struct CourseMap3DRay final {
     bool valid = false;
-    Vector3 origin{};
-    Vector3 direction{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 origin{};
+    ge3::Vector3 direction{0.0f, 0.0f, 1.0f};
 };
 
 CourseMap3DCameraBasis BuildCourseMap3DCameraBasis(
     const CourseMap3DCamera& camera) noexcept;
 CourseMap3DProjectedPoint ProjectCourseMap3DPoint(
-    Vector3 world,
+    ge3::Vector3 world,
     const CourseMap3DCamera& camera,
     CourseOverviewMapRect viewport) noexcept;
 CourseMap3DRay BuildCourseMap3DScreenRay(
-    Vector2 screen,
+    ge3::Vector2 screen,
     const CourseMap3DCamera& camera,
     CourseOverviewMapRect viewport) noexcept;
 
 struct CourseMap3DLine final {
     CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
-    Vector2 start{};
-    Vector2 end{};
-    Vector3 worldStart{};
-    Vector3 worldEnd{};
+    ge3::Vector2 start{};
+    ge3::Vector2 end{};
+    ge3::Vector3 worldStart{};
+    ge3::Vector3 worldEnd{};
     float startDepth = 0.0f;
     float endDepth = 0.0f;
     uint32_t color = 0xffffffffu;
@@ -75,8 +75,8 @@ struct CourseMap3DLine final {
 
 struct CourseMap3DMarker final {
     CourseOverviewMapItemKind kind = CourseOverviewMapItemKind::None;
-    Vector2 screen{};
-    Vector3 world{};
+    ge3::Vector2 screen{};
+    ge3::Vector3 world{};
     float depth = 0.0f;
     float radiusPixels = 5.0f;
     float worldRadius = 1.0f;
@@ -92,15 +92,15 @@ struct CourseMap3DMarker final {
 };
 
 struct CourseMap3DTriangle final {
-    Vector2 a{};
-    Vector2 b{};
-    Vector2 c{};
+    ge3::Vector2 a{};
+    ge3::Vector2 b{};
+    ge3::Vector2 c{};
     float depth = 0.0f;
     uint32_t color = 0;
 };
 
 struct CourseMap3DLabel final {
-    Vector2 screen{};
+    ge3::Vector2 screen{};
     float depth = 0.0f;
     uint32_t color = 0xffffffffu;
     std::string text;

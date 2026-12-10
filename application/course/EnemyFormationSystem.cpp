@@ -357,7 +357,7 @@ void EnemyFormationSystem::ApplyHoverSpacing(std::span<CourseEnemyActor> actors,
         const float padding=actor.desc.radius*2.15f*bodyScale+0.9f;
         const float length=std::sqrt(lateral*lateral+vertical*vertical);
         if(length<0.001f) return false;
-        const Vector3 direction{(sample.right.x*lateral+sample.up.x*vertical)/length,
+        const ge3::Vector3 direction{(sample.right.x*lateral+sample.up.x*vertical)/length,
             (sample.right.y*lateral+sample.up.y*vertical)/length,
             (sample.right.z*lateral+sample.up.z*vertical)/length};
         const auto hit=spatialContext->terrainCollision->Query(sample.position,direction,length+padding*3.0f,
@@ -374,16 +374,16 @@ void EnemyFormationSystem::ApplyHoverSpacing(std::span<CourseEnemyActor> actors,
     const auto project=[&](float distance,float lateral,float vertical) {
         if(spatialContext && spatialContext->viewProjection && railPath) {
             const auto sample=railPath->Evaluate(distance);
-            const Vector3 p{sample.position.x+sample.right.x*lateral+sample.up.x*vertical,
+            const ge3::Vector3 p{sample.position.x+sample.right.x*lateral+sample.up.x*vertical,
                 sample.position.y+sample.right.y*lateral+sample.up.y*vertical,
                 sample.position.z+sample.right.z*lateral+sample.up.z*vertical};
-            const Vector4 clip = TransformToClipSpace({p.x, p.y, p.z, 1.0f}, *spatialContext->viewProjection);
-            if (clip.w > 0.01f) return Vector2{clip.x / clip.w, clip.y / clip.w};
-            return Vector2{100.0f,100.0f};
+            const ge3::Vector4 clip = ge3::TransformToClipSpace({p.x, p.y, p.z, 1.0f}, *spatialContext->viewProjection);
+            if (clip.w > 0.01f) return ge3::Vector2{clip.x / clip.w, clip.y / clip.w};
+            return ge3::Vector2{100.0f,100.0f};
         }
         // Headless terrain previews still score positions in perspective.
         const float depth=(std::max)(12.0f,distance-(spatialContext?spatialContext->playerDistance:0.0f));
-        return Vector2{lateral/depth,vertical/depth};
+        return ge3::Vector2{lateral/depth,vertical/depth};
     };
     for(auto& actor:actors) {
         if(actor.startupFlightControlled || IsRailRearPursuer(actor.desc.actorAssetId)) continue;
@@ -449,7 +449,7 @@ void EnemyFormationSystem::ApplyHoverSpacing(std::span<CourseEnemyActor> actors,
                     noise(actor.actorId,0x536db021u+candidate*6271u)*0.65f;
                 height=(std::max)(floor,height);
                 if(!terrainBound(actor,homeDistance,side,height) || height<floor) continue;
-                const Vector2 screen=project(homeDistance,side,height);
+                const ge3::Vector2 screen=project(homeDistance,side,height);
                 if(std::abs(screen.x)>0.78f || screen.y < -0.25f || screen.y>0.70f) continue;
                 float nearest=1.0f;
                 for(const auto& other:slots) {

@@ -188,7 +188,7 @@ float ApplyBlendCurve(float t, const std::string& curve) {
     return SmoothStep(x);
 }
 
-Vector3 LerpVector3(const Vector3& a, const Vector3& b, float t) {
+ge3::Vector3 LerpVector3(const ge3::Vector3& a, const ge3::Vector3& b, float t) {
     return {
         Lerp(a.x, b.x, t),
         Lerp(a.y, b.y, t),
@@ -196,7 +196,7 @@ Vector3 LerpVector3(const Vector3& a, const Vector3& b, float t) {
     };
 }
 
-Vector4 LerpVector4(const Vector4& a, const Vector4& b, float t) {
+ge3::Vector4 LerpVector4(const ge3::Vector4& a, const ge3::Vector4& b, float t) {
     return {
         Lerp(a.x, b.x, t),
         Lerp(a.y, b.y, t),

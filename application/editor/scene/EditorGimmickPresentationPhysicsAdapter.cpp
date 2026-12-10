@@ -54,15 +54,15 @@ EditorSceneProperty* FindProperty(
 bool ParseVector(
     const EditorSceneComponent* component,
     std::string_view name,
-    const Vector3& fallback,
-    Vector3& output) {
+    const ge3::Vector3& fallback,
+    ge3::Vector3& output) {
     output = fallback;
     const EditorSceneProperty* property =
         FindProperty(component, name);
     if (property == nullptr) return true;
     std::istringstream input(property->value);
     input.imbue(std::locale::classic());
-    Vector3 parsed{};
+    ge3::Vector3 parsed{};
     if (!(input >> parsed.x >> parsed.y >> parsed.z) ||
         !std::isfinite(parsed.x) ||
         !std::isfinite(parsed.y) ||
@@ -75,7 +75,7 @@ bool ParseVector(
     return true;
 }
 
-std::string FormatVector(const Vector3& value) {
+std::string FormatVector(const ge3::Vector3& value) {
     std::ostringstream output;
     output.imbue(std::locale::classic());
     output << std::setprecision(
@@ -89,33 +89,33 @@ bool NearlyEqual(float lhs, float rhs) noexcept {
 }
 
 bool NearlyEqual(
-    const Vector3& lhs,
-    const Vector3& rhs) noexcept {
+    const ge3::Vector3& lhs,
+    const ge3::Vector3& rhs) noexcept {
     return NearlyEqual(lhs.x, rhs.x) &&
         NearlyEqual(lhs.y, rhs.y) &&
         NearlyEqual(lhs.z, rhs.z);
 }
 
-Vector3 Add(
-    const Vector3& lhs,
-    const Vector3& rhs) noexcept {
+ge3::Vector3 Add(
+    const ge3::Vector3& lhs,
+    const ge3::Vector3& rhs) noexcept {
     return {
         lhs.x + rhs.x,
         lhs.y + rhs.y,
         lhs.z + rhs.z};
 }
 
-Vector3 Subtract(
-    const Vector3& lhs,
-    const Vector3& rhs) noexcept {
+ge3::Vector3 Subtract(
+    const ge3::Vector3& lhs,
+    const ge3::Vector3& rhs) noexcept {
     return {
         lhs.x - rhs.x,
         lhs.y - rhs.y,
         lhs.z - rhs.z};
 }
 
-Vector3 Scale(
-    const Vector3& value,
+ge3::Vector3 Scale(
+    const ge3::Vector3& value,
     float amount) noexcept {
     return {
         value.x * amount,
@@ -123,9 +123,9 @@ Vector3 Scale(
         value.z * amount};
 }
 
-Vector3 TransformPoint(
-    const Vector3& value,
-    const Matrix4x4& matrix) noexcept {
+ge3::Vector3 TransformPoint(
+    const ge3::Vector3& value,
+    const ge3::Matrix4x4& matrix) noexcept {
     const float w =
         value.x * matrix.m[0][3] +
         value.y * matrix.m[1][3] +
@@ -152,11 +152,11 @@ Vector3 TransformPoint(
 }
 
 void TransformBounds(
-    const Vector3& localMin,
-    const Vector3& localMax,
-    const Matrix4x4& world,
-    Vector3& worldMin,
-    Vector3& worldMax) noexcept {
+    const ge3::Vector3& localMin,
+    const ge3::Vector3& localMax,
+    const ge3::Matrix4x4& world,
+    ge3::Vector3& worldMin,
+    ge3::Vector3& worldMax) noexcept {
     worldMin = {
         (std::numeric_limits<float>::max)(),
         (std::numeric_limits<float>::max)(),
@@ -166,11 +166,11 @@ void TransformBounds(
         -(std::numeric_limits<float>::max)(),
         -(std::numeric_limits<float>::max)()};
     for (uint32_t corner = 0; corner < 8; ++corner) {
-        const Vector3 local{
+        const ge3::Vector3 local{
             (corner & 1u) != 0 ? localMax.x : localMin.x,
             (corner & 2u) != 0 ? localMax.y : localMin.y,
             (corner & 4u) != 0 ? localMax.z : localMin.z};
-        const Vector3 point = TransformPoint(local, world);
+        const ge3::Vector3 point = TransformPoint(local, world);
         worldMin.x = (std::min)(worldMin.x, point.x);
         worldMin.y = (std::min)(worldMin.y, point.y);
         worldMin.z = (std::min)(worldMin.z, point.z);
@@ -181,10 +181,10 @@ void TransformBounds(
 }
 
 bool AabbOverlap(
-    const Vector3& lhsMin,
-    const Vector3& lhsMax,
-    const Vector3& rhsMin,
-    const Vector3& rhsMax) noexcept {
+    const ge3::Vector3& lhsMin,
+    const ge3::Vector3& lhsMax,
+    const ge3::Vector3& rhsMin,
+    const ge3::Vector3& rhsMax) noexcept {
     return lhsMin.x <= rhsMax.x &&
         lhsMax.x >= rhsMin.x &&
         lhsMin.y <= rhsMax.y &&
@@ -194,16 +194,16 @@ bool AabbOverlap(
 }
 
 bool RayAabb(
-    const Vector3& origin,
-    const Vector3& direction,
-    const Vector3& boundsMin,
-    const Vector3& boundsMax,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& direction,
+    const ge3::Vector3& boundsMin,
+    const ge3::Vector3& boundsMax,
     float maximumDistance,
     float& distance,
-    Vector3& normal) noexcept {
+    ge3::Vector3& normal) noexcept {
     float nearValue = 0.0f;
     float farValue = maximumDistance;
-    Vector3 nearNormal{};
+    ge3::Vector3 nearNormal{};
     const float origins[3]{origin.x, origin.y, origin.z};
     const float directions[3]{
         direction.x, direction.y, direction.z};
@@ -298,7 +298,7 @@ bool EditorGimmickPresentationPhysicsAdapter::Reconcile(
                   *sourceEntity,
                   kEditorTransformComponentType)
             : nullptr;
-        Vector3 authoredTranslation{};
+        ge3::Vector3 authoredTranslation{};
         if (sourceEntity == nullptr ||
             transform == nullptr ||
             !ParseVector(
@@ -421,8 +421,8 @@ EditorGimmickPresentationPhysicsAdapter::FindPhysicsBody(
 
 EditorGimmickRuntimePhysicsRayHit
 EditorGimmickPresentationPhysicsAdapter::Raycast(
-    const Vector3& origin,
-    const Vector3& direction,
+    const ge3::Vector3& origin,
+    const ge3::Vector3& direction,
     float maximumDistance) const noexcept {
     EditorGimmickRuntimePhysicsRayHit result{};
     if (!active_ ||
@@ -434,7 +434,7 @@ EditorGimmickPresentationPhysicsAdapter::Raycast(
     for (const EditorGimmickRuntimePhysicsBody& body :
          physicsBodies_) {
         float distance = 0.0f;
-        Vector3 normal{};
+        ge3::Vector3 normal{};
         if (!RayAabb(
                 origin,
                 direction,
@@ -459,8 +459,8 @@ EditorGimmickPresentationPhysicsAdapter::Raycast(
 
 std::vector<const EditorGimmickRuntimePhysicsBody*>
 EditorGimmickPresentationPhysicsAdapter::OverlapAabb(
-    const Vector3& boundsMin,
-    const Vector3& boundsMax) const {
+    const ge3::Vector3& boundsMin,
+    const ge3::Vector3& boundsMax) const {
     std::vector<const EditorGimmickRuntimePhysicsBody*> result;
     if (!active_) return result;
     for (const EditorGimmickRuntimePhysicsBody& body :
@@ -500,9 +500,9 @@ bool EditorGimmickPresentationPhysicsAdapter::ApplyPresentation(
 
         // Door v1 exposes a scalar distance. The stable adapter contract maps
         // it to the Entity's authored local-translation X axis.
-        const Vector3 offset{
+        const ge3::Vector3 offset{
             door->CurrentOffset(), 0.0f, 0.0f};
-        const Vector3 runtimeTranslation =
+        const ge3::Vector3 runtimeTranslation =
             Add(state.authoredTranslation, offset);
         if (NearlyEqual(
                 state.runtimeTranslation,
@@ -563,38 +563,38 @@ bool EditorGimmickPresentationPhysicsAdapter::RebuildPhysics(
         }
     }
 
-    std::unordered_map<std::string, Matrix4x4> worldMatrices;
+    std::unordered_map<std::string, ge3::Matrix4x4> worldMatrices;
     std::unordered_set<std::string> visiting;
     const auto resolveWorld =
         [&](const auto& self,
-            const EditorSceneEntity& entity) -> Matrix4x4 {
+            const EditorSceneEntity& entity) -> ge3::Matrix4x4 {
         if (const auto found =
                 worldMatrices.find(entity.guid);
             found != worldMatrices.end()) {
             return found->second;
         }
         if (!visiting.insert(entity.guid).second) {
-            return MakeIdentity4x4();
+            return ge3::MakeIdentity4x4();
         }
         const EditorSceneComponent* transform =
             presentationScene_.FindComponent(
                 entity, kEditorTransformComponentType);
-        Vector3 translation{};
-        Vector3 rotation{};
-        Vector3 scale{1.0f, 1.0f, 1.0f};
+        ge3::Vector3 translation{};
+        ge3::Vector3 rotation{};
+        ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
         ParseVector(
             transform, "translation", {}, translation);
         ParseVector(
             transform, "rotation", {}, rotation);
         ParseVector(
             transform, "scale", {1.0f, 1.0f, 1.0f}, scale);
-        Matrix4x4 world =
-            MakeAffineMatrix(scale, rotation, translation);
+        ge3::Matrix4x4 world =
+            ge3::MakeAffineMatrix(scale, rotation, translation);
         if (!entity.parentGuid.empty()) {
             if (const EditorSceneEntity* parent =
                     presentationScene_.FindEntity(
                         entity.parentGuid)) {
-                world = Multiply(world, self(self, *parent));
+                world = ge3::Multiply(world, self(self, *parent));
             }
         }
         visiting.erase(entity.guid);
@@ -610,8 +610,8 @@ bool EditorGimmickPresentationPhysicsAdapter::RebuildPhysics(
                 entity, kEditorBoxColliderComponentType);
         if (collider == nullptr || !collider->enabled) continue;
 
-        Vector3 center{};
-        Vector3 size{2.0f, 2.0f, 2.0f};
+        ge3::Vector3 center{};
+        ge3::Vector3 size{2.0f, 2.0f, 2.0f};
         if (!ParseVector(
                 collider, "center", {}, center) ||
             !ParseVector(
@@ -625,7 +625,7 @@ bool EditorGimmickPresentationPhysicsAdapter::RebuildPhysics(
                     entity.guid);
             return false;
         }
-        const Vector3 half = Scale(size, 0.5f);
+        const ge3::Vector3 half = Scale(size, 0.5f);
         EditorGimmickRuntimePhysicsBody body{};
         body.stableId =
             entity.guid + ":" +

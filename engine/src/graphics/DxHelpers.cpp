@@ -7,13 +7,15 @@
 #include "../../../externals/DirectXTex/DirectXTex.h"
 #include "../../../externals/DirectXTex/d3dx12.h"
 
-namespace dxhelpers {
+namespace ge3::dxhelpers {
+
+using Microsoft::WRL::ComPtr;
 
 DirectX::ScratchImage LoadTexture(const std::string& filePath) {
 
 	// テクスチャファイルを読んでプログラムで扱えるようにする
 	DirectX::ScratchImage image{};
-	std::wstring filePathW = debugtools::ConvertString(filePath);
+	std::wstring filePathW = ge3::debugtools::ConvertString(filePath);
 	HRESULT hr = DirectX::LoadFromWICFile(
 		filePathW.c_str(), DirectX::WIC_FLAGS_FORCE_SRGB, nullptr, image);
 	assert(SUCCEEDED(hr));
@@ -211,4 +213,4 @@ GetGPUDescriptorHandle(ComPtr<ID3D12DescriptorHeap> descriptorHeap,
 //
 
 
-} // namespace dxhelpers
+} // namespace ge3::dxhelpers

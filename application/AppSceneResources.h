@@ -32,7 +32,7 @@ struct SphereMeshData {
     Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource;
     D3D12_VERTEX_BUFFER_VIEW vbv{};
     Microsoft::WRL::ComPtr<ID3D12Resource> cbvResource;
-    TransformationMatrix* mappedCBV = nullptr;
+    ge3::TransformationMatrix* mappedCBV = nullptr;
     UINT vertexCount = 0;
 };
 
@@ -40,7 +40,7 @@ struct SkyboxMeshData {
     Microsoft::WRL::ComPtr<ID3D12Resource> vertexResource;
     D3D12_VERTEX_BUFFER_VIEW vbv{};
     Microsoft::WRL::ComPtr<ID3D12Resource> cbvResource;
-    TransformationMatrix* mappedCBV = nullptr;
+    ge3::TransformationMatrix* mappedCBV = nullptr;
     UINT vertexCount = 0;
 };
 
@@ -78,9 +78,9 @@ struct GpuMeshResource {
 };
 
 struct AppGpuMaterialResource {
-    MaterialData source;
+    ge3::MaterialData source;
     Microsoft::WRL::ComPtr<ID3D12Resource> constantBuffer;
-    Material* mappedConstants = nullptr;
+    ge3::Material* mappedConstants = nullptr;
     D3D12_GPU_DESCRIPTOR_HANDLE albedoTextureGpu{};
     D3D12_GPU_DESCRIPTOR_HANDLE normalTextureGpu{};
     bool albedoFallback = true;
@@ -95,8 +95,8 @@ struct VertexInfluence {
 };
 
 struct JointPaletteEntry {
-    Matrix4x4 skeletonSpaceMatrix{};
-    Matrix4x4 skeletonSpaceInverseTransposeMatrix{};
+    ge3::Matrix4x4 skeletonSpaceMatrix{};
+    ge3::Matrix4x4 skeletonSpaceInverseTransposeMatrix{};
 };
 
 struct SkinningInformation {
@@ -105,8 +105,8 @@ struct SkinningInformation {
 };
 
 struct SkinCluster {
-    std::vector<Matrix4x4> inverseBindPoseMatrices;
-    Matrix4x4 meshRootInverseMatrix{};
+    std::vector<ge3::Matrix4x4> inverseBindPoseMatrices;
+    ge3::Matrix4x4 meshRootInverseMatrix{};
     Microsoft::WRL::ComPtr<ID3D12Resource> influenceResource;
     D3D12_VERTEX_BUFFER_VIEW influenceBufferView{};
     Microsoft::WRL::ComPtr<ID3D12Resource> paletteResource;
@@ -134,7 +134,7 @@ struct SkinnedModelInstance {
     std::string name;
     std::string directory;
     std::string filename;
-    ModelData model;
+    ge3::ModelData model;
     AnimationClip animation;
     Skeleton skeleton;
     Animator animator;
@@ -142,49 +142,49 @@ struct SkinnedModelInstance {
     SkinCluster skinCluster;
     std::vector<AppGpuMaterialResource> gpuMaterials;
     Microsoft::WRL::ComPtr<ID3D12Resource> transformResource;
-    TransformationMatrix* transformData = nullptr;
-    Transform transform{};
+    ge3::TransformationMatrix* transformData = nullptr;
+    ge3::Transform transform{};
     bool visible = false;
     bool loaded = false;
 };
 
 struct SkeletonDebugLineVertex {
-    Vector4 position;
-    Vector4 color;
+    ge3::Vector4 position;
+    ge3::Vector4 color;
 };
 
 struct CameraForGPU {
-    Vector3 worldPosition;
+    ge3::Vector3 worldPosition;
     float padding;
     // Object3D b2 extension; the first 16 bytes retain the shared camera ABI.
     // w enables the title rig. Shadows use the actual rolling wheel contacts.
-    Vector4 titleSubject{};
-    Vector4 titleForward{};
-    Vector4 titleHaze{};
-    std::array<Vector4, 4> titleWheelContacts{};
-    Vector4 titleLightSweep{};
-    Vector4 titleRailImpact{};
-    Vector4 sunfallSky{};
-    std::array<Vector4, 4> caveOpenings{};
-    Vector4 caveRailOrigin{};
-    Vector4 caveRailForward{};
-    Vector4 caveRange{};
-    std::array<Vector4,2> railBoostLights{};
-    std::array<Vector4,2> veilBeamLights{}; // muzzle/contact world position + intensity
-    Vector4 veilBeamLightColor{}; // linear RGB and finite influence radius
-    std::array<Vector4, 2> railFrictionLights{};
-    Vector4 bridgeBeamStart{}; // world source and radiant strength
-    Vector4 bridgeBeamEnd{};   // live beam head and influence radius
-    std::array<Vector4, 2> batteryFootContacts{};
-    std::array<Vector4, GE3_COMBAT_MARK_DRAW_CAPACITY> combatMarkPosition{};
-    std::array<Vector4, GE3_COMBAT_MARK_DRAW_CAPACITY> combatMarkNormalAge{};
-    std::array<Vector4, GE3_COMBAT_MARK_DRAW_CAPACITY> combatMarkTintRadius{};
-    Vector4 combatImpactLight{},combatImpactTint{};
-    Vector4 railBounceControl{}; // active patch count and distance fade
+    ge3::Vector4 titleSubject{};
+    ge3::Vector4 titleForward{};
+    ge3::Vector4 titleHaze{};
+    std::array<ge3::Vector4, 4> titleWheelContacts{};
+    ge3::Vector4 titleLightSweep{};
+    ge3::Vector4 titleRailImpact{};
+    ge3::Vector4 sunfallSky{};
+    std::array<ge3::Vector4, 4> caveOpenings{};
+    ge3::Vector4 caveRailOrigin{};
+    ge3::Vector4 caveRailForward{};
+    ge3::Vector4 caveRange{};
+    std::array<ge3::Vector4,2> railBoostLights{};
+    std::array<ge3::Vector4,2> veilBeamLights{}; // muzzle/contact world position + intensity
+    ge3::Vector4 veilBeamLightColor{}; // linear RGB and finite influence radius
+    std::array<ge3::Vector4, 2> railFrictionLights{};
+    ge3::Vector4 bridgeBeamStart{}; // world source and radiant strength
+    ge3::Vector4 bridgeBeamEnd{};   // live beam head and influence radius
+    std::array<ge3::Vector4, 2> batteryFootContacts{};
+    std::array<ge3::Vector4, GE3_COMBAT_MARK_DRAW_CAPACITY> combatMarkPosition{};
+    std::array<ge3::Vector4, GE3_COMBAT_MARK_DRAW_CAPACITY> combatMarkNormalAge{};
+    std::array<ge3::Vector4, GE3_COMBAT_MARK_DRAW_CAPACITY> combatMarkTintRadius{};
+    ge3::Vector4 combatImpactLight{},combatImpactTint{};
+    ge3::Vector4 railBounceControl{}; // active patch count and distance fade
     std::array<RailBouncePatch, 5> railBouncePatches{};
-    Vector4 railCanyonGrade{}; // bridge blend, carrier arena blend, near-shadow tagging, outdoor terrain detail blend
-    std::array<Vector4, 2> roadBatteryLights{}; // live shell position and amber light strength
-    Vector4 wreckTrailStart{}, wreckTrailEnd{}; // world anchors and validity
+    ge3::Vector4 railCanyonGrade{}; // bridge blend, carrier arena blend, near-shadow tagging, outdoor terrain detail blend
+    std::array<ge3::Vector4, 2> roadBatteryLights{}; // live shell position and amber light strength
+    ge3::Vector4 wreckTrailStart{}, wreckTrailEnd{}; // world anchors and validity
 };
 static_assert(sizeof(RailBouncePatch) == 48);
 static_assert(offsetof(CameraForGPU, railBounceControl) == 784);
@@ -194,22 +194,22 @@ static_assert(offsetof(CameraForGPU, wreckTrailStart) == 1088);
 static_assert(sizeof(CameraForGPU) == 1120);
 
 struct CascadeShadowData {
-    Matrix4x4 lightViewProjection[4]{};
-    Vector4 cascadeSplits{};
-    Vector4 parameters{}; // x: bias, y: strength, z: 0 off / 1 cascades / 2 single map, w: texel size
+    ge3::Matrix4x4 lightViewProjection[4]{};
+    ge3::Vector4 cascadeSplits{};
+    ge3::Vector4 parameters{}; // x: bias, y: strength, z: 0 off / 1 cascades / 2 single map, w: texel size
 };
 
 struct TerrainPbrLayerGpuConstants {
-    Vector4 baseColorTintAndNormalStrength{};
-    Vector4 surfaceParameters{};
-    Vector4 scaleParameters{};
+    ge3::Vector4 baseColorTintAndNormalStrength{};
+    ge3::Vector4 surfaceParameters{};
+    ge3::Vector4 scaleParameters{};
 };
 
 struct TerrainPbrLibraryGpuConstants {
     // Gameplay keeps layers 0..2; slice/layer 3 is the title-only Ground054.
     static constexpr size_t kGpuLayerCount = TerrainMaterialLibrary::kLayerCount + 1;
     std::array<TerrainPbrLayerGpuConstants, kGpuLayerCount> layers{};
-    Vector4 blendParameters{}; // x: floor start, y: floor end, z: height blend scale, w: layer count
+    ge3::Vector4 blendParameters{}; // x: floor start, y: floor end, z: height blend scale, w: layer count
 };
 static_assert(sizeof(TerrainPbrLibraryGpuConstants) == 208);
 
@@ -228,7 +228,7 @@ struct AppManagedModelResource {
     std::string name;
     std::string directory;
     std::string filename;
-    ModelData model;
+    ge3::ModelData model;
     GpuMeshResource mesh;
     D3D12_GPU_DESCRIPTOR_HANDLE textureGpu{};
     bool loaded = false;
@@ -238,25 +238,25 @@ struct AppManagedModelResource {
 struct AppModelObjectInstance {
     std::string name;
     uint32_t modelIndex = 0;
-    Transform transform{};
+    ge3::Transform transform{};
     Microsoft::WRL::ComPtr<ID3D12Resource> transformResource;
-    TransformationMatrix* transformData = nullptr;
+    ge3::TransformationMatrix* transformData = nullptr;
     bool visible = true;
 };
 
 // Builds the submission sword as a validated, render-ready MultiMaterial model.
 // Kept public so the CPU regression suite can verify the exact procedural asset
 // that is uploaded by AppSceneResources.
-[[nodiscard]] ModelData BuildTrainingSwordModelDataForSubmission();
-[[nodiscard]] ModelData BuildRailVehicleModelDataForSubmission();
-[[nodiscard]] ModelData BuildRailVehicleBreakawayModelData(bool panelOnly);
-[[nodiscard]] ModelData BuildRailVehicleFractureModelData(size_t part);
-[[nodiscard]] ModelData BuildRailGameOverWheelModelData();
+[[nodiscard]] ge3::ModelData BuildTrainingSwordModelDataForSubmission();
+[[nodiscard]] ge3::ModelData BuildRailVehicleModelDataForSubmission();
+[[nodiscard]] ge3::ModelData BuildRailVehicleBreakawayModelData(bool panelOnly);
+[[nodiscard]] ge3::ModelData BuildRailVehicleFractureModelData(size_t part);
+[[nodiscard]] ge3::ModelData BuildRailGameOverWheelModelData();
 // Title preview of the original gameplay material under the opening key light.
-[[nodiscard]] Material BuildRailVehicleTitleMaterial(
-    const MaterialData& source, const Material& gameplayMaterial,
-    const DirectionalLight& gameplayLight, Vector3 referenceNormal,
-    Vector3 referenceView, float exposureRatio = 1.0f);
+[[nodiscard]] ge3::Material BuildRailVehicleTitleMaterial(
+    const ge3::MaterialData& source, const ge3::Material& gameplayMaterial,
+    const ge3::DirectionalLight& gameplayLight, ge3::Vector3 referenceNormal,
+    ge3::Vector3 referenceView, float exposureRatio = 1.0f);
 
 class AppSceneResources {
 public:
@@ -291,12 +291,12 @@ public:
         return terrainMaterialHotReloadStatus_;
     }
 
-    void UpdateCameraWorldPosition(const Vector3& worldPosition);
+    void UpdateCameraWorldPosition(const ge3::Vector3& worldPosition);
     void UpdateTransforms(
         const AppRuntimeState& runtimeState,
-        Matrix4x4* wvpData,
-        const Matrix4x4& viewMatrix,
-        const Matrix4x4& projMatrix,
+        ge3::Matrix4x4* wvpData,
+        const ge3::Matrix4x4& viewMatrix,
+        const ge3::Matrix4x4& projMatrix,
         uint32_t windowWidth,
         uint32_t windowHeight);
     void SyncRuntimeState(AppRuntimeState& runtimeState, float deltaTime,
@@ -318,8 +318,8 @@ public:
     }
     void UpdateWeaponAttachment(
         const WeaponAttachmentTelemetry& telemetry,
-        const Matrix4x4& viewMatrix,
-        const Matrix4x4& projMatrix);
+        const ge3::Matrix4x4& viewMatrix,
+        const ge3::Matrix4x4& projMatrix);
     const std::vector<AppManagedModelResource>& ManagedModelLibrary() const { return vfxModelLibrary; }
     std::span<const AppManagedTextureResource> ManagedTextures() const { return vfxTextureLibrary; }
     const std::vector<AppModelObjectInstance>& ModelObjectInstances() const { return vfxModelObjects; }
@@ -331,7 +331,7 @@ public:
     }
     const CourseMeshRenderQueue& CourseMeshes() const { return courseMeshRenderQueue; }
     const TerrainMaterialLibrary& TerrainMaterials() const { return terrainMaterialLibrary; }
-    const RailSceneryImpact::Mesh& SceneryCollisionMesh(const ModelData& model) {
+    const RailSceneryImpact::Mesh& SceneryCollisionMesh(const ge3::ModelData& model) {
         return sceneryCollisionMeshes_.Prepare(model);
     }
     const CourseRailTrackRenderer& CourseRailTrackMeshes() const {
@@ -342,8 +342,8 @@ public:
         const CourseAsset* course,
         float currentDistance,
         const RailPath& railPath,
-        const Matrix4x4& viewMatrix,
-        const Matrix4x4& projMatrix,
+        const ge3::Matrix4x4& viewMatrix,
+        const ge3::Matrix4x4& projMatrix,
         const EnemyCombatPresentationBridge* enemyPresentation = nullptr,
         const EnemyEncounterReadabilityDirector* enemyReadability = nullptr,
         const TwinShieldDronePose* titlePursuer = nullptr,
@@ -352,25 +352,25 @@ public:
         std::span<const CourseTerrainPlacement> sequenceScenery = {},
         const RailVeilAttackFrame* veilAttack = nullptr,
         const RailEliteFirePresentation* eliteFire = nullptr,
-        Vector2 cartAimOffsets = {},
+        ge3::Vector2 cartAimOffsets = {},
         const TerrainChunkManager* terrain = nullptr);
     void SyncRailVehicleRenderFrame(
         const RailVehicleRenderFrame& frame,
-        const Matrix4x4& viewMatrix,
-        const Matrix4x4& projMatrix);
+        const ge3::Matrix4x4& viewMatrix,
+        const ge3::Matrix4x4& projMatrix);
     void SyncCourseRailTrackRenderer(
         const CourseRailTrackMeshBakeResult& baked,
         float currentDistance,
         const RailVehicleWheelContactPresentationFrame* wheels,
-        const Matrix4x4& viewMatrix,
-        const Matrix4x4& projMatrix,
+        const ge3::Matrix4x4& viewMatrix,
+        const ge3::Matrix4x4& projMatrix,
         const RailVehicleRenderFrame* detachedPanel=nullptr,
         std::span<const RailVehicleRenderFrame> fractures={},
         const RailVehicleRideArc* gap=nullptr);
     void SyncRailVehicleOccupantActorFrame(
         const RailVehicleOccupantActorFrame& frame,
-        const Matrix4x4& viewMatrix,
-        const Matrix4x4& projMatrix);
+        const ge3::Matrix4x4& viewMatrix,
+        const ge3::Matrix4x4& projMatrix);
 
 public:
     // Sprite
@@ -379,39 +379,39 @@ public:
     D3D12_VERTEX_BUFFER_VIEW vertexBufferViewSprite{};
     D3D12_INDEX_BUFFER_VIEW indexBufferViewSprite{};
     Microsoft::WRL::ComPtr<ID3D12Resource> transformationMatrixResourceSprite;
-    TransformationMatrix* transformationMatrixDataSprite = nullptr;
+    ge3::TransformationMatrix* transformationMatrixDataSprite = nullptr;
 
     // Material
     Microsoft::WRL::ComPtr<ID3D12Resource> materialResource;
-    Material* materialData = nullptr;
+    ge3::Material* materialData = nullptr;
     Microsoft::WRL::ComPtr<ID3D12Resource> terrainMaterialResource;
-    Material* terrainMaterialData = nullptr;
+    ge3::Material* terrainMaterialData = nullptr;
     Microsoft::WRL::ComPtr<ID3D12Resource> terrainPbrMaterialResource;
     TerrainPbrLibraryGpuConstants* terrainPbrMaterialData = nullptr;
     TerrainPbrMaterialDefinition titleGroundMaterialDefinition;
 
     Microsoft::WRL::ComPtr<ID3D12Resource> materialResourceSprite;
-    Material* materialDataSprite = nullptr;
+    ge3::Material* materialDataSprite = nullptr;
 
     // Lights
-    DirectionalLight directionalLightData{};
+    ge3::DirectionalLight directionalLightData{};
     Microsoft::WRL::ComPtr<ID3D12Resource> directionalLightResource;
-    DirectionalLight* mappedLight = nullptr;
+    ge3::DirectionalLight* mappedLight = nullptr;
 
-    PointLight pointLightData{};
+    ge3::PointLight pointLightData{};
     Microsoft::WRL::ComPtr<ID3D12Resource> pointLightResource;
-    PointLight* mappedPointLight = nullptr;
+    ge3::PointLight* mappedPointLight = nullptr;
 
-    SpotLight spotLight{};
+    ge3::SpotLight spotLight{};
     Microsoft::WRL::ComPtr<ID3D12Resource> spotLightResource;
-    SpotLight* mappedSpotLight = nullptr;
+    ge3::SpotLight* mappedSpotLight = nullptr;
 
     // Camera
     Microsoft::WRL::ComPtr<ID3D12Resource> cameraResource;
     CameraForGPU* mappedCamera = nullptr;
-    DirectionalLight titleVehicleReferenceLight{};
-    Vector3 titleVehicleReferenceNormal{0,0,-1};
-    Vector3 titleVehicleReferenceView{0,0.32f,-0.95f};
+    ge3::DirectionalLight titleVehicleReferenceLight{};
+    ge3::Vector3 titleVehicleReferenceNormal{0,0,-1};
+    ge3::Vector3 titleVehicleReferenceView{0,0.32f,-0.95f};
 
     // Cascaded shadow maps
     Microsoft::WRL::ComPtr<ID3D12Resource> cascadeShadowResource;
@@ -483,13 +483,13 @@ public:
 
     GpuMeshResource animatedCubeMesh{};
     Microsoft::WRL::ComPtr<ID3D12Resource> animatedCubeTransformResource;
-    TransformationMatrix* animatedCubeTransformData = nullptr;
+    ge3::TransformationMatrix* animatedCubeTransformData = nullptr;
 
     Microsoft::WRL::ComPtr<ID3D12Resource> skeletonDebugVertexResource;
     Microsoft::WRL::ComPtr<ID3D12Resource> skeletonDebugTransformResource;
     D3D12_VERTEX_BUFFER_VIEW skeletonDebugVBV{};
     SkeletonDebugLineVertex* mappedSkeletonDebugLines = nullptr;
-    TransformationMatrix* skeletonDebugTransformData = nullptr;
+    ge3::TransformationMatrix* skeletonDebugTransformData = nullptr;
     UINT skeletonDebugVertexCapacity = 0;
     UINT skeletonDebugVertexCount = 0;
     ge3::debug::DebugDrawSystem debugDraw;
@@ -506,8 +506,8 @@ private:
     AppModelObjectInstance weaponAttachmentObject{};
     AppModelObjectInstance railVehicleObject{};
     AppModelObjectInstance railVehicleOccupantObject{};
-    ModelData modelData{};
-    ModelData animatedCubeData{};
+    ge3::ModelData modelData{};
+    ge3::ModelData animatedCubeData{};
     AnimationClip animatedCubeAnimation{};
     static constexpr uint32_t kSkinnedModelCount = 3;
     std::array<SkinnedModelInstance, kSkinnedModelCount> skinnedModels{};

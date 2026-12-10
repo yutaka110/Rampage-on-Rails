@@ -13,10 +13,10 @@ struct RailTargetRegistryFrameInput {
     const RailPath* railPath = nullptr;
     float playerDistance = 0.0f;
     RailLockSettings settings{};
-    Vector3 cameraPosition{};
+    ge3::Vector3 cameraPosition{};
     // 有効時は、レール上の前後差をカメラの向きに沿った距離へ切り替える。
     bool viewRelativeTargeting = false;
-    Vector3 viewForward{0, 0, 1};
+    ge3::Vector3 viewForward{0, 0, 1};
     const RailVisualOcclusion* visualOcclusion = nullptr;
 };
 

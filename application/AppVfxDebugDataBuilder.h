@@ -134,6 +134,6 @@ void BuildTrailMeshStreamRuntimeDebugData(
 void BuildTrailMeshStreamInspectorDebugData(
     const AppVfxDebugDataBuilderContext& context,
     const TrailRenderInput& trailInput,
-    const Vector3& cameraWorldPosition,
+    const ge3::Vector3& cameraWorldPosition,
     bool effectiveDedicated,
     TrailMeshStreamInspectorDebugData& output);

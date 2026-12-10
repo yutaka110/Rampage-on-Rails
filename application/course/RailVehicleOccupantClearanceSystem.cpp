@@ -38,7 +38,7 @@ bool SegmentExpandedAabb(
     const RailLocalPoint& start,
     const RailLocalPoint& end,
     const RailLocalPoint& center,
-    const Vector3& halfExtents,
+    const ge3::Vector3& halfExtents,
     float expansion,
     float& outEnterFraction,
     bool& outStartedInside) noexcept {
@@ -78,7 +78,7 @@ bool OverlapsSegmentBounds(
     const RailLocalPoint& start,
     const RailLocalPoint& end,
     const RailLocalPoint& center,
-    const Vector3& halfExtents,
+    const ge3::Vector3& halfExtents,
     float expansion) noexcept {
     const float minimumDistance = (std::min)(start.distance, end.distance);
     const float maximumDistance = (std::max)(start.distance, end.distance);

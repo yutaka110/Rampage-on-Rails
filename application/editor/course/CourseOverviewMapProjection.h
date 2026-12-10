@@ -22,7 +22,7 @@ struct CourseOverviewMapRect final {
     float height = 0.0f;
 
     bool Valid() const noexcept { return width > 1.0f && height > 1.0f; }
-    bool Contains(Vector2 point) const noexcept {
+    bool Contains(ge3::Vector2 point) const noexcept {
         return point.x >= x && point.x <= x + width &&
             point.y >= y && point.y <= y + height;
     }
@@ -31,7 +31,7 @@ struct CourseOverviewMapRect final {
 struct CourseOverviewMapProjectionSettings final {
     CourseOverviewMapProjectionMode mode = CourseOverviewMapProjectionMode::Top;
     float zoom = 1.0f;
-    Vector2 panPixels{};
+    ge3::Vector2 panPixels{};
     float paddingPixels = 28.0f;
     float freeYawRadians = 0.65f;
     float freePitchRadians = -0.65f;
@@ -42,9 +42,9 @@ struct CourseOverviewMapProjectionSettings final {
 
 struct CourseOverviewMapProjectedPoint final {
     bool valid = false;
-    Vector2 mapPosition{};
-    Vector2 rawPosition{};
-    Vector3 worldPosition{};
+    ge3::Vector2 mapPosition{};
+    ge3::Vector2 rawPosition{};
+    ge3::Vector3 worldPosition{};
     float railDistance = 0.0f;
     float depth = 0.0f;
 };
@@ -52,14 +52,14 @@ struct CourseOverviewMapProjectedPoint final {
 struct CourseOverviewMapProjectionState final {
     bool valid = false;
     CourseOverviewMapRect rect{};
-    Vector2 rawMinimum{};
-    Vector2 rawMaximum{};
-    Vector2 rawCenter{};
+    ge3::Vector2 rawMinimum{};
+    ge3::Vector2 rawMaximum{};
+    ge3::Vector2 rawCenter{};
     float baseScale = 1.0f;
     float effectiveScale = 1.0f;
-    Vector3 freeRight{1.0f, 0.0f, 0.0f};
-    Vector3 freeUp{0.0f, 1.0f, 0.0f};
-    Vector3 freeNormal{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 freeRight{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 freeUp{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 freeNormal{0.0f, 0.0f, 1.0f};
 };
 
 // Deterministic world/rail-to-map transform shared by renderer, picking and
@@ -72,22 +72,22 @@ public:
         const CourseOverviewMapProjectionSettings& settings,
         std::string* errorMessage = nullptr,
         const CourseRailAuthoringModel* boundsRail = nullptr,
-        const std::vector<Vector3>* additionalFitPoints = nullptr);
+        const std::vector<ge3::Vector3>* additionalFitPoints = nullptr);
 
-    CourseOverviewMapProjectedPoint ProjectWorld(const Vector3& world) const;
+    CourseOverviewMapProjectedPoint ProjectWorld(const ge3::Vector3& world) const;
     // Lightweight render-only projection. Top, Side and Free are pure
     // world-to-screen transforms and deliberately skip the O(rail segments x
     // subdivisions) nearest-rail query. Rail Unwrapped still resolves the
     // nearest rail anchor because its screen coordinates require it.
     CourseOverviewMapProjectedPoint ProjectWorldScreenOnly(
-        const Vector3& world) const;
+        const ge3::Vector3& world) const;
     CourseOverviewMapProjectedPoint ProjectRail(
         float railDistance,
         float lateralOffset = 0.0f,
         float verticalOffset = 0.0f) const;
-    Vector3 Unproject(Vector2 mapPosition, float depth = 0.0f) const;
-    Vector2 RawToMap(Vector2 rawPosition) const;
-    Vector2 MapToRaw(Vector2 mapPosition) const;
+    ge3::Vector3 Unproject(ge3::Vector2 mapPosition, float depth = 0.0f) const;
+    ge3::Vector2 RawToMap(ge3::Vector2 rawPosition) const;
+    ge3::Vector2 MapToRaw(ge3::Vector2 mapPosition) const;
 
     const CourseOverviewMapProjectionSettings& Settings() const noexcept {
         return settings_;
@@ -101,13 +101,13 @@ public:
     CourseOverviewMapProjection MakeBackgroundSnapshot() const;
 
 private:
-    Vector2 ProjectRaw(const Vector3& world, float* depth) const;
+    ge3::Vector2 ProjectRaw(const ge3::Vector3& world, float* depth) const;
     void BuildFreeBasis();
     void BuildRawBounds();
 
     const CourseRailAuthoringModel* rail_ = nullptr;
     const CourseRailAuthoringModel* boundsRail_ = nullptr;
-    const std::vector<Vector3>* additionalFitPoints_ = nullptr;
+    const std::vector<ge3::Vector3>* additionalFitPoints_ = nullptr;
     std::shared_ptr<const CourseRailAuthoringModel> ownedRailSnapshot_{};
     CourseOverviewMapProjectionSettings settings_{};
     CourseOverviewMapProjectionState state_{};

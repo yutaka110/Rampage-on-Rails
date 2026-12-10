@@ -7,27 +7,27 @@ namespace {
 constexpr float kPi = 3.14159265358979323846f;
 constexpr float kTau = 6.28318530717958647692f;
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& v, float s) {
+ge3::Vector3 Scale(const ge3::Vector3& v, float s) {
     return {v.x * s, v.y * s, v.z * s};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-float Length(const Vector3& v) {
+float Length(const ge3::Vector3& v) {
     return std::sqrt(Dot(v, v));
 }
 
-Vector3 NormalizeOr(const Vector3& v, const Vector3& fallback) {
+ge3::Vector3 NormalizeOr(const ge3::Vector3& v, const ge3::Vector3& fallback) {
     const float len = Length(v);
     if (len <= 0.00001f) {
         return fallback;
@@ -405,10 +405,10 @@ TerrainVolumeLocalSample TerrainVolumeField::SampleLocal(
     return sample;
 }
 
-Vector3 TerrainVolumeField::SurfacePoint(
+ge3::Vector3 TerrainVolumeField::SurfacePoint(
     float distance,
     float angle,
-    Vector3* outNormal) const {
+    ge3::Vector3* outNormal) const {
     const RailPathSample pathSample = railPath_.EvaluateExtended(distance);
     const float openCanyonBlend = OpenCanyonBlend(distance);
     const float lateralRadius =
@@ -428,7 +428,7 @@ Vector3 TerrainVolumeField::SurfacePoint(
     if (outNormal != nullptr) {
         *outNormal = EstimateNormal(distance, lateral, vertical);
     }
-    const Vector3 radialDirection = NormalizeOr(
+    const ge3::Vector3 radialDirection = NormalizeOr(
         Add(Scale(pathSample.right, std::cos(angle)),
             Scale(pathSample.up, std::sin(angle))),
         pathSample.up);
@@ -439,7 +439,7 @@ Vector3 TerrainVolumeField::SurfacePoint(
             Scale(radialDirection, radialOffset)));
 }
 
-Vector3 TerrainVolumeField::CollisionSurfacePoint(
+ge3::Vector3 TerrainVolumeField::CollisionSurfacePoint(
     float distance, float angle, const RailPathSample& pathSample) const {
     const float blend = OpenCanyonBlend(distance);
     const float lateralRadius = (std::max)(settings_.canyonHalfWidth,
@@ -474,7 +474,7 @@ float TerrainVolumeField::PaintVariation(float distance, float angle) const {
     return evaluation.MaterialVariation();
 }
 
-Vector3 TerrainVolumeField::EstimateNormal(float distance, float lateral, float vertical) const {
+ge3::Vector3 TerrainVolumeField::EstimateNormal(float distance, float lateral, float vertical) const {
     constexpr float e = 0.75f;
     const float sx = SampleLocal(distance, lateral + e, vertical).sdf -
         SampleLocal(distance, lateral - e, vertical).sdf;

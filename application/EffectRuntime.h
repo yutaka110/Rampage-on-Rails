@@ -21,12 +21,12 @@ public:
     void AttachAuthoringRegistry(const EffectAuthoringRegistry* authoringRegistry);
     bool IsAttached() const;
 
-    uint32_t PlayEffect(std::string_view name, const Vector3& position);
+    uint32_t PlayEffect(std::string_view name, const ge3::Vector3& position);
     uint32_t PlayEffectWithParams(
         std::string_view name,
-        const Vector3& position,
-        const Vector4& color,
-        const Vector3& scale);
+        const ge3::Vector3& position,
+        const ge3::Vector4& color,
+        const ge3::Vector3& scale);
     void StopEffect(uint32_t id);
     void RestartInstance(uint32_t id);
     void SetInstanceAge(uint32_t id, float age);
@@ -47,8 +47,8 @@ public:
     bool RegisterAsset(EffectAsset asset, std::string* errorMessage = nullptr);
     bool ValidateAssetReplacement(const std::unordered_map<std::string, EffectAsset>& assets, std::string* errorMessage = nullptr) const;
     bool ReplaceAssets(std::unordered_map<std::string, EffectAsset> assets, std::string* errorMessage = nullptr);
-    bool SetInstanceAppearance(uint32_t id, const Transform& transform, const Vector4& color, bool attached = false);
-    bool MoveInstance(uint32_t id, const Vector3& position, bool resetVelocity = false);
+    bool SetInstanceAppearance(uint32_t id, const ge3::Transform& transform, const ge3::Vector4& color, bool attached = false);
+    bool MoveInstance(uint32_t id, const ge3::Vector3& position, bool resetVelocity = false);
     const std::vector<EffectInstance>& Instances() const;
     uint64_t ParticlePoolResetSerial() const;
 

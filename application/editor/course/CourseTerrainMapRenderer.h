@@ -12,15 +12,15 @@
 namespace editor {
 
 struct CourseTerrainMapTriangle final {
-    Vector2 a{};
-    Vector2 b{};
-    Vector2 c{};
+    ge3::Vector2 a{};
+    ge3::Vector2 b{};
+    ge3::Vector2 c{};
     uint32_t color = 0;
     float depth = 0.0f;
 };
 
 struct CourseTerrainMapPolyline final {
-    std::vector<Vector2> points;
+    std::vector<ge3::Vector2> points;
     uint32_t color = 0xffffffffu;
     float thickness = 1.0f;
 };

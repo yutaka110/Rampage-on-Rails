@@ -22,27 +22,27 @@ bool Finite(float value) noexcept { return std::isfinite(value); }
 
 float Lerp(float a, float b, float t) noexcept { return a + (b - a) * t; }
 
-Vector3 Add(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float LengthSquared(Vector3 value) noexcept {
+float LengthSquared(ge3::Vector3 value) noexcept {
     return value.x * value.x + value.y * value.y + value.z * value.z;
 }
 
-Vector3 NormalizeOr(Vector3 value, Vector3 fallback) noexcept {
+ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback) noexcept {
     const float lengthSquared = LengthSquared(value);
     if (!Finite(lengthSquared) || lengthSquared <= 0.0000001f) return fallback;
     return Scale(value, 1.0f / std::sqrt(lengthSquared));
 }
 
-Vector3 RailLocalNormalToWorld(
+ge3::Vector3 RailLocalNormalToWorld(
     const RailVehicleRuntimeState& state,
-    Vector3 localNormal) noexcept {
+    ge3::Vector3 localNormal) noexcept {
     return NormalizeOr(
         Add(
             Add(Scale(state.right, localNormal.x), Scale(state.up, localNormal.y)),
@@ -54,11 +54,11 @@ bool SweepPointAgainstExpandedAabb(
     const RailLocalPoint& start,
     const RailLocalPoint& end,
     const RailLocalPoint& center,
-    Vector3 obstacleHalfExtents,
-    Vector3 bodyHalfExtents,
+    ge3::Vector3 obstacleHalfExtents,
+    ge3::Vector3 bodyHalfExtents,
     float& enterFraction,
     bool& startedInside,
-    Vector3& contactNormalRailLocal) noexcept {
+    ge3::Vector3& contactNormalRailLocal) noexcept {
     const float startValues[3] = {start.distance, start.lateral, start.vertical};
     const float endValues[3] = {end.distance, end.lateral, end.vertical};
     const float centerValues[3] = {center.distance, center.lateral, center.vertical};
@@ -124,8 +124,8 @@ bool OverlapsSweepBounds(
     const RailLocalPoint& start,
     const RailLocalPoint& end,
     const RailLocalPoint& center,
-    Vector3 obstacleHalfExtents,
-    Vector3 bodyHalfExtents) noexcept {
+    ge3::Vector3 obstacleHalfExtents,
+    ge3::Vector3 bodyHalfExtents) noexcept {
     const float minimumDistance = (std::min)(start.distance, end.distance) -
         bodyHalfExtents.z;
     const float maximumDistance = (std::max)(start.distance, end.distance) +
@@ -214,13 +214,13 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
     frame_.sourceVehicleRevision = state.revision;
 
     float bestFraction = 1.0f;
-    Vector3 bestNormalRailLocal{0.0f, 0.0f, -1.0f};
+    ge3::Vector3 bestNormalRailLocal{0.0f, 0.0f, -1.0f};
     const auto consider = [&] (
         float fraction,
         RailVehicleBodyContactKind kind,
         uint32_t actorId,
         const std::string& stableId,
-        Vector3 normalRailLocal) {
+        ge3::Vector3 normalRailLocal) {
         if (fraction > bestFraction ||
             (fraction == bestFraction && frame_.contact)) {
             return;
@@ -270,7 +270,7 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
             ++frame_.obstacleCandidatesTested;
             float fraction = 1.0f;
             bool startedInside = false;
-            Vector3 normalRailLocal{};
+            ge3::Vector3 normalRailLocal{};
             if (SweepPointAgainstExpandedAabb(
                     start, relativeEnd, center, obstacle.desc.halfExtents,
                     profile_.bodyHalfExtents, fraction, startedInside,
@@ -310,7 +310,7 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
             ++frame_.terrainCandidatesTested;
             float fraction = 1.0f;
             bool startedInside = false;
-            Vector3 normalRailLocal{};
+            ge3::Vector3 normalRailLocal{};
             if (SweepPointAgainstExpandedAabb(
                     start, end, center, placement.scale,
                     profile_.bodyHalfExtents, fraction, startedInside,
@@ -334,7 +334,7 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
             *input.terrainSettings,
             input.terrainEdits,
             input.terrainPreview);
-        const std::array<Vector2, 8> crossSection{{
+        const std::array<ge3::Vector2, 8> crossSection{{
             {-profile_.bodyHalfExtents.x, -profile_.bodyHalfExtents.y},
             {-profile_.bodyHalfExtents.x, profile_.bodyHalfExtents.y},
             {profile_.bodyHalfExtents.x, -profile_.bodyHalfExtents.y},
@@ -343,10 +343,10 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
             {profile_.bodyHalfExtents.x, 0.0f},
             {0.0f, -profile_.bodyHalfExtents.y},
             {0.0f, profile_.bodyHalfExtents.y}}};
-        Vector2 unsafeOffset{};
+        ge3::Vector2 unsafeOffset{};
         const auto unsafe = [&] (float fraction) {
             const float distance = Lerp(start.distance, end.distance, fraction);
-            for (const Vector2& offset : crossSection) {
+            for (const ge3::Vector2& offset : crossSection) {
                 ++frame_.proceduralSamplesTested;
                 if (PointInsideProceduralTerrain(
                         field,
@@ -424,7 +424,7 @@ const RailVehicleBodyCollisionFrame& RailVehicleBodyCollisionSystem::Update(
         std::abs(bestNormalRailLocal.x) * profile_.bodyHalfExtents.x +
         std::abs(bestNormalRailLocal.y) * profile_.bodyHalfExtents.y +
         std::abs(bestNormalRailLocal.z) * profile_.bodyHalfExtents.z;
-    Vector3 impactCenter = state.position;
+    ge3::Vector3 impactCenter = state.position;
     if (input.railPath != nullptr && input.railPath->Length() > 0.0f) {
         const RailPathSample impactSample =
             input.railPath->Evaluate(frame_.impactDistance);
@@ -463,10 +463,10 @@ std::optional<RailVehicleProjectileContact> SweepRailVehicleProjectileContact(
         projectile.lateralOffset,
         projectile.verticalOffset - vehicle.bodyVerticalOffset};
     const auto half = vehicle.collisionHalfExtents;
-    const Vector3 padding{projectile.radius, projectile.radius, projectile.radius};
+    const ge3::Vector3 padding{projectile.radius, projectile.radius, projectile.radius};
     RailVehicleProjectileContact contact{};
     bool startedInside = false;
-    Vector3 normal{};
+    ge3::Vector3 normal{};
     if (!SweepPointAgainstExpandedAabb(start, end, {}, padding, half,
             contact.fraction, startedInside, normal)) {
         return std::nullopt;

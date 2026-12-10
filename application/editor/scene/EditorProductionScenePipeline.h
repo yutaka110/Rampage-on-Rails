@@ -40,10 +40,10 @@ const char* EditorProductionMeshPresentationPathLabel(
 struct EditorProductionSceneInstance {
     std::string entityGuid;
     std::string assetGuid;
-    Matrix4x4 world = MakeIdentity4x4();
-    Matrix4x4 inverseWorld = MakeIdentity4x4();
-    Vector3 boundsMin{};
-    Vector3 boundsMax{};
+    ge3::Matrix4x4 world = ge3::MakeIdentity4x4();
+    ge3::Matrix4x4 inverseWorld = ge3::MakeIdentity4x4();
+    ge3::Vector3 boundsMin{};
+    ge3::Vector3 boundsMax{};
     uint32_t selectedLod = 0;
     bool visible = false;
     bool frustumCulled = false;
@@ -58,7 +58,7 @@ struct EditorProductionSceneRenderPacket {
     D3D12_VERTEX_BUFFER_VIEW vertexBuffer{};
     D3D12_INDEX_BUFFER_VIEW indexBuffer{};
     D3D12_GPU_VIRTUAL_ADDRESS transformAddress = 0;
-    Vector3 boundsCenter{};
+    ge3::Vector3 boundsCenter{};
     float boundsRadius = 0.0f;
     bool cpuVisible = false;
     D3D12_GPU_VIRTUAL_ADDRESS materialAddressOverride = 0;
@@ -68,18 +68,18 @@ struct EditorProductionSceneRenderPacket {
 struct EditorProductionScenePhysicsInstance {
     std::string entityGuid;
     std::string assetGuid;
-    Matrix4x4 world = MakeIdentity4x4();
-    Matrix4x4 inverseWorld = MakeIdentity4x4();
-    Vector3 boundsMin{};
-    Vector3 boundsMax{};
+    ge3::Matrix4x4 world = ge3::MakeIdentity4x4();
+    ge3::Matrix4x4 inverseWorld = ge3::MakeIdentity4x4();
+    ge3::Vector3 boundsMin{};
+    ge3::Vector3 boundsMax{};
     const EditorCookedCollisionArtifact* collision = nullptr;
 };
 
 struct EditorProductionSceneRayHit {
     std::string entityGuid;
     std::string assetGuid;
-    Vector3 position{};
-    Vector3 normal{};
+    ge3::Vector3 position{};
+    ge3::Vector3 normal{};
     float distance = 0.0f;
     uint32_t triangleIndex = 0;
     bool valid = false;
@@ -162,8 +162,8 @@ public:
         const EditorScene& scene,
         const EditorAssetRegistry& registry,
         EditorProductionMeshRuntimeCache& runtimeCache,
-        const Vector3& cameraWorldPosition,
-        const Matrix4x4& viewProjection,
+        const ge3::Vector3& cameraWorldPosition,
+        const ge3::Matrix4x4& viewProjection,
         ID3D12GraphicsCommandList* uploadCommandList,
         uint64_t completedFenceValue,
         uint64_t scheduledFenceValue,
@@ -172,12 +172,12 @@ public:
         const std::unordered_set<std::string>* editorTransientOverrides = nullptr);
 
     EditorProductionSceneRayHit Raycast(
-        const Vector3& origin,
-        const Vector3& direction,
+        const ge3::Vector3& origin,
+        const ge3::Vector3& direction,
         float maximumDistance = 100000.0f) const;
     std::vector<const EditorProductionScenePhysicsInstance*> OverlapAabb(
-        const Vector3& boundsMin,
-        const Vector3& boundsMax) const;
+        const ge3::Vector3& boundsMin,
+        const ge3::Vector3& boundsMax) const;
 
     const std::vector<EditorProductionSceneInstance>& Instances() const noexcept {
         return instances_;
@@ -244,7 +244,7 @@ private:
     };
     struct GpuTransform {
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
-        TransformationMatrix* mapped = nullptr;
+        ge3::TransformationMatrix* mapped = nullptr;
     };
     struct PendingResource {
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
@@ -258,8 +258,8 @@ private:
         std::string* errorMessage);
     bool EnsureTransform(
         std::string_view entityGuid,
-        const Matrix4x4& world,
-        const Matrix4x4& viewProjection,
+        const ge3::Matrix4x4& world,
+        const ge3::Matrix4x4& viewProjection,
         uint64_t scheduledFenceValue,
         std::string* errorMessage);
     void RetireAsset(GpuAsset& asset, uint64_t fenceValue);

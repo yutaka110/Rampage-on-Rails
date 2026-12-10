@@ -12,23 +12,23 @@
 namespace editor {
 namespace {
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-Vector3 Cross(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Cross(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {
         a.y * b.z - a.z * b.y,
         a.z * b.x - a.x * b.z,
@@ -46,9 +46,9 @@ std::optional<std::string> PropertyValue(
         : std::optional<std::string>{found->value};
 }
 
-Vector3 ParseVector(std::string_view text, Vector3 fallback) {
+ge3::Vector3 ParseVector(std::string_view text, ge3::Vector3 fallback) {
     std::istringstream stream{std::string(text)};
-    Vector3 parsed{};
+    ge3::Vector3 parsed{};
     if (!(stream >> parsed.x >> parsed.y >> parsed.z) ||
         !std::isfinite(parsed.x) || !std::isfinite(parsed.y) || !std::isfinite(parsed.z)) {
         return fallback;
@@ -66,21 +66,21 @@ const EditorSceneProperty* FindProperty(
 
 bool RayTriangle(
     const EditorViewportWorldRay& ray,
-    const Vector3& a,
-    const Vector3& b,
-    const Vector3& c,
+    const ge3::Vector3& a,
+    const ge3::Vector3& b,
+    const ge3::Vector3& c,
     float& distance) {
     constexpr float epsilon = 1.0e-6f;
-    const Vector3 edgeA = Subtract(b, a);
-    const Vector3 edgeB = Subtract(c, a);
-    const Vector3 p = Cross(ray.direction, edgeB);
+    const ge3::Vector3 edgeA = Subtract(b, a);
+    const ge3::Vector3 edgeB = Subtract(c, a);
+    const ge3::Vector3 p = Cross(ray.direction, edgeB);
     const float determinant = Dot(edgeA, p);
     if (std::abs(determinant) < epsilon) return false;
     const float inverse = 1.0f / determinant;
-    const Vector3 t = Subtract(ray.origin, a);
+    const ge3::Vector3 t = Subtract(ray.origin, a);
     const float u = Dot(t, p) * inverse;
     if (u < 0.0f || u > 1.0f) return false;
-    const Vector3 q = Cross(t, edgeA);
+    const ge3::Vector3 q = Cross(t, edgeA);
     const float v = Dot(ray.direction, q) * inverse;
     if (v < 0.0f || u + v > 1.0f) return false;
     const float hit = Dot(edgeB, q) * inverse;
@@ -91,8 +91,8 @@ bool RayTriangle(
 
 } // namespace
 
-Vector3 EditorGeometryTransform::TransformPoint(const Vector3& local) const {
-    Vector3 value{local.x * scale.x, local.y * scale.y, local.z * scale.z};
+ge3::Vector3 EditorGeometryTransform::TransformPoint(const ge3::Vector3& local) const {
+    ge3::Vector3 value{local.x * scale.x, local.y * scale.y, local.z * scale.z};
     const float cx = std::cos(rotation.x);
     const float sx = std::sin(rotation.x);
     value = {value.x, value.y * cx - value.z * sx, value.y * sx + value.z * cx};
@@ -316,9 +316,9 @@ EditorGeometryFaceHit EditorGeometryWorkspace::PickFace(
         if (triangle.vertices[0] >= mesh->vertices.size() ||
             triangle.vertices[1] >= mesh->vertices.size() ||
             triangle.vertices[2] >= mesh->vertices.size()) continue;
-        const Vector3 a = transform_.TransformPoint(mesh->vertices[triangle.vertices[0]].position);
-        const Vector3 b = transform_.TransformPoint(mesh->vertices[triangle.vertices[1]].position);
-        const Vector3 c = transform_.TransformPoint(mesh->vertices[triangle.vertices[2]].position);
+        const ge3::Vector3 a = transform_.TransformPoint(mesh->vertices[triangle.vertices[0]].position);
+        const ge3::Vector3 b = transform_.TransformPoint(mesh->vertices[triangle.vertices[1]].position);
+        const ge3::Vector3 c = transform_.TransformPoint(mesh->vertices[triangle.vertices[2]].position);
         float distance = 0.0f;
         if (RayTriangle(ray, a, b, c, distance) && distance < nearest) {
             nearest = distance;

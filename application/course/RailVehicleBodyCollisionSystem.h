@@ -48,9 +48,9 @@ struct RailVehicleBodyCollisionFrame final {
     float impactLateralOffset = 0.0f;
     float impactVerticalOffset = 0.0f;
     float impactSpeed = 0.0f;
-    Vector3 impactWorldPosition{};
-    Vector3 impactNormalWorld{0.0f, 1.0f, 0.0f};
-    Vector3 impactNormalRailLocal{0.0f, 0.0f, -1.0f};
+    ge3::Vector3 impactWorldPosition{};
+    ge3::Vector3 impactNormalWorld{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 impactNormalRailLocal{0.0f, 0.0f, -1.0f};
     uint32_t obstacleCandidatesTested = 0;
     uint32_t terrainCandidatesTested = 0;
     uint32_t proceduralSamplesTested = 0;
@@ -61,10 +61,10 @@ struct RailVehicleBodyCollisionFrame final {
 
 struct RailVehicleProjectileContact final {
     float fraction = 0.0f;
-    Vector3 railPosition{}; // lateral, vertical, distance
-    Vector3 worldPosition{};
-    Vector3 worldNormal{};
-    Vector3 currentVehicleProbe{};
+    ge3::Vector3 railPosition{}; // lateral, vertical, distance
+    ge3::Vector3 worldPosition{};
+    ge3::Vector3 worldNormal{};
+    ge3::Vector3 currentVehicleProbe{};
 };
 
 std::optional<RailVehicleProjectileContact> SweepRailVehicleProjectileContact(

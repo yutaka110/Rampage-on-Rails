@@ -14,7 +14,7 @@ std::optional<RailAirframeReviewAim> EvaluateRailAirframeReviewAim(
     float reviewAge,
     const std::vector<CourseMeshRenderItem>& meshItems,
     const std::vector<CourseEnemyActor>& enemies,
-    const Matrix4x4& viewProjection,
+    const ge3::Matrix4x4& viewProjection,
     uint32_t viewportWidth,
     uint32_t viewportHeight) {
     const char* wave = reviewMode == 2 ? "airframe-review-sniper" : "airframe-review-interceptor";
@@ -29,8 +29,8 @@ std::optional<RailAirframeReviewAim> EvaluateRailAirframeReviewAim(
             continue;
         }
 
-        const Vector3 localPoint = reviewMode == 4 ? Vector3{1.70f, 0.1404f, -0.68f} : Vector3{};
-        const Vector3 worldPoint = RailSceneryImpact::TransformPoint(localPoint, item.transformData->World, 1);
+        const ge3::Vector3 localPoint = reviewMode == 4 ? ge3::Vector3{1.70f, 0.1404f, -0.68f} : ge3::Vector3{};
+        const ge3::Vector3 worldPoint = RailSceneryImpact::TransformPoint(localPoint, item.transformData->World, 1);
         editor::EditorViewportCoordinateService coordinates;
         coordinates.Update({
             {0.0f, 0.0f, static_cast<float>(viewportWidth), static_cast<float>(viewportHeight)},

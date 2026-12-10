@@ -70,15 +70,15 @@ CourseAsset GeometryOnly(CourseAsset course) {
     return course;
 }
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Lerp(const Vector3& a, const Vector3& b, float t) {
+ge3::Vector3 Lerp(const ge3::Vector3& a, const ge3::Vector3& b, float t) {
     return Add(a, { (b.x - a.x) * t, (b.y - a.y) * t, (b.z - a.z) * t });
 }
 
@@ -219,16 +219,16 @@ CourseRailMutationResult CourseRailMutationService::Mutate(
             startPoint, beforeModel.RuntimePath(), segment->pointIndex);
         MaterializePointTangents(
             endPoint, beforeModel.RuntimePath(), insertionIndex);
-        const Vector3 p0 = startPoint.position;
-        const Vector3 p1 = Add(p0, startPoint.outgoingTangent);
-        const Vector3 p3 = endPoint.position;
-        const Vector3 p2 = Add(p3, endPoint.incomingTangent);
+        const ge3::Vector3 p0 = startPoint.position;
+        const ge3::Vector3 p1 = Add(p0, startPoint.outgoingTangent);
+        const ge3::Vector3 p3 = endPoint.position;
+        const ge3::Vector3 p2 = Add(p3, endPoint.incomingTangent);
         const float splitT = request.normalizedT;
-        const Vector3 q0 = Lerp(p0, p1, splitT);
-        const Vector3 q1 = Lerp(p1, p2, splitT);
-        const Vector3 q2 = Lerp(p2, p3, splitT);
-        const Vector3 r0 = Lerp(q0, q1, splitT);
-        const Vector3 r1 = Lerp(q1, q2, splitT);
+        const ge3::Vector3 q0 = Lerp(p0, p1, splitT);
+        const ge3::Vector3 q1 = Lerp(p1, p2, splitT);
+        const ge3::Vector3 q2 = Lerp(p2, p3, splitT);
+        const ge3::Vector3 r0 = Lerp(q0, q1, splitT);
+        const ge3::Vector3 r1 = Lerp(q1, q2, splitT);
         inserted.position = Lerp(r0, r1, splitT);
         startPoint.outgoingTangent = Subtract(q0, p0);
         endPoint.incomingTangent = Subtract(q2, p3);

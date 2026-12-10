@@ -181,7 +181,7 @@ EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
     projectile.sourceRole = actor.desc.role;
     projectile.trajectory = definition.trajectory;
     projectile.spawnDistance = 0.0f;
-    const Vector3 muzzle=ResolveEnemyProjectileMuzzleRailPosition(actor,index,launchDelaySeconds);
+    const ge3::Vector3 muzzle=ResolveEnemyProjectileMuzzleRailPosition(actor,index,launchDelaySeconds);
     projectile.distanceOffset=muzzle.z;
     projectile.lateralOffset=muzzle.x;
     projectile.verticalOffset=muzzle.y;
@@ -231,10 +231,10 @@ EnemyProjectileLaunchSolution ResolveEnemyProjectileScheduledLaunch(
         projectile.previousDistanceOffset = projectile.distanceOffset;
         projectile.previousLateralOffset = projectile.lateralOffset;
         projectile.previousVerticalOffset = projectile.verticalOffset;
-        Vector3 target=aim.targetRail;
+        ge3::Vector3 target=aim.targetRail;
         if (actor.desc.actorAssetId == RailGatling::CavernWeapon) {
             // Offsets at the predicted cart crossing, in rail units. Keep the opening shot centered.
-            constexpr std::array<Vector2, 12> offsets{{
+            constexpr std::array<ge3::Vector2, 12> offsets{{
                 {0.00f, .05f}, {-1.61f, .24f}, {1.76f, .50f}, {-.62f, -.25f},
                 {1.32f, -.33f}, {-2.02f, .47f}, {.49f, .72f}, {1.95f, .08f},
                 {-1.17f, -.28f}, {.08f, -.08f}, {-1.82f, .53f}, {1.16f, .29f},

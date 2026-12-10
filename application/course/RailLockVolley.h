@@ -18,14 +18,14 @@ class TerrainEditLayer;
 struct RailLockLaser final {
     RailLockTargetHandle target{};
     WeaponShot weapon{};
-    Vector3 start{}, end{}, position{};
+    ge3::Vector3 start{}, end{}, position{};
     float age=0, delay=0, duration=0.4f, endedAge=-1;
     uint64_t volley=0;
     uint32_t index=0;
     bool launched=false, resolved=false, hit=false;
     float Progress() const;
     float Opacity() const;
-    Vector3 Curve(float progress) const;
+    ge3::Vector3 Curve(float progress) const;
 };
 struct RailLockVolleyResult final { uint32_t tokens=0,hits=0,maxLocks=0,defeats=0; };
 
@@ -38,7 +38,7 @@ struct RailLockImpactFrame final {
     float pierceExtent=0,pierceOpacity=0,jetOpacity=0;
 };
 struct RailLockDebris final {
-    Vector3 position{},tail{};
+    ge3::Vector3 position{},tail{};
     float radius=0,rotation=0,opacity=0,heat=0;
 };
 struct RailLockDebrisFrame final {
@@ -48,7 +48,7 @@ struct RailLockDebrisFrame final {
 struct RailLockScoutBlast final {
     static constexpr float Lifetime=.34f;
     static constexpr float CameraDuration=.10f;
-    Vector3 origin{};
+    ge3::Vector3 origin{};
     float expansion=0, phase=0, opacity=0;
     float flash=0, lighting=0, camera=0;
     float fire=0, smoke=0;
@@ -57,7 +57,7 @@ struct RailLockContact final {
     static constexpr float Lifetime=0.25f, DestroyedLifetime=0.84f;
     uint64_t shotId=0;
     uint32_t actorId=0;
-    Vector3 position{}, normal{0,0,-1}, drift{};
+    ge3::Vector3 position{}, normal{0,0,-1}, drift{};
     float age=0, size=1;
     bool destroyed=false;
     TwinShieldDronePose wreckPose{};
@@ -65,11 +65,11 @@ struct RailLockContact final {
     bool enemyHull=false;
     bool scoutImpact=false;
     int8_t rearPanelIndex=-1;
-    Vector3 incoming{};
+    ge3::Vector3 incoming{};
     float Duration() const {return destroyed?DestroyedLifetime:Lifetime;}
     RailLockImpactFrame Presentation() const;
     RailLockScoutBlast ScoutBlast() const;
-    Vector3 CenterAt(float time) const;
+    ge3::Vector3 CenterAt(float time) const;
     RailLockDebrisFrame Debris() const;
 };
 
@@ -80,8 +80,8 @@ public:
     static constexpr size_t ContactCapacity=32;
     void Reset();
     size_t Enqueue(std::span<const RailLockToken> tokens,std::span<const WeaponShot> weapons,
-        Vector3 muzzle,const RailPath& rail,const CourseSpawnRuntime& runtime,const RailLockSettings& settings);
-    void Update(float dt,Vector3 muzzle,const RailPath& rail,CourseSpawnRuntime& runtime,
+        ge3::Vector3 muzzle,const RailPath& rail,const CourseSpawnRuntime& runtime,const RailLockSettings& settings);
+    void Update(float dt,ge3::Vector3 muzzle,const RailPath& rail,CourseSpawnRuntime& runtime,
         CourseCollisionSystem& collision,const CourseAsset* course,
         const TerrainGenerationSettings* terrainSettings=nullptr,const TerrainEditLayer* terrainPreview=nullptr);
     void UpdateDefeatPresentation(float dt);
@@ -91,7 +91,7 @@ public:
     std::span<const RailLockContact> Contacts() const {return contacts_;}
     std::span<const RailLockVolleyResult> Completed() const {return completed_;}
     static bool TargetPosition(const RailLockTargetHandle& target,const RailPath& rail,
-        const CourseSpawnRuntime& runtime,Vector3& position);
+        const CourseSpawnRuntime& runtime,ge3::Vector3& position);
 private:
     struct Batch {uint64_t id=0;uint32_t tokens=0,pending=0,hits=0,maxLocks=0,defeats=0;};
     std::vector<RailLockLaser> lasers_;

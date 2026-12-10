@@ -4,7 +4,7 @@
 #include <cmath>
 
 namespace {
-float Magnitude(Vector2 value) {
+float Magnitude(ge3::Vector2 value) {
     const float squared = value.x * value.x + value.y * value.y;
     return std::isfinite(squared) && squared > 0.0f ? std::sqrt(squared) : 0.0f;
 }

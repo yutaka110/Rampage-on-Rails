@@ -14,11 +14,11 @@
 #include <cmath>
 
 namespace {
-bool Finite(const Vector3& value) {
+bool Finite(const ge3::Vector3& value) {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
-float LengthSquared(const Vector3& value) {
+float LengthSquared(const ge3::Vector3& value) {
     return value.x * value.x + value.y * value.y + value.z * value.z;
 }
 
@@ -39,11 +39,11 @@ bool ValidRequest(const WeaponHitRequest& request) {
         return false;
     }
     const float inverseDirectionLength = 1.0f / std::sqrt(directionLengthSquared);
-    const Vector3 expectedHitPoint{
+    const ge3::Vector3 expectedHitPoint{
         request.rayOrigin.x + request.rayDirection.x * inverseDirectionLength * request.hitDistance,
         request.rayOrigin.y + request.rayDirection.y * inverseDirectionLength * request.hitDistance,
         request.rayOrigin.z + request.rayDirection.z * inverseDirectionLength * request.hitDistance};
-    const Vector3 hitPointError{
+    const ge3::Vector3 hitPointError{
         expectedHitPoint.x - request.hitPoint.x,
         expectedHitPoint.y - request.hitPoint.y,
         expectedHitPoint.z - request.hitPoint.z};

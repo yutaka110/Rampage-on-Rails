@@ -99,9 +99,9 @@ struct CourseEnemyFireSafetyFrameInput {
     // Optional spatial context. Headless/editor-authored previews retain the
     // rail-distance guard even when no camera pose is available.
     const RailPath* railPath = nullptr;
-    Vector3 cameraPosition{};
+    ge3::Vector3 cameraPosition{};
     bool hasCameraPosition = false;
-    const Matrix4x4* viewProjection = nullptr;
+    const ge3::Matrix4x4* viewProjection = nullptr;
     const CourseAsset* course = nullptr;
     const TerrainGenerationSettings* terrainSettings = nullptr;
     const TerrainEditLayer* terrainEdits = nullptr;
@@ -147,11 +147,11 @@ struct CourseEnemyActorDesc {
     float bulletRadius = 0.34f;
     float bulletLifetime = 4.0f;
     float bulletDamage = 8.0f;
-    Vector4 bulletColor{1.0f, 0.18f, 0.08f, 1.0f};
+    ge3::Vector4 bulletColor{1.0f, 0.18f, 0.08f, 1.0f};
     CourseEnemyFirePattern firePattern = CourseEnemyFirePattern::Single;
-    Vector4 color{1.0f, 0.25f, 0.18f, 1.0f};
-    Vector3 localRotation{};
-    Vector3 localScale{1.0f, 1.0f, 1.0f};
+    ge3::Vector4 color{1.0f, 0.25f, 0.18f, 1.0f};
+    ge3::Vector3 localRotation{};
+    ge3::Vector3 localScale{1.0f, 1.0f, 1.0f};
     // Empty definitionId selects commercial defaults for production
     // ActorAssets and legacy-compatible timing for anonymous/event actors.
     EnemyCombatDefinition combatDefinition{};
@@ -179,8 +179,8 @@ struct CourseObstacleActorDesc {
     float lifetime = 12.0f;
     float hitPoints = 80.0f;
     bool breakable = true;
-    Vector3 halfExtents{3.5f, 3.0f, 3.5f};
-    Vector4 color{1.0f, 0.62f, 0.12f, 1.0f};
+    ge3::Vector3 halfExtents{3.5f, 3.0f, 3.5f};
+    ge3::Vector4 color{1.0f, 0.62f, 0.12f, 1.0f};
 };
 
 struct CourseVfxCueDesc {
@@ -193,8 +193,8 @@ struct CourseVfxCueDesc {
     float verticalOffset = 0.0f;
     float radius = 2.5f;
     float lifetime = 4.0f;
-    Vector4 color{0.30f, 0.82f, 1.0f, 1.0f};
-    Vector3 worldPosition{};
+    ge3::Vector4 color{0.30f, 0.82f, 1.0f, 1.0f};
+    ge3::Vector3 worldPosition{};
     bool hasWorldPosition = false;
 };
 
@@ -222,7 +222,7 @@ struct CourseEnemyActor {
     bool veilSensorExposed = false;
     bool veilBeamCharging = false;
     bool veilDescentAimCaptured = false;
-    Vector2 veilDescentAim{}; // Lateral and vertical cart position at descent entry.
+    ge3::Vector2 veilDescentAim{}; // Lateral and vertical cart position at descent entry.
     uint32_t bulletsEmittedThisFrame = 0;
     bool fireSafetyAllowed = false;
     std::string fireSafetyReason = "not evaluated";
@@ -368,10 +368,10 @@ public:
     bool DeferEnemyAttackForUnreachableLaunch(uint32_t actorId);
 
     bool SpawnEnemyActor(CourseEnemyActorDesc desc, std::string* errorMessage = nullptr);
-    bool SetEnemyLocalRotation(uint32_t actorId, Vector3 rotation);
+    bool SetEnemyLocalRotation(uint32_t actorId, ge3::Vector3 rotation);
     // Own the real actor's entrance without running combat or formation AI.
     bool SetEnemyStartupFlight(uint32_t actorId, float playerDistance,
-        float forward, float lateral, float vertical, Vector3 rotation,
+        float forward, float lateral, float vertical, ge3::Vector3 rotation,
         bool releaseToCombat = false, float playerSpeed = 0.0f);
     bool SetScriptedEnemyTargetable(uint32_t actorId, bool targetable);
     // Stage newly spawned short-course actors at the actual carrier sockets.

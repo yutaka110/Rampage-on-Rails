@@ -18,7 +18,7 @@ struct CourseActorAsset {
     float fireInterval = 0.8f;
     float firstShotDelay = 0.35f;
     float bulletSpeed = 48.0f;
-    Vector4 color{1.0f, 0.25f, 0.18f, 1.0f};
+    ge3::Vector4 color{1.0f, 0.25f, 0.18f, 1.0f};
     EnemyBehaviorDefinition behaviorDefinition{};
     EnemyEnergyShieldDefinition energyShield{};
 

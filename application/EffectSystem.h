@@ -92,9 +92,9 @@ struct EffectComponentCommon {
     EffectLayer layer = EffectLayer::AdditiveFx;
     float startTime = 0.0f;
     float duration = 1.0f;
-    Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
-    Vector3 size = {1.0f, 1.0f, 1.0f};
-    Vector4 uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
+    ge3::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector3 size = {1.0f, 1.0f, 1.0f};
+    ge3::Vector4 uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
 };
 
 struct EffectTechniqueDescriptor {
@@ -231,7 +231,7 @@ struct EffectTrailSettings {
     float widthTail = 0.35f;
     float alphaTail = 0.0f;
     float miterLimit = 2.0f;
-    Vector4 colorTail = {0.65f, 0.65f, 0.65f, 1.0f};
+    ge3::Vector4 colorTail = {0.65f, 0.65f, 0.65f, 1.0f};
     EffectTrailFollowMode followMode = EffectTrailFollowMode::InstanceForward;
     uint32_t segmentBudget = 8;
 };
@@ -770,9 +770,9 @@ struct EffectAsset {
     EffectDistortionSettings defaultDistortion{};
     EffectRingSettings defaultRing{};
     EffectCylinderSettings defaultCylinder{};
-    Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
-    Vector3 size = {1.0f, 1.0f, 1.0f};
-    Vector4 uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
+    ge3::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector3 size = {1.0f, 1.0f, 1.0f};
+    ge3::Vector4 uvRect = {0.0f, 0.0f, 1.0f, 1.0f};
     bool Validate(std::string* errorMessage = nullptr) const;
     const EffectAssetComponentStorage& Components() const { return components_; }
     // Mutable storage is restricted to asset construction/normalization and
@@ -798,13 +798,13 @@ struct EffectInstance {
     std::string assetName;
     const EffectAsset* asset = nullptr;
     std::vector<EffectComponentInstance> components;
-    Transform transform{};
-    Vector3 previousPosition{};
-    Vector3 velocity{};
-    Vector3 trailHistory[kEffectTrailHistoryCapacity]{};
+    ge3::Transform transform{};
+    ge3::Vector3 previousPosition{};
+    ge3::Vector3 velocity{};
+    ge3::Vector3 trailHistory[kEffectTrailHistoryCapacity]{};
     uint32_t trailHistoryHead = 0;
     uint32_t trailHistoryCount = 0;
-    Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
     float age = 0.0f;
     bool attached = false;
     bool previewLoop = false;
@@ -812,8 +812,8 @@ struct EffectInstance {
 
 struct EffectEvent {
     std::string effectName;
-    Transform transform{};
-    Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Transform transform{};
+    ge3::Vector4 color = {1.0f, 1.0f, 1.0f, 1.0f};
 };
 
 struct EffectRenderItemCommon {
@@ -931,12 +931,12 @@ public:
         const EffectAuthoringRegistry& authoringRegistry);
     const EffectAsset* FindAsset(std::string_view name) const;
 
-    uint32_t PlayEffect(std::string_view name, const Vector3& position);
+    uint32_t PlayEffect(std::string_view name, const ge3::Vector3& position);
     uint32_t PlayEffectWithParams(
         std::string_view name,
-        const Vector3& position,
-        const Vector4& color,
-        const Vector3& scale);
+        const ge3::Vector3& position,
+        const ge3::Vector4& color,
+        const ge3::Vector3& scale);
     void StopEffect(uint32_t id);
     void Update(float deltaTime);
     void ClearInstances();
@@ -944,8 +944,8 @@ public:
     void SetEffectPreviewLoop(uint32_t id, bool enabled);
     void RestartInstance(uint32_t id);
     void SetInstanceAge(uint32_t id, float age);
-    bool SetInstanceAppearance(uint32_t id, const Transform& transform, const Vector4& color, bool attached = false);
-    bool MoveInstance(uint32_t id, const Vector3& position, bool resetVelocity = false);
+    bool SetInstanceAppearance(uint32_t id, const ge3::Transform& transform, const ge3::Vector4& color, bool attached = false);
+    bool MoveInstance(uint32_t id, const ge3::Vector3& position, bool resetVelocity = false);
     bool ReplaceAssets(std::unordered_map<std::string, EffectAsset> assets,
         const EffectAuthoringRegistry& authoringRegistry, std::string* errorMessage = nullptr);
     static bool ValidateAssets(const std::unordered_map<std::string, EffectAsset>& assets, std::string* errorMessage = nullptr);

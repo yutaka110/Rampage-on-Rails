@@ -49,8 +49,8 @@ struct CourseRuntimeActorRecord final {
     std::string waveGuid;
     uint32_t waveIndex = 0;
     CourseEnemyActorDesc actor{};
-    Vector3 authoredRotation{};
-    Vector3 authoredScale{1.0f, 1.0f, 1.0f};
+    ge3::Vector3 authoredRotation{};
+    ge3::Vector3 authoredScale{1.0f, 1.0f, 1.0f};
     bool actorAssetResolved = false;
     bool enabled = true;
 };

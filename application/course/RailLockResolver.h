@@ -9,7 +9,7 @@
 struct RailLockResolverFrameInput {
     const std::vector<RailLockAnchor>* anchors = nullptr;
     const RailReticleState* reticle = nullptr;
-    const Matrix4x4* viewProjection = nullptr;
+    const ge3::Matrix4x4* viewProjection = nullptr;
     uint32_t viewportWidth = 0;
     uint32_t viewportHeight = 0;
     float elapsedTime = 0.0f;
@@ -29,7 +29,7 @@ public:
     int AcceptedThisFrame() const { return acceptedThisFrame_; }
 
     // この更新で取得したロックの画面座標（px）。新規取得がなければ空を返す。
-    std::optional<Vector2> AcquiredScreenPositionThisFrame() const {
+    std::optional<ge3::Vector2> AcquiredScreenPositionThisFrame() const {
         if (acceptedTokensThisFrame_.empty()) {
             return std::nullopt;
         }

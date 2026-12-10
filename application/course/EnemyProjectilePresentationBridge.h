@@ -49,12 +49,12 @@ struct EnemyProjectilePresentation final {
     std::string impactEffectId;
     EnemyAttackDefenseResponse defenseResponses =
         EnemyAttackDefenseResponse::None;
-    Vector3 worldPosition{};
-    Vector3 previousWorldPosition{};
-    Vector3 motionDirection{0.0f, 0.0f, -1.0f};
-    Vector3 railRight{1.0f, 0.0f, 0.0f};
-    Vector3 railUp{0.0f, 1.0f, 0.0f};
-    Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector3 previousWorldPosition{};
+    ge3::Vector3 motionDirection{0.0f, 0.0f, -1.0f};
+    ge3::Vector3 railRight{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 railUp{0.0f, 1.0f, 0.0f};
+    ge3::Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};
     float collisionRadius = 0.34f;
     float normalizedAge = 0.0f;
     float distanceToPlayer = 0.0f;
@@ -73,20 +73,20 @@ struct EnemyProjectilePresentationEvent final {
     uint64_t projectileId = 0;
     uint32_t ownerActorId = 0;
     EnemyProjectileTrajectory trajectory = EnemyProjectileTrajectory::Direct;
-    Vector3 worldPosition{};
-    Vector3 motionDirection{0.0f, 0.0f, -1.0f};
-    Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};
+    ge3::Vector3 worldPosition{};
+    ge3::Vector3 motionDirection{0.0f, 0.0f, -1.0f};
+    ge3::Vector4 color{1.0f, 0.18f, 0.08f, 1.0f};
     std::string effectId;
     bool lethal = false;
-    Vector3 clashCenter{};
+    ge3::Vector3 clashCenter{};
     float clashRadius = 0.0f;
     bool secondaryClash = false;
     std::string definitionId;
     float bodyRadius=0;
-    Vector3 impactNormal{};
+    ge3::Vector3 impactNormal{};
     bool surfaceImpact=false;
-    std::optional<Vector3> vehicleImpactProbe;
-    std::optional<Vector3> interceptedBodyCenter;
+    std::optional<ge3::Vector3> vehicleImpactProbe;
+    std::optional<ge3::Vector3> interceptedBodyCenter;
 };
 
 struct EnemyProjectilePresentationFrame final {

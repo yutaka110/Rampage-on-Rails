@@ -90,8 +90,8 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
         const auto prepareStart=std::chrono::steady_clock::now();
         LogRailRetryBoundary("defeat");
         railGameOverWorld_=std::make_unique<CourseSpawnRuntime>(railShooterSpawnRuntime_);
-        const Vector3 forward{frameState_.viewMatrix.m[0][2],frameState_.viewMatrix.m[1][2],frameState_.viewMatrix.m[2][2]};
-        const Vector3 up{frameState_.viewMatrix.m[0][1],frameState_.viewMatrix.m[1][1],frameState_.viewMatrix.m[2][1]};
+        const ge3::Vector3 forward{frameState_.viewMatrix.m[0][2],frameState_.viewMatrix.m[1][2],frameState_.viewMatrix.m[2][2]};
+        const ge3::Vector3 up{frameState_.viewMatrix.m[0][1],frameState_.viewMatrix.m[1][1],frameState_.viewMatrix.m[2][1]};
         const float fov=2*std::atan(1/(std::max)(0.001f,frameState_.projMatrix.m[1][1]));
         // Keep contact geometry identical to the visible frozen terrain. No
         // worker/LOD change may move the floor while the wreck is playing.
@@ -108,7 +108,7 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
             railShooterWheelContactPresentation_.Frame(),railShooterOccupantActor_.Frame(),
             frameState_.cameraWorldPosition,forward,railPath_,up,fov,
             &railShooterTrackMeshBake_.Result(),&railShooterTrackContactPoseSettings_,
-            [ground](Vector3 position,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(position,hit,ceiling);});
+            [ground](ge3::Vector3 position,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(position,hit,ceiling);});
         if(auto log=app::OpenRotatingLog("logs/rail_game_over_contact.log"))
             log<<"triangles="<<ground->TriangleCount()<<" contact="<<railGameOverScene_.Frame().groundContactTime
                <<" fade="<<railGameOverScene_.FadeStartTime()<<" prepareMs="
@@ -183,9 +183,9 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
     if(frame.wreck) {
         const float aspect=frameState_.projMatrix.m[0][0]>0.001f?
             frameState_.projMatrix.m[1][1]/frameState_.projMatrix.m[0][0]:16.0f/9.0f;
-        frameState_.projMatrix=MakePerspectiveFovMatrix(frame.cameraFovY,aspect,0.1f,5000.0f);
+        frameState_.projMatrix=ge3::MakePerspectiveFovMatrix(frame.cameraFovY,aspect,0.1f,5000.0f);
     }
-    frameState_.viewProjectionMatrix=Multiply(frameState_.viewMatrix,frameState_.projMatrix);
+    frameState_.viewProjectionMatrix=ge3::Multiply(frameState_.viewMatrix,frameState_.projMatrix);
     frameState_.cameraWorldPosition=frame.cameraEye;runtimeState_.cameraWorldPosition=frame.cameraEye;
     scene_.UpdateCameraWorldPosition(frame.cameraEye);
     scene_.debugDraw.BeginFrame();scene_.debugDraw.Upload(frameState_.viewProjectionMatrix);
@@ -220,7 +220,7 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
         railEnemyCombatPresentationBridge_.Update(combat);
         railGameOverWorld_->SubmitPendingVfx(vfxEngine_.Runtime(),railPath_);
     }
-    const Vector3 cameraRight{frameState_.viewMatrix.m[0][0],frameState_.viewMatrix.m[1][0],frameState_.viewMatrix.m[2][0]};
+    const ge3::Vector3 cameraRight{frameState_.viewMatrix.m[0][0],frameState_.viewMatrix.m[1][0],frameState_.viewMatrix.m[2][0]};
     DispatchEnemyProjectilePresentation(visibleDt,false,frame.cameraEye,cameraRight,frame.cameraUp);
     railPulseShots_.Update(visibleDt);railPrimaryKills_.Update(visibleDt);
     railLockVolley_.UpdateDefeatPresentation(visibleDt);
@@ -299,7 +299,7 @@ bool AppRunLoop::RetryRailCheckpoint() {
         railShooterRideMotionEnvelope_.Reset();
         const auto& checkpoint=railShooterRetryCoordinator_.Checkpoint();
         if(railRetryPresentation_.Restore(checkpoint.runIndex,checkpoint.revision,BindRailRetryFollowers())) {
-            frameState_.viewProjectionMatrix=Multiply(frameState_.viewMatrix,frameState_.projMatrix);
+            frameState_.viewProjectionMatrix=ge3::Multiply(frameState_.viewMatrix,frameState_.projMatrix);
             runtimeState_.cameraWorldPosition=frameState_.cameraWorldPosition;
             scene_.UpdateCameraWorldPosition(frameState_.cameraWorldPosition);
             LogRailRetryBoundary("restore");

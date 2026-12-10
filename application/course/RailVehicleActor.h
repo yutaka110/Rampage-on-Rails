@@ -11,7 +11,7 @@ struct RailVehicleActorDefinition final {
     uint32_t actorId = 0xF0000001u;
     std::string meshId = "rail_vehicle.mine_cart";
     std::string fallbackMeshId = "animated_cube";
-    Vector3 visualScale{1.0f, 1.0f, 1.0f};
+    ge3::Vector3 visualScale{1.0f, 1.0f, 1.0f};
     bool visible = true;
 
     bool Validate(std::string* errorMessage = nullptr) const;
@@ -26,15 +26,15 @@ struct RailVehicleActorFrame final {
     std::string vehicleId;
     std::string meshId;
     std::string fallbackMeshId;
-    Vector3 visualScale{1.0f, 1.0f, 1.0f};
-    Vector3 position{};
-    Vector3 forward{0.0f, 0.0f, 1.0f};
-    Vector3 up{0.0f, 1.0f, 0.0f};
-    Vector3 right{1.0f, 0.0f, 0.0f};
-    Vector3 playerMountPosition{};
-    Vector3 weaponMountPosition{};
-    Vector3 cameraMountPosition{};
-    Vector3 damageVfxMountPosition{};
+    ge3::Vector3 visualScale{1.0f, 1.0f, 1.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 forward{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 up{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 right{1.0f, 0.0f, 0.0f};
+    ge3::Vector3 playerMountPosition{};
+    ge3::Vector3 weaponMountPosition{};
+    ge3::Vector3 cameraMountPosition{};
+    ge3::Vector3 damageVfxMountPosition{};
     float visualBankDegrees = 0.0f;
     float visualPitchDegrees = 0.0f;
     float visualYawDegrees = 0.0f;

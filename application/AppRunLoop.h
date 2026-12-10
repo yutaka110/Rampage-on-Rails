@@ -182,7 +182,7 @@ namespace editor { class EditorViewportOverlayService; }
 class AppRunLoop : private AppSceneHost {
 public:
     AppRunLoop(
-        DebugCamera& debugCamera,
+        ge3::camera::DebugCamera& debugCamera,
         AppRuntimeState& runtimeState,
         AppSceneResources& scene,
         AppParticleSystem& particleSystem,
@@ -191,14 +191,14 @@ public:
         AppPipelines& appPipelines,
         AppRenderResources& renderResources,
         AppAudio& audio,
-        graphics::SwapChain& swapChain,
-        core::CommandListPool& clPool,
+        ge3::graphics::SwapChain& swapChain,
+        ge3::core::CommandListPool& clPool,
         EngineContext& engineContext,
         ge3::core::DescriptorHeapSet& heaps,
-        core::Device& dev,
+        ge3::core::Device& dev,
         HWND hwnd,
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap,
-        Matrix4x4* wvpData,
+        ge3::Matrix4x4* wvpData,
         uint32_t windowWidth,
         uint32_t windowHeight,
         FrameLoopState& frameState,
@@ -308,8 +308,8 @@ private:
         const RailSpeedDirectorFrame& speedFrame,
         const RailCameraDirectorFrame& cameraFrame,
         const CourseCollisionFrameStats& collisionStats);
-    int ProcessRailLockOnRelease(const Vector3& muzzlePosition, float deltaTime);
-    void QueueRailLockIceProjectile(const Vector3& start, const Vector3& target, int shotIndex);
+    int ProcessRailLockOnRelease(const ge3::Vector3& muzzlePosition, float deltaTime);
+    void QueueRailLockIceProjectile(const ge3::Vector3& start, const ge3::Vector3& target, int shotIndex);
     bool IsRailShooterSceneActive() const;
     void LogRailShooterRuntimeDiagnostics(const char* reason);
     struct RailPerfFrameSample {
@@ -379,15 +379,15 @@ private:
     void DispatchEnemyProjectilePresentation(
         float deltaTime,
         bool gameplayActive,
-        const Vector3& cameraPosition,
-        const Vector3& cameraRight,
-        const Vector3& cameraUp);
+        const ge3::Vector3& cameraPosition,
+        const ge3::Vector3& cameraRight,
+        const ge3::Vector3& cameraUp);
     void ResetEnemyProjectilePresentation(bool resetGrazeState = true);
     bool WasKeyPressed(int virtualKey);
     void UpdateRailGameOver(float deltaTime);
     bool RetryRailCheckpoint();
 
-    DebugCamera& debugCamera_;
+    ge3::camera::DebugCamera& debugCamera_;
     // The free editor camera and the possessed game-camera view must not
     // share transform state. Ejecting may inspect a frozen runtime without
     // mutating the camera owned by gameplay/course simulation.
@@ -404,14 +404,14 @@ private:
     AppPipelines& appPipelines_;
     AppRenderResources& renderResources_;
     AppAudio& audio_;
-    graphics::SwapChain& swapChain_;
-    core::CommandListPool& clPool_;
+    ge3::graphics::SwapChain& swapChain_;
+    ge3::core::CommandListPool& clPool_;
     EngineContext& engineContext_;
     ge3::core::DescriptorHeapSet& heaps_;
-    core::Device& dev_;
+    ge3::core::Device& dev_;
     HWND hwnd_ = nullptr;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap_;
-    Matrix4x4* wvpData_;
+    ge3::Matrix4x4* wvpData_;
     uint32_t windowWidth_;
     uint32_t windowHeight_;
     FrameLoopState& frameState_;
@@ -569,52 +569,52 @@ private:
         railEnemyAttackDefenseValidation_{};
     EnemyProjectileAudioSettings railEnemyProjectileAudioSettings_{};
     float railEnemyProjectilePresentationTime_ = 0.0f;
-    audio::SoundHandle railTelegraphAcquiredSound_{};
-    audio::SoundHandle railTelegraphImminentSound_{};
-    audio::SoundHandle railTelegraphFiredSound_{};
-    audio::SoundHandle railSessionStartSound_{};
-    audio::SoundHandle railSessionCheckpointSound_{};
-    audio::SoundHandle railSessionDamageSound_{};
-    audio::SoundHandle railSessionVictorySound_{};
-    audio::SoundHandle railClearTimeSound_{};
+    ge3::audio::SoundHandle railTelegraphAcquiredSound_{};
+    ge3::audio::SoundHandle railTelegraphImminentSound_{};
+    ge3::audio::SoundHandle railTelegraphFiredSound_{};
+    ge3::audio::SoundHandle railSessionStartSound_{};
+    ge3::audio::SoundHandle railSessionCheckpointSound_{};
+    ge3::audio::SoundHandle railSessionDamageSound_{};
+    ge3::audio::SoundHandle railSessionVictorySound_{};
+    ge3::audio::SoundHandle railClearTimeSound_{};
     uint8_t railClearTimePresentsRemaining_=0;
-    audio::SoundHandle railSessionDefeatSound_{};
-    audio::SoundHandle railSessionRetrySound_{};
-    audio::SoundHandle railVehicleRollingSound_{};
-    audio::SoundHandle railVehicleJointSound_{};
-    audio::SoundHandle railVehicleBrakeSound_{};
-    audio::SoundHandle railProjectileCartHitSound_{},railHeavyCartHitSound_{};
-    audio::SoundHandle railBrakeBiteSound_{},railBrakeLoopSound_{},railBrakeReleaseSound_{},railBrakeRoundPassSound_{};
-    audio::SoundHandle railSiegeTurretFireSound_{};
-    audio::SoundHandle railSiegeTurretLatchSound_{};
+    ge3::audio::SoundHandle railSessionDefeatSound_{};
+    ge3::audio::SoundHandle railSessionRetrySound_{};
+    ge3::audio::SoundHandle railVehicleRollingSound_{};
+    ge3::audio::SoundHandle railVehicleJointSound_{};
+    ge3::audio::SoundHandle railVehicleBrakeSound_{};
+    ge3::audio::SoundHandle railProjectileCartHitSound_{},railHeavyCartHitSound_{};
+    ge3::audio::SoundHandle railBrakeBiteSound_{},railBrakeLoopSound_{},railBrakeReleaseSound_{},railBrakeRoundPassSound_{};
+    ge3::audio::SoundHandle railSiegeTurretFireSound_{};
+    ge3::audio::SoundHandle railSiegeTurretLatchSound_{};
     float railBrakeLoopGain_=0,railBrakePassDuck_=0;
     uint64_t railBrakePassProjectile_=0;
     bool railBrakeLoopPlaying_=false;
-    audio::SoundHandle railVehicleStopSound_{};
-    audio::SoundHandle railVehicleCollisionSound_{};
-    audio::SoundHandle railVehicleEvasionStartSound_{};
-    audio::SoundHandle railVehicleEvasionRecoverSound_{};
-    audio::SoundHandle railVehicleEvasionReadySound_{};
-    audio::SoundHandle railEnemySpawnSound_{};
-    audio::SoundHandle railEnemyEngageSound_{};
-    audio::SoundHandle railEnemyAttackSound_{};
-    audio::SoundHandle railEnemyHitReactSound_{};
-    audio::SoundHandle railEnemyDeathSound_{};
-    audio::SoundHandle railEnemyCoreBreakSound_{};
-    audio::SoundHandle railEnemyProjectileLaunchSound_{};
-    audio::SoundHandle railEnemyProjectileFlyBySound_{};
-    audio::SoundHandle railEnemyProjectileImpactSound_{};
-    audio::SoundHandle railOrdinaryInterceptSound_{};
-    audio::SoundHandle railGrazeSound_{};
-    audio::SoundHandle railGrazeChainSound_{};
-    audio::SoundHandle railThreatCriticalSound_{};
-    audio::SoundHandle railThreatClearSound_{};
-    audio::SoundHandle railDefenseOutcomeSuccessSound_{};
-    audio::SoundHandle railDefenseInterruptSound_{};
-    audio::SoundHandle railDefenseShootDownSound_{};
-    audio::SoundHandle railDefenseEvadeSound_{};
-    audio::SoundHandle railDefenseOutcomePerfectSound_{};
-    audio::SoundHandle railDefenseOutcomeFailedSound_{};
+    ge3::audio::SoundHandle railVehicleStopSound_{};
+    ge3::audio::SoundHandle railVehicleCollisionSound_{};
+    ge3::audio::SoundHandle railVehicleEvasionStartSound_{};
+    ge3::audio::SoundHandle railVehicleEvasionRecoverSound_{};
+    ge3::audio::SoundHandle railVehicleEvasionReadySound_{};
+    ge3::audio::SoundHandle railEnemySpawnSound_{};
+    ge3::audio::SoundHandle railEnemyEngageSound_{};
+    ge3::audio::SoundHandle railEnemyAttackSound_{};
+    ge3::audio::SoundHandle railEnemyHitReactSound_{};
+    ge3::audio::SoundHandle railEnemyDeathSound_{};
+    ge3::audio::SoundHandle railEnemyCoreBreakSound_{};
+    ge3::audio::SoundHandle railEnemyProjectileLaunchSound_{};
+    ge3::audio::SoundHandle railEnemyProjectileFlyBySound_{};
+    ge3::audio::SoundHandle railEnemyProjectileImpactSound_{};
+    ge3::audio::SoundHandle railOrdinaryInterceptSound_{};
+    ge3::audio::SoundHandle railGrazeSound_{};
+    ge3::audio::SoundHandle railGrazeChainSound_{};
+    ge3::audio::SoundHandle railThreatCriticalSound_{};
+    ge3::audio::SoundHandle railThreatClearSound_{};
+    ge3::audio::SoundHandle railDefenseOutcomeSuccessSound_{};
+    ge3::audio::SoundHandle railDefenseInterruptSound_{};
+    ge3::audio::SoundHandle railDefenseShootDownSound_{};
+    ge3::audio::SoundHandle railDefenseEvadeSound_{};
+    ge3::audio::SoundHandle railDefenseOutcomePerfectSound_{};
+    ge3::audio::SoundHandle railDefenseOutcomeFailedSound_{};
     uint32_t railTelegraphVibrationController_ = UINT32_MAX;
     uint32_t railSessionVibrationController_ = UINT32_MAX;
     RailLockOnSystem railShooterLockOnSystem_;
@@ -625,21 +625,21 @@ private:
     RailBoostPresentation railBoostVfx_;
     RailBrakePresentation railBrakeVfx_;
     RailCartDamage::Presentation railCartDamageVfx_;
-    audio::SoundHandle railPulseFireSound_{};
-    audio::SoundHandle railPrimaryHitSound_{},railPrimaryArmorSound_{};
-    audio::SoundHandle railPrimaryHullResonance_{},railPrimaryPlateResonance_{};
-    audio::SoundHandle railPrimaryKillSound_{};
-    audio::SoundHandle railBoostIgnitionSound_{};
-    audio::SoundHandle railBoostReleaseSound_{};
-    audio::SoundHandle railEnergyShieldHitSound_{},railEnergyShieldBreakSound_{};
+    ge3::audio::SoundHandle railPulseFireSound_{};
+    ge3::audio::SoundHandle railPrimaryHitSound_{},railPrimaryArmorSound_{};
+    ge3::audio::SoundHandle railPrimaryHullResonance_{},railPrimaryPlateResonance_{};
+    ge3::audio::SoundHandle railPrimaryKillSound_{};
+    ge3::audio::SoundHandle railBoostIgnitionSound_{};
+    ge3::audio::SoundHandle railBoostReleaseSound_{};
+    ge3::audio::SoundHandle railEnergyShieldHitSound_{},railEnergyShieldBreakSound_{};
     uint64_t railEnergyShieldFeedbackSequence_=0;
-    audio::SoundHandle railLockAcquireSound_{}, railLockFullSound_{}, railLockReleaseSound_{}, railLockContactSound_{};
-    audio::SoundHandle railLockFlightSound_{};
+    ge3::audio::SoundHandle railLockAcquireSound_{}, railLockFullSound_{}, railLockReleaseSound_{}, railLockContactSound_{};
+    ge3::audio::SoundHandle railLockFlightSound_{};
     RailAimAssistPresetRegistry railAimAssistPresetRegistry_{};
     struct RailHudAtlasVertex {
-        Vector4 position;
-        Vector2 texcoord;
-        Vector4 color;
+        ge3::Vector4 position;
+        ge3::Vector2 texcoord;
+        ge3::Vector4 color;
     };
     Microsoft::WRL::ComPtr<ID3D12Resource> railLockOnHudAtlasTexture_;
     Microsoft::WRL::ComPtr<ID3D12Resource> railLockOnHudAtlasVertexResource_;
@@ -661,9 +661,9 @@ private:
     uint32_t submissionHudVertexCount_ = 0;
     struct SubmissionHudGlyph {
         uint32_t codepoint = 0;
-        Vector4 uv{};
-        Vector2 size{};
-        Vector2 offset{};
+        ge3::Vector4 uv{};
+        ge3::Vector2 size{};
+        ge3::Vector2 offset{};
         float advance = 0.0f;
         bool valid = false;
     };
@@ -886,11 +886,11 @@ private:
             float lateral = 0.0f;
             float vertical = 0.0f;
             float forward = 0.0f;
-            Vector3 scale = {1.0f, 1.0f, 1.0f};
-            Vector3 rotation = {};
+            ge3::Vector3 scale = {1.0f, 1.0f, 1.0f};
+            ge3::Vector3 rotation = {};
             float minScale = 0.0f;
             float maxScale = 0.0f;
-            Vector3 spread = {};
+            ge3::Vector3 spread = {};
             float clearLaneRadius = 0.0f;
         };
         bool active = false;
@@ -904,23 +904,23 @@ private:
         float startLateral = 0.0f;
         float startVertical = 0.0f;
         float startForward = 0.0f;
-        Vector3 startScale = {1.0f, 1.0f, 1.0f};
-        Vector3 startRotation = {};
+        ge3::Vector3 startScale = {1.0f, 1.0f, 1.0f};
+        ge3::Vector3 startRotation = {};
         float startMinScale = 0.0f;
         float startMaxScale = 0.0f;
-        Vector3 startSpread = {};
+        ge3::Vector3 startSpread = {};
         float startClearLaneRadius = 0.0f;
-        Vector3 pivotWorld = {};
-        Vector3 localAxes[3] = {
+        ge3::Vector3 pivotWorld = {};
+        ge3::Vector3 localAxes[3] = {
             {1.0f, 0.0f, 0.0f},
             {0.0f, 1.0f, 0.0f},
             {0.0f, 0.0f, 1.0f}};
-        Vector3 handleAxes[3] = {
+        ge3::Vector3 handleAxes[3] = {
             {1.0f, 0.0f, 0.0f},
             {0.0f, 1.0f, 0.0f},
             {0.0f, 0.0f, 1.0f}};
-        Vector3 constraintPlaneNormal = {};
-        Vector3 startConstraintPoint = {};
+        ge3::Vector3 constraintPlaneNormal = {};
+        ge3::Vector3 startConstraintPoint = {};
         float startAxisParameter = 0.0f;
         float handleLength = 1.0f;
         bool constraintValid = false;
@@ -949,22 +949,22 @@ private:
     void BeginRailGameplayEntry();
     void RestartRailRun();
     bool railResultReturnActive_=false;
-    DirectionalLight railTitleSavedLight_{};
-    PointLight railTitleSavedPointLight_{};
-    SpotLight railTitleSavedSpotLight_{};
+    ge3::DirectionalLight railTitleSavedLight_{};
+    ge3::PointLight railTitleSavedPointLight_{};
+    ge3::SpotLight railTitleSavedSpotLight_{};
     std::array<float,4> railTitleSavedClearColor_{};
     bool railTitleSavedSkybox_ = false;
     bool railTitleSavedBackdrop_ = false;
     std::vector<PostProcessPass> railTitleSavedPostProcess_;
-    audio::SoundHandle railTitleAmbience_{};
-    audio::SoundHandle railSandTransitionSound_{};
+    ge3::audio::SoundHandle railTitleAmbience_{};
+    ge3::audio::SoundHandle railSandTransitionSound_{};
     RailSandTransitionAudioClock railSandTransitionAudioClock_{};
-    audio::SoundHandle railTitleTunnelAmbience_{};
-    audio::SoundHandle railTitleReticleBootSound_{};
-    audio::SoundHandle railTitleGaugesBootSound_{};
-    audio::SoundHandle railReadySound_{}, railGoSound_{};
-    audio::SoundHandle railDroneFlybySound_{};
-    audio::SoundHandle railDroneWingmanFlybySound_{};
+    ge3::audio::SoundHandle railTitleTunnelAmbience_{};
+    ge3::audio::SoundHandle railTitleReticleBootSound_{};
+    ge3::audio::SoundHandle railTitleGaugesBootSound_{};
+    ge3::audio::SoundHandle railReadySound_{}, railGoSound_{};
+    ge3::audio::SoundHandle railDroneFlybySound_{};
+    ge3::audio::SoundHandle railDroneWingmanFlybySound_{};
     bool railTitleAmbiencePlaying_ = false;
     bool railTitleTunnelAmbiencePlaying_ = false;
     float railTitleAudioGain_ = 0.0f;
@@ -986,21 +986,21 @@ private:
     };
     RailMinibossCombatDirector railMinibossCombat_{};
     RailHeavyInterceptPresentation railHeavyIntercept_{};
-    Vector2 railFirstDefenseAnchor_{.5f,.45f};
+    ge3::Vector2 railFirstDefenseAnchor_{.5f,.45f};
     int railFirstDefenseAnchorPart_=-1;
     RailLockIntroPresentation railLockIntro_{};
     RailBasicTutorial railBasicTutorial_{};
     RailNeedlesPatrol railNeedlesPatrol_{};
     RailVeilModelPresentation railVeilModel_{};
     RailEliteFirePresentation railEliteFire_{};
-    std::array<audio::SoundHandle,4> railEliteSounds_{};
-    std::array<audio::SoundHandle,6> railEscapeSounds_{};
-    audio::SoundHandle railArchCrackSound_{};
-    audio::SoundHandle railArchLandSound_{};
-    audio::SoundHandle railCarrierInterceptSound_{};
-    audio::SoundHandle railCarrierBatteryHitSound_{};
-    audio::SoundHandle railFangInterceptSound_{};
-    audio::SoundHandle railFangCounterSound_{};
+    std::array<ge3::audio::SoundHandle,4> railEliteSounds_{};
+    std::array<ge3::audio::SoundHandle,6> railEscapeSounds_{};
+    ge3::audio::SoundHandle railArchCrackSound_{};
+    ge3::audio::SoundHandle railArchLandSound_{};
+    ge3::audio::SoundHandle railCarrierInterceptSound_{};
+    ge3::audio::SoundHandle railCarrierBatteryHitSound_{};
+    ge3::audio::SoundHandle railFangInterceptSound_{};
+    ge3::audio::SoundHandle railFangCounterSound_{};
     bool railEliteChargePlaying_=false;
     CaveOpeningLighting caveOpeningLighting_{};
     std::array<RailBouncePatch, 5> caveWallBounce_{};
@@ -1008,7 +1008,7 @@ private:
     float railTitleDustTimer_ = 0.0f;
     std::vector<uint32_t> railTitleDustIds_;
     RailTitleScene railTitleScene_;
-    Vector2 railTitleLensSourceScreen_{0.44f,0.54f};
+    ge3::Vector2 railTitleLensSourceScreen_{0.44f,0.54f};
     uint32_t railTitleLensSourceSeed_ = 0;
     CourseSpawnRuntime railTitleEmptySpawns_;
     RailTitleMenu railTitleMenu_;
@@ -1019,8 +1019,8 @@ private:
     std::array<bool, 256> previousKeyDown_{};
     AppInputEdges inputEdges_;
     RailAttackWarningPresentation railAttackWarningPresentation_;
-    std::array<std::array<audio::SoundHandle,3>,3> railAttackWarningSounds_{};
-    std::array<audio::SoundHandle,3> railAttackChargeLoops_{};
+    std::array<std::array<ge3::audio::SoundHandle,3>,3> railAttackWarningSounds_{};
+    std::array<ge3::audio::SoundHandle,3> railAttackChargeLoops_{};
     int railAttackChargeWeapon_=-1;
     AppGamepadInput submissionGamepad_{};
     AppGamepadInput railAimGamepad_{};

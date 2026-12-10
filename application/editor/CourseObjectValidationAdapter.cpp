@@ -38,7 +38,7 @@ void AddIssue(
     report.AddIssue(std::move(issue));
 }
 
-bool HasNonPositiveComponent(const Vector3& value) {
+bool HasNonPositiveComponent(const ge3::Vector3& value) {
     return value.x <= 0.0f || value.y <= 0.0f || value.z <= 0.0f;
 }
 

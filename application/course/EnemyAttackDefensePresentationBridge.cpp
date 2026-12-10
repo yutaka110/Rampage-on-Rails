@@ -67,7 +67,7 @@ EnemyAttackDefensePromptAction SelectAction(
     return EnemyAttackDefensePromptAction::None;
 }
 
-Vector4 ColorFor(EnemyAttackDefensePromptAction action) noexcept {
+ge3::Vector4 ColorFor(EnemyAttackDefensePromptAction action) noexcept {
     switch (action) {
     case EnemyAttackDefensePromptAction::Interrupt:
         return {1.0f, 0.72f, 0.16f, 1.0f};

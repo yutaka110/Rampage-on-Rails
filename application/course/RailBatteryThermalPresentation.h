@@ -68,37 +68,37 @@ inline RailBatteryThermalFrame BuildRailBatteryThermalFrame(const CourseEnemyAct
 // Bounded world effects attached to the aimed head. All flow uses gameplay
 // age or the real charge fraction; pause and checkpoint need no new clock.
 inline std::vector<RailWarningSprite> BuildRailBatteryThermalSprites(const CourseEnemyActor& actor,
-        const RailBatteryThermalFrame& frame,const RailPath& rail,Vector3 rotation,Vector3 right,Vector3 up) {
+        const RailBatteryThermalFrame& frame,const RailPath& rail,ge3::Vector3 rotation,ge3::Vector3 right,ge3::Vector3 up) {
     std::vector<RailWarningSprite> sprites;sprites.reserve(32);
     if(!frame.valid || frame.phase==RailBatteryThermalPhase::Destroyed || frame.phase==RailBatteryThermalPhase::Inactive)return sprites;
     const auto sample=rail.Evaluate(actor.desc.spawnDistance+actor.desc.distanceOffset);
     const auto center=ResolveEnemyProjectileWorldPosition(sample,{actor.desc.lateralOffset,actor.desc.verticalOffset,
         actor.desc.spawnDistance+actor.desc.distanceOffset});
     const float size=actor.desc.radius;
-    const auto world=MakeAffineMatrix({size,size,size},rotation,center);
-    const auto point=[&](Vector3 p){return Vector3{p.x*world.m[0][0]+p.y*world.m[1][0]+p.z*world.m[2][0]+world.m[3][0],
+    const auto world=ge3::MakeAffineMatrix({size,size,size},rotation,center);
+    const auto point=[&](ge3::Vector3 p){return ge3::Vector3{p.x*world.m[0][0]+p.y*world.m[1][0]+p.z*world.m[2][0]+world.m[3][0],
         p.x*world.m[0][1]+p.y*world.m[1][1]+p.z*world.m[2][1]+world.m[3][1],p.x*world.m[0][2]+p.y*world.m[1][2]+p.z*world.m[2][2]+world.m[3][2]};};
     const bool charging=frame.phase==RailBatteryThermalPhase::Charging || frame.phase==RailBatteryThermalPhase::Imminent;
     const bool firing=frame.phase==RailBatteryThermalPhase::Firing,counter=frame.phase==RailBatteryThermalPhase::Counter;
     const auto& palette=RailEnemyEnergy::For(frame.heavy?RailEnemyEnergy::BatteryKind::Heavy:RailEnemyEnergy::BatteryKind::Gatling);
-    const Vector4 ink=counter?Vector4{2.2f,1.3f,.25f,1}:palette.trail;
-    const auto glow=[&](Vector3 at,float radius,float alpha,Vector4 color){
+    const ge3::Vector4 ink=counter?ge3::Vector4{2.2f,1.3f,.25f,1}:palette.trail;
+    const auto glow=[&](ge3::Vector3 at,float radius,float alpha,ge3::Vector4 color){
         if(alpha>.001f)sprites.push_back({point(at),{right.x*radius*size,right.y*radius*size,right.z*radius*size},
             {up.x*radius*size,up.y*radius*size,up.z*radius*size},RailEnemyEnergy::Alpha(color,alpha),16});};
-    const auto streak=[&](Vector3 a,Vector3 b,float width,float alpha,Vector4 color){
-        const auto from=point(a),to=point(b);const Vector3 half{(to.x-from.x)*.5f,(to.y-from.y)*.5f,(to.z-from.z)*.5f};
-        const Vector3 middle{(to.x+from.x)*.5f,(to.y+from.y)*.5f,(to.z+from.z)*.5f};
+    const auto streak=[&](ge3::Vector3 a,ge3::Vector3 b,float width,float alpha,ge3::Vector4 color){
+        const auto from=point(a),to=point(b);const ge3::Vector3 half{(to.x-from.x)*.5f,(to.y-from.y)*.5f,(to.z-from.z)*.5f};
+        const ge3::Vector3 middle{(to.x+from.x)*.5f,(to.y+from.y)*.5f,(to.z+from.z)*.5f};
         if(alpha>.001f)sprites.push_back({middle,half,{up.x*width*size,up.y*width*size,up.z*width*size},RailEnemyEnergy::Alpha(color,alpha),32});};
     if(frame.counterHitAge>=0) {
         const float age=frame.counterHitAge;
         const auto fade=[&](float end){return 1-(std::clamp)(age/end,0.0f,1.0f);};
-        const Vector3 bore{0,.32f,-RailTurret::ForMesh(actor.desc.meshId).muzzleForward};
+        const ge3::Vector3 bore{0,.32f,-RailTurret::ForMesh(actor.desc.meshId).muzzleForward};
         glow(bore,.54f,fade(.13f),{5.0f,3.3f,1.50f,1});
         for(float side:{-1.f,1.f}) {
-            const Vector3 vent{side*.78f,.66f,-.94f};
+            const ge3::Vector3 vent{side*.78f,.66f,-.94f};
             for(int i=0;i<3;++i) {
                 const float travel=age*(3.4f+.74f*float(i));
-                const auto tip=[&](float d){return Vector3{vent.x+side*d*.92f,
+                const auto tip=[&](float d){return ge3::Vector3{vent.x+side*d*.92f,
                     vent.y+d*(.68f-.39f*float(i))-.22f*d*d,vent.z-d*.38f};};
                 streak(tip((std::max)(0.f,travel-.42f)),tip(travel),.027f,fade(.31f),{3.6f,1.85f,.47f,1});
             }
@@ -118,13 +118,13 @@ inline std::vector<RailWarningSprite> BuildRailBatteryThermalSprites(const Cours
         if(!frame.heavy)for(int cell=0;cell<3;++cell) {
             const float stage=(std::clamp)(frame.charge*3-cell,0.0f,1.0f);
             const float light=charging?.12f+.78f*stage:firing?.85f:frame.heat*.50f;
-            const Vector3 position{side*.85f,.08f+float(cell)*.20f,-.27f};
+            const ge3::Vector3 position{side*.85f,.08f+float(cell)*.20f,-.27f};
             glow(position,.10f,light,ink);
         }
         if(frame.heavy && (charging || firing)) {
-            const Vector3 port{side*.85f,.50f,-.86f},muzzle{0,.32f,-RailTurret::ForMesh(actor.desc.meshId).muzzleForward};
+            const ge3::Vector3 port{side*.85f,.50f,-.86f},muzzle{0,.32f,-RailTurret::ForMesh(actor.desc.meshId).muzzleForward};
             const float t=frame.charge*frame.charge;
-            const Vector3 flow{port.x+(muzzle.x-port.x)*t,port.y+(muzzle.y-port.y)*t,port.z+(muzzle.z-port.z)*t};
+            const ge3::Vector3 flow{port.x+(muzzle.x-port.x)*t,port.y+(muzzle.y-port.y)*t,port.z+(muzzle.z-port.z)*t};
             glow(port,.18f,firing?.45f:.25f+.55f*frame.charge,palette.halo);
             if(charging){streak(port,flow,.055f,.25f+.35f*frame.charge,palette.trail);glow(flow,.09f,.60f,palette.hot);}
         }
@@ -137,7 +137,7 @@ inline std::vector<RailWarningSprite> BuildRailBatteryThermalSprites(const Cours
                 const float age=frame.clock*.85f+float(wisp)/3;
                 const float phase=age-std::floor(age);
                 const float alpha=frame.heat*gate*std::sin(phase*3.14159265f)*(frame.heavy?.24f:.14f);
-                const Vector3 at{side*(.86f+phase*.24f),.80f+phase*(frame.heavy?1.2f:.8f),.12f};
+                const ge3::Vector3 at{side*(.86f+phase*.24f),.80f+phase*(frame.heavy?1.2f:.8f),.12f};
                 const float r=(frame.heavy?.22f:.14f)+phase*.10f;
                 if(alpha>.001f)sprites.push_back({point(at),{right.x*r*size,right.y*r*size,right.z*r*size},
                     {up.x*r*size*2,up.y*r*size*2,up.z*r*size*2},

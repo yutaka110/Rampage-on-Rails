@@ -27,7 +27,7 @@ class TerrainChunkManager;
 
 struct CourseMeshModelBinding {
     std::string name;
-    Matrix4x4 rootLocal = MakeIdentity4x4();
+    ge3::Matrix4x4 rootLocal = ge3::MakeIdentity4x4();
     bool loaded = false;
 };
 
@@ -54,17 +54,17 @@ RailPathSample TerrainPlacementGroundAnchor(const RailPath& railPath, const Cour
 // These authored OBJ surfaces share the gameplay terrain PBR pipeline.
 bool IsTitleLandscapeMesh(std::string_view meshId);
 bool IsGameplayLandscapeMesh(std::string_view meshId);
-Material BuildTitleLandscapePbrMaterial(std::string_view meshId);
-Material BuildGameplayLandscapePbrMaterial(std::string_view meshId = {});
-Material BuildRailStartupRearMaterial(const Material& gameplayTerrain);
+ge3::Material BuildTitleLandscapePbrMaterial(std::string_view meshId);
+ge3::Material BuildGameplayLandscapePbrMaterial(std::string_view meshId = {});
+ge3::Material BuildRailStartupRearMaterial(const ge3::Material& gameplayTerrain);
 bool IsCarrierBatterySurfaceMesh(std::string_view meshId);
-Material BuildCarrierBatterySurfaceMaterial(std::string_view meshId,const Vector4& tint,
+ge3::Material BuildCarrierBatterySurfaceMaterial(std::string_view meshId,const ge3::Vector4& tint,
     float hitFlash=0,float counter=0);
 
 struct RailStartupRearScenery final {
     const char* meshId;
     const char* modelId;
-    Vector3 position{}, rotation{}, scale{1,1,1};
+    ge3::Vector3 position{}, rotation{}, scale{1,1,1};
 };
 float RailStartupRearFloorHeight(float forwardDistance);
 std::array<RailStartupRearScenery,3> BuildRailStartupRearScenery(const RailPath& railPath);
@@ -80,9 +80,9 @@ struct CourseMeshRenderItem {
     float sortDistance = 0.0f;
     bool visible = false;
     Microsoft::WRL::ComPtr<ID3D12Resource> transformResource;
-    TransformationMatrix* transformData = nullptr;
+    ge3::TransformationMatrix* transformData = nullptr;
     Microsoft::WRL::ComPtr<ID3D12Resource> materialResource;
-    Material* materialData = nullptr;
+    ge3::Material* materialData = nullptr;
     bool useMaterialOverride = false;
 };
 
@@ -90,26 +90,26 @@ class CourseMeshRenderQueue {
 public:
     bool Initialize(Microsoft::WRL::ComPtr<ID3D12Device> device, size_t capacity = 128);
     void Reset();
-    void SyncStartupRearMaterial(const Material& gameplayTerrain);
+    void SyncStartupRearMaterial(const ge3::Material& gameplayTerrain);
     void AppendTwinShieldDrone(const TwinShieldDronePose& pose,
         std::span<const CourseMeshModelBinding> models,
-        const Matrix4x4& viewMatrix, const Matrix4x4& projMatrix);
+        const ge3::Matrix4x4& viewMatrix, const ge3::Matrix4x4& projMatrix);
     void AppendTerrain(std::span<const CourseTerrainPlacement> placements,float currentDistance,
         const RailPath& railPath,std::span<const CourseMeshModelBinding> models,
-        const Matrix4x4& viewMatrix,const Matrix4x4& projMatrix,
+        const ge3::Matrix4x4& viewMatrix,const ge3::Matrix4x4& projMatrix,
         const TerrainChunkManager* terrain = nullptr);
     void AppendMothership(const RailMothership::Frame& carrier,
         std::span<const CourseMeshModelBinding> models,
-        const Matrix4x4& viewMatrix,const Matrix4x4& projMatrix,
-        const RailPath& railPath,Vector3 cartRail,float routeShotAge=-1.0f,Vector3 routeShotTarget={});
+        const ge3::Matrix4x4& viewMatrix,const ge3::Matrix4x4& projMatrix,
+        const RailPath& railPath,ge3::Vector3 cartRail,float routeShotAge=-1.0f,ge3::Vector3 routeShotTarget={});
     void SyncFromCourseRuntime(
         const CourseSpawnRuntime& runtime,
         const CourseAsset* course,
         float currentDistance,
         const RailPath& railPath,
         std::span<const CourseMeshModelBinding> models,
-        const Matrix4x4& viewMatrix,
-        const Matrix4x4& projMatrix,
+        const ge3::Matrix4x4& viewMatrix,
+        const ge3::Matrix4x4& projMatrix,
         const EnemyCombatPresentationBridge* enemyPresentation = nullptr,
         const EnemyEncounterReadabilityDirector* enemyReadability = nullptr,
         bool includeStartupRearScenery = false,
@@ -124,26 +124,26 @@ public:
 private:
     bool WriteFang(CourseMeshRenderItem& hull,const TwinShieldDronePose& pose,
         float recoil,const RailRearArmor* armor,
-        std::span<const CourseMeshModelBinding> models,const Matrix4x4& viewProjection);
+        std::span<const CourseMeshModelBinding> models,const ge3::Matrix4x4& viewProjection);
     bool WriteVeil(CourseMeshRenderItem& hull,const TwinShieldDronePose& pose,
         const RailVeilAttackFrame& attack,bool sensorExposed,bool sensorDamaged,const RailRearArmor* armor,
-        std::span<const CourseMeshModelBinding> models,const Matrix4x4& viewProjection);
+        std::span<const CourseMeshModelBinding> models,const ge3::Matrix4x4& viewProjection);
     void AddStartupRearScenery(const RailPath& railPath,
-        std::span<const CourseMeshModelBinding> models, const Matrix4x4& viewProjection);
+        std::span<const CourseMeshModelBinding> models, const ge3::Matrix4x4& viewProjection);
     void WriteTwinShieldDrone(CourseMeshRenderItem& hull,
         const TwinShieldDronePose& pose, std::span<const CourseMeshModelBinding> models,
-        const Matrix4x4& viewProjection,bool energyShield=false);
+        const ge3::Matrix4x4& viewProjection,bool energyShield=false);
     void AddObstacleInstances(
         const CourseSpawnRuntime& runtime,
         const RailPath& railPath,
         std::span<const CourseMeshModelBinding> models,
-        const Matrix4x4& viewProjection);
+        const ge3::Matrix4x4& viewProjection);
     void AddEnemyInstances(
         const CourseSpawnRuntime& runtime,
         const RailPath& railPath,
         std::span<const CourseMeshModelBinding> models,
-        const Matrix4x4& viewProjection,
-        const Vector3& cameraPosition,
+        const ge3::Matrix4x4& viewProjection,
+        const ge3::Vector3& cameraPosition,
         const EnemyCombatPresentationBridge* enemyPresentation,
         const EnemyEncounterReadabilityDirector* enemyReadability,
         const RailVeilAttackFrame* veilAttack,const RailEliteFirePresentation* eliteFire);
@@ -152,7 +152,7 @@ private:
         float currentDistance,
         const RailPath& railPath,
         std::span<const CourseMeshModelBinding> models,
-        const Matrix4x4& viewProjection);
+        const ge3::Matrix4x4& viewProjection);
     CourseMeshRenderItem* AllocateItem();
     uint32_t ResolveModelIndex(
         std::span<const CourseMeshModelBinding> models,
@@ -160,11 +160,11 @@ private:
         const char* fallbackName) const;
     void WriteItemTransform(
         CourseMeshRenderItem& item,
-        const Matrix4x4& rootLocal,
-        const Vector3& scale,
-        const Vector3& rotate,
-        const Vector3& translate,
-        const Matrix4x4& viewProjection);
+        const ge3::Matrix4x4& rootLocal,
+        const ge3::Vector3& scale,
+        const ge3::Vector3& rotate,
+        const ge3::Vector3& translate,
+        const ge3::Matrix4x4& viewProjection);
 
     std::vector<CourseMeshRenderItem> items_;
     size_t visibleCount_ = 0;

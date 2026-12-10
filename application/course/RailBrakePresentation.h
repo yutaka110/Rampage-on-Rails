@@ -7,15 +7,15 @@
 #include <cstdint>
 
 namespace rail_friction_detail {
-inline Vector3 Add(Vector3 a, Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-inline Vector3 Subtract(Vector3 a, Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
-inline Vector3 Scale(Vector3 v, float s) { return {v.x * s, v.y * s, v.z * s}; }
-inline float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+inline ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
+inline ge3::Vector3 Scale(ge3::Vector3 v, float s) { return {v.x * s, v.y * s, v.z * s}; }
+inline float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 }
 
 struct RailBrakeSpark final {
-    Vector3 position{}, velocity{};
-    Vector3 railOrigin{}, railNormal{}, railRight{};
+    ge3::Vector3 position{}, velocity{};
+    ge3::Vector3 railOrigin{}, railNormal{}, railRight{};
     float age = 1.0f;
     float lifetime = .25f;
     float trailAge = 0.0f;
@@ -25,10 +25,10 @@ struct RailBrakeSpark final {
     bool canBounce = false;
     bool bounced = false;
 
-    static constexpr Vector3 Gravity{0.0f, -29.0f, 0.0f};
+    static constexpr ge3::Vector3 Gravity{0.0f, -29.0f, 0.0f};
 
     bool Visible() const { return age < lifetime; }
-    Vector3 TrailTail() const {
+    ge3::Vector3 TrailTail() const {
         using namespace rail_friction_detail;
         const float speed = std::sqrt(Dot(velocity, velocity));
         const float t = (std::min)({trailAge, .064f, trailLimit / (std::max)(speed, 1.0f)});
@@ -37,7 +37,7 @@ struct RailBrakeSpark final {
 };
 
 struct RailFrictionFlash final {
-    Vector3 position{}, normal{};
+    ge3::Vector3 position{}, normal{};
     float age = 1.0f;
     float lifetime = .06f;
     float energy = 0.0f;
@@ -102,9 +102,9 @@ public:
             std::any_of(flashes_.begin(), flashes_.end(), [](const auto& f) { return f.Intensity() > 0; });
     }
 
-    std::array<Vector4, 2> Lights() const {
+    std::array<ge3::Vector4, 2> Lights() const {
         using namespace rail_friction_detail;
-        std::array<Vector4, 2> lights{};
+        std::array<ge3::Vector4, 2> lights{};
         for (size_t i = 0; i < lights.size(); ++i) {
             const auto& flash = flashes_[i];
             const auto source = Add(flash.position, Scale(flash.normal, .26f));

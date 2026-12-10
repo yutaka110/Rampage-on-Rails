@@ -24,7 +24,7 @@ struct CourseEnemyViewportEditSettings final {
     std::string defaultActorAssetId = "drone";
     std::string defaultBulletPatternId;
     std::string defaultWaveGroupGuid;
-    Vector3 duplicateOffset{2.0f, 0.0f, 0.0f};
+    ge3::Vector3 duplicateOffset{2.0f, 0.0f, 0.0f};
     bool offsetSnap = false;
     float offsetSnapSize = 1.0f;
     uint32_t railProjectionSubdivisions = 48;
@@ -124,7 +124,7 @@ private:
         const EditorViewportCoordinateService& coordinates,
         float displayX,
         float displayY,
-        Vector3& worldPosition) const;
+        ge3::Vector3& worldPosition) const;
     RailAnchor SnapAnchor(RailAnchor anchor) const;
 
     CourseEnemyEditorController* controller_ = nullptr;
@@ -148,9 +148,9 @@ private:
     float marqueeCurrentRenderY_ = 0.0f;
     bool marqueeAdditive_ = false;
     CourseEnemyPlacement dragOriginal_{};
-    Vector3 dragPlanePoint_{};
-    Vector3 dragPlaneNormal_{0.0f, 1.0f, 0.0f};
-    Vector3 dragOffset_{};
+    ge3::Vector3 dragPlanePoint_{};
+    ge3::Vector3 dragPlaneNormal_{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 dragOffset_{};
     uint64_t dragExpectedRevision_ = 0;
     uint32_t bindingGeneration_ = 0;
 };

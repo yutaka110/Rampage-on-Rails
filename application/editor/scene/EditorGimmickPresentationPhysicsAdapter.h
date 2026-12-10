@@ -18,9 +18,9 @@ struct EditorGimmickPresentationState {
     std::string entityGuid;
     std::string definitionId;
     uint64_t sourceHash = 0;
-    Vector3 authoredTranslation{};
-    Vector3 runtimeTranslation{};
-    Vector3 translationOffset{};
+    ge3::Vector3 authoredTranslation{};
+    ge3::Vector3 runtimeTranslation{};
+    ge3::Vector3 translationOffset{};
     bool rendererBacked = false;
     bool meshPhysicsPoseDriven = false;
     bool boxCollisionBacked = false;
@@ -29,18 +29,18 @@ struct EditorGimmickPresentationState {
 struct EditorGimmickRuntimePhysicsBody {
     std::string stableId;
     std::string entityGuid;
-    Vector3 localCenter{};
-    Vector3 localSize{};
-    Vector3 boundsMin{};
-    Vector3 boundsMax{};
+    ge3::Vector3 localCenter{};
+    ge3::Vector3 localSize{};
+    ge3::Vector3 boundsMin{};
+    ge3::Vector3 boundsMax{};
     bool gimmickDriven = false;
 };
 
 struct EditorGimmickRuntimePhysicsRayHit {
     std::string stableId;
     std::string entityGuid;
-    Vector3 position{};
-    Vector3 normal{};
+    ge3::Vector3 position{};
+    ge3::Vector3 normal{};
     float distance = 0.0f;
     bool valid = false;
 };
@@ -85,12 +85,12 @@ public:
         std::string_view entityGuid) const noexcept;
 
     EditorGimmickRuntimePhysicsRayHit Raycast(
-        const Vector3& origin,
-        const Vector3& direction,
+        const ge3::Vector3& origin,
+        const ge3::Vector3& direction,
         float maximumDistance = 100000.0f) const noexcept;
     std::vector<const EditorGimmickRuntimePhysicsBody*> OverlapAabb(
-        const Vector3& boundsMin,
-        const Vector3& boundsMax) const;
+        const ge3::Vector3& boundsMin,
+        const ge3::Vector3& boundsMax) const;
 
 private:
     bool ApplyPresentation(

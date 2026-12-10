@@ -9,7 +9,7 @@
 namespace editor {
 namespace {
 
-Vector4 ToVectorColor(uint32_t rgba) {
+ge3::Vector4 ToVectorColor(uint32_t rgba) {
     return {
         static_cast<float>(rgba & 0xffu) / 255.0f,
         static_cast<float>((rgba >> 8) & 0xffu) / 255.0f,
@@ -32,8 +32,8 @@ uint32_t MarkerColor(
 bool SubmitWorldLine(
     const EditorViewportCoordinateService& coordinates,
     EditorViewportOverlayCommandSink& sink,
-    const Vector3& a,
-    const Vector3& b,
+    const ge3::Vector3& a,
+    const ge3::Vector3& b,
     uint32_t color,
     float thickness,
     bool selected,
@@ -86,8 +86,8 @@ void CourseWaveViewportRenderer::Build(
             if (!wave.editorVisible || wave.nextWaveGuid.empty()) continue;
             const CourseWaveDefinition* next = model->Find(wave.nextWaveGuid);
             if (next == nullptr || !next->editorVisible) continue;
-            const Vector3 a = rail.RuntimePath().Evaluate(wave.triggerRailDistance).position;
-            const Vector3 b = rail.RuntimePath().Evaluate(next->triggerRailDistance).position;
+            const ge3::Vector3 a = rail.RuntimePath().Evaluate(wave.triggerRailDistance).position;
+            const ge3::Vector3 b = rail.RuntimePath().Evaluate(next->triggerRailDistance).position;
             const bool selected = selectedWaveGuids_.contains(wave.editorGuid) ||
                 selectedWaveGuids_.contains(next->editorGuid);
             SubmitWorldLine(*context.coordinates, sink, a, b,
@@ -165,10 +165,10 @@ void CourseWaveViewportRenderer::AppendDebugDraw(
         const bool selected = selectedWaveGuids_.contains(wave.editorGuid);
         const bool hovered = wave.editorGuid == hoveredWaveGuid_;
         const uint32_t color = MarkerColor(style_, wave, selected, hovered);
-        const Vector3 trigger = rail.RuntimePath().Evaluate(wave.triggerRailDistance).position;
+        const ge3::Vector3 trigger = rail.RuntimePath().Evaluate(wave.triggerRailDistance).position;
         debugDraw.AddPoint(trigger, selected ? 1.4f : 0.9f, ToVectorColor(color));
         if (style_.showPrewarmRanges && wave.prewarmDistance > 0.0f) {
-            const Vector3 prewarm = rail.RuntimePath().Evaluate(
+            const ge3::Vector3 prewarm = rail.RuntimePath().Evaluate(
                 (std::max)(0.0f, wave.triggerRailDistance - wave.prewarmDistance)).position;
             debugDraw.AddLine(prewarm, trigger, ToVectorColor(style_.prewarmColor));
         }

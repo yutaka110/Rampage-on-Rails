@@ -128,7 +128,7 @@ void RailShooterHudPresentationBridge::Update(
     if(input.vehicleDamage && input.vehicleDamage->hasImpactDirection &&
         input.vehicleDamage->lastConsumedResultSequence>lastVehicleDamageSequence_) {
         lastVehicleDamageSequence_=input.vehicleDamage->lastConsumedResultSequence;
-        const Vector2 direction=input.vehicleDamage->impactDirectionScreen;
+        const ge3::Vector2 direction=input.vehicleDamage->impactDirectionScreen;
         const float magnitude=(std::max)(std::abs(direction.x),std::abs(direction.y));
         if(magnitude>0.1f) {
             if(std::abs(direction.x)>magnitude*0.45f) damageDirectionRemaining_[direction.x<0?0:1]=0.65f;

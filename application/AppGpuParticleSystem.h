@@ -24,23 +24,23 @@ public:
     static constexpr uint32_t kMaxGpuParticleEmitters = GE3_PARTICLE_EMITTER_CAPACITY;
 
     struct ParticleRenderSample {
-        Matrix4x4 WVP{};
-        Matrix4x4 World{};
-        Vector4 color{};
-        Vector4 uvRect{0.0f, 0.0f, 1.0f, 1.0f};
+        ge3::Matrix4x4 WVP{};
+        ge3::Matrix4x4 World{};
+        ge3::Vector4 color{};
+        ge3::Vector4 uvRect{0.0f, 0.0f, 1.0f, 1.0f};
         uint32_t textureIndex = 1;
         uint32_t pad[3]{};
     };
 
     struct ParticleStateSample {
-        Vector3 position{};
+        ge3::Vector3 position{};
         float age = 0.0f;
-        Vector3 velocity{};
+        ge3::Vector3 velocity{};
         float lifetime = 0.0f;
-        Vector4 color{};
-        Vector3 scale{};
+        ge3::Vector4 color{};
+        ge3::Vector3 scale{};
         float seed = 0.0f;
-        Vector4 shape{};
+        ge3::Vector4 shape{};
         uint32_t emitterKey = 0;
         uint32_t textureIndex = 1;
         uint32_t pad[2]{};
@@ -61,19 +61,19 @@ public:
         uint32_t spawnRequest = 0;
         uint32_t emitterKey = 0;
         uint32_t pad[2]{};
-        Vector4 tint{};
-        Vector4 scaleAndParams{};
-        Vector4 effectParams{};
-        Vector4 particleShapeParams{};
-        Vector4 emitterParams{};
-        Vector4 uvRect{0.0f, 0.0f, 1.0f, 1.0f};
+        ge3::Vector4 tint{};
+        ge3::Vector4 scaleAndParams{};
+        ge3::Vector4 effectParams{};
+        ge3::Vector4 particleShapeParams{};
+        ge3::Vector4 emitterParams{};
+        ge3::Vector4 uvRect{0.0f, 0.0f, 1.0f, 1.0f};
         uint32_t textureIndex = 1;
         uint32_t pad1[3]{};
     };
 
     struct TrailMeshStreamControlPointSample {
-        Vector4 positionAge{};
-        Vector4 colorWidth{};
+        ge3::Vector4 positionAge{};
+        ge3::Vector4 colorWidth{};
     };
 
     struct TrailMeshStreamSegmentSample {
@@ -84,9 +84,9 @@ public:
     };
 
     struct TrailMeshStreamVertexSample {
-        Vector4 positionUv{};
-        Vector4 color{};
-        Vector4 params{};
+        ge3::Vector4 positionUv{};
+        ge3::Vector4 color{};
+        ge3::Vector4 params{};
     };
 
     struct TrailMeshStreamTelemetry {
@@ -168,16 +168,16 @@ public:
         ID3D12RootSignature* rootSignature,
         ID3D12PipelineState* pipelineState,
         std::string_view stateBufferResource = "ParticleState",
-        const Vector3& emitterPosition = {},
+        const ge3::Vector3& emitterPosition = {},
         float particleLifetime = 0.0f,
         float spawnRadius = 4.0f,
         float spawnCount = 0.0f,
         float randomRotation = 0.0f,
         float scaleYMin = 1.0f,
         float scaleYMax = 1.0f,
-        const Vector4& uvRect = {0.0f, 0.0f, 1.0f, 1.0f},
+        const ge3::Vector4& uvRect = {0.0f, 0.0f, 1.0f, 1.0f},
         uint32_t textureIndex = 1,
-        const Vector4& tint = {0.25f, 0.55f, 1.0f, 1.0f},
+        const ge3::Vector4& tint = {0.25f, 0.55f, 1.0f, 1.0f},
         uint32_t sliceOffset = 0,
         uint32_t sliceCount = 0);
 
@@ -185,11 +185,11 @@ public:
         ID3D12GraphicsCommandList* commandList,
         ID3D12RootSignature* rootSignature,
         ID3D12PipelineState* pipelineState,
-        const Matrix4x4& viewProjection,
+        const ge3::Matrix4x4& viewProjection,
         float deltaTime,
         float time,
-        const Vector4& tint,
-        const Vector3& scale,
+        const ge3::Vector4& tint,
+        const ge3::Vector3& scale,
         float emissive,
         float turbulence,
         float pulseSpeed,
@@ -202,9 +202,9 @@ public:
         float randomRotation = 0.0f,
         float scaleYMin = 1.0f,
         float scaleYMax = 1.0f,
-        const Vector4& uvRect = {0.0f, 0.0f, 1.0f, 1.0f},
+        const ge3::Vector4& uvRect = {0.0f, 0.0f, 1.0f, 1.0f},
         uint32_t textureIndex = 1,
-        const Vector3& emitterPosition = {},
+        const ge3::Vector3& emitterPosition = {},
         uint32_t sliceOffset = 0,
         uint32_t sliceCount = 0);
 
@@ -222,11 +222,11 @@ public:
         ID3D12PipelineState* updatePipelineState,
         ID3D12PipelineState* emitterUpdatePipelineState,
         ID3D12PipelineState* emitterResetPipelineState,
-        const Matrix4x4& viewProjection,
+        const ge3::Matrix4x4& viewProjection,
         float deltaTime,
         float time,
-        const Vector4& tint,
-        const Vector3& scale,
+        const ge3::Vector4& tint,
+        const ge3::Vector3& scale,
         float emissive,
         float turbulence,
         float pulseSpeed,
@@ -238,9 +238,9 @@ public:
         float randomRotation,
         float scaleYMin,
         float scaleYMax,
-        const Vector4& uvRect,
+        const ge3::Vector4& uvRect,
         uint32_t textureIndex,
-        const Vector3& emitterPosition,
+        const ge3::Vector3& emitterPosition,
         bool updateExistingParticles = true,
         uint32_t emitterIndex = 0,
         uint32_t emitterKey = 0,
@@ -255,17 +255,17 @@ public:
         ID3D12PipelineState* spawnPreparePipelineState,
         ID3D12PipelineState* spawnPipelineState,
         ID3D12PipelineState* argsPipelineState,
-        const Matrix4x4& viewProjection,
+        const ge3::Matrix4x4& viewProjection,
         float deltaTime,
         float time,
-        const Vector4& tint,
-        const Vector3& scale,
+        const ge3::Vector4& tint,
+        const ge3::Vector3& scale,
         float emissive,
         float turbulence,
         float pulseSpeed,
         float spawnRadius,
         float uvScrollSpeed,
-        const Vector4& uvRect,
+        const ge3::Vector4& uvRect,
         uint32_t textureIndex);
 
     void DeclareGraphBuffers(ge3::graphics::RenderGraph& renderGraph) const;
@@ -281,11 +281,11 @@ public:
     D3D12_GPU_DESCRIPTOR_HANDLE ParticleSrvGpuHandle() const { return particleSrv_.gpu; }
     D3D12_GPU_DESCRIPTOR_HANDLE SrvHandleForResource(std::string_view name) const;
     D3D12_GPU_DESCRIPTOR_HANDLE UavHandleForResource(std::string_view name) const;
-    D3D12_GPU_DESCRIPTOR_HANDLE UpdateTrailHistory(const Vector4* points, uint32_t count);
+    D3D12_GPU_DESCRIPTOR_HANDLE UpdateTrailHistory(const ge3::Vector4* points, uint32_t count);
     D3D12_VERTEX_BUFFER_VIEW TrailVertexBufferView() const;
     D3D12_INDEX_BUFFER_VIEW TrailIndexBufferView() const;
     bool HasTrailViewProjectionBuffer() const;
-    D3D12_GPU_VIRTUAL_ADDRESS UpdateTrailViewProjection(const Matrix4x4& viewProjection);
+    D3D12_GPU_VIRTUAL_ADDRESS UpdateTrailViewProjection(const ge3::Matrix4x4& viewProjection);
     void CaptureTrailMeshStreamTelemetry(ID3D12GraphicsCommandList* commandList);
     void ResolveTrailMeshStreamTelemetry();
     void CaptureParticlePoolTelemetry(ID3D12GraphicsCommandList* commandList);
@@ -338,7 +338,7 @@ private:
     uint32_t ResolveGpuManagedEmitterSlot(uint32_t emitterKey, uint32_t fallbackSlot, bool beginFrame);
     uint32_t CountGpuManagedActiveEmitterSlots() const;
     struct GpuManagedParticleConstants {
-        Matrix4x4 viewProjection;
+        ge3::Matrix4x4 viewProjection;
         float deltaTime = 0.0f;
         float time = 0.0f;
         uint32_t maxParticles = 0;
@@ -347,21 +347,21 @@ private:
         uint32_t emitterKey = 0;
         uint32_t emitterResetToken = 0;
         float timelineAge = 0.0f;
-        Vector4 tint{};
-        Vector4 scaleAndParams{};
-        Vector4 effectParams{};
-        Vector4 particleShapeParams{};
-        Vector4 emitterParams{};
-        Vector4 uvRect{0.0f, 0.0f, 1.0f, 1.0f};
+        ge3::Vector4 tint{};
+        ge3::Vector4 scaleAndParams{};
+        ge3::Vector4 effectParams{};
+        ge3::Vector4 particleShapeParams{};
+        ge3::Vector4 emitterParams{};
+        ge3::Vector4 uvRect{0.0f, 0.0f, 1.0f, 1.0f};
         uint32_t textureIndex = 1;
         uint32_t pad[3]{};
     };
     GpuManagedParticleConstants MakeGpuManagedParticleConstants(
-        const Matrix4x4& viewProjection,
+        const ge3::Matrix4x4& viewProjection,
         float deltaTime,
         float time,
-        const Vector4& tint,
-        const Vector3& scale,
+        const ge3::Vector4& tint,
+        const ge3::Vector3& scale,
         float emissive,
         float turbulence,
         float pulseSpeed,
@@ -373,9 +373,9 @@ private:
         float randomRotation,
         float scaleYMin,
         float scaleYMax,
-        const Vector4& uvRect,
+        const ge3::Vector4& uvRect,
         uint32_t textureIndex,
-        const Vector3& emitterPosition,
+        const ge3::Vector3& emitterPosition,
         uint32_t sliceOffset,
         uint32_t emitterKey,
         uint32_t emitterResetToken,
@@ -524,8 +524,8 @@ private:
     size_t trailVertexBytes_ = 0;
     size_t trailIndexBytes_ = 0;
     size_t trailDrawArgsBytes_ = 0;
-    Vector4* mappedTrailHistory_ = nullptr;
-    Matrix4x4* mappedTrailViewProjection_ = nullptr;
+    ge3::Vector4* mappedTrailHistory_ = nullptr;
+    ge3::Matrix4x4* mappedTrailViewProjection_ = nullptr;
     uint32_t maxParticles_ = 0;
     bool initialized_ = false;
     bool initialStateUploadReady_ = false;

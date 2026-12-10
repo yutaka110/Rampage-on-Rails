@@ -14,8 +14,8 @@ namespace editor {
 
 struct EditorGimmickRuntimeTriggerSubject {
     std::string entityGuid;
-    Vector3 boundsMin{};
-    Vector3 boundsMax{};
+    ge3::Vector3 boundsMin{};
+    ge3::Vector3 boundsMax{};
     bool enabled = true;
 };
 

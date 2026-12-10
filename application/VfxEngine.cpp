@@ -252,7 +252,7 @@ void ApplyLiveTuningToComponent(
     destination.depthFadeSoftness = source.settings->depthFadeSoftness;
 }
 
-Vector3 LerpVector3(const Vector3& a, const Vector3& b, float t) {
+ge3::Vector3 LerpVector3(const ge3::Vector3& a, const ge3::Vector3& b, float t) {
     return {
         a.x + (b.x - a.x) * t,
         a.y + (b.y - a.y) * t,
@@ -314,8 +314,8 @@ AppVfxRuntimeState::IceProjectileShotState* FindReusableIceProjectileShot(
 void EnqueueIceProjectileShot(
     EffectRuntime& effectRuntime,
     AppVfxRuntimeState& runtimeState,
-    const Vector3& start,
-    const Vector3& target) {
+    const ge3::Vector3& start,
+    const ge3::Vector3& target) {
     AppVfxRuntimeState::IceProjectileShotState* shot =
         FindReusableIceProjectileShot(effectRuntime, runtimeState);
     if (shot == nullptr) {
@@ -362,8 +362,8 @@ void UpdateIceProjectilePreview(
             continue;
         }
 
-        Vector3 start = shot.start;
-        Vector3 end = shot.target;
+        ge3::Vector3 start = shot.start;
+        ge3::Vector3 end = shot.target;
         if (!shot.useWorldSpace && (std::abs(start.z - end.z) < 0.05f || start.z > -1.4f)) {
             start.z = -3.05f;
             end.z = 0.42f;
@@ -389,11 +389,11 @@ void UpdateIceProjectilePreview(
 
         const float travelT = (std::clamp)(localTimer / travelDuration, 0.0f, 1.0f);
         const float easedT = travelT * travelT * (2.15f - 1.15f * travelT);
-        Vector3 position = LerpVector3(start, end, easedT);
+        ge3::Vector3 position = LerpVector3(start, end, easedT);
         position.y += std::sin(travelT * 3.14159265f) * 0.05f;
 
         if (projectile != nullptr) {
-            Transform transform = projectile->transform;
+            ge3::Transform transform = projectile->transform;
             transform.translate = position;
             transform.rotate.z = shot.hasExplicitRotationZ
                 ? shot.rotationZ
@@ -402,9 +402,9 @@ void UpdateIceProjectilePreview(
             const float depthScale = shot.useWorldSpace
                 ? (std::max)(0.1f, shot.visualScale)
                 : 2.05f + (0.58f - 2.05f) * easedT;
-            const Vector3 assetScale = projectile->asset != nullptr
+            const ge3::Vector3 assetScale = projectile->asset != nullptr
                 ? projectile->asset->size
-                : Vector3{1.0f, 1.0f, 1.0f};
+                : ge3::Vector3{1.0f, 1.0f, 1.0f};
             transform.scale = {
                 assetScale.x * depthScale,
                 assetScale.y * depthScale,
@@ -414,7 +414,7 @@ void UpdateIceProjectilePreview(
         }
 
         if (travelT >= 1.0f && !shot.impactSpawned) {
-            Vector3 impactPosition = end;
+            ge3::Vector3 impactPosition = end;
             impactPosition.z -= 0.28f;
             effectRuntime.PlayEffectWithParams(
                 "ice_impact",
@@ -583,7 +583,7 @@ void PreserveLiveTuning(
     PreserveCylinderLiveTuning(currentAsset, reloadedAsset);
 }
 
-Vector4 ResolveParticleTint(const ParticleRenderInput& input) {
+ge3::Vector4 ResolveParticleTint(const ParticleRenderInput& input) {
     if (input.primary.instance != nullptr && input.primary.componentCommon != nullptr) {
         const EffectInstance& instance = *input.primary.instance;
         const EffectComponentCommon& component = *input.primary.componentCommon;
@@ -595,11 +595,11 @@ Vector4 ResolveParticleTint(const ParticleRenderInput& input) {
         };
     }
 
-    return input.fallbackCommon != nullptr ? input.fallbackCommon->color : Vector4{1.0f, 1.0f, 1.0f, 1.0f};
+    return input.fallbackCommon != nullptr ? input.fallbackCommon->color : ge3::Vector4{1.0f, 1.0f, 1.0f, 1.0f};
 }
 
-Vector3 ResolveParticleEmitterPosition(const ParticleRenderInput& input) {
-    return input.primary.instance != nullptr ? input.primary.instance->transform.translate : Vector3{};
+ge3::Vector3 ResolveParticleEmitterPosition(const ParticleRenderInput& input) {
+    return input.primary.instance != nullptr ? input.primary.instance->transform.translate : ge3::Vector3{};
 }
 
 float ResolveParticleLifetime(const ParticleRenderInput& input) {
@@ -718,7 +718,7 @@ void VfxEngine::Update(AppVfxRuntimeState& runtimeState, float deltaTime) {
         if (runtimeState.autoPlayVfxTimer <= 0.0f) {
             const float radius = (std::max)(0.0f, runtimeState.autoPlayVfxRadius);
             const float angle = runtimeState.autoPlayVfxAngle;
-            const Vector3 effectPosition = {
+            const ge3::Vector3 effectPosition = {
                 std::cos(angle) * radius,
                 std::sin(angle * 1.7f) * 0.65f,
                 std::sin(angle) * radius
@@ -964,7 +964,7 @@ void VfxEngine::RegisterRenderPasses(
                     settings != nullptr ? settings->randomRotation : 0.0f,
                     settings != nullptr ? settings->scaleYMin : 1.0f,
                     settings != nullptr ? settings->scaleYMax : 1.0f,
-                    common != nullptr ? common->uvRect : Vector4{0.0f, 0.0f, 1.0f, 1.0f},
+                    common != nullptr ? common->uvRect : ge3::Vector4{0.0f, 0.0f, 1.0f, 1.0f},
                     common != nullptr ? ResolveTextureIndex(common->texture, 1) : 1,
                     ResolveParticleTint(particleInput));
             }

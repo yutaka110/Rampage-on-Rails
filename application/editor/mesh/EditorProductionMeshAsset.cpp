@@ -30,7 +30,7 @@ uint64_t HashValue(uint64_t hash, const T& value) noexcept {
 }
 
 bool Finite(float value) noexcept { return std::isfinite(value); }
-bool Finite(const Vector3& value) noexcept {
+bool Finite(const ge3::Vector3& value) noexcept {
     return Finite(value.x) && Finite(value.y) && Finite(value.z);
 }
 
@@ -61,7 +61,7 @@ void AppendFloat(std::vector<uint8_t>& output, float value) {
     AppendU32(output, std::bit_cast<uint32_t>(value));
 }
 
-void AppendVector(std::vector<uint8_t>& output, const Vector3& value) {
+void AppendVector(std::vector<uint8_t>& output, const ge3::Vector3& value) {
     AppendFloat(output, value.x);
     AppendFloat(output, value.y);
     AppendFloat(output, value.z);
@@ -100,7 +100,7 @@ public:
         output = std::bit_cast<float>(bits);
         return Finite(output);
     }
-    bool Vector(Vector3& output) {
+    bool Vector(ge3::Vector3& output) {
         return Float(output.x) && Float(output.y) && Float(output.z);
     }
     bool AtEnd() const noexcept { return position_ == end_; }
@@ -387,7 +387,7 @@ bool EditorCookedCollisionArtifact::Validate(std::string* errorMessage) const {
         SetError(errorMessage, "Cooked triangle collision layout is invalid.");
         return false;
     }
-    for (const Vector3& vertex : vertices) if (!Finite(vertex)) return false;
+    for (const ge3::Vector3& vertex : vertices) if (!Finite(vertex)) return false;
     for (uint32_t index : indices) if (index >= vertices.size()) return false;
     return true;
 }
@@ -405,7 +405,7 @@ bool EditorCookedCollisionArtifact::Serialize(
     AppendVector(output, extents);
     AppendU32(output, static_cast<uint32_t>(vertices.size()));
     AppendU32(output, static_cast<uint32_t>(indices.size()));
-    for (const Vector3& vertex : vertices) AppendVector(output, vertex);
+    for (const ge3::Vector3& vertex : vertices) AppendVector(output, vertex);
     for (uint32_t index : indices) AppendU32(output, index);
     AppendChecksum(output);
     return output.size() <= EditorCookedMeshArtifact::kMaxArtifactBytes;
@@ -439,7 +439,7 @@ bool EditorCookedCollisionArtifact::Deserialize(
     decoded.mode = static_cast<EditorMeshCollisionBuildMode>(mode);
     decoded.vertices.resize(vertexCount);
     decoded.indices.resize(indexCount);
-    for (Vector3& vertex : decoded.vertices) if (!reader.Vector(vertex)) return false;
+    for (ge3::Vector3& vertex : decoded.vertices) if (!reader.Vector(vertex)) return false;
     for (uint32_t& index : decoded.indices) if (!reader.U32(index)) return false;
     if (!reader.AtEnd() || !decoded.Validate(errorMessage)) return false;
     output = std::move(decoded);

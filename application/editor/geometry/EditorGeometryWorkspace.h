@@ -21,16 +21,16 @@ enum class EditorGeometryElementMode : uint32_t {
 };
 
 struct EditorGeometryTransform {
-    Vector3 translation{};
-    Vector3 rotation{};
-    Vector3 scale{1.0f, 1.0f, 1.0f};
+    ge3::Vector3 translation{};
+    ge3::Vector3 rotation{};
+    ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
 
-    Vector3 TransformPoint(const Vector3& local) const;
+    ge3::Vector3 TransformPoint(const ge3::Vector3& local) const;
 };
 
 struct EditorGeometryFaceHit {
     std::string faceGuid;
-    Vector3 position{};
+    ge3::Vector3 position{};
     float rayDistance = 0.0f;
     bool valid = false;
 };

@@ -12,21 +12,21 @@ struct RailReticleFrameInput {
     uint32_t viewportWidth = 0;
     uint32_t viewportHeight = 0;
     bool hasCursorPosition = false;
-    Vector2 cursorPosition{};
+    ge3::Vector2 cursorPosition{};
     // テストや呼び出し側がロック入力を指定できる。指定がなければ Win32 の入力を読む。
     bool hasLockHeldOverride = false;
     bool lockHeldOverride = false;
     // 本編で移動キーや Shift を機体操作に割り当てる場合は、照準側でそれらを無効にできる。
     bool keyboardDirectionalAimEnabled = true;
     bool hasKeyboardAimOverride = false;
-    Vector2 keyboardAimOverride{};
+    ge3::Vector2 keyboardAimOverride{};
     bool shiftLockEnabled = true;
     bool gamepadConnected = false;
-    Vector2 gamepadAim{};
+    ge3::Vector2 gamepadAim{};
     float aimFrictionScale = 1.0f;
     const std::vector<RailLockAnchor>* anchors = nullptr;
-    const Matrix4x4* gameplayViewProjection = nullptr;
-    Vector3 gameplayCameraPosition{};
+    const ge3::Matrix4x4* gameplayViewProjection = nullptr;
+    ge3::Vector3 gameplayCameraPosition{};
     float aimRayMaxDistance = 120.0f;
     RailLockSettings settings{};
 };
@@ -46,7 +46,7 @@ public:
 private:
     RailReticleState state_{};
     AimInputDeviceRouter inputDeviceRouter_{};
-    Vector2 previousRawPointerPosition_{};
+    ge3::Vector2 previousRawPointerPosition_{};
     bool rawPointerInitialized_ = false;
 };
 

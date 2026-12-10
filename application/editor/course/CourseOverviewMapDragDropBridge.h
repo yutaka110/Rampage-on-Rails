@@ -12,7 +12,7 @@ namespace editor {
 struct CourseOverviewMapAssetDropRequest final {
     const EditorAssetRegistry* registry = nullptr;
     std::string assetGuid;
-    Vector2 mapPosition{};
+    ge3::Vector2 mapPosition{};
 };
 
 struct CourseOverviewMapAssetDropResult final {

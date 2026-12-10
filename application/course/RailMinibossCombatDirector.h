@@ -18,8 +18,8 @@
 // and execution retain ownership of actual fire; no synthetic shots or hits.
 struct RailGatlingInterceptFeedback final {
     static constexpr float Duration=.16f;
-    Vector3 guardOffset{};
-    Vector3 worldHitPoint{};
+    ge3::Vector3 guardOffset{};
+    ge3::Vector3 worldHitPoint{};
     float remaining=0;
     uint64_t sequence=0;
     uint32_t owner=0;
@@ -62,7 +62,7 @@ public:
     float FeedbackAge()const{return feedbackRemaining_>0?CounterFeedbackSeconds-feedbackRemaining_:-1;}
     uint32_t FeedbackOwner()const{return feedbackOwner_;}
     int FeedbackPart()const{return feedbackPart_;}
-    Vector3 FeedbackWorldPoint()const{return feedbackWorldPoint_;}
+    ge3::Vector3 FeedbackWorldPoint()const{return feedbackWorldPoint_;}
     float CounterArcHitPulse()const {
         return feedbackPart_>=0 && feedbackCycle_==counterSerial_?HitPulse():0.0f;
     }
@@ -130,7 +130,7 @@ public:
     }
     float FirstDefenseTimeScale()const{return 1-.72f*FirstDefenseWeight();}
     uint32_t VolleyOwner()const{return volleyOwner_;}
-    bool GatlingGuardPoint(float playerDistance,Vector3& railPoint)const {
+    bool GatlingGuardPoint(float playerDistance,ge3::Vector3& railPoint)const {
         if(!GatlingInFlight() || !guardValid_)return false;
         railPoint={guardOffset_.x,guardOffset_.y,playerDistance+guardOffset_.z};return true;
     }
@@ -204,14 +204,14 @@ public:
             random_^=static_cast<uint32_t>(elapsed_*60)+actor->actorId+static_cast<uint32_t>(actor->fireSequence);
             volleyPart_=part;volleyOwner_=actor->actorId;intercepted_=0;count_=0;
             guardValid_=false;
-            Vector3 guardSum{};unsigned guardSamples=0;
+            ge3::Vector3 guardSum{};unsigned guardSamples=0;
             volleyIntent_=actor->behaviorState.committedAttackSequence;
             for(const auto& bullet:runtime.Bullets())if((bullet.active || bullet.launchDelayRemaining>0) && !bullet.hitConsumed &&
                 bullet.ownerActorId==actor->actorId && bullet.attackIntentSequence==actor->behaviorState.committedAttackSequence) {
                 if(count_<projectiles_.size())projectiles_[count_++]=bullet.projectileId;
                 if(part==0 && playerDistance>=0 && bullet.initialized) {
                     const float sample=RailGatling::GuardSampleSeconds-bullet.age;
-                    const Vector3 offset{bullet.lateralOffset+bullet.lateralSpeed*sample,
+                    const ge3::Vector3 offset{bullet.lateralOffset+bullet.lateralSpeed*sample,
                         bullet.verticalOffset+bullet.verticalSpeed*sample,
                         bullet.spawnDistance+bullet.distanceOffset+bullet.forwardSpeed*sample-
                             playerDistance-playerSpeed*(sample+bullet.launchDelayRemaining)};
@@ -362,7 +362,7 @@ private:
     int lastPart_=-1,streak_=0;
     uint32_t random_=0x6d2b79f5u;
     float elapsed_=0;
-    Vector3 guardOffset_{};
+    ge3::Vector3 guardOffset_{};
     bool guardValid_=false;
     // Retain a pulse for every accepted contact, including paired hits in one frame.
     std::array<RailGatlingInterceptFeedback,RailGatling::Rounds> gatlingContacts_{};
@@ -374,7 +374,7 @@ private:
     int counterPart_=-1;
     uint64_t feedbackCycle_=0;
     uint32_t feedbackOwner_=0;
-    Vector3 feedbackWorldPoint_{};
+    ge3::Vector3 feedbackWorldPoint_{};
     int feedbackPart_=-1;
     float feedbackDamage_=0,feedbackRemaining_=0;
 };

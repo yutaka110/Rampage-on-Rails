@@ -17,28 +17,28 @@
 namespace {
 constexpr float kEpsilon = 0.00001f;
 
-Vector3 Add(const Vector3& left, const Vector3& right) noexcept {
+ge3::Vector3 Add(const ge3::Vector3& left, const ge3::Vector3& right) noexcept {
     return {left.x + right.x, left.y + right.y, left.z + right.z};
 }
-Vector3 Scale(const Vector3& value, float scale) noexcept {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
 struct Projection final {
-    Vector2 screen{};
+    ge3::Vector2 screen{};
     float clipW = 0.0f;
     bool onScreen = false;
     bool behind = false;
 };
 
 Projection Project(
-    const Vector3& world,
-    const Matrix4x4& matrix,
+    const ge3::Vector3& world,
+    const ge3::Matrix4x4& matrix,
     uint32_t width,
     uint32_t height,
     float margin) noexcept {
     const auto [clipX, clipY, clipZ, clipW] =
-        TransformToClipSpace({world.x, world.y, world.z, 1.0f}, matrix);
+        ge3::TransformToClipSpace({world.x, world.y, world.z, 1.0f}, matrix);
     Projection result{};
     result.clipW = clipW;
     result.behind = clipW <= kEpsilon;
@@ -119,7 +119,7 @@ void EnemyEncounterReadabilityDirector::Update(
         if(actor.stationaryDormant) continue;
         const RailPathSample sample = input.railPath->Evaluate(
             actor.desc.spawnDistance + actor.desc.distanceOffset);
-        const Vector3 world = Add(
+        const ge3::Vector3 world = Add(
             Add(sample.position,
                 Scale(sample.right, actor.desc.lateralOffset)),
             Scale(sample.up, actor.desc.verticalOffset));

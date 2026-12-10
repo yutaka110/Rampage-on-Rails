@@ -35,7 +35,7 @@ bool SameProjection(
         a.fitSamplesPerSegment == b.fitSamplesPerSegment;
 }
 
-std::array<Vector3, 8> BoxCorners(Vector3 minimum, Vector3 maximum) {
+std::array<ge3::Vector3, 8> BoxCorners(ge3::Vector3 minimum, ge3::Vector3 maximum) {
     return {{
         {minimum.x, minimum.y, minimum.z},
         {maximum.x, minimum.y, minimum.z},
@@ -49,15 +49,15 @@ std::array<Vector3, 8> BoxCorners(Vector3 minimum, Vector3 maximum) {
 }
 
 bool ProjectedIntersects(
-    Vector3 minimum,
-    Vector3 maximum,
+    ge3::Vector3 minimum,
+    ge3::Vector3 maximum,
     const CourseOverviewMapProjection& projection) {
     float minX = (std::numeric_limits<float>::max)();
     float minY = minX;
     float maxX = -minX;
     float maxY = -minX;
     bool any = false;
-    for (Vector3 corner : BoxCorners(minimum, maximum)) {
+    for (ge3::Vector3 corner : BoxCorners(minimum, maximum)) {
         const CourseOverviewMapProjectedPoint point =
             projection.ProjectWorldScreenOnly(corner);
         if (!point.valid) continue;
@@ -73,7 +73,7 @@ bool ProjectedIntersects(
         maxY >= rect.y && minY <= rect.y + rect.height;
 }
 
-float ScreenArea(Vector2 a, Vector2 b, Vector2 c) {
+float ScreenArea(ge3::Vector2 a, ge3::Vector2 b, ge3::Vector2 c) {
     return std::abs((b.x - a.x) * (c.y - a.y) -
         (b.y - a.y) * (c.x - a.x)) * 0.5f;
 }

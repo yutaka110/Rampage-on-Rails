@@ -3,7 +3,7 @@
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 
-namespace core {
+namespace ge3::core {
 
     class Device {
     public:
@@ -43,4 +43,4 @@ namespace core {
         bool allowTearing_ = false;
     };
 
-} // namespace core
+} // namespace ge3::core

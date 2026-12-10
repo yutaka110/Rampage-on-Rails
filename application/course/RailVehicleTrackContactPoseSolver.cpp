@@ -4,19 +4,19 @@
 #include <cmath>
 
 namespace {
-float Dot(Vector3 a, Vector3 b) { return a.x*b.x + a.y*b.y + a.z*b.z; }
-Vector3 Add(Vector3 a, Vector3 b) { return {a.x+b.x, a.y+b.y, a.z+b.z}; }
-Vector3 Sub(Vector3 a, Vector3 b) { return {a.x-b.x, a.y-b.y, a.z-b.z}; }
-Vector3 Scale(Vector3 v, float s) { return {v.x*s, v.y*s, v.z*s}; }
-Vector3 Cross(Vector3 a, Vector3 b) {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x*b.x + a.y*b.y + a.z*b.z; }
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x+b.x, a.y+b.y, a.z+b.z}; }
+ge3::Vector3 Sub(ge3::Vector3 a, ge3::Vector3 b) { return {a.x-b.x, a.y-b.y, a.z-b.z}; }
+ge3::Vector3 Scale(ge3::Vector3 v, float s) { return {v.x*s, v.y*s, v.z*s}; }
+ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x};
 }
-float Length(Vector3 v) { return std::sqrt(Dot(v, v)); }
-Vector3 NormalizeOr(Vector3 v, Vector3 fallback) {
+float Length(ge3::Vector3 v) { return std::sqrt(Dot(v, v)); }
+ge3::Vector3 NormalizeOr(ge3::Vector3 v, ge3::Vector3 fallback) {
     const float length = Length(v);
     return length > 0.00001f ? Scale(v, 1.0f/length) : fallback;
 }
-bool Finite(Vector3 v) {
+bool Finite(ge3::Vector3 v) {
     return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
 }
 } // namespace
@@ -90,13 +90,13 @@ const RailVehicleTrackContactPoseFrame& RailVehicleTrackContactPoseSolver::Solve
         rear.position=Add(rear.position,Scale(rear.up,input.rideArc->Height(next.rearDistance)));
         front.position=Add(front.position,Scale(front.up,input.rideArc->Height(next.frontDistance)));
     }
-    const Vector3 rearRight = NormalizeOr(rear.right, input.state->right);
-    const Vector3 frontRight = NormalizeOr(front.right, input.state->right);
-    const Vector3 rearUp = NormalizeOr(rear.up, input.state->up);
-    const Vector3 frontUp = NormalizeOr(front.up, input.state->up);
-    const Vector3 rearRailHead = Add(
+    const ge3::Vector3 rearRight = NormalizeOr(rear.right, input.state->right);
+    const ge3::Vector3 frontRight = NormalizeOr(front.right, input.state->right);
+    const ge3::Vector3 rearUp = NormalizeOr(rear.up, input.state->up);
+    const ge3::Vector3 frontUp = NormalizeOr(front.up, input.state->up);
+    const ge3::Vector3 rearRailHead = Add(
         rear.position, Scale(rearUp, input.settings.railHeadVerticalOffset));
-    const Vector3 frontRailHead = Add(
+    const ge3::Vector3 frontRailHead = Add(
         front.position, Scale(frontUp, input.settings.railHeadVerticalOffset));
     const float halfGauge = input.settings.trackGauge * 0.5f;
     next.rearLeftContact = Sub(rearRailHead, Scale(rearRight, halfGauge));
@@ -112,22 +112,22 @@ const RailVehicleTrackContactPoseFrame& RailVehicleTrackContactPoseSolver::Solve
             Add(next.frontLeftContact, next.frontRightContact)),
         0.25f);
 
-    const Vector3 chord = Sub(next.frontContact, next.rearContact);
+    const ge3::Vector3 chord = Sub(next.frontContact, next.rearContact);
     const float contactSeparation = Length(chord);
     next.forward = NormalizeOr(chord, input.state->forward);
-    const Vector3 rearAxle = Sub(next.rearRightContact, next.rearLeftContact);
-    const Vector3 frontAxle = Sub(next.frontRightContact, next.frontLeftContact);
-    Vector3 rightHint = Add(rearAxle, frontAxle);
+    const ge3::Vector3 rearAxle = Sub(next.rearRightContact, next.rearLeftContact);
+    const ge3::Vector3 frontAxle = Sub(next.frontRightContact, next.frontLeftContact);
+    ge3::Vector3 rightHint = Add(rearAxle, frontAxle);
     rightHint = Sub(rightHint, Scale(next.forward, Dot(rightHint, next.forward)));
     next.right = NormalizeOr(rightHint, input.state->right);
-    Vector3 averagedUp = NormalizeOr(Add(rearUp, frontUp), input.state->up);
+    ge3::Vector3 averagedUp = NormalizeOr(Add(rearUp, frontUp), input.state->up);
     next.up = NormalizeOr(Cross(next.forward, next.right), averagedUp);
     if (Dot(next.up, averagedUp) < 0.0f) {
         next.up = Scale(next.up, -1.0f);
         next.right = Scale(next.right, -1.0f);
     }
 
-    const auto suspensionOffset = [&next](Vector3 contact) {
+    const auto suspensionOffset = [&next](ge3::Vector3 contact) {
         return -Dot(Sub(contact, next.contactCentroid), next.up);
     };
     next.rearLeftSuspensionOffset = suspensionOffset(next.rearLeftContact);

@@ -4,19 +4,19 @@
 #include <algorithm>
 #include <cstddef>
 
-static_assert(offsetof(Material, padding2) + sizeof(float) == 112);
-static_assert(sizeof(Material) >= 172); // Rail origin / distance and distance gradient.
+static_assert(offsetof(ge3::Material, padding2) + sizeof(float) == 112);
+static_assert(sizeof(ge3::Material) >= 172); // Rail origin / distance and distance gradient.
 
 enum class CourseSurfaceProfile { CartPaint=1, RunningGear, SafetyTrim, Rail, Sleeper, Wheel, Turret, Structure };
 
-inline Material WithCourseSurfaceProfile(Material material, CourseSurfaceProfile profile) {
+inline ge3::Material WithCourseSurfaceProfile(ge3::Material material, CourseSurfaceProfile profile) {
     material.padding2[8] = static_cast<float>(profile);
     return material;
 }
 
 // Preserve the original outdoor material. Mode 15 blends a separate cave
 // surface into it using the same world-space opening probes as the terrain.
-inline Material WithCaveSurfaceLighting(Material material, Vector3 albedo,
+inline ge3::Material WithCaveSurfaceLighting(ge3::Material material, ge3::Vector3 albedo,
     float roughness, float metalness, float contactVisibility = 1.0f) {
     material.specularMode = 15;
     material.padding2[1] = albedo.x;
@@ -31,7 +31,7 @@ inline Material WithCaveSurfaceLighting(Material material, Vector3 albedo,
 
 // Bind the baked course coordinate to this static part. Projecting onto the
 // camera tangent makes curved track change brightness as the camera advances.
-inline Material WithContinuousRailLighting(Material material, const Matrix4x4& world,
+inline ge3::Material WithContinuousRailLighting(ge3::Material material, const ge3::Matrix4x4& world,
     float startDistance, float endDistance) {
     material.padding2[7] = 1.0f;
     material.padding2[9] = world.m[3][0];

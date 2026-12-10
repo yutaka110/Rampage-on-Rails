@@ -9,14 +9,14 @@
 namespace editor {
 
 struct CourseRailStrokePreviewLine final {
-    Vector2 start{};
-    Vector2 end{};
+    ge3::Vector2 start{};
+    ge3::Vector2 end{};
     uint32_t color = 0xffffffffu;
     float thickness = 1.0f;
 };
 
 struct CourseRailStrokePreviewMarker final {
-    Vector2 position{};
+    ge3::Vector2 position{};
     uint32_t color = 0xffffffffu;
     float radius = 3.0f;
 };

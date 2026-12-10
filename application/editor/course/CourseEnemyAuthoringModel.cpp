@@ -11,11 +11,11 @@
 namespace editor {
 namespace {
 
-bool Finite(const Vector3& value) {
+bool Finite(const ge3::Vector3& value) {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
-bool Positive(const Vector3& value) {
+bool Positive(const ge3::Vector3& value) {
     return value.x > 0.0f && value.y > 0.0f && value.z > 0.0f;
 }
 

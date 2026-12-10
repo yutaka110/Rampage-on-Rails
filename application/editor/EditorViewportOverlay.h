@@ -49,7 +49,7 @@ struct EditorViewportOverlayFrameContext {
     uint32_t fallbackWidth = 0;
     uint32_t fallbackHeight = 0;
     const EditorViewportCoordinateService* coordinates = nullptr;
-    Vector3 cameraWorldPosition{};
+    ge3::Vector3 cameraWorldPosition{};
     float zoom = 1.0f;
 };
 
@@ -164,7 +164,7 @@ public:
     bool Submit(EditorViewportOverlayCommand command);
     bool SubmitWorldLabel(
         EditorViewportOverlayLayerId layer,
-        const Vector3& world,
+        const ge3::Vector3& world,
         std::string text,
         uint32_t color,
         const EditorViewportOverlayItemOptions& options = {});

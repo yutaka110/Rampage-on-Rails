@@ -10,14 +10,14 @@
 
 // A presentation-only world: it never advances the playable course or combat.
 struct RailTitleColors final {
-    Vector4 light{1.15f,0.89f,0.72f,1.0f};
-    Vector3 background{0.30f,0.38f,0.46f};
+    ge3::Vector4 light{1.15f,0.89f,0.72f,1.0f};
+    ge3::Vector3 background{0.30f,0.38f,0.46f};
     float transition = 0.0f;
 };
 
 struct RailTitleShot final {
     uint32_t id = 0;
-    Vector3 origin{}, position{}, target{};
+    ge3::Vector3 origin{}, position{}, target{};
     float age = 0.0f;
     float duration = 0.78f;
     bool railStrike = false;
@@ -26,69 +26,69 @@ struct RailTitleShot final {
 enum class RailTitleAttackCueKind { Muzzle, GroundImpact, NearMiss, RailImpact, WallImpact };
 struct RailTitleAttackCue final {
     RailTitleAttackCueKind kind = RailTitleAttackCueKind::Muzzle;
-    Vector3 position{};
+    ge3::Vector3 position{};
 };
 struct RailTitleDustCloud final {
     static constexpr float Lifetime = 2.15f;
-    Vector3 origin{};
+    ge3::Vector3 origin{};
     float age = 0.0f;
     uint32_t seed = 0;
 };
 struct RailTitleSandGrain final {
-    Vector3 position{};
-    Vector3 velocity{};
+    ge3::Vector3 position{};
+    ge3::Vector3 velocity{};
     float radius = 0.0f;
     float opacity = 0.0f;
 };
 struct RailTitleRailImpact final {
-    Vector3 position{};
+    ge3::Vector3 position{};
     float age = 0.0f;
     uint32_t seed = 0;
     bool active = false;
-    Vector3 normal{0,1,0};
+    ge3::Vector3 normal{0,1,0};
     bool wall = false;
 };
 
 // A bounded, presentation-only collapse. Positions are fixed in world space;
 // the cinematic clock owns gravity, breakup and the delayed smoke together.
 struct RailTitleSandCollapse final {
-    Vector3 origin{}, right{}, forward{};
+    ge3::Vector3 origin{}, right{}, forward{};
     float age = 0.0f;
     uint32_t seed = 0;
     bool active = false;
 };
 struct RailTitleSandClod final {
-    Vector3 position{}, velocity{}, rotation{}, scale{}, impactPosition{};
+    ge3::Vector3 position{}, velocity{}, rotation{}, scale{}, impactPosition{};
     float emissionAge = -1.0f;
     float impactAge = -1.0f;
     bool visible = false;
 };
 struct RailTitleCollapsePuff final {
-    Vector3 position{};
+    ge3::Vector3 position{};
     float radius = 0.0f, aspect = 1.0f, rotation = 0.0f, opacity = 0.0f;
 };
 
 struct RailReadyDroneFlight final {
     float forward = -66.0f, lateral = 1.2f, vertical = 7.0f;
-    Vector3 rotation{0.0f,3.14159265f,0.0f};
+    ge3::Vector3 rotation{0.0f,3.14159265f,0.0f};
 };
 inline constexpr uint32_t kRailReadyDroneCount=2;
 RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,uint32_t droneIndex=0);
 RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,const RailPath& rail,
     float playerDistance,float playerSpeed,uint32_t droneIndex=0);
 TwinShieldDronePose BuildRailReadyDronePose(const RailPath& rail,float railDistance,
-    float lateral,float vertical,Vector3 rotation,float radius);
+    float lateral,float vertical,ge3::Vector3 rotation,float radius);
 
 struct RailWorldRaycastInput;
 
 // Presentation only: no actor IDs, damage, locks or gameplay projectiles.
 class RailReadyDroneSalvo final {
 public:
-    using WallTrace=std::function<bool(Vector3,float,uint32_t,Vector3&,Vector3&)>;
+    using WallTrace=std::function<bool(ge3::Vector3,float,uint32_t,ge3::Vector3&,ge3::Vector3&)>;
     static constexpr std::array<float,2> ShotTimes{1.46f,1.69f};
     static constexpr float ShotSpeed=125.0f;
     RailReadyDroneFlight Flight(float elapsed,float playerDistance,const RailPath& rail,float radius) const;
-    static Vector3 Muzzle(const TwinShieldDronePose& pose,uint32_t barrelIndex);
+    static ge3::Vector3 Muzzle(const TwinShieldDronePose& pose,uint32_t barrelIndex);
     void Reset();
     void Update(float elapsed,float playerDistance,const RailPath& rail,float radius,const WallTrace& trace);
     bool Visible() const { return !shots_.empty() || impacts_[0].active || impacts_[1].active; }
@@ -96,30 +96,30 @@ public:
     std::span<const RailTitleRailImpact> Impacts() const { return impacts_; }
     std::span<const RailTitleAttackCue> Cues() const { return cues_; }
     float MuzzleFlash() const { return muzzleFlash_; }
-    Vector3 MuzzlePosition() const { return muzzlePosition_; }
-    static bool TraceVehicleNearMiss(const RailWorldRaycastInput& terrain,Vector3 origin,
-        float launchDistance,uint32_t shotIndex,Vector3& contact,Vector3& normal);
+    ge3::Vector3 MuzzlePosition() const { return muzzlePosition_; }
+    static bool TraceVehicleNearMiss(const RailWorldRaycastInput& terrain,ge3::Vector3 origin,
+        float launchDistance,uint32_t shotIndex,ge3::Vector3& contact,ge3::Vector3& normal);
     static bool ClearsVehicle(const RailTitleShot& shot,const RailPath& rail,float playerDistanceAtLaunch);
 private:
     std::array<bool,2> planAttempted_{}, planned_{};
-    std::array<Vector3,2> targets_{};
+    std::array<ge3::Vector3,2> targets_{};
     std::array<float,2> durations_{};
     std::array<bool,2> attempted_{};
     std::array<bool,2> launched_{};
-    std::array<Vector3,2> normals_{};
+    std::array<ge3::Vector3,2> normals_{};
     std::array<RailTitleRailImpact,2> impacts_{};
     std::vector<RailTitleShot> shots_{};
     std::vector<RailTitleAttackCue> cues_{};
     float muzzleFlash_=0.0f;
-    Vector3 muzzlePosition_{};
+    ge3::Vector3 muzzlePosition_{};
 };
 
 struct RailReadyCameraShot final {
     // Rail-local right, up, forward. Rear pursuit settles into a close forward
     // shot; its weight releases after the turn, across GO rather than mid-pass.
-    Vector3 eyeOffset{0.0f,5.2f,-8.0f};
-    Vector3 droneOffset{1.2f,7.0f,-66.0f};
-    Vector3 wingmanOffset{-1.8f,8.4f,-80.0f};
+    ge3::Vector3 eyeOffset{0.0f,5.2f,-8.0f};
+    ge3::Vector3 droneOffset{1.2f,7.0f,-66.0f};
+    ge3::Vector3 wingmanOffset{-1.8f,8.4f,-80.0f};
     float weight = 1.0f;
     float focusBlend = 0.0f;
     float fovY = 0.70f;
@@ -263,10 +263,10 @@ public:
     float RollingGain() const;
     float RailReflectionOpacity() const;
     float RailReflectionDistance() const;
-    Vector2 LightSweep() const;
-    float LightSweepIllumination(Vector3 worldPosition) const;
+    ge3::Vector2 LightSweep() const;
+    float LightSweepIllumination(ge3::Vector3 worldPosition) const;
     static CourseCameraKey DepartureCameraRig();
-    RailTitleColors Colors(Vector4 gameplaySunColor) const;
+    RailTitleColors Colors(ge3::Vector4 gameplaySunColor) const;
     float Age() const { return age_; }
     const RailPath& Path() const { return path_; }
     const RailPath& SceneryPath() const { return starting_ ? sceneryPath_ : path_; }
@@ -276,7 +276,7 @@ public:
     const CourseRailTrackMeshBakeResult& Track() const { return track_.Result(); }
     const RailVehicleRenderFrame& Vehicle() const { return vehicleFrame_; }
     const TwinShieldDronePose& Pursuer() const { return pursuer_; }
-    Vector3 PursuerAimTarget() const { return pursuerAimTarget_; }
+    ge3::Vector3 PursuerAimTarget() const { return pursuerAimTarget_; }
     const std::vector<RailTitleShot>& Shots() const { return shots_; }
     const std::vector<RailTitleAttackCue>& AttackCues() const { return attackCues_; }
     uint32_t ShotSequence() const { return shotSequence_; }
@@ -294,8 +294,8 @@ public:
     static RailTitleCollapsePuff EvaluateCollapsePuff(const RailTitleSandCollapse& collapse, uint32_t index);
     float CollapseDustStrength() const;
     const RailVehicleWheelContactPresentationFrame& Wheels() const { return wheels_.Frame(); }
-    Vector3 CameraPosition() const { return cameraPosition_; }
-    Vector3 CameraTarget() const { return cameraTarget_; }
+    ge3::Vector3 CameraPosition() const { return cameraPosition_; }
+    ge3::Vector3 CameraTarget() const { return cameraTarget_; }
     float Distance() const { return state_.distance; }
     float LapLength() const { return lapLength_; }
     static constexpr float Speed = 12.0f;
@@ -326,8 +326,8 @@ public:
 private:
     void UpdateAttack(float deltaTime);
     void UpdateSandCollapse(uint32_t seed);
-    Vector3 DepartureDronePosition(float elapsed) const;
-    Vector3 DepartureImpactTarget() const;
+    ge3::Vector3 DepartureDronePosition(float elapsed) const;
+    ge3::Vector3 DepartureImpactTarget() const;
     void PrepareDepartureWallShot();
     float ChaseDistance() const { return 8.0f; }
     RailPath path_;
@@ -352,16 +352,16 @@ private:
     float age_ = 0.0f;
     float lapStart_ = 0.0f;
     float lapLength_ = 0.0f;
-    Vector3 cameraPosition_{};
-    Vector3 cameraTarget_{};
+    ge3::Vector3 cameraPosition_{};
+    ge3::Vector3 cameraTarget_{};
     TwinShieldDronePose pursuer_{};
-    Vector3 pursuerAimTarget_{};
+    ge3::Vector3 pursuerAimTarget_{};
     std::vector<RailTitleShot> shots_;
     std::vector<RailTitleAttackCue> attackCues_;
     std::vector<RailTitleDustCloud> dustClouds_;
     RailTitleRailImpact railImpact_{};
     bool departureShotFired_ = false;
-    Vector3 departureShotOrigin_{}, departureWallTarget_{}, departureWallNormal_{0,1,0};
+    ge3::Vector3 departureShotOrigin_{}, departureWallTarget_{}, departureWallNormal_{0,1,0};
     bool departureWallHit_ = false;
     double attackTime_ = 0.0;
     double nextShotTime_ = 1.2;

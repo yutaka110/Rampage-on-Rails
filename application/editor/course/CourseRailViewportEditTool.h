@@ -93,8 +93,8 @@ private:
         const EditorViewportCoordinateService& coordinates,
         float displayX,
         float displayY,
-        Vector3& worldPosition) const;
-    Vector3 Snap(Vector3 value) const;
+        ge3::Vector3& worldPosition) const;
+    ge3::Vector3 Snap(ge3::Vector3 value) const;
 
     CourseRailEditorController* controller_ = nullptr;
     const CourseRailPickingService* picking_ = nullptr;
@@ -106,9 +106,9 @@ private:
     bool clearSelectionRequested_ = false;
     DragKind dragKind_ = DragKind::None;
     RailPathControlPoint dragPoint_{};
-    Vector3 dragPlanePoint_{};
-    Vector3 dragPlaneNormal_{0.0f, 1.0f, 0.0f};
-    Vector3 dragOffset_{};
+    ge3::Vector3 dragPlanePoint_{};
+    ge3::Vector3 dragPlaneNormal_{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 dragOffset_{};
     uint64_t dragExpectedRevision_ = 0;
     uint32_t bindingGeneration_ = 0;
 };

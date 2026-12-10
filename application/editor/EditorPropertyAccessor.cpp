@@ -53,7 +53,7 @@ bool ParseFloat(std::string_view text, float& outValue) {
     return parseEnd != nullptr && *parseEnd == '\0';
 }
 
-bool ParseVec3(std::string_view text, Vector3& outValue) {
+bool ParseVec3(std::string_view text, ge3::Vector3& outValue) {
     float values[3]{};
     std::size_t component = 0;
     while (component < 3) {

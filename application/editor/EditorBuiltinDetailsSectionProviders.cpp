@@ -827,7 +827,7 @@ private:
 
     static void DrawRuntimeVectorRow(
         const char* label,
-        const Vector3& value) {
+        const ge3::Vector3& value) {
         ImGui::TableNextRow();
         ImGui::TableNextColumn();
         ImGui::TextUnformatted(label);

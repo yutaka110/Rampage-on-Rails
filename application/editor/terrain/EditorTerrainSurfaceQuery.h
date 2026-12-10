@@ -18,8 +18,8 @@ enum class EditorTerrainHitFailure {
 const char* ToString(EditorTerrainHitFailure failure);
 
 struct EditorTerrainSurfaceHit {
-    Vector3 position{};
-    Vector3 normal{0.0f, 1.0f, 0.0f};
+    ge3::Vector3 position{};
+    ge3::Vector3 normal{0.0f, 1.0f, 0.0f};
     float railDistance = 0.0f;
     float angle = 0.0f;
     float surfaceRadius = 1.0f;

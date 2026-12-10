@@ -6,17 +6,17 @@
 #include <vector>
 
 class EngineContext;
-namespace core { class Device; }
-namespace graphics { class SwapChain; }
+namespace ge3::core { class Device; }
+namespace ge3::graphics { class SwapChain; }
 
 // Owns frame-fence progression and presentation policy. AppRunLoop delegates
 // frame pacing here so gameplay/editor orchestration cannot mutate fence state.
 class AppFrameCoordinator final {
 public:
     AppFrameCoordinator(
-        graphics::SwapChain& swapChain,
+        ge3::graphics::SwapChain& swapChain,
         EngineContext& engineContext,
-        core::Device& device,
+        ge3::core::Device& device,
         ID3D12CommandQueue* commandQueue,
         ID3D12Fence* fence,
         HANDLE fenceEvent);
@@ -43,9 +43,9 @@ private:
     void LogSharedResourceWaitStats(const char* reason) const;
     HRESULT DeviceRemovedReason(HRESULT fallback) const;
 
-    graphics::SwapChain& swapChain_;
+    ge3::graphics::SwapChain& swapChain_;
     EngineContext& engineContext_;
-    core::Device& device_;
+    ge3::core::Device& device_;
     ID3D12CommandQueue* commandQueue_ = nullptr;
     ID3D12Fence* fence_ = nullptr;
     HANDLE fenceEvent_ = nullptr;

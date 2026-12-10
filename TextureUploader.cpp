@@ -1,6 +1,5 @@
 #include "TextureUploader.h"
 #include "externals/DirectXTex/d3dx12.h"
-using namespace Microsoft::WRL;
 
 
 //void TextureUploader::UploadMatToTexture(const cv::Mat& image,

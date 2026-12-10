@@ -55,8 +55,8 @@ struct CourseEnemyPlacement {
     std::string bulletPatternOverrideId;
     std::string waveGroupGuid;
     RailAnchor railAnchor{};
-    Vector3 localRotation{};
-    Vector3 localScale{1.0f, 1.0f, 1.0f};
+    ge3::Vector3 localRotation{};
+    ge3::Vector3 localScale{1.0f, 1.0f, 1.0f};
     float activationLeadDistance = 80.0f;
     bool enabled = true;
     bool editorVisible = true;
@@ -130,8 +130,8 @@ struct CourseTerrainPlacement {
     float lateralOffset = 0.0f;
     float verticalOffset = 0.0f;
     float forwardOffset = 0.0f;
-    Vector3 scale = {1.0f, 1.0f, 1.0f};
-    Vector3 rotation = {0.0f, 0.0f, 0.0f};
+    ge3::Vector3 scale = {1.0f, 1.0f, 1.0f};
+    ge3::Vector3 rotation = {0.0f, 0.0f, 0.0f};
     CourseTerrainCollisionMode collisionMode = CourseTerrainCollisionMode::None;
     int renderPriority = 0;
     float cullBehindDistance = -1.0f;
@@ -152,16 +152,16 @@ struct CourseRockCluster {
     uint32_t count = 0;
     float minScale = 0.5f;
     float maxScale = 2.0f;
-    Vector3 spread = {10.0f, 4.0f, 8.0f};
-    Vector3 rotation = {0.0f, 0.0f, 0.0f};
+    ge3::Vector3 spread = {10.0f, 4.0f, 8.0f};
+    ge3::Vector3 rotation = {0.0f, 0.0f, 0.0f};
     float clearLaneRadius = 18.0f;
     float cullBehindDistance = 120.0f;
     float cullAheadDistance = 260.0f;
     struct InstanceTransformOverride {
         uint32_t index = 0;
-        Vector3 localOffset = {0.0f, 0.0f, 0.0f};
-        Vector3 scale = {1.0f, 1.0f, 1.0f};
-        Vector3 rotation = {0.0f, 0.0f, 0.0f};
+        ge3::Vector3 localOffset = {0.0f, 0.0f, 0.0f};
+        ge3::Vector3 scale = {1.0f, 1.0f, 1.0f};
+        ge3::Vector3 rotation = {0.0f, 0.0f, 0.0f};
     };
     std::vector<InstanceTransformOverride> instanceOverrides;
     std::string editorGuid;
@@ -173,11 +173,11 @@ struct CourseLightingPreset {
     float distance = 0.0f;
     std::string id;
     float blendDistance = 80.0f;
-    Vector4 sunColor = {1.0f, 0.74f, 0.46f, 1.0f};
-    Vector3 sunDirection = {-0.38f, -0.52f, 0.76f};
+    ge3::Vector4 sunColor = {1.0f, 0.74f, 0.46f, 1.0f};
+    ge3::Vector3 sunDirection = {-0.38f, -0.52f, 0.76f};
     float sunIntensity = 2.4f;
-    Vector4 clearColor = {0.32f, 0.29f, 0.28f, 1.0f};
-    Vector3 fogColor = {0.42f, 0.38f, 0.36f};
+    ge3::Vector4 clearColor = {0.32f, 0.29f, 0.28f, 1.0f};
+    ge3::Vector3 fogColor = {0.42f, 0.38f, 0.36f};
     float fogIntensity = 0.48f;
     float fogStart = 135.0f;
     float fogEnd = 1450.0f;
@@ -195,7 +195,7 @@ enum class CourseCameraViewMode { Inherit, FirstPerson, Rear, CloseUp, Custom };
 // Zero yaw looks along travel; pi looks behind while the vehicle keeps moving forward.
 struct CourseCameraViewDefinition {
     CourseCameraViewMode mode = CourseCameraViewMode::Inherit;
-    Vector3 positionOffset{0.0f, 5.8f, 0.8f};
+    ge3::Vector3 positionOffset{0.0f, 5.8f, 0.8f};
     float yaw = 0.0f;
     float pitch = 0.0f;
     float fovY = 1.0471975512f;
@@ -263,7 +263,7 @@ struct CourseTerrainMaterialPreset {
     float distance = 0.0f;
     std::string id;
     float blendDistance = 80.0f;
-    Vector4 baseColor = {1.02f, 0.96f, 0.90f, 1.0f};
+    ge3::Vector4 baseColor = {1.02f, 0.96f, 0.90f, 1.0f};
     float brightness = 1.0f;
     float noiseStrength = 1.0f;
     float strataStrength = 1.0f;

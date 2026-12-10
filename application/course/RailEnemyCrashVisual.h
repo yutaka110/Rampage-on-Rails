@@ -10,20 +10,20 @@ inline constexpr float DustSeconds = 1.48f;
 inline constexpr float Lifetime = 2.70f;
 
 struct Puff final {
-    Vector3 position{};
+    ge3::Vector3 position{};
     float radius = 0;
     float opacity = 0;
     float rotation = 0;
 };
 
 struct Spark final {
-    Vector3 head{}, tail{};
+    ge3::Vector3 head{}, tail{};
     float width = 0;
     float opacity = 0;
 };
 
 struct Frame final {
-    Vector3 flashPosition{};
+    ge3::Vector3 flashPosition{};
     float flashRadius = 0;
     float flash = 0;
     float core = 0;
@@ -33,12 +33,12 @@ struct Frame final {
 };
 
 // All phases share the first terrain contact's clock and world position.
-inline Frame Evaluate(Vector3 contact, Vector3 normal, float age, float hullRadius, uint32_t seed) {
+inline Frame Evaluate(ge3::Vector3 contact, ge3::Vector3 normal, float age, float hullRadius, uint32_t seed) {
     Frame frame;
     if(!std::isfinite(age) || age<0 || age>=Lifetime)return frame;
     const float size=(std::clamp)(hullRadius,.65f,1.55f);
     const auto lift=[&](float height) {
-        return Vector3{contact.x+normal.x*height,contact.y+normal.y*height,contact.z+normal.z*height};
+        return ge3::Vector3{contact.x+normal.x*height,contact.y+normal.y*height,contact.z+normal.z*height};
     };
     const float expansion=1-std::exp(-age*18.0f);
     frame.flash=1-TwinShieldDestructionSmooth(age,.035f,FlashSeconds);
@@ -59,7 +59,7 @@ inline Frame Evaluate(Vector3 contact, Vector3 normal, float age, float hullRadi
         const auto position=[&](float t) {
             const float travel=size*(.21f+speed*t);
             auto center=lift(size*(.84f+rise*t-10.4f*t*t));
-            return Vector3{center.x+x*travel,center.y+slope*travel,center.z+z*travel};
+            return ge3::Vector3{center.x+x*travel,center.y+slope*travel,center.z+z*travel};
         };
         const float end=SparkSeconds-.021f*float(i%5);
         const float opacity=1-TwinShieldDestructionSmooth(age,.072f,end);

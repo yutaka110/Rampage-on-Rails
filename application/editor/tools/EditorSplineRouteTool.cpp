@@ -50,7 +50,7 @@ const EditorSceneProperty* FindProperty(
     return found == component.properties.end() ? nullptr : &*found;
 }
 
-bool ParseVector3(std::string_view text, Vector3& value) {
+bool ParseVector3(std::string_view text, ge3::Vector3& value) {
     std::istringstream input{std::string(text)};
     input.imbue(std::locale::classic());
     if (!(input >> value.x >> value.y >> value.z) ||
@@ -87,9 +87,9 @@ AffineTransform Multiply(
 }
 
 AffineTransform MakeLocalTransform(
-    const Vector3& translation,
-    const Vector3& rotation,
-    const Vector3& scale) {
+    const ge3::Vector3& translation,
+    const ge3::Vector3& rotation,
+    const ge3::Vector3& scale) {
     const double cx = std::cos(rotation.x);
     const double sx = std::sin(rotation.x);
     const double cy = std::cos(rotation.y);
@@ -128,10 +128,10 @@ bool LocalTransform(
         output = {};
         return true;
     }
-    Vector3 translation{};
-    Vector3 rotation{};
-    Vector3 scale{1.0f, 1.0f, 1.0f};
-    const std::array<std::pair<std::string_view, Vector3*>, 3> fields{{
+    ge3::Vector3 translation{};
+    ge3::Vector3 rotation{};
+    ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
+    const std::array<std::pair<std::string_view, ge3::Vector3*>, 3> fields{{
         {"translation", &translation},
         {"rotation", &rotation},
         {"scale", &scale},
@@ -193,9 +193,9 @@ bool WorldTransform(
     return true;
 }
 
-Vector3 TransformPoint(
+ge3::Vector3 TransformPoint(
     const AffineTransform& transform,
-    const Vector3& point) {
+    const ge3::Vector3& point) {
     return {
         static_cast<float>(
             transform.translation[0] +
@@ -217,8 +217,8 @@ Vector3 TransformPoint(
 
 bool InverseTransformPoint(
     const AffineTransform& transform,
-    const Vector3& world,
-    Vector3& local) {
+    const ge3::Vector3& world,
+    ge3::Vector3& local) {
     const double a = transform.basis[0][0];
     const double b = transform.basis[0][1];
     const double c = transform.basis[0][2];
@@ -495,7 +495,7 @@ public:
         }
         for (std::size_t index = 0;
              index < route_.controlPoints.size(); ++index) {
-            const Vector3 world = TransformPoint(
+            const ge3::Vector3 world = TransformPoint(
                 worldTransform_,
                 route_.controlPoints[index].position);
             const auto projected =
@@ -596,7 +596,7 @@ private:
         if (input.viewportPrimaryPressed && hovered_ >= 0) {
             selected_ = hovered_;
             dragging_ = true;
-            const Vector3 world = TransformPoint(
+            const ge3::Vector3 world = TransformPoint(
                 worldTransform_,
                 route_.controlPoints[
                     static_cast<std::size_t>(selected_)].position);
@@ -617,7 +617,7 @@ private:
                 query_.QueryDisplay(
                     *coordinates_, input.mouseX, input.mouseY,
                     settings_);
-            Vector3 local{};
+            ge3::Vector3 local{};
             if (query.valid &&
                 InverseTransformPoint(
                     worldTransform_, query.position, local)) {
@@ -644,7 +644,7 @@ private:
     void AddPoint(float x, float y) {
         const EditorPlacementQueryResult query =
             query_.QueryDisplay(*coordinates_, x, y, settings_);
-        Vector3 local{};
+        ge3::Vector3 local{};
         if (!query.valid ||
             !InverseTransformPoint(
                 worldTransform_, query.position, local)) {
@@ -686,10 +686,10 @@ private:
         if (!evaluator.Build(route_, nullptr)) return;
         const float spacing =
             (std::max)(0.1f, evaluator.TotalLength() / 128.0f);
-        std::vector<Vector3> local =
+        std::vector<ge3::Vector3> local =
             evaluator.SamplePolyline(spacing);
         polyline_.reserve(local.size());
-        for (const Vector3& point : local) {
+        for (const ge3::Vector3& point : local) {
             polyline_.push_back(
                 TransformPoint(worldTransform_, point));
         }
@@ -703,7 +703,7 @@ private:
     EditorSplineRouteComponent route_{};
     AffineTransform worldTransform_{};
     const EditorViewportCoordinateService* coordinates_ = nullptr;
-    std::vector<Vector3> polyline_;
+    std::vector<ge3::Vector3> polyline_;
     EditorPreparedWorldMutation prepared_{};
     SplineEditOperation operation_ = SplineEditOperation::Move;
     int hovered_ = -1;

@@ -21,7 +21,7 @@ struct CourseRailSegment final {
 
 struct RailAnchorResolution final {
     bool valid = false;
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     RailPathSample railSample{};
 };
 
@@ -56,7 +56,7 @@ public:
     const RailPathControlPoint* FindPoint(std::string_view pointGuid) const;
     std::optional<uint32_t> FindPointIndex(std::string_view pointGuid) const;
     RailAnchorResolution Resolve(const RailAnchor& anchor) const;
-    RailAnchorProjection Project(const Vector3& worldPosition, uint32_t subdivisionsPerSegment = 32) const;
+    RailAnchorProjection Project(const ge3::Vector3& worldPosition, uint32_t subdivisionsPerSegment = 32) const;
 
 private:
     const CourseAsset* course_ = nullptr;

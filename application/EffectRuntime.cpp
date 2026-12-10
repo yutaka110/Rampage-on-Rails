@@ -187,7 +187,7 @@ bool EffectRuntime::IsAttached() const {
     return effectSystem_ != nullptr;
 }
 
-uint32_t EffectRuntime::PlayEffect(std::string_view name, const Vector3& position) {
+uint32_t EffectRuntime::PlayEffect(std::string_view name, const ge3::Vector3& position) {
     if (effectSystem_ == nullptr) {
         return 0;
     }
@@ -196,9 +196,9 @@ uint32_t EffectRuntime::PlayEffect(std::string_view name, const Vector3& positio
 
 uint32_t EffectRuntime::PlayEffectWithParams(
     std::string_view name,
-    const Vector3& position,
-    const Vector4& color,
-    const Vector3& scale) {
+    const ge3::Vector3& position,
+    const ge3::Vector4& color,
+    const ge3::Vector3& scale) {
     if (effectSystem_ == nullptr) {
         return 0;
     }
@@ -717,11 +717,11 @@ bool EffectRuntime::ReplaceAssets(std::unordered_map<std::string, EffectAsset> a
     return effectSystem_->ReplaceAssets(std::move(assets), AuthoringRegistry(), errorMessage);
 }
 
-bool EffectRuntime::SetInstanceAppearance(uint32_t id, const Transform& transform, const Vector4& color, bool attached) {
+bool EffectRuntime::SetInstanceAppearance(uint32_t id, const ge3::Transform& transform, const ge3::Vector4& color, bool attached) {
     return effectSystem_ != nullptr && effectSystem_->SetInstanceAppearance(id, transform, color, attached);
 }
 
-bool EffectRuntime::MoveInstance(uint32_t id, const Vector3& position, bool resetVelocity) {
+bool EffectRuntime::MoveInstance(uint32_t id, const ge3::Vector3& position, bool resetVelocity) {
     return effectSystem_ != nullptr && effectSystem_->MoveInstance(id, position, resetVelocity);
 }
 

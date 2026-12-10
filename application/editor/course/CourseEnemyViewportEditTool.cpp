@@ -10,19 +10,19 @@
 namespace editor {
 namespace {
 
-Vector3 Add(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Add(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(const Vector3& a, const Vector3& b) {
+ge3::Vector3 Subtract(const ge3::Vector3& a, const ge3::Vector3& b) {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(const Vector3& value, float scale) {
+ge3::Vector3 Scale(const ge3::Vector3& value, float scale) {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(const Vector3& a, const Vector3& b) {
+float Dot(const ge3::Vector3& a, const ge3::Vector3& b) {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
@@ -348,7 +348,7 @@ bool CourseEnemyViewportEditTool::BeginDrag(
     dragOriginal_ = *placement;
     dragPlanePoint_ = pick.worldPosition;
     dragPlaneNormal_ = ray.direction;
-    Vector3 intersection{};
+    ge3::Vector3 intersection{};
     if (!IntersectDragPlane(
             *input.coordinates, input.displayX, input.displayY, intersection)) {
         return false;
@@ -369,7 +369,7 @@ bool CourseEnemyViewportEditTool::BeginDrag(
 void CourseEnemyViewportEditTool::UpdateDrag(
     const CourseEnemyViewportEditInput& input) {
     if (input.coordinates == nullptr) return;
-    Vector3 intersection{};
+    ge3::Vector3 intersection{};
     if (!IntersectDragPlane(
             *input.coordinates, input.displayX, input.displayY, intersection)) {
         return;
@@ -382,7 +382,7 @@ void CourseEnemyViewportEditTool::UpdateDrag(
         }
     }
     if (placement == nullptr || previewModel_ == std::nullopt) return;
-    const Vector3 target = Add(intersection, dragOffset_);
+    const ge3::Vector3 target = Add(intersection, dragOffset_);
     const RailAnchorProjection projected = previewModel_->RailModel().Project(
         target, settings_.railProjectionSubdivisions);
     if (!projected.valid) return;
@@ -554,7 +554,7 @@ bool CourseEnemyViewportEditTool::IntersectDragPlane(
     const EditorViewportCoordinateService& coordinates,
     float displayX,
     float displayY,
-    Vector3& worldPosition) const {
+    ge3::Vector3& worldPosition) const {
     const EditorViewportWorldRay ray = coordinates.DisplayToWorldRay(displayX, displayY);
     if (!ray.valid) return false;
     const float denominator = Dot(ray.direction, dragPlaneNormal_);

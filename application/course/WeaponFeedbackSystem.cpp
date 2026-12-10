@@ -11,11 +11,11 @@
 #include <utility>
 
 namespace {
-bool Finite(const Vector3& value) {
+bool Finite(const ge3::Vector3& value) {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
-float LengthSquared(const Vector3& value) {
+float LengthSquared(const ge3::Vector3& value) {
     return value.x * value.x + value.y * value.y + value.z * value.z;
 }
 
@@ -73,7 +73,7 @@ HitFeedbackKind ResolveFeedbackKind(const DamageResult& damage) {
     return HitFeedbackKind::None;
 }
 
-Vector4 DamageTypeColor(WeaponDamageType damageType) {
+ge3::Vector4 DamageTypeColor(WeaponDamageType damageType) {
     switch (damageType) {
     case WeaponDamageType::Kinetic: return {1.0f, 0.70f, 0.26f, 0.90f};
     case WeaponDamageType::Energy: return {0.56f, 0.92f, 1.0f, 0.90f};
@@ -104,7 +104,7 @@ struct WeaponFeedbackProfile {
     const char* impactEffectName;
     const char* iceImpactEffectName = nullptr;
     const char* audioCueId;
-    std::optional<Vector4> impactColor;
+    std::optional<ge3::Vector4> impactColor;
     DamageScaledValue impactRadius;
     float impactLifetime;
 };
@@ -121,7 +121,7 @@ constexpr WeaponFeedbackProfile kWeaponFeedbackProfiles[]{
         .impactCueId = "weapon_feedback_blocked",
         .impactEffectName = "hit_plane_burst",
         .audioCueId = "weapon_impact_blocked",
-        .impactColor = Vector4{1.0f, 0.62f, 0.18f, 0.88f},
+        .impactColor = ge3::Vector4{1.0f, 0.62f, 0.18f, 0.88f},
         .impactRadius = {0.78f},
         .impactLifetime = 0.32f,
     },
@@ -151,7 +151,7 @@ constexpr WeaponFeedbackProfile kWeaponFeedbackProfiles[]{
         .impactCueId = "weapon_feedback_weak_point",
         .impactEffectName = "hit_ring",
         .audioCueId = "weapon_impact_weak_point",
-        .impactColor = Vector4{1.0f, 0.90f, 0.24f, 0.96f},
+        .impactColor = ge3::Vector4{1.0f, 0.90f, 0.24f, 0.96f},
         .impactRadius = {0.92f},
         .impactLifetime = 0.52f,
     },
@@ -164,7 +164,7 @@ constexpr WeaponFeedbackProfile kWeaponFeedbackProfiles[]{
         .impactCueId = "weapon_feedback_armor",
         .impactEffectName = "hit_plane_burst",
         .audioCueId = "weapon_impact_armor",
-        .impactColor = Vector4{0.72f, 0.76f, 0.82f, 0.86f},
+        .impactColor = ge3::Vector4{0.72f, 0.76f, 0.82f, 0.86f},
         .impactRadius = {0.70f},
         .impactLifetime = 0.30f,
     },
@@ -179,7 +179,7 @@ constexpr WeaponFeedbackProfile kWeaponFeedbackProfiles[]{
         .impactCueId = "weapon_feedback_destroyed",
         .impactEffectName = "hit_ring",
         .audioCueId = "weapon_impact_destroyed",
-        .impactColor = Vector4{1.0f, 0.82f, 0.30f, 0.98f},
+        .impactColor = ge3::Vector4{1.0f, 0.82f, 0.30f, 0.98f},
         .impactRadius = {1.18f},
         .impactLifetime = 0.70f,
     },
@@ -363,7 +363,7 @@ WeaponFeedbackDispatchResult WeaponFeedbackSystem::Submit(
             event.audioCueId="weapon_impact_armor";
             event.impactEffectName="hit_plane_burst";
         }
-        event.impactColor=plated?Vector4{1.0f,.73f,.39f,.45f}:Vector4{.54f,.92f,1.0f,.48f};
+        event.impactColor=plated?ge3::Vector4{1.0f,.73f,.39f,.45f}:ge3::Vector4{.54f,.92f,1.0f,.48f};
         event.impactRadius=plated?.44f:.42f;
         event.impactLifetime=plated?.15f:.12f;
     }

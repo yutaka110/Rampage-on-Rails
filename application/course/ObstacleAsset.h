@@ -16,8 +16,8 @@ struct ObstacleAsset {
     float forwardSpeed = 0.0f;
     float hitPoints = 80.0f;
     bool breakable = true;
-    Vector3 halfExtents{3.5f, 3.0f, 3.5f};
-    Vector4 color{1.0f, 0.62f, 0.12f, 1.0f};
+    ge3::Vector3 halfExtents{3.5f, 3.0f, 3.5f};
+    ge3::Vector4 color{1.0f, 0.62f, 0.12f, 1.0f};
 
     bool LoadFromFile(const std::string& path, std::string* errorMessage = nullptr);
 };

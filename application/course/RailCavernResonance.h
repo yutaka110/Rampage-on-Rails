@@ -24,14 +24,14 @@ public:
     static constexpr float ShieldDamage = 24.0f;
     static constexpr float ChargePerch = 4940.0f;
 
-    struct WallNode { Vector3 point{}, normal{}; };
-    struct Contact { Vector3 point{}, normal{}; bool guarded = false; };
+    struct WallNode { ge3::Vector3 point{}, normal{}; };
+    struct Contact { ge3::Vector3 point{}, normal{}; bool guarded = false; };
     struct Strike {
         float distance, floorAngle, landing, detonation;
     };
     struct Site {
         RailPathSample basis{};
-        Vector3 floor{};
+        ge3::Vector3 floor{};
         float landingAge, burstAge;
     };
     static constexpr std::array Strikes{
@@ -126,7 +126,7 @@ public:
             contacts_[i] = true;
             if (!shield.Active()) return Contact{Add(pose.center, Scale(toward, 1.55f)), toward, false};
             const auto horizontal = Normalize({Dot(toward, pose.right), 0.0f, Dot(toward, pose.forward)});
-            const Vector3 unit{horizontal.x * .9693f, -.246f, horizontal.z * .9693f};
+            const ge3::Vector3 unit{horizontal.x * .9693f, -.246f, horizontal.z * .9693f};
             const auto point = pose.Point(unit);
             shield.Record({unit, point, Scale(toward, -1.0f)}, ShieldDamage);
             return Contact{point, toward, true};
@@ -153,23 +153,23 @@ public:
     const auto& Branches() const { return branches_; }
     static constexpr std::array BranchStarts{10u, 21u, 33u};
 
-    static Vector3 EnemyCenter(const CourseEnemyActor& actor, const RailPath& rail) {
+    static ge3::Vector3 EnemyCenter(const CourseEnemyActor& actor, const RailPath& rail) {
         const auto sample = rail.Evaluate(actor.desc.spawnDistance + actor.desc.distanceOffset);
         return Add(sample.position, Add(Scale(sample.right, actor.desc.lateralOffset),
             Scale(sample.up, actor.desc.verticalOffset)));
     }
 
-    static Vector3 WeakPointCenter(const CourseEnemyActor& actor, const RailPath& rail) {
+    static ge3::Vector3 WeakPointCenter(const CourseEnemyActor& actor, const RailPath& rail) {
         const auto sample = rail.Evaluate(actor.desc.spawnDistance + actor.desc.distanceOffset);
         return Add(EnemyCenter(actor, rail), Add(Scale(sample.tangent, -4.30f), Scale(sample.up, .35f)));
     }
 
 private:
-    static Vector3 Add(Vector3 a, Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-    static Vector3 Subtract(Vector3 a, Vector3 b) { return Add(a, Scale(b, -1.0f)); }
-    static Vector3 Scale(Vector3 v, float s) { return {v.x * s, v.y * s, v.z * s}; }
-    static float Dot(Vector3 a, Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-    static Vector3 Normalize(Vector3 v) { return Scale(v, 1.0f / std::sqrt((std::max)(1e-6f, Dot(v, v)))); }
+    static ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
+    static ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) { return Add(a, Scale(b, -1.0f)); }
+    static ge3::Vector3 Scale(ge3::Vector3 v, float s) { return {v.x * s, v.y * s, v.z * s}; }
+    static float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+    static ge3::Vector3 Normalize(ge3::Vector3 v) { return Scale(v, 1.0f / std::sqrt((std::max)(1e-6f, Dot(v, v)))); }
     static float Smooth(float t) { return RailCavernShield::Smooth(t); }
 
     static float ClearFlank(const TerrainVolumeField& terrain, const RailPath& rail, float distance, float requested) {
@@ -191,7 +191,7 @@ private:
             const float distance = join + std::lerp(4924.0f, CrossingAt, t);
             const float angle = std::lerp(.90f, .08f, t) +
                 .065f * std::sin(t * 44.0f) + .043f * std::sin(t * 103.0f) + branchAngle;
-            Vector3 normal;
+            ge3::Vector3 normal;
             const auto surface = terrain.SurfacePoint(distance, angle, &normal);
             return WallNode{Subtract(surface, Scale(normal, .92f)), normal};
         };

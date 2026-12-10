@@ -11,7 +11,7 @@
 #include <mfidl.h>
 #include <mfreadwrite.h>
 
-namespace audio {
+namespace ge3::audio {
 namespace {
 
 struct RiffChunkHeader {
@@ -623,4 +623,4 @@ void AudioSystem::DestroyVoice(ActiveVoice& activeVoice) {
     activeVoice.voice = nullptr;
 }
 
-} // namespace audio
+} // namespace ge3::audio

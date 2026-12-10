@@ -2192,7 +2192,7 @@ void TestEffectMutationEncapsulation(RegressionRunner& runner) {
         runtime.FindInstance(id)->asset->lifetime == 4.0f &&
         runtime.FindInstance(id)->components.size() == system.FindAsset(asset.name)->Components().ComponentCount(),
         "whole-map replacement must reconcile raw references and component state");
-    Transform appearance = runtime.FindInstance(id)->transform;
+    ge3::Transform appearance = runtime.FindInstance(id)->transform;
     appearance.scale.x = -1;
     runner.Expect(!runtime.SetInstanceAppearance(id, appearance, {1, 1, 1, 1}) &&
         runtime.FindInstance(id)->transform.scale.x == 1,
@@ -2338,7 +2338,7 @@ void TestPreviewSettingsEncapsulation(RegressionRunner& runner) {
     runner.Expect(viewport.Camera().distance == 900 && std::isfinite(viewport.Camera().yawRadians),
         "camera navigation operations must not bypass finite-input rules");
     EditorViewportCameraController editorCamera;
-    Transform initial{}; initial.scale = {1, 1, 1}; initial.translate = {1, 2, 3};
+    ge3::Transform initial{}; initial.scale = {1, 1, 1}; initial.translate = {1, 2, 3};
     editorCamera.Initialize(initial, 0.785398163f, 1, 0.1f, 1000);
     auto navigation = editorCamera.Settings(); navigation.maximumPitch = nan;
     const auto cameraRevision = editorCamera.Revision();
@@ -5686,13 +5686,13 @@ void TestCourseRideProfileDirectorAndSequencer(RegressionRunner& runner) {
     contactInput.state=&vehicleState;
     contactInput.railPath=&rail;
     const RailVehicleTrackContactPoseFrame& contact=contactSolver.Solve(contactInput);
-    const auto contactDistance=[](Vector3 left,Vector3 right){
+    const auto contactDistance=[](ge3::Vector3 left,ge3::Vector3 right){
         const float x=right.x-left.x;
         const float y=right.y-left.y;
         const float z=right.z-left.z;
         return std::sqrt(x*x+y*y+z*z);
     };
-    const Vector3 pivotDelta{
+    const ge3::Vector3 pivotDelta{
         contact.visualPosition.x-contact.contactCentroid.x,
         contact.visualPosition.y-contact.contactCentroid.y,
         contact.visualPosition.z-contact.contactCentroid.z};
@@ -6321,7 +6321,7 @@ void TestProductionMultiLightClusterPipeline(RegressionRunner& runner) {
     EditorScene scene;
     const auto addLight = [&](std::string guid, std::string_view type,
                               std::vector<EditorSceneProperty> properties,
-                              Vector3 translation = {}) {
+                              ge3::Vector3 translation = {}) {
         EditorSceneEntity* entity = scene.CreateEntity(guid, {}, guid);
         if (entity == nullptr || !scene.AddComponent(guid, std::string(type))) return;
         entity = scene.FindEntity(guid);
@@ -6352,7 +6352,7 @@ void TestProductionMultiLightClusterPipeline(RegressionRunner& runner) {
     policy.maximumShadowMaps = 1;
     policy.maximumLightsPerCluster = 4;
     EditorProductionLightingPipeline pipeline(policy);
-    const Matrix4x4 identity = MakeIdentity4x4();
+    const ge3::Matrix4x4 identity = ge3::MakeIdentity4x4();
     std::string error;
     runner.Expect(
         pipeline.Sync(scene, {}, identity, identity, identity,
@@ -6479,7 +6479,7 @@ void TestProductionNavigationPipeline(RegressionRunner& runner) {
     const EditorNavigationPathResult path = pipeline.FindPath(
         snapshot, {0.5f, 0.0f, 1.5f}, {4.5f, 0.0f, 1.5f});
     const bool detoured = std::any_of(path.points.begin(), path.points.end(),
-        [](const Vector3& point) { return std::abs(point.z - 1.5f) > 0.1f; });
+        [](const ge3::Vector3& point) { return std::abs(point.z - 1.5f) > 0.1f; });
     runner.Expect(
         path.Succeeded() && path.points.size() >= 5 && detoured && path.visitedNodes <= 64 &&
             path.snapshotGeneration == 7,
@@ -6759,7 +6759,7 @@ void TestProductionAiAuthoringPipeline(RegressionRunner& runner) {
     runner.Expect(overlay.RegisterProvider(authoring),
         "E-16 should register one bounded layered Viewport overlay provider");
     EditorViewportCoordinateService coordinates;
-    coordinates.Update({{0, 0, 640, 360}, 640, 360, MakeIdentity4x4()});
+    coordinates.Update({{0, 0, 640, 360}, 640, 360, ge3::MakeIdentity4x4()});
     EditorViewportRenderTargetState target{};
     target.enabled = true; target.renderWidth = 640; target.renderHeight = 360;
     target.displayRect = {0, 0, 640, 360};
@@ -9598,7 +9598,7 @@ void TestGameplaySpawnRuntimeService(RegressionRunner& runner) {
         service.BuildPlan(scene, railPath, &plan);
     const RailPathSample plannedPlayerRail =
         railPath.Evaluate(plan.player.railDistance);
-    const Vector3 reconstructedPlayer{
+    const ge3::Vector3 reconstructedPlayer{
         plannedPlayerRail.position.x +
             plannedPlayerRail.right.x * plan.player.lateralOffset +
             plannedPlayerRail.up.x * plan.player.verticalOffset,
@@ -10624,7 +10624,7 @@ void TestSplineRouteComponentAndEvaluation(
             std::abs(rotationLength - 1.0f) < 0.001f,
         "Arc Length evaluation should produce approximately constant-distance samples and normalized orientation");
 
-    const Vector3 query{
+    const ge3::Vector3 query{
         middle.position.x,
         middle.position.y + 3.0f,
         middle.position.z};
@@ -13751,7 +13751,7 @@ void TestSplineRouteToolAndPatrolRuntime(
     const CourseEnemyActor* movedEnemy =
         spawnRuntime.Enemies().empty()
         ? nullptr : &spawnRuntime.Enemies().front();
-    Vector3 movedWorld{};
+    ge3::Vector3 movedWorld{};
     if (movedEnemy != nullptr) {
         const RailPathSample sample = railPath.Evaluate(
             movedEnemy->desc.spawnDistance +
@@ -13869,7 +13869,7 @@ void TestSplineRouteToolAndPatrolRuntime(
     EditorViewportCoordinateService coordinates;
     coordinates.Update(EditorViewportCoordinateContext{
         EditorPanelRect{0.0f, 0.0f, 100.0f, 100.0f},
-        100, 100, MakeIdentity4x4()});
+        100, 100, ge3::MakeIdentity4x4()});
     EditorModeRegistry toolRegistry;
     RegisterDefaultEditorModes(toolRegistry);
     uint32_t commits = 0;
@@ -13943,7 +13943,7 @@ void TestSplineRouteToolAndPatrolRuntime(
 }
 
 void TestProductionTransformGizmo(RegressionRunner& runner) {
-    Vector3 intersection{};
+    ge3::Vector3 intersection{};
     float rayParameter = 0.0f;
     runner.Expect(
         IntersectEditorGizmoRayPlane(
@@ -13958,7 +13958,7 @@ void TestProductionTransformGizmo(RegressionRunner& runner) {
             {}, {1.0f, 0.0f, 0.0f}, &axisParameter) &&
             std::abs(axisParameter - 2.0f) < 0.0001f,
         "Production Gizmo ray-axis constraint should preserve the selected axis parameter");
-    const Vector3 localDelta = ProjectEditorGizmoWorldDeltaToBasis(
+    const ge3::Vector3 localDelta = ProjectEditorGizmoWorldDeltaToBasis(
         {2.0f, 3.0f, 4.0f},
         {0.0f, 0.0f, 1.0f}, {0.0f, 1.0f, 0.0f}, {-1.0f, 0.0f, 0.0f});
     runner.Expect(
@@ -13988,7 +13988,7 @@ void TestProductionTransformGizmo(RegressionRunner& runner) {
         true, false, true, false, true, true, false});
     EditorViewportCoordinateService coordinates;
     coordinates.Update(EditorViewportCoordinateContext{
-        {0.0f, 0.0f, 800.0f, 450.0f}, 800, 450, MakeIdentity4x4()});
+        {0.0f, 0.0f, 800.0f, 450.0f}, 800, 450, ge3::MakeIdentity4x4()});
     EditorTransactionStack transactions;
     EditorTransformGizmoService gizmo;
     gizmo.Update(EditorTransformGizmoInput{
@@ -14138,14 +14138,14 @@ void TestViewportOverlayLayerSystem(RegressionRunner& runner) {
     const EditorPanelRect viewportRect{20.0f, 30.0f, 640.0f, 360.0f};
     EditorViewportCoordinateService coordinates;
     coordinates.Update(EditorViewportCoordinateContext{
-        viewportRect, 640, 360, MakeIdentity4x4()});
+        viewportRect, 640, 360, ge3::MakeIdentity4x4()});
     EditorViewportRenderTargetState renderState{};
     renderState.enabled = true;
     renderState.displayRect = viewportRect;
     renderState.renderWidth = 640;
     renderState.renderHeight = 360;
     EditorViewportOverlayFrameContext frame{
-        renderState, 640, 360, &coordinates, Vector3{}, 1.0f};
+        renderState, 640, 360, &coordinates, ge3::Vector3{}, 1.0f};
 
     class TestProvider final : public IEditorViewportOverlayProvider {
     public:
@@ -14479,7 +14479,7 @@ void TestProductionPlacementBrushToolPack(RegressionRunner& runner) {
         EditorPanelRect{0.0f, 0.0f, 100.0f, 100.0f},
         100,
         100,
-        MakeIdentity4x4()});
+        ge3::MakeIdentity4x4()});
     EditorPlacementQueryService placementQuery;
     EditorPlacementQuerySettings querySettings{};
     querySettings.plane = EditorPlacementPlane::XY;
@@ -14532,7 +14532,7 @@ void TestProductionPlacementBrushToolPack(RegressionRunner& runner) {
     request.assetGuid = "durable-placement-mesh-guid";
     request.assetType = "Mesh";
     for (std::size_t index = 0; index < sampler.Samples().size(); ++index) {
-        const Vector3 point = sampler.Samples()[index];
+        const ge3::Vector3 point = sampler.Samples()[index];
         request.placements.push_back(EditorWorldMutationRequest::Placement{
             "placement-entity-" + std::to_string(index),
             "Painted Mesh " + std::to_string(index + 1),
@@ -14741,8 +14741,8 @@ void TestProductionTerrainSculptPaintToolPack(RegressionRunner& runner) {
     TerrainVolumeField baseField(rail, TerrainGenerationSettings{});
     TerrainVolumeField editedField(
         rail, TerrainGenerationSettings{}, &reloaded.terrainEditLayer, nullptr);
-    const Vector3 basePoint = baseField.SurfacePoint(24.0f, 0.0f);
-    const Vector3 editedPoint = editedField.SurfacePoint(24.0f, 0.0f);
+    const ge3::Vector3 basePoint = baseField.SurfacePoint(24.0f, 0.0f);
+    const ge3::Vector3 editedPoint = editedField.SurfacePoint(24.0f, 0.0f);
     runner.Expect(std::abs(basePoint.x - editedPoint.x) +
             std::abs(basePoint.y - editedPoint.y) +
             std::abs(basePoint.z - editedPoint.z) > 1.0f &&
@@ -14786,7 +14786,7 @@ void TestProductionTerrainSculptPaintToolPack(RegressionRunner& runner) {
 
     EditorViewportCoordinateService coordinates;
     coordinates.Update(EditorViewportCoordinateContext{
-        {0.0f, 0.0f, 100.0f, 100.0f}, 100, 100, MakeIdentity4x4()});
+        {0.0f, 0.0f, 100.0f, 100.0f}, 100, 100, ge3::MakeIdentity4x4()});
     EditorInteractiveToolEnvironment environment{};
     environment.coordinates = &coordinates;
     environment.execution = &toolExecutionContext;
@@ -14905,7 +14905,7 @@ void TestProductionTerrainSculptPaintToolPack(RegressionRunner& runner) {
             GetTerrainPaintLayerVisual(2).outlineColor,
         "Paint layer property should expose four named choices and the viewport-matched swatch");
     coordinates.Update(EditorViewportCoordinateContext{
-        {0.0f, 0.0f, 800.0f, 600.0f}, 800, 600, MakeIdentity4x4()});
+        {0.0f, 0.0f, 800.0f, 600.0f}, 800, 600, ge3::MakeIdentity4x4()});
     manager.Tick(environment, {0.2f, 50.0f, true, true, false}, toolTransactions);
     EditorViewportOverlayService paintOverlay;
     EditorViewportRenderTargetState paintViewport{};
@@ -15089,7 +15089,7 @@ void TestProductionModelingGeometryFramework(RegressionRunner& runner) {
         "face selection should lock its target Entity while allowing sub-element selection changes");
     EditorViewportCoordinateService coordinates;
     coordinates.Update(EditorViewportCoordinateContext{
-        {0.0f, 0.0f, 100.0f, 100.0f}, 100, 100, MakeIdentity4x4()});
+        {0.0f, 0.0f, 100.0f, 100.0f}, 100, 100, ge3::MakeIdentity4x4()});
     EditorInteractiveToolEnvironment environment{};
     environment.selection = &toolSelection;
     environment.coordinates = &coordinates;
@@ -15313,7 +15313,7 @@ void TestProductionMeshBakeAssetPipeline(RegressionRunner& runner) {
         "unchanged Mesh Assets should preserve stable generation handles");
 
     EditorProductionScenePipeline scenePipeline;
-    const Matrix4x4 identity = MakeIdentity4x4();
+    const ge3::Matrix4x4 identity = ge3::MakeIdentity4x4();
     runner.Expect(scenePipeline.Sync(
             scene, registry, runtimeCache, {0.0f, 0.0f, -10.0f}, identity,
             nullptr, 0, 0, &error) &&
@@ -15818,7 +15818,7 @@ void TestCreateEditableCopyInteractiveTool(RegressionRunner& runner) {
         {0.0f, 0.0f, 100.0f, 100.0f},
         100,
         100,
-        MakeIdentity4x4()});
+        ge3::MakeIdentity4x4()});
     EditorInteractiveToolEnvironment environment{};
     environment.selection = &selection;
     environment.coordinates = &coordinates;
@@ -16188,7 +16188,7 @@ void TestCreateEditableCopyBakeRuntimeReconcileE2E(
         {0.0f, 0.0f, 100.0f, 100.0f},
         100,
         100,
-        MakeIdentity4x4()});
+        ge3::MakeIdentity4x4()});
     EditorInteractiveToolEnvironment environment{};
     environment.selection = &selection;
     environment.coordinates = &coordinates;
@@ -17060,15 +17060,15 @@ void TestRidgeHorizonVisibility(RegressionRunner& runner) {
     TerrainGenerationSettings settings;settings.visibleAheadChunks=4;settings.visibleBehindChunks=1;
     settings.surfaceLongitudinalSteps=24;settings.surfaceRadialSegments=36;
     settings.lodNearDistance=140;settings.lodFarDistance=320;settings.renderHorizonAheadChunks=10;
-    const auto sub=[](Vector3 a,Vector3 b){return Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
-    const auto dot=[](Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
-    const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
-    const auto trace=[&](const TerrainChunkCpuBuild& mesh,Vector3 origin,Vector3 direction,float limit) {
+    const auto sub=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
+    const auto dot=[](ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
+    const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+    const auto trace=[&](const TerrainChunkCpuBuild& mesh,ge3::Vector3 origin,ge3::Vector3 direction,float limit) {
         for(size_t i=0;i+2<mesh.indices.size();i+=3) {
             const auto& a=mesh.vertices[mesh.indices[i]].position;
             const auto& b=mesh.vertices[mesh.indices[i+1]].position;
             const auto& c=mesh.vertices[mesh.indices[i+2]].position;
-            const Vector3 edge1{b.x-a.x,b.y-a.y,b.z-a.z},edge2{c.x-a.x,c.y-a.y,c.z-a.z};
+            const ge3::Vector3 edge1{b.x-a.x,b.y-a.y,b.z-a.z},edge2{c.x-a.x,c.y-a.y,c.z-a.z};
             const auto p=cross(direction,edge2);const float determinant=dot(edge1,p);
             if(std::abs(determinant)<1e-7f)continue;
             const auto t=sub(origin,{a.x,a.y,a.z});const float u=dot(t,p)/determinant;
@@ -17084,7 +17084,7 @@ void TestRidgeHorizonVisibility(RegressionRunner& runner) {
     report<<"focus,detailed_end,horizon_end,horizon_chunks,horizon_triangles,recovered_pixels,near_intrusions,max_seam_gap\n";
     unsigned totalRecovered=0;
     for(float focus:{2400.0f,2480.0f,2640.0f,2880.0f,3040.0f}) {
-        TerrainChunkManager manager;manager.Update(nullptr,nullptr,rail,settings,nullptr,nullptr,focus,MakeIdentity4x4());
+        TerrainChunkManager manager;manager.Update(nullptr,nullptr,rail,settings,nullptr,nullptr,focus,ge3::MakeIdentity4x4());
         const auto chunks=manager.Chunks();
         runner.Expect(chunks.size()==16 && chunks.back().endDistance-focus>=1120,
             "coaster view retains detailed near terrain plus bounded continuous horizon coverage");
@@ -17113,11 +17113,11 @@ void TestRidgeHorizonVisibility(RegressionRunner& runner) {
             "far surface has a bounded triangle budget and closes the detailed-to-horizon boundary without cracks");
         RailCameraDirector camera;RailCameraDirectorFrameInput ci;ci.course=&course;ci.railPath=&rail;ci.distance=focus;
         ci.deltaTime=0;ci.viewportWidth=1600;ci.viewportHeight=900;const auto frame=camera.Evaluate(ci);
-        const auto forward=Normalize(sub(frame.target,frame.position));const auto right=Normalize(cross(frame.gameplayUp,forward));const auto up=cross(forward,right);
+        const auto forward=ge3::Normalize(sub(frame.target,frame.position));const auto right=ge3::Normalize(cross(frame.gameplayUp,forward));const auto up=cross(forward,right);
         const float tangent=std::tan(frame.fovY*.5f);unsigned recovered=0,nearIntrusions=0;
         for(int y=0;y<7;++y)for(int x=0;x<11;++x) {
             const float nx=-.85f+1.7f*x/10,ny=.6f-1.4f*y/6;
-            const auto direction=Normalize(Vector3{forward.x+right.x*nx*tangent*16/9+up.x*ny*tangent,
+            const auto direction=ge3::Normalize(ge3::Vector3{forward.x+right.x*nx*tangent*16/9+up.x*ny*tangent,
                 forward.y+right.y*nx*tangent*16/9+up.y*ny*tangent,forward.z+right.z*nx*tangent*16/9+up.z*ny*tangent});
             float nearHit=1600,fullHit=1600;
             for(const auto& mesh:meshes)if(mesh.lodTier<3)nearHit=trace(mesh,frame.position,direction,nearHit);
@@ -17129,7 +17129,7 @@ void TestRidgeHorizonVisibility(RegressionRunner& runner) {
         totalRecovered+=recovered;
         runner.Expect(nearIntrusions==0,"horizon terrain cannot introduce a new occluder inside the close combat space");
         report<<focus<<','<<detailedEnd<<','<<chunks.back().endDistance<<','<<horizonChunks<<','<<horizonTriangles<<','<<recovered<<','<<nearIntrusions<<','<<maxGap<<'\n';
-        manager.Update(nullptr,nullptr,rail,settings,nullptr,nullptr,focus+80,MakeIdentity4x4());
+        manager.Update(nullptr,nullptr,rail,settings,nullptr,nullptr,focus+80,ge3::MakeIdentity4x4());
         const auto promoted=std::find_if(manager.Chunks().begin(),manager.Chunks().end(),[&](const auto& c){return c.startDistance==detailedEnd;});
         runner.Expect(promoted!=manager.Chunks().end() && promoted->lodTier<3 && !promoted->spawnCandidates.empty(),
             "advancing promotes coarse terrain to full near detail and restores its normal placement metadata");
@@ -17139,9 +17139,9 @@ void TestRidgeHorizonVisibility(RegressionRunner& runner) {
 
 void TestCavernShieldToggleAndTutorial(RegressionRunner& runner) {
     RailCavernShield shield;
-    const auto pose = RailCavernShield::Pose::FromCart(MakeIdentity4x4());
+    const auto pose = RailCavernShield::Pose::FromCart(ge3::MakeIdentity4x4());
     RailCavernShield::Contact contact;
-    const Vector3 outside{0.0f, .94f, 8.0f}, inside{0.0f, .94f, 4.0f};
+    const ge3::Vector3 outside{0.0f, .94f, 8.0f}, inside{0.0f, .94f, 4.0f};
     AppInputEdges keys;
     const auto updateFromSpace = [&] {
         keys.BeginFrame();
@@ -17257,7 +17257,7 @@ void TestCavernClosedTerrainEnd(RegressionRunner& runner) {
     const float end = rail.Length();
     TerrainChunkManager manager;
     manager.Update(nullptr, nullptr, rail, settings, &course.terrainEditLayer, nullptr,
-        end - 60.0f, MakeIdentity4x4(), extension);
+        end - 60.0f, ge3::MakeIdentity4x4(), extension);
     const auto& chunks = manager.Chunks();
     runner.Expect(!chunks.empty() && chunks.back().endDistance == end + extension &&
         chunks.back().lodTier == 3, "The live horizon streams a surface-only cave end beyond the track");
@@ -17273,7 +17273,7 @@ void TestCavernClosedTerrainEnd(RegressionRunner& runner) {
         return;
     }
     const auto lastRing = mesh.vertices.begin() + rows * stride;
-    runner.Expect(std::all_of(lastRing, lastRing + stride, [&](const VertexData& vertex) {
+    runner.Expect(std::all_of(lastRing, lastRing + stride, [&](const ge3::VertexData& vertex) {
         return std::hypot(vertex.position.x - tip.x, vertex.position.y - tip.y,
             vertex.position.z - tip.z) < .001f;
     }), "The last ring closes the cave without a visible opening beyond the track");
@@ -17314,7 +17314,7 @@ void TestTerrainChunkSurfaceSeams(RegressionRunner& runner) {
                 after[lod] = BuildTerrainChunkGeometry(chunk, rail, settings);
             }
             if(radial==36u && boundary>=480.0f) {
-                const auto key=[](const VertexData& v) {return std::array<int64_t,3>{
+                const auto key=[](const ge3::VertexData& v) {return std::array<int64_t,3>{
                     static_cast<int64_t>(std::llround(v.position.x*10000.0f)),
                     static_cast<int64_t>(std::llround(v.position.y*10000.0f)),
                     static_cast<int64_t>(std::llround(v.position.z*10000.0f))};};
@@ -17331,7 +17331,7 @@ void TestTerrainChunkSurfaceSeams(RegressionRunner& runner) {
                 runner.Expect(std::all_of(build.indices.begin(),build.indices.end(),[&](uint32_t index){
                     return index<build.vertices.size();}),"Clipped terrain and opening rims must use valid vertex indices");
             }
-            const auto compare = [&](const VertexData& a, const VertexData& b) {
+            const auto compare = [&](const ge3::VertexData& a, const ge3::VertexData& b) {
                 const float dx = a.position.x - b.position.x;
                 const float dy = a.position.y - b.position.y;
                 const float dz = a.position.z - b.position.z;
@@ -17358,7 +17358,7 @@ void TestTerrainChunkSurfaceSeams(RegressionRunner& runner) {
                 for(uint32_t row=0;row<=rows;++row) {
                     const float distance=boundary-settings.chunkLength+settings.chunkLength*static_cast<float>(row)/rows;
                     for(uint32_t a=0;a<radial;++a) {
-                        Vector3 normal;
+                        ge3::Vector3 normal;
                         field.SurfacePoint(distance,6.28318530718f*static_cast<float>(a)/radial,&normal);
                         const auto actual=before[lhs].vertices[row*stride+a].normal;
                         const float agreement=-(actual.x*normal.x+actual.y*normal.y+actual.z*normal.z);
@@ -17404,7 +17404,7 @@ void TestTerrainChunkSurfaceSeams(RegressionRunner& runner) {
         IsGameplayLandscapeMesh("curved_canyon_wall") &&
         !IsGameplayLandscapeMesh("twin_shield_hull") && !IsGameplayLandscapeMesh("title_ground"),
         "Stone scenery must use terrain PBR without routing enemies or title ground through the scenery override");
-    const Material stone=BuildGameplayLandscapePbrMaterial();
+    const ge3::Material stone=BuildGameplayLandscapePbrMaterial();
     runner.Expect(stone.specularMode==14 && stone.enableLighting && stone.shininess<=0.1f &&
         stone.padding2[1]<0.5f,
         "Authored stone must retain ordinary UVs and use restrained PBR micro-detail and highlights");
@@ -17722,7 +17722,7 @@ void TestViewportInputOwnershipRouting(RegressionRunner& runner) {
 }
 
 void TestEditorViewportFlyCamera(RegressionRunner& runner) {
-    const Transform initial{
+    const ge3::Transform initial{
         {1.0f, 1.0f, 1.0f},
         {0.0f, 0.0f, 0.0f},
         {0.0f, 0.0f, -8.0f}};
@@ -17785,7 +17785,7 @@ void TestEditorViewportFlyCamera(RegressionRunner& runner) {
     move.deltaTime = 0.1f;
     move.moveRight = true;
     diagonal.Update(move);
-    const Vector3 diagonalDelta{
+    const ge3::Vector3 diagonalDelta{
         diagonal.WorldPosition().x - initial.translate.x,
         diagonal.WorldPosition().y - initial.translate.y,
         diagonal.WorldPosition().z - initial.translate.z};
@@ -17823,14 +17823,14 @@ void TestEditorViewportFlyCamera(RegressionRunner& runner) {
 
     EditorViewportCameraController inspection;
     inspection.Initialize(initial, 0.785398163f, 16.0f / 9.0f, 0.1f, 1000.0f);
-    Transform gamePose = initial;
+    ge3::Transform gamePose = initial;
     gamePose.translate = {30.0f, 40.0f, 2400.0f};
     gamePose.rotate = {0.1f, 0.6f, 0.0f};
     inspection.SyncInspection(true, gamePose);
     runner.Expect(inspection.WorldPosition().z == 2400.0f &&
         std::abs(inspection.CameraTransform().rotate.y - 0.6f) < 1.0e-5f,
         "course freeze must seed the inspection camera from the current game pose rather than a stale scene pose");
-    Transform navigated = gamePose;
+    ge3::Transform navigated = gamePose;
     navigated.translate.x += 15.0f;
     inspection.SetTransform(navigated);
     inspection.SyncInspection(true, gamePose);
@@ -17866,18 +17866,18 @@ void TestBoneSocketFoundation(RegressionRunner& runner) {
     skeleton.joints.resize(2);
     skeleton.joints[0].name = "Root";
     skeleton.joints[0].index = 0;
-    skeleton.joints[0].skeletonSpaceMatrix = MakeIdentity4x4();
+    skeleton.joints[0].skeletonSpaceMatrix = ge3::MakeIdentity4x4();
     skeleton.joints[1].name = "RightHand";
     skeleton.joints[1].index = 1;
     skeleton.joints[1].parent = 0;
 
     constexpr float kQuarterTurn = 1.57079632679489661923f;
     const float halfAngle = kQuarterTurn * 0.5f;
-    skeleton.joints[1].skeletonSpaceMatrix = MakeAffineMatrix(
+    skeleton.joints[1].skeletonSpaceMatrix = ge3::MakeAffineMatrix(
         {0.01f, 0.01f, 0.01f},
         {0.0f, 0.0f, std::sin(halfAngle), std::cos(halfAngle)},
         {2.0f, 3.0f, 0.0f});
-    const Matrix4x4 scaledJointMatrix =
+    const ge3::Matrix4x4 scaledJointMatrix =
         skeleton.joints[1].skeletonSpaceMatrix;
     skeleton.jointMap.emplace("Root", 0);
     skeleton.jointMap.emplace("RightHand", 1);
@@ -17886,7 +17886,7 @@ void TestBoneSocketFoundation(RegressionRunner& runner) {
     SetBoneSocketJoint(socket, "RightHand");
     socket.localOffset.translate = {1.0f, 0.0f, 0.0f};
 
-    const Matrix4x4 ownerWorld = MakeAffineMatrix(
+    const ge3::Matrix4x4 ownerWorld = ge3::MakeAffineMatrix(
         {2.0f, 2.0f, 2.0f},
         {0.0f, 0.0f, 0.0f, 1.0f},
         {10.0f, 0.0f, 0.0f});
@@ -17926,7 +17926,7 @@ void TestBoneSocketFoundation(RegressionRunner& runner) {
             approximatelyEqual(inheritedScalePose.worldMatrix.m[1][0], -0.02f),
         "Bone Socket should retain an explicit scale-inheritance mode for deforming attachments");
 
-    skeleton.joints[1].skeletonSpaceMatrix = MakeAffineMatrix(
+    skeleton.joints[1].skeletonSpaceMatrix = ge3::MakeAffineMatrix(
         {0.0f, 1.0f, 1.0f},
         {0.0f, 0.0f, 0.0f, 1.0f},
         {2.0f, 3.0f, 0.0f});
@@ -17977,7 +17977,7 @@ void TestBoneSocketFoundation(RegressionRunner& runner) {
 }
 
 void TestMultiMaterialModelLoading(RegressionRunner& runner) {
-    ModelData model = LoadObjFile_Assimp(
+    ge3::ModelData model = LoadObjFile_Assimp(
         "Resources/tests/MultiMaterial",
         "MultiMaterial.obj");
     const std::string importedLayoutSummary =
@@ -17990,17 +17990,17 @@ void TestMultiMaterialModelLoading(RegressionRunner& runner) {
         !model.vertices.empty() &&
             model.indices.size() == 36 &&
             model.subMeshes.size() == 3 &&
-            ValidateModelDataMaterialLayout(model) &&
+            ge3::ValidateModelDataMaterialLayout(model) &&
             ValidateModelGeometryOrientation(model),
         importedLayoutSummary);
 
-    Vector3 boundsMin{
+    ge3::Vector3 boundsMin{
         model.vertices.front().position.x,
         model.vertices.front().position.y,
         model.vertices.front().position.z,
     };
-    Vector3 boundsMax = boundsMin;
-    for (const VertexData& vertex : model.vertices) {
+    ge3::Vector3 boundsMax = boundsMin;
+    for (const ge3::VertexData& vertex : model.vertices) {
         boundsMin.x = (std::min)(boundsMin.x, vertex.position.x);
         boundsMin.y = (std::min)(boundsMin.y, vertex.position.y);
         boundsMin.z = (std::min)(boundsMin.z, vertex.position.z);
@@ -18020,7 +18020,7 @@ void TestMultiMaterialModelLoading(RegressionRunner& runner) {
     uint32_t redMaterialIndex = UINT32_MAX;
     uint32_t blueMaterialIndex = UINT32_MAX;
     uint32_t checkerMaterialIndex = UINT32_MAX;
-    for (const SubMeshData& subMesh : model.subMeshes) {
+    for (const ge3::SubMeshData& subMesh : model.subMeshes) {
         runner.Expect(
             subMesh.indexCount == 12 &&
                 subMesh.indexStart + subMesh.indexCount <= model.indices.size() &&
@@ -18029,7 +18029,7 @@ void TestMultiMaterialModelLoading(RegressionRunner& runner) {
         if (subMesh.materialIndex >= model.materials.size()) {
             continue;
         }
-        const MaterialData& material = model.materials[subMesh.materialIndex];
+        const ge3::MaterialData& material = model.materials[subMesh.materialIndex];
         if (material.name == "RedMaterial") {
             foundRed = true;
             redMaterialIndex = subMesh.materialIndex;
@@ -18072,11 +18072,11 @@ void TestMultiMaterialModelLoading(RegressionRunner& runner) {
             blueMaterialIndex != checkerMaterialIndex,
         "Assimp loader should retain three independent Material Slots across multiple meshes");
 
-    ModelData legacy;
+    ge3::ModelData legacy;
     legacy.vertices.resize(3);
     legacy.indices = {0, 1, 2};
     legacy.material.textureFilePath = "legacy.png";
-    EnsureModelDataMaterialLayout(legacy);
+    ge3::EnsureModelDataMaterialLayout(legacy);
     runner.Expect(
         legacy.materials.size() == 1 &&
             legacy.subMeshes.size() == 1 &&
@@ -18084,22 +18084,22 @@ void TestMultiMaterialModelLoading(RegressionRunner& runner) {
             legacy.subMeshes[0].indexCount == 3 &&
             legacy.subMeshes[0].materialIndex == 0 &&
             legacy.materials[0].textureFilePath == "legacy.png" &&
-            ValidateModelDataMaterialLayout(legacy),
+            ge3::ValidateModelDataMaterialLayout(legacy),
         "Legacy single-material models should migrate to Material Slot 0 without data loss");
 
     legacy.subMeshes[0].indexCount = 4;
     runner.Expect(
-        !ValidateModelDataMaterialLayout(legacy),
+        !ge3::ValidateModelDataMaterialLayout(legacy),
         "Material layout validation should reject SubMesh index ranges that exceed the shared buffer");
 
-    ModelData invertedTriangle;
+    ge3::ModelData invertedTriangle;
     invertedTriangle.vertices = {
         {{-1.0f, -1.0f, 0.0f, 1.0f}, {0.0f, 1.0f}, {0.0f, 0.0f, -1.0f}},
         {{1.0f, -1.0f, 0.0f, 1.0f}, {1.0f, 1.0f}, {0.0f, 0.0f, -1.0f}},
         {{0.0f, 1.0f, 0.0f, 1.0f}, {0.5f, 0.0f}, {0.0f, 0.0f, -1.0f}},
     };
     invertedTriangle.indices = {0, 1, 2};
-    invertedTriangle.materials.push_back(MaterialData{"test"});
+    invertedTriangle.materials.push_back(ge3::MaterialData{"test"});
     invertedTriangle.subMeshes.push_back({"inverted", 0, 3, 0});
     const ModelGeometryOrientationStats repair =
         RepairModelGeometryOrientation(invertedTriangle);
@@ -18110,9 +18110,9 @@ void TestMultiMaterialModelLoading(RegressionRunner& runner) {
             ValidateModelGeometryOrientation(invertedTriangle),
         "Model loader orientation repair should align reversed winding with authored normals");
 
-    ModelData missingNormals = invertedTriangle;
+    ge3::ModelData missingNormals = invertedTriangle;
     missingNormals.indices = {0, 1, 2};
-    for (VertexData& vertex : missingNormals.vertices) {
+    for (ge3::VertexData& vertex : missingNormals.vertices) {
         vertex.normal = {};
     }
     const ModelGeometryOrientationStats regenerated =
@@ -18179,7 +18179,7 @@ void TestHandParticleAttachment(RegressionRunner& runner) {
     skeleton.joints.resize(1);
     skeleton.joints[0].name = "RightHand";
     skeleton.joints[0].index = 0;
-    skeleton.joints[0].skeletonSpaceMatrix = MakeTranslateMatrix({1.0f, 2.0f, 3.0f});
+    skeleton.joints[0].skeletonSpaceMatrix = ge3::MakeTranslateMatrix({1.0f, 2.0f, 3.0f});
     skeleton.jointMap.emplace("RightHand", 0);
 
     HandParticleAttachmentSettings settings;
@@ -18192,7 +18192,7 @@ void TestHandParticleAttachment(RegressionRunner& runner) {
     attachment.Update(
         settings,
         &skeleton,
-        MakeTranslateMatrix({10.0f, 0.0f, 0.0f}),
+        ge3::MakeTranslateMatrix({10.0f, 0.0f, 0.0f}),
         effectRuntime);
     const HandParticleAttachmentTelemetry first = attachment.Telemetry();
     const EffectInstance* firstInstance = effectRuntime.FindInstance(first.effectInstanceId);
@@ -18218,11 +18218,11 @@ void TestHandParticleAttachment(RegressionRunner& runner) {
             attachmentFrame.particleQueue.front().common.componentCommon->duration == 0.0f,
         "Hand Particle Attachment should submit a continuous Effect through the GPU Particle render queue");
 
-    skeleton.joints[0].skeletonSpaceMatrix = MakeTranslateMatrix({2.0f, 4.0f, 6.0f});
+    skeleton.joints[0].skeletonSpaceMatrix = ge3::MakeTranslateMatrix({2.0f, 4.0f, 6.0f});
     attachment.Update(
         settings,
         &skeleton,
-        MakeTranslateMatrix({10.0f, 0.0f, 0.0f}),
+        ge3::MakeTranslateMatrix({10.0f, 0.0f, 0.0f}),
         effectRuntime);
     const HandParticleAttachmentTelemetry moved = attachment.Telemetry();
     const EffectInstance* movedInstance = effectRuntime.FindInstance(moved.effectInstanceId);
@@ -18236,7 +18236,7 @@ void TestHandParticleAttachment(RegressionRunner& runner) {
         "Hand Particle Attachment should follow animation without recreating its Effect instance");
 
     settings.effectName = "missing_hand_particle_effect";
-    attachment.Update(settings, &skeleton, MakeIdentity4x4(), effectRuntime);
+    attachment.Update(settings, &skeleton, ge3::MakeIdentity4x4(), effectRuntime);
     runner.Expect(
         attachment.Telemetry().status == HandParticleAttachmentStatus::EffectUnavailable &&
             effectRuntime.Instances().empty(),
@@ -18244,14 +18244,14 @@ void TestHandParticleAttachment(RegressionRunner& runner) {
 
     settings.effectName = "hand_socket_particle";
     settings.enabled = false;
-    attachment.Update(settings, &skeleton, MakeIdentity4x4(), effectRuntime);
+    attachment.Update(settings, &skeleton, ge3::MakeIdentity4x4(), effectRuntime);
     runner.Expect(
         attachment.Telemetry().status == HandParticleAttachmentStatus::Disabled &&
             effectRuntime.Instances().empty(),
         "Hand Particle Attachment should stop emission when disabled");
 
     settings.enabled = true;
-    attachment.Update(settings, nullptr, MakeIdentity4x4(), effectRuntime);
+    attachment.Update(settings, nullptr, ge3::MakeIdentity4x4(), effectRuntime);
     runner.Expect(
         attachment.Telemetry().status == HandParticleAttachmentStatus::MissingSkeleton,
         "Hand Particle Attachment should diagnose a missing animated Skeleton");
@@ -18264,7 +18264,7 @@ void TestHandParticleAttachment(RegressionRunner& runner) {
     leftSkeleton.joints[0].name = "LeftHand";
     leftSkeleton.joints[0].index = 0;
     leftSkeleton.joints[0].skeletonSpaceMatrix =
-        MakeTranslateMatrix({-1.0f, 2.0f, 3.0f});
+        ge3::MakeTranslateMatrix({-1.0f, 2.0f, 3.0f});
     leftSkeleton.jointMap.emplace("LeftHand", 0);
     HandParticleAttachmentSettings leftSettings;
     leftSettings.enabled = true;
@@ -18275,7 +18275,7 @@ void TestHandParticleAttachment(RegressionRunner& runner) {
     leftAttachment.Update(
         leftSettings,
         &leftSkeleton,
-        MakeIdentity4x4(),
+        ge3::MakeIdentity4x4(),
         leftEffectRuntime);
     const EffectRuntimeFrame leftFrame = leftEffectRuntime.BuildFrame();
     runner.Expect(
@@ -18293,7 +18293,7 @@ void TestWeaponAttachment(RegressionRunner& runner) {
     skeleton.joints[0].name = "RightHand";
     skeleton.joints[0].index = 0;
     skeleton.joints[0].skeletonSpaceMatrix =
-        MakeTranslateMatrix({1.0f, 2.0f, 3.0f});
+        ge3::MakeTranslateMatrix({1.0f, 2.0f, 3.0f});
     skeleton.jointMap.emplace("RightHand", 0);
 
     WeaponAttachmentSettings settings;
@@ -18305,7 +18305,7 @@ void TestWeaponAttachment(RegressionRunner& runner) {
     attachment.Update(
         settings,
         &skeleton,
-        MakeTranslateMatrix({10.0f, 0.0f, 0.0f}),
+        ge3::MakeTranslateMatrix({10.0f, 0.0f, 0.0f}),
         9,
         true);
     const WeaponAttachmentTelemetry first = attachment.Telemetry();
@@ -18321,8 +18321,8 @@ void TestWeaponAttachment(RegressionRunner& runner) {
 
     skeleton.jointMap.clear();
     skeleton.joints[0].skeletonSpaceMatrix =
-        MakeTranslateMatrix({2.0f, 4.0f, 6.0f});
-    attachment.Update(settings, &skeleton, MakeIdentity4x4(), 9, true);
+        ge3::MakeTranslateMatrix({2.0f, 4.0f, 6.0f});
+    attachment.Update(settings, &skeleton, ge3::MakeIdentity4x4(), 9, true);
     runner.Expect(
         attachment.Telemetry().status == WeaponAttachmentStatus::Active &&
             attachment.SocketBinding().cachedJointIndex == 0 &&
@@ -18330,14 +18330,14 @@ void TestWeaponAttachment(RegressionRunner& runner) {
             std::fabs(attachment.Telemetry().worldPosition.y - 4.0f) < 0.0001f,
         "Weapon Attachment should follow animation while reusing the validated Joint cache");
 
-    attachment.Update(settings, &skeleton, MakeIdentity4x4(), UINT32_MAX, false);
+    attachment.Update(settings, &skeleton, ge3::MakeIdentity4x4(), UINT32_MAX, false);
     runner.Expect(
         attachment.Telemetry().status == WeaponAttachmentStatus::ModelUnavailable &&
             attachment.Telemetry().worldMatrix.m[0][0] == 1.0f &&
             attachment.Telemetry().worldPosition.x == 0.0f,
         "Weapon Attachment should fail closed without retaining a stale pose when the model is unavailable");
 
-    Matrix4x4 invalidOwner = MakeIdentity4x4();
+    ge3::Matrix4x4 invalidOwner = ge3::MakeIdentity4x4();
     invalidOwner.m[3][0] = std::numeric_limits<float>::quiet_NaN();
     attachment.Update(settings, &skeleton, invalidOwner, 9, true);
     runner.Expect(
@@ -18345,20 +18345,20 @@ void TestWeaponAttachment(RegressionRunner& runner) {
         "Weapon Attachment should reject non-finite attachment matrices");
 
     settings.enabled = false;
-    attachment.Update(settings, &skeleton, MakeIdentity4x4(), 9, true);
+    attachment.Update(settings, &skeleton, ge3::MakeIdentity4x4(), 9, true);
     runner.Expect(
         attachment.Telemetry().status == WeaponAttachmentStatus::Disabled,
         "Weapon Attachment should hide its render instance when disabled");
 
     settings.enabled = true;
-    attachment.Update(settings, nullptr, MakeIdentity4x4(), 9, true);
+    attachment.Update(settings, nullptr, ge3::MakeIdentity4x4(), 9, true);
     runner.Expect(
         attachment.Telemetry().status == WeaponAttachmentStatus::MissingSkeleton,
         "Weapon Attachment should diagnose a missing animated Skeleton");
 }
 
 void TestTrainingSwordSubmissionAsset(RegressionRunner& runner) {
-    const ModelData sword = BuildTrainingSwordModelDataForSubmission();
+    const ge3::ModelData sword = BuildTrainingSwordModelDataForSubmission();
     runner.Expect(
         !sword.vertices.empty() && !sword.indices.empty() &&
             sword.materials.size() == 3 && sword.subMeshes.size() == 3,
@@ -18367,7 +18367,7 @@ void TestTrainingSwordSubmissionAsset(RegressionRunner& runner) {
     bool contiguousRanges = !sword.subMeshes.empty();
     uint32_t expectedIndexStart = 0;
     std::array<bool, 3> referencedMaterials{};
-    for (const SubMeshData& subMesh : sword.subMeshes) {
+    for (const ge3::SubMeshData& subMesh : sword.subMeshes) {
         contiguousRanges = contiguousRanges &&
             subMesh.indexStart == expectedIndexStart &&
             subMesh.indexCount != 0 &&
@@ -18382,11 +18382,11 @@ void TestTrainingSwordSubmissionAsset(RegressionRunner& runner) {
     runner.Expect(
         contiguousRanges && referencedMaterials[0] &&
             referencedMaterials[1] && referencedMaterials[2] &&
-            ValidateModelDataMaterialLayout(sword),
+            ge3::ValidateModelDataMaterialLayout(sword),
         "submission sword SubMeshes should cover every index exactly once and reference all materials");
 
     bool usesReadableWhiteAlbedo = true;
-    for (const MaterialData& material : sword.materials) {
+    for (const ge3::MaterialData& material : sword.materials) {
         usesReadableWhiteAlbedo = usesReadableWhiteAlbedo &&
             material.textureFilePath == "Resources/human/white.png" &&
             material.baseColorFactor.w == 1.0f;
@@ -18572,11 +18572,11 @@ void TestTenSecondCombatLoopEncounter(RegressionRunner& runner) {
             actor.behaviorDefinition.attackLeadSeconds >= 1.20f &&
             actor.behaviorDefinition.attackCooldownSeconds >= kEncounterSeconds,
         "combat-loop actor should hold a readable forward band, require a visible warning, and allow only one committed attack in ten seconds");
-    const ModelData assaultHull = LoadObjFile_Assimp(
+    const ge3::ModelData assaultHull = LoadObjFile_Assimp(
         "Resources/enemies/CombatAssault", "CombatAssaultHull.obj");
-    const ModelData assaultPod = LoadObjFile_Assimp(
+    const ge3::ModelData assaultPod = LoadObjFile_Assimp(
         "Resources/enemies/CombatAssault", "CombatAssaultPod.obj");
-    const ModelData assaultCore = LoadObjFile_Assimp(
+    const ge3::ModelData assaultCore = LoadObjFile_Assimp(
         "Resources/enemies/CombatAssault", "CombatAssaultCore.obj");
     runner.Expect(
         !assaultHull.vertices.empty() && !assaultHull.indices.empty() &&
@@ -18615,7 +18615,7 @@ void TestTenSecondCombatLoopEncounter(RegressionRunner& runner) {
         CourseEventDispatcher dispatcher{};
         RailPath rail{};
         course.ApplyToRailPath(rail);
-        Matrix4x4 viewProjection = MakeIdentity4x4();
+        ge3::Matrix4x4 viewProjection = ge3::MakeIdentity4x4();
         EnemyAttackTelegraphSystem warningSystem{};
         EnemyAttackLaneTelegraphRenderer warningRenderer{};
         EnemyAttackDefensePresentationBridge defensePresentation{};
@@ -18636,9 +18636,9 @@ void TestTenSecondCombatLoopEncounter(RegressionRunner& runner) {
             safety.cameraAllowsEnemyFire = true;
             safety.cameraStableForAiming = true;
             safety.cameraHardTransition = false;
-            Matrix4x4 cameraWorld = MakeAffineMatrix({1.0f, 1.0f, 1.0f}, Vector3{},
+            ge3::Matrix4x4 cameraWorld = ge3::MakeAffineMatrix({1.0f, 1.0f, 1.0f}, ge3::Vector3{},
                 {0.0f, 6.0f, safety.playerDistance - 24.0f});
-            viewProjection = Multiply(Inverse(cameraWorld), MakePerspectiveFovMatrix(
+            viewProjection = ge3::Multiply(ge3::Inverse(cameraWorld), ge3::MakePerspectiveFovMatrix(
                 0.9424778f, 1280.0f / 720.0f, 0.1f, 1000.0f));
             runtime.Update(kFixedDeltaSeconds, safety);
             result.maximumEnemies = (std::max)(
@@ -18937,13 +18937,13 @@ void TestCombatLoopEnemyFormationTerrainExpansion(RegressionRunner& runner) {
                 interceptorActor.behaviorDefinition.engagementBandMaximumForwardDistance,
         "sniper and interceptor assets should differ in silhouette, behavior, decision timing, and authored forward engagement bands");
 
-    const ModelData sniperHull = LoadObjFile_Assimp(
+    const ge3::ModelData sniperHull = LoadObjFile_Assimp(
         "Resources/enemies/CombatSniper", "CombatSniperHull.obj");
-    const ModelData interceptorHull = LoadObjFile_Assimp(
+    const ge3::ModelData interceptorHull = LoadObjFile_Assimp(
         "Resources/enemies/CombatInterceptor", "CombatInterceptorHull.obj");
-    const ModelData shardGate = LoadObjFile_Assimp(
+    const ge3::ModelData shardGate = LoadObjFile_Assimp(
         "Resources/course_meshes/CombatShardGate", "CombatShardGate.obj");
-    const ModelData laneRib = LoadObjFile_Assimp(
+    const ge3::ModelData laneRib = LoadObjFile_Assimp(
         "Resources/course_meshes/CombatLaneRib", "CombatLaneRib.obj");
     runner.Expect(
         !sniperHull.indices.empty() && !interceptorHull.indices.empty() &&
@@ -19174,7 +19174,7 @@ void TestMultiMaterialShowcasePresentationDefaults(RegressionRunner& runner) {
             std::abs(runtimeState.skinnedAnimationBlend.duration - 0.25f) < 0.0001f,
         "submission presentation should clear stale animation transitions");
 
-    const ModelData humanoid = LoadObjFile_Assimp(
+    const ge3::ModelData humanoid = LoadObjFile_Assimp(
         "Resources/human",
         "walk_gltf.gltf");
     runner.Expect(
@@ -19183,7 +19183,7 @@ void TestMultiMaterialShowcasePresentationDefaults(RegressionRunner& runner) {
     if (!humanoid.vertices.empty()) {
         float minimumY = (std::numeric_limits<float>::max)();
         float maximumY = std::numeric_limits<float>::lowest();
-        for (const VertexData& vertex : humanoid.vertices) {
+        for (const ge3::VertexData& vertex : humanoid.vertices) {
             minimumY = (std::min)(minimumY, vertex.position.y);
             maximumY = (std::max)(maximumY, vertex.position.y);
         }
@@ -19207,7 +19207,7 @@ void TestMultiMaterialShowcasePresentationDefaults(RegressionRunner& runner) {
         ApplyAnimation(submissionSkeleton, submissionAnimation, 0.0f);
         UpdateSkeleton(submissionSkeleton);
         WeaponAttachment submissionWeapon;
-        const Matrix4x4 humanoidWorld = MakeAffineMatrix(
+        const ge3::Matrix4x4 humanoidWorld = ge3::MakeAffineMatrix(
             runtimeState.skinnedModelTransform.scale,
             runtimeState.skinnedModelTransform.rotate,
             runtimeState.skinnedModelTransform.translate);
@@ -19396,7 +19396,7 @@ void TestRailWorldAimRay(RegressionRunner& runner) {
         static_cast<float>(kHeight) * 0.5f};
     input.viewportWidth = kWidth;
     input.viewportHeight = kHeight;
-    input.gameplayViewProjection = MakePerspectiveFovMatrix(
+    input.gameplayViewProjection = ge3::MakePerspectiveFovMatrix(
         kPi / 3.0f,
         static_cast<float>(kWidth) / static_cast<float>(kHeight),
         0.1f,
@@ -19646,7 +19646,7 @@ void TestRailAimAssistPresetAndInputRouting(RegressionRunner& runner) {
         "aim friction must scale raw pointer delta before the authoritative reticle ray is built");
 
     RailReticleController lockMouseReticle;
-    Matrix4x4 lockViewProjection = MakeIdentity4x4();
+    ge3::Matrix4x4 lockViewProjection = ge3::MakeIdentity4x4();
     RailLockAnchor lockAnchor{};
     lockAnchor.target.kind = RailLockTargetKind::Enemy;
     lockAnchor.target.actorId = 77;
@@ -19840,7 +19840,7 @@ void TestGameplaySettingsEncapsulation(RegressionRunner& runner) {
     runner.Expect(!preset.Validate(), "Preset loading must use the same assist validation as runtime configuration");
 
     // Acquire real lock tokens, then reduce their capacity.
-    Matrix4x4 viewProjection = MakeIdentity4x4();
+    ge3::Matrix4x4 viewProjection = ge3::MakeIdentity4x4();
     viewProjection.m[2][2] = 0.01f;
     // Resolver independently exercises the capacity operation without input-device dependencies.
     RailLockResolver resolver;
@@ -20036,11 +20036,11 @@ void TestRuntimeEncapsulation(RegressionRunner& runner) {
 
     CourseCollisionFrameInput gameplayCollision;
     CourseCollisionFrameInput previewCollision;
-    const Vector3 rayDirection{0, 0, 1};
+    const ge3::Vector3 rayDirection{0, 0, 1};
     runner.Expect(!gameplayCollision.TraceScenery({}, rayDirection, 10).hit &&
         !previewCollision.TraceScenery({}, rayDirection, 10).hit,
         "A collision update has no scenery query unless the caller supplies one");
-    gameplayCollision.traceScenery = [](Vector3, Vector3, float limit) {
+    gameplayCollision.traceScenery = [](ge3::Vector3, ge3::Vector3, float limit) {
         RailAimHit hit;
         hit.hit = true;
         hit.distance = limit;
@@ -20177,7 +20177,7 @@ void TestEnemyAttackTelegraphSystem(RegressionRunner& runner) {
     rail.SetControlPoints({
         {{0.0f, 0.0f, 0.0f}, 18.0f, 32.0f},
         {{0.0f, 0.0f, 200.0f}, 18.0f, 32.0f}});
-    const Matrix4x4 viewProjection = MakePerspectiveFovMatrix(
+    const ge3::Matrix4x4 viewProjection = ge3::MakePerspectiveFovMatrix(
         kPi / 3.0f,
         static_cast<float>(kWidth) / static_cast<float>(kHeight),
         0.1f,
@@ -20451,10 +20451,10 @@ void TestEnemyAttackTelegraphFeedbackBridge(RegressionRunner& runner) {
             boostedVolume.Frame().stats.hapticEvents == 1,
         "offscreen audio must not spend the visible warning's cooldown, voice slot, or haptic envelope");
 
-    audio::AudioSystem audioSystem;
-    const audio::SoundHandle tone = audioSystem.CreateTone(
+    ge3::audio::AudioSystem audioSystem;
+    const ge3::audio::SoundHandle tone = audioSystem.CreateTone(
         "telegraph-regression", 760.0f, 0.05f, 0.4f);
-    const audio::SoundResource* toneResource = audioSystem.GetSound(tone);
+    const ge3::audio::SoundResource* toneResource = audioSystem.GetSound(tone);
     runner.Expect(
         tone.IsValid() && toneResource != nullptr && toneResource->IsValid() &&
             toneResource->Format()->nChannels == 1 &&
@@ -20794,16 +20794,16 @@ void TestCarrierBatteryGeometryAndSockets(RegressionRunner& runner) {
     }
     const auto rapid=LoadObjFile_Assimp("Resources/enemies/GatlingTurretRotor","GatlingTurretRotor.obj");
     const auto heavy=LoadObjFile_Assimp("Resources/enemies/CarrierHeavyTurretBarrel","CarrierHeavyTurretBarrel.obj");
-    const auto boreCenter=[&](const ModelData& model,Vector3 center,float outer,float front) {
-        Vector3 sum{};unsigned count=0;
+    const auto boreCenter=[&](const ge3::ModelData& model,ge3::Vector3 center,float outer,float front) {
+        ge3::Vector3 sum{};unsigned count=0;
         for(const auto& v:model.vertices)if(std::abs(v.position.z-front)<.0001f &&
                 (v.position.x-center.x)*(v.position.x-center.x)+(v.position.y-center.y)*(v.position.y-center.y)<outer*outer+.0001f) {
             sum.x+=v.position.x;sum.y+=v.position.y;sum.z+=v.position.z;++count;
         }
         runner.Expect(count>=24,"imported front ring has a real open bore at the shared muzzle plane");
-        return count?RailMothership::Scale(sum,1.0f/count):Vector3{};
+        return count?RailMothership::Scale(sum,1.0f/count):ge3::Vector3{};
     };
-    std::array<Vector3,6> bores{};
+    std::array<ge3::Vector3,6> bores{};
     for(int i=0;i<6;++i){const float a=float(i)*6.2831853f/6;bores[i]=boreCenter(rapid,{.4f*std::cos(a),.4f*std::sin(a),0},.185f,-2.25f);}
     const auto heavyBore=boreCenter(heavy,{},.761f,-2.10f);
     runner.Expect(std::abs(heavyBore.x)+std::abs(heavyBore.y)<.0001f,"heavy has one centered large bore instead of twin small barrels");
@@ -20811,9 +20811,9 @@ void TestCarrierBatteryGeometryAndSockets(RegressionRunner& runner) {
     a.outgoingTangent={0,0,1000.0f/3};b.incomingTangent={0,0,-1000.0f/3};RailPath rail;rail.SetControlPoints({a,b});
     CourseAsset course;std::string error;runner.Expect(course.LoadFromFile(RailShortCoursePath,&error),"carrier geometry uses real cooked weapons");
     const auto cooked=CourseWaveRuntimeCompiler{}.Compile(course,{});
-    const auto transform=[](Vector3 p,const Matrix4x4& m){return Vector3{p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+m.m[3][0],
+    const auto transform=[](ge3::Vector3 p,const ge3::Matrix4x4& m){return ge3::Vector3{p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+m.m[3][0],
         p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+m.m[3][1],p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+m.m[3][2]};};
-    const auto separation=[](Vector3 p,Vector3 q){const auto d=RailMothership::Add(p,RailMothership::Scale(q,-1));return std::sqrt(d.x*d.x+d.y*d.y+d.z*d.z);};
+    const auto separation=[](ge3::Vector3 p,ge3::Vector3 q){const auto d=RailMothership::Add(p,RailMothership::Scale(q,-1));return std::sqrt(d.x*d.x+d.y*d.y+d.z*d.z);};
     for(const auto& record:cooked.program.actors)if(RailMothership::PartIndex(record.actor.actorAssetId)>=0) {
         CourseSpawnRuntime runtime;auto desc=record.actor;desc.spawnDistance=200;desc.distanceOffset=0;desc.establishedEntrance=true;runtime.SpawnEnemyActor(desc);
         auto saved=runtime.CaptureCheckpoint();auto& actor=saved.enemies.front();actor.age=2;actor.combatState.phase=EnemyCombatPhase::Engaging;
@@ -20823,13 +20823,13 @@ void TestCarrierBatteryGeometryAndSockets(RegressionRunner& runner) {
         runtime.RestoreCheckpoint(saved,true,&error);const auto& live=runtime.Enemies().front();const auto g=RailTurret::ForMesh(desc.meshId);
         EnemyCombatPresentationBridge presentation;EnemyCombatPresentationInput pi;pi.runtime=&runtime;pi.railPath=&rail;presentation.Update(pi);
         const auto pose=presentation.Frame().actors.front();const auto center=ResolveEnemyProjectileWorldPosition(rail,{desc.lateralOffset,desc.verticalOffset,200});
-        const auto head=MakeAffineMatrix({desc.radius,desc.radius,desc.radius},pose.turretWorldRotation,center);
+        const auto head=ge3::MakeAffineMatrix({desc.radius,desc.radius,desc.radius},pose.turretWorldRotation,center);
         const bool gatling=desc.meshId=="gatling_turret";
         for(int i=0;i<(gatling?24:1);++i) {
             const float delay=gatling?i*RailGatling::ShotInterval:0;
             const float angle=gatling?RailTurret::RotorAngle(live.turretMotion,live.age,delay):0;
-            const auto local=MakeAffineMatrix({1,1,1},Vector3{0,0,angle},{0,g.muzzleHeight,0});
-            const auto visible=transform(gatling?bores[i%6]:heavyBore,Multiply(local,head));
+            const auto local=ge3::MakeAffineMatrix({1,1,1},ge3::Vector3{0,0,angle},{0,g.muzzleHeight,0});
+            const auto visible=transform(gatling?bores[i%6]:heavyBore,ge3::Multiply(local,head));
             const auto launched=ResolveEnemyProjectileScheduledLaunch(live,i,delay).projectile;
             const auto muzzle=ResolveEnemyProjectileWorldPosition(rail,{launched.lateralOffset,launched.verticalOffset,launched.distanceOffset});
             runner.Expect(separation(visible,muzzle)<.002f,"real emitted muzzle agrees with the imported moving bore, including each delayed gatling round");
@@ -20837,8 +20837,8 @@ void TestCarrierBatteryGeometryAndSockets(RegressionRunner& runner) {
         if(!gatling)for(float since:{.0f,.03f,.055f,.20f,.70f,.80f}) {
             auto recoilActor=live;recoilActor.turretMotion.lastFireAge=live.age-since;
             const float recoil=RailTurret::Recoil(recoilActor.turretMotion,desc.meshId,live.age);
-            const auto local=MakeAffineMatrix({1,1,1},Vector3{},{0,g.muzzleHeight,recoil});
-            const auto visible=transform(heavyBore,Multiply(local,head));
+            const auto local=ge3::MakeAffineMatrix({1,1,1},ge3::Vector3{},{0,g.muzzleHeight,recoil});
+            const auto visible=transform(heavyBore,ge3::Multiply(local,head));
             const auto muzzle=ResolveEnemyProjectileWorldPosition(rail,ResolveEnemyProjectileMuzzleRailPosition(recoilActor,0));
             runner.Expect(separation(visible,muzzle)<.002f,"heavy muzzle and its world warning follow the retracting barrel while the support stays fixed");
         }
@@ -21643,7 +21643,7 @@ void TestSubmissionObstacleReadability(RegressionRunner& runner) {
     rail.SetControlPoints(course.railPoints);
     const auto body = RailVehicleDefinition::MineCartDefaults();
     const auto mesh = LoadObjFile_Assimp("Resources/course_meshes/RailHazardBlock", "RailHazardBlock.obj");
-    Vector3 low{100, 100, 100}, high{-100, -100, -100};
+    ge3::Vector3 low{100, 100, 100}, high{-100, -100, -100};
     for (const auto& v : mesh.vertices) {
         low.x = (std::min)(low.x, v.position.x); high.x = (std::max)(high.x, v.position.x);
         low.y = (std::min)(low.y, v.position.y); high.y = (std::max)(high.y, v.position.y);
@@ -21742,13 +21742,13 @@ void TestSubmissionObstacleReadability(RegressionRunner& runner) {
         RailAimState aim{};
         aim.valid = true; aim.maxDistance = weapon.definition.range;
         const auto offset = [](const RailPathSample& s, float lateral, float vertical, float forward) {
-            return Vector3{s.position.x + s.right.x * lateral + s.up.x * vertical + s.tangent.x * forward,
+            return ge3::Vector3{s.position.x + s.right.x * lateral + s.up.x * vertical + s.tangent.x * forward,
                 s.position.y + s.right.y * lateral + s.up.y * vertical + s.tangent.y * forward,
                 s.position.z + s.right.z * lateral + s.up.z * vertical + s.tangent.z * forward};
         };
         aim.worldRayOrigin = offset(start, 0, 2.8f, 1.8f);
-        const Vector3 point = offset(target, d.lateralOffset, d.verticalOffset, 0);
-        const Vector3 delta{point.x - aim.worldRayOrigin.x, point.y - aim.worldRayOrigin.y, point.z - aim.worldRayOrigin.z};
+        const ge3::Vector3 point = offset(target, d.lateralOffset, d.verticalOffset, 0);
+        const ge3::Vector3 delta{point.x - aim.worldRayOrigin.x, point.y - aim.worldRayOrigin.y, point.z - aim.worldRayOrigin.z};
         const float length = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
         aim.worldRayDirection = {delta.x / length, delta.y / length, delta.z / length};
         RailWorldRaycastInput query{};
@@ -22165,11 +22165,11 @@ void TestRailVehicleMovementAndPresentation(RegressionRunner& runner) {
             vehicleAudio.Frame().sourceActorRevision == actor.Frame().revision,
         "vehicle audio bridge should emit bounded spatial rolling cues without owning gameplay state");
 
-    const ModelData cartModel = BuildRailVehicleModelDataForSubmission();
+    const ge3::ModelData cartModel = BuildRailVehicleModelDataForSubmission();
     runner.Expect(
         !cartModel.vertices.empty() && !cartModel.indices.empty() &&
             cartModel.materials.size() == 3 && cartModel.subMeshes.size() == 3 &&
-            ValidateModelDataMaterialLayout(cartModel) &&
+            ge3::ValidateModelDataMaterialLayout(cartModel) &&
             ValidateModelGeometryOrientation(cartModel),
         "packaged rail vehicle fallback should be validated multi-material production geometry");
     const auto cartAudit=AuditModelClosedSurface(cartModel);
@@ -22185,17 +22185,17 @@ void TestRailVehicleMovementAndPresentation(RegressionRunner& runner) {
         " inconsistent="+std::to_string(cartAudit.inconsistentEdges)+" duplicate="+std::to_string(cartAudit.duplicateTriangles)+
         " invalid="+std::to_string(cartAudit.invalidTriangles));
 
-    Material gameplayMaterial{};
+    ge3::Material gameplayMaterial{};
     gameplayMaterial.color={0.4f,0.3f,0.2f,1};
     gameplayMaterial.shininess=6.0f;
     gameplayMaterial.specularMode=1;
-    const DirectionalLight openingLight{{1,0.68f,0.5f,1},{-0.5f,-0.42f,0.76f},2.15f};
+    const ge3::DirectionalLight openingLight{{1,0.68f,0.5f,1},{-0.5f,-0.42f,0.76f},2.15f};
     for (const auto& source : cartModel.materials) {
-        const Material titlePaint=BuildRailVehicleTitleMaterial(source,gameplayMaterial,
+        const ge3::Material titlePaint=BuildRailVehicleTitleMaterial(source,gameplayMaterial,
             openingLight,{0,0,-1},{0,0.32f,-0.95f},1.0f/1.55f);
-        const Material reference=BuildRailVehicleTitleMaterial(source,gameplayMaterial,
+        const ge3::Material reference=BuildRailVehicleTitleMaterial(source,gameplayMaterial,
             openingLight,{0,0,-1},{0,0.32f,-0.95f});
-        const DirectionalLight coldLight{{.5f,.8f,1,1},{.7f,-.3f,-.5f},6.0f};
+        const ge3::DirectionalLight coldLight{{.5f,.8f,1,1},{.7f,-.3f,-.5f},6.0f};
         const auto coldPaint=BuildRailVehicleTitleMaterial(source,gameplayMaterial,
             coldLight,{1,0,0},{0,1,0});
         runner.Expect(titlePaint.color.x==reference.color.x && titlePaint.color.y==reference.color.y &&
@@ -22211,7 +22211,7 @@ void TestRailVehicleMovementAndPresentation(RegressionRunner& runner) {
         openingLight,{0,0,-1},{0,0.32f,-0.95f});
     const auto titleIron=BuildRailVehicleTitleMaterial(cartModel.materials[1],gameplayMaterial,
         openingLight,{0,0,-1},{0,0.32f,-0.95f});
-    const Material caveBody = WithCaveSurfaceLighting(gameplayMaterial,
+    const ge3::Material caveBody = WithCaveSurfaceLighting(gameplayMaterial,
         {titleBody.color.x, titleBody.color.y, titleBody.color.z},
         titleBody.shininess, titleBody.environmentCoefficient);
     runner.Expect(caveBody.specularMode == 15 &&
@@ -22327,7 +22327,7 @@ void TestCourseRailTrackBakeAndWheelPresentation(RegressionRunner& runner) {
     float maximumLightingDistanceError = 0.0f;
     uint32_t checkedLightingEndpoints = 0;
     for (const auto& part : lightingBake.Result().instances) {
-        Material baseMaterial{};
+        ge3::Material baseMaterial{};
         baseMaterial.color = part.color;
         baseMaterial.enableLighting = true;
         const auto surface = WithCaveSurfaceLighting(baseMaterial,
@@ -22335,7 +22335,7 @@ void TestCourseRailTrackBakeAndWheelPresentation(RegressionRunner& runner) {
         const auto material = WithContinuousRailLighting(surface,
             part.worldMatrix, part.startDistance, part.endDistance);
         for (float localZ : {-0.5f, 0.5f}) {
-            const Vector3 world{
+            const ge3::Vector3 world{
                 part.worldMatrix.m[3][0] + localZ * part.worldMatrix.m[2][0],
                 part.worldMatrix.m[3][1] + localZ * part.worldMatrix.m[2][1],
                 part.worldMatrix.m[3][2] + localZ * part.worldMatrix.m[2][2]};
@@ -23449,7 +23449,7 @@ void TestRailWorldRaycast(RegressionRunner& runner) {
 
 void TestRailWorldRaycastFrameCache(RegressionRunner& runner) {
     const auto sameHit = [](const RailAimHit& a, const RailAimHit& b) {
-        const auto closeVector = [](const Vector3& x, const Vector3& y) {
+        const auto closeVector = [](const ge3::Vector3& x, const ge3::Vector3& y) {
             return std::abs(x.x-y.x) < 0.00001f && std::abs(x.y-y.y) < 0.00001f &&
                 std::abs(x.z-y.z) < 0.00001f;
         };
@@ -23611,7 +23611,7 @@ void BenchmarkRailWorldRaycastFrameCache(RegressionRunner& runner) {
     CourseSpawnRuntime runtime;
     const float playerDistance = 1100.0f;
     const auto cameraRail = rail.Evaluate(playerDistance-12.0f);
-    const Vector3 camera{cameraRail.position.x + cameraRail.up.x*4.0f,
+    const ge3::Vector3 camera{cameraRail.position.x + cameraRail.up.x*4.0f,
         cameraRail.position.y + cameraRail.up.y*4.0f,
         cameraRail.position.z + cameraRail.up.z*4.0f};
     std::vector<RailAimState> rays;
@@ -23625,7 +23625,7 @@ void BenchmarkRailWorldRaycastFrameCache(RegressionRunner& runner) {
         enemy.verticalOffset = vertical;
         runtime.SpawnEnemyActor(enemy);
         const auto targetRail = rail.Evaluate(enemy.spawnDistance);
-        const Vector3 target{targetRail.position.x+targetRail.right.x*lateral+targetRail.up.x*vertical,
+        const ge3::Vector3 target{targetRail.position.x+targetRail.right.x*lateral+targetRail.up.x*vertical,
             targetRail.position.y+targetRail.right.y*lateral+targetRail.up.y*vertical,
             targetRail.position.z+targetRail.right.z*lateral+targetRail.up.z*vertical};
         RailAimState aim{};
@@ -23813,7 +23813,7 @@ void ValidateProductionTerrainBvh(RegressionRunner& runner) {
     uint64_t hybridMismatches=0;
     for (float player:{120.0f,300.0f,600.0f,900.0f,1100.0f,1240.0f}) {
         const auto cameraRail=rail.Evaluate(player-12);
-        const Vector3 camera{cameraRail.position.x+cameraRail.up.x*4,
+        const ge3::Vector3 camera{cameraRail.position.x+cameraRail.up.x*4,
             cameraRail.position.y+cameraRail.up.y*4,cameraRail.position.z+cameraRail.up.z*4};
         RailWorldRaycastInput input{}; input.railPath=&rail; input.terrainSettings=&settings;
         input.terrainEdits=&course.terrainEditLayer; input.terrainCollision=&world;
@@ -23827,7 +23827,7 @@ void ValidateProductionTerrainBvh(RegressionRunner& runner) {
             const float vertical=i<84 ? 2.0f+static_cast<float>(k/42)*12.0f :
                 -40.0f+static_cast<float>(k/42)*130.0f;
             const auto targetRail=rail.Evaluate(player+forward);
-            const Vector3 target{targetRail.position.x+targetRail.right.x*lateral+targetRail.up.x*vertical,
+            const ge3::Vector3 target{targetRail.position.x+targetRail.right.x*lateral+targetRail.up.x*vertical,
                 targetRail.position.y+targetRail.right.y*lateral+targetRail.up.y*vertical,
                 targetRail.position.z+targetRail.right.z*lateral+targetRail.up.z*vertical};
             RailAimState aim{}; aim.valid=true; aim.worldRayOrigin=camera;
@@ -23891,7 +23891,7 @@ void ValidateProductionTerrainBvh(RegressionRunner& runner) {
                 for (uint32_t pass=0;pass<2;++pass) for (uint32_t i=0;i<count;++i) {
                     const auto sample=rail.Evaluate(1142.0f+static_cast<float>(i)*0.6f);
                     const float lateral=-12.0f+static_cast<float>(i%7)*4.0f,vertical=5.0f+static_cast<float>(i%5)*1.2f;
-                    const Vector3 target{sample.position.x+sample.right.x*lateral+sample.up.x*vertical,
+                    const ge3::Vector3 target{sample.position.x+sample.right.x*lateral+sample.up.x*vertical,
                         sample.position.y+sample.right.y*lateral+sample.up.y*vertical,
                         sample.position.z+sample.right.z*lateral+sample.up.z*vertical};
                     RailAimState aim{}; aim.valid=true;
@@ -24028,15 +24028,15 @@ void TestRailPrimaryKillPresentation(RegressionRunner& runner) {
         "Primary kill bursts must also remain valid without a captured drawable drone pose");
     const auto centerAtHoldA=[&] {auto k=captured;k.age=0.030f;return k.Evaluate({1,0,0},{0,1,0}).center;}();
     const auto centerAtHoldB=[&] {auto k=captured;k.age=0.040f;return k.Evaluate({1,0,0},{0,1,0}).center;}();
-    const auto distance=[](Vector3 a,Vector3 b) {return std::sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));};
+    const auto distance=[](ge3::Vector3 a,ge3::Vector3 b) {return std::sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));};
     runner.Expect(captured.hasDronePose && distance(centerAtHoldA,centerAtHoldB)<0.0001f &&
         distance(first.center,centerAtHoldA)>0.15f,
         "The flash must follow the actual sensor recoil and its 20ms local hold, rather than float on the collision sphere");
     const float struckSide=TwinShieldDestructionSide(wreckPose),detach=TwinShieldDroneDetachAge(wreckPose,struckSide);
     auto early=wreckPose;early.destructionAge=0.10f;
     const auto broken=EvaluateTwinShieldDroneBreakup(early);
-    auto body=broken.bodyWorld;const auto inv=Inverse(body);
-    const auto released=Multiply(struckSide<0?broken.leftWorld:broken.rightWorld,inv);
+    auto body=broken.bodyWorld;const auto inv=ge3::Inverse(body);
+    const auto released=ge3::Multiply(struckSide<0?broken.leftWorld:broken.rightWorld,inv);
     const float spread=1.09f+wreckPose.charge*0.14f;
     runner.Expect(detach>=0.055f && detach<0.070f &&
         distance({released.m[3][0],released.m[3][1],released.m[3][2]},{struckSide*spread,0,0})>0.20f &&
@@ -24350,7 +24350,7 @@ void TestRailWorldShotRouting(RegressionRunner& runner) {
         auto aim=buildAim();
         aim.maxDistance=170;
         aim.worldRayOrigin={5,0,-10};
-        aim.worldRayDirection=Normalize(Vector3{-5,0,145});
+        aim.worldRayDirection=ge3::Normalize(ge3::Vector3{-5,0,145});
         RailWorldRaycastInput query{};
         query.aim=&aim;query.railPath=&rail;query.spawnRuntime=&runtime;
         ApplyRailAimHit(aim,RailWorldRaycast::Query(query));
@@ -24588,7 +24588,7 @@ void TestEnemyWarningFireEligibility(RegressionRunner& runner) {
     rail.SetControlPoints({
         {{0.0f, 0.0f, 0.0f}, 18.0f, 32.0f},
         {{0.0f, 0.0f, 200.0f}, 18.0f, 32.0f}});
-    const Matrix4x4 vp = MakePerspectiveFovMatrix(1.04719755f, 1.6666667f, 0.1f, 1000.0f);
+    const ge3::Matrix4x4 vp = ge3::MakePerspectiveFovMatrix(1.04719755f, 1.6666667f, 0.1f, 1000.0f);
     CourseSpawnRuntime runtime;
     { auto candidate = runtime.FireSafetySettings(); candidate.minVisibleBeforeFire = 0.0f; runner.Expect(runtime.ConfigureFireSafety(candidate), "Fire safety fixture settings must be valid"); }
     CourseEnemyActorDesc desc{};
@@ -24788,7 +24788,7 @@ void TestEnemyBehaviorSystem(RegressionRunner& runner) {
             !runtime.Enemies().front().behaviorState.telegraphPresented,
         "an unpresented commercial warning must retain its full lead instead of counting down invisibly");
 
-    const Matrix4x4 viewProjection = MakePerspectiveFovMatrix(
+    const ge3::Matrix4x4 viewProjection = ge3::MakePerspectiveFovMatrix(
         3.14159265358979323846f / 3.0f,
         static_cast<float>(kWidth) / static_cast<float>(kHeight),
         0.1f,
@@ -24939,7 +24939,7 @@ void TestIntroEnemyForwardClearanceAndExit(RegressionRunner& runner) {
         "drone_intro_v", "first_contact_split", "first_contact_combo_ladder"};
     RailPath rail;
     rail.SetControlPoints({{{0, 0, 0}, 18, 12}, {{0, 0, 1200}, 18, 24}});
-    const Matrix4x4 projection = MakePerspectiveFovMatrix(
+    const ge3::Matrix4x4 projection = ge3::MakePerspectiveFovMatrix(
         1.1f, 1280.0f / 720.0f, 0.1f, 2000.0f);
     constexpr float dt = 1.0f / 60.0f;
     for (const char* waveId : waveIds) {
@@ -25095,7 +25095,7 @@ void TestIntroEnemyForwardClearanceAndExit(RegressionRunner& runner) {
     CourseEnemyActor actor = runtime.Enemies().front();
     const auto worldPosition = [&](const CourseEnemyActor& enemy) {
         const auto sample = rail.Evaluate(enemy.desc.spawnDistance + enemy.desc.distanceOffset);
-        return Vector3{sample.position.x + sample.right.x * enemy.desc.lateralOffset + sample.up.x * enemy.desc.verticalOffset,
+        return ge3::Vector3{sample.position.x + sample.right.x * enemy.desc.lateralOffset + sample.up.x * enemy.desc.verticalOffset,
             sample.position.y + sample.right.y * enemy.desc.lateralOffset + sample.up.y * enemy.desc.verticalOffset,
             sample.position.z + sample.right.z * enemy.desc.lateralOffset + sample.up.z * enemy.desc.verticalOffset};
     };
@@ -25109,7 +25109,7 @@ void TestIntroEnemyForwardClearanceAndExit(RegressionRunner& runner) {
     RestoreEnemyFixture(runner, runtime, actor);
     runtime.EnforceEnemyEngagementClearance(safety);
     actor = runtime.Enemies().front();
-    const Vector3 safePosition = worldPosition(actor);
+    const ge3::Vector3 safePosition = worldPosition(actor);
     const float cameraDistance = std::sqrt(
         std::pow(safePosition.x - safety.cameraPosition.x, 2.0f) +
         std::pow(safePosition.y - safety.cameraPosition.y, 2.0f) +
@@ -25130,7 +25130,7 @@ void TestIntroEnemyForwardClearanceAndExit(RegressionRunner& runner) {
             [&](const auto& cue) { return cue.actorId == actor.actorId; }),
         "actual camera overlap must enforce radius-aware clearance and cancel all warnings including fired flashes");
     runtime.Update(dt, safety);
-    const Vector3 nextSafePosition = worldPosition(runtime.Enemies().front());
+    const ge3::Vector3 nextSafePosition = worldPosition(runtime.Enemies().front());
     const float nextCameraDistance = std::sqrt(
         std::pow(nextSafePosition.x - safety.cameraPosition.x, 2.0f) +
         std::pow(nextSafePosition.y - safety.cameraPosition.y, 2.0f) +
@@ -25214,7 +25214,7 @@ void TestSpireGuardAttackPassChoreography(RegressionRunner& runner) {
         dispatcher.Dispatch({event}, runtime, event.distance);
         RailPath rail;
         rail.SetControlPoints({{{0, 0, 0}, 18, 32}, {{0, 0, 500}, 18, 32}});
-        const Matrix4x4 projection = MakePerspectiveFovMatrix(
+        const ge3::Matrix4x4 projection = ge3::MakePerspectiveFovMatrix(
             1.1f, 1280.0f / 720.0f, 0.1f, 1000.0f);
         EnemyAttackTelegraphSystem telegraph;
         EnemyCombatPresentationBridge presentation;
@@ -25466,12 +25466,12 @@ void TestDroneHoverSpacing(RegressionRunner& runner) {
         CourseEnemyFireSafetyFrameInput safety; safety.playerDistance=60;safety.railPath=&rail;
         const float dt=1.0f/fps;
         float maximumStep=0;
-        std::map<uint32_t,Vector3> previous;
+        std::map<uint32_t,ge3::Vector3> previous;
         for(int frame=0;frame<8*fps;++frame) {
             safety.playerDistance+=12*dt;runtime.Update(dt,safety);
             for(const auto& actor:runtime.Enemies()) {
                 const auto& member=actor.formationState;
-                const Vector3 offset{member.hoverForwardOffset,member.hoverLateralOffset,member.hoverVerticalOffset};
+                const ge3::Vector3 offset{member.hoverForwardOffset,member.hoverLateralOffset,member.hoverVerticalOffset};
                 if(previous.contains(actor.actorId)) {
                     const auto p=previous[actor.actorId];
                     const float df=offset.x-p.x,dl=offset.y-p.y,dv=offset.z-p.z;
@@ -25522,7 +25522,7 @@ void TestDroneHoverSpacing(RegressionRunner& runner) {
             const float gap=std::sqrt(df*df+dl*dl+dv*dv);
             runner.Expect(gap<=2.01f*dt,"defeating a neighbor must not reassign or teleport remaining hover homes");
         }
-        std::vector<Vector3> result;
+        std::vector<ge3::Vector3> result;
         for(const auto& actor:runtime.Enemies()) result.push_back({actor.formationState.hoverForwardOffset,
             actor.formationState.hoverLateralOffset,actor.formationState.hoverVerticalOffset});
         return result;
@@ -25601,20 +25601,20 @@ void TestDroneTerrainHoverReservations(RegressionRunner& runner) {
         safety.playerDistance=60;safety.railPath=&rail;safety.terrainSettings=&terrain;
         safety.terrainCollision=&collision;safety.hasCameraPosition=true;
         const float dt=1.0f/fps;
-        Matrix4x4 vp{};
+        ge3::Matrix4x4 vp{};
         float maximumStep=0;
-        std::map<uint32_t,Vector3> previous;
+        std::map<uint32_t,ge3::Vector3> previous;
         for(int frame=0;frame<8*fps;++frame) {
             safety.playerDistance+=12*dt;
             safety.cameraPosition={0,8,safety.playerDistance-12};
-            auto camera=MakeTranslateMatrix(safety.cameraPosition);
-            vp=Multiply(Inverse(camera),MakePerspectiveFovMatrix(1.04719755f,16.0f/9,0.1f,1000));
+            auto camera=ge3::MakeTranslateMatrix(safety.cameraPosition);
+            vp=ge3::Multiply(ge3::Inverse(camera),ge3::MakePerspectiveFovMatrix(1.04719755f,16.0f/9,0.1f,1000));
             safety.viewProjection=&vp;
             const RailWorldRaycast::FrameCacheScope rayFrame(&collision);
             runtime.Update(dt,safety);
             for(const auto& actor:runtime.Enemies()) {
                 const auto& m=actor.formationState;
-                const Vector3 offset{m.hoverForwardOffset,m.hoverLateralOffset,m.hoverVerticalOffset};
+                const ge3::Vector3 offset{m.hoverForwardOffset,m.hoverLateralOffset,m.hoverVerticalOffset};
                 if(previous.contains(actor.actorId)) {
                     const auto p=previous[actor.actorId];
                     maximumStep=(std::max)(maximumStep,std::sqrt((offset.x-p.x)*(offset.x-p.x)+
@@ -25626,16 +25626,16 @@ void TestDroneTerrainHoverReservations(RegressionRunner& runner) {
         }
         runner.Expect(runtime.Enemies().size()==count && maximumStep<=2.01f*dt,
             "wide flight reservations preserve living drones and bounded continuous corrections");
-        std::vector<Vector2> positions;
+        std::vector<ge3::Vector2> positions;
         std::set<std::pair<int,int>> regions;
         float minX=100,maxX=-100,minY=100,maxY=-100,minGap=100;
         for(const auto& actor:runtime.Enemies()) {
             const float distance=actor.desc.spawnDistance+actor.desc.distanceOffset;
             const auto sample=rail.Evaluate(distance);
-            const Vector3 p{sample.position.x+actor.desc.lateralOffset,
+            const ge3::Vector3 p{sample.position.x+actor.desc.lateralOffset,
                 sample.position.y+actor.desc.verticalOffset,sample.position.z};
             const float w=p.x*vp.m[0][3]+p.y*vp.m[1][3]+p.z*vp.m[2][3]+vp.m[3][3];
-            const Vector2 screen{(p.x*vp.m[0][0]+p.y*vp.m[1][0]+p.z*vp.m[2][0]+vp.m[3][0])/w,
+            const ge3::Vector2 screen{(p.x*vp.m[0][0]+p.y*vp.m[1][0]+p.z*vp.m[2][0]+vp.m[3][0])/w,
                 (p.x*vp.m[0][1]+p.y*vp.m[1][1]+p.z*vp.m[2][1]+vp.m[3][1])/w};
             positions.push_back(screen);
             minX=(std::min)(minX,screen.x);maxX=(std::max)(maxX,screen.x);
@@ -25688,7 +25688,7 @@ void TestEnemyEncounterReadabilityAuthority(RegressionRunner& runner) {
     rail.SetControlPoints({
         {{0.0f, 0.0f, 0.0f}, 18.0f, 32.0f},
         {{0.0f, 0.0f, 180.0f}, 18.0f, 32.0f}});
-    const Matrix4x4 viewProjection = MakePerspectiveFovMatrix(
+    const ge3::Matrix4x4 viewProjection = ge3::MakePerspectiveFovMatrix(
         kPi / 3.0f,
         static_cast<float>(kWidth) / static_cast<float>(kHeight),
         0.1f,
@@ -26160,7 +26160,7 @@ void TestEnemyAttackCoordinationAndExecution(RegressionRunner& runner) {
             }),
         "an expired countdown must not bypass the exact Telegraph acknowledgement");
 
-    const Matrix4x4 viewProjection = MakePerspectiveFovMatrix(
+    const ge3::Matrix4x4 viewProjection = ge3::MakePerspectiveFovMatrix(
         3.14159265358979323846f / 3.0f,
         static_cast<float>(kWidth) / static_cast<float>(kHeight),
         0.1f,
@@ -26423,7 +26423,7 @@ void TestHoverShotForwardPrediction(RegressionRunner& runner) {
         "forward prediction uses the actual ordinary drone and magenta projectile assets");
     std::ofstream report("logs/enemy_forward_prediction.csv");
     report<<"fps,speed,gap,side,height,warning,pausedWarning,oldMiss,newMiss,flightSeconds\n";
-    const auto simulate=[&](int fps,float speed,float gap,Vector2 pose,float warning,bool pause,bool dodge) {
+    const auto simulate=[&](int fps,float speed,float gap,ge3::Vector2 pose,float warning,bool pause,bool dodge) {
         const float dt=1.0f/fps;
         CourseSpawnRuntime runtime;
         CourseEnemyActorDesc desc;
@@ -26474,14 +26474,14 @@ void TestHoverShotForwardPrediction(RegressionRunner& runner) {
         runner.Expect(corrected.size()==1 && corrected[0].trajectory==EnemyProjectileTrajectory::Direct &&
             corrected[0].lockedTargetLateralOffset==locked.targetLateralOffset,
             "ordinary compensated shots keep fixed-direction Direct projectiles and the original dodge anchor");
-        const Vector3 velocity{corrected[0].forwardSpeed,corrected[0].lateralSpeed,corrected[0].verticalSpeed};
+        const ge3::Vector3 velocity{corrected[0].forwardSpeed,corrected[0].lateralSpeed,corrected[0].verticalSpeed};
         PlayerHitboxSystem hitbox;PlayerHitboxFrameInput player;
         player.distance=input.playerDistance;player.lateralOffset=dodge?8.0f:0.0f;player.verticalOffset=4;
         hitbox.Update(player);
         float miss=1000,oldMiss=1000;bool hit=false;
         const auto distanceToSegment=[](const EnemyProjectileRuntimeState& p,float previousPlayer,float nextPlayer,float lateral) {
-            const Vector3 a{p.previousDistanceOffset-previousPlayer,p.previousLateralOffset-lateral,p.previousVerticalOffset-4};
-            const Vector3 b{p.distanceOffset-nextPlayer-a.x,p.lateralOffset-lateral-a.y,p.verticalOffset-4-a.z};
+            const ge3::Vector3 a{p.previousDistanceOffset-previousPlayer,p.previousLateralOffset-lateral,p.previousVerticalOffset-4};
+            const ge3::Vector3 b{p.distanceOffset-nextPlayer-a.x,p.lateralOffset-lateral-a.y,p.verticalOffset-4-a.z};
             const float length=b.x*b.x+b.y*b.y+b.z*b.z;
             const float t=length>0.000001f?(std::clamp)(-(a.x*b.x+a.y*b.y+a.z*b.z)/length,0.0f,1.0f):0.0f;
             return std::sqrt((a.x+t*b.x)*(a.x+t*b.x)+(a.y+t*b.y)*(a.y+t*b.y)+(a.z+t*b.z)*(a.z+t*b.z));
@@ -26506,7 +26506,7 @@ void TestHoverShotForwardPrediction(RegressionRunner& runner) {
             oldMiss<<','<<miss<<','<<actor.targetingState.predictedFlightSeconds<<'\n';
     };
     for(int fps:{30,60,120}) for(float speed:{0.0f,15.0f,32.0f}) for(float gap:{36.0f,50.0f,68.0f})
-        for(Vector2 pose:std::vector<Vector2>{{-24,16},{-16,7},{0,4},{16,7},{24,16}})
+        for(ge3::Vector2 pose:std::vector<ge3::Vector2>{{-24,16},{-16,7},{0,4},{16,7},{24,16}})
             for(float warning:{0.0f,0.7f,1.5f}) simulate(fps,speed,gap,pose,warning,warning>1.0f,false);
     for(int fps:{30,60,120}) simulate(fps,15,50,{20,12},0.7f,true,true);
 
@@ -26536,12 +26536,12 @@ void TestEnemyWeaponAndWarningTrajectoryAgreement(RegressionRunner& runner) {
     runner.Expect(asset.LoadFromFile("Resources/courses/actors/drone_basic.actor",&error) &&
         shot.LoadFromFile("Resources/courses/projectiles/enemy_assault_magenta_slow.projectile",&error),
         "weapon agreement uses production drone/shot assets");
-    const auto length=[](Vector3 p) { return std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z); };
-    const auto subtract=[](Vector3 a,Vector3 b) { return Vector3{a.x-b.x,a.y-b.y,a.z-b.z}; };
+    const auto length=[](ge3::Vector3 p) { return std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z); };
+    const auto subtract=[](ge3::Vector3 a,ge3::Vector3 b) { return ge3::Vector3{a.x-b.x,a.y-b.y,a.z-b.z}; };
     std::ofstream report("logs/enemy_weapon_warning_agreement.csv");
     report<<"fps,curve,side,height,barrels,muzzleWorldError,pathWorldError,straightLineDeviation\n";
     for(int fps:{30,60,120}) for(int curve:{0,1,2})
-        for(Vector2 offset:std::vector<Vector2>{{-20,7},{-8,16},{8,7},{20,16}}) for(int barrels:{1,2}) {
+        for(ge3::Vector2 offset:std::vector<ge3::Vector2>{{-20,7},{-8,16},{8,7},{20,16}}) for(int barrels:{1,2}) {
         RailPath rail;
         if(curve==0) rail.SetControlPoints({{{0,0,0},40,15},{{0,0,300},40,15}});
         else if(curve==1) rail.SetControlPoints({{{0,0,0},40,15},{{0,0,90},40,15},
@@ -26567,15 +26567,15 @@ void TestEnemyWeaponAndWarningTrajectoryAgreement(RegressionRunner& runner) {
         actor.attackState.tokenReserved=true;actor.attackState.intentSequence=17;actor.attackState.tokenId=41;
         actor.fireEnvironmentReady=true;actor.fireSafetyAllowed=true;
         RestoreEnemyFixture(runner,runtime,actor);
-        const Vector3 camera=ResolveEnemyProjectileWorldPosition(rail,{0,5,92});
-        const Vector3 actorWorld=ResolveEnemyProjectileWorldPosition(rail,{offset.x,offset.y,155});
-        const Vector3 cameraDelta=subtract(actorWorld,camera);
+        const ge3::Vector3 camera=ResolveEnemyProjectileWorldPosition(rail,{0,5,92});
+        const ge3::Vector3 actorWorld=ResolveEnemyProjectileWorldPosition(rail,{offset.x,offset.y,155});
+        const ge3::Vector3 cameraDelta=subtract(actorWorld,camera);
         const float cameraLength=length(cameraDelta);
-        auto cameraMatrix=MakeAffineMatrix({1,1,1},Vector3{-std::asin(cameraDelta.y/cameraLength),
+        auto cameraMatrix=ge3::MakeAffineMatrix({1,1,1},ge3::Vector3{-std::asin(cameraDelta.y/cameraLength),
             std::atan2(cameraDelta.x,cameraDelta.z),0},camera);
-        const auto view=Inverse(cameraMatrix);
-        const auto projection=MakePerspectiveFovMatrix(1.2f,16.0f/9.0f,0.1f,1000);
-        const auto vp=Multiply(view,projection);
+        const auto view=ge3::Inverse(cameraMatrix);
+        const auto projection=ge3::MakePerspectiveFovMatrix(1.2f,16.0f/9.0f,0.1f,1000);
+        const auto vp=ge3::Multiply(view,projection);
         EnemyEncounterReadabilityDirector readability;
         EnemyEncounterReadabilityInput readable;readable.runtime=&runtime;readable.railPath=&rail;
         readable.viewProjection=&vp;readable.viewportWidth=1600;readable.viewportHeight=900;
@@ -26589,12 +26589,12 @@ void TestEnemyWeaponAndWarningTrajectoryAgreement(RegressionRunner& runner) {
         runner.Expect(actor.weaponMount.ready && actor.desc.spawnDistance==desc.spawnDistance &&
             actor.desc.lateralOffset==desc.lateralOffset && actor.desc.verticalOffset==desc.verticalOffset,
             "weapon mount evaluation preserves dispersed enemy positions");
-        const auto matrix=MakeAffineMatrix(actor.weaponMount.dronePose.scale,
+        const auto matrix=ge3::MakeAffineMatrix(actor.weaponMount.dronePose.scale,
             actor.weaponMount.dronePose.rotation,actor.weaponMount.dronePose.position);
         float muzzleError=0,pathError=0,bend=0;
         for(int index=0;index<barrels;++index) {
-            const Vector3 local{index==0?-0.30f:0.30f,-0.61f,-0.94f};
-            const Vector3 expected{local.x*matrix.m[0][0]+local.y*matrix.m[1][0]+local.z*matrix.m[2][0]+matrix.m[3][0],
+            const ge3::Vector3 local{index==0?-0.30f:0.30f,-0.61f,-0.94f};
+            const ge3::Vector3 expected{local.x*matrix.m[0][0]+local.y*matrix.m[1][0]+local.z*matrix.m[2][0]+matrix.m[3][0],
                 local.x*matrix.m[0][1]+local.y*matrix.m[1][1]+local.z*matrix.m[2][1]+matrix.m[3][1],
                 local.x*matrix.m[0][2]+local.y*matrix.m[1][2]+local.z*matrix.m[2][2]+matrix.m[3][2]};
             muzzleError=(std::max)(muzzleError,length(subtract(expected,
@@ -26631,7 +26631,7 @@ void TestEnemyWeaponAndWarningTrajectoryAgreement(RegressionRunner& runner) {
                 launch.verticalOffset==preview.verticalOffset && launch.forwardSpeed==preview.forwardSpeed &&
                 launch.lateralSpeed==preview.lateralSpeed && launch.verticalSpeed==preview.verticalSpeed,
                 "production cue and SpawnVolley agree exactly on muzzle, target and velocity");
-            const Vector3 delta{launch.lockedTargetLateralOffset-launch.lateralOffset,
+            const ge3::Vector3 delta{launch.lockedTargetLateralOffset-launch.lateralOffset,
                 launch.lockedTargetVerticalOffset-launch.verticalOffset,launch.lockedTargetDistance-launch.distanceOffset};
             const float speed=length({launch.lateralSpeed,launch.verticalSpeed,launch.forwardSpeed});
             const float flight=length(delta)/speed;
@@ -26651,14 +26651,14 @@ void TestEnemyWeaponAndWarningTrajectoryAgreement(RegressionRunner& runner) {
                 const float sample=time/flight*(path.size()-1);
                 const size_t segment=(std::min)(path.size()-2,static_cast<size_t>(sample));
                 const float blend=sample-static_cast<float>(segment);
-                const Vector3 line{path[segment].world.x+(path[segment+1].world.x-path[segment].world.x)*blend,
+                const ge3::Vector3 line{path[segment].world.x+(path[segment+1].world.x-path[segment].world.x)*blend,
                     path[segment].world.y+(path[segment+1].world.y-path[segment].world.y)*blend,
                     path[segment].world.z+(path[segment+1].world.z-path[segment].world.z)*blend};
                 pathError=(std::max)(pathError,length(subtract(drawn->worldPosition,line)));
             }
             const auto& middle=path[path.size()/2].world;
             const float t=static_cast<float>(path.size()/2)/(path.size()-1);
-            const Vector3 chord{path.front().world.x+(path.back().world.x-path.front().world.x)*t,
+            const ge3::Vector3 chord{path.front().world.x+(path.back().world.x-path.front().world.x)*t,
                 path.front().world.y+(path.back().world.y-path.front().world.y)*t,
                 path.front().world.z+(path.back().world.z-path.front().world.z)*t};
             bend=(std::max)(bend,length(subtract(middle,chord)));
@@ -26676,7 +26676,7 @@ void TestEnemyWeaponAndWarningTrajectoryAgreement(RegressionRunner& runner) {
 
 void TestUnreachableOrdinaryShotDeferral(RegressionRunner& runner) {
     using Status=EnemyForwardInterceptStatus;
-    const auto check=[&](Vector3 relative,float v,float speed,float life,Status expected) {
+    const auto check=[&](ge3::Vector3 relative,float v,float speed,float life,Status expected) {
         const auto result=SolveEnemyForwardIntercept(relative,v,speed,life);
         runner.Expect(result.status==expected && std::isfinite(result.flightSeconds),
             "intercept distinguishes a real future hit from an invalid or expired solution");
@@ -26739,7 +26739,7 @@ void TestUnreachableOrdinaryShotDeferral(RegressionRunner& runner) {
             !ResolveEnemyProjectileLaunch(force,0).active && projectiles.SpawnVolley(force,bullets)==0,
             "a stale Ready/warning acknowledgement cannot bypass reachability at launch");
         RailPath rail;rail.SetControlPoints({{{0,0,0},40,32},{{0,0,600},40,32}});
-        const auto vp=MakePerspectiveFovMatrix(1.2f,16.0f/9,0.1f,1000);
+        const auto vp=ge3::MakePerspectiveFovMatrix(1.2f,16.0f/9,0.1f,1000);
         EnemyAttackTelegraphFrameInput warning;warning.spawnRuntime=&runtime;warning.railPath=&rail;
         warning.viewProjection=&vp;warning.viewportWidth=1600;warning.viewportHeight=900;
         warning.settings.requireWorldVisibility=false;
@@ -27017,7 +27017,7 @@ void TestRailBoostWorldPresentation(RegressionRunner& runner) {
         in.gameplayActive=true; in.deltaTime=1.0f/fps; in.speed=32; in.strength=1;
         for(int i=0;i<fps;++i) {
             in.distance+=in.speed*in.deltaTime; in.ground={0,0,in.distance};
-            in.bodyWorld=MakeAffineMatrix(Vector3{1,1,1},Vector3{0,0,0},Vector3{0,1,in.distance});
+            in.bodyWorld=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{0,0,0},ge3::Vector3{0,1,in.distance});
             effect.Update(in);
         }
         const auto frame=effect.Frame();
@@ -27043,7 +27043,7 @@ void TestRailBoostWorldPresentation(RegressionRunner& runner) {
         RailBoostPresentation onset;
         RailBoostPresentationInput start=in;
         start.strength=0; start.ignition=1;
-        start.bodyWorld=MakeAffineMatrix(Vector3{1,1,1},Vector3{0.10f,0.30f,-0.12f},Vector3{4,2,20});
+        start.bodyWorld=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{0.10f,0.30f,-0.12f},ge3::Vector3{4,2,20});
         onset.Update(start);
         const auto burst=onset.Frame();
         const auto expectedRoot=rail_boost_detail::Point(
@@ -27117,7 +27117,7 @@ void TestRailBoostWorldPresentation(RegressionRunner& runner) {
         in.distance=0; in.speed=128; in.strength=1;
         for(int i=0;i<fps;++i) {
             in.distance+=in.speed*in.deltaTime; in.ground={0,0,in.distance};
-            in.bodyWorld=MakeAffineMatrix(Vector3{1,1,1},Vector3{},Vector3{0,1,in.distance});
+            in.bodyWorld=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{},ge3::Vector3{0,1,in.distance});
             effect.Update(in);
         }
         size_t highSpeedWind=0,nearWind=0;
@@ -27346,8 +27346,8 @@ void TestScheduledWarningAndAcceleratedLaunchAgreement(RegressionRunner& runner,
     runner.Expect(asset.LoadFromFile("Resources/courses/actors/drone_basic.actor",&error) &&
         shot.LoadFromFile("Resources/courses/projectiles/enemy_assault_magenta_slow.projectile",&error),
         "scheduled warning uses production drone and projectile assets");
-    const auto length=[](Vector3 p) { return std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z); };
-    const auto difference=[](Vector3 a,Vector3 b) { return Vector3{a.x-b.x,a.y-b.y,a.z-b.z}; };
+    const auto length=[](ge3::Vector3 p) { return std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z); };
+    const auto difference=[](ge3::Vector3 a,ge3::Vector3 b) { return ge3::Vector3{a.x-b.x,a.y-b.y,a.z-b.z}; };
     std::ofstream report(movingMuzzle ? "logs/enemy_hover_muzzle_agreement.csv" :
         "logs/enemy_scheduled_warning_agreement.csv",std::ios::trunc);
     report << "fps,curve,accelerating,wait,barrels,muzzle_error,path_error,instant_warning_error,own_motion_correction\n";
@@ -27415,7 +27415,7 @@ void TestScheduledWarningAndAcceleratedLaunchAgreement(RegressionRunner& runner,
             "scheduled accelerating/braking volley has a real future intersection");
         aim.targetDistance=firstAim.targetRail.z;aim.predictedFlightSeconds=firstAim.flightSeconds;
         RestoreEnemyFixture(runner,runtime,actor);
-        const Vector3 camera=ResolveEnemyProjectileWorldPosition(rail,{0,5,92});
+        const ge3::Vector3 camera=ResolveEnemyProjectileWorldPosition(rail,{0,5,92});
         EnemyBehaviorSystem liveBehavior;EnemyCombatSystem liveCombat;EnemyTargetingSystem mountedTargeting;
         EnemyTargetingFrameInput mountInput;
         mountInput.deltaTime=dt;mountInput.playerDistance=100;mountInput.playerVerticalOffset=4;
@@ -27440,11 +27440,11 @@ void TestScheduledWarningAndAcceleratedLaunchAgreement(RegressionRunner& runner,
             actor.behaviorState.telegraphPresented=true;actor.attackState.telegraphPresented=true;
             RestoreEnemyFixture(runner,runtime,actor);
         }
-        const Vector3 center=ResolveEnemyProjectileWorldPosition(rail,{18,12,155});
-        const Vector3 cameraDirection=difference(center,camera);const float cameraLength=length(cameraDirection);
-        auto cameraMatrix=MakeAffineMatrix({1,1,1},Vector3{-std::asin(cameraDirection.y/cameraLength),
+        const ge3::Vector3 center=ResolveEnemyProjectileWorldPosition(rail,{18,12,155});
+        const ge3::Vector3 cameraDirection=difference(center,camera);const float cameraLength=length(cameraDirection);
+        auto cameraMatrix=ge3::MakeAffineMatrix({1,1,1},ge3::Vector3{-std::asin(cameraDirection.y/cameraLength),
             std::atan2(cameraDirection.x,cameraDirection.z),0},camera);
-        const auto vp=Multiply(Inverse(cameraMatrix),MakePerspectiveFovMatrix(1.2f,16.0f/9,0.1f,1000));
+        const auto vp=ge3::Multiply(ge3::Inverse(cameraMatrix),ge3::MakePerspectiveFovMatrix(1.2f,16.0f/9,0.1f,1000));
         EnemyAttackTelegraphSystem telegraph;EnemyAttackTelegraphFrameInput fi;
         fi.spawnRuntime=&runtime;fi.railPath=&rail;fi.viewProjection=&vp;fi.cameraPosition=camera;
         fi.viewportWidth=1600;fi.viewportHeight=900;fi.playerDistance=100;fi.deltaTime=dt;
@@ -27943,14 +27943,14 @@ void TestProjectileOrbSurfaceOcclusion(RegressionRunner& runner) {
     // A projectile centre behind the cart must not hide its near hemisphere.
     // An actual wall in front of the complete sphere must still hide it.
     for(float yaw:{0.0f,0.7f}) for(float radius:{0.42f,1.05f}) {
-        Matrix4x4 camera=MakeAffineMatrix({1,1,1},Vector3{-0.2f,yaw,0},{20,5,12});
-        const Matrix4x4 vp=Multiply(Inverse(camera),MakePerspectiveFovMatrix(1.05f,16.0f/9,0.1f,1500));
-        const Vector3 right{camera.m[0][0],camera.m[0][1],camera.m[0][2]};
-        const Vector3 up{camera.m[1][0],camera.m[1][1],camera.m[1][2]};
-        const Vector3 forward{camera.m[2][0],camera.m[2][1],camera.m[2][2]};
-        const Vector3 toward{-forward.x,-forward.y,-forward.z};
+        ge3::Matrix4x4 camera=ge3::MakeAffineMatrix({1,1,1},ge3::Vector3{-0.2f,yaw,0},{20,5,12});
+        const ge3::Matrix4x4 vp=ge3::Multiply(ge3::Inverse(camera),ge3::MakePerspectiveFovMatrix(1.05f,16.0f/9,0.1f,1500));
+        const ge3::Vector3 right{camera.m[0][0],camera.m[0][1],camera.m[0][2]};
+        const ge3::Vector3 up{camera.m[1][0],camera.m[1][1],camera.m[1][2]};
+        const ge3::Vector3 forward{camera.m[2][0],camera.m[2][1],camera.m[2][2]};
+        const ge3::Vector3 toward{-forward.x,-forward.y,-forward.z};
         const auto at=[&](float distance) {
-            return Vector3{camera.m[3][0]+forward.x*distance,
+            return ge3::Vector3{camera.m[3][0]+forward.x*distance,
                 camera.m[3][1]+forward.y*distance,camera.m[3][2]+forward.z*distance};
         };
         const auto center=at(10);
@@ -27964,9 +27964,9 @@ void TestProjectileOrbSurfaceOcclusion(RegressionRunner& runner) {
         for(float drawScale:{1.0f,1.2f,1.35f}) {
             size_t vertices=0;
             EmitSurface(center,right,up,toward,radius*drawScale,radius,vp,8,
-                [&](Vector4 clip,Vector2 uv) {
+                [&](ge3::Vector4 clip,ge3::Vector2 uv) {
                     ++vertices;
-                    const Vector3 point{center.x+right.x*(uv.x*2-1)*radius*drawScale+up.x*(1-uv.y*2)*radius*drawScale,
+                    const ge3::Vector3 point{center.x+right.x*(uv.x*2-1)*radius*drawScale+up.x*(1-uv.y*2)*radius*drawScale,
                         center.y+right.y*(uv.x*2-1)*radius*drawScale+up.y*(1-uv.y*2)*radius*drawScale,
                         center.z+right.z*(uv.x*2-1)*radius*drawScale+up.z*(1-uv.y*2)*radius*drawScale};
                     const auto original=Project(point,vp);
@@ -28070,7 +28070,7 @@ void TestEnemyProjectileCommercialVisualPipeline(RegressionRunner& runner) {
         "projectile VFX renderer should enforce angular readability, direction markers, interception brackets, danger growth and a launch flash without changing collision data");
 
     const auto& readableBullet = renderer.Frame().proxies.front();
-    const Vector3 trailDelta{readableBullet.trailStart.x - readableBullet.worldPosition.x,
+    const ge3::Vector3 trailDelta{readableBullet.trailStart.x - readableBullet.worldPosition.x,
         readableBullet.trailStart.y - readableBullet.worldPosition.y,
         readableBullet.trailStart.z - readableBullet.worldPosition.z};
     runner.Expect(std::sqrt(trailDelta.x * trailDelta.x + trailDelta.y * trailDelta.y +
@@ -28117,7 +28117,7 @@ void TestEnemyProjectileCommercialVisualPipeline(RegressionRunner& runner) {
     EnemyProjectileVfxRenderer ordinaryClashes;
     EnemyProjectilePresentationFrame clashFrame;
     interceptEvent.definitionId = "enemy_assault_magenta_slow";
-    interceptEvent.interceptedBodyCenter = Vector3{.5f, 4.0f, 7.6f};
+    interceptEvent.interceptedBodyCenter = ge3::Vector3{.5f, 4.0f, 7.6f};
     interceptEvent.bodyRadius = .6f;
     otherIntercept.definitionId = "enemy_turret_predictive";
     clashFrame.events = {interceptEvent, otherIntercept};
@@ -28251,7 +28251,7 @@ void TestEnemyProjectileCommercialVisualPipeline(RegressionRunner& runner) {
     orbPresentation.projectiles.front().definitionId=kFangAimVolleyRound;
     orbs.Update(orbInput);
     const auto turning=orbs.Frame().proxies.front();
-    const auto sameColor=[](Vector4 a,Vector4 b) {
+    const auto sameColor=[](ge3::Vector4 a,ge3::Vector4 b) {
         return a.x==b.x && a.y==b.y && a.z==b.z && a.w==b.w;
     };
     runner.Expect(turning.visualDefinitionId==chase.visualDefinitionId && turning.spriteBacked && chase.spriteBacked &&
@@ -28777,7 +28777,7 @@ void TestMountedDefenseResponseContract(RegressionRunner& runner) {
 }
 
 void TestRailLockVolleyArrival(RegressionRunner& runner) {
-    const auto distance=[](Vector3 a,Vector3 b) {
+    const auto distance=[](ge3::Vector3 a,ge3::Vector3 b) {
         return std::sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));
     };
     for(int fps:{30,60,120}) {
@@ -28795,7 +28795,7 @@ void TestRailLockVolleyArrival(RegressionRunner& runner) {
             weapons.push_back(shot);
         }
         RailLockVolley volley;RailLockSettings settings;
-        const Vector3 muzzle{0,4,4};
+        const ge3::Vector3 muzzle{0,4,4};
         runner.Expect(volley.Enqueue(tokens,weapons,muzzle,rail,runtime,settings)==2 &&
             runtime.Enemies()[0].desc.hitPoints==20 && runtime.Enemies()[1].desc.hitPoints==60 && !volley.Visible() && volley.Contacts().empty(),
             "Releasing a lock volley must authorize travel without instantly damaging its targets");
@@ -28877,7 +28877,7 @@ void TestRailLockVolleyArrival(RegressionRunner& runner) {
     RailLockResolver resolver;std::vector<RailLockAnchor> anchors(1);
     anchors[0].target.actorId=1;anchors[0].worldPosition={0,0,0.5f};anchors[0].forwardDistance=10;
     RailReticleState reticle;reticle.lockHeld=true;reticle.previousScreenPosition=reticle.currentScreenPosition={400,300};
-    Matrix4x4 vp=MakeIdentity4x4();RailLockResolverFrameInput input;
+    ge3::Matrix4x4 vp=ge3::MakeIdentity4x4();RailLockResolverFrameInput input;
     input.anchors=&anchors;input.reticle=&reticle;input.viewProjection=&vp;
     input.viewportWidth=800;input.viewportHeight=600;input.settings.maxLocks=1;input.elapsedTime=1;
     resolver.Update(input);
@@ -28902,8 +28902,8 @@ void TestTwinShieldDroneCoreBreak(RegressionRunner& runner) {
     TwinShieldDronePose pose;pose.visible=true;pose.position={4,10,60};pose.scale={2,2,2};
     pose.destructionDrift={2,0,18};
     ConfigureTwinShieldDroneDestructionHit(pose,pose.position,{0,0,1},4);
-    const auto length=[](Vector3 v) {return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);};
-    const auto subtract=[](Vector3 a,Vector3 b) {return Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
+    const auto length=[](ge3::Vector3 v) {return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);};
+    const auto subtract=[](ge3::Vector3 a,ge3::Vector3 b) {return ge3::Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
     const auto count=[](const TwinShieldDroneKillFlash& flash,TwinShieldKillStrokeKind kind) {
         size_t count=0;for(size_t i=0;i<flash.count;++i) if(flash.strokes[i].kind==kind) ++count;return count;
     };
@@ -28942,14 +28942,14 @@ void TestTwinShieldDroneCoreBreak(RegressionRunner& runner) {
     const auto detached=EvaluateTwinShieldDroneBreakup(detachedPose);
     const auto discharge=EvaluateTwinShieldDroneKillFlash(pose,0.28f);
     const auto& left=detached.leftWorld;
-    const Vector3 leftJoint{left.m[3][0]+0.06f*left.m[0][0]-0.96f*left.m[2][0],
+    const ge3::Vector3 leftJoint{left.m[3][0]+0.06f*left.m[0][0]-0.96f*left.m[2][0],
         left.m[3][1]+0.06f*left.m[0][1]-0.96f*left.m[2][1],
         left.m[3][2]+0.06f*left.m[0][2]-0.96f*left.m[2][2]};
     runner.Expect(count(discharge,TwinShieldKillStrokeKind::Arc)==12 &&
         length(subtract(discharge.strokes[5].end,leftJoint))<0.001f,
         "Late discharge must follow the rendered shield joint as it separates, rather than ending at the old intact pose");
     const auto body=EvaluateTwinShieldDroneDestructionBody(pose,0.04f);
-    const Vector3 core{body.m[3][0]-1.02f*body.m[2][0],body.m[3][1]-1.02f*body.m[2][1],body.m[3][2]-1.02f*body.m[2][2]};
+    const ge3::Vector3 core{body.m[3][0]-1.02f*body.m[2][0],body.m[3][1]-1.02f*body.m[2][1],body.m[3][2]-1.02f*body.m[2][2]};
     runner.Expect(length(subtract(core,hot.core))<0.001f &&
         length(subtract(hot.core,impact.core))>0.3f,
         "The flash must stay attached to the moving world-space core during its short recoil");
@@ -29028,7 +29028,7 @@ void TestTwinShieldDroneCoreBreak(RegressionRunner& runner) {
         RailLockToken token;token.target.actorId=target.actorId;
         WeaponShot shot;shot.shotId=95000+uint64_t(amount);shot.damage=amount;shot.range=140;
         shot.damageType=WeaponDamageType::Energy;
-        const Vector3 muzzle{4,10,0};
+        const ge3::Vector3 muzzle{4,10,0};
         runner.Expect(volley.Enqueue(std::span(&token,1),std::span(&shot,1),muzzle,rail,targets,settings)==1,
             "Moving drone contact fixture must launch one real lock laser");
         for(int step=0;step<60 && volley.Contacts().empty();++step)
@@ -29102,7 +29102,7 @@ void TestTwinShieldDroneCoreBreak(RegressionRunner& runner) {
             auto releasedPose=release.wreckPose;releasedPose.destructionAge=release.age;
             const auto breakup=EvaluateTwinShieldDroneBreakup(releasedPose);
             const auto& shield=side<0?breakup.leftWorld:breakup.rightWorld;
-            const Vector3 joint{shield.m[3][0]-side*0.06f*shield.m[0][0]-0.96f*shield.m[2][0],
+            const ge3::Vector3 joint{shield.m[3][0]-side*0.06f*shield.m[0][0]-0.96f*shield.m[2][0],
                 shield.m[3][1]-side*0.06f*shield.m[0][1]-0.96f*shield.m[2][1],
                 shield.m[3][2]-side*0.06f*shield.m[0][2]-0.96f*shield.m[2][2]};
             const auto shards=release.Debris();
@@ -29198,10 +29198,10 @@ void TestRailLockReticlePresentation(RegressionRunner& runner) {
 
     enum class ReticleLayer { Glow, Outline, Foreground };
     std::vector<ReticleLayer> layers;
-    const auto recordLine = [&](const Vector2&, const Vector2&, float, const Vector4& color) {
+    const auto recordLine = [&](const ge3::Vector2&, const ge3::Vector2&, float, const ge3::Vector4& color) {
         layers.push_back(color.x == middle.edge.x ? ReticleLayer::Outline : ReticleLayer::Foreground);
     };
-    const auto recordGlow = [&](const Vector2&, const Vector2&, float, const Vector4&) {
+    const auto recordGlow = [&](const ge3::Vector2&, const ge3::Vector2&, float, const ge3::Vector4&) {
         layers.push_back(ReticleLayer::Glow);
     };
     DrawRailReticleFrame(middle, recordLine, recordGlow);
@@ -29221,8 +29221,8 @@ void TestRailLockReticlePresentation(RegressionRunner& runner) {
         {numberedLocks, 1.2f, 800, 600, 1.0f, 0.92f},
         [](uint32_t) { return 0.0f; },
         [&](const RailLockReticleVisual&) { ++framesDrawn; },
-        [](const Vector2&, float, float, const Vector4&) {},
-        [&](char digit, float, float, float, const Vector4&) { digitsDrawn.push_back(digit); });
+        [](const ge3::Vector2&, float, float, const ge3::Vector4&) {},
+        [&](char digit, float, float, float, const ge3::Vector4&) { digitsDrawn.push_back(digit); });
     runner.Expect(framesDrawn == 2 && digitsDrawn == "01010101010303030303",
         "Suppressing an offscreen lock must preserve acquisition ordinals 01 and 03");
 
@@ -29237,11 +29237,11 @@ void TestRailLockReticlePresentation(RegressionRunner& runner) {
     std::vector<float> releasedCenters;
     DrawRailReleasedLockMarkers(
         releasedLasers, 1.0f, 0.92f,
-        [](const Vector3& endpoint) -> std::optional<Vector2> {
+        [](const ge3::Vector3& endpoint) -> std::optional<ge3::Vector2> {
             if (endpoint.x == 2.0f) {
                 return std::nullopt;
             }
-            return Vector2{endpoint.x, 300.0f};
+            return ge3::Vector2{endpoint.x, 300.0f};
         },
         [](uint32_t) { return 0.0f; },
         [&](const RailLockReticleVisual& frame) { releasedCenters.push_back(frame.center.x); });
@@ -29256,7 +29256,7 @@ void TestRailLockReticlePresentation(RegressionRunner& runner) {
             bool openCentre=true;
             for(size_t i=0;i<visual.segmentCount;++i) {
                 const auto& segment=visual.segments[i];
-                const auto outside=[&](Vector2 point) {
+                const auto outside=[&](ge3::Vector2 point) {
                     return std::abs(point.x-visual.center.x)>8*scale || std::abs(point.y-visual.center.y)>8*scale;
                 };
                 openCentre &= outside(segment.start) && outside(segment.end);
@@ -29264,7 +29264,7 @@ void TestRailLockReticlePresentation(RegressionRunner& runner) {
             runner.Expect(openCentre && visual.edgeWidth>=0.99f*scale && visual.stroke>0 &&
                 visual.edge.x<0.02f && visual.edge.y<0.02f && visual.edge.z<0.03f && visual.edge.w>0.85f,
                 "Every HUD scale must retain an open centre and a thin dark edge around the foreground strokes");
-            const auto luminance=[](Vector4 c) {return c.x*0.2126f+c.y*0.7152f+c.z*0.0722f;};
+            const auto luminance=[](ge3::Vector4 c) {return c.x*0.2126f+c.y*0.7152f+c.z*0.0722f;};
             for(float background:{0.025f,0.95f}) {
                 const float outline=luminance(visual.edge)*visual.edge.w+background*(1-visual.edge.w);
                 const float ink=luminance(visual.ink)*visual.ink.w+outline*(1-visual.ink.w);
@@ -29286,7 +29286,7 @@ void TestRailLockReticlePresentation(RegressionRunner& runner) {
     RailLockResolver resolver;std::vector<RailLockAnchor> anchors(1);
     anchors[0].target.actorId=1;anchors[0].worldPosition={0,0,0.5f};anchors[0].forwardDistance=20;
     RailReticleState reticle;reticle.lockHeld=true;reticle.previousScreenPosition=reticle.currentScreenPosition={400,300};
-    auto vp=MakeIdentity4x4();RailLockResolverFrameInput input;
+    auto vp=ge3::MakeIdentity4x4();RailLockResolverFrameInput input;
     input.anchors=&anchors;input.reticle=&reticle;input.viewProjection=&vp;
     input.viewportWidth=800;input.viewportHeight=600;input.elapsedTime=1;input.settings.maxLocks=2;
     const auto captureSound = [&](float gameplayDeltaTime = 0.016f) {
@@ -29350,11 +29350,11 @@ void TestRailLockReticlePresentation(RegressionRunner& runner) {
 }
 
 void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
-    const auto inverse=[](const Matrix4x4& matrix) { return Inverse(matrix); };
-    const auto close=[](Vector3 a,Vector3 b) {
+    const auto inverse=[](const ge3::Matrix4x4& matrix) { return ge3::Inverse(matrix); };
+    const auto close=[](ge3::Vector3 a,ge3::Vector3 b) {
         return std::abs(a.x-b.x)+std::abs(a.y-b.y)+std::abs(a.z-b.z)<0.001f;
     };
-    const auto position=[](const Matrix4x4& m) {return Vector3{m.m[3][0],m.m[3][1],m.m[3][2]};};
+    const auto position=[](const ge3::Matrix4x4& m) {return ge3::Vector3{m.m[3][0],m.m[3][1],m.m[3][2]};};
     RailPath rail; rail.SetControlPoints({{{0,0,0}},{{0,0,240}}});
     CourseSpawnRuntime runtime;
     runner.Expect(runtime.SpawnEnemyActor(BuildRailReadyDrone(0)),"Breakup drone must spawn through the real runtime");
@@ -29406,8 +29406,8 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
         pose.destructionImpulse.z>0,
         "The localized core pulse must support the SF impact without a white wash, and recoil must precede lift loss");
     const float spread=1.09f+pose.charge*0.14f;
-    const auto leftAttached=Multiply(glow.leftWorld,inverse(glow.bodyWorld));
-    const auto rightAttached=Multiply(glow.rightWorld,inverse(glow.bodyWorld));
+    const auto leftAttached=ge3::Multiply(glow.leftWorld,inverse(glow.bodyWorld));
+    const auto rightAttached=ge3::Multiply(glow.rightWorld,inverse(glow.bodyWorld));
     runner.Expect(std::abs(leftAttached.m[3][0]+spread)<0.001f &&
         std::abs(rightAttached.m[3][0]-spread)<0.001f,
         "Both shields must follow the recoiling hull before the first attachment breaks");
@@ -29419,8 +29419,8 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
         "One wing must remain on the tumbling aircraft long enough to preserve its silhouette");
     pose.destructionAge=firstDetach+0.075f;
     const auto oneShield=EvaluateTwinShieldDroneBreakup(pose);
-    const auto firstLocal=Multiply(struckSide<0?oneShield.leftWorld:oneShield.rightWorld,inverse(oneShield.bodyWorld));
-    const auto secondLocal=Multiply(struckSide<0?oneShield.rightWorld:oneShield.leftWorld,inverse(oneShield.bodyWorld));
+    const auto firstLocal=ge3::Multiply(struckSide<0?oneShield.leftWorld:oneShield.rightWorld,inverse(oneShield.bodyWorld));
+    const auto secondLocal=ge3::Multiply(struckSide<0?oneShield.rightWorld:oneShield.leftWorld,inverse(oneShield.bodyWorld));
     runner.Expect(std::abs(firstLocal.m[3][0]-struckSide*spread)>0.06f &&
         std::abs(secondLocal.m[3][0]+struckSide*spread)<0.001f && std::abs(secondLocal.m[3][1])<0.001f,
         "The struck shield must break free while the remaining shield stays attached to the tilting body");
@@ -29428,7 +29428,7 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
         auto p=pose;p.destructionAge=age;const auto f=EvaluateTwinShieldDroneBreakup(p);
         return position(side<0?f.leftWorld:f.rightWorld);
     };
-    const auto separationError=[&](Vector3 a,Vector3 b) {
+    const auto separationError=[&](ge3::Vector3 a,ge3::Vector3 b) {
         return std::abs(a.x-b.x)+std::abs(a.y-b.y)+std::abs(a.z-b.z);
     };
     runner.Expect(separationError(panelPosition(firstDetach-0.0001f,struckSide),panelPosition(firstDetach+0.0001f,struckSide))<0.01f &&
@@ -29442,13 +29442,13 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
         "Loss of a shield must accelerate the bank instead of turning the hull at a constant speed");
     pose.destructionAge=0.65f;
     const auto falling=EvaluateTwinShieldDroneBreakup(pose);
-    const auto distance=[](Vector3 a,Vector3 b) {
+    const auto distance=[](ge3::Vector3 a,ge3::Vector3 b) {
         return std::sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));
     };
-    const auto looseWing=Multiply(struckSide<0?falling.leftWorld:falling.rightWorld,inverse(falling.bodyWorld));
-    const auto survivingWing=Multiply(struckSide<0?falling.rightWorld:falling.leftWorld,inverse(falling.bodyWorld));
-    runner.Expect(distance(position(looseWing),Vector3{struckSide*spread,0,0})>0.25f &&
-        distance(position(survivingWing),Vector3{-struckSide*spread,0,0})<0.001f &&
+    const auto looseWing=ge3::Multiply(struckSide<0?falling.leftWorld:falling.rightWorld,inverse(falling.bodyWorld));
+    const auto survivingWing=ge3::Multiply(struckSide<0?falling.rightWorld:falling.leftWorld,inverse(falling.bodyWorld));
+    runner.Expect(distance(position(looseWing),ge3::Vector3{struckSide*spread,0,0})>0.25f &&
+        distance(position(survivingWing),ge3::Vector3{-struckSide*spread,0,0})<0.001f &&
         falling.bodyWorld.m[3][1]<initial.bodyWorld.m[3][1]-0.8f && falling.coreOpacity==0 && falling.opacity==1,
         "The broken wing must separate while the aircraft keeps its surviving wing during the dive; separation="+
         std::to_string(distance(position(falling.leftWorld),position(falling.rightWorld)))+
@@ -29469,8 +29469,8 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
     runner.Expect(accelerates && rigid,"Falling wrecks must accelerate under gravity without shrinking");
     const auto diving=EvaluateTwinShieldDroneDestructionFlight(pose,1.0f);
     const auto diveWorld=EvaluateTwinShieldDroneDestructionBody(pose,1.0f);
-    const auto nose=Normalize(Vector3{-diveWorld.m[2][0],-diveWorld.m[2][1],-diveWorld.m[2][2]});
-    const auto flightDirection=Normalize(diving.velocity);
+    const auto nose=ge3::Normalize(ge3::Vector3{-diveWorld.m[2][0],-diveWorld.m[2][1],-diveWorld.m[2][2]});
+    const auto flightDirection=ge3::Normalize(diving.velocity);
     runner.Expect(diving.position.z>pose.position.z+10 && diving.position.y<pose.position.y-2 &&
         nose.x*flightDirection.x+nose.y*flightDirection.y+nose.z*flightDirection.z>0.99f,
         "A wreck must keep flying forward while its nose follows the corkscrew dive rather than facing the camera");
@@ -29510,7 +29510,7 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
     input.runtime=&crashRuntime; input.events=crashEvents; input.deltaTime=0;
     input.gameplayActive=true; input.listenerPosition={0,4,0};
     int groundQueries=0;
-    input.traceDestructionGround=[&](Vector3 from,Vector3 to,float railDistance,Vector3& contact,Vector3& normal) {
+    input.traceDestructionGround=[&](ge3::Vector3 from,ge3::Vector3 to,float railDistance,ge3::Vector3& contact,ge3::Vector3& normal) {
         ++groundQueries;
         runner.Expect(railDistance>=70 && railDistance<130,"Crash terrain queries must follow the moving wreck rail section, not the distant player");
         constexpr float ground=-12;
@@ -29584,7 +29584,7 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
         "Crash smoke must expire within its bounded lifetime without re-querying terrain");
 
     bridge.Reset(); input.events=crashEvents; input.deltaTime=0;
-    input.traceDestructionGround=[&](Vector3,Vector3,float,Vector3&,Vector3&) {++groundQueries;return false;};
+    input.traceDestructionGround=[&](ge3::Vector3,ge3::Vector3,float,ge3::Vector3&,ge3::Vector3&) {++groundQueries;return false;};
     const int beforeMiss=groundQueries; bridge.Update(input);
     runner.Expect(groundQueries-beforeMiss==12 && bridge.Frame().destructionBursts.front().frozenPose.destructionImpactAge<0,
         "Missing ground must keep the airborne fallback and terminate after twelve cached sweeps");
@@ -29593,7 +29593,7 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
         "A missed-ground wreck must never invent a crash sound");
 
     bridge.Reset(); input.events=crashEvents; input.deltaTime=0;
-    input.traceDestructionGround=[](Vector3 from,Vector3,float,Vector3& contact,Vector3& normal) {
+    input.traceDestructionGround=[](ge3::Vector3 from,ge3::Vector3,float,ge3::Vector3& contact,ge3::Vector3& normal) {
         contact=from;normal={1,0,0};return true;
     };
     bridge.Update(input);
@@ -29604,8 +29604,8 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
     // Exercise the production terrain query too, rather than relying only on
     // a flat test floor. Its search window must follow this distant enemy.
     TerrainGenerationSettings crashTerrain;
-    input.traceDestructionGround=[&](Vector3 from,Vector3 to,float railDistance,Vector3& contact,Vector3& normal) {
-        const Vector3 delta{to.x-from.x,to.y-from.y,to.z-from.z};
+    input.traceDestructionGround=[&](ge3::Vector3 from,ge3::Vector3 to,float railDistance,ge3::Vector3& contact,ge3::Vector3& normal) {
+        const ge3::Vector3 delta{to.x-from.x,to.y-from.y,to.z-from.z};
         const float length=std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z);
         if(length<0.001f) return false;
         RailAimState aim;aim.valid=true;aim.worldRayOrigin=from;
@@ -29648,7 +29648,7 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
     // Verify side selection through real accepted damage, including feedback
     // propagation; a seeded centre-hit animation alone cannot satisfy this.
     const auto initialWorld=BuildTwinShieldDroneWorldMatrix(before);
-    const auto aircraftRight=Normalize(Vector3{initialWorld.m[0][0],initialWorld.m[0][1],initialWorld.m[0][2]});
+    const auto aircraftRight=ge3::Normalize(ge3::Vector3{initialWorld.m[0][0],initialWorld.m[0][1],initialWorld.m[0][2]});
     for(float side:{-1.0f,1.0f}) {
         CourseSpawnRuntime sideRuntime;sideRuntime.SpawnEnemyActor(BuildRailReadyDrone(0));
         RestoreEnemyFixture(runner,sideRuntime,actor);
@@ -29676,7 +29676,7 @@ void TestTwinShieldDroneDestruction(RegressionRunner& runner) {
     RestoreEnemyFixture(runner,movingRuntime,movingActor);
     targeting.Update(movingRuntime,mountInput);
     const auto measured=movingRuntime.Enemies().front().weaponMount.dronePose;
-    const Vector3 expectedVelocity{(measured.position.x-previousMount.position.x)/mountInput.deltaTime,
+    const ge3::Vector3 expectedVelocity{(measured.position.x-previousMount.position.x)/mountInput.deltaTime,
         (measured.position.y-previousMount.position.y)/mountInput.deltaTime,
         (measured.position.z-previousMount.position.z)/mountInput.deltaTime};
     runner.Expect(measured.hasFlightVelocity && distance(measured.flightVelocity,expectedVelocity)<0.001f &&
@@ -30533,7 +30533,7 @@ void TestWeaponDefinitionAssetsAndHotReload(RegressionRunner& runner) {
 }
 
 void TestHumanoidBindPoseMeshSpaceSkinning(RegressionRunner& runner) {
-    const ModelData model = LoadObjFile_Assimp(
+    const ge3::ModelData model = LoadObjFile_Assimp(
         "Resources/human",
         "walk_gltf.gltf");
     runner.Expect(
@@ -30554,7 +30554,7 @@ void TestHumanoidBindPoseMeshSpaceSkinning(RegressionRunner& runner) {
         return;
     }
 
-    Matrix4x4 meshRootMatrix = MakeIdentity4x4();
+    ge3::Matrix4x4 meshRootMatrix = ge3::MakeIdentity4x4();
     float meshRootMaximumDeviation = 0.0f;
     const bool resolvedMeshRoot = TryBuildMeshRootBindMatrix(
         skeleton,
@@ -30571,7 +30571,7 @@ void TestHumanoidBindPoseMeshSpaceSkinning(RegressionRunner& runner) {
     if (!resolvedMeshRoot) {
         return;
     }
-    const Matrix4x4 meshRootInverseMatrix = Inverse(meshRootMatrix);
+    const ge3::Matrix4x4 meshRootInverseMatrix = ge3::Inverse(meshRootMatrix);
 
     struct AccumulatedPosition {
         double x = 0.0;
@@ -30581,8 +30581,8 @@ void TestHumanoidBindPoseMeshSpaceSkinning(RegressionRunner& runner) {
     };
     std::vector<AccumulatedPosition> transformed(model.vertices.size());
 
-    auto transformPosition = [](const Vector4& position, const Matrix4x4& matrix) {
-        return Vector3{
+    auto transformPosition = [](const ge3::Vector4& position, const ge3::Matrix4x4& matrix) {
+        return ge3::Vector3{
             position.x * matrix.m[0][0] +
                 position.y * matrix.m[1][0] +
                 position.z * matrix.m[2][0] +
@@ -30606,16 +30606,16 @@ void TestHumanoidBindPoseMeshSpaceSkinning(RegressionRunner& runner) {
             continue;
         }
         ++resolvedJointCount;
-        const Matrix4x4 skinMatrix = BuildMeshSpaceSkinningMatrix(
+        const ge3::Matrix4x4 skinMatrix = BuildMeshSpaceSkinningMatrix(
             jointWeight.inverseBindPoseMatrix,
             skeleton.joints[static_cast<size_t>(jointIt->second)].skeletonSpaceMatrix,
             meshRootInverseMatrix);
-        for (const VertexWeightData& vertexWeight : jointWeight.vertexWeights) {
+        for (const ge3::VertexWeightData& vertexWeight : jointWeight.vertexWeights) {
             if (vertexWeight.vertexIndex >= model.vertices.size() ||
                 vertexWeight.weight <= 0.0f) {
                 continue;
             }
-            const Vector3 position = transformPosition(
+            const ge3::Vector3 position = transformPosition(
                 model.vertices[vertexWeight.vertexIndex].position,
                 skinMatrix);
             AccumulatedPosition& output = transformed[vertexWeight.vertexIndex];
@@ -30633,7 +30633,7 @@ void TestHumanoidBindPoseMeshSpaceSkinning(RegressionRunner& runner) {
         if (output.weight <= 0.999 || output.weight >= 1.001) {
             continue;
         }
-        const Vector4& source = model.vertices[vertexIndex].position;
+        const ge3::Vector4& source = model.vertices[vertexIndex].position;
         const double inverseWeight = 1.0 / output.weight;
         const double dx = output.x * inverseWeight - source.x;
         const double dy = output.y * inverseWeight - source.y;
@@ -30662,14 +30662,14 @@ struct HumanoidPoseBoundsMetrics {
     bool finiteJointMatrices = true;
     bool finiteVertexPositions = true;
     size_t verifiedVertexCount = 0;
-    Vector3 minimum{};
-    Vector3 maximum{};
+    ge3::Vector3 minimum{};
+    ge3::Vector3 maximum{};
 };
 
 HumanoidPoseBoundsMetrics EvaluateHumanoidPoseBounds(
-    const ModelData& model,
+    const ge3::ModelData& model,
     const Skeleton& skeleton,
-    const Matrix4x4& meshRootInverseMatrix) {
+    const ge3::Matrix4x4& meshRootInverseMatrix) {
     HumanoidPoseBoundsMetrics metrics{};
     for (const Joint& joint : skeleton.joints) {
         for (size_t row = 0; row < 4; ++row) {
@@ -30687,8 +30687,8 @@ HumanoidPoseBoundsMetrics EvaluateHumanoidPoseBounds(
         double weight = 0.0;
     };
     std::vector<AccumulatedPosition> transformed(model.vertices.size());
-    auto transformPosition = [](const Vector4& position, const Matrix4x4& matrix) {
-        return Vector3{
+    auto transformPosition = [](const ge3::Vector4& position, const ge3::Matrix4x4& matrix) {
+        return ge3::Vector3{
             position.x * matrix.m[0][0] +
                 position.y * matrix.m[1][0] +
                 position.z * matrix.m[2][0] +
@@ -30710,16 +30710,16 @@ HumanoidPoseBoundsMetrics EvaluateHumanoidPoseBounds(
             static_cast<size_t>(jointIt->second) >= skeleton.joints.size()) {
             continue;
         }
-        const Matrix4x4 skinMatrix = BuildMeshSpaceSkinningMatrix(
+        const ge3::Matrix4x4 skinMatrix = BuildMeshSpaceSkinningMatrix(
             jointWeight.inverseBindPoseMatrix,
             skeleton.joints[static_cast<size_t>(jointIt->second)].skeletonSpaceMatrix,
             meshRootInverseMatrix);
-        for (const VertexWeightData& vertexWeight : jointWeight.vertexWeights) {
+        for (const ge3::VertexWeightData& vertexWeight : jointWeight.vertexWeights) {
             if (vertexWeight.vertexIndex >= model.vertices.size() ||
                 vertexWeight.weight <= 0.0f) {
                 continue;
             }
-            const Vector3 position = transformPosition(
+            const ge3::Vector3 position = transformPosition(
                 model.vertices[vertexWeight.vertexIndex].position,
                 skinMatrix);
             AccumulatedPosition& output = transformed[vertexWeight.vertexIndex];
@@ -30738,7 +30738,7 @@ HumanoidPoseBoundsMetrics EvaluateHumanoidPoseBounds(
             continue;
         }
         const double inverseWeight = 1.0 / output.weight;
-        const Vector3 position{
+        const ge3::Vector3 position{
             static_cast<float>(output.x * inverseWeight),
             static_cast<float>(output.y * inverseWeight),
             static_cast<float>(output.z * inverseWeight),
@@ -30761,7 +30761,7 @@ HumanoidPoseBoundsMetrics EvaluateHumanoidPoseBounds(
 }
 
 void TestHumanoidAnimationPoseBounds(RegressionRunner& runner) {
-    const ModelData model = LoadObjFile_Assimp(
+    const ge3::ModelData model = LoadObjFile_Assimp(
         "Resources/human",
         "walk_gltf.gltf");
     const AnimationClip animation = LoadAnimationFile(
@@ -30776,7 +30776,7 @@ void TestHumanoidAnimationPoseBounds(RegressionRunner& runner) {
     }
 
     Skeleton bindSkeleton = CreateSkeleton(model.rootNode);
-    Matrix4x4 meshRootMatrix = MakeIdentity4x4();
+    ge3::Matrix4x4 meshRootMatrix = ge3::MakeIdentity4x4();
     if (!TryBuildMeshRootBindMatrix(
             bindSkeleton,
             model,
@@ -30784,7 +30784,7 @@ void TestHumanoidAnimationPoseBounds(RegressionRunner& runner) {
         runner.Expect(false, "humanoid animation test should resolve its mesh-root basis");
         return;
     }
-    const Matrix4x4 meshRootInverseMatrix = Inverse(meshRootMatrix);
+    const ge3::Matrix4x4 meshRootInverseMatrix = ge3::Inverse(meshRootMatrix);
     const std::array<float, 3> sampleTimes{
         0.0f,
         animation.duration * 0.5f,
@@ -30799,7 +30799,7 @@ void TestHumanoidAnimationPoseBounds(RegressionRunner& runner) {
             model,
             pose,
             meshRootInverseMatrix);
-        const Vector3 extent{
+        const ge3::Vector3 extent{
             metrics.maximum.x - metrics.minimum.x,
             metrics.maximum.y - metrics.minimum.y,
             metrics.maximum.z - metrics.minimum.z,
@@ -30885,9 +30885,9 @@ void TestCourseRailAuthoringAndMutation(RegressionRunner& runner) {
     const CourseRailSegment splitSegment = beforeInsert.Segments().front();
     const RailPathSample midpoint = beforeInsert.RuntimePath().EvaluateSegmentAt(
         splitSegment.pointIndex, 0.5f);
-    const Vector3 quarterBefore = beforeInsert.RuntimePath().EvaluateSegmentAt(
+    const ge3::Vector3 quarterBefore = beforeInsert.RuntimePath().EvaluateSegmentAt(
         splitSegment.pointIndex, 0.25f).position;
-    const Vector3 threeQuarterBefore = beforeInsert.RuntimePath().EvaluateSegmentAt(
+    const ge3::Vector3 threeQuarterBefore = beforeInsert.RuntimePath().EvaluateSegmentAt(
         splitSegment.pointIndex, 0.75f).position;
     CourseRailMutationRequest insert{};
     insert.kind = CourseRailMutationKind::InsertPoint;
@@ -30903,8 +30903,8 @@ void TestCourseRailAuthoringAndMutation(RegressionRunner& runner) {
             transactions.UndoDepth() == 1,
         "rail insertion should commit one transaction and create one stable point");
     const CourseRailAuthoringModel afterInsert(course);
-    const Vector3 quarterAfter = afterInsert.RuntimePath().EvaluateSegmentAt(0, 0.5f).position;
-    const Vector3 threeQuarterAfter = afterInsert.RuntimePath().EvaluateSegmentAt(1, 0.5f).position;
+    const ge3::Vector3 quarterAfter = afterInsert.RuntimePath().EvaluateSegmentAt(0, 0.5f).position;
+    const ge3::Vector3 threeQuarterAfter = afterInsert.RuntimePath().EvaluateSegmentAt(1, 0.5f).position;
     runner.Expect(
         std::fabs(quarterBefore.x - quarterAfter.x) < 0.001f &&
             std::fabs(quarterBefore.y - quarterAfter.y) < 0.001f &&
@@ -30932,7 +30932,7 @@ void TestCourseRailAuthoringAndMutation(RegressionRunner& runner) {
     staleMove.pointGuid = course.railPoints.front().editorGuid;
     staleMove.point.position = {10.0f, 0.0f, 0.0f};
     staleMove.expectedRevision = service.Revision() - 1;
-    const Vector3 positionBeforeStale = course.railPoints.front().position;
+    const ge3::Vector3 positionBeforeStale = course.railPoints.front().position;
     const CourseRailMutationResult staleResult = service.Mutate(staleMove);
     runner.Expect(
         !staleResult.succeeded &&
@@ -31122,7 +31122,7 @@ void TestCourseEnemyAuthoringAndMutation(RegressionRunner& runner) {
     topologyEnemy.railAnchor.lateralOffset = 3.0f;
     topologyCourse.enemyPlacements.push_back(topologyEnemy);
     const CourseEnemyAuthoringModel enemyBefore(topologyCourse);
-    const Vector3 worldBefore = enemyBefore.Resolve(topologyEnemy.editorGuid).worldPosition;
+    const ge3::Vector3 worldBefore = enemyBefore.Resolve(topologyEnemy.editorGuid).worldPosition;
     CourseRailMutationService railMutations(
         topologyCourse, nullptr, "enemy-topology");
     CourseRailMutationRequest split{};
@@ -31136,7 +31136,7 @@ void TestCourseEnemyAuthoringAndMutation(RegressionRunner& runner) {
     const CourseEnemyAuthoringModel enemyAfter(topologyCourse);
     const CourseEnemyPlacementResolution resolutionAfter =
         enemyAfter.Resolve(topologyEnemy.editorGuid);
-    const Vector3 worldAfter = resolutionAfter.worldPosition;
+    const ge3::Vector3 worldAfter = resolutionAfter.worldPosition;
     runner.Expect(
         splitResult.succeeded && enemyAfter.IsValid() && resolutionAfter.valid &&
             topologyCourse.enemyPlacements.front().railAnchor.segmentGuid !=
@@ -31437,9 +31437,9 @@ void TestCourseWaveEditorSuite(RegressionRunner& runner) {
 
     EditorViewportCoordinateService coordinates;
     coordinates.Update(EditorViewportCoordinateContext{
-        {0.0f, 0.0f, 800.0f, 600.0f}, 800, 600, MakeIdentity4x4()});
+        {0.0f, 0.0f, 800.0f, 600.0f}, 800, 600, ge3::MakeIdentity4x4()});
     const CourseRailAuthoringModel currentRail(*controller.Course());
-    const Vector3 markerWorld = currentRail.RuntimePath().Evaluate(
+    const ge3::Vector3 markerWorld = currentRail.RuntimePath().Evaluate(
         controller.Model()->Find(alpha.editorGuid)->triggerRailDistance).position;
     const EditorViewportProjectedPoint marker = coordinates.ProjectWorld(markerWorld);
     CourseWavePickingService picking;
@@ -31657,7 +31657,7 @@ void TestCoursePreviewSimulationSystem(RegressionRunner& runner) {
 
     EditorViewportCoordinateService coordinates;
     coordinates.Update(EditorViewportCoordinateContext{
-        {0.0f, 0.0f, 800.0f, 600.0f}, 800, 600, MakeIdentity4x4()});
+        {0.0f, 0.0f, 800.0f, 600.0f}, 800, 600, ge3::MakeIdentity4x4()});
     EditorViewportOverlayService overlay;
     EditorViewportRenderTargetState viewport{};
     viewport.enabled = true;
@@ -32140,7 +32140,7 @@ void TestCourseEnemyEditorViewportFoundation(RegressionRunner& runner) {
         {0.0f, 0.0f, 800.0f, 600.0f},
         800,
         600,
-        MakeIdentity4x4()});
+        ge3::MakeIdentity4x4()});
     const CourseEnemyAuthoringModel* model = controller.Model();
     const CourseEnemyPlacementResolution resolved = model != nullptr
         ? model->Resolve(placementGuid) : CourseEnemyPlacementResolution{};
@@ -32239,7 +32239,7 @@ void TestCourseEnemyViewportEditingSuite(RegressionRunner& runner) {
         {0.0f, 0.0f, 800.0f, 600.0f},
         800,
         600,
-        MakeIdentity4x4()});
+        ge3::MakeIdentity4x4()});
     CourseEnemyPickingService enemyPicking;
     CourseRailPickingService railPicking;
     CourseEnemyViewportEditTool tool;
@@ -32292,7 +32292,7 @@ void TestCourseEnemyViewportEditingSuite(RegressionRunner& runner) {
     waveEdit.waveGroupGuid = "wave-editor";
     waveEdit.bulletPatternOverrideId = "wave_barrage";
     waveEdit.activationLeadDistance = 125.0f;
-    waveEdit.anchorOffsetDelta = Vector3{0.05f, 0.1f, 0.0f};
+    waveEdit.anchorOffsetDelta = ge3::Vector3{0.05f, 0.1f, 0.0f};
     waveEdit.label = "Regression Wave Bulk Edit";
     const std::size_t undoBeforeWaveEdit = controller.Transactions()->UndoDepth();
     const CourseEnemyMutationResult waveEdited = controller.MutateWave(waveEdit);
@@ -32559,7 +32559,7 @@ void TestCourseRailEditorViewportFoundation(RegressionRunner& runner) {
         controller.State().dirty && dirtyState.HasDirtyDomain(EditorDirtyDomain::CourseAuthoring),
         "rail identity migration should participate in document dirty state");
 
-    const Vector3 original = course.railPoints.front().position;
+    const ge3::Vector3 original = course.railPoints.front().position;
     controller.SetAuthoringAllowed(false);
     CourseRailMutationRequest move{};
     move.kind = CourseRailMutationKind::MovePoint;
@@ -32589,7 +32589,7 @@ void TestCourseRailEditorViewportFoundation(RegressionRunner& runner) {
         {0.0f, 0.0f, 800.0f, 600.0f},
         800,
         600,
-        MakeIdentity4x4()});
+        ge3::MakeIdentity4x4()});
     const std::optional<CourseRailAuthoringModel> model = controller.BuildModel();
     CourseRailPickingService picking;
     const EditorViewportProjectedPoint firstPoint =
@@ -32681,7 +32681,7 @@ void TestCourseRailEditorViewportFoundation(RegressionRunner& runner) {
     editTool.SetMode(CourseRailEditMode::Tangent);
     editTool.SetSelectedPoint(course.railPoints.front().editorGuid);
     const CourseRailAuthoringModel* tangentModel = controller.Model();
-    const Vector3 outgoingHandle = tangentModel->RuntimePath().TangentHandlePosition(0, false);
+    const ge3::Vector3 outgoingHandle = tangentModel->RuntimePath().TangentHandlePosition(0, false);
     const EditorViewportProjectedPoint handleScreen = coordinates.ProjectWorld(outgoingHandle);
     editInput = {};
     editInput.coordinates = &coordinates;
@@ -32752,8 +32752,8 @@ void TestCourseRailEditorViewportFoundation(RegressionRunner& runner) {
     gizmoInput.enabled = true;
     gizmoInput.canMutate = true;
     railGizmo.Tick(gizmoInput);
-    const Vector3 gizmoPositionBefore = course.railPoints.front().position;
-    const Vector3 xHandleWorld{
+    const ge3::Vector3 gizmoPositionBefore = course.railPoints.front().position;
+    const ge3::Vector3 xHandleWorld{
         railGizmo.State().pivot.x + 0.1f,
         railGizmo.State().pivot.y,
         railGizmo.State().pivot.z};
@@ -32832,7 +32832,7 @@ void TestCourseOverviewMapFoundation(RegressionRunner& runner) {
     CourseOverviewMapProjection projection;
     CourseOverviewMapProjectionSettings projectionSettings{};
     const CourseOverviewMapRect rect{20.0f, 30.0f, 900.0f, 420.0f};
-    const Vector3 sourceWorld = rail.RuntimePath().Evaluate(rail.Length() * 0.42f).position;
+    const ge3::Vector3 sourceWorld = rail.RuntimePath().Evaluate(rail.Length() * 0.42f).position;
     std::string error;
     bool allModesRoundTrip = true;
     bool screenOnlyMatches = true;
@@ -32858,7 +32858,7 @@ void TestCourseOverviewMapFoundation(RegressionRunner& runner) {
             (needsRailProjection
                 ? std::abs(screenOnly.railDistance - projected.railDistance) < 0.001f
                 : screenOnly.railDistance == 0.0f);
-        const Vector3 restored = projection.Unproject(projected.mapPosition, projected.depth);
+        const ge3::Vector3 restored = projection.Unproject(projected.mapPosition, projected.depth);
         const float errorSquared =
             (restored.x - sourceWorld.x) * (restored.x - sourceWorld.x) +
             (restored.y - sourceWorld.y) * (restored.y - sourceWorld.y) +
@@ -32895,8 +32895,8 @@ void TestCourseOverviewMapFoundation(RegressionRunner& runner) {
         EditorDomainId::CourseRailSegment,
         "course-rail-segment:visibility-test", 0, 1, "Visibility Rail"};
     for (uint32_t index = 0; index < 24u; ++index) {
-        const Vector2 start{10.0f + static_cast<float>(index) * 5.0f, 60.0f};
-        const Vector2 end{start.x + 5.0f, 60.0f};
+        const ge3::Vector2 start{10.0f + static_cast<float>(index) * 5.0f, 60.0f};
+        const ge3::Vector2 end{start.x + 5.0f, 60.0f};
         denseVisibilityFrame.lines.push_back({CourseOverviewMapItemKind::RailSegment,
             start, end, {}, {}, 0xffffffffu, 2.0f, visibilityRailHandle,
             "visibility-test", true, false});
@@ -32980,11 +32980,11 @@ void TestCourseOverviewMapFoundation(RegressionRunner& runner) {
             return marker.kind == CourseOverviewMapItemKind::EnemyPlacement;
         });
     if (controllerEnemy != controller.Frame().markers.end()) {
-        const Vector2 cursor = controllerEnemy->position;
-        const Vector2 rawBefore = controller.Projection().MapToRaw(cursor);
+        const ge3::Vector2 cursor = controllerEnemy->position;
+        const ge3::Vector2 rawBefore = controller.Projection().MapToRaw(cursor);
         controller.ZoomAt(cursor, 1.5f);
         controller.Rebuild(wave.triggerRailDistance, &error);
-        const Vector2 rawAfter = controller.Projection().MapToRaw(cursor);
+        const ge3::Vector2 rawAfter = controller.Projection().MapToRaw(cursor);
         controller.SelectAt(cursor);
         runner.Expect(
             std::fabs(rawAfter.x - rawBefore.x) < 0.001f &&
@@ -33116,7 +33116,7 @@ void TestCourseOverviewMapFoundation(RegressionRunner& runner) {
     controller.BeginInteractivePan();
     controller.PanPixels({13.0f, 9.0f});
     controller.PanPixels({-2.0f, 4.0f});
-    const Vector2 retainedPanOffset = controller.PresentationOffset();
+    const ge3::Vector2 retainedPanOffset = controller.PresentationOffset();
     runner.Expect(
         controller.InteractivePanActive() &&
             retainedPanOffset.x == 11.0f && retainedPanOffset.y == 13.0f &&
@@ -33560,7 +33560,7 @@ void TestCourseMapPresentationSystems(RegressionRunner& runner) {
         sceneProjection.State().rawMinimum.x < railOnlyProjection.State().rawMinimum.x &&
         sceneProjection.State().rawMaximum.x > railOnlyProjection.State().rawMaximum.x &&
         std::all_of(boundsFrame.fitPoints.begin(), boundsFrame.fitPoints.end(),
-            [&](Vector3 point) {
+            [&](ge3::Vector3 point) {
                 const auto projected = sceneProjection.ProjectWorldScreenOnly(point);
                 return projected.valid && sceneProjection.State().rect.Contains(projected.mapPosition);
             }),
@@ -33671,7 +33671,7 @@ void TestCourseTerrainMapPersistenceAndRendering(RegressionRunner& runner) {
         "course terrain map stale detection should accept matching rail, terrain "
         "settings and sculpt revisions");
 
-    std::vector<Vector3> fitPoints;
+    std::vector<ge3::Vector3> fitPoints;
     fitPoints.reserve(8u);
     for (uint32_t corner = 0; corner < 8u; ++corner) {
         fitPoints.push_back({
@@ -33910,8 +33910,8 @@ void TestCourseTerrainProductionMeshResolution(RegressionRunner& runner) {
 }
 
 void TestCourseMapCartographyPersistenceUnit(RegressionRunner& runner) {
-    const auto boxCorners = [](Vector3 center, Vector3 extent) {
-        std::vector<Vector3> corners;
+    const auto boxCorners = [](ge3::Vector3 center, ge3::Vector3 extent) {
+        std::vector<ge3::Vector3> corners;
         corners.reserve(8u);
         for (uint32_t corner = 0; corner < 8u; ++corner) {
             corners.push_back({
@@ -34043,7 +34043,7 @@ void TestCourseMapCartographyPersistenceUnit(RegressionRunner& runner) {
     const CourseRailAuthoringModel projectionRail(projectionCourse);
     CourseOverviewMapProjection projection;
     CourseOverviewMapProjectionSettings projectionSettings{};
-    std::vector<Vector3> fitPoints = boxCorners(
+    std::vector<ge3::Vector3> fitPoints = boxCorners(
         {(visual.worldMinimum.x + visual.worldMaximum.x) * 0.5f,
             (visual.worldMinimum.y + visual.worldMaximum.y) * 0.5f,
             (visual.worldMinimum.z + visual.worldMaximum.z) * 0.5f},
@@ -34251,7 +34251,7 @@ void TestCourseMapCartographyAsyncRenderer(RegressionRunner& runner) {
             ready.stats.visibleFallbackRegions == 1u,
         "background cartography should publish the complete front frame");
 
-    const Vector2 originalTrianglePosition = ready.triangles.front().a;
+    const ge3::Vector2 originalTrianglePosition = ready.triangles.front().a;
     projectionSettings.panPixels.x = 35.0f;
     projection.Configure(&rail, {0.0f, 0.0f, 800.0f, 480.0f},
         projectionSettings, &error);
@@ -34505,7 +34505,7 @@ void TestCourseOverviewMapEditingSuite(RegressionRunner& runner) {
         "short rail drag should have a selectable control point");
     if (pointMarker != overview.Frame().markers.end()) {
         const std::string pointGuid = pointMarker->guid;
-        const Vector3 originalPosition = pointMarker->worldPosition;
+        const ge3::Vector3 originalPosition = pointMarker->worldPosition;
         CourseOverviewMapPickResult pick{};
         pick.hit = true;
         pick.kind = pointMarker->kind;
@@ -34513,7 +34513,7 @@ void TestCourseOverviewMapEditingSuite(RegressionRunner& runner) {
         pick.guid = pointGuid;
         pick.mapPosition = pointMarker->position;
         pick.worldPosition = originalPosition;
-        const Vector3 targetWorld{originalPosition.x,
+        const ge3::Vector3 targetWorld{originalPosition.x,
             originalPosition.y + 5.0f, originalPosition.z};
         const auto target = overview.Projection().ProjectWorld(targetWorld);
         const std::size_t undoBefore = railController.Transactions()->UndoDepth();
@@ -34572,7 +34572,7 @@ void TestCourseOverviewMapEditingSuite(RegressionRunner& runner) {
 
 void TestCourseRailSketchSuite(RegressionRunner& runner) {
     CourseRailCurveFitService fitter;
-    std::vector<Vector3> noisyStroke;
+    std::vector<ge3::Vector3> noisyStroke;
     for (uint32_t index = 0; index <= 30; ++index) {
         const float t = static_cast<float>(index) / 30.0f;
         noisyStroke.push_back({20.0f * t,
@@ -34629,12 +34629,12 @@ void TestCourseRailSketchSuite(RegressionRunner& runner) {
     sketch.SetActive(true);
     sketch.SetMode(CourseRailSketchMode::Append);
 
-    const Vector2 endpoint = overview.Projection().ProjectWorld(
+    const ge3::Vector2 endpoint = overview.Projection().ProjectWorld(
         course.railPoints.back().position).mapPosition;
     sketch.Tick({endpoint, {}, true, true, false, false});
-    const Vector2 first = overview.Projection().ProjectWorld({5.0f, 2.0f, 27.0f}).mapPosition;
-    const Vector2 second = overview.Projection().ProjectWorld({10.0f, 2.0f, 34.0f}).mapPosition;
-    const Vector2 third = overview.Projection().ProjectWorld({15.0f, 2.0f, 42.0f}).mapPosition;
+    const ge3::Vector2 first = overview.Projection().ProjectWorld({5.0f, 2.0f, 27.0f}).mapPosition;
+    const ge3::Vector2 second = overview.Projection().ProjectWorld({10.0f, 2.0f, 34.0f}).mapPosition;
+    const ge3::Vector2 third = overview.Projection().ProjectWorld({15.0f, 2.0f, 42.0f}).mapPosition;
     sketch.Tick({first, {}, false, true, false, false});
     sketch.Tick({second, {}, false, true, false, false});
     sketch.Tick({third, {}, false, true, false, false});
@@ -34879,7 +34879,7 @@ void TestCourseMultiViewElevationConstraintSuite(RegressionRunner& runner) {
         "constraint report cache should invalidate when the Rail mutation revision changes");
 
     CourseRailConstraintEnvironment environment{};
-    environment.queryClearance = [](const Vector3&, float) { return 1000.0f; };
+    environment.queryClearance = [](const ge3::Vector3&, float) { return 1000.0f; };
     CourseRailConstraintReportRevisionKey environmentRevision = validationRevision;
     environmentRevision.environmentRevision = 1;
     validator.ValidateCached(
@@ -34937,7 +34937,7 @@ void TestCourseMultiViewElevationConstraintSuite(RegressionRunner& runner) {
     const std::size_t undoBefore = railController.Transactions()->UndoDepth();
     const float originalHeight = course.railPoints[1].position.y;
     if (elevation.Frame().markers.size() > 1) {
-        const Vector2 point = elevation.Frame().markers[1].position;
+        const ge3::Vector2 point = elevation.Frame().markers[1].position;
         elevation.Tick({point, true, true, false, false});
         elevation.Tick({{point.x, point.y - 55.0f}, false, true, false, false});
         runner.Expect(
@@ -35038,7 +35038,7 @@ void TestVehicleCameraFraming(RegressionRunner& runner) {
             input.section = production.FindSection(distance);
             auto sample = rail.Evaluate(distance);
             // A 10-degree bank stresses the conservative rendered envelope.
-            const Vector3 right = sample.right;
+            const ge3::Vector3 right = sample.right;
             sample.right = {right.x*0.984808f + sample.up.x*0.173648f,
                 right.y*0.984808f + sample.up.y*0.173648f,
                 right.z*0.984808f + sample.up.z*0.173648f};
@@ -35073,31 +35073,31 @@ void TestTunnelCameraSceneryClearance(RegressionRunner& runner) {
     }
     RailPath rail;
     rail.SetControlPoints(course.railPoints);
-    const auto add = [](Vector3 a, Vector3 b) { return Vector3{a.x+b.x, a.y+b.y, a.z+b.z}; };
-    const auto sub = [](Vector3 a, Vector3 b) { return Vector3{a.x-b.x, a.y-b.y, a.z-b.z}; };
-    const auto mul = [](Vector3 a, float s) { return Vector3{a.x*s, a.y*s, a.z*s}; };
-    const auto dot = [](Vector3 a, Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; };
-    const auto cross = [](Vector3 a, Vector3 b) {
-        return Vector3{a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x};
+    const auto add = [](ge3::Vector3 a, ge3::Vector3 b) { return ge3::Vector3{a.x+b.x, a.y+b.y, a.z+b.z}; };
+    const auto sub = [](ge3::Vector3 a, ge3::Vector3 b) { return ge3::Vector3{a.x-b.x, a.y-b.y, a.z-b.z}; };
+    const auto mul = [](ge3::Vector3 a, float s) { return ge3::Vector3{a.x*s, a.y*s, a.z*s}; };
+    const auto dot = [](ge3::Vector3 a, ge3::Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; };
+    const auto cross = [](ge3::Vector3 a, ge3::Vector3 b) {
+        return ge3::Vector3{a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x};
     };
-    const auto unit = [&](Vector3 a) { return mul(a, 1.0f/std::sqrt(dot(a,a))); };
+    const auto unit = [&](ge3::Vector3 a) { return mul(a, 1.0f/std::sqrt(dot(a,a))); };
     struct Scenery {
         std::string id;
         float distance;
-        Matrix4x4 inverseWorld;
-        ModelData mesh;
+        ge3::Matrix4x4 inverseWorld;
+        ge3::ModelData mesh;
     };
     std::vector<Scenery> scenery;
     const auto append = [&](const std::string& id, float distance, float lateral, float vertical,
-                            Vector3 scale, const char* directory, const char* file) {
+                            ge3::Vector3 scale, const char* directory, const char* file) {
         const auto sample = rail.Evaluate(distance);
-        const Vector3 center = add(sample.position, add(mul(sample.right,lateral), mul(sample.up,vertical)));
-        const Vector3 rotation{std::asin((std::clamp)(-sample.tangent.y,-1.0f,1.0f)),
+        const ge3::Vector3 center = add(sample.position, add(mul(sample.right,lateral), mul(sample.up,vertical)));
+        const ge3::Vector3 rotation{std::asin((std::clamp)(-sample.tangent.y,-1.0f,1.0f)),
             std::atan2(sample.tangent.x,sample.tangent.z),0};
         auto mesh = LoadObjFile_Assimp(directory, file);
         runner.Expect(!mesh.indices.empty(), "camera clearance mesh must load: " + id);
-        Matrix4x4 world = Multiply(mesh.rootNode.localMatrix, MakeAffineMatrix(scale,rotation,center));
-        scenery.push_back({id,distance,Inverse(world),std::move(mesh)});
+        ge3::Matrix4x4 world = ge3::Multiply(mesh.rootNode.localMatrix, ge3::MakeAffineMatrix(scale,rotation,center));
+        scenery.push_back({id,distance,ge3::Inverse(world),std::move(mesh)});
     };
     for (const auto& p : course.terrainPlacements) {
         if (p.meshId == "rib_tunnel_wall" || p.meshId == "rib_tunnel_inner" || p.meshId == "organic_arch_large") {
@@ -35122,28 +35122,28 @@ void TestTunnelCameraSceneryClearance(RegressionRunner& runner) {
             "Resources/course_meshes/RailHazardSolid","RailHazardSolid.obj");
     }
     runner.Expect(scenery.size() == 4, "check the entry arch, both tunnel arches and the overhead obstacle");
-    const auto transform = [](Vector3 v, const Matrix4x4& m, float w) {
-        return Vector3{v.x*m.m[0][0]+v.y*m.m[1][0]+v.z*m.m[2][0]+w*m.m[3][0],
+    const auto transform = [](ge3::Vector3 v, const ge3::Matrix4x4& m, float w) {
+        return ge3::Vector3{v.x*m.m[0][0]+v.y*m.m[1][0]+v.z*m.m[2][0]+w*m.m[3][0],
             v.x*m.m[0][1]+v.y*m.m[1][1]+v.z*m.m[2][1]+w*m.m[3][1],
             v.x*m.m[0][2]+v.y*m.m[1][2]+v.z*m.m[2][2]+w*m.m[3][2]};
     };
-    const auto blocked = [&](const Scenery& s, Vector3 origin, Vector3 direction, float maxDistance) {
+    const auto blocked = [&](const Scenery& s, ge3::Vector3 origin, ge3::Vector3 direction, float maxDistance) {
         origin = transform(origin,s.inverseWorld,1);
         // Do not normalize: triangle t remains a distance in world units.
         direction = transform(direction,s.inverseWorld,0);
         for (size_t i=0; i+2<s.mesh.indices.size(); i+=3) {
             const auto vertex = [&](size_t j) {
                 const auto& v=s.mesh.vertices[s.mesh.indices[j]].position;
-                return Vector3{v.x,v.y,v.z};
+                return ge3::Vector3{v.x,v.y,v.z};
             };
-            const Vector3 a=vertex(i), e1=sub(vertex(i+1),a), e2=sub(vertex(i+2),a);
-            const Vector3 h=cross(direction,e2);
+            const ge3::Vector3 a=vertex(i), e1=sub(vertex(i+1),a), e2=sub(vertex(i+2),a);
+            const ge3::Vector3 h=cross(direction,e2);
             const float det=dot(e1,h);
             if (std::abs(det)<1.0e-8f) continue;
-            const Vector3 offset=sub(origin,a);
+            const ge3::Vector3 offset=sub(origin,a);
             const float u=dot(offset,h)/det;
             if (u<0 || u>1) continue;
-            const Vector3 q=cross(offset,e1);
+            const ge3::Vector3 q=cross(offset,e1);
             const float v=dot(direction,q)/det;
             if (v<0 || u+v>1) continue;
             const float t=dot(e2,q)/det;
@@ -35157,8 +35157,8 @@ void TestTunnelCameraSceneryClearance(RegressionRunner& runner) {
     const TerrainVolumeField terrainField(rail, terrainSettings);
     for (const auto& s : scenery) {
         if (s.id == "tunnel_ceiling_teeth_01") continue;
-        Matrix4x4 inverseWorld = s.inverseWorld;
-        const Matrix4x4 world = Inverse(inverseWorld);
+        ge3::Matrix4x4 inverseWorld = s.inverseWorld;
+        const ge3::Matrix4x4 world = ge3::Inverse(inverseWorld);
         const auto anchor = rail.Evaluate(s.distance);
         uint32_t leftEmbedded = 0, rightEmbedded = 0;
         for (const auto& vertex : s.mesh.vertices) {
@@ -35203,8 +35203,8 @@ void TestTunnelCameraSceneryClearance(RegressionRunner& runner) {
             poses << aiming << ',' << distance << ',' << frame.position.x << ',' << frame.position.y << ',' << frame.position.z
                 << ',' << frame.forward.x << ',' << frame.forward.y << ',' << frame.forward.z
                 << ',' << frame.up.x << ',' << frame.up.y << ',' << frame.up.z << ',' << frame.fovY << '\n';
-            const Vector3 forward=unit(sub(frame.target,frame.position));
-            const Vector3 right=unit(cross(frame.up,forward)), up=unit(cross(forward,right));
+            const ge3::Vector3 forward=unit(sub(frame.target,frame.position));
+            const ge3::Vector3 right=unit(cross(frame.up,forward)), up=unit(cross(forward,right));
             const float height=std::tan(frame.fovY*0.5f);
             for (size_t i=0;i<scenery.size();++i) {
                 if (std::abs(distance-scenery[i].distance)>85) continue;
@@ -35214,7 +35214,7 @@ void TestTunnelCameraSceneryClearance(RegressionRunner& runner) {
                 // Distant arch sides may frame the scene; they must not turn
                 // into a near-camera wall across the combat view on approach.
                 for (float x : {-0.4f,0.0f,0.4f}) for (float y : {-0.3f,0.0f,0.3f}) {
-                    const Vector3 ray=unit(add(forward,add(mul(right,x*height*16.0f/9.0f),mul(up,y*height))));
+                    const ge3::Vector3 ray=unit(add(forward,add(mul(right,x*height*16.0f/9.0f),mul(up,y*height))));
                     const float range = x == 0.0f && y == 0.0f ? 55.0f : 25.0f;
                     hit=hit || blocked(scenery[i],frame.position,ray,range);
                 }
@@ -35359,7 +35359,7 @@ void TestVehicleImpactAudiovisualAndHud(RegressionRunner& runner) {
         RailCartDamage::StageForHealth(.30f)==CartStage::Heavy &&
         RailCartDamage::StageForHealth(.15f)==CartStage::Critical,
         "Cart damage wear starts at the same HP boundaries at every maximum integrity");
-    const Vector2 aim{200,150};
+    const ge3::Vector2 aim{200,150};
     runner.Expect(RailCartDamage::AimVisibility(aim,30,aim,1)==0 &&
         RailCartDamage::AimVisibility({255,150},30,aim,1)==0 &&
         RailCartDamage::AimVisibility({270,150},30,aim,1)>0 &&
@@ -35367,7 +35367,7 @@ void TestVehicleImpactAudiovisualAndHud(RegressionRunner& runner) {
         "The smoke's whole footprint fades out before crossing the aiming area");
     for (int fps : {30,60,120}) {
         RailCartDamage::Presentation wear;
-        auto cartPose=MakeIdentity4x4();
+        auto cartPose=ge3::MakeIdentity4x4();
         cartPose.m[3][2]=20;
         const auto simulateWear=[&](float health) {
             wear.Reset();
@@ -35545,7 +35545,7 @@ void TestRailTitleLoop(RegressionRunner& runner) {
         RailTitleScene title;
         runner.Expect(title.Initialize(),"Title track bake should succeed");
         const float dt=1.0f/fps;
-        Vector3 previous=title.CameraPosition();
+        ge3::Vector3 previous=title.CameraPosition();
         float previousDistance=title.Distance();
         float previousWheel=title.Vehicle().wheelRotationRadians;
         int wraps=0;
@@ -35553,7 +35553,7 @@ void TestRailTitleLoop(RegressionRunner& runner) {
         const int frames=int(title.LapLength()/RailTitleScene::Speed*fps*2.1f);
         for(int i=0;i<frames;++i) {
             title.Update(dt);
-            const Vector3 p=title.CameraPosition();
+            const ge3::Vector3 p=title.CameraPosition();
             const float step=std::sqrt((p.x-previous.x)*(p.x-previous.x)+(p.y-previous.y)*(p.y-previous.y)+(p.z-previous.z)*(p.z-previous.z));
             const float phase=std::remainder(title.Vehicle().wheelRotationRadians-previousWheel,6.283185307f);
             continuous &= std::isfinite(step) && step<0.7f && std::abs(phase-dt*RailTitleScene::Speed/0.62f)<0.002f;
@@ -35564,7 +35564,7 @@ void TestRailTitleLoop(RegressionRunner& runner) {
         runner.Expect(continuous && wraps>=2,"Title camera and wheel phase should remain continuous across two laps at each frame rate");
         runner.Expect(visible,"Title cart and all four rail-contact wheels should remain visible");
     }
-    for(const auto size : {Vector2{1280,720},Vector2{1920,1080},Vector2{1024,768},Vector2{2560,1080}}) {
+    for(const auto size : {ge3::Vector2{1280,720},ge3::Vector2{1920,1080},ge3::Vector2{1024,768},ge3::Vector2{2560,1080}}) {
         const float s=(std::min)(size.x/1600.0f,size.y/900.0f);
         const float left=(size.x-1600*s)*0.5f,top=(size.y-900*s)*0.5f;
         for(int i=0;i<3;++i) runner.Expect(RailTitleScene::HitTest(left+300*s,top+(510+i*82)*s,size.x,size.y)==i,
@@ -35586,17 +35586,17 @@ void TestRailTitleLoop(RegressionRunner& runner) {
 }
 
 void TestRailTitleBodySway(RegressionRunner& runner) {
-    Matrix4x4 referencePose{};
+    ge3::Matrix4x4 referencePose{};
     for(int fps : {30,60,120}) {
         RailTitleScene title;
         runner.Expect(title.Initialize(),"Title suspension must initialize");
         bool bounded=true,grounded=true,continuous=true;
         float minimumHeight=10,maximumHeight=-10;
-        Matrix4x4 previousLocal{};
+        ge3::Matrix4x4 previousLocal{};
         for(int i=0;i<fps*40;++i) {
             title.Update(1.0f/fps);
             const auto& wheels=title.Wheels().wheels;
-            Vector3 center{},forward{};
+            ge3::Vector3 center{},forward{};
             for(size_t n=0;n<wheels.size();++n) {
                 const auto& wheel=wheels[n];
                 center.x+=wheel.railContact.x*0.25f;center.y+=wheel.railContact.y*0.25f;center.z+=wheel.railContact.z*0.25f;
@@ -35605,8 +35605,8 @@ void TestRailTitleBodySway(RegressionRunner& runner) {
                 grounded &= wheel.supported && std::abs(wheel.axleCenter.y-wheel.railContact.y-0.62f)<0.0001f;
             }
             center.y+=1.0f; // Contact solver's body pivot and clearance.
-            auto neutral=MakeAffineMatrix(Vector3{1,1,1},Vector3{0,std::atan2(forward.x,forward.z),0},center);
-            const auto local=Multiply(title.Vehicle().worldMatrix,Inverse(neutral));
+            auto neutral=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{0,std::atan2(forward.x,forward.z),0},center);
+            const auto local=ge3::Multiply(title.Vehicle().worldMatrix,ge3::Inverse(neutral));
             const float vertical=local.m[3][1];
             minimumHeight=(std::min)(minimumHeight,vertical);maximumHeight=(std::max)(maximumHeight,vertical);
             bounded &= std::abs(vertical)<0.039f && std::abs(local.m[3][0])<0.016f && std::abs(local.m[3][2])<0.0002f &&
@@ -35637,14 +35637,14 @@ void TestRailTitleBodySway(RegressionRunner& runner) {
 }
 
 void TestRailTitlePursuit(RegressionRunner& runner) {
-    const auto sub=[](Vector3 a,Vector3 b){return Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
-    const auto dot=[](Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
-    const auto length=[&](Vector3 v){return std::sqrt(dot(v,v));};
-    Vector3 reference{};
+    const auto sub=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
+    const auto dot=[](ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
+    const auto length=[&](ge3::Vector3 v){return std::sqrt(dot(v,v));};
+    ge3::Vector3 reference{};
     for (int fps : {30,60,120}) {
         RailTitleScene title;
         runner.Expect(title.Initialize(),"Pursuit title must initialize");
-        Vector3 previous=title.Pursuer().position;
+        ge3::Vector3 previous=title.Pursuer().position;
         bool continuous=true,behind=true,composition=true,aim=true;
         const int frames=int(title.LapLength()/RailTitleScene::Speed*fps*2.1f);
         for(int i=0;i<frames;++i) {
@@ -35654,19 +35654,19 @@ void TestRailTitlePursuit(RegressionRunner& runner) {
             continuous &= length(sub(drone.position,previous))<25.0f/fps;
             const float gap=dot(sub(cart.position,drone.position),cart.tangent);
             behind &= drone.visible && gap>22 && gap<34 && drone.position.y-cart.position.y>2.8f;
-            const Vector3 forward=Normalize(sub(title.CameraTarget(),title.CameraPosition()));
-            const Vector3 right=Normalize(Vector3{forward.z,0,-forward.x});
-            const Vector3 up={forward.y*right.z-forward.z*right.y,
+            const ge3::Vector3 forward=ge3::Normalize(sub(title.CameraTarget(),title.CameraPosition()));
+            const ge3::Vector3 right=ge3::Normalize(ge3::Vector3{forward.z,0,-forward.x});
+            const ge3::Vector3 up={forward.y*right.z-forward.z*right.y,
                 forward.z*right.x-forward.x*right.z,forward.x*right.y-forward.y*right.x};
-            const Vector3 relative=sub(drone.position,title.CameraPosition());
+            const ge3::Vector3 relative=sub(drone.position,title.CameraPosition());
             const float depth=dot(relative,forward);
             const float ndcX=dot(relative,right)/(depth*std::tan(title.CameraFov()*0.5f)*16.0f/9);
             const float ndcY=dot(relative,up)/(depth*std::tan(title.CameraFov()*0.5f));
             // Keep the whole shield silhouette in the scene, clear of the left menu/logo.
             composition &= depth>35 && ndcX>-0.08f && ndcX<0.82f && std::abs(ndcY)<0.79f;
-            const Vector3 front={-std::sin(drone.rotation.y)*std::cos(drone.rotation.x),
+            const ge3::Vector3 front={-std::sin(drone.rotation.y)*std::cos(drone.rotation.x),
                 std::sin(drone.rotation.x),-std::cos(drone.rotation.y)*std::cos(drone.rotation.x)};
-            aim &= dot(front,Normalize(sub(title.PursuerAimTarget(),drone.position)))>0.97f;
+            aim &= dot(front,ge3::Normalize(sub(title.PursuerAimTarget(),drone.position)))>0.97f;
             if (i==fps*10-1) {
                 if(fps==30) reference=drone.position;
                 else runner.Expect(length(sub(reference,drone.position))<0.02f,
@@ -35676,7 +35676,7 @@ void TestRailTitlePursuit(RegressionRunner& runner) {
         }
         runner.Expect(continuous && behind,"Drone must continuously follow behind the cart over two loop wraps");
         runner.Expect(composition && aim,"Pursuer must track its ground aim and remain visible to the right of the title UI");
-        const Vector3 frozen=title.Pursuer().position;
+        const ge3::Vector3 frozen=title.Pursuer().position;
         title.Update(0);
         runner.Expect(length(sub(frozen,title.Pursuer().position))<0.0001f,
             "Paused title must freeze the pursuer with the cart");
@@ -35722,7 +35722,7 @@ void TestRailTitleSandCollapse(RegressionRunner& runner) {
         const auto grains=RailTitleScene::EvaluateCollapseGrain(collapse,i*RailTitleScene::CollapseGrainsPerClod+6);
         ordered &= settling.visible && beforeSmoke.opacity==0 && grains.opacity>0;
         scattered |= std::abs(grains.velocity.x)>0.5f && std::abs(grains.velocity.z)>0.5f;
-        const auto world=MakeAffineMatrix(settling.scale,settling.rotation,settling.position);
+        const auto world=ge3::MakeAffineMatrix(settling.scale,settling.rotation,settling.position);
         for(const auto& vertex:mesh.vertices) {
             const float worldY=vertex.position.x*world.m[0][1]+vertex.position.y*world.m[1][1]+
                 vertex.position.z*world.m[2][1]+world.m[3][1];
@@ -35738,7 +35738,7 @@ void TestRailTitleSandCollapse(RegressionRunner& runner) {
     }
     runner.Expect(gravity && ordered && scattered && contact && bounded,
         "Heavy clods must accelerate downward, break into scattered grains at contact, then produce delayed growing smoke without ground penetration or persistent particles");
-    Vector3 reference{};
+    ge3::Vector3 reference{};
     for(int fps:{30,60,120}) {
         RailTitleScene title; title.Initialize();
         runner.Expect(!title.SandCollapse().active && title.CollapseDustStrength()==0,
@@ -35759,22 +35759,22 @@ void TestRailTitleSandCollapse(RegressionRunner& runner) {
                 const auto clod=RailTitleScene::EvaluateSandClod(state,i);
                 if(!clod.visible) continue;
                 sawClods=true;
-                const Vector3 delta{clod.position.x-basis.position.x,clod.position.y-basis.position.y,clod.position.z-basis.position.z};
+                const ge3::Vector3 delta{clod.position.x-basis.position.x,clod.position.y-basis.position.y,clod.position.z-basis.position.z};
                 clear &= std::abs(delta.x*basis.right.x+delta.z*basis.right.z)>3.0f;
             }
             sawDust |= title.CollapseDustStrength()>0.001f;
             if(title.Blackout()==0) {
                 peakUnmaskedDust=(std::max)(peakUnmaskedDust,title.CollapseDustStrength());
                 const auto eye=title.CameraPosition(),target=title.CameraTarget();
-                const auto forward=Normalize(Vector3{target.x-eye.x,target.y-eye.y,target.z-eye.z});
-                const auto cameraRight=Normalize(Vector3{forward.z,0,-forward.x});
-                const Vector3 cameraUp{forward.y*cameraRight.z-forward.z*cameraRight.y,
+                const auto forward=ge3::Normalize(ge3::Vector3{target.x-eye.x,target.y-eye.y,target.z-eye.z});
+                const auto cameraRight=ge3::Normalize(ge3::Vector3{forward.z,0,-forward.x});
+                const ge3::Vector3 cameraUp{forward.y*cameraRight.z-forward.z*cameraRight.y,
                     forward.z*cameraRight.x-forward.x*cameraRight.z,forward.x*cameraRight.y-forward.y*cameraRight.x};
-                const auto dot=[](Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
+                const auto dot=[](ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
                 for(uint32_t i=0;i<RailTitleScene::CollapsePuffCount;++i) {
                     const auto puff=RailTitleScene::EvaluateCollapsePuff(state,i);
                     if(puff.opacity<0.02f) continue;
-                    const Vector3 delta{puff.position.x-eye.x,puff.position.y-eye.y,puff.position.z-eye.z};
+                    const ge3::Vector3 delta{puff.position.x-eye.x,puff.position.y-eye.y,puff.position.z-eye.z};
                     const float depth=dot(delta,forward);
                     if(depth<=0.5f) continue;
                     const float x=dot(delta,cameraRight)/(depth*std::tan(title.CameraFov()*0.5f));
@@ -35844,7 +35844,7 @@ void TestRailSandTransitionAudio(RegressionRunner& runner) {
             !clock.Update(true,(std::numeric_limits<float>::quiet_NaN)(),true).start,
             "Invalid presentation ages must not trigger collapse audio");
     }
-    audio::AudioSystem audio;
+    ge3::audio::AudioSystem audio;
     const auto sound=audio.LoadWave("Resources/audio/rail_sand_transition.wav");
     const auto* resource=audio.GetSound(sound);
     runner.Expect(resource && resource->IsValid(),"The shipped collapse WAV must load through the native audio reader");
@@ -35919,7 +35919,7 @@ void TestRailTitleGroundFire(RegressionRunner& runner) {
             title.Update(1.0f/fps);
             const auto cart=title.Path().Evaluate(title.Distance());
             for(const auto& shot:title.Shots()) if(shot.railStrike) {
-                const Vector3 delta{shot.position.x-cart.position.x,shot.position.y-cart.position.y,shot.position.z-cart.position.z};
+                const ge3::Vector3 delta{shot.position.x-cart.position.x,shot.position.y-cart.position.y,shot.position.z-cart.position.z};
                 const float forward=delta.x*cart.tangent.x+delta.z*cart.tangent.z;
                 const float lateral=std::abs(delta.x*cart.right.x+delta.z*cart.right.z);
                 if(std::abs(forward)<3.55f+RailTitleScene::DepartureShotRadius)
@@ -35975,15 +35975,15 @@ void TestTwinShieldEnemyAssets(RegressionRunner& runner) {
     // Exercise the shader's world-to-part packing through banked, translated,
     // scaled transforms: a contact shadow must not slide across a flying part.
     for (float side : {-1.0f, 0.0f, 1.0f}) {
-        auto world = MakeAffineMatrix(Vector3{1.8f, 2.1f, 1.6f},
-            Vector3{0.27f, side * 1.2f, -0.31f}, Vector3{73.0f + side, 15.0f, -96.0f});
-        Material material{};
+        auto world = ge3::MakeAffineMatrix(ge3::Vector3{1.8f, 2.1f, 1.6f},
+            ge3::Vector3{0.27f, side * 1.2f, -0.31f}, ge3::Vector3{73.0f + side, 15.0f, -96.0f});
+        ge3::Material material{};
         material.specularMode = 10;
         material.color = {1.0f, 1.0f, 1.0f, 0.6f};
         material.padding2[0] = 0.18f;
-        SetTwinShieldDroneContactShading(material, Transpose(Inverse(world)), side, 0.0f, 0.8f);
-        for (const Vector3 local : {Vector3{0.0f, 0.0f, -0.72f}, Vector3{0.78f, -0.1f, 0.0f}, Vector3{-0.27f, -1.1f, 0.15f}}) {
-            const Vector4 point{
+        SetTwinShieldDroneContactShading(material, ge3::Transpose(ge3::Inverse(world)), side, 0.0f, 0.8f);
+        for (const ge3::Vector3 local : {ge3::Vector3{0.0f, 0.0f, -0.72f}, ge3::Vector3{0.78f, -0.1f, 0.0f}, ge3::Vector3{-0.27f, -1.1f, 0.15f}}) {
+            const ge3::Vector4 point{
                 local.x*world.m[0][0]+local.y*world.m[1][0]+local.z*world.m[2][0]+world.m[3][0],
                 local.x*world.m[0][1]+local.y*world.m[1][1]+local.z*world.m[2][1]+world.m[3][1],
                 local.x*world.m[0][2]+local.y*world.m[1][2]+local.z*world.m[2][2]+world.m[3][2], 1.0f};
@@ -36004,7 +36004,7 @@ void TestTwinShieldEnemyAssets(RegressionRunner& runner) {
     for (const char* file : {"TwinShieldHull.obj","TwinShieldPanel.obj","TwinShieldCore.obj","TwinShieldDrone.obj"}) {
         const auto mesh=LoadObjFile_Assimp(directory,file);
         runner.Expect(!mesh.vertices.empty() && !mesh.indices.empty() &&
-            ValidateModelGeometryOrientation(mesh) && ValidateModelDataMaterialLayout(mesh),
+            ValidateModelGeometryOrientation(mesh) && ge3::ValidateModelDataMaterialLayout(mesh),
             "Reference drone parts must import as valid oriented indexed meshes with usable material ranges");
         runner.Expect(mesh.materials.size()>=1 && std::any_of(mesh.materials.begin(),mesh.materials.end(),[](const auto& material) {
             return std::filesystem::exists(material.textureFilePath) &&
@@ -36038,7 +36038,7 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
     runner.Expect(title.Initialize(),"Title landscape must initialize");
     for (const char* id : {"title_ground", "title_cliff", "title_boulder", "title_tunnel"}) {
         runner.Expect(IsTitleLandscapeMesh(id), "All title surfaces, including the departure cave, must route through terrain PBR");
-        const Material material = BuildTitleLandscapePbrMaterial(id);
+        const ge3::Material material = BuildTitleLandscapePbrMaterial(id);
         runner.Expect(material.enableLighting && material.padding[0] > 0.0f &&
             material.padding[1] > 0.0f && material.padding[2] > 0.0f &&
             material.shininess > 0.0f && material.shininess <= 0.25f,
@@ -36070,12 +36070,12 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
         originalMaterials.Layers().size() == 3 &&
         originalMaterials.Layers().back().baseColorPath.filename() == "rib_rock_albedo.bmp",
         "Ground054 must not replace the shared floor layer used by gameplay and title rocks");
-    struct Triangle { Vector3 a,b,c; };
+    struct Triangle { ge3::Vector3 a,b,c; };
     std::vector<Triangle> ground,rocks;
-    const auto sub=[](Vector3 a,Vector3 b){return Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
-    const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
-    const auto dot=[](Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
-    const auto transform=[](Vector3 p,const Matrix4x4& m){return Vector3{
+    const auto sub=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
+    const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+    const auto dot=[](ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
+    const auto transform=[](ge3::Vector3 p,const ge3::Matrix4x4& m){return ge3::Vector3{
         p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+m.m[3][0],
         p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+m.m[3][1],
         p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+m.m[3][2]};};
@@ -36091,10 +36091,10 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
         runner.Expect(!mesh.indices.empty() && !mesh.materials.empty() &&
             std::filesystem::exists(mesh.materials.back().textureFilePath),"Title production meshes and their albedo must import");
         const auto sample=title.Path().Evaluate(p.distance);
-        Vector3 center{sample.position.x+sample.right.x*p.lateralOffset,
+        ge3::Vector3 center{sample.position.x+sample.right.x*p.lateralOffset,
             sample.position.y+p.verticalOffset,sample.position.z+sample.right.z*p.lateralOffset};
-        Vector3 rotation=p.rotation;rotation.y+=std::atan2(sample.tangent.x,sample.tangent.z);
-        const auto world=Multiply(mesh.rootNode.localMatrix,MakeAffineMatrix(p.scale,rotation,center));
+        ge3::Vector3 rotation=p.rotation;rotation.y+=std::atan2(sample.tangent.x,sample.tangent.z);
+        const auto world=ge3::Multiply(mesh.rootNode.localMatrix,ge3::MakeAffineMatrix(p.scale,rotation,center));
         auto& target=p.meshId=="title_ground"?ground:rocks;
         for(size_t j=0;j<mesh.indices.size();j+=3) {
             const auto v=[&](size_t k){const auto& q=mesh.vertices[mesh.indices[j+k]].position;return transform({q.x,q.y,q.z},world);};
@@ -36103,14 +36103,14 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
     }
     runner.Expect(groundCount==1 && cliffCount==5 && rockCount==41 && stakeCount==24 && ground.size()+rocks.size()<24000,
         "Title scenery should retain continuous ground and sparse large forms, with bounded foreground rocks/stakes");
-    const auto nearest=[&](const std::vector<Triangle>& mesh,Vector3 origin,Vector3 direction){
+    const auto nearest=[&](const std::vector<Triangle>& mesh,ge3::Vector3 origin,ge3::Vector3 direction){
         float nearest=10000;
         for(const auto& t:mesh) {
-            const Vector3 e1=sub(t.b,t.a),e2=sub(t.c,t.a),h=cross(direction,e2);
+            const ge3::Vector3 e1=sub(t.b,t.a),e2=sub(t.c,t.a),h=cross(direction,e2);
             const float det=dot(e1,h);if(std::abs(det)<1e-8f)continue;
-            const Vector3 offset=sub(origin,t.a);const float u=dot(offset,h)/det;
+            const ge3::Vector3 offset=sub(origin,t.a);const float u=dot(offset,h)/det;
             if(u<-0.00001f || u>1.00001f)continue;
-            const Vector3 q=cross(offset,e1);const float v=dot(direction,q)/det;
+            const ge3::Vector3 q=cross(offset,e1);const float v=dot(direction,q)/det;
             if(v<-0.00001f || u+v>1.00001f)continue;
             const float distance=dot(e2,q)/det;
             if(distance>=0)nearest=(std::min)(nearest,distance);
@@ -36121,15 +36121,15 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
     for(int i=0;i<192;++i) {
         const auto sample=title.Path().Evaluate(title.Distance()+title.LapLength()*i/192.0f);
         for(float side:{-1.9f,1.9f}) {
-            Vector3 origin{sample.position.x+sample.right.x*side,3.0f,sample.position.z+sample.right.z*side};
+            ge3::Vector3 origin{sample.position.x+sample.right.x*side,3.0f,sample.position.z+sample.right.z*side};
             supported &= std::abs(nearest(ground,origin,{0,-1,0})-3.30f)<0.015f;
         }
     }
     runner.Expect(supported,"Both rails must have continuous ground at the sleeper height around the complete loop");
     bool clear=true;int checked=0;
     const auto checkCamera=[&](const RailTitleScene& scene){
-        const Vector3 eye=scene.CameraPosition();
-        Vector3 target=scene.Path().Evaluate(scene.Distance()).position;target.y+=1.5f;
+        const ge3::Vector3 eye=scene.CameraPosition();
+        ge3::Vector3 target=scene.Path().Evaluate(scene.Distance()).position;target.y+=1.5f;
         return nearest(rocks,eye,sub(target,eye))>1.0f;
     };
     const int frames=int(title.LapLength()/RailTitleScene::Speed*20)+1;
@@ -36165,8 +36165,8 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
         departureStraight &= dot(sub(initial.position,departure.position),sub(initial.position,departure.position))<0.0001f;
         const auto& portal=entry.Scenery().terrainPlacements.back();
         const auto anchor=entry.SceneryPath().Evaluate(portal.distance);
-        const auto world=Multiply(tunnelMesh.rootNode.localMatrix,MakeAffineMatrix({1,1,1},
-            Vector3{0,std::atan2(anchor.tangent.x,anchor.tangent.z),0},anchor.position));
+        const auto world=ge3::Multiply(tunnelMesh.rootNode.localMatrix,ge3::MakeAffineMatrix({1,1,1},
+            ge3::Vector3{0,std::atan2(anchor.tangent.x,anchor.tangent.z),0},anchor.position));
         std::vector<Triangle> tunnel;
         for(size_t j=0;j<tunnelMesh.indices.size();j+=3) {
             const auto v=[&](size_t k){const auto& q=tunnelMesh.vertices[tunnelMesh.indices[j+k]].position;return transform({q.x,q.y,q.z},world);};
@@ -36175,17 +36175,17 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
         // Cover the opening, not only the centre ray. A closed rear rock wall
         // must occlude sky even on the straight approach to the cave.
         const auto inside=entry.SceneryPath().Evaluate(portal.distance+10.0f);
-        const Vector3 origin{inside.position.x,inside.position.y+4.6f,inside.position.z};
+        const ge3::Vector3 origin{inside.position.x,inside.position.y+4.6f,inside.position.z};
         for(float side:{-0.12f,-0.06f,0.0f,0.06f,0.12f}) for(float vertical:{-0.04f,0.0f,0.06f,0.12f}) {
-            const Vector3 direction{inside.tangent.x+side*inside.right.x,vertical,
+            const ge3::Vector3 direction{inside.tangent.x+side*inside.right.x,vertical,
                 inside.tangent.z+side*inside.right.z};
             const float wall=nearest(tunnel,origin,direction);
             caveEnclosesView &= wall>15.0f && wall<85.0f;
         }
-        Vector3 previous=entry.CameraPosition();
+        ge3::Vector3 previous=entry.CameraPosition();
         for(int frame=0;frame<int(RailTitleScene::StartDuration/0.05f)+3 && !entry.ReadyForGameplay();++frame) {
             entry.Update(0.05f);
-            const Vector3 eye=entry.CameraPosition();
+            const ge3::Vector3 eye=entry.CameraPosition();
             for(const auto& shot:entry.Shots()) if(shot.railStrike) {
                 const float contact=nearest(tunnel,shot.origin,sub(shot.target,shot.origin));
                 wallShotContact &= std::abs(contact-1.0f)<0.001f && shot.target.y>4.0f;
@@ -36194,8 +36194,8 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
                 ++wallShotCount;
                 const auto& hit=entry.RailImpact();
                 wallShotVisible &= std::abs(nearest(tunnel,eye,sub(hit.position,eye))-1.0f)<0.001f;
-                const auto viewForward=Normalize(sub(entry.CameraTarget(),eye));
-                const auto viewRight=Normalize(cross(Vector3{0,1,0},viewForward));
+                const auto viewForward=ge3::Normalize(sub(entry.CameraTarget(),eye));
+                const auto viewRight=ge3::Normalize(cross(ge3::Vector3{0,1,0},viewForward));
                 const auto viewUp=cross(viewForward,viewRight);
                 const auto toHit=sub(hit.position,eye);
                 const float projectedDepth=dot(toHit,viewForward)*std::tan(entry.CameraFov()*0.5f);
@@ -36214,13 +36214,13 @@ void TestRailTitleLandscape(RegressionRunner& runner) {
             const auto delta=sub(pose.position,departure.position);
             departureStraight &= std::abs(dot(delta,departure.right))<0.01f && dot(pose.tangent,departure.tangent)>0.9999f;
             for(float side:{-1.9f,1.9f}) {
-                const Vector3 support{pose.position.x+pose.right.x*side,3.0f,pose.position.z+pose.right.z*side};
+                const ge3::Vector3 support{pose.position.x+pose.right.x*side,3.0f,pose.position.z+pose.right.z*side};
                 departureSupported &= std::abs(nearest(ground,support,{0,-1,0})-3.30f)<0.015f;
             }
             tunnelClear &= nearest(tunnel,previous,sub(eye,previous))>1.0f;
             if(entry.Blackout()<0.99f) tunnelClear &= nearest(tunnel,eye,sub(cart,eye))>1.0f;
             if(frame==int(RailTitleScene::OrbitDuration/0.05f)+2) {
-                const Vector3 mouth{anchor.position.x,anchor.position.y+4,anchor.position.z};
+                const ge3::Vector3 mouth{anchor.position.x,anchor.position.y+4,anchor.position.z};
                 const auto forward=sub(entry.CameraTarget(),eye),toMouth=sub(mouth,eye);
                 entranceVisible &= dot(forward,toMouth)/std::sqrt(dot(forward,forward)*dot(toMouth,toMouth))>0.94f &&
                     std::sqrt(dot(toMouth,toMouth))>10.0f && nearest(rocks,eye,toMouth)>1.0f;
@@ -36275,7 +36275,7 @@ void TestTitleImportedSurfaceAudit(RegressionRunner& runner) {
 }
 
 void TestRailTitleCinematic(RegressionRunner& runner) {
-    Vector3 referenceOrigin{},referenceTarget{};
+    ge3::Vector3 referenceOrigin{},referenceTarget{};
     for(int fps : {30,60,120}) {
         RailTitleScene title;
         runner.Expect(title.Initialize(),"Cinematic title should initialize");
@@ -36284,7 +36284,7 @@ void TestRailTitleCinematic(RegressionRunner& runner) {
             "The decorative light must remain off while the title menu is idle");
         const size_t idlePlacementCount=title.Scenery().terrainPlacements.size();
         title.Update(0.02f);
-        const Vector3 initial=title.CameraPosition();
+        const ge3::Vector3 initial=title.CameraPosition();
         title.BeginStart();
         runner.Expect(title.Starting() && title.StartProgress()==0 && title.Blackout()==0,
             "Starting must not teleport the camera or flash the screen");
@@ -36297,20 +36297,20 @@ void TestRailTitleCinematic(RegressionRunner& runner) {
         bool sawDepartureShot=false;
         bool lensOrdered=true,lensOverlapsShadow=false;
         float peakLens=0.0f;
-        Vector3 fixedTarget{};
+        ge3::Vector3 fixedTarget{};
         float closestSide=100.0f;
-        const auto luminance=[](Vector3 c) {return c.x*0.2126f+c.y*0.7152f+c.z*0.0722f;};
+        const auto luminance=[](ge3::Vector3 c) {return c.x*0.2126f+c.y*0.7152f+c.z*0.0722f;};
         const auto defaultLight=RailTitleColors{}.light;
         const float lightLuma=luminance({defaultLight.x,defaultLight.y,defaultLight.z});
         const float skyLuma=luminance(RailTitleColors{}.background);
-        const Vector4 courseSun{1.0f,0.68f,0.50f,1.0f};
+        const ge3::Vector4 courseSun{1.0f,0.68f,0.50f,1.0f};
         auto previousColors=title.Colors(courseSun);
         runner.Expect(std::abs(previousColors.light.y/previousColors.light.x-courseSun.y/courseSun.x)<0.035f &&
             std::abs(previousColors.light.z/previousColors.light.x-courseSun.z/courseSun.x)<0.035f &&
             previousColors.background.z>previousColors.background.x && lightLuma>0.90f,
             "Title keeps the warm course key above a cool horizon, preserving readable outdoor luminance");
         bool colorContinuous=true;
-        Vector3 previous=initial;
+        ge3::Vector3 previous=initial;
         bool continuous=true;
         bool steadyApproach=true;
         int readableBurnFrames=0,reflectionFrames=0;
@@ -36318,8 +36318,8 @@ void TestRailTitleCinematic(RegressionRunner& runner) {
         int frames=0;
         while(!title.ReadyForGameplay() && frames<int(fps*(RailTitleScene::StartDuration+1.0f))) {
             title.Update(1.0f/fps);
-            const Vector3 eye=title.CameraPosition();
-            const Vector3 center=title.Path().Evaluate(title.Distance()).position;
+            const ge3::Vector3 eye=title.CameraPosition();
+            const ge3::Vector3 center=title.Path().Evaluate(title.Distance()).position;
             const float step=std::sqrt((eye.x-previous.x)*(eye.x-previous.x)+(eye.y-previous.y)*(eye.y-previous.y)+(eye.z-previous.z)*(eye.z-previous.z));
             const float clearance=std::sqrt((eye.x-center.x)*(eye.x-center.x)+(eye.z-center.z)*(eye.z-center.z));
             // Bound the orbit movement separately from the constant-speed chase.
@@ -36351,9 +36351,9 @@ void TestRailTitleCinematic(RegressionRunner& runner) {
                     const float t=float(step)/240;
                     const float when=RailTitleScene::DepartureShotTime+shot.duration*t;
                     const auto cart=title.Path().Evaluate(title.Distance()+RailTitleScene::Speed*(when-elapsed));
-                    const Vector3 point{shot.origin.x+(shot.target.x-shot.origin.x)*t,
+                    const ge3::Vector3 point{shot.origin.x+(shot.target.x-shot.origin.x)*t,
                         shot.origin.y+(shot.target.y-shot.origin.y)*t,shot.origin.z+(shot.target.z-shot.origin.z)*t};
-                    const Vector3 delta{point.x-cart.position.x,point.y-cart.position.y,point.z-cart.position.z};
+                    const ge3::Vector3 delta{point.x-cart.position.x,point.y-cart.position.y,point.z-cart.position.z};
                     const float forward=delta.x*cart.tangent.x+delta.z*cart.tangent.z;
                     const float side=std::abs(delta.x*cart.right.x+delta.z*cart.right.z);
                     if(std::abs(forward)<3.55f+RailTitleScene::DepartureShotRadius) {
@@ -36369,20 +36369,20 @@ void TestRailTitleCinematic(RegressionRunner& runner) {
                     hit.wall && hit.position.y>4.0f && std::abs(hit.normal.x*hit.normal.x+
                         hit.normal.y*hit.normal.y+hit.normal.z*hit.normal.z-1.0f)<0.001f;
                 if(hit.age<0.12f) {
-                    const auto cameraForward=Normalize(Vector3{title.CameraTarget().x-eye.x,
+                    const auto cameraForward=ge3::Normalize(ge3::Vector3{title.CameraTarget().x-eye.x,
                         title.CameraTarget().y-eye.y,title.CameraTarget().z-eye.z});
-                    const auto cameraRight=Normalize(Vector3{cameraForward.z,0,-cameraForward.x});
-                    const Vector3 cameraUp{cameraForward.y*cameraRight.z-cameraForward.z*cameraRight.y,
+                    const auto cameraRight=ge3::Normalize(ge3::Vector3{cameraForward.z,0,-cameraForward.x});
+                    const ge3::Vector3 cameraUp{cameraForward.y*cameraRight.z-cameraForward.z*cameraRight.y,
                         cameraForward.z*cameraRight.x-cameraForward.x*cameraRight.z,
                         cameraForward.x*cameraRight.y-cameraForward.y*cameraRight.x};
-                    const auto projectedY=[&](Vector3 point) {
-                        const Vector3 delta{point.x-eye.x,point.y-eye.y,point.z-eye.z};
+                    const auto projectedY=[&](ge3::Vector3 point) {
+                        const ge3::Vector3 delta{point.x-eye.x,point.y-eye.y,point.z-eye.z};
                         const float depth=delta.x*cameraForward.x+delta.y*cameraForward.y+delta.z*cameraForward.z;
                         return (delta.x*cameraUp.x+delta.y*cameraUp.y+delta.z*cameraUp.z)/
                             (depth*std::tan(title.CameraFov()*0.5f));
                     };
                     const auto& world=title.Vehicle().worldMatrix.m;
-                    const Vector3 frontLip{1.48f*world[1][0]+3.26f*world[2][0]+world[3][0],
+                    const ge3::Vector3 frontLip{1.48f*world[1][0]+3.26f*world[2][0]+world[3][0],
                         1.48f*world[1][1]+3.26f*world[2][1]+world[3][1],
                         1.48f*world[1][2]+3.26f*world[2][2]+world[3][2]};
                     const float hitY=projectedY(hit.position);
@@ -36415,8 +36415,8 @@ void TestRailTitleCinematic(RegressionRunner& runner) {
                 previousSweepOffset=sweep.x;
                 ++sweepFrames;
                 const auto sample=title.Path().Evaluate(title.Distance());
-                const Vector3 litPoint{center.x+sample.right.x*sweep.x,center.y,center.z+sample.right.z*sweep.x};
-                const Vector3 remotePoint{litPoint.x+sample.tangent.x*80,litPoint.y,litPoint.z+sample.tangent.z*80};
+                const ge3::Vector3 litPoint{center.x+sample.right.x*sweep.x,center.y,center.z+sample.right.z*sweep.x};
+                const ge3::Vector3 remotePoint{litPoint.x+sample.tangent.x*80,litPoint.y,litPoint.z+sample.tangent.z*80};
                 localizedSweep &= title.LightSweepIllumination(litPoint)>sweep.y*0.99f &&
                     title.LightSweepIllumination(remotePoint)<0.001f;
                 title.Update(0);
@@ -36470,7 +36470,7 @@ void TestRailTitleCinematic(RegressionRunner& runner) {
             "The steady approach must reach the same inside-cave position at all frame rates");
         const auto departureRig=RailTitleScene::DepartureCameraRig();
         const auto departureSample=title.Path().Evaluate(title.Distance());
-        const auto offset=Vector3{title.CameraPosition().x-departureSample.position.x,
+        const auto offset=ge3::Vector3{title.CameraPosition().x-departureSample.position.x,
             title.CameraPosition().y-departureSample.position.y,title.CameraPosition().z-departureSample.position.z};
         const float back=-(offset.x*departureSample.tangent.x+offset.y*departureSample.tangent.y+offset.z*departureSample.tangent.z);
         runner.Expect(std::abs(back-departureRig.backDistance)<0.001f &&
@@ -36917,13 +36917,13 @@ void TestSunfallAtmosphere(RegressionRunner& runner) {
             adaptation.Update(0,3,false)==1.0f,
             "Frozen frames must not adapt exposure and returning to the title must reset it");
     }
-    auto projection=MakePerspectiveFovMatrix(1.0f,16.0f/9.0f,0.1f,5000.0f);
-    const auto inverse=Inverse(projection);
-    const Vector3 original{7,3,80};
-    const auto project=[](const Vector3& v,const Matrix4x4& matrix) {
+    auto projection=ge3::MakePerspectiveFovMatrix(1.0f,16.0f/9.0f,0.1f,5000.0f);
+    const auto inverse=ge3::Inverse(projection);
+    const ge3::Vector3 original{7,3,80};
+    const auto project=[](const ge3::Vector3& v,const ge3::Matrix4x4& matrix) {
         const auto& m=matrix.m;
         const float w=v.x*m[0][3]+v.y*m[1][3]+v.z*m[2][3]+m[3][3];
-        return Vector3{(v.x*m[0][0]+v.y*m[1][0]+v.z*m[2][0]+m[3][0])/w,
+        return ge3::Vector3{(v.x*m[0][0]+v.y*m[1][0]+v.z*m[2][0]+m[3][0])/w,
             (v.x*m[0][1]+v.y*m[1][1]+v.z*m[2][1]+m[3][1])/w,
             (v.x*m[0][2]+v.y*m[1][2]+v.z*m[2][2]+m[3][2])/w};
     };
@@ -36990,7 +36990,7 @@ void TestRailTransitionDemo(RegressionRunner& runner) {
                 "The falling-rock tail must clear fully before the title accepts a fresh replay");
         }
     }
-    for(Vector2 size:std::initializer_list<Vector2>{{1600,900},{1920,1080},{1280,1024},{900,1600}}) {
+    for(ge3::Vector2 size:std::initializer_list<ge3::Vector2>{{1600,900},{1920,1080},{1280,1024},{900,1600}}) {
         const float scale=(std::min)(size.x/1600,size.y/900);
         runner.Expect(RailTransitionDemo::HitTest(size.x*0.5f,size.y*0.5f,size.x,size.y) &&
             !RailTransitionDemo::HitTest(size.x*0.5f+181*scale,size.y*0.5f,size.x,size.y) &&
@@ -37012,7 +37012,7 @@ void TestRailReadyDroneSalvo(RegressionRunner& runner) {
     int terrainQueries=0;
     std::ofstream shotReview("logs/ready_shot_near_miss.csv",std::ios::trunc);
     shotReview<<"fps,shot,launchTime,originX,originY,originZ,targetX,targetY,targetZ,passSide,passHeight,passTime\n";
-    const RailReadyDroneSalvo::WallTrace trace=[&](Vector3 origin,float d,uint32_t i,Vector3& point,Vector3& normal) {
+    const RailReadyDroneSalvo::WallTrace trace=[&](ge3::Vector3 origin,float d,uint32_t i,ge3::Vector3& point,ge3::Vector3& normal) {
         ++terrainQueries;
         return RailReadyDroneSalvo::TraceVehicleNearMiss(terrain,origin,d,i,point,normal);
     };
@@ -37037,16 +37037,16 @@ void TestRailReadyDroneSalvo(RegressionRunner& runner) {
                 const auto pose=BuildRailReadyDronePose(rail,launchDistance+flight.forward,
                     flight.lateral,flight.vertical,flight.rotation,1.65f);
                 const auto muzzle=RailReadyDroneSalvo::Muzzle(pose,shot.id-1);
-                const Vector3 muzzleError{muzzle.x-shot.origin.x,muzzle.y-shot.origin.y,muzzle.z-shot.origin.z};
+                const ge3::Vector3 muzzleError{muzzle.x-shot.origin.x,muzzle.y-shot.origin.y,muzzle.z-shot.origin.z};
                 const auto world=BuildTwinShieldDroneWorldMatrix(pose);
-                const auto nose=Normalize(Vector3{-world.m[2][0],-world.m[2][1],-world.m[2][2]});
-                const auto direction=Normalize(Vector3{shot.target.x-shot.origin.x,shot.target.y-shot.origin.y,shot.target.z-shot.origin.z});
+                const auto nose=ge3::Normalize(ge3::Vector3{-world.m[2][0],-world.m[2][1],-world.m[2][2]});
+                const auto direction=ge3::Normalize(ge3::Vector3{shot.target.x-shot.origin.x,shot.target.y-shot.origin.y,shot.target.z-shot.origin.z});
                 aligned &= muzzleError.x*muzzleError.x+muzzleError.y*muzzleError.y+muzzleError.z*muzzleError.z<0.00001f &&
                     nose.x*direction.x+nose.y*direction.y+nose.z*direction.z>0.9999f;
                 safe &= RailReadyDroneSalvo::ClearsVehicle(shot,rail,launchDistance);
                 // Contact must also be the first terrain along the rendered segment.
                 RailAimState ray; ray.valid=true; ray.worldRayOrigin=shot.origin;
-                const Vector3 delta{shot.target.x-shot.origin.x,shot.target.y-shot.origin.y,shot.target.z-shot.origin.z};
+                const ge3::Vector3 delta{shot.target.x-shot.origin.x,shot.target.y-shot.origin.y,shot.target.z-shot.origin.z};
                 const float distance=std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z);
                 uniformSpeed &= std::abs(distance/shot.duration-RailReadyDroneSalvo::ShotSpeed)<0.01f;
                 ray.worldRayDirection={delta.x/distance,delta.y/distance,delta.z/distance}; ray.maxDistance=distance+1;
@@ -37057,9 +37057,9 @@ void TestRailReadyDroneSalvo(RegressionRunner& runner) {
                 // plane, rather than merely checking that damage is disabled.
                 const auto relative=[&](float u) {
                     const auto cart=rail.Evaluate(launchDistance+RailTitleScene::Speed*shot.duration*u);
-                    const Vector3 point{shot.origin.x+delta.x*u,shot.origin.y+delta.y*u,shot.origin.z+delta.z*u};
-                    const Vector3 error{point.x-cart.position.x,point.y-cart.position.y,point.z-cart.position.z};
-                    return Vector3{error.x*cart.right.x+error.y*cart.right.y+error.z*cart.right.z,
+                    const ge3::Vector3 point{shot.origin.x+delta.x*u,shot.origin.y+delta.y*u,shot.origin.z+delta.z*u};
+                    const ge3::Vector3 error{point.x-cart.position.x,point.y-cart.position.y,point.z-cart.position.z};
+                    return ge3::Vector3{error.x*cart.right.x+error.y*cart.right.y+error.z*cart.right.z,
                         error.x*cart.up.x+error.y*cart.up.y+error.z*cart.up.z,
                         error.x*cart.tangent.x+error.y*cart.tangent.y+error.z*cart.tangent.z};
                 };
@@ -37119,9 +37119,9 @@ void TestRailReadyDroneSalvo(RegressionRunner& runner) {
 }
 
 void TestRailReadyDronePair(RegressionRunner& runner) {
-    const auto sub=[](Vector3 a,Vector3 b) {return Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
-    const auto dot=[](Vector3 a,Vector3 b) {return a.x*b.x+a.y*b.y+a.z*b.z;};
-    const auto length=[&](Vector3 v) {return std::sqrt(dot(v,v));};
+    const auto sub=[](ge3::Vector3 a,ge3::Vector3 b) {return ge3::Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
+    const auto dot=[](ge3::Vector3 a,ge3::Vector3 b) {return a.x*b.x+a.y*b.y+a.z*b.z;};
+    const auto length=[&](ge3::Vector3 v) {return std::sqrt(dot(v,v));};
     CourseAsset course;course.railPoints={{{0,0,0}},{{0,0,300}}};
     CourseCameraKey rig;rig.backDistance=28;rig.verticalOffset=12;
     rig.lookAheadDistance=30;rig.fovY=0.94f;course.cameraKeys.push_back(rig);
@@ -37143,7 +37143,7 @@ void TestRailReadyDronePair(RegressionRunner& runner) {
         while(entry.Frame().blockingGameplay) {
             entry.Update(1.0f/fps);
             const float t=entry.Elapsed(),d=t*RailTitleScene::Speed;
-            std::array<Vector3,kRailReadyDroneCount> positions{};
+            std::array<ge3::Vector3,kRailReadyDroneCount> positions{};
             for(uint32_t i=0;i<kRailReadyDroneCount;++i) {
                 const auto f=EvaluateRailReadyDroneFlight(t,rail,d,RailTitleScene::Speed,i);
                 runtime.SetEnemyStartupFlight(ids[i],d,f.forward,f.lateral,f.vertical,f.rotation,
@@ -37171,10 +37171,10 @@ void TestRailReadyDronePair(RegressionRunner& runner) {
             for(size_t j=0;j<8;++j) camera.vehicleBoundsCorners[j]={
                 (j&1)?3.5f:-3.5f,(j&2)?4.0f:0.0f,d+((j&4)?4.0f:-4.0f)};
             const auto view=director.Evaluate(camera);
-            const auto right=Normalize(Vector3{view.up.y*view.forward.z-view.up.z*view.forward.y,
+            const auto right=ge3::Normalize(ge3::Vector3{view.up.y*view.forward.z-view.up.z*view.forward.y,
                 view.up.z*view.forward.x-view.up.x*view.forward.z,
                 view.up.x*view.forward.y-view.up.y*view.forward.x});
-            const auto up=Normalize(Vector3{view.forward.y*right.z-view.forward.z*right.y,
+            const auto up=ge3::Normalize(ge3::Vector3{view.forward.y*right.z-view.forward.z*right.y,
                 view.forward.z*right.x-view.forward.x*right.z,
                 view.forward.x*right.y-view.forward.y*right.x});
             for(uint32_t i=0;i<kRailReadyDroneCount;++i) {
@@ -37220,7 +37220,7 @@ void TestRailReadyDronePair(RegressionRunner& runner) {
             const auto f=EvaluateRailReadyDroneFlight(time,1);
             return BuildRailReadyDronePose(curved,time*RailTitleScene::Speed+f.forward,f.lateral,f.vertical,f.rotation,1.65f).position;
         };
-        const auto direction=Normalize(sub(position(t+h),position(t-h)));
+        const auto direction=ge3::Normalize(sub(position(t+h),position(t-h)));
         const auto f=EvaluateRailReadyDroneFlight(t,curved,t*RailTitleScene::Speed,RailTitleScene::Speed,1);
         const auto pose=BuildRailReadyDronePose(curved,t*RailTitleScene::Speed+f.forward,f.lateral,f.vertical,f.rotation,1.65f);
         const auto world=BuildTwinShieldDroneWorldMatrix(pose);
@@ -37294,16 +37294,16 @@ void TestRailReadyDronePair(RegressionRunner& runner) {
                     actor.desc.lateralOffset,actor.desc.verticalOffset,actor.desc.localRotation,actor.desc.radius);
                 const auto world=BuildTwinShieldDroneWorldMatrix(pose);
                 const auto bounds=[&](const RailCameraDirectorFrame& camera) {
-                    const auto right=Normalize(Vector3{camera.up.y*camera.forward.z-camera.up.z*camera.forward.y,
+                    const auto right=ge3::Normalize(ge3::Vector3{camera.up.y*camera.forward.z-camera.up.z*camera.forward.y,
                         camera.up.z*camera.forward.x-camera.up.x*camera.forward.z,
                         camera.up.x*camera.forward.y-camera.up.y*camera.forward.x});
-                    const auto up=Normalize(Vector3{camera.forward.y*right.z-camera.forward.z*right.y,
+                    const auto up=ge3::Normalize(ge3::Vector3{camera.forward.y*right.z-camera.forward.z*right.y,
                         camera.forward.z*right.x-camera.forward.x*right.z,
                         camera.forward.x*right.y-camera.forward.y*right.x});
-                    Vector4 box{100,100,-100,-100};
+                    ge3::Vector4 box{100,100,-100,-100};
                     for(int k=0;k<8;++k) {
-                        const Vector3 local{(k&1)?1.5f:-1.5f,(k&2)?1.65f:-1.65f,(k&4)?1.1f:-1.1f};
-                        const Vector3 p{local.x*world.m[0][0]+local.y*world.m[1][0]+local.z*world.m[2][0]+world.m[3][0],
+                        const ge3::Vector3 local{(k&1)?1.5f:-1.5f,(k&2)?1.65f:-1.65f,(k&4)?1.1f:-1.1f};
+                        const ge3::Vector3 p{local.x*world.m[0][0]+local.y*world.m[1][0]+local.z*world.m[2][0]+world.m[3][0],
                             local.x*world.m[0][1]+local.y*world.m[1][1]+local.z*world.m[2][1]+world.m[3][1],
                             local.x*world.m[0][2]+local.y*world.m[1][2]+local.z*world.m[2][2]+world.m[3][2]};
                         const auto delta=sub(p,camera.position);const float depth=dot(delta,camera.forward);
@@ -37340,7 +37340,7 @@ void TestRailReadyDronePair(RegressionRunner& runner) {
 }
 
 void TestRailTitleGameplayEntry(RegressionRunner& runner) {
-    const auto separation=[](Vector3 a,Vector3 b) {
+    const auto separation=[](ge3::Vector3 a,ge3::Vector3 b) {
         return std::sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));
     };
     for(int fps : {30,60,120}) {
@@ -37384,7 +37384,7 @@ void TestRailTitleGameplayEntry(RegressionRunner& runner) {
         camera.titleHandoffRig=RailTitleScene::DepartureCameraRig();
         auto previousCamera=director.Evaluate(camera);
         const auto sample=rail.Evaluate(camera.distance);
-        const Vector3 departingEye{sample.position.x-8*sample.tangent.x+5.2f*sample.up.x,
+        const ge3::Vector3 departingEye{sample.position.x-8*sample.tangent.x+5.2f*sample.up.x,
             sample.position.y-8*sample.tangent.y+5.2f*sample.up.y,
             sample.position.z-8*sample.tangent.z+5.2f*sample.up.z};
         runner.Expect(separation(previousCamera.position,departingEye)<0.001f && std::abs(previousCamera.fovY-0.70f)<0.001f,
@@ -37631,8 +37631,8 @@ void TestRailTitleGameplayEntry(RegressionRunner& runner) {
         RailCameraDirectorFrame previous;
         bool hasPrevious=false,lookedBehind=false,lookedForward=false,subjectsReadable=true;
         std::string firstUnreadable;
-        const auto dot=[](Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
-        const auto difference=[](Vector3 a,Vector3 b){return Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
+        const auto dot=[](ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
+        const auto difference=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
         while(entry.Frame().blockingGameplay) {
             entry.Update(1.0f/fps);
             const float time=entry.Elapsed(),distance=time*RailTitleScene::Speed;
@@ -37681,21 +37681,21 @@ void TestRailTitleGameplayEntry(RegressionRunner& runner) {
             if(time>2.8f) lookedForward=lookedForward || actual.forward.z>0.85f;
             if(time>=0.70f && time<=3.40f) {
                 const auto droneSample=path.Evaluate(distance+flight.forward);
-                const Vector3 droneWorld{flight.lateral,flight.vertical,droneSample.position.z+
+                const ge3::Vector3 droneWorld{flight.lateral,flight.vertical,droneSample.position.z+
                     (std::min)(0.0f,distance+flight.forward)};
-                const auto project=[&](Vector3 point) {
+                const auto project=[&](ge3::Vector3 point) {
                     const auto delta=difference(point,actual.position);
-                    const Vector3 right=Normalize(Vector3{
+                    const ge3::Vector3 right=ge3::Normalize(ge3::Vector3{
                         actual.up.y*actual.forward.z-actual.up.z*actual.forward.y,
                         actual.up.z*actual.forward.x-actual.up.x*actual.forward.z,
                         actual.up.x*actual.forward.y-actual.up.y*actual.forward.x});
-                    const Vector3 up=Normalize(Vector3{
+                    const ge3::Vector3 up=ge3::Normalize(ge3::Vector3{
                         actual.forward.y*right.z-actual.forward.z*right.y,
                         actual.forward.z*right.x-actual.forward.x*right.z,
                         actual.forward.x*right.y-actual.forward.y*right.x});
                     const float depth=dot(delta,actual.forward);
                     const float tangent=std::tan(actual.fovY*0.5f);
-                    return Vector3{0.5f+dot(delta,right)/(depth*tangent*(16.0f/9.0f))*0.5f,
+                    return ge3::Vector3{0.5f+dot(delta,right)/(depth*tangent*(16.0f/9.0f))*0.5f,
                         0.5f-dot(delta,up)/(depth*tangent)*0.5f,depth};
                 };
                 const auto enemy=project(droneWorld),cart=project({0,2.0f,cartSample.position.z});
@@ -37727,16 +37727,16 @@ void TestRailTitleGameplayEntry(RegressionRunner& runner) {
                 t<RailTitleGameplayEntry::DroneTurnEnd-0.01f;t+=1.0f/fps) {
             constexpr float h=0.001f;
             const auto before=EvaluateRailReadyDroneFlight(t-h),after=EvaluateRailReadyDroneFlight(t+h);
-            const Vector3 velocity{(after.lateral-before.lateral)/(2*h),
+            const ge3::Vector3 velocity{(after.lateral-before.lateral)/(2*h),
                 (after.vertical-before.vertical)/(2*h),
                 RailTitleScene::Speed+(after.forward-before.forward)/(2*h)};
-            const auto direction=Normalize(velocity);
+            const auto direction=ge3::Normalize(velocity);
             const auto flight=EvaluateRailReadyDroneFlight(t);
             TwinShieldDronePose pose;
             pose.rotation=ResolveTwinShieldDroneFacing({0,0,1},{},{},flight.rotation,{},true);
             pose.flightBank=pose.rotation.z; pose.rotation.z=0.0f;
             const auto world=BuildTwinShieldDroneWorldMatrix(pose);
-            const Vector3 nose{-world.m[2][0],-world.m[2][1],-world.m[2][2]};
+            const ge3::Vector3 nose{-world.m[2][0],-world.m[2][1],-world.m[2][2]};
             followsVelocity &= nose.x*direction.x+nose.y*direction.y+nose.z*direction.z>0.999f;
             movingThroughout &= std::sqrt(velocity.x*velocity.x+velocity.z*velocity.z)>13.5f;
             minimumSide=(std::min)(minimumSide,flight.lateral);
@@ -37760,12 +37760,12 @@ void TestRailTitleGameplayEntry(RegressionRunner& runner) {
         const auto worldPosition=[&](float elapsed) {
             const auto f=EvaluateRailReadyDroneFlight(elapsed);
             const auto sample=curvedFlightPath.Evaluate(elapsed*RailTitleScene::Speed+f.forward);
-            return Vector3{sample.position.x+sample.right.x*f.lateral+sample.up.x*f.vertical,
+            return ge3::Vector3{sample.position.x+sample.right.x*f.lateral+sample.up.x*f.vertical,
                 sample.position.y+sample.right.y*f.lateral+sample.up.y*f.vertical,
                 sample.position.z+sample.right.z*f.lateral+sample.up.z*f.vertical};
         };
         const auto a=worldPosition(t-h),b=worldPosition(t+h);
-        const auto direction=Normalize(Vector3{b.x-a.x,b.y-a.y,b.z-a.z});
+        const auto direction=ge3::Normalize(ge3::Vector3{b.x-a.x,b.y-a.y,b.z-a.z});
         const auto f=EvaluateRailReadyDroneFlight(t,curvedFlightPath,t*RailTitleScene::Speed,RailTitleScene::Speed);
         const auto frame=curvedFlightPath.Evaluate(t*RailTitleScene::Speed+f.forward);
         TwinShieldDronePose pose;
@@ -37817,7 +37817,7 @@ void TestRailTitleGameplayEntry(RegressionRunner& runner) {
         frontIndex==ordinary.Result().instances.size() && rearPath.Length()==rear.Result().railLength,
         "Negative-distance scenery must join the original rail at zero, preserving all original instances and course distances");
     const auto rearScenery=BuildRailStartupRearScenery(rearPath);
-    Material liveTerrain=BuildGameplayLandscapePbrMaterial("rib_tunnel_wall");
+    ge3::Material liveTerrain=BuildGameplayLandscapePbrMaterial("rib_tunnel_wall");
     liveTerrain.color={0.2944f,0.2496f,0.2240f,1.22f};
     liveTerrain.padding2[4]=137.0f;
     const auto rearMaterial=BuildRailStartupRearMaterial(liveTerrain);
@@ -37911,12 +37911,12 @@ void TestRidgeMovingAimSwitch(RegressionRunner& runner) {
     std::ofstream report("logs/ridge_aim_switch.csv");
     report<<"fps,speed,left_distance,right_distance,left_x,left_y,right_x,right_y,visible_together_frames,peak_auxiliary,crest_seconds\n";
     const auto projection=[](const RailCameraDirectorFrame& camera) {
-        const auto unit=[](Vector3 v){const float n=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return RailMothership::Scale(v,1/n);};
-        const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+        const auto unit=[](ge3::Vector3 v){const float n=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return RailMothership::Scale(v,1/n);};
+        const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
         const auto f=unit(camera.forward),r=unit(cross(camera.up,f)),u=cross(f,r);
-        Matrix4x4 world=MakeIdentity4x4();const Vector3 rows[]={r,u,f,camera.position};
+        ge3::Matrix4x4 world=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]={r,u,f,camera.position};
         for(int i=0;i<4;++i){world.m[i][0]=rows[i].x;world.m[i][1]=rows[i].y;world.m[i][2]=rows[i].z;}
-        return Multiply(Inverse(world),MakePerspectiveFovMatrix(camera.fovY,16.0f/9.0f,.1f,1500));
+        return ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(camera.fovY,16.0f/9.0f,.1f,1500));
     };
     for(int fps:{30,60,120})for(float speed:{16.0f,32.0f,64.0f}) {
         const float dt=1.0f/fps;CourseSpawnRuntime runtime;CourseEventDispatcher dispatcher;
@@ -37924,7 +37924,7 @@ void TestRidgeMovingAimSwitch(RegressionRunner& runner) {
         RailVehicleMovementSystem vehicle;vehicle.Initialize(controls.vehicle);
         RailVehicleCameraMountBridge mount;mount.Initialize(controls.camera);
         float at=2420,leftAt=0,rightAt=0,crestTime=0,previousFov=0;unsigned leftCount=0,rightCount=0,together=0,peak=0;
-        Vector2 leftScreen{},rightScreen{};
+        ge3::Vector2 leftScreen{},rightScreen{};
         RailAimState visibilityAim;RailWorldRaycastInput visibility;
         visibility.aim=&visibilityAim;visibility.railPath=&rail;visibility.spawnRuntime=&runtime;
         visibility.course=&course;visibility.terrainSettings=&terrain;visibility.terrainEdits=&course.terrainEditLayer;
@@ -38107,12 +38107,12 @@ void TestGateBridgeMovingHandoff(RegressionRunner& runner) {
     std::ofstream report("logs/gate_bridge_moving_handoff.csv");
     report<<"fps,speed,quiet_seconds,lookout_distance,ambush_distance,peak_living\n";
     const auto projection=[](const RailCameraDirectorFrame& camera) {
-        const auto unit=[](Vector3 v){const float n=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return RailMothership::Scale(v,1/n);};
-        const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+        const auto unit=[](ge3::Vector3 v){const float n=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return RailMothership::Scale(v,1/n);};
+        const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
         const auto f=unit(camera.forward),r=unit(cross(camera.up,f)),u=cross(f,r);
-        Matrix4x4 world=MakeIdentity4x4();const Vector3 rows[]={r,u,f,camera.position};
+        ge3::Matrix4x4 world=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]={r,u,f,camera.position};
         for(int i=0;i<4;++i){world.m[i][0]=rows[i].x;world.m[i][1]=rows[i].y;world.m[i][2]=rows[i].z;}
-        return Multiply(Inverse(world),MakePerspectiveFovMatrix(camera.fovY,16.0f/9.0f,.1f,1500));
+        return ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(camera.fovY,16.0f/9.0f,.1f,1500));
     };
     for(int fps:{30,60,120})for(float speed:{16.0f,30.0f,64.0f}) {
         const float dt=1.0f/fps;float at=1050,quiet=0,lookoutAt=0,ambushAt=0;
@@ -38295,10 +38295,10 @@ void TestFirstTurretCameraStability(RegressionRunner& runner) {
     std::ofstream trace("logs/first_turret_camera_trace.csv");
     trace<<"fps,batteries,distance,step,offset_x,offset_y,offset_z,pullback,lift,top,bottom\n";
     report<<"fps,batteries,max_eye_step,max_cart_width,max_width_step,max_fov_step\n";
-    const auto length=[](Vector3 v){return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);};
-    const auto cross=[](Vector3 a,Vector3 b){return Vector3{
+    const auto length=[](ge3::Vector3 v){return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);};
+    const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{
         a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
-    const auto dot=[](Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
+    const auto dot=[](ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
     for(int fps:{30,60,120}) for(bool batteries:{false,true}) {
         const float dt=1.0f/fps;RailCameraDirector camera;
         RailVehicleMovementSystem vehicle;(void)vehicle.Initialize(controls.vehicle);
@@ -38306,7 +38306,7 @@ void TestFirstTurretCameraStability(RegressionRunner& runner) {
         RailVehicleCameraMountBridge mount;(void)mount.Initialize(controls.camera);
         CourseSpawnRuntime runtime;CourseEventDispatcher dispatcher;
         if(batteries) dispatcher.PlaceGroundBatteries(course,runtime);
-        Vector3 previousOffset{};float previousWidth=0,previousFov=0;
+        ge3::Vector3 previousOffset{};float previousWidth=0,previousFov=0;
         float maxStep=0,maxWidth=0,maxWidthStep=0,maxFovStep=0;
         for(int step=0;step<=int(180.0f/16.0f*fps);++step) {
             const float at=start+float(step)*16.0f/fps;
@@ -38323,7 +38323,7 @@ void TestFirstTurretCameraStability(RegressionRunner& runner) {
             auto half=controls.vehicle.collisionHalfExtents;half.y+=0.6f;
             const auto& world=renderer.Frame().worldMatrix;
             for(size_t i=0;i<ci.vehicleBoundsCorners.size();++i) {
-                const Vector3 local{(i&1)?half.x:-half.x,(i&2)?half.y:-half.y,(i&4)?half.z:-half.z};
+                const ge3::Vector3 local{(i&1)?half.x:-half.x,(i&2)?half.y:-half.y,(i&4)?half.z:-half.z};
                 ci.vehicleBoundsCorners[i]={
                     local.x*world.m[0][0]+local.y*world.m[1][0]+local.z*world.m[2][0]+world.m[3][0],
                     local.x*world.m[0][1]+local.y*world.m[1][1]+local.z*world.m[2][1]+world.m[3][1],
@@ -38342,7 +38342,7 @@ void TestFirstTurretCameraStability(RegressionRunner& runner) {
             }
             const auto frame=camera.Evaluate(ci);const auto sample=rail.Evaluate(at);
             const auto delta=RailMothership::Add(frame.position,RailMothership::Scale(sample.position,-1));
-            const Vector3 offset{dot(delta,sample.right),dot(delta,sample.up),dot(delta,sample.tangent)};
+            const ge3::Vector3 offset{dot(delta,sample.right),dot(delta,sample.up),dot(delta,sample.tangent)};
             if(step>0) {
                 const float jump=length(RailMothership::Add(offset,RailMothership::Scale(previousOffset,-1)));
                 if(jump>.3f)trace<<fps<<','<<batteries<<','<<at<<','<<jump<<','<<offset.x<<','<<offset.y<<','<<offset.z<<','
@@ -38384,11 +38384,11 @@ void TestCameraViewFramingContinuity(RegressionRunner& runner) {
     shot.view.positionOffset={2,8,-9};shot.view.fovY=key.fovY;shot.view.yaw=shot.view.pitch=0;
     course.cinematicCameraShots={shot};CourseAsset normal=course;normal.cinematicCameraShots.clear();
     RailPath rail;course.ApplyToRailPath(rail);
-    const auto gap=[](Vector3 a,Vector3 b){return std::sqrt((a.x-b.x)*(a.x-b.x)+
+    const auto gap=[](ge3::Vector3 a,ge3::Vector3 b){return std::sqrt((a.x-b.x)*(a.x-b.x)+
         (a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));};
     for(int fps:{30,60,120}) {
         RailCameraDirector director,reference;bool sawPartial=false,sawFull=false,sawFraming=false;
-        float maxBoundaryStep=0;Vector3 previousOffset{};float previousWeight=0;
+        float maxBoundaryStep=0;ge3::Vector3 previousOffset{};float previousWeight=0;
         for(int step=0;step<=int(120.0f/16.0f*fps);++step) {
             const float at=80.0f+float(step)*16.0f/fps;const auto sample=rail.Evaluate(at);
             RailCameraDirectorFrameInput ci;ci.course=&course;ci.railPath=&rail;ci.distance=at;ci.deltaTime=1.0f/fps;
@@ -38438,7 +38438,7 @@ void TestEncounterCameraContinuity(RegressionRunner& runner) {
         beat.definition.cameraFocusWeight=0.65f;beat.definition.cameraFovOffsetDegrees=2.5f;
         beat.definition.cameraBackDistanceOffset=1.8f;
         EnemyEncounterCameraCompositionBridge bridge;RailCameraDirector camera;
-        Vector3 previousOffset{},previousForward{};float oldWeight=0,oldFov=0,maxFocus=0,maxTurn=0;
+        ge3::Vector3 previousOffset{},previousForward{};float oldWeight=0,oldFov=0,maxFocus=0,maxTurn=0;
         for(int step=0;step<6*fps;++step) {
             const float time=step*dt,at=100+30*time;
             if(step==fps) for(int i=0;i<4;++i) actors.DefeatEnemy(ids[i]);
@@ -38452,12 +38452,12 @@ void TestEncounterCameraContinuity(RegressionRunner& runner) {
             bi.playerDistance=at;bi.deltaTime=dt;
             const auto focus=bridge.Update(bi);
             const auto railFrame=rail.Evaluate(at);
-            const Vector3 worldOffset{focus.focusWorld.x-railFrame.position.x,
+            const ge3::Vector3 worldOffset{focus.focusWorld.x-railFrame.position.x,
                 focus.focusWorld.y-railFrame.position.y,focus.focusWorld.z-railFrame.position.z};
-            const Vector3 offset{worldOffset.x*railFrame.right.x+worldOffset.y*railFrame.right.y+worldOffset.z*railFrame.right.z,
+            const ge3::Vector3 offset{worldOffset.x*railFrame.right.x+worldOffset.y*railFrame.right.y+worldOffset.z*railFrame.right.z,
                 worldOffset.x*railFrame.up.x+worldOffset.y*railFrame.up.y+worldOffset.z*railFrame.up.z,
                 worldOffset.x*railFrame.tangent.x+worldOffset.y*railFrame.tangent.y+worldOffset.z*railFrame.tangent.z};
-            const Vector3 delta{offset.x-previousOffset.x,offset.y-previousOffset.y,offset.z-previousOffset.z};
+            const ge3::Vector3 delta{offset.x-previousOffset.x,offset.y-previousOffset.y,offset.z-previousOffset.z};
             const float focusSpeed=std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z)/dt;
             if(step>0) {
                 maxFocus=(std::max)(maxFocus,focusSpeed);
@@ -38510,7 +38510,7 @@ void TestMothershipBlockoutDeployment(RegressionRunner& runner) {
     for(int fps:{30,60,120}) {
         RailMothership::Reveal reveal;RailCameraDirector camera;
         const float dt=1.0f/float(fps);
-        Vector3 previousForward{};float maxTurn=0,maxWeight=0,portraitSeconds=0,largestPortrait=0;
+        ge3::Vector3 previousForward{};float maxTurn=0,maxWeight=0,portraitSeconds=0,largestPortrait=0;
         bool visibleBays=false, sawRear=false, sawFront=false;
         float lastRelative=-1000.0f,lowestAltitude=10000.0f,highestAltitude=-10000.0f;
         for(int step=0;step<11*fps;++step) {
@@ -38549,14 +38549,14 @@ void TestMothershipBlockoutDeployment(RegressionRunner& runner) {
             }
             previousForward=view.forward;
             const auto bay=ship.Bay(0);
-            const Vector3 delta{bay.x-view.position.x,bay.y-view.position.y,bay.z-view.position.z};
-            const auto cross=[](Vector3 a,Vector3 b){return Vector3{
+            const ge3::Vector3 delta{bay.x-view.position.x,bay.y-view.position.y,bay.z-view.position.z};
+            const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{
                 a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
             const auto rawRight=cross(view.up,view.forward);
             const auto right=RailMothership::Scale(rawRight,1.0f/std::sqrt(
                 rawRight.x*rawRight.x+rawRight.y*rawRight.y+rawRight.z*rawRight.z));
-            const auto dot=[](Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
-            Vector3 up{view.forward.y*right.z-view.forward.z*right.y,
+            const auto dot=[](ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
+            ge3::Vector3 up{view.forward.y*right.z-view.forward.z*right.y,
                 view.forward.z*right.x-view.forward.x*right.z,
                 view.forward.x*right.y-view.forward.y*right.x};
             const float depth=dot(delta,view.forward),tanY=std::tan(view.fovY*0.5f);
@@ -38564,8 +38564,8 @@ void TestMothershipBlockoutDeployment(RegressionRunner& runner) {
                 std::abs(dot(delta,right)/depth/tanY/(16.0f/9.0f))<0.95f;
             if(ship.heroWeight>0.99f && ship.railDistance-distance>154.0f) {
                 float left=1000,rightEdge=-1000;
-                for(float side:{-1.0f,1.0f}) for(Vector3 local:{Vector3{81,-8,-30},Vector3{70,-8,-48},
-                    Vector3{53,-8,52},Vector3{22,-9,-66},Vector3{16,9,66}}) {
+                for(float side:{-1.0f,1.0f}) for(ge3::Vector3 local:{ge3::Vector3{81,-8,-30},ge3::Vector3{70,-8,-48},
+                    ge3::Vector3{53,-8,52},ge3::Vector3{22,-9,-66},ge3::Vector3{16,9,66}}) {
                     local.x*=side;
                     const auto v=RailMothership::Add(ship.World(local),RailMothership::Scale(view.position,-1));
                     const float z=dot(v,view.forward);
@@ -38615,7 +38615,7 @@ void TestMothershipBlockoutDeployment(RegressionRunner& runner) {
         collision.deltaTime=0.5f;collision.player.invulnerabilityTime=0;
         protection.Update(empty,collision);
         runner.Expect(protection.ApplyPlayerHit(hit).accepted,"cinematic protection expires without leaving permanent invulnerability");
-        const auto dot=[](Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
+        const auto dot=[](ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
         CourseSpawnRuntime actors;
         const auto& wave=cooked.program.waves[2];
         for(auto index:wave.actorIndices) runner.Expect(actors.SpawnEnemyActor(cooked.program.actors[index].actor),"carrier group spawns");
@@ -38628,7 +38628,7 @@ void TestMothershipBlockoutDeployment(RegressionRunner& runner) {
                 RailMothership::Scale(sample.right,enemy.desc.lateralOffset),
                 RailMothership::Scale(sample.up,enemy.desc.verticalOffset)));
             const auto expected=ship.Bay(uint32_t(i));
-            const Vector3 difference{actual.x-expected.x,actual.y-expected.y,actual.z-expected.z};
+            const ge3::Vector3 difference{actual.x-expected.x,actual.y-expected.y,actual.z-expected.z};
             runner.Expect(dot(difference,difference)<0.0001f && enemy.startupFlightControlled &&
                 !enemy.entranceExitState.targetable,"actual actors start at the rendered bay sockets");
         }
@@ -38817,10 +38817,10 @@ void TestTerrainIngressCinematicMotion(RegressionRunner& runner) {
         if (route.kind != RailEnemyIngressKind::Pillar) exteriorRoutes.push_back(&route);
     }
     runner.Expect(!exteriorRoutes.empty(), "the course provides long exterior approaches");
-    const auto world=[&](Vector3 p) {const auto s=rail.Evaluate(p.z);
+    const auto world=[&](ge3::Vector3 p) {const auto s=rail.Evaluate(p.z);
         return RailMothership::Add(s.position,RailMothership::Add(RailMothership::Scale(s.right,p.x),RailMothership::Scale(s.up,p.y)));};
-    const auto length=[](Vector3 p){return std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z);};
-    const auto sub=[](Vector3 a,Vector3 b){return Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
+    const auto length=[](ge3::Vector3 p){return std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z);};
+    const auto sub=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
     std::ofstream report("logs/enemy_ingress_cinematic_motion.csv");
     report<<"route,speed,fps,duration,path_length,peak_world_speed,peak_cross_track_speed,arrival_velocity_error\n";
     for(size_t index=0;index<exteriorRoutes.size();index+=(std::max)(size_t(1),exteriorRoutes.size()/12))
@@ -38898,7 +38898,7 @@ void TestTerrainIngressCinematicMotion(RegressionRunner& runner) {
         CourseEventMarker event;event.type="enemy_wave";event.id="route_patrol_right";event.distance=2350;
         dispatcher.Dispatch({event},actors,2350);
         const float dt=1.0f/fps;bool released=false,previousReady=false;
-        Vector3 previousPosition{},previousNose{};
+        ge3::Vector3 previousPosition{},previousNose{};
         for(int frame=0;frame<7*fps && !released;++frame) {
             CourseEnemyFireSafetyFrameInput safety;safety.railPath=&rail;safety.terrainSettings=&terrain;
             safety.ingressRoutes=routes;safety.playerDistance=2350+speed*frame*dt;safety.playerSpeed=speed;
@@ -38911,7 +38911,7 @@ void TestTerrainIngressCinematicMotion(RegressionRunner& runner) {
                     actor.desc.lateralOffset,actor.desc.verticalOffset,actor.desc.localRotation,actor.desc.radius):
                 actor.weaponMount.dronePose;
             const auto matrix=BuildTwinShieldDroneWorldMatrix(pose);
-            const Vector3 rawNose{-matrix.m[2][0],-matrix.m[2][1],-matrix.m[2][2]};
+            const ge3::Vector3 rawNose{-matrix.m[2][0],-matrix.m[2][1],-matrix.m[2][2]};
             const auto nose=RailMothership::Scale(rawNose,1/length(rawNose));
             if(previousReady && actor.terrainIngress.elapsed>actor.terrainIngress.delay+0.15f) {
                 const float agreement=nose.x*previousNose.x+nose.y*previousNose.y+nose.z*previousNose.z;
@@ -38969,8 +38969,8 @@ void TestFirstGroundBatteryCombat(RegressionRunner& runner,bool allBatteries=fal
     if(allBatteries){trace.open("logs/all_ground_battery_admission.csv");trace<<"event_distance,nominal_speed,forward,state,remaining,reason,reserved,presented\n";}
     std::ofstream lockTrace;
     if(allBatteries)lockTrace.open("logs/all_ground_battery_lock_arrival.csv");
-    const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
-    const auto unit=[](Vector3 v){return RailMothership::Scale(v,1/std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z));};
+    const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+    const auto unit=[](ge3::Vector3 v){return RailMothership::Scale(v,1/std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z));};
     for(const auto& marker:markers) {
     TerrainCollisionWorld collisionWorld;
     collisionWorld.BuildSynchronously(rail,terrain,&course.terrainEditLayer,nullptr,marker.distance-250,marker.distance+300);
@@ -39006,7 +39006,7 @@ void TestFirstGroundBatteryCombat(RegressionRunner& runner,bool allBatteries=fal
         RailCameraDirector camera;EnemyAttackTelegraphSystem warnings;RailTargetRegistry registry;
         RailLockResolver locks;RailLockVolley volley;bool released=false,killed=false;unsigned lockReleases=0;
         float firstWarning=-1,firstFire=-1,fireForward=-1,firstHit=-1,warningSeconds=0;
-        unsigned cancelled=0,warningHits=0;Vector3 fixed{};bool anchored=false;uint64_t observedFire=0;float peakSpeed=0,lockDamage=0;
+        unsigned cancelled=0,warningHits=0;ge3::Vector3 fixed{};bool anchored=false;uint64_t observedFire=0;float peakSpeed=0,lockDamage=0;
         for(int step=0;step<int(23*fps);++step) {
             const float t=step*dt;
             if(boosted && step>0) {
@@ -39034,11 +39034,11 @@ void TestFirstGroundBatteryCombat(RegressionRunner& runner,bool allBatteries=fal
             ci.mountedCameraActive=cameraMount.Frame().active;ci.mountedCameraAnchor=cameraMount.Frame().anchorWorldPosition;
             ci.mountedCameraOffset=cameraMount.Frame().cameraOffset;ci.mountedTargetOffset=cameraMount.Frame().targetOffset;
             ci.mountedCameraBlend=cameraMount.Frame().anchorBlend;ci.mountedMaximumCorrection=cameraMount.Frame().maximumAnchorCorrection;
-            const auto view=camera.Evaluate(ci);auto cameraWorld=MakeIdentity4x4();
+            const auto view=camera.Evaluate(ci);auto cameraWorld=ge3::MakeIdentity4x4();
             const auto right=unit(cross(view.gameplayUp,view.gameplayForward)),up=cross(view.gameplayForward,right);
-            const Vector3 rows[]={right,up,view.gameplayForward,view.gameplayPosition};
+            const ge3::Vector3 rows[]={right,up,view.gameplayForward,view.gameplayPosition};
             for(int row=0;row<4;++row){cameraWorld.m[row][0]=rows[row].x;cameraWorld.m[row][1]=rows[row].y;cameraWorld.m[row][2]=rows[row].z;}
-            const auto vp=Multiply(Inverse(cameraWorld),MakePerspectiveFovMatrix(view.fovY,16.0f/9,.1f,2000));
+            const auto vp=ge3::Multiply(ge3::Inverse(cameraWorld),ge3::MakePerspectiveFovMatrix(view.fovY,16.0f/9,.1f,2000));
             CourseEnemyFireSafetyFrameInput safety;safety.railPath=&rail;safety.course=&course;safety.terrainSettings=&terrain;
             safety.terrainCollision=&collisionWorld;safety.terrainEdits=&course.terrainEditLayer;safety.playerDistance=at;safety.playerSpeed=actualSpeed;
             if(boosted)safety.travelPredictionInput=&forecast;
@@ -39054,7 +39054,7 @@ void TestFirstGroundBatteryCombat(RegressionRunner& runner,bool allBatteries=fal
                     trace<<marker.distance<<','<<speed<<','<<actor.desc.spawnDistance+actor.desc.distanceOffset-at<<','<<int(actor.behaviorState.state)<<','
                         <<actor.behaviorState.attackTimeRemaining<<','<<actor.fireSafetyReason<<','<<actor.attackState.tokenReserved<<','<<actor.behaviorState.telegraphPresented<<'\n';
                 if(actor.groundPlacementResolved) {
-                    const Vector3 position{actor.desc.lateralOffset,actor.desc.verticalOffset,actor.desc.spawnDistance+actor.desc.distanceOffset};
+                    const ge3::Vector3 position{actor.desc.lateralOffset,actor.desc.verticalOffset,actor.desc.spawnDistance+actor.desc.distanceOffset};
                     if(!anchored){fixed=position;anchored=true;}
                     runner.Expect(std::abs(position.x-fixed.x)+std::abs(position.y-fixed.y)+std::abs(position.z-fixed.z)<.002f,
                         "predictive battery remains fixed to its real terrain foundation");
@@ -39063,7 +39063,7 @@ void TestFirstGroundBatteryCombat(RegressionRunner& runner,bool allBatteries=fal
                     firstFire=t;fireForward=actor.desc.spawnDistance+actor.desc.distanceOffset-at;
                     runner.Expect(actor.targetingState.compensatesForwardTravel && actor.targetingState.forwardInterceptReachable,
                         "the actual admitted shot uses reachable fixed-muzzle interception");
-                    std::vector<Vector3> launchMuzzles;
+                    std::vector<ge3::Vector3> launchMuzzles;
                     for(const auto& round:runtime.Bullets())if(round.ownerActorId==owner && round.active && round.age==0) {
                         launchMuzzles.push_back({round.lateralOffset,round.verticalOffset,
                             round.spawnDistance+round.distanceOffset});
@@ -39095,7 +39095,7 @@ void TestFirstGroundBatteryCombat(RegressionRunner& runner,bool allBatteries=fal
                     hit.hitPoint=ResolveEnemyProjectileWorldPosition(rail,{target.desc.lateralOffset,target.desc.verticalOffset,
                         target.desc.spawnDistance+target.desc.distanceOffset});
                     hit.rayOrigin=view.gameplayPosition;
-                    const Vector3 toHit{hit.hitPoint.x-hit.rayOrigin.x,hit.hitPoint.y-hit.rayOrigin.y,hit.hitPoint.z-hit.rayOrigin.z};
+                    const ge3::Vector3 toHit{hit.hitPoint.x-hit.rayOrigin.x,hit.hitPoint.y-hit.rayOrigin.y,hit.hitPoint.z-hit.rayOrigin.z};
                     hit.hitDistance=std::sqrt(toHit.x*toHit.x+toHit.y*toHit.y+toHit.z*toHit.z);
                     hit.rayDirection=unit(toHit);hit.hitNormal={0,0,-1};
                     const auto damage=collision.ApplyWeaponHit(runtime,&course,hit);
@@ -39116,7 +39116,7 @@ void TestFirstGroundBatteryCombat(RegressionRunner& runner,bool allBatteries=fal
                 }
             }
             RailTargetRegistryFrameInput ri;ri.spawnRuntime=&runtime;ri.railPath=&rail;ri.playerDistance=at;ri.cameraPosition=view.gameplayPosition;registry.Build(ri);
-            Vector2 cursor{1450,100};EditorViewportCoordinateService coordinates;coordinates.Update({{0,0,1600,900},1600,900,vp});
+            ge3::Vector2 cursor{1450,100};EditorViewportCoordinateService coordinates;coordinates.Update({{0,0,1600,900},1600,900,vp});
             if(mode==1)for(const auto& anchor:registry.Anchors())if(anchor.target.actorId==owner){const auto p=coordinates.ProjectWorld(anchor.worldPosition);cursor={p.render.x,p.render.y};break;}
             if(mode==2)for(const auto& bullet:runtime.Bullets())if(bullet.active && !bullet.hitConsumed && bullet.ownerActorId==owner) {
                 const auto world=ResolveEnemyProjectileWorldPosition(rail,{bullet.lateralOffset,bullet.verticalOffset,bullet.spawnDistance+bullet.distanceOffset});
@@ -39127,7 +39127,7 @@ void TestFirstGroundBatteryCombat(RegressionRunner& runner,bool allBatteries=fal
             RailLockResolverFrameInput li;li.anchors=&registry.Anchors();li.reticle=&reticle;li.viewProjection=&vp;li.viewportWidth=1600;li.viewportHeight=900;li.elapsedTime=t;locks.Update(li);
             WeaponFireInput idle;idle.weaponId=RailWeaponIds::LockOnIce;idle.enabled=false;idle.deltaTime=dt;const auto idleState=collision.UpdateWeaponFire(idle);
             const auto muzzle=RailMothership::Add(mounts.Frame().weaponWorldPosition,RailMothership::Scale(mounts.Frame().forward,4));
-            Vector3 lockPoint;bool lockInRange=false;
+            ge3::Vector3 lockPoint;bool lockInRange=false;
             if(!locks.Tokens().empty() && RailLockVolley::TargetPosition(locks.Tokens().front().target,rail,runtime,lockPoint)) {
                 const auto delta=RailMothership::Add(lockPoint,RailMothership::Scale(muzzle,-1));
                 lockInRange=delta.x*delta.x+delta.y*delta.y+delta.z*delta.z<=120*120;
@@ -39376,7 +39376,7 @@ void TestOverheadRockfall(RegressionRunner& runner) {
             const auto target=ResolveEnemyProjectileWorldPosition(rail,strike);
             RailAimState aim;
             aim.valid=true;aim.maxDistance=125;aim.worldRayOrigin=origin;
-            aim.worldRayDirection=Normalize(RailMothership::Add(target,RailMothership::Scale(origin,-1)));
+            aim.worldRayDirection=ge3::Normalize(RailMothership::Add(target,RailMothership::Scale(origin,-1)));
             RailWorldRaycastInput query;
             query.aim=&aim;query.railPath=&rail;query.spawnRuntime=&runtime;query.playerDistance=1660;
             const auto hit=RailWorldRaycast::Query(query);
@@ -39451,7 +39451,7 @@ void TestShortRunGroundBatteries(RegressionRunner& runner) {
         auto anchor=rail.Evaluate(first.desc.spawnDistance+first.desc.distanceOffset);
         anchor.position=RailMothership::Add(anchor.position,RailMothership::Scale(anchor.right,first.desc.lateralOffset));
         safety.groundSupportQuery=[&](const RailPathSample& a,float,float& height) {
-            const Vector3 delta{a.position.x-anchor.position.x,a.position.y-anchor.position.y,a.position.z-anchor.position.z};
+            const ge3::Vector3 delta{a.position.x-anchor.position.x,a.position.y-anchor.position.y,a.position.z-anchor.position.z};
             height=-8;
             return delta.x*delta.x+delta.y*delta.y+delta.z*delta.z<0.01f;
         };
@@ -39604,7 +39604,7 @@ void TestShortRunGroundBatteries(RegressionRunner& runner) {
         if(std::string_view(part)=="SiegeTurretBase") runner.Expect(bottom<-3.5f,"tower includes a deep foundation skirt");
         if(std::string_view(part)=="SiegeTurretBarrel")for(int barrel=0;barrel<2;++barrel) {
             const auto rim=RailTurret::MuzzleLocalAtPhase("siege_turret",barrel,0);
-            Vector2 low{1000,1000},high{-1000,-1000};
+            ge3::Vector2 low{1000,1000},high{-1000,-1000};
             for(const auto& vertex:model.vertices) {
                 const auto& p=vertex.position;
                 if(std::abs(p.z-front)>.001f || (p.x>0)!=(barrel==1))continue;
@@ -39686,13 +39686,13 @@ void TestShortRunGroundBatteries(RegressionRunner& runner) {
             RailCameraDirectorFrameInput ci;ci.course=&course;ci.railPath=&rail;ci.distance=safety.playerDistance;
             ci.deltaTime=dt;ci.railSpeed=speed;ci.viewportWidth=1600;ci.viewportHeight=900;
             const auto view=camera.Evaluate(ci);
-            const auto unit=[](Vector3 v){const float length=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return RailMothership::Scale(v,1.0f/length);};
-            const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+            const auto unit=[](ge3::Vector3 v){const float length=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return RailMothership::Scale(v,1.0f/length);};
+            const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
             const auto f=unit(RailMothership::Add(view.target,RailMothership::Scale(view.position,-1)));
             const auto right=unit(cross(view.up,f)),up=cross(f,right);
-            Matrix4x4 world=MakeIdentity4x4();const Vector3 rows[]={right,up,f,view.position};
+            ge3::Matrix4x4 world=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]={right,up,f,view.position};
             for(int row=0;row<4;++row) {world.m[row][0]=rows[row].x;world.m[row][1]=rows[row].y;world.m[row][2]=rows[row].z;}
-            const auto vp=Multiply(Inverse(world),MakePerspectiveFovMatrix(view.fovY,16.0f/9.0f,0.1f,1500.0f));
+            const auto vp=ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(view.fovY,16.0f/9.0f,0.1f,1500.0f));
             safety.viewProjection=&vp;
             for(const auto& actor:spawn.Enemies()) if(actor.behaviorState.attackIntentActive)
                 spawn.MarkEnemyAttackTelegraphPresented(actor.actorId,actor.behaviorState.attackIntentSequence);
@@ -39856,13 +39856,13 @@ void TestAdaptiveAimableEncounterGaps(RegressionRunner& runner) {
     ingressTrace<<"distance,gap,id,age,kind,forward,lateral,vertical,phase,entry_age,finished,on_screen,readable,targetable\n";
     report<<"fps,speed,adaptive,max_empty_seconds,ridge_empty_seconds,patrols,peak_living,peak_auxiliary,completed_waves,max_gap_end_distance,max_gap_living,max_gap_reserved\n";
     const auto projection=[](const RailCameraDirectorFrame& camera) {
-        const auto unit=[](Vector3 v){const float n=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return RailMothership::Scale(v,1.0f/n);};
-        const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+        const auto unit=[](ge3::Vector3 v){const float n=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return RailMothership::Scale(v,1.0f/n);};
+        const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
         const auto f=unit(RailMothership::Add(camera.target,RailMothership::Scale(camera.position,-1)));
         const auto r=unit(cross(camera.up,f)),u=cross(f,r);
-        Matrix4x4 world=MakeIdentity4x4();const Vector3 rows[]={r,u,f,camera.position};
+        ge3::Matrix4x4 world=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]={r,u,f,camera.position};
         for(int row=0;row<4;++row) {world.m[row][0]=rows[row].x;world.m[row][1]=rows[row].y;world.m[row][2]=rows[row].z;}
-        return Multiply(Inverse(world),MakePerspectiveFovMatrix(camera.fovY,16.0f/9.0f,.1f,1500));
+        return ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(camera.fovY,16.0f/9.0f,.1f,1500));
     };
     for(int fps:{30,60,120}) for(float speed:{30.0f,60.0f}) {
         float baseline=0;
@@ -40043,7 +40043,7 @@ void TestDistinctCombatShowcases(RegressionRunner& runner) {
             for(const auto& actor:threats.Enemies()) if(actor.bulletsEmittedThisFrame) {
                 runner.Expect(actor.bulletsEmittedThisFrame==3,"real warning/execution pipeline emits exactly the three showcase rounds");++volleys;
             }
-            std::vector<Vector3> interceptPoints;
+            std::vector<ge3::Vector3> interceptPoints;
             for(const auto& bullet:threats.Bullets()) if(bullet.active && bullet.age>.2f) {
                 const auto sample=rail.Evaluate(bullet.spawnDistance+bullet.distanceOffset);
                 interceptPoints.push_back(RailMothership::Add(sample.position,RailMothership::Add(
@@ -40123,8 +40123,8 @@ void TestMixedEnemyRoleChoices(RegressionRunner& runner) {
         const auto& actor=mounts.Enemies().front();const auto& pose=actor.weaponMount.dronePose;
         runner.Expect(actor.weaponMount.ready,"complete airframes publish their actual rigid barrel mounts");
         const auto matrix=BuildTwinShieldDroneWorldMatrix(pose);
-        const Vector3 lip=mesh=="combat_sniper_hull"?Vector3{0,-.02f,-1.235f}:Vector3{-.19f,-.24f,-1.115f};
-        const Vector3 expected{lip.x*matrix.m[0][0]+lip.y*matrix.m[1][0]+lip.z*matrix.m[2][0]+matrix.m[3][0],
+        const ge3::Vector3 lip=mesh=="combat_sniper_hull"?ge3::Vector3{0,-.02f,-1.235f}:ge3::Vector3{-.19f,-.24f,-1.115f};
+        const ge3::Vector3 expected{lip.x*matrix.m[0][0]+lip.y*matrix.m[1][0]+lip.z*matrix.m[2][0]+matrix.m[3][0],
             lip.x*matrix.m[0][1]+lip.y*matrix.m[1][1]+lip.z*matrix.m[2][1]+matrix.m[3][1],
             lip.x*matrix.m[0][2]+lip.y*matrix.m[1][2]+lip.z*matrix.m[2][2]+matrix.m[3][2]};
         const auto actual=ResolveEnemyProjectileWorldPosition(muzzleRail,ResolveEnemyProjectileMuzzleRailPosition(actor,0));
@@ -40370,12 +40370,12 @@ void TestRoadsideEncounterRhythm(RegressionRunner& runner) {
             const float elapsed=step*dt,at=(std::min)(3800.0f,start+speed*elapsed);
             RailCameraDirectorFrameInput c;c.course=&course;c.railPath=&rail;c.spawnRuntime=&spawn;c.distance=at;c.railSpeed=speed;c.deltaTime=dt;
             c.viewportWidth=1600;c.viewportHeight=900;const auto view=camera.Evaluate(c);
-            const auto unit=[](Vector3 v){const float l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return Vector3{v.x/l,v.y/l,v.z/l};};
-            const auto cross=[](Vector3 x,Vector3 y){return Vector3{x.y*y.z-x.z*y.y,x.z*y.x-x.x*y.z,x.x*y.y-x.y*y.x};};
-            const auto f=unit(Vector3{view.target.x-view.position.x,view.target.y-view.position.y,view.target.z-view.position.z});
-            const auto r=unit(cross(view.up,f)),u=cross(f,r);Matrix4x4 world=MakeIdentity4x4();const Vector3 rows[]={r,u,f,view.position};
+            const auto unit=[](ge3::Vector3 v){const float l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return ge3::Vector3{v.x/l,v.y/l,v.z/l};};
+            const auto cross=[](ge3::Vector3 x,ge3::Vector3 y){return ge3::Vector3{x.y*y.z-x.z*y.y,x.z*y.x-x.x*y.z,x.x*y.y-x.y*y.x};};
+            const auto f=unit(ge3::Vector3{view.target.x-view.position.x,view.target.y-view.position.y,view.target.z-view.position.z});
+            const auto r=unit(cross(view.up,f)),u=cross(f,r);ge3::Matrix4x4 world=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]={r,u,f,view.position};
             for(int i=0;i<4;++i){world.m[i][0]=rows[i].x;world.m[i][1]=rows[i].y;world.m[i][2]=rows[i].z;}
-            const auto vp=Multiply(Inverse(world),MakePerspectiveFovMatrix(view.fovY,1600.0f/900,0.1f,1500));
+            const auto vp=ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(view.fovY,1600.0f/900,0.1f,1500));
             CourseEnemyFireSafetyFrameInput safety;safety.railPath=&rail;safety.playerDistance=at;safety.playerSpeed=speed;
             safety.hasCameraPosition=true;safety.cameraPosition=view.position;safety.viewProjection=&vp;
             safety.cameraAllowsEnemyFire=view.allowEnemyFire;safety.cameraStableForAiming=view.stableForAiming;safety.cameraHardTransition=view.hardTransition;
@@ -40498,12 +40498,12 @@ void TestShortRunMixedGroupCombat(RegressionRunner& runner) {
             ci.authoredEncounterFocusWorld=focus.focusWorld;ci.authoredEncounterFocusWeight=focus.focusWeight;
             ci.authoredEncounterFovOffsetRadians=focus.fovOffsetRadians;ci.authoredEncounterBackDistanceOffset=focus.backDistanceOffset;
             ci.viewportWidth=1600;ci.viewportHeight=900;const auto view=camera.Evaluate(ci);
-            const auto unit=[](Vector3 v) {const float l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return Vector3{v.x/l,v.y/l,v.z/l};};
-            const auto cross=[](Vector3 a,Vector3 b) {return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
-            const auto f=unit(Vector3{view.target.x-view.position.x,view.target.y-view.position.y,view.target.z-view.position.z});
-            const auto r=unit(cross(view.up,f)),u=cross(f,r);Matrix4x4 world=MakeIdentity4x4();const Vector3 rows[]={r,u,f,view.position};
+            const auto unit=[](ge3::Vector3 v) {const float l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return ge3::Vector3{v.x/l,v.y/l,v.z/l};};
+            const auto cross=[](ge3::Vector3 a,ge3::Vector3 b) {return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+            const auto f=unit(ge3::Vector3{view.target.x-view.position.x,view.target.y-view.position.y,view.target.z-view.position.z});
+            const auto r=unit(cross(view.up,f)),u=cross(f,r);ge3::Matrix4x4 world=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]={r,u,f,view.position};
             for(int row=0;row<4;++row) {world.m[row][0]=rows[row].x;world.m[row][1]=rows[row].y;world.m[row][2]=rows[row].z;}
-            const auto vp=Multiply(Inverse(world),MakePerspectiveFovMatrix(view.fovY,1600.0f/900,0.1f,1500));
+            const auto vp=ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(view.fovY,1600.0f/900,0.1f,1500));
             CourseEnemyFireSafetyFrameInput safety;safety.deltaTime=dt;safety.playerDistance=at;safety.railPath=&rail;
             safety.course=&course;safety.hasCameraPosition=true;safety.cameraPosition=view.position;
             safety.viewProjection=&vp;safety.cameraAllowsEnemyFire=true;spawn.Update(dt,safety);
@@ -40519,7 +40519,7 @@ void TestShortRunMixedGroupCombat(RegressionRunner& runner) {
             probeReticle.previousScreenPosition=probeReticle.currentScreenPosition={-10000,-10000};
             RailLockResolver probe;RailLockResolverFrameInput li;li.anchors=&targets.Anchors();li.reticle=&probeReticle;
             li.viewProjection=&vp;li.viewportWidth=1600;li.viewportHeight=900;li.elapsedTime=elapsed;probe.Update(li);
-            std::vector<Vector2> available;
+            std::vector<ge3::Vector2> available;
             for(const auto& candidate:probe.Candidates()) if(candidate.lockable || candidate.rejectReason==RailLockRejectReason::NotSwept) {
                 available.push_back(candidate.anchor.screenPosition);
             }
@@ -40566,7 +40566,7 @@ void TestCarrierBossAndCoaster(RegressionRunner& runner) {
         const auto s=rail.Evaluate(d);lowest=(std::min)(lowest,s.position.y);highest=(std::max)(highest,s.position.y);
         maxSlope=(std::max)(maxSlope,std::abs(s.tangent.y));
         maxTurn=(std::max)(maxTurn,std::acos((std::clamp)(s.tangent.x*last.tangent.x+s.tangent.y*last.tangent.y+s.tangent.z*last.tangent.z,-1.0f,1.0f))/2.0f);
-        const auto dot=[](Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
+        const auto dot=[](ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
         runner.Expect(std::isfinite(s.position.x) && std::isfinite(s.position.y) && std::isfinite(s.position.z) &&
             s.up.y>0 && std::abs(dot(s.up,s.up)-1)<0.001f &&
             std::abs(dot(s.right,s.right)-1)<0.001f && std::abs(dot(s.tangent,s.tangent)-1)<0.001f &&
@@ -40632,18 +40632,18 @@ void TestCarrierMinibossParts(RegressionRunner& runner) {
             if(result.damageApplied)spawn.NotifyEnemyDamage(result,nullptr);
             return result;
         };
-        auto unit=[](Vector3 v){const float l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return Vector3{v.x/l,v.y/l,v.z/l};};
+        auto unit=[](ge3::Vector3 v){const float l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return ge3::Vector3{v.x/l,v.y/l,v.z/l};};
         bool rapidIntercept=false,heavyIntercept=false,chipApplied=false;
         for(int step=0;step<16*fps;++step) {
             const float elapsed=step*dt,at=(std::min)(3800.0f,3350+elapsed*24);
             RailCameraDirectorFrameInput ci;ci.course=&course;ci.railPath=&rail;ci.spawnRuntime=&spawn;
             ci.distance=at;ci.deltaTime=dt;ci.railSpeed=24;ci.viewportWidth=1600;ci.viewportHeight=900;
             const auto view=camera.Evaluate(ci);
-            const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
-            const auto f=unit(Vector3{view.target.x-view.position.x,view.target.y-view.position.y,view.target.z-view.position.z});
-            const auto r=unit(cross(view.up,f)),u=cross(f,r);Matrix4x4 world=MakeIdentity4x4();const Vector3 rows[]={r,u,f,view.position};
+            const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+            const auto f=unit(ge3::Vector3{view.target.x-view.position.x,view.target.y-view.position.y,view.target.z-view.position.z});
+            const auto r=unit(cross(view.up,f)),u=cross(f,r);ge3::Matrix4x4 world=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]={r,u,f,view.position};
             for(int i=0;i<4;++i){world.m[i][0]=rows[i].x;world.m[i][1]=rows[i].y;world.m[i][2]=rows[i].z;}
-            const auto vp=Multiply(Inverse(world),MakePerspectiveFovMatrix(view.fovY,1600.0f/900,0.1f,1500));
+            const auto vp=ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(view.fovY,1600.0f/900,0.1f,1500));
             CourseEnemyFireSafetyFrameInput safety;safety.playerDistance=at;safety.playerSpeed=24;
             safety.railPath=&rail;safety.viewProjection=&vp;safety.hasCameraPosition=true;safety.cameraPosition=view.position;
             spawn.Update(dt,safety);
@@ -40682,7 +40682,7 @@ void TestCarrierMinibossParts(RegressionRunner& runner) {
                 if(step==6*fps) {
                     RailAimState aim;aim.valid=true;aim.maxDistance=120;
                     aim.worldRayOrigin=view.gameplayPosition;
-                    aim.worldRayDirection=unit(Vector3{anchor.x-aim.worldRayOrigin.x,anchor.y-aim.worldRayOrigin.y,anchor.z-aim.worldRayOrigin.z});
+                    aim.worldRayDirection=unit(ge3::Vector3{anchor.x-aim.worldRayOrigin.x,anchor.y-aim.worldRayOrigin.y,anchor.z-aim.worldRayOrigin.z});
                     RailWorldRaycastInput ray;ray.aim=&aim;ray.railPath=&rail;ray.spawnRuntime=&spawn;ray.playerDistance=at;ray.includeProceduralTerrain=false;
                     const auto contact=RailWorldRaycast::Query(ray);
                     runner.Expect(contact.hit && contact.actorId==actor.actorId,"each weapon is reachable by the existing ordinary gun");
@@ -40754,18 +40754,18 @@ void ExerciseCarrierCounterReward(RegressionRunner& runner,const CourseSpawnRunt
     const auto point=[&](uint32_t id) {
         for(const auto& actor:probe.Enemies())if(actor.actorId==id)return ResolveEnemyProjectileWorldPosition(rail,
             {actor.desc.lateralOffset,actor.desc.verticalOffset,actor.desc.spawnDistance+actor.desc.distanceOffset});
-        return Vector3{};
+        return ge3::Vector3{};
     };
     CourseCollisionSystem collision;
     runner.Expect(collision.LoadWeaponDefinitions("Resources/weapons",&error),"counter fixture loads the real player weapons");
     RailAimState aim;aim.valid=aim.hasWorldHit=true;aim.hitKind=RailAimHitKind::Enemy;
     const auto muzzleSample=rail.Evaluate(at);
-    const Vector3 muzzle{muzzleSample.position.x+muzzleSample.up.x*4+muzzleSample.tangent.x*3.2f,
+    const ge3::Vector3 muzzle{muzzleSample.position.x+muzzleSample.up.x*4+muzzleSample.tangent.x*3.2f,
         muzzleSample.position.y+muzzleSample.up.y*4+muzzleSample.tangent.y*3.2f,
         muzzleSample.position.z+muzzleSample.up.z*4+muzzleSample.tangent.z*3.2f};
     const auto targetAim=[&](uint32_t id) {
         aim.hitActorId=id;aim.worldAimPoint=point(id);aim.worldRayOrigin=muzzle;
-        const Vector3 d{aim.worldAimPoint.x-muzzle.x,aim.worldAimPoint.y-muzzle.y,aim.worldAimPoint.z-muzzle.z};
+        const ge3::Vector3 d{aim.worldAimPoint.x-muzzle.x,aim.worldAimPoint.y-muzzle.y,aim.worldAimPoint.z-muzzle.z};
         const float l=std::sqrt(d.x*d.x+d.y*d.y+d.z*d.z);
         aim.worldRayDirection={d.x/l,d.y/l,d.z/l};aim.aimDistance=l;aim.maxDistance=92;
         aim.worldAimNormal={-d.x/l,-d.y/l,-d.z/l};
@@ -40940,10 +40940,10 @@ void TestPrimaryContactPresentationCoherence(RegressionRunner& runner) {
     RailVehicleCombatMountBridge mountBridge;RailVehicleCombatMountInput mi;
     mi.vehicleDefinition=&preset.vehicle;mi.vehicleState=&vehicle.State();mountBridge.Update(mi);
     const auto mount=mountBridge.Frame();
-    const auto add=[](Vector3 x,Vector3 y){return Vector3{x.x+y.x,x.y+y.y,x.z+y.z};};
-    const auto scale=[](Vector3 x,float y){return Vector3{x.x*y,x.y*y,x.z*y};};
-    const auto length=[](Vector3 x){return std::sqrt(x.x*x.x+x.y*x.y+x.z*x.z);};
-    const auto round=[&](uint64_t id,Vector3 p) {
+    const auto add=[](ge3::Vector3 x,ge3::Vector3 y){return ge3::Vector3{x.x+y.x,x.y+y.y,x.z+y.z};};
+    const auto scale=[](ge3::Vector3 x,float y){return ge3::Vector3{x.x*y,x.y*y,x.z*y};};
+    const auto length=[](ge3::Vector3 x){return std::sqrt(x.x*x.x+x.y*x.y+x.z*x.z);};
+    const auto round=[&](uint64_t id,ge3::Vector3 p) {
         EnemyProjectileRuntimeState r;r.projectileId=id;r.ownerActorId=1;r.attackIntentSequence=11;r.attackTokenId=17;
         r.definitionId=definition.id;r.trajectory=definition.trajectory;r.initialized=r.active=true;
         r.age=RailGatling::ClashArmSeconds+.1f;
@@ -40959,9 +40959,9 @@ void TestPrimaryContactPresentationCoherence(RegressionRunner& runner) {
         const auto* weapon=collision.FindWeaponDefinition(RailWeaponIds::PulseCannon);
         runner.Expect(weapon && std::abs(weapon->projectileRadius-RailPulseShot::ContactRadius)<.00001f,"authored primary radius shares the presentation contract");
         const auto muzzle=add(mount.weaponWorldPosition,scale(mount.forward,weapon->muzzleForwardOffset));
-        const auto target=add(muzzle,Vector3{0,6,60});const auto d=add(target,scale(muzzle,-1));const auto direction=scale(d,1/length(d));
+        const auto target=add(muzzle,ge3::Vector3{0,6,60});const auto d=add(target,scale(muzzle,-1));const auto direction=scale(d,1/length(d));
         const auto center=add(muzzle,scale(direction,40));
-        CourseSpawnRuntime runtime;runtime.SpawnProjectile(round(1,center));runtime.SpawnProjectile(round(2,add(center,Vector3{3,0,0})));
+        CourseSpawnRuntime runtime;runtime.SpawnProjectile(round(1,center));runtime.SpawnProjectile(round(2,add(center,ge3::Vector3{3,0,0})));
         EnemyProjectilePresentationBridge presentation;EnemyProjectilePresentationInput pi;pi.runtime=&runtime;pi.railPath=&rail;pi.playerDistance=200;
         presentation.Update(pi);
         const auto sourceCenter=presentation.FindProjectile(1)->worldPosition;
@@ -41049,7 +41049,7 @@ void TestGatlingRingMaterial(RegressionRunner& runner) {
     const auto shader=compiler.CompileFromFile(L"Resources/RailHudAtlas.PS.hlsl",L"main",L"ps_6_0",{L"-O3",L"-WX"});
     runner.Expect(shader && shader->GetBufferSize()>0,"production HUD and ring shader compile with Release optimization and no warnings");
     for(float scale:{.65f,.82f,1.0f,1.16f,1.7f}) {
-        const Vector2 center{800,450};
+        const ge3::Vector2 center{800,450};
         const auto empty=RailGatlingRing::BuildGuide(center,scale,0);
         const auto partial=RailGatlingRing::BuildGuide(center,scale,16.0f/24.0f);
         const auto full=RailGatlingRing::BuildGuide(center,scale,1);
@@ -41073,11 +41073,11 @@ void TestGatlingRingMaterial(RegressionRunner& runner) {
         runner.Expect(std::abs(angle-2.617993878f)<.002f,"sixteen of twenty-four fills clockwise from top to the lower-left");
     }
     for(float scale:{.65f,.82f,1.0f,1.16f,1.7f})for(float life:{0.0f,.05f,.5f,1.0f}) {
-        const Vector2 center{800,450};const auto discharge=RailGatlingRing::BuildDischarge(center,scale,life,.65f);
+        const ge3::Vector2 center{800,450};const auto discharge=RailGatlingRing::BuildDischarge(center,scale,life,.65f);
         runner.Expect(life>0?discharge.count==4:discharge.count==0,"four contact sparks disappear when the pulse expires");
         for(unsigned i=0;i<discharge.count;++i) {
             const auto& segment=discharge.segments[i];
-            const auto distance=[&](Vector2 p){const float x=p.x-center.x,y=p.y-center.y;return std::sqrt(x*x+y*y)/scale;};
+            const auto distance=[&](ge3::Vector2 p){const float x=p.x-center.x,y=p.y-center.y;return std::sqrt(x*x+y*y)/scale;};
             runner.Expect(std::isfinite(segment.start.x) && std::isfinite(segment.end.y) &&
                 distance(segment.start)>RailGatlingRing::Radius && distance(segment.end)>RailGatlingRing::Radius &&
                 distance(segment.start)<32 && distance(segment.end)<32 && segment.color.w>0 && segment.color.w<=1,
@@ -41137,10 +41137,10 @@ void TestGatlingHeldPrimaryCancellation(RegressionRunner& runner,bool aimCycleOn
         // incoming stream. This is a defensive aim, separate from attacking
         // the battery, and never tracks individual projectile positions.
         const auto bore=ResolveTurretMuzzleRailPosition(actor,0);
-        const Vector3 aimDelta{actor.targetingState.targetLateralOffset-bore.x,playerHeight-bore.y,actor.targetingState.targetDistance-bore.z};
+        const ge3::Vector3 aimDelta{actor.targetingState.targetLateralOffset-bore.x,playerHeight-bore.y,actor.targetingState.targetDistance-bore.z};
         const float aimLength=std::sqrt(aimDelta.x*aimDelta.x+aimDelta.y*aimDelta.y+aimDelta.z*aimDelta.z);
         const float sampleTime=.45f;
-        const Vector3 streamAim{bore.x+aimDelta.x/aimLength*34*sampleTime,
+        const ge3::Vector3 streamAim{bore.x+aimDelta.x/aimLength*34*sampleTime,
             bore.y+aimDelta.y/aimLength*34*sampleTime,
             bore.z+aimDelta.z/aimLength*34*sampleTime-startAt-18*sampleTime};
         if(aimCycleOnly) {
@@ -41170,7 +41170,7 @@ void TestGatlingHeldPrimaryCancellation(RegressionRunner& runner,bool aimCycleOn
         RailCameraDirector view;CourseAsset viewCourse=course;
         viewCourse.cameraKeys={course.EvaluateCamera(3350)};viewCourse.cameraKeys.front().distance=0;
         viewCourse.cinematicCameraShots.clear();viewCourse.sections.clear();
-        Vector3 guardRail;runner.Expect(cycle.GatlingGuardPoint(startAt,guardRail),"fired burst provides one actual defensive aim point");
+        ge3::Vector3 guardRail;runner.Expect(cycle.GatlingGuardPoint(startAt,guardRail),"fired burst provides one actual defensive aim point");
         runner.Expect(cycle.GatlingInterceptFeedback().remaining==0,"unopposed firing cannot create an interception discharge");
         for(int invalid=0;invalid<4;++invalid) {
             EnemyProjectileShootDownResult miss;miss.ownerActorId=runtime.Enemies().front().actorId;
@@ -41182,7 +41182,7 @@ void TestGatlingHeldPrimaryCancellation(RegressionRunner& runner,bool aimCycleOn
             runner.Expect(!cycle.NotifyIntercept(miss,runtime) && cycle.GatlingInterceptFeedback().remaining==0,
                 "rejected, partial, foreign or unrelated contacts cannot light the ring");
         }
-        const Vector3 guardOffset{guardRail.x,guardRail.y,guardRail.z-startAt};
+        const ge3::Vector3 guardOffset{guardRail.x,guardRail.y,guardRail.z-startAt};
         float rewardAt=-1,bonusDamage=0,minSeparation=10000;
         unsigned cancelled=0,pulses=0,damageHits=0;bool partial=false,rewarded=false;
         std::unordered_set<uint64_t> launched;
@@ -41195,7 +41195,7 @@ void TestGatlingHeldPrimaryCancellation(RegressionRunner& runner,bool aimCycleOn
             for(const auto& p:runtime.Bullets())if(p.active)launched.insert(p.projectileId);
             RailAimState aim;aim.valid=true;aim.worldRayOrigin={0,4,at};aim.worldRayDirection={0,0,1};
             // Mode 2 deliberately aims away from the whole burst.
-            aim.worldAimPoint=mode==2?Vector3{65,40,at+50}:Vector3{streamAim.x,streamAim.y,at+streamAim.z};
+            aim.worldAimPoint=mode==2?ge3::Vector3{65,40,at+50}:ge3::Vector3{streamAim.x,streamAim.y,at+streamAim.z};
             if(aimCycleOnly) {
                 if(runtime.Enemies().empty())break;
                 const auto cue=BuildRailGatlingAimCue(cycle,runtime,rail,at);
@@ -41206,17 +41206,17 @@ void TestGatlingHeldPrimaryCancellation(RegressionRunner& runner,bool aimCycleOn
                 RailCameraDirectorFrameInput camera;camera.course=&viewCourse;camera.railPath=&rail;camera.spawnRuntime=&runtime;
                 camera.distance=at;camera.deltaTime=dt;camera.viewportWidth=1600;camera.viewportHeight=900;
                 const auto cameraFrame=view.Evaluate(camera);
-                const auto normalize=[](Vector3 v){return RailMothership::Scale(v,1.0f/std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z));};
-                const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+                const auto normalize=[](ge3::Vector3 v){return RailMothership::Scale(v,1.0f/std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z));};
+                const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
                 const auto right=normalize(cross(cameraFrame.gameplayUp,cameraFrame.gameplayForward));
                 const auto up=cross(cameraFrame.gameplayForward,right);
-                auto cameraWorld=MakeIdentity4x4();
+                auto cameraWorld=ge3::MakeIdentity4x4();
                 for(int axis=0;axis<3;++axis) {
                     const auto vector=axis==0?right:axis==1?up:cameraFrame.gameplayForward;
                     cameraWorld.m[axis][0]=vector.x;cameraWorld.m[axis][1]=vector.y;cameraWorld.m[axis][2]=vector.z;
                 }
                 cameraWorld.m[3][0]=cameraFrame.gameplayPosition.x;cameraWorld.m[3][1]=cameraFrame.gameplayPosition.y;cameraWorld.m[3][2]=cameraFrame.gameplayPosition.z;
-                const auto vp=Multiply(Inverse(cameraWorld),MakePerspectiveFovMatrix(cameraFrame.fovY,16.0f/9,.1f,2000));
+                const auto vp=ge3::Multiply(ge3::Inverse(cameraWorld),ge3::MakePerspectiveFovMatrix(cameraFrame.fovY,16.0f/9,.1f,2000));
                 EditorViewportCoordinateService coordinates;
                 coordinates.Update({{0,0,1600,900},1600,900,vp});
                 const auto defensive=coordinates.ProjectWorld(guardWorld),offensive=coordinates.ProjectWorld(counterWorld);
@@ -41344,7 +41344,7 @@ void TestGatlingHeldPrimaryCancellation(RegressionRunner& runner,bool aimCycleOn
                 "camping the gun cannot complete defense and grant a counter for free");
             if(mode==6)runner.Expect(cancelled==0 && !rewarded && damageHits>0,
                 "without guarding, actual production-targeted rounds reach the player instead of granting harmless grazes");
-            cycle.Reset();Vector3 ignored;
+            cycle.Reset();ge3::Vector3 ignored;
             runner.Expect(cycle.GatlingInterceptFeedback().remaining==0 && cycle.GatlingInterceptFeedback().sequence==0,
                 "retry clears old ring discharges");
             runner.Expect(!cycle.GatlingGuardPoint(300,ignored) && BuildRailGatlingAimCue(cycle,runtime,rail,300).phase==RailGatlingAimPhase::None,
@@ -41443,7 +41443,7 @@ void TestPrimaryProjectileDepthAndCover(RegressionRunner& runner) {
         }
         RailAimState aim;aim.valid=true;aim.worldRayOrigin={0,10,-24};aim.maxDistance=300;
         const float aimX=mode==AimCase::OffAxis ? 20.0f : p.lateralOffset-(mode==AimCase::OutsideBody?.96f:0.0f);
-        const Vector3 delta{aimX-aim.worldRayOrigin.x,
+        const ge3::Vector3 delta{aimX-aim.worldRayOrigin.x,
             p.verticalOffset-aim.worldRayOrigin.y,p.distanceOffset-aim.worldRayOrigin.z};
         const float length=std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z);
         aim.worldRayDirection={delta.x/length,delta.y/length,delta.z/length};ApplyRailAimHit(aim,{});
@@ -41570,8 +41570,8 @@ void TestHeavyProjectileLockIdentity(RegressionRunner& runner) {
     RailTargetRegistry registry;RailTargetRegistryFrameInput ri;ri.spawnRuntime=&runtime;ri.railPath=&rail;registry.Build(ri);
     runner.Expect(registry.Anchors().size()==2,"only launched live heavy rounds become lock targets");
     runner.Expect(!SameRailLockTarget(registry.Anchors()[0].target,registry.Anchors()[1].target),"64-bit projectile identities from the same owner never alias");
-    auto camera=MakeAffineMatrix({1,1,1},Vector3{},Vector3{0,4,-20});
-    const auto vp=Multiply(Inverse(camera),MakePerspectiveFovMatrix(1.0f,16.0f/9,.1f,1000));
+    auto camera=ge3::MakeAffineMatrix({1,1,1},ge3::Vector3{},ge3::Vector3{0,4,-20});
+    const auto vp=ge3::Multiply(ge3::Inverse(camera),ge3::MakePerspectiveFovMatrix(1.0f,16.0f/9,.1f,1000));
     RailReticleState reticle;reticle.currentScreenPosition=reticle.previousScreenPosition={800,450};reticle.lockHeld=true;
     RailLockResolver resolver;RailLockResolverFrameInput input;input.anchors=&registry.Anchors();input.reticle=&reticle;
     input.viewProjection=&vp;input.viewportWidth=1600;input.viewportHeight=900;
@@ -41631,7 +41631,7 @@ void TestHeavyInterceptPresentation(RegressionRunner& runner) {
         RailShooterHudRenderInput input;input.definition=&definition;input.presentation=&hud;input.lockIntro=&intro;
         const auto has=[](const auto& commands,std::u8string_view value){return std::any_of(commands.begin(),commands.end(),[&](const auto& c){
             return c.kind==RailShooterHudDrawCommandKind::Text && c.text.find(std::string(reinterpret_cast<const char*>(value.data()),value.size()))!=std::string::npos;});};
-        for(const auto size:std::array<Vector2,3>{{{1280,720},{1600,900},{1920,1080}}}) {
+        for(const auto size:std::array<ge3::Vector2,3>{{{1280,720},{1600,900},{1920,1080}}}) {
             input.viewportWidth=uint32_t(size.x);input.viewportHeight=uint32_t(size.y);input.bossVisible=false;
             RailShooterHudRenderer renderer;renderer.Update(input);
             runner.Expect(has(renderer.Frame().commands,u8"右クリック長押し"),"early gameplay teaches hold, sweep and release at supported viewports");
@@ -41684,16 +41684,16 @@ void TestHeavyLockDefenseAndCounter(RegressionRunner& runner) {
             const auto muzzle=RailMothership::Add(mounts.Frame().weaponWorldPosition,RailMothership::Scale(mounts.Frame().forward,4));
             RailCameraDirectorFrameInput ci;ci.course=&course;ci.railPath=&rail;ci.spawnRuntime=&runtime;ci.distance=at;ci.deltaTime=dt;ci.viewportWidth=1600;ci.viewportHeight=900;
             const auto view=camera.Evaluate(ci);
-            const auto unit=[](Vector3 p){return RailMothership::Scale(p,1.0f/std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z));};
-            const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+            const auto unit=[](ge3::Vector3 p){return RailMothership::Scale(p,1.0f/std::sqrt(p.x*p.x+p.y*p.y+p.z*p.z));};
+            const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
             const auto right=unit(cross(view.gameplayUp,view.gameplayForward)),up=cross(view.gameplayForward,right);
-            auto cameraWorld=MakeIdentity4x4();for(int row=0;row<3;++row){const auto v=row==0?right:row==1?up:view.gameplayForward;cameraWorld.m[row][0]=v.x;cameraWorld.m[row][1]=v.y;cameraWorld.m[row][2]=v.z;}
+            auto cameraWorld=ge3::MakeIdentity4x4();for(int row=0;row<3;++row){const auto v=row==0?right:row==1?up:view.gameplayForward;cameraWorld.m[row][0]=v.x;cameraWorld.m[row][1]=v.y;cameraWorld.m[row][2]=v.z;}
             cameraWorld.m[3][0]=view.gameplayPosition.x;cameraWorld.m[3][1]=view.gameplayPosition.y;cameraWorld.m[3][2]=view.gameplayPosition.z;
-            const auto vp=Multiply(Inverse(cameraWorld),MakePerspectiveFovMatrix(view.fovY,16.0f/9,.1f,2000));
+            const auto vp=ge3::Multiply(ge3::Inverse(cameraWorld),ge3::MakePerspectiveFovMatrix(view.fovY,16.0f/9,.1f,2000));
             RailTargetRegistryFrameInput ri;ri.spawnRuntime=&runtime;ri.railPath=&rail;ri.playerDistance=at;ri.cameraPosition=view.gameplayPosition;registry.Build(ri);
             const bool back=rewardAt>=0 && t-rewardAt>=.30f;const bool firstReturn=back && !returning;
             if(firstReturn){resolver.Reset();returning=true;}
-            Vector2 cursor{1450,100};EditorViewportCoordinateService coordinates;coordinates.Update({{0,0,1600,900},1600,900,vp});
+            ge3::Vector2 cursor{1450,100};EditorViewportCoordinateService coordinates;coordinates.Update({{0,0,1600,900},1600,900,vp});
             for(const auto& anchor:registry.Anchors())if(mode!=2 && (((back || mode>=3) && anchor.target.kind==RailLockTargetKind::Enemy && anchor.target.actorId==owner)||
                     (!back && mode<3 && anchor.target.kind==RailLockTargetKind::Projectile))) {const auto p=coordinates.ProjectWorld(anchor.worldPosition);cursor={p.render.x,p.render.y};break;}
             RailReticleState reticle;reticle.lockHeld=mode==3 || (mode<3 && (back?!counterReleased:!released));reticle.lockPressed=frame==0 || firstReturn;
@@ -41895,11 +41895,11 @@ void TestMinibossVariableAttackOrder(RegressionRunner& runner) {
             }
             RailCameraDirectorFrameInput ci;ci.course=&course;ci.railPath=&rail;ci.spawnRuntime=&runtime;
             ci.distance=at;ci.deltaTime=dt;ci.viewportWidth=1600;ci.viewportHeight=900;const auto view=camera.Evaluate(ci);
-            const auto unit=[](Vector3 v){return RailMothership::Scale(v,1/std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z));};
-            const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+            const auto unit=[](ge3::Vector3 v){return RailMothership::Scale(v,1/std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z));};
+            const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
             const auto f=unit(RailMothership::Add(view.target,RailMothership::Scale(view.position,-1))),r=unit(cross(view.up,f)),u=cross(f,r);
-            auto world=MakeIdentity4x4();const Vector3 rows[]={r,u,f,view.position};for(int i=0;i<4;++i){world.m[i][0]=rows[i].x;world.m[i][1]=rows[i].y;world.m[i][2]=rows[i].z;}
-            const auto vp=Multiply(Inverse(world),MakePerspectiveFovMatrix(view.fovY,16.0f/9,.1f,1500));
+            auto world=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]={r,u,f,view.position};for(int i=0;i<4;++i){world.m[i][0]=rows[i].x;world.m[i][1]=rows[i].y;world.m[i][2]=rows[i].z;}
+            const auto vp=ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(view.fovY,16.0f/9,.1f,1500));
             CourseEnemyFireSafetyFrameInput safety;safety.railPath=&rail;safety.playerDistance=at;safety.deltaTime=dt;
             safety.viewProjection=&vp;safety.hasCameraPosition=true;safety.cameraPosition=view.position;
             runtime.Update(dt,safety);director.ObserveFire(runtime,at,0);
@@ -42183,7 +42183,7 @@ void TestCarrierIntroAndCounterCycle(RegressionRunner& runner) {
         unsigned rapidDestroyed=0,heavyChipHits=0;uint64_t skippedProjectile=0,shotId=100;
         bool rapidCounter=false,heavyCounter=false,pauseChecked=false,retryChecked=false,partialChecked=false;
         float nextShot=0,heavyNotBefore=0,firstRapidTime=-1;
-        auto unit=[](Vector3 v){const float l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return Vector3{v.x/l,v.y/l,v.z/l};};
+        auto unit=[](ge3::Vector3 v){const float l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return ge3::Vector3{v.x/l,v.y/l,v.z/l};};
         for(int step=0;step<24*fps;++step) {
             const float t=step*dt,at=3350+t*18;
             cycle.Update(spawn,dt,true,true,t>=1,at);
@@ -42192,11 +42192,11 @@ void TestCarrierIntroAndCounterCycle(RegressionRunner& runner) {
             RailCameraDirectorFrameInput ci;ci.course=&course;ci.railPath=&rail;ci.spawnRuntime=&spawn;
             ci.distance=at;ci.deltaTime=dt;ci.railSpeed=18;ci.viewportWidth=1600;ci.viewportHeight=900;
             const auto view=camera.Evaluate(ci);
-            const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
-            const auto f=unit(Vector3{view.target.x-view.position.x,view.target.y-view.position.y,view.target.z-view.position.z});
-            const auto r=unit(cross(view.up,f)),u=cross(f,r);Matrix4x4 world=MakeIdentity4x4();const Vector3 rows[]={r,u,f,view.position};
+            const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+            const auto f=unit(ge3::Vector3{view.target.x-view.position.x,view.target.y-view.position.y,view.target.z-view.position.z});
+            const auto r=unit(cross(view.up,f)),u=cross(f,r);ge3::Matrix4x4 world=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]={r,u,f,view.position};
             for(int i=0;i<4;++i){world.m[i][0]=rows[i].x;world.m[i][1]=rows[i].y;world.m[i][2]=rows[i].z;}
-            const auto vp=Multiply(Inverse(world),MakePerspectiveFovMatrix(view.fovY,1600.0f/900,0.1f,1500));
+            const auto vp=ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(view.fovY,1600.0f/900,0.1f,1500));
             CourseEnemyFireSafetyFrameInput safety;safety.playerDistance=at;safety.playerSpeed=18;safety.deltaTime=dt;
             safety.railPath=&rail;safety.viewProjection=&vp;safety.hasCameraPosition=true;safety.cameraPosition=view.position;
             spawn.Update(dt,safety);cycle.ObserveFire(spawn);
@@ -42423,17 +42423,17 @@ void TestCarrierPursuitReachability(RegressionRunner& runner) {
             ci.distance=travel.Distance();ci.deltaTime=dt;ci.railSpeed=moved.state.speed;ci.viewportWidth=1600;ci.viewportHeight=900;
             const auto view=camera.Evaluate(ci);
             if(step<2*fps || step%fps)continue;
-            const auto unit=[](Vector3 v){const float n=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return Vector3{v.x/n,v.y/n,v.z/n};};
-            const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
-            const auto f=unit(Vector3{view.gameplayTarget.x-view.gameplayPosition.x,view.gameplayTarget.y-view.gameplayPosition.y,view.gameplayTarget.z-view.gameplayPosition.z});
-            const auto r=unit(cross(view.gameplayUp,f)),u=cross(f,r);Matrix4x4 world=MakeIdentity4x4();
-            const Vector3 rows[]={r,u,f,view.gameplayPosition};for(int i=0;i<4;++i){world.m[i][0]=rows[i].x;world.m[i][1]=rows[i].y;world.m[i][2]=rows[i].z;}
-            Matrix4x4 vp=Multiply(Inverse(world),MakePerspectiveFovMatrix(view.fovY,1600.0f/900,0.1f,1500));
+            const auto unit=[](ge3::Vector3 v){const float n=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);return ge3::Vector3{v.x/n,v.y/n,v.z/n};};
+            const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+            const auto f=unit(ge3::Vector3{view.gameplayTarget.x-view.gameplayPosition.x,view.gameplayTarget.y-view.gameplayPosition.y,view.gameplayTarget.z-view.gameplayPosition.z});
+            const auto r=unit(cross(view.gameplayUp,f)),u=cross(f,r);ge3::Matrix4x4 world=ge3::MakeIdentity4x4();
+            const ge3::Vector3 rows[]={r,u,f,view.gameplayPosition};for(int i=0;i<4;++i){world.m[i][0]=rows[i].x;world.m[i][1]=rows[i].y;world.m[i][2]=rows[i].z;}
+            ge3::Matrix4x4 vp=ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(view.fovY,1600.0f/900,0.1f,1500));
             for(const auto& actor:spawn.Enemies()) {
                 const auto sample=rail.Evaluate(actor.desc.spawnDistance+actor.desc.distanceOffset);
                 const auto anchor=RailMothership::Add(sample.position,RailMothership::Add(RailMothership::Scale(sample.right,actor.desc.lateralOffset),RailMothership::Scale(sample.up,actor.desc.verticalOffset)));
                 const float w=anchor.x*vp.m[0][3]+anchor.y*vp.m[1][3]+anchor.z*vp.m[2][3]+vp.m[3][3];
-                const Vector3 ndc{(anchor.x*vp.m[0][0]+anchor.y*vp.m[1][0]+anchor.z*vp.m[2][0]+vp.m[3][0])/w,
+                const ge3::Vector3 ndc{(anchor.x*vp.m[0][0]+anchor.y*vp.m[1][0]+anchor.z*vp.m[2][0]+vp.m[3][0])/w,
                     (anchor.x*vp.m[0][1]+anchor.y*vp.m[1][1]+anchor.z*vp.m[2][1]+vp.m[3][1])/w,0};
                 runner.Expect(std::abs(ndc.x)<0.95f && std::abs(ndc.y)<0.9f,"weapons inside gameplay view fps="+std::to_string(fps)+" step="+std::to_string(step)+" part="+actor.desc.actorAssetId+" ndc="+std::to_string(ndc.x)+","+std::to_string(ndc.y)+" distance="+std::to_string(travel.Distance()));
                 RailAimRayBuildInput ai;ai.viewportWidth=1600;ai.viewportHeight=900;ai.pixelPosition={(ndc.x+1)*800,(1-ndc.y)*450};
@@ -42496,8 +42496,8 @@ void TestRailCheckpointFollowReplay(RegressionRunner& runner) {
             const auto view=live->camera.Evaluate(camera);
             live->eye=view.position;
             auto cameraWorld=Basis(Unit(Cross(view.up,view.forward)),view.up,view.forward,view.position);
-            live->view=Inverse(cameraWorld);
-            live->projection=MakePerspectiveFovMatrix(view.fovY,16.0f/9.0f,0.1f,5000);
+            live->view=ge3::Inverse(cameraWorld);
+            live->projection=ge3::MakePerspectiveFovMatrix(view.fovY,16.0f/9.0f,0.1f,5000);
             live->cameraFov=view.fovY;
             RailVehicleRenderInput render;render.actor=&live->actor.Frame();render.cameraWorldPosition=live->eye;
             live->renderer.Update(render);++live->frameIndex;
@@ -42520,8 +42520,8 @@ void TestRailCheckpointFollowReplay(RegressionRunner& runner) {
         const auto startEye=live->eye;
         runner.Expect(startDistance>250 && startSpeed>20 && !live->entry.Frame().blockingGameplay && session.State().attemptElapsedSeconds==0,
             "the first retry point is warmed and controllable, rather than the stopped pre-READY position");
-        float referenceDistance=0,referenceSpeed=0,referenceBank=0;Vector3 referenceEye{};
-        Matrix4x4 referenceBody{},referenceWreck{};float referenceImpact=0;
+        float referenceDistance=0,referenceSpeed=0,referenceBank=0;ge3::Vector3 referenceEye{};
+        ge3::Matrix4x4 referenceBody{},referenceWreck{};float referenceImpact=0;
         for(int attempt=0;attempt<3;++attempt) {
             if(attempt>0) {
                 runner.Expect(coordinator.Retry(&error).succeeded,"core retry restores the moving checkpoint: "+error);
@@ -42545,7 +42545,7 @@ void TestRailCheckpointFollowReplay(RegressionRunner& runner) {
             auto wreck=std::make_unique<RailGameOverScene>();const auto& cam=live->camera.LastFrame();
             wreck->Begin(session.State(),vehicle.State(),live->actor.Frame(),live->renderer.Frame(),live->wheels.Frame(),live->occupant.Frame(),
                 live->eye,cam.forward,path,cam.up,cam.fovY,&renderedTrack.Result(),&contactSettings,
-                [](Vector3 p,float,TerrainGroundSurfaceHit& hit){hit={{p.x,-0.35f,p.z},{0,1,0}};return true;});
+                [](ge3::Vector3 p,float,TerrainGroundSurfaceHit& hit){hit={{p.x,-0.35f,p.z},{0,1,0}};return true;});
             for(int tick=0;tick<fps*2;++tick) wreck->Update(dt,path,true,{});
             if(attempt==0) {
                 referenceDistance=vehicle.State().distance;referenceSpeed=vehicle.State().speed;referenceBank=live->vehicle.Frame().visualBankDegrees;
@@ -42595,7 +42595,7 @@ void TestRailGameOverRenderedRailContact(RegressionRunner& runner) {
     RailVehicleRenderer vehicle;RailVehicleRenderInput render;render.actor=&actor.Frame();render.cameraWorldPosition=eye;vehicle.Update(render);
     GameSessionRuntimeState session;session.phase=GameSessionPhase::Defeat;session.outcome=GameSessionOutcome::Defeat;
     session.endReason=GameSessionEndReason::PlayerDestroyed;session.canRetry=true;
-    const auto distanceToRail=[&](Vector3 p,size_t side) {
+    const auto distanceToRail=[&](ge3::Vector3 p,size_t side) {
         float best=10000;
         for(const auto& segment:bake.Result().instances) {
             if(segment.part!=(side?CourseRailTrackMeshPart::RightRail:CourseRailTrackMeshPart::LeftRail)) continue;
@@ -42612,7 +42612,7 @@ void TestRailGameOverRenderedRailContact(RegressionRunner& runner) {
         for(int row=0;row<4;++row) for(int col=0;col<4;++col)
             runner.Expect(std::abs(scene->Frame().vehicle.worldMatrix.m[row][col]-vehicle.Frame().worldMatrix.m[row][col])<0.0001f,
                 "sampling rendered rail heads preserves the initial body pose without a fatal-frame snap");
-        float previousDistance=movement.State().distance;std::array<Vector3,4> releasedLocal{};bool haveRelease=false;
+        float previousDistance=movement.State().distance;std::array<ge3::Vector3,4> releasedLocal{};bool haveRelease=false;
         for(int tick=0;tick<fps*3;++tick) {
             scene->Update(1.0f/fps,path,true,{});const auto& f=scene->Frame();const float t=f.elapsed;
             runner.Expect(f.trackDistance>=previousDistance-0.0001f,"track presentation advances with the wreck instead of keeping the frozen gameplay culling centre");
@@ -42634,7 +42634,7 @@ void TestRailGameOverRenderedRailContact(RegressionRunner& runner) {
                     "failure camera stays behind the current rail without a sideways orbit");
             }
             if(t>=RailGameOverScene::DetachBegin) {
-                auto body=f.vehicle.worldMatrix;const auto inverse=Inverse(body);
+                auto body=f.vehicle.worldMatrix;const auto inverse=ge3::Inverse(body);
                 for(size_t i=0;i<4;++i) {
                     if(f.wheelDetached && i==RailVehicleBreakaway::WheelIndex) continue;
                     const auto local=Point(f.wheels.wheels[i].axleCenter,inverse);
@@ -42654,11 +42654,11 @@ void TestRailGameOverRenderedRailContact(RegressionRunner& runner) {
 void TestRailGameOverTerrainCameraLanding(RegressionRunner& runner) {
     using namespace rail_game_over_detail;
     // Exercise the same mapped terrain constants used by production drawing.
-    std::array<TransformationMatrix,2> transforms{};
+    std::array<ge3::TransformationMatrix,2> transforms{};
     std::array<TerrainRenderChunk,3> chunks{};chunks[0].mappedTransform=&transforms[0];chunks[2].mappedTransform=&transforms[1];
     for(float eyeX:{0.0f,3.0f,-7.0f}) {
         auto camera=Basis({1,0,0},{0,1,0},{0,0,1},{eyeX,6,86});
-        const auto vp=Multiply(Inverse(camera),MakePerspectiveFovMatrix(1.05f,16.0f/9.0f,0.1f,5000));
+        const auto vp=ge3::Multiply(ge3::Inverse(camera),ge3::MakePerspectiveFovMatrix(1.05f,16.0f/9.0f,0.1f,5000));
         SyncTerrainRenderChunkCamera(chunks,vp);
         for(const auto& transform:transforms) for(int row=0;row<4;++row) for(int col=0;col<4;++col)
             runner.Expect(transform.WVP.m[row][col]==vp.m[row][col] &&
@@ -42687,20 +42687,20 @@ void TestRailGameOverTerrainCameraLanding(RegressionRunner& runner) {
     runner.Expect(!renderedFloor.Sample({10000,0,10000},missingHit),"missing floor never invents a landing height");
     // An edited, sloping floor deliberately differs from the old rail-bed plane.
     const auto floor=[](float x,float z){return -2.0f+0.06f*x+0.012f*(z-100);};
-    const Vector3 a{-30,floor(-30,70),70},b{30,floor(30,70),70};
-    const Vector3 c{30,floor(30,190),190},d{-30,floor(-30,190),190};
-    const Vector3 roofA{-30,8,70},roofB{30,8,70},roofC{30,8,190},roofD{-30,8,190};
+    const ge3::Vector3 a{-30,floor(-30,70),70},b{30,floor(30,70),70};
+    const ge3::Vector3 c{30,floor(30,190),190},d{-30,floor(-30,190),190};
+    const ge3::Vector3 roofA{-30,8,70},roofB{30,8,70},roofC{30,8,190},roofD{-30,8,190};
     auto surface=std::make_shared<TerrainGroundSurface>(std::vector<TerrainGroundTriangle>{{a,b,c},{a,c,d},{roofA,roofB,roofC},{roofA,roofC,roofD}});
     TerrainGroundSurfaceHit belowRoof;
     runner.Expect(surface->Sample({0,2,100},belowRoof,2) && belowRoof.position.y<0,
         "a downward landing probe ignores overhead tunnel ceilings and chooses the floor below the cart");
     RailVehicleRuntimeState state;state.initialized=true;state.distance=100;state.speed=30;
     RailVehicleActorFrame actor;actor.active=actor.visible=true;actor.position={0,2,100};
-    RailVehicleRenderFrame body;body.visible=true;body.worldMatrix=MakeTranslateMatrix(actor.position);
+    RailVehicleRenderFrame body;body.visible=true;body.worldMatrix=ge3::MakeTranslateMatrix(actor.position);
     RailVehicleWheelContactPresentationFrame wheels;wheels.valid=true;
     for(size_t i=0;i<4;++i) {
         auto& wheel=wheels.wheels[i];wheel.visible=wheel.supported=true;wheel.railContact={i%2?1.0f:-1.0f,0,i<2?99.0f:101.0f};
-        wheel.axleCenter=Add(wheel.railContact,{0,1,0});wheel.worldMatrix=MakeTranslateMatrix(wheel.axleCenter);
+        wheel.axleCenter=Add(wheel.railContact,{0,1,0});wheel.worldMatrix=ge3::MakeTranslateMatrix(wheel.axleCenter);
     }
     GameSessionRuntimeState session;session.phase=GameSessionPhase::Defeat;session.outcome=GameSessionOutcome::Defeat;
     session.endReason=GameSessionEndReason::PlayerDestroyed;session.canRetry=true;
@@ -42708,7 +42708,7 @@ void TestRailGameOverTerrainCameraLanding(RegressionRunner& runner) {
     for(int fps:{30,60,120}) {
         auto scene=std::make_unique<RailGameOverScene>();
         scene->Begin(session,state,actor,body,wheels,{}, {0,6,86},{0,0,1},path,{0,1,0},1.05f,nullptr,nullptr,
-            [surface](Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return surface->Sample(p,hit,ceiling);});
+            [surface](ge3::Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return surface->Sample(p,hit,ceiling);});
         if(referenceTime<0) referenceTime=scene->Frame().groundContactTime;
         runner.Expect(referenceTime>RailGameOverScene::DetachBegin && referenceTime<RailGameOverScene::FadeBegin &&
             std::abs(scene->Frame().groundContactTime-referenceTime)<0.00001f,
@@ -42737,7 +42737,7 @@ void TestRailGameOverTerrainCameraLanding(RegressionRunner& runner) {
     }
     auto unsupported=std::make_unique<RailGameOverScene>();
     unsupported->Begin(session,state,actor,body,wheels,{}, {0,6,86},{0,0,1},path,{0,1,0},1.05f,nullptr,nullptr,
-        [](Vector3,float,TerrainGroundSurfaceHit&){return false;});
+        [](ge3::Vector3,float,TerrainGroundSurfaceHit&){return false;});
     for(int i=0;i<150;++i) unsupported->Update(1.0f/60,path,true,{});
     runner.Expect(unsupported->Frame().groundContactTime<0 && !unsupported->Frame().grounded &&
         unsupported->Frame().speedRatio>0.60f && unsupported->Frame().sparkCount==0,
@@ -42780,28 +42780,28 @@ void TestRailGameOverContinuityAndImpact(RegressionRunner& runner) {
         "cinematic motion preserves authoritative actor, damage and projectile state");
     RailVehicleRuntimeState state;state.initialized=true;state.distance=100;state.speed=30;
     RailVehicleActorFrame actor;actor.active=actor.visible=true;actor.position={0,2,100};
-    RailVehicleRenderFrame body;body.visible=true;body.worldMatrix=MakeTranslateMatrix(actor.position);
+    RailVehicleRenderFrame body;body.visible=true;body.worldMatrix=ge3::MakeTranslateMatrix(actor.position);
     RailVehicleWheelContactPresentationFrame wheels;wheels.valid=true;
     for(size_t i=0;i<4;++i) {
         auto& wheel=wheels.wheels[i];wheel.visible=wheel.supported=true;
         wheel.railContact={i%2?1.0f:-1.0f,0,i<2?99.0f:101.0f};
-        wheel.axleCenter=Add(wheel.railContact,{0,1,0});wheel.worldMatrix=MakeTranslateMatrix(wheel.axleCenter);
+        wheel.axleCenter=Add(wheel.railContact,{0,1,0});wheel.worldMatrix=ge3::MakeTranslateMatrix(wheel.axleCenter);
     }
     auto ground=std::make_shared<TerrainGroundSurface>(std::vector<TerrainGroundTriangle>{
         {{-100,-24,0},{100,-24,0},{100,-24,400}},{{-100,-24,0},{100,-24,400},{-100,-24,400}}});
     GameSessionRuntimeState defeat;defeat.phase=GameSessionPhase::Defeat;defeat.outcome=GameSessionOutcome::Defeat;
     defeat.endReason=GameSessionEndReason::PlayerDestroyed;defeat.canRetry=true;
-    float contact=-1;Vector3 referenceEye{};
+    float contact=-1;ge3::Vector3 referenceEye{};
     for(int fps:{30,60,120}) {
         auto scene=std::make_unique<RailGameOverScene>();
         scene->Begin(defeat,state,actor,body,wheels,{}, {0,6,86},{0,0,1},path,{0,1,0},1.05f,nullptr,nullptr,
-            [ground](Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(p,hit,ceiling);});
+            [ground](ge3::Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(p,hit,ceiling);});
         if(contact<0) contact=scene->Frame().groundContactTime;
         runner.Expect(contact>RailGameOverScene::FadeBegin && contact<4.5f &&
             std::abs(contact-scene->Frame().groundContactTime)<0.00001f,
             "deep-floor impact is found beyond the former fade boundary at every display rate");
         runner.Expect(scene->FadeStartTime()>=contact+1.14f,"real terrain contact receives a visible hold before fade");
-        bool dust=false,fragments=false,flash=false,stopped=false;Vector3 previousEye{};float previousT=0;
+        bool dust=false,fragments=false,flash=false,stopped=false;ge3::Vector3 previousEye{};float previousT=0;
         for(int tick=0;tick<fps*8;++tick) {
             scene->Update(1.0f/fps,path,true,{});const auto& f=scene->Frame();
             if(f.elapsed<contact) runner.Expect(f.dustCount==0 && f.debrisCount==0 && f.blackout==0,
@@ -42863,14 +42863,14 @@ void TestRailGameOverContinuityAndImpact(RegressionRunner& runner) {
     auto actualScene=std::make_unique<RailGameOverScene>();
     actualScene->Begin(defeat,movement.State(),actualActor.Frame(),vehicle.Frame(),actualWheels.Frame(),{},eye,anchor.tangent,
         actualRail,anchor.up,0.9f,&bake.Result(),&settings,
-        [actualFloor](Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return actualFloor->Sample(p,hit,ceiling);});
+        [actualFloor](ge3::Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return actualFloor->Sample(p,hit,ceiling);});
     const float actualContact=actualScene->Frame().groundContactTime;
     runner.Expect(actualContact>=RailGameOverScene::DetachBegin && actualContact<5.0f &&
         actualScene->FadeStartTime()>=actualContact+1.14f,"demo cart reaches the production terrain before blackout");
     std::ofstream metrics("generated/gameover-impact-production.csv");
     const float actualLanding=actualScene->Frame().recontactTime,actualStop=actualScene->Frame().stopTime;
-    float actualPeak=0;Vector3 actualLandPosition{},actualStopPosition{};bool measuredLand=false;
-    std::array<ModelData,RailVehicleBreakaway::FractureParts.size()> actualFragments;
+    float actualPeak=0;ge3::Vector3 actualLandPosition{},actualStopPosition{};bool measuredLand=false;
+    std::array<ge3::ModelData,RailVehicleBreakaway::FractureParts.size()> actualFragments;
     for(size_t i=0;i<actualFragments.size();++i) actualFragments[i]=BuildRailVehicleFractureModelData(i);
     bool actualShattered=false;float minimumFragmentGap=1000;
     for(int tick=0;tick<840;++tick) {
@@ -42938,7 +42938,7 @@ void TestRailGameOverBreakawayAndRebound(RegressionRunner& runner) {
     const auto shell=BuildRailVehicleBreakawayModelData(false),panel=BuildRailVehicleBreakawayModelData(true);
     // Compare every material-tagged triangle, not only counts: the detached
     // panel and remaining body must partition the original visible geometry.
-    const auto triangles=[](const ModelData& model) {
+    const auto triangles=[](const ge3::ModelData& model) {
         std::vector<std::array<int,10>> result;
         for(const auto& sub:model.subMeshes) for(uint32_t i=sub.indexStart;i<sub.indexStart+sub.indexCount;i+=3) {
             std::array<std::array<int,3>,3> points;
@@ -42953,7 +42953,7 @@ void TestRailGameOverBreakawayAndRebound(RegressionRunner& runner) {
     };
     auto split=triangles(shell);const auto loose=triangles(panel);split.insert(split.end(),loose.begin(),loose.end());std::sort(split.begin(),split.end());
     runner.Expect(split==triangles(intact) && !loose.empty(),"panel and remaining cart exactly partition the painted body and safety trim without overlap");
-    for(const auto* model:{&shell,&panel}) runner.Expect(ValidateModelDataMaterialLayout(*model) &&
+    for(const auto* model:{&shell,&panel}) runner.Expect(ge3::ValidateModelDataMaterialLayout(*model) &&
         ValidateModelGeometryOrientation(*model) && AuditModelClosedSurface(*model).IsValid(),
         "both breakaway meshes remain closed renderable multi-material solids");
     RailPath rail;rail.SetControlPoints({{{0,0,0},18,30},{{0,0,600},18,30}});
@@ -42972,8 +42972,8 @@ void TestRailGameOverBreakawayAndRebound(RegressionRunner& runner) {
     defeat.endReason=GameSessionEndReason::PlayerDestroyed;defeat.canRetry=true;
     const auto begin=[&](RailGameOverScene& scene){scene.Begin(defeat,movement.State(),actor.Frame(),vehicle.Frame(),wheels.Frame(),{},
         {0,6,80},{0,0,1},rail,{0,1,0},1.05f,&bake.Result(),&settings,
-        [](Vector3 p,float,TerrainGroundSurfaceHit& hit){hit={{p.x,-6,p.z},{0,1,0}};return true;});};
-    const auto gap=[&](const Matrix4x4& world){float minimum=1000;for(float x:{-2.31f,0.0f,2.31f})
+        [](ge3::Vector3 p,float,TerrainGroundSurfaceHit& hit){hit={{p.x,-6,p.z},{0,1,0}};return true;});};
+    const auto gap=[&](const ge3::Matrix4x4& world){float minimum=1000;for(float x:{-2.31f,0.0f,2.31f})
         for(float y:{-0.68f,0.60f,1.88f}) for(float z:{-3.48f,0.0f,3.48f}) minimum=(std::min)(minimum,Point({x,y,z},world).y+6);return minimum;};
     std::ofstream report("generated/gameover-breakaway-motion.csv");report<<"fps,t,body_x,body_y,body_z,wheel_x,wheel_y,panel_x,panel_y,bounce,grounded\n";
     std::array<RailGameOverFrame,3> reference{};
@@ -42981,14 +42981,14 @@ void TestRailGameOverBreakawayAndRebound(RegressionRunner& runner) {
         auto scene=std::make_unique<RailGameOverScene>();begin(*scene);
         bool separatedWheel=false,separatedPanel=false,twisted=false,noseDown=false,bounced=false,settled=false,skid=false;
         bool hinged=false,opened=false,cornerSeen=false,landedAfterHop=false;
-        Vector3 firstCorner{},slideStart{};float firstOppositeHeight=0,lastOppositeHeight=0,maxSlide=0;
+        ge3::Vector3 firstCorner{},slideStart{};float firstOppositeHeight=0,lastOppositeHeight=0,maxSlide=0;
         float wheelReleaseY=0;bool measuredWheel=false;
-        std::array<Vector3,4> rigid{};auto inverse=vehicle.Frame().worldMatrix;inverse=Inverse(inverse);
+        std::array<ge3::Vector3,4> rigid{};auto inverse=vehicle.Frame().worldMatrix;inverse=ge3::Inverse(inverse);
         for(size_t i=0;i<4;++i) rigid[i]=Point(wheels.Frame().wheels[i].axleCenter,inverse);
-        Vector3 previousBody{};float previousT=0;int sampleIndex=0;bool capturedRigid=false;
+        ge3::Vector3 previousBody{};float previousT=0;int sampleIndex=0;bool capturedRigid=false;
         for(int tick=0;tick<fps*5;++tick) {
             scene->Update(1.0f/fps,rail,true,{});const auto& f=scene->Frame();const auto body=Origin(f.vehicle.worldMatrix);
-            auto inv=f.vehicle.worldMatrix;inv=Inverse(inv);
+            auto inv=f.vehicle.worldMatrix;inv=ge3::Inverse(inv);
             const auto wheel=Origin(f.wheels.wheels[RailVehicleBreakaway::WheelIndex].worldMatrix);
             const auto plank=Point(RailVehicleBreakaway::PanelCentre,f.sidePanel.worldMatrix);
             if(!capturedRigid && f.elapsed>=RailGameOverScene::DetachBegin) {
@@ -43003,11 +43003,11 @@ void TestRailGameOverBreakawayAndRebound(RegressionRunner& runner) {
                 hinged=true;runner.Expect(f.sidePanel.visible && !f.sidePanelDetached && f.vehicle.meshId==RailVehicleBreakaway::DamagedMesh,
                     "one hinged panel replaces the original shell before tearing free");
                 for(float y:{RailVehicleBreakaway::PanelMinimum.y,RailVehicleBreakaway::PanelMaximum.y}) {
-                    const Vector3 local{RailVehicleBreakaway::PanelCentre.x,y,RailVehicleBreakaway::PanelMinimum.z};
+                    const ge3::Vector3 local{RailVehicleBreakaway::PanelCentre.x,y,RailVehicleBreakaway::PanelMinimum.z};
                     const auto delta=Add(Point(local,f.sidePanel.worldMatrix),Mul(Point(local,f.vehicle.worldMatrix),-1));
                     runner.Expect(Dot(delta,delta)<0.000001f,"the whole rear edge stays attached while the panel peels open");
                 }
-                const Vector3 front{RailVehicleBreakaway::PanelCentre.x,RailVehicleBreakaway::PanelCentre.y,RailVehicleBreakaway::PanelMaximum.z};
+                const ge3::Vector3 front{RailVehicleBreakaway::PanelCentre.x,RailVehicleBreakaway::PanelCentre.y,RailVehicleBreakaway::PanelMaximum.z};
                 const auto delta=Add(Point(front,f.sidePanel.worldMatrix),Mul(Point(front,f.vehicle.worldMatrix),-1));
                 opened|=Dot(delta,delta)>1.0f;
             }
@@ -43082,23 +43082,23 @@ void TestRailGameOverBlastHopAndStop(RegressionRunner& runner) {
     using namespace rail_game_over_detail;
     RailPath path;path.SetControlPoints({{{0,0,0},18,30},{{0,0,700},18,30}});
     const auto floor=[](float x,float z){return -12+0.02f*x+0.01f*(z-100);};
-    const Vector3 a{-120,floor(-120,-100),-100},b{120,floor(120,-100),-100};
-    const Vector3 c{120,floor(120,700),700},d{-120,floor(-120,700),700};
+    const ge3::Vector3 a{-120,floor(-120,-100),-100},b{120,floor(120,-100),-100};
+    const ge3::Vector3 c{120,floor(120,700),700},d{-120,floor(-120,700),700};
     auto ground=std::make_shared<TerrainGroundSurface>(std::vector<TerrainGroundTriangle>{{a,b,c},{a,c,d}});
     RailVehicleRuntimeState state;state.initialized=true;state.distance=100;state.speed=18.9f;
     RailVehicleActorFrame actor;actor.active=actor.visible=true;actor.position={0,2,100};
-    RailVehicleRenderFrame body;body.visible=true;body.meshId=RailVehicleBreakaway::IntactMesh;body.worldMatrix=MakeTranslateMatrix(actor.position);
+    RailVehicleRenderFrame body;body.visible=true;body.meshId=RailVehicleBreakaway::IntactMesh;body.worldMatrix=ge3::MakeTranslateMatrix(actor.position);
     RailVehicleWheelContactPresentationFrame wheels;wheels.valid=true;wheels.visibleWheelCount=4;
     for(size_t i=0;i<4;++i) {
         auto& w=wheels.wheels[i];w.visible=w.supported=true;
         w.railContact={i%2?1.9f:-1.9f,0,i<2?96.8f:103.2f};w.axleCenter=Add(w.railContact,{0,0.62f,0});
-        w.worldMatrix=MakeAffineMatrix(Vector3{0.42f,1.24f,1.24f},Vector3{},w.axleCenter);
+        w.worldMatrix=ge3::MakeAffineMatrix(ge3::Vector3{0.42f,1.24f,1.24f},ge3::Vector3{},w.axleCenter);
     }
     GameSessionRuntimeState defeat;defeat.phase=GameSessionPhase::Defeat;defeat.outcome=GameSessionOutcome::Defeat;
     defeat.endReason=GameSessionEndReason::PlayerDestroyed;defeat.canRetry=true;
     const auto begin=[&](RailGameOverScene& scene){scene.Begin(defeat,state,actor,body,wheels,{}, {0,6,80},{0,0,1},path,{0,1,0},1.05f,nullptr,nullptr,
-        [ground](Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(p,hit,ceiling);});};
-    const auto clearance=[&](const Matrix4x4& world){float gap=1000;
+        [ground](ge3::Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(p,hit,ceiling);});};
+    const auto clearance=[&](const ge3::Matrix4x4& world){float gap=1000;
         for(float x:{-2.31f,0.0f,2.31f}) for(float y:{-0.68f,0.60f,1.88f}) for(float z:{-3.48f,0.0f,3.48f}) {
             const auto p=Point({x,y,z},world);gap=(std::min)(gap,p.y-floor(p.x,p.z));
         }return gap;};
@@ -43114,8 +43114,8 @@ void TestRailGameOverBlastHopAndStop(RegressionRunner& runner) {
             "terrain recontact and friction stop are solved independently of display frame rate");
         runner.Expect(scene->FadeStartTime()>=stop+0.17f,"blackout starts only after the cart has fully stopped");
         bool fire=false,soot=false,landed=false,frozen=false,shock=false,edgeDust=false;int jumps=0;bool priorJump=false;
-        float fireRadius=0,finalFireRadius=0,firstHopScreenY=0,highestHopScreenY=-100,maxUp=0,minDown=0,minOrientation=1;Vector3 previousHop{},hopRight{};float previousHopTime=0,previousGap=0;
-        float peak=0,maxScalar=0;Vector3 hopStart{},hopEnd{};Matrix4x4 stoppedWorld{};
+        float fireRadius=0,finalFireRadius=0,firstHopScreenY=0,highestHopScreenY=-100,maxUp=0,minDown=0,minOrientation=1;ge3::Vector3 previousHop{},hopRight{};float previousHopTime=0,previousGap=0;
+        float peak=0,maxScalar=0;ge3::Vector3 hopStart{},hopEnd{};ge3::Matrix4x4 stoppedWorld{};
         for(int tick=0;tick<fps*8;++tick) {
             scene->Update(1.0f/fps,path,true,{});const auto& f=scene->Frame();
             runner.Expect(f.cameraFovY==1.05f,"localized explosion and large rebound preserve gameplay FOV");
@@ -43193,22 +43193,22 @@ void TestRailGameOverAlternatingFaults(RegressionRunner& runner) {
     using namespace rail_game_over_detail;
     RailPath path;path.SetControlPoints({{{0,0,0},18,30},{{0,0,700},18,30}});
     const auto floor=[](float x,float z){return -12+0.02f*x+0.01f*(z-100);};
-    const Vector3 a{-120,floor(-120,-100),-100},b{120,floor(120,-100),-100};
-    const Vector3 c{120,floor(120,700),700},d{-120,floor(-120,700),700};
+    const ge3::Vector3 a{-120,floor(-120,-100),-100},b{120,floor(120,-100),-100};
+    const ge3::Vector3 c{120,floor(120,700),700},d{-120,floor(-120,700),700};
     auto ground=std::make_shared<TerrainGroundSurface>(std::vector<TerrainGroundTriangle>{{a,b,c},{a,c,d}});
     RailVehicleRuntimeState state;state.initialized=true;state.distance=100;state.speed=18.9f;
     RailVehicleActorFrame actor;actor.active=actor.visible=true;actor.position={0,2,100};
-    RailVehicleRenderFrame body;body.visible=true;body.meshId=RailVehicleBreakaway::IntactMesh;body.worldMatrix=MakeTranslateMatrix(actor.position);
+    RailVehicleRenderFrame body;body.visible=true;body.meshId=RailVehicleBreakaway::IntactMesh;body.worldMatrix=ge3::MakeTranslateMatrix(actor.position);
     RailVehicleWheelContactPresentationFrame wheels;wheels.valid=true;wheels.visibleWheelCount=4;
     for(size_t i=0;i<4;++i) {
         auto& w=wheels.wheels[i];w.visible=w.supported=true;w.meshId="course_rail.wheel_proxy";
         w.railContact={i%2?1.9f:-1.9f,0,i<2?96.8f:103.2f};w.axleCenter=Add(w.railContact,{0,0.62f,0});
-        w.worldMatrix=MakeAffineMatrix(Vector3{0.42f,1.24f,1.24f},Vector3{},w.axleCenter);
+        w.worldMatrix=ge3::MakeAffineMatrix(ge3::Vector3{0.42f,1.24f,1.24f},ge3::Vector3{},w.axleCenter);
     }
     GameSessionRuntimeState defeat;defeat.phase=GameSessionPhase::Defeat;defeat.outcome=GameSessionOutcome::Defeat;
     defeat.endReason=GameSessionEndReason::PlayerDestroyed;defeat.canRetry=true;
     const auto begin=[&](RailGameOverScene& scene){scene.Begin(defeat,state,actor,body,wheels,{}, {0,6,80},{0,0,1},path,{0,1,0},1.05f,nullptr,nullptr,
-        [ground](Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(p,hit,ceiling);});};
+        [ground](ge3::Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(p,hit,ceiling);});};
 
     std::ofstream metrics("generated/gameover-alternating-faults.csv");
     metrics<<"fps,pulse,side,time,peak_radius\n";
@@ -43260,26 +43260,26 @@ void TestRailGameOverDerailMomentum(RegressionRunner& runner) {
     using namespace rail_game_over_detail;
     RailPath path;path.SetControlPoints({{{0,0,0},18,30},{{0,0,700},18,30}});
     const auto floor=[](float x,float z){return -12+0.02f*x+0.01f*(z-100);};
-    const Vector3 a{-120,floor(-120,-100),-100},b{120,floor(120,-100),-100};
-    const Vector3 c{120,floor(120,700),700},d{-120,floor(-120,700),700};
+    const ge3::Vector3 a{-120,floor(-120,-100),-100},b{120,floor(120,-100),-100};
+    const ge3::Vector3 c{120,floor(120,700),700},d{-120,floor(-120,700),700};
     auto ground=std::make_shared<TerrainGroundSurface>(std::vector<TerrainGroundTriangle>{{a,b,c},{a,c,d}});
     RailVehicleRuntimeState state;state.initialized=true;state.distance=100;state.speed=18.9f;
     RailVehicleActorFrame actor;actor.active=actor.visible=true;actor.position={0,2,100};
-    RailVehicleRenderFrame body;body.visible=true;body.meshId=RailVehicleBreakaway::IntactMesh;body.worldMatrix=MakeTranslateMatrix(actor.position);
+    RailVehicleRenderFrame body;body.visible=true;body.meshId=RailVehicleBreakaway::IntactMesh;body.worldMatrix=ge3::MakeTranslateMatrix(actor.position);
     RailVehicleWheelContactPresentationFrame wheels;wheels.valid=true;wheels.visibleWheelCount=4;
     for(size_t i=0;i<4;++i) {
         auto& w=wheels.wheels[i];w.visible=w.supported=true;w.meshId="course_rail.wheel_proxy";
         w.railContact={i%2?1.9f:-1.9f,0,i<2?96.8f:103.2f};w.axleCenter=Add(w.railContact,{0,0.62f,0});
-        w.worldMatrix=MakeAffineMatrix(Vector3{0.42f,1.24f,1.24f},Vector3{},w.axleCenter);
+        w.worldMatrix=ge3::MakeAffineMatrix(ge3::Vector3{0.42f,1.24f,1.24f},ge3::Vector3{},w.axleCenter);
     }
     GameSessionRuntimeState defeat;defeat.phase=GameSessionPhase::Defeat;defeat.outcome=GameSessionOutcome::Defeat;
     defeat.endReason=GameSessionEndReason::PlayerDestroyed;defeat.canRetry=true;
     const auto begin=[&](RailGameOverScene& scene){scene.Begin(defeat,state,actor,body,wheels,{}, {0,6,80},{0,0,1},path,{0,1,0},1.05f,nullptr,nullptr,
-        [ground](Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(p,hit,ceiling);});};
+        [ground](ge3::Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(p,hit,ceiling);});};
 
     std::ofstream metrics("generated/gameover-derail-momentum.csv");
     metrics<<"fps,forward_retention,side_velocity,travel_first_200ms,first_contact,shatter\n";
-    Vector3 reference{};
+    ge3::Vector3 reference{};
     for(int fps:{30,60,120}) {
         auto scene=std::make_unique<RailGameOverScene>();begin(*scene);
         const auto advance=[&](float target){while(scene->Frame().elapsed+1.0001f/fps<target) scene->Update(1.0f/fps,path,true,{});
@@ -43313,28 +43313,28 @@ void TestRailGameOverFinalDisassembly(RegressionRunner& runner) {
     using namespace rail_game_over_detail;
     RailPath path;path.SetControlPoints({{{0,0,0},18,30},{{0,0,700},18,30}});
     const auto floor=[](float x,float z){return -12+0.02f*x+0.01f*(z-100);};
-    const Vector3 a{-120,floor(-120,-100),-100},b{120,floor(120,-100),-100};
-    const Vector3 c{120,floor(120,700),700},d{-120,floor(-120,700),700};
+    const ge3::Vector3 a{-120,floor(-120,-100),-100},b{120,floor(120,-100),-100};
+    const ge3::Vector3 c{120,floor(120,700),700},d{-120,floor(-120,700),700};
     auto ground=std::make_shared<TerrainGroundSurface>(std::vector<TerrainGroundTriangle>{{a,b,c},{a,c,d}});
     RailVehicleRuntimeState state;state.initialized=true;state.distance=100;state.speed=18.9f;
     RailVehicleActorFrame actor;actor.active=actor.visible=true;actor.position={0,2,100};
-    RailVehicleRenderFrame body;body.visible=true;body.meshId=RailVehicleBreakaway::IntactMesh;body.worldMatrix=MakeTranslateMatrix(actor.position);
+    RailVehicleRenderFrame body;body.visible=true;body.meshId=RailVehicleBreakaway::IntactMesh;body.worldMatrix=ge3::MakeTranslateMatrix(actor.position);
     RailVehicleWheelContactPresentationFrame wheels;wheels.valid=true;wheels.visibleWheelCount=4;
     for(size_t i=0;i<4;++i) {
         auto& w=wheels.wheels[i];w.visible=w.supported=true;w.meshId="course_rail.wheel_proxy";
         w.railContact={i%2?1.9f:-1.9f,0,i<2?96.8f:103.2f};w.axleCenter=Add(w.railContact,{0,0.62f,0});
-        w.worldMatrix=MakeAffineMatrix(Vector3{0.42f,1.24f,1.24f},Vector3{},w.axleCenter);
+        w.worldMatrix=ge3::MakeAffineMatrix(ge3::Vector3{0.42f,1.24f,1.24f},ge3::Vector3{},w.axleCenter);
     }
     GameSessionRuntimeState defeat;defeat.phase=GameSessionPhase::Defeat;defeat.outcome=GameSessionOutcome::Defeat;
     defeat.endReason=GameSessionEndReason::PlayerDestroyed;defeat.canRetry=true;
     const auto begin=[&](RailGameOverScene& scene){scene.Begin(defeat,state,actor,body,wheels,{}, {0,6,80},{0,0,1},path,{0,1,0},1.05f,nullptr,nullptr,
-        [ground](Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(p,hit,ceiling);});};
+        [ground](ge3::Vector3 p,float ceiling,TerrainGroundSurfaceHit& hit){return ground->Sample(p,hit,ceiling);});};
 
-    std::array<ModelData,RailVehicleBreakaway::FractureParts.size()> meshes;
+    std::array<ge3::ModelData,RailVehicleBreakaway::FractureParts.size()> meshes;
     double volume=0;
     for(size_t i=0;i<meshes.size();++i) {
         meshes[i]=BuildRailVehicleFractureModelData(i);const auto audit=AuditModelClosedSurface(meshes[i]);
-        runner.Expect(!meshes[i].vertices.empty() && audit.IsValid() && ValidateModelDataMaterialLayout(meshes[i]) &&
+        runner.Expect(!meshes[i].vertices.empty() && audit.IsValid() && ge3::ValidateModelDataMaterialLayout(meshes[i]) &&
             ValidateModelGeometryOrientation(meshes[i]),"every final cart fragment is a closed lit mesh with original materials");
         volume+=audit.signedVolume;
         for(const auto& v:meshes[i].vertices) {
@@ -43403,7 +43403,7 @@ void TestRailGameOverFinalDisassembly(RegressionRunner& runner) {
                 }
                 if(f.elapsed>shatter+0.29f && f.elapsed<shatter+0.29f+1.01f/fps) {
                     for(size_t i=0;i<f.fractureCount;++i) {
-                        Vector3 local{};if(i<meshes.size()) local=Mul(Add(RailVehicleBreakaway::FractureParts[i].minimum,RailVehicleBreakaway::FractureParts[i].maximum),0.5f);
+                        ge3::Vector3 local{};if(i<meshes.size()) local=Mul(Add(RailVehicleBreakaway::FractureParts[i].minimum,RailVehicleBreakaway::FractureParts[i].maximum),0.5f);
                         const auto displacement=Add(Point(local,f.fractures[i].worldMatrix),Mul(Point(local,source.fractures[i].worldMatrix),-1));
                         if(Dot(displacement,displacement)>1) ++moving;
                         if(displacement.x< -0.3f) ++left;
@@ -43428,7 +43428,7 @@ void TestRailGameOverFinalDisassembly(RegressionRunner& runner) {
 }
 
 void TestRailGameOverDiorama(RegressionRunner& runner) {
-    std::vector<ModelData> models;models.reserve(11);
+    std::vector<ge3::ModelData> models;models.reserve(11);
     for(size_t i=0;i<RailVehicleBreakaway::FractureParts.size();++i) models.push_back(BuildRailVehicleFractureModelData(i));
     models.push_back(BuildRailVehicleBreakawayModelData(true));models.push_back(BuildRailGameOverWheelModelData());
     std::vector<RailGameOverDioramaModel> bindings;
@@ -43439,7 +43439,7 @@ void TestRailGameOverDiorama(RegressionRunner& runner) {
     auto definition=RailShooterHudDefinitionAsset::Defaults();RailShooterHudPresentationFrame presentation;
     GameSessionRuntimeState result;result.phase=GameSessionPhase::Defeat;result.endReason=GameSessionEndReason::PlayerDestroyed;
     RailGameOverFrame scene;scene.active=scene.wreck=scene.menuReady=true;scene.blackout=scene.titleOpacity=scene.menuOpacity=1;scene.elapsed=10;
-    for(auto size:{Vector2{1600,900},Vector2{320,180},Vector2{1024,768},Vector2{2560,1080},Vector2{900,1600}}) {
+    for(auto size:{ge3::Vector2{1600,900},ge3::Vector2{320,180},ge3::Vector2{1024,768},ge3::Vector2{2560,1080},ge3::Vector2{900,1600}}) {
         const auto frame=diorama.Evaluate(size.x,size.y,0.8f,1);
         const auto later=diorama.Evaluate(size.x,size.y,11.4f,1);
         runner.Expect(frame.pieces==14 && frame.wheels==4 && frame.panels==1 && frame.minimumHeight>=0.024f && frame.minimumHeight<0.027f,
@@ -43511,21 +43511,21 @@ void TestRailGameOverScene(RegressionRunner& runner) {
     RailPath path;path.SetControlPoints({{{0,0,0},18,30},{{0,0,300},18,30},{{0,0,600},18,30}});
     RailVehicleRuntimeState state;state.initialized=true;state.distance=100;state.speed=30;
     RailVehicleActorFrame actor;actor.active=actor.visible=true;actor.position={0,2,100};actor.meshId="rail_vehicle.mine_cart";
-    RailVehicleRenderFrame vehicle;vehicle.visible=true;vehicle.worldMatrix=MakeAffineMatrix(Vector3{1,1,1},Vector3{0,0,0},actor.position);
+    RailVehicleRenderFrame vehicle;vehicle.visible=true;vehicle.worldMatrix=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{0,0,0},actor.position);
     RailVehicleWheelContactPresentationFrame wheels;wheels.valid=true;wheels.visibleWheelCount=4;
     for(int i=0;i<4;++i) {
         auto& wheel=wheels.wheels[i];wheel.visible=wheel.supported=true;
         wheel.axleCenter={i%2?1.0f:-1.0f,1,float(99+i/2*2)};
         wheel.railContact={wheel.axleCenter.x,0,wheel.axleCenter.z};
-        wheel.worldMatrix=MakeAffineMatrix(Vector3{1,1,1},Vector3{0,0,0},wheel.axleCenter);
+        wheel.worldMatrix=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{0,0,0},wheel.axleCenter);
     }
     RailVehicleOccupantActorFrame occupant;occupant.visible=true;
-    occupant.position={0,3,100};occupant.worldMatrix=MakeAffineMatrix(Vector3{1,1,1},Vector3{0,0,0},occupant.position);
+    occupant.position={0,3,100};occupant.worldMatrix=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{0,0,0},occupant.position);
     GameSessionRuntimeState session;session.phase=GameSessionPhase::Defeat;session.outcome=GameSessionOutcome::Defeat;
     session.endReason=GameSessionEndReason::PlayerDestroyed;session.canRetry=true;
     session.maximumPlayerHealth=100;
     const auto begin=[&](RailGameOverScene& scene) {scene.Begin(session,state,actor,vehicle,wheels,occupant,{0,6,86},{0,0,1},path,{0,1,0},0.82f,nullptr,nullptr,
-        [](Vector3 p,float,TerrainGroundSurfaceHit& hit){hit={{p.x,-0.35f,p.z},{0,1,0}};return true;});};
+        [](ge3::Vector3 p,float,TerrainGroundSurfaceHit& hit){hit={{p.x,-0.35f,p.z},{0,1,0}};return true;});};
     std::ofstream momentumMetrics("generated/gameover_momentum_metrics.csv");
     momentumMetrics<<"fps,time,x,y,z,forward_speed,speed_ratio,grounded,sparks\n";
     float expectedContactTime=-1;
@@ -43544,8 +43544,8 @@ void TestRailGameOverScene(RegressionRunner& runner) {
         RailGameOverInput input;input.enabled=true;input.confirm=true;
         runner.Expect(scene->Update(0,path,true,input)==RailGameOverAction::None,"fatal gameplay input cannot activate the hidden menu");
         input.confirm=false;bool effects=false,unstable=false,falling=false;float readyAt=0;
-        Vector3 releasedCamera{};
-        Vector3 previousPosition=rail_game_over_detail::Origin(scene->Frame().vehicle.worldMatrix);
+        ge3::Vector3 releasedCamera{};
+        ge3::Vector3 previousPosition=rail_game_over_detail::Origin(scene->Frame().vehicle.worldMatrix);
         float previousTime=0;bool previouslyGrounded=false,airMomentum=false,hardStop=false,contactSparks=false;
         int groundEvents=0;
         if(expectedContactTime<0) expectedContactTime=scene->Frame().groundContactTime;
@@ -43650,7 +43650,7 @@ void TestRailGameOverScene(RegressionRunner& runner) {
     for(int i=0;i<55;++i) scene->Update(0.1f,path,true,{});
     RailShooterHudRenderer renderer;auto definition=RailShooterHudDefinitionAsset::Defaults();definition.enabled=false;
     RailShooterHudPresentationFrame presentation; // Deliberately hidden combat HUD.
-    for(auto size:{Vector2{320,180},Vector2{1280,720},Vector2{1024,768},Vector2{2560,1080}}) {
+    for(auto size:{ge3::Vector2{320,180},ge3::Vector2{1280,720},ge3::Vector2{1024,768},ge3::Vector2{2560,1080}}) {
         RailShooterHudRenderInput in;in.definition=&definition;in.presentation=&presentation;
         in.viewportWidth=uint32_t(size.x);in.viewportHeight=uint32_t(size.y);in.resultSession=&session;
         in.gameOver=&scene->Frame();in.checkpointRetryAvailable=true;in.startupInformationOpacity=0;
@@ -43671,7 +43671,7 @@ void TestRailGameOverScene(RegressionRunner& runner) {
     }
     // Non-default gameplay lens and bank must survive the fatal frame, not
     // silently reset to the cinematic lens or an upright horizon.
-    const Vector3 bankedUp{-0.1986693f,0.9800666f,0};
+    const ge3::Vector3 bankedUp{-0.1986693f,0.9800666f,0};
     scene->Begin(session,state,actor,vehicle,wheels,occupant,{2,6,86},{0,0,1},path,bankedUp,1.05f);
     runner.Expect(std::abs(scene->Frame().cameraFovY-1.05f)<0.00001f &&
         rail_game_over_detail::Dot(scene->Frame().cameraUp,bankedUp)>0.99999f,
@@ -43835,7 +43835,7 @@ void TestShortCompleteRun(RegressionRunner& runner) {
     runner.Expect(session.State().phase==GameSessionPhase::Playing,"a timeout retry is not immediately defeated by the previous run clock");
     RailShooterHudRenderer renderer;RailShooterHudDefinitionAsset hud=RailShooterHudDefinitionAsset::Defaults();
     RailShooterHudPresentationFrame presentation;presentation.visible=true;
-    for(auto size:{Vector2{320,180},Vector2{1280,720},Vector2{1600,900},Vector2{2560,1080}}) {
+    for(auto size:{ge3::Vector2{320,180},ge3::Vector2{1280,720},ge3::Vector2{1600,900},ge3::Vector2{2560,1080}}) {
         RailShooterHudRenderInput ri;ri.definition=&hud;ri.presentation=&presentation;
         ri.viewportWidth=uint32_t(size.x);ri.viewportHeight=uint32_t(size.y);ri.resultSession=&completed;
         ri.startupInformationOpacity=0;renderer.Update(ri);
@@ -43935,10 +43935,10 @@ void TestShortRunAimedFireCompletion(RegressionRunner& runner) {
     runner.Expect(cooked.succeeded,"aimed run compiles production waves");
     std::ofstream report("logs/short_run_aimed_fire_completion.csv");
     report<<"fps,seconds,distance,completed_waves,shots,hits,kills\n";
-    const auto dot=[](Vector3 a,Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
-    const auto sub=[](Vector3 a,Vector3 b){return Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
-    const auto cross=[](Vector3 a,Vector3 b){return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
-    const auto unit=[&](Vector3 v){return RailMothership::Scale(v,1.0f/(std::max)(0.0001f,std::sqrt(dot(v,v))));};
+    const auto dot=[](ge3::Vector3 a,ge3::Vector3 b){return a.x*b.x+a.y*b.y+a.z*b.z;};
+    const auto sub=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.x-b.x,a.y-b.y,a.z-b.z};};
+    const auto cross=[](ge3::Vector3 a,ge3::Vector3 b){return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};};
+    const auto unit=[&](ge3::Vector3 v){return RailMothership::Scale(v,1.0f/(std::max)(0.0001f,std::sqrt(dot(v,v))));};
     for(int fps:{30,60,120}) {
         const float dt=1.0f/fps;
         CourseSpawnRuntime spawn;CourseGameplayWaveRuntimeBridge waves;
@@ -43961,9 +43961,9 @@ void TestShortRunAimedFireCompletion(RegressionRunner& runner) {
             const auto view=camera.Evaluate(ci);
             const auto f=unit(sub(view.gameplayTarget,view.gameplayPosition));
             const auto r=unit(cross(view.gameplayUp,f)),u=cross(f,r);
-            Matrix4x4 cameraWorld=MakeIdentity4x4();const Vector3 rows[]={r,u,f,view.gameplayPosition};
+            ge3::Matrix4x4 cameraWorld=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]={r,u,f,view.gameplayPosition};
             for(int i=0;i<4;++i){cameraWorld.m[i][0]=rows[i].x;cameraWorld.m[i][1]=rows[i].y;cameraWorld.m[i][2]=rows[i].z;}
-            const auto vp=Multiply(Inverse(cameraWorld),MakePerspectiveFovMatrix(view.fovY,16.0f/9,0.1f,5000));
+            const auto vp=ge3::Multiply(ge3::Inverse(cameraWorld),ge3::MakePerspectiveFovMatrix(view.fovY,16.0f/9,0.1f,5000));
             RailAimState aim;aim.worldRayOrigin=view.gameplayPosition;aim.worldRayDirection=f;aim.maxDistance=120;
             bool target=false;
             for(const auto& enemy:spawn.Enemies()) {
@@ -44008,7 +44008,7 @@ void TestShortRunFinishAndEarlyWaves(RegressionRunner& runner) {
     std::string error; CourseAsset course;
     runner.Expect(course.LoadFromFile(RailShortCoursePath,&error),"end regression loads production short course");
     RailPath rail;course.ApplyToRailPath(rail);
-    const auto distance=[](Vector3 a,Vector3 b) {
+    const auto distance=[](ge3::Vector3 a,ge3::Vector3 b) {
         return std::sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));
     };
     const auto end=rail.Evaluate(rail.Length());
@@ -44021,7 +44021,7 @@ void TestShortRunFinishAndEarlyWaves(RegressionRunner& runner) {
         "lookahead and final terrain chunk extend sixty metres along the terminal tangent");
     TerrainGenerationSettings terrain;TerrainVolumeField field(rail,terrain);
     const auto surface=field.SurfacePoint(rail.Length()+4,1.5f);
-    const Vector3 surfaceDelta{surface.x-end.position.x,surface.y-end.position.y,surface.z-end.position.z};
+    const ge3::Vector3 surfaceDelta{surface.x-end.position.x,surface.y-end.position.y,surface.z-end.position.z};
     runner.Expect(std::abs(surfaceDelta.x*end.tangent.x+surfaceDelta.y*end.tangent.y+surfaceDelta.z*end.tangent.z-4)<0.01f &&
         distance(surface,rail.Evaluate(0).position)>1000,
         "terrain surface beyond the terminal sample remains at the correct longitudinal location");
@@ -44050,7 +44050,7 @@ void TestShortRunFinishAndEarlyWaves(RegressionRunner& runner) {
             RailVehicleActorInput ai;ai.vehicleDefinition=&vehicle.Definition();ai.vehicleState=&vehicle.State();
             ai.presentation=&presentation.Frame();actor.Update(ai);
             RailVehicleRenderInput ri;ri.actor=&actor.Frame();ri.cameraWorldPosition=view.position;renderer.Update(ri);
-            const Vector3 gaze{view.target.x-view.position.x,view.target.y-view.position.y,view.target.z-view.position.z};
+            const ge3::Vector3 gaze{view.target.x-view.position.x,view.target.y-view.position.y,view.target.z-view.position.z};
             runner.Expect(distance(vehicle.State().position,stopSample.position)<10 && renderer.Frame().visible &&
                 gaze.x*stopSample.tangent.x+gaze.y*stopSample.tangent.y+gaze.z*stopSample.tangent.z>0 &&
                 std::abs(vehicle.State().distance-travel.Distance())<0.001f,
@@ -44222,18 +44222,18 @@ void TestNormalRailPaceAvailability(RegressionRunner& runner) {
                 ci.section=travel.CurrentSection();ci.deltaTime=dt;ci.railSpeed=vehicle.State().speed;
                 ci.spawnRuntime=&spawn;ci.viewportWidth=1600;ci.viewportHeight=900;
                 const auto frame=camera.Evaluate(ci);
-                const auto unit=[](Vector3 v) {
+                const auto unit=[](ge3::Vector3 v) {
                     const float length=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
-                    return length>0.0001f?Vector3{v.x/length,v.y/length,v.z/length}:Vector3{0,0,1};
+                    return length>0.0001f?ge3::Vector3{v.x/length,v.y/length,v.z/length}:ge3::Vector3{0,0,1};
                 };
-                const auto cross=[](Vector3 a,Vector3 b) {
-                    return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+                const auto cross=[](ge3::Vector3 a,ge3::Vector3 b) {
+                    return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
                 };
-                const auto f=unit(Vector3{frame.target.x-frame.position.x,frame.target.y-frame.position.y,frame.target.z-frame.position.z});
+                const auto f=unit(ge3::Vector3{frame.target.x-frame.position.x,frame.target.y-frame.position.y,frame.target.z-frame.position.z});
                 const auto r=unit(cross(frame.up,f)),u=cross(f,r);
-                Matrix4x4 world=MakeIdentity4x4();const Vector3 rows[]{r,u,f,frame.position};
+                ge3::Matrix4x4 world=ge3::MakeIdentity4x4();const ge3::Vector3 rows[]{r,u,f,frame.position};
                 for(int row=0;row<4;++row) {world.m[row][0]=rows[row].x;world.m[row][1]=rows[row].y;world.m[row][2]=rows[row].z;}
-                const auto vp=Multiply(Inverse(world),MakePerspectiveFovMatrix(frame.fovY,16.0f/9,0.1f,1500));
+                const auto vp=ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(frame.fovY,16.0f/9,0.1f,1500));
                 CourseEnemyFireSafetyFrameInput safety;safety.playerDistance=distance;safety.deltaTime=dt;
                 safety.railPath=&rail;safety.course=&course;safety.hasCameraPosition=true;
                 safety.cameraPosition=frame.position;safety.viewProjection=&vp;
@@ -44385,20 +44385,20 @@ void TestAuthoredDroneAttackTiming(RegressionRunner& runner) {
             ci.course=&course;ci.railPath=&rail;ci.distance=distance;ci.section=course.FindSection(distance);
             ci.deltaTime=dt;ci.railSpeed=15;ci.spawnRuntime=&runtime;ci.viewportWidth=1600;ci.viewportHeight=900;
             const auto cameraFrame=camera.Evaluate(ci);
-            const auto unit=[](Vector3 v) {
+            const auto unit=[](ge3::Vector3 v) {
                 const float l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
-                return Vector3{v.x/l,v.y/l,v.z/l};
+                return ge3::Vector3{v.x/l,v.y/l,v.z/l};
             };
-            const auto cross=[](Vector3 a,Vector3 b) {
-                return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+            const auto cross=[](ge3::Vector3 a,ge3::Vector3 b) {
+                return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
             };
-            const Vector3 f=unit({cameraFrame.target.x-cameraFrame.position.x,
+            const ge3::Vector3 f=unit({cameraFrame.target.x-cameraFrame.position.x,
                 cameraFrame.target.y-cameraFrame.position.y,cameraFrame.target.z-cameraFrame.position.z});
-            const Vector3 r=unit(cross(cameraFrame.up,f)),u=cross(f,r);
-            Matrix4x4 world=MakeIdentity4x4();
-            const Vector3 rows[]{r,u,f,cameraFrame.position};
+            const ge3::Vector3 r=unit(cross(cameraFrame.up,f)),u=cross(f,r);
+            ge3::Matrix4x4 world=ge3::MakeIdentity4x4();
+            const ge3::Vector3 rows[]{r,u,f,cameraFrame.position};
             for (int row=0;row<4;++row) { world.m[row][0]=rows[row].x;world.m[row][1]=rows[row].y;world.m[row][2]=rows[row].z; }
-            const Matrix4x4 vp=Multiply(Inverse(world),MakePerspectiveFovMatrix(cameraFrame.fovY,16.0f/9,0.1f,1500));
+            const ge3::Matrix4x4 vp=ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(cameraFrame.fovY,16.0f/9,0.1f,1500));
 
             CourseEnemyFireSafetyFrameInput safety{};
             safety.playerDistance=distance;safety.playerVerticalOffset=3;safety.railPath=&rail;safety.course=&course;
@@ -44559,20 +44559,20 @@ void TestNormalDroneAttackPass(RegressionRunner& runner) {
             cameraInput.deltaTime=dt; cameraInput.railSpeed=15;
             cameraInput.spawnRuntime=&runtime; cameraInput.viewportWidth=1600; cameraInput.viewportHeight=900;
             const auto cameraFrame=camera.Evaluate(cameraInput);
-            const auto unit=[](Vector3 v) {
+            const auto unit=[](ge3::Vector3 v) {
                 const float l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
-                return Vector3{v.x/l,v.y/l,v.z/l};
+                return ge3::Vector3{v.x/l,v.y/l,v.z/l};
             };
-            const auto cross=[](Vector3 a,Vector3 b) {
-                return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+            const auto cross=[](ge3::Vector3 a,ge3::Vector3 b) {
+                return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
             };
-            const Vector3 f=unit({cameraFrame.target.x-cameraFrame.position.x,
+            const ge3::Vector3 f=unit({cameraFrame.target.x-cameraFrame.position.x,
                 cameraFrame.target.y-cameraFrame.position.y,cameraFrame.target.z-cameraFrame.position.z});
-            const Vector3 r=unit(cross(cameraFrame.up,f)),u=cross(f,r);
-            Matrix4x4 world=MakeIdentity4x4();
-            const Vector3 rows[]{r,u,f,cameraFrame.position};
+            const ge3::Vector3 r=unit(cross(cameraFrame.up,f)),u=cross(f,r);
+            ge3::Matrix4x4 world=ge3::MakeIdentity4x4();
+            const ge3::Vector3 rows[]{r,u,f,cameraFrame.position};
             for (int row=0;row<4;++row) { world.m[row][0]=rows[row].x;world.m[row][1]=rows[row].y;world.m[row][2]=rows[row].z; }
-            const Matrix4x4 vp=Multiply(Inverse(world),MakePerspectiveFovMatrix(cameraFrame.fovY,16.0f/9,0.1f,1500));
+            const ge3::Matrix4x4 vp=ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(cameraFrame.fovY,16.0f/9,0.1f,1500));
             CourseEnemyFireSafetyFrameInput safety;
             safety.playerDistance=distance; safety.playerVerticalOffset=3;
             safety.railPath=&rail; safety.course=&course; safety.viewProjection=&vp;
@@ -44728,20 +44728,20 @@ void TestTurretInterceptFlow(RegressionRunner& runner) {
             cameraInput.deltaTime=1.0f/60; cameraInput.railSpeed=15;
             cameraInput.viewportWidth=1600; cameraInput.viewportHeight=900;
             const auto cameraFrame=camera.Evaluate(cameraInput);
-            const auto unit=[](Vector3 v) {
+            const auto unit=[](ge3::Vector3 v) {
                 const float l=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
-                return Vector3{v.x/l,v.y/l,v.z/l};
+                return ge3::Vector3{v.x/l,v.y/l,v.z/l};
             };
-            const auto cross=[](Vector3 a,Vector3 b) {
-                return Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
+            const auto cross=[](ge3::Vector3 a,ge3::Vector3 b) {
+                return ge3::Vector3{a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
             };
-            const Vector3 f=unit({cameraFrame.target.x-cameraFrame.position.x,
+            const ge3::Vector3 f=unit({cameraFrame.target.x-cameraFrame.position.x,
                 cameraFrame.target.y-cameraFrame.position.y,cameraFrame.target.z-cameraFrame.position.z});
-            const Vector3 r=unit(cross(cameraFrame.up,f)),u=cross(f,r);
-            Matrix4x4 world=MakeIdentity4x4();
-            const Vector3 rows[]{r,u,f,cameraFrame.position};
+            const ge3::Vector3 r=unit(cross(cameraFrame.up,f)),u=cross(f,r);
+            ge3::Matrix4x4 world=ge3::MakeIdentity4x4();
+            const ge3::Vector3 rows[]{r,u,f,cameraFrame.position};
             for (int row=0;row<4;++row) { world.m[row][0]=rows[row].x;world.m[row][1]=rows[row].y;world.m[row][2]=rows[row].z; }
-            const Matrix4x4 vp=Multiply(Inverse(world),MakePerspectiveFovMatrix(cameraFrame.fovY,16.0f/9,0.1f,1500));
+            const ge3::Matrix4x4 vp=ge3::Multiply(ge3::Inverse(world),ge3::MakePerspectiveFovMatrix(cameraFrame.fovY,16.0f/9,0.1f,1500));
             CourseEnemyFireSafetyFrameInput safety;
             safety.playerDistance=distance; safety.playerVerticalOffset=3;
             safety.railPath=&rail; safety.course=&course; safety.viewProjection=&vp;
@@ -44776,7 +44776,7 @@ void TestTurretInterceptFlow(RegressionRunner& runner) {
                     runner.Expect(actor.behaviorDefinition.attackLeadSeconds>=0.65f && warningAt>=0 &&
                         fireAt-warningAt>=actor.behaviorDefinition.attackLeadSeconds-2.0f/60.0f,
                         "visible warning must precede turret fire by the authored lead");
-                    const Vector3 desired=ResolveTurretAimDirection(actor),actual=actor.targetingState.turretAimDirection;
+                    const ge3::Vector3 desired=ResolveTurretAimDirection(actor),actual=actor.targetingState.turretAimDirection;
                     runner.Expect(desired.x*actual.x+desired.y*actual.y+desired.z*actual.z>0.995f,
                         "head must finish turning toward its frozen shot before firing");
                     size_t barrel=0;
@@ -44837,7 +44837,7 @@ void TestMapCameraCompositionEditing(RegressionRunner& runner) {
     course.cameraKeys.push_back({});
     RailPath path;course.ApplyToRailPath(path);
     const auto sample=path.Evaluate(150);
-    Transform source{{1,1,1},{0.1f,0.15f,0},
+    ge3::Transform source{{1,1,1},{0.1f,0.15f,0},
         {sample.position.x,sample.position.y+8,sample.position.z-10}};
     CourseCameraCompositionController composition;
     composition.Begin(false);
@@ -44845,7 +44845,7 @@ void TestMapCameraCompositionEditing(RegressionRunner& runner) {
     CourseMap3DFrame map;map.valid=true;map.viewport={10,20,800,600};
     map.camera=CourseMapCameraEditTool::FocusCamera(composition,{});
     map.basis=BuildCourseMap3DCameraBasis(map.camera);
-    const auto distance=[](Vector3 a,Vector3 b) {
+    const auto distance=[](ge3::Vector3 a,ge3::Vector3 b) {
         return std::sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));
     };
     const auto originalEye=composition.Eye(), originalTarget=composition.Target();
@@ -44886,7 +44886,7 @@ void TestMapCameraCompositionEditing(RegressionRunner& runner) {
         distance(composition.Target(),originalTarget)<0.001f,"Escape/cancel restores the temporary eye and target");
     for (auto axis:{CourseMapCameraAxis::X,CourseMapCameraAxis::Y,CourseMapCameraAxis::Z}) {
         const auto direction=CourseMapCameraEditTool::AxisDirection(axis);
-        const Vector3 expected{originalEye.x+direction.x*3,originalEye.y+direction.y*3,originalEye.z+direction.z*3};
+        const ge3::Vector3 expected{originalEye.x+direction.x*3,originalEye.y+direction.y*3,originalEye.z+direction.z*3};
         const auto end=ProjectCourseMap3DPoint(expected,map.camera,map.viewport).screen;
         runner.Expect(tool.Begin(composition,map,{true,CourseMapCameraHandle::Eye,axis},eyeScreen) &&
             tool.Drag(composition,end) && distance(composition.Eye(),expected)<0.002f,
@@ -45050,7 +45050,7 @@ void TestCameraEditorChangeStateAndRestore(RegressionRunner& runner) {
     context.railLength=400;context.canMutateAuthoring=true;
     panel.SyncMapSelection(context);
     auto& composition=panel.Composition();
-    Transform source{{1,1,1},{0,0,0},{0,7,80}};
+    ge3::Transform source{{1,1,1},{0,0,0},{0,7,80}};
     composition.Begin(false);
     composition.Update({},source,0.9f,16.0f/9,0.1f,1000,RailPathSample{},true);
     runner.Expect(!composition.Changed(),"entering composition is clean before any user adjustment");
@@ -45099,7 +45099,7 @@ void TestCameraViewportComposition(RegressionRunner& runner) {
     shot.view.priority = 12;
     course.cinematicCameraShots.push_back(shot);
     const auto sample = rail.Evaluate(150);
-    Transform source{{1,1,1},{0.12f,-0.7f,0},
+    ge3::Transform source{{1,1,1},{0.12f,-0.7f,0},
         {sample.position.x+11, sample.position.y+9, sample.position.z-12}};
     CourseCameraCompositionController composition;
     std::string error, serialized;
@@ -45117,7 +45117,7 @@ void TestCameraViewportComposition(RegressionRunner& runner) {
     input={};
     composition.Update(input,source,0.9f,16.0f/9,0.1f,1000,sample,true);
     const auto eye=composition.Camera().WorldPosition(), forward=composition.Camera().Forward();
-    const auto separation=[](Vector3 a,Vector3 b) {
+    const auto separation=[](ge3::Vector3 a,ge3::Vector3 b) {
         return std::sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y)+(a.z-b.z)*(a.z-b.z));
     };
     runner.Expect(separation(eye,source.translate)>1 &&
@@ -45154,9 +45154,9 @@ void TestCameraViewportComposition(RegressionRunner& runner) {
             DirectX::XMVectorSet(frame.position.x,frame.position.y,frame.position.z,1),
             DirectX::XMVectorSet(frame.target.x,frame.target.y,frame.target.z,1),
             DirectX::XMVectorSet(frame.up.x,frame.up.y,frame.up.z,0)));
-        Matrix4x4 savedViewMatrix{};
+        ge3::Matrix4x4 savedViewMatrix{};
         for(int r=0;r<4;++r) for(int c=0;c<4;++c) savedViewMatrix.m[r][c]=savedView.m[r][c];
-        const auto vp=Multiply(savedViewMatrix,MakePerspectiveFovMatrix(frame.fovY,16.0f/9,0.1f,1000));
+        const auto vp=ge3::Multiply(savedViewMatrix,ge3::MakePerspectiveFovMatrix(frame.fovY,16.0f/9,0.1f,1000));
         float maximumDifference=0;
         for(int r=0;r<4;++r) for(int c=0;c<4;++c)
             maximumDifference=(std::max)(maximumDifference,std::abs(vp.m[r][c]-composition.ViewProjectionMatrix().m[r][c]));
@@ -45164,9 +45164,9 @@ void TestCameraViewportComposition(RegressionRunner& runner) {
     }
     composition.LookAtVehicle();
     const auto looked=composition.Camera().Forward(), position=composition.Camera().WorldPosition();
-    const Vector3 subject{sample.position.x+sample.up.x*4.5f,sample.position.y+sample.up.y*4.5f,
+    const ge3::Vector3 subject{sample.position.x+sample.up.x*4.5f,sample.position.y+sample.up.y*4.5f,
         sample.position.z+sample.up.z*4.5f};
-    const Vector3 toSubject{subject.x-position.x,subject.y-position.y,subject.z-position.z};
+    const ge3::Vector3 toSubject{subject.x-position.x,subject.y-position.y,subject.z-position.z};
     runner.Expect((looked.x*toSubject.x+looked.y*toSubject.y+looked.z*toSubject.z)/
         separation(subject,position)>0.999f,"Look at Vehicle aims at the vehicle height without moving the eye");
     composition.Update({},source,0.9f,16.0f/9,0.1f,1000,sample,false);
@@ -45188,7 +45188,7 @@ void TestCameraSectionViews(RegressionRunner& runner) {
     CourseRailAuthoringModel::EnsureStableIdentity(course,"camera-section-regression");
     course.cameraKeys.push_back({});
     std::string error, serialized;
-    const auto separation = [](Vector3 a, Vector3 b) {
+    const auto separation = [](ge3::Vector3 a, ge3::Vector3 b) {
         const float x=a.x-b.x,y=a.y-b.y,z=a.z-b.z;
         return std::sqrt(x*x+y*y+z*z);
     };
@@ -45219,7 +45219,7 @@ void TestCameraSectionViews(RegressionRunner& runner) {
             const auto f=director.Evaluate(input);
             const auto sample=rail.Evaluate(100);
             const auto& view=loaded.cinematicCameraShots.front().view;
-            const Vector3 expected{sample.position.x+view.positionOffset.x,
+            const ge3::Vector3 expected{sample.position.x+view.positionOffset.x,
                 sample.position.y+view.positionOffset.y,sample.position.z+view.positionOffset.z};
             runner.Expect(separation(f.position,expected)<0.002f && std::abs(f.fovY-view.fovY)<0.001f &&
                 f.authoredViewWeight==1 && f.viewRelativeTargeting && f.vehicleFramingPullback==0,
@@ -45338,7 +45338,7 @@ void TestCameraSectionViews(RegressionRunner& runner) {
         RailCameraDirector director;
         RailCameraDirectorFrameInput input; input.course=&course;input.railPath=&rail;
         input.deltaTime=1.0f/fps;input.railSpeed=30;
-        Vector3 previous{}; bool ready=false; float minimumAgreement=1;
+        ge3::Vector3 previous{}; bool ready=false; float minimumAgreement=1;
         for(int i=0;i<6*fps;++i) {
             input.distance=20+30.0f*i/fps;
             const auto frame=director.Evaluate(input);
@@ -45360,9 +45360,9 @@ void TestCameraSectionViews(RegressionRunner& runner) {
     registryInput.viewRelativeTargeting=true;registry.Build(registryInput);
     runner.Expect(!registry.Anchors().empty() && registry.Anchors().front().forwardDistance>0,
         "rear-visible enemies are eligible for view-relative lock range");
-    auto rearWorld=MakeIdentity4x4();rearWorld.m[0][0]=-1;rearWorld.m[2][2]=-1;
+    auto rearWorld=ge3::MakeIdentity4x4();rearWorld.m[0][0]=-1;rearWorld.m[2][2]=-1;
     rearWorld.m[3][1]=7;rearWorld.m[3][2]=114;
-    const auto vp=Multiply(Inverse(rearWorld),MakePerspectiveFovMatrix(1.0f,16.0f/9,0.1f,1000));
+    const auto vp=ge3::Multiply(ge3::Inverse(rearWorld),ge3::MakePerspectiveFovMatrix(1.0f,16.0f/9,0.1f,1000));
     RailReticleState reticle;reticle.lockHeld=true;reticle.previousScreenPosition=reticle.currentScreenPosition={800,450};
     RailLockResolver resolver;RailLockResolverFrameInput lock;
     lock.anchors=&registry.Anchors();lock.reticle=&reticle;lock.viewProjection=&vp;lock.viewportWidth=1600;lock.viewportHeight=900;
@@ -45373,7 +45373,7 @@ void TestCameraSectionViews(RegressionRunner& runner) {
 void TestCameraMotionContinuity(RegressionRunner& runner) {
     std::ofstream metrics("logs/camera_motion_continuity.log", std::ios::trunc);
     bool continuousSections = true;
-    const auto separation = [](const Vector3& a, const Vector3& b) {
+    const auto separation = [](const ge3::Vector3& a, const ge3::Vector3& b) {
         const float x = a.x-b.x, y = a.y-b.y, z = a.z-b.z;
         return std::sqrt(x*x+y*y+z*z);
     };

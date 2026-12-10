@@ -26,7 +26,7 @@ struct EditorMaterialInstanceAsset {
     std::string assetGuid;
     std::string parentMaterialGuid;
     std::string name;
-    Vector4 baseColor{1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 baseColor{1.0f, 1.0f, 1.0f, 1.0f};
     float roughness = 0.5f;
     float metallic = 0.0f;
     float environmentCoefficient = 0.3f;
@@ -75,9 +75,9 @@ struct EditorProductionMaterialShaderSource {
 };
 
 struct EditorProductionSceneLighting {
-    DirectionalLight directional{};
-    PointLight point{};
-    SpotLight spot{};
+    ge3::DirectionalLight directional{};
+    ge3::PointLight point{};
+    ge3::SpotLight spot{};
     D3D12_GPU_VIRTUAL_ADDRESS directionalAddress = 0;
     D3D12_GPU_VIRTUAL_ADDRESS pointAddress = 0;
     D3D12_GPU_VIRTUAL_ADDRESS spotAddress = 0;
@@ -133,7 +133,7 @@ private:
         uint64_t shaderVariantHash = 0;
         EditorProductionMaterialShaderSource shaderSource;
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
-        Material* mapped = nullptr;
+        ge3::Material* mapped = nullptr;
     };
     struct PendingResource {
         Microsoft::WRL::ComPtr<ID3D12Resource> resource;
@@ -156,9 +156,9 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Resource> directionalResource_;
     Microsoft::WRL::ComPtr<ID3D12Resource> pointResource_;
     Microsoft::WRL::ComPtr<ID3D12Resource> spotResource_;
-    DirectionalLight* mappedDirectional_ = nullptr;
-    PointLight* mappedPoint_ = nullptr;
-    SpotLight* mappedSpot_ = nullptr;
+    ge3::DirectionalLight* mappedDirectional_ = nullptr;
+    ge3::PointLight* mappedPoint_ = nullptr;
+    ge3::SpotLight* mappedSpot_ = nullptr;
     EditorProductionSceneLighting lighting_{};
     EditorProductionMaterialPipelineStats stats_{};
     std::vector<std::string> diagnostics_;

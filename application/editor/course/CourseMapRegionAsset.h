@@ -17,10 +17,10 @@ struct CourseMapRegion final {
     std::string sourceStableId;
     std::string sourceMeshId;
     CourseMapVisualLayer layer = CourseMapVisualLayer::HeroLandmark;
-    std::vector<Vector3> worldVertices;
+    std::vector<ge3::Vector3> worldVertices;
     std::vector<uint32_t> indices;
-    std::vector<Vector3> footprint;
-    Vector3 worldCentroid{};
+    std::vector<ge3::Vector3> footprint;
+    ge3::Vector3 worldCentroid{};
     float minimumHeight = 0.0f;
     float maximumHeight = 0.0f;
     float projectedArea = 0.0f;
@@ -31,8 +31,8 @@ struct CourseMapRegion final {
 struct CourseMapRegionTile final {
     int32_t x = 0;
     int32_t z = 0;
-    Vector3 worldMinimum{};
-    Vector3 worldMaximum{};
+    ge3::Vector3 worldMinimum{};
+    ge3::Vector3 worldMaximum{};
     std::vector<uint32_t> regionIndices;
 };
 
@@ -49,8 +49,8 @@ struct CourseMapRegionAsset final {
     uint64_t sourceMeshRegistryFingerprint = 0;
     uint64_t sourceFingerprint = 0;
     uint64_t contentRevision = 0;
-    Vector3 worldMinimum{};
-    Vector3 worldMaximum{};
+    ge3::Vector3 worldMinimum{};
+    ge3::Vector3 worldMaximum{};
     float tileWorldSize = 256.0f;
     std::vector<CourseMapRegion> regions;
     std::vector<CourseMapRegionTile> tiles;

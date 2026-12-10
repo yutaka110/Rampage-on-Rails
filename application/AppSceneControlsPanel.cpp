@@ -8,7 +8,7 @@
 #include <algorithm>
 
 namespace {
-Vector3 FrontHitEffectPosition(const AppRuntimeState& runtimeState) {
+ge3::Vector3 FrontHitEffectPosition(const AppRuntimeState& runtimeState) {
     const float frontRadius = runtimeState.transform.scale.z;
     return {
         runtimeState.transform.translate.x,
@@ -22,9 +22,9 @@ void SyncHeldEffect(
     bool enabled,
     uint32_t& instanceId,
     const char* effectName,
-    const Vector3& position,
-    const Vector4& color,
-    const Vector3& scale) {
+    const ge3::Vector3& position,
+    const ge3::Vector4& color,
+    const ge3::Vector3& scale) {
     if (!enabled) {
         if (instanceId != 0) {
             effectRuntime.SetEffectPreviewLoop(instanceId, false);
@@ -774,7 +774,7 @@ void DrawVfxRuntimeControlsPanel(
         trailMeshStreamStartupTelemetryFrames);
     ImGui::SliderFloat("Demo Spawn Interval", &runtimeState.vfx.autoPlayVfxInterval, 0.1f, 2.0f, "%.2f");
     ImGui::SliderFloat("Demo Spawn Radius", &runtimeState.vfx.autoPlayVfxRadius, 0.0f, 8.0f, "%.2f");
-    const Vector3 heldEffectPosition = FrontHitEffectPosition(runtimeState);
+    const ge3::Vector3 heldEffectPosition = FrontHitEffectPosition(runtimeState);
     ImGui::SeparatorText("Held Hit Effects");
     ImGui::Checkbox("Hold Plane Burst", &runtimeState.vfx.holdHitPlaneBurst);
     ImGui::SameLine();

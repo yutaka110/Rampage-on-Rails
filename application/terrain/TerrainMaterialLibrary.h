@@ -23,7 +23,7 @@ struct TerrainPbrMaterialDefinition {
     std::filesystem::path roughnessPath;
     std::filesystem::path metallicPath;
     std::filesystem::path heightPath;
-    Vector4 baseColorTint = {1.0f, 1.0f, 1.0f, 1.0f};
+    ge3::Vector4 baseColorTint = {1.0f, 1.0f, 1.0f, 1.0f};
     float worldTileSize = 6.0f;
     float normalStrength = 1.0f;
     float detailNormalStrength = 0.65f;

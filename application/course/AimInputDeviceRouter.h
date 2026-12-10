@@ -14,10 +14,10 @@ struct AimInputDeviceRouterSettings {
 
 struct AimInputDeviceRouterInput {
     float deltaTime = 0.016f;
-    Vector2 mouseDeltaPixels{};
+    ge3::Vector2 mouseDeltaPixels{};
     bool keyboardAimActive = false;
     bool gamepadConnected = false;
-    Vector2 gamepadAim{};
+    ge3::Vector2 gamepadAim{};
     AimInputDeviceRouterSettings settings{};
 };
 

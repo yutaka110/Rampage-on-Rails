@@ -8,19 +8,19 @@
 
 namespace {
 
-constexpr Vector2 kHiddenLockScreenPosition{-100000.0f, -100000.0f};
+constexpr ge3::Vector2 kHiddenLockScreenPosition{-100000.0f, -100000.0f};
 
 // 画面上の2点間の直線距離を求める。
-float Distance(Vector2 a, Vector2 b) {
+float Distance(ge3::Vector2 a, ge3::Vector2 b) {
     const float dx = a.x - b.x;
     const float dy = a.y - b.y;
     return std::sqrt(dx * dx + dy * dy);
 }
 
 // 対象の画面位置から、前回と今回の照準を結ぶ線分までの最短距離を求める。
-float DistancePointToSegment(Vector2 point, Vector2 segmentStart, Vector2 segmentEnd) {
+float DistancePointToSegment(ge3::Vector2 point, ge3::Vector2 segmentStart, ge3::Vector2 segmentEnd) {
     constexpr float kMinSweepLengthSquared = 0.0001f;
-    const Vector2 segmentDelta{
+    const ge3::Vector2 segmentDelta{
         segmentEnd.x - segmentStart.x,
         segmentEnd.y - segmentStart.y,
     };
@@ -31,13 +31,13 @@ float DistancePointToSegment(Vector2 point, Vector2 segmentStart, Vector2 segmen
         return Distance(point, segmentEnd);
     }
 
-    const Vector2 pointOffset{point.x - segmentStart.x, point.y - segmentStart.y};
+    const ge3::Vector2 pointOffset{point.x - segmentStart.x, point.y - segmentStart.y};
     // 投影位置を、始点を0、終点を1とする割合で求める。
     const float projection =
         (pointOffset.x * segmentDelta.x + pointOffset.y * segmentDelta.y) / segmentLengthSquared;
     // 照準が移動した区間に収める。区間の外に投影された場合は近い端点を使う。
     const float segmentT = (std::clamp)(projection, 0.0f, 1.0f);
-    const Vector2 closestPoint{
+    const ge3::Vector2 closestPoint{
         segmentStart.x + segmentDelta.x * segmentT,
         segmentStart.y + segmentDelta.y * segmentT,
     };
@@ -90,7 +90,7 @@ void ResolvePriorityScore(
     const float lockRadius = (std::max)(1.0f, candidate.anchor.screenRadius + settings.assistRadius);
     candidate.reticlePriorityScore = 1.0f - Clamp01(candidate.distanceToReticle / lockRadius);
 
-    const Vector2 screenCenter{
+    const ge3::Vector2 screenCenter{
         static_cast<float>(viewportWidth) * 0.5f,
         static_cast<float>(viewportHeight) * 0.5f};
     const float halfDiagonal = (std::max)(

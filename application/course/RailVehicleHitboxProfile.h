@@ -12,7 +12,7 @@
 // the shape so a preset cannot hot-reload mutually incompatible dimensions.
 struct RailVehicleHitboxProfile final {
     std::string profileId = "rail_vehicle.mine_cart.hitbox";
-    Vector3 bodyHalfExtents{2.4f, 1.4f, 4.0f};
+    ge3::Vector3 bodyHalfExtents{2.4f, 1.4f, 4.0f};
     float occupantHurtRadius = 0.82f;
     float occupantNearMissOuterRadius = 3.25f;
     float evasionHurtRadiusScale = 0.56f;

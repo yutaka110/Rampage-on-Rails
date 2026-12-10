@@ -25,7 +25,7 @@ enum class Kind { Hull, Plate, Cart, Heavy, Kill, GatlingCart, VeilLightningCart
 inline bool WorldSurface(Kind kind) {return kind==Kind::Sand || kind==Kind::Rock || kind==Kind::Crystal;}
 inline constexpr float WorldLifetime=2.8f;
 inline constexpr float CrystalLifetime=.68f;
-inline Kind TerrainSurface(Vector3 normal) {return normal.y>=.72f?Kind::Sand:Kind::Rock;}
+inline Kind TerrainSurface(ge3::Vector3 normal) {return normal.y>=.72f?Kind::Sand:Kind::Rock;}
 
 inline bool LocalCart(Kind kind) {return kind==Kind::Cart || kind==Kind::BatteryCart;}
 
@@ -40,7 +40,7 @@ inline bool TransientCart(Kind kind) {
         RearCartType(kind)!=RailRearCartImpact::Type::None;
 }
 
-inline Vector3 Transform(Vector3 p,const Matrix4x4& m,float w) {
+inline ge3::Vector3 Transform(ge3::Vector3 p,const ge3::Matrix4x4& m,float w) {
     return {p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+w*m.m[3][0],
         p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+w*m.m[3][1],
         p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+w*m.m[3][2]};
@@ -49,25 +49,25 @@ inline Vector3 Transform(Vector3 p,const Matrix4x4& m,float w) {
 struct Mark {
     uint32_t owner=0;
     uint64_t seed=0;
-    Vector3 localPoint{},localNormal{},origin{},normal{},tint{};
+    ge3::Vector3 localPoint{},localNormal{},origin{},normal{},tint{};
     Kind kind=Kind::Hull;
     float age=0,radius=1;
     bool smokeEmitted=false;
     bool needsSurfaceBinding=false;
-    Vector3 incoming{};
+    ge3::Vector3 incoming{};
     std::string receiverMesh;
     Arc arc=Arc::None;
     bool surfaceProjected=false;
 };
 
 struct DustPuff final {
-    Vector3 center{};
+    ge3::Vector3 center{};
     float radius=0, opacity=0, rotation=0;
 };
 
 struct PrimaryDustBurst final {
     uint64_t shot=0;
-    Vector3 point{}, normal{}, tangent{};
+    ge3::Vector3 point{}, normal{}, tangent{};
     float age=0;
     bool sand=false;
 
@@ -88,7 +88,7 @@ struct PrimaryDustBurst final {
         const float lift=.075f+progress*(sand?.26f:.38f);
         const float spread=side*(.035f+(sand?.22f:.14f)*drift);
         const float carry=(sand?.27f:.16f)*drift;
-        const Vector3 center{point.x+normal.x*lift+tangent.x*carry+across.x*spread,
+        const ge3::Vector3 center{point.x+normal.x*lift+tangent.x*carry+across.x*spread,
             point.y+normal.y*lift+tangent.y*carry+across.y*spread,
             point.z+normal.z*lift+tangent.z*carry+across.z*spread};
         const float fade=smooth((t+.008f)/.035f)*(1.0f-smooth((progress-.23f)/.77f));
@@ -99,7 +99,7 @@ struct PrimaryDustBurst final {
 };
 
 inline bool SameWorldPatch(const Mark& older, const Mark& newer) {
-    const Vector3 d{older.origin.x-newer.origin.x, older.origin.y-newer.origin.y, older.origin.z-newer.origin.z};
+    const ge3::Vector3 d{older.origin.x-newer.origin.x, older.origin.y-newer.origin.y, older.origin.z-newer.origin.z};
     const float facing = older.normal.x*newer.normal.x + older.normal.y*newer.normal.y + older.normal.z*newer.normal.z;
     return older.owner==newer.owner && older.kind==newer.kind && facing>.94f &&
         d.x*d.x+d.y*d.y+d.z*d.z<newer.radius*newer.radius*.30f;
@@ -158,7 +158,7 @@ public:
         marks_.push_back(mark);
     }
     bool AddWorld(Mark mark) {
-        const auto finite=[](Vector3 p){return std::isfinite(p.x)&&std::isfinite(p.y)&&std::isfinite(p.z);};
+        const auto finite=[](ge3::Vector3 p){return std::isfinite(p.x)&&std::isfinite(p.y)&&std::isfinite(p.z);};
         const float length=std::hypot(mark.normal.x,mark.normal.y,mark.normal.z);
         if(!WorldSurface(mark.kind) || !mark.seed || !finite(mark.origin) || !finite(mark.normal) ||
             !std::isfinite(mark.radius) || mark.radius<=0 || !std::isfinite(length) || length<.001f)return false;
@@ -179,7 +179,7 @@ public:
         }
         marks_.push_back(std::move(mark));return true;
     }
-    bool AddPrimaryDust(uint64_t shot,Vector3 point,Vector3 normal,Vector3 incoming,bool sand) {
+    bool AddPrimaryDust(uint64_t shot,ge3::Vector3 point,ge3::Vector3 normal,ge3::Vector3 incoming,bool sand) {
         using namespace RailSceneryImpact;
         if(!shot || !std::isfinite(point.x) || !std::isfinite(point.y) || !std::isfinite(point.z))return false;
         normal=Unit(normal);
@@ -192,7 +192,7 @@ public:
         const float incidence=Dot(incoming,normal);
         auto tangent=Unit({incoming.x-normal.x*incidence,incoming.y-normal.y*incidence,incoming.z-normal.z*incidence});
         if(!std::isfinite(Dot(tangent,tangent)) || Dot(tangent,tangent)<.99f)
-            tangent=Unit(Cross(normal,std::abs(normal.y)<.80f?Vector3{0,1,0}:Vector3{1,0,0}));
+            tangent=Unit(Cross(normal,std::abs(normal.y)<.80f?ge3::Vector3{0,1,0}:ge3::Vector3{1,0,0}));
         if(primaryDust_.size()>=8)primaryDust_.erase(primaryDust_.begin());
         primaryDust_.push_back({shot,point,normal,tangent,0,sand});
         return true;

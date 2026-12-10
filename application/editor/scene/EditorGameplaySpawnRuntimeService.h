@@ -29,7 +29,7 @@ struct EditorGameplayRailSpawnPoint {
     std::string entityName;
     EditorGameplaySpawnKind kind = EditorGameplaySpawnKind::Player;
     EditorGameplayEnemyType enemyType = EditorGameplayEnemyType::None;
-    Vector3 worldPosition{};
+    ge3::Vector3 worldPosition{};
     float railDistance = 0.0f;
     float lateralOffset = 0.0f;
     float verticalOffset = 0.0f;

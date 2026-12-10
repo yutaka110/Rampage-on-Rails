@@ -8,10 +8,10 @@
 #include <cstdint>
 
 namespace rail_boost_detail {
-inline Vector3 Add(Vector3 a, Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
-inline Vector3 Mul(Vector3 a, float s) { return {a.x*s,a.y*s,a.z*s}; }
-inline float Dot(Vector3 a, Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
-inline Vector3 Point(Vector3 p, const Matrix4x4& m) {
+inline ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
+inline ge3::Vector3 Mul(ge3::Vector3 a, float s) { return {a.x*s,a.y*s,a.z*s}; }
+inline float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
+inline ge3::Vector3 Point(ge3::Vector3 p, const ge3::Matrix4x4& m) {
     return {p.x*m.m[0][0]+p.y*m.m[1][0]+p.z*m.m[2][0]+m.m[3][0],
         p.x*m.m[0][1]+p.y*m.m[1][1]+p.z*m.m[2][1]+m.m[3][1],
         p.x*m.m[0][2]+p.y*m.m[1][2]+p.z*m.m[2][2]+m.m[3][2]};
@@ -22,7 +22,7 @@ inline float Smooth(float x) { x=(std::clamp)(x,0.0f,1.0f); return x*x*(3-2*x); 
 // Shared by the physical exhaust housings and the body-attached VFX.
 struct RailBoostExhaust final {
     static constexpr float RootX=2.55f, RootY=0.02f, RootZ=0.70f;
-    static Vector3 Root(float side) { return {side*RootX,RootY,RootZ}; }
+    static ge3::Vector3 Root(float side) { return {side*RootX,RootY,RootZ}; }
 };
 
 struct RailBoostPresentationInput final {
@@ -32,26 +32,26 @@ struct RailBoostPresentationInput final {
     bool manualBoostStarted=false;
     bool manualBoostSustaining=false;
     bool manualBoostHeld=false;
-    Matrix4x4 bodyWorld=MakeIdentity4x4();
-    Vector3 ground{}, forward{0,0,1}, right{1,0,0}, up{0,1,0};
+    ge3::Matrix4x4 bodyWorld=ge3::MakeIdentity4x4();
+    ge3::Vector3 ground{}, forward{0,0,1}, right{1,0,0}, up{0,1,0};
 };
 struct RailBoostRibbon final {
-    Vector3 head{}, tail{};
+    ge3::Vector3 head{}, tail{};
     float width=0, opacity=0;
     bool propulsion=false;
     bool wake=false;
 };
 struct RailBoostIgnitionFlame final {
-    Vector3 nozzle{}, tip{};
+    ge3::Vector3 nozzle{}, tip{};
     float width=0;
 };
 struct RailBoostDust final {
-    Vector3 center{};
+    ge3::Vector3 center{};
     float radius=0, opacity=0;
     uint32_t seed=0;
 };
 struct RailBoostGroundMark final {
-    Vector3 center{},horizontal{},vertical{};
+    ge3::Vector3 center{},horizontal{},vertical{};
     float opacity=0;
     uint32_t seed=0;
 };
@@ -67,9 +67,9 @@ struct RailBoostPresentationFrame final {
     float strength=0, animationUvY=0, ignition=0, ignitionShock=0,thrust=0;
     float manualFlash=0, manualFlame=0, manualFlameDissolve=0, manualCore=0, nozzleOpacity=0;
     std::array<RailBoostIgnitionFlame,2> ignitionFlames{};
-    std::array<Vector4,2> lights{}; // world position + local radiance strength
-    Vector3 exhaustRight{1,0,0}, exhaustUp{0,1,0};
-    Vector3 ignitionFlameRight{1,0,0};
+    std::array<ge3::Vector4,2> lights{}; // world position + local radiance strength
+    ge3::Vector3 exhaustRight{1,0,0}, exhaustUp{0,1,0};
+    ge3::Vector3 ignitionFlameRight{1,0,0};
 };
 
 // Bounded world-space exhaust, wheel dust and near-ground air streaks. Only
@@ -91,7 +91,7 @@ public:
         const float dt=(std::min)(in.deltaTime,0.1f);
         float travel=initialized_ ? in.distance-previousDistance_ : 0;
         if (travel<0 || travel>24) { Reset(); travel=0; }
-        const Vector3 from=initialized_ ? previousGround_ : in.ground;
+        const ge3::Vector3 from=initialized_ ? previousGround_ : in.ground;
         initialized_=true; previousDistance_=in.distance; previousGround_=in.ground;
         const bool manualReleased = manualWasHeld_ && !in.manualBoostHeld && frame_.manualCore > .005f &&
             frame_.ribbonCount >= 2 && frame_.ribbons[0].propulsion && !frame_.ribbons[0].wake;
@@ -195,7 +195,7 @@ public:
                 const float side = i == 0 ? -1.0f : 1.0f;
                 auto root = RailBoostExhaust::Root(side);
                 root.z -= .06f;
-                const auto tip = Vector3{root.x, root.y, root.z - (2.65f + 3.68f * flare * (1.0f - .30f * settle))};
+                const auto tip = ge3::Vector3{root.x, root.y, root.z - (2.65f + 3.68f * flare * (1.0f - .30f * settle))};
                 frame_.ignitionFlames[i] = {rail_boost_detail::Point(root, in.bodyWorld),
                     rail_boost_detail::Point(tip, in.bodyWorld), .68f + 2.55f * flare * (1.0f - .68f * settle)};
             }
@@ -264,19 +264,19 @@ private:
     struct ManualExhaustWake {
         std::array<RailBoostRibbon,2> jets{};
         std::array<RailBoostIgnitionFlame,2> edges{};
-        Vector3 edgeRight{1,0,0};
-        Vector3 velocity{};
+        ge3::Vector3 edgeRight{1,0,0};
+        ge3::Vector3 velocity{};
         float edgeOpacity=0, edgeDissolve=0;
         float age=ManualWakeSeconds;
     } manualWake_;
     struct Particle {
-        Vector3 origin{},velocity{},direction{};
+        ge3::Vector3 origin{},velocity{},direction{};
         float age=0,life=0,size=0,strength=0;
         uint32_t seed=0;
         bool live=false,wind=false;
     };
     float Random() { seed_=seed_*1664525u+1013904223u; return float(seed_>>8)*(1.0f/16777216.0f); }
-    void Spawn(const RailBoostPresentationInput& in,Vector3 ground,bool wind,float age) {
+    void Spawn(const RailBoostPresentationInput& in,ge3::Vector3 ground,bool wind,float age) {
         const size_t begin=wind?40:0,end=wind?particles_.size():40;
         size_t slot=begin;
         for (size_t i=begin;i<end;++i) {
@@ -292,7 +292,7 @@ private:
         p.origin=rail_boost_detail::Add(ground,rail_boost_detail::Add(
             rail_boost_detail::Mul(in.forward,ahead),rail_boost_detail::Add(
             rail_boost_detail::Mul(in.right,lateral),rail_boost_detail::Mul(in.up,height))));
-        p.velocity=wind?Vector3{}:rail_boost_detail::Add(rail_boost_detail::Mul(in.right,sign*(1.0f+Random())),
+        p.velocity=wind?ge3::Vector3{}:rail_boost_detail::Add(rail_boost_detail::Mul(in.right,sign*(1.0f+Random())),
             rail_boost_detail::Add(rail_boost_detail::Mul(in.up,0.4f+Random()*0.4f),
             rail_boost_detail::Mul(in.forward,-in.speed*0.045f)));
         p.direction=in.forward;
@@ -319,7 +319,7 @@ private:
     std::array<GroundParticle,32> ground_{};
     std::array<Particle,40+RailBoostPresentationFrame::MaximumWindRibbons> particles_{};
     RailBoostPresentationFrame frame_{};
-    Vector3 previousGround_{};
+    ge3::Vector3 previousGround_{};
     float previousDistance_=0, strength_=0,nearStrength_=0,clock_=0,dustDistance_=0,windDistance_=0,nearDistance_=0;
     bool initialized_=false;
     uint32_t seed_=8041,serial_=0;

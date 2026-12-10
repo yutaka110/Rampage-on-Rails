@@ -18,8 +18,8 @@ struct EditorGimmickRuntimeInteractionInput {
     EditorGimmickRuntimeWorld* world = nullptr;
     EditorGimmickRuntimeEventRouter* eventRouter = nullptr;
     const EditorGimmickPresentationPhysicsAdapter* physics = nullptr;
-    Vector3 rayOrigin{};
-    Vector3 rayDirection{0.0f, 0.0f, 1.0f};
+    ge3::Vector3 rayOrigin{};
+    ge3::Vector3 rayDirection{0.0f, 0.0f, 1.0f};
     std::string sourceEntityGuid;
     bool interactionDown = false;
     bool inputAllowed = true;

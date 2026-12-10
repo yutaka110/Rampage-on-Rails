@@ -67,11 +67,11 @@ std::string ReadFirstTexturePath(
     return {};
 }
 
-MaterialData ReadMaterialData(
+ge3::MaterialData ReadMaterialData(
     const aiMaterial* material,
     const std::string& directoryPath,
     uint32_t materialIndex) {
-    MaterialData result;
+    ge3::MaterialData result;
     result.name = "material_" + std::to_string(materialIndex);
     if (material == nullptr) {
         return result;
@@ -104,7 +104,7 @@ MaterialData ReadMaterialData(
     return result;
 }
 
-Matrix4x4 MakeInverseBindPoseMatrix(const aiMatrix4x4& offsetMatrix) {
+ge3::Matrix4x4 MakeInverseBindPoseMatrix(const aiMatrix4x4& offsetMatrix) {
     aiMatrix4x4 bindPoseMatrixAssimp = offsetMatrix;
     bindPoseMatrixAssimp.Inverse();
 
@@ -113,20 +113,20 @@ Matrix4x4 MakeInverseBindPoseMatrix(const aiMatrix4x4& offsetMatrix) {
     aiQuaternion rotate{};
     bindPoseMatrixAssimp.Decompose(scale, rotate, translate);
 
-    Matrix4x4 bindPoseMatrix = MakeAffineMatrix(
-        Vector3{ scale.x, scale.y, scale.z },
-        Normalize(Quaternion{ rotate.x, rotate.y, rotate.z, rotate.w }),
-        Vector3{ translate.x, translate.y, translate.z });
-    return Inverse(bindPoseMatrix);
+    ge3::Matrix4x4 bindPoseMatrix = ge3::MakeAffineMatrix(
+        ge3::Vector3{ scale.x, scale.y, scale.z },
+        ge3::Normalize(ge3::Quaternion{ rotate.x, rotate.y, rotate.z, rotate.w }),
+        ge3::Vector3{ translate.x, translate.y, translate.z });
+    return ge3::Inverse(bindPoseMatrix);
 }
 
 constexpr float kGeometryEpsilonSquared = 1.0e-12f;
 
-Vector3 Subtract(const Vector3& lhs, const Vector3& rhs) noexcept {
+ge3::Vector3 Subtract(const ge3::Vector3& lhs, const ge3::Vector3& rhs) noexcept {
     return {lhs.x - rhs.x, lhs.y - rhs.y, lhs.z - rhs.z};
 }
 
-Vector3 Cross(const Vector3& lhs, const Vector3& rhs) noexcept {
+ge3::Vector3 Cross(const ge3::Vector3& lhs, const ge3::Vector3& rhs) noexcept {
     return {
         lhs.y * rhs.z - lhs.z * rhs.y,
         lhs.z * rhs.x - lhs.x * rhs.z,
@@ -134,48 +134,48 @@ Vector3 Cross(const Vector3& lhs, const Vector3& rhs) noexcept {
     };
 }
 
-float Dot(const Vector3& lhs, const Vector3& rhs) noexcept {
+float Dot(const ge3::Vector3& lhs, const ge3::Vector3& rhs) noexcept {
     return lhs.x * rhs.x + lhs.y * rhs.y + lhs.z * rhs.z;
 }
 
-float LengthSquared(const Vector3& value) noexcept {
+float LengthSquared(const ge3::Vector3& value) noexcept {
     return Dot(value, value);
 }
 
-bool IsFinite(const Vector3& value) noexcept {
+bool IsFinite(const ge3::Vector3& value) noexcept {
     return std::isfinite(value.x) &&
         std::isfinite(value.y) &&
         std::isfinite(value.z);
 }
 
-Vector3 Position3(const VertexData& vertex) noexcept {
+ge3::Vector3 Position3(const ge3::VertexData& vertex) noexcept {
     return {vertex.position.x, vertex.position.y, vertex.position.z};
 }
 
-Vector3 Add(const Vector3& lhs, const Vector3& rhs) noexcept {
+ge3::Vector3 Add(const ge3::Vector3& lhs, const ge3::Vector3& rhs) noexcept {
     return {lhs.x + rhs.x, lhs.y + rhs.y, lhs.z + rhs.z};
 }
 
 } // namespace
 
 ModelGeometryOrientationStats RepairModelGeometryOrientation(
-    ModelData& modelData) noexcept {
+    ge3::ModelData& modelData) noexcept {
     ModelGeometryOrientationStats stats{};
-    std::vector<Vector3> generatedNormals(modelData.vertices.size(), Vector3{});
+    std::vector<ge3::Vector3> generatedNormals(modelData.vertices.size(), ge3::Vector3{});
     std::vector<bool> needsGeneratedNormal(modelData.vertices.size(), false);
 
     for (size_t vertexIndex = 0; vertexIndex < modelData.vertices.size(); ++vertexIndex) {
-        VertexData& vertex = modelData.vertices[vertexIndex];
+        ge3::VertexData& vertex = modelData.vertices[vertexIndex];
         if (!IsFinite(vertex.normal) ||
             LengthSquared(vertex.normal) <= kGeometryEpsilonSquared) {
             vertex.normal = {};
             needsGeneratedNormal[vertexIndex] = true;
         } else {
-            vertex.normal = Normalize(vertex.normal);
+            vertex.normal = ge3::Normalize(vertex.normal);
         }
     }
 
-    for (SubMeshData& subMesh : modelData.subMeshes) {
+    for (ge3::SubMeshData& subMesh : modelData.subMeshes) {
         const uint64_t rangeEnd =
             static_cast<uint64_t>(subMesh.indexStart) + subMesh.indexCount;
         if (rangeEnd > modelData.indices.size()) {
@@ -193,20 +193,20 @@ ModelGeometryOrientationStats RepairModelGeometryOrientation(
             }
 
             ++stats.triangleCount;
-            const Vector3 edge1 = Subtract(
+            const ge3::Vector3 edge1 = Subtract(
                 Position3(modelData.vertices[index1]),
                 Position3(modelData.vertices[index0]));
-            const Vector3 edge2 = Subtract(
+            const ge3::Vector3 edge2 = Subtract(
                 Position3(modelData.vertices[index2]),
                 Position3(modelData.vertices[index0]));
-            Vector3 faceNormal = Cross(edge1, edge2);
+            ge3::Vector3 faceNormal = Cross(edge1, edge2);
             if (!IsFinite(faceNormal) ||
                 LengthSquared(faceNormal) <= kGeometryEpsilonSquared) {
                 ++stats.degenerateTriangleCount;
                 continue;
             }
 
-            const Vector3 authoredNormal = Add(
+            const ge3::Vector3 authoredNormal = Add(
                 Add(modelData.vertices[index0].normal, modelData.vertices[index1].normal),
                 modelData.vertices[index2].normal);
             if (LengthSquared(authoredNormal) > kGeometryEpsilonSquared &&
@@ -219,7 +219,7 @@ ModelGeometryOrientationStats RepairModelGeometryOrientation(
                 ++stats.repairedWindingCount;
             }
 
-            faceNormal = Normalize(faceNormal);
+            faceNormal = ge3::Normalize(faceNormal);
             for (const uint32_t vertexIndex : {index0, index1, index2}) {
                 if (needsGeneratedNormal[vertexIndex]) {
                     generatedNormals[vertexIndex] = Add(
@@ -233,23 +233,23 @@ ModelGeometryOrientationStats RepairModelGeometryOrientation(
         if (!needsGeneratedNormal[vertexIndex]) {
             continue;
         }
-        const Vector3 generated = generatedNormals[vertexIndex];
+        const ge3::Vector3 generated = generatedNormals[vertexIndex];
         if (LengthSquared(generated) > kGeometryEpsilonSquared) {
-            modelData.vertices[vertexIndex].normal = Normalize(generated);
+            modelData.vertices[vertexIndex].normal = ge3::Normalize(generated);
             ++stats.regeneratedNormalCount;
         }
     }
     return stats;
 }
 
-bool ValidateModelGeometryOrientation(const ModelData& modelData) noexcept {
-    for (const VertexData& vertex : modelData.vertices) {
+bool ValidateModelGeometryOrientation(const ge3::ModelData& modelData) noexcept {
+    for (const ge3::VertexData& vertex : modelData.vertices) {
         if (!IsFinite(vertex.normal) ||
             std::fabs(LengthSquared(vertex.normal) - 1.0f) > 0.01f) {
             return false;
         }
     }
-    for (const SubMeshData& subMesh : modelData.subMeshes) {
+    for (const ge3::SubMeshData& subMesh : modelData.subMeshes) {
         const uint64_t rangeEnd =
             static_cast<uint64_t>(subMesh.indexStart) + subMesh.indexCount;
         if (rangeEnd > modelData.indices.size()) {
@@ -264,13 +264,13 @@ bool ValidateModelGeometryOrientation(const ModelData& modelData) noexcept {
                 index2 >= modelData.vertices.size()) {
                 return false;
             }
-            const Vector3 faceNormal = Cross(
+            const ge3::Vector3 faceNormal = Cross(
                 Subtract(Position3(modelData.vertices[index1]), Position3(modelData.vertices[index0])),
                 Subtract(Position3(modelData.vertices[index2]), Position3(modelData.vertices[index0])));
             if (LengthSquared(faceNormal) <= kGeometryEpsilonSquared) {
                 continue;
             }
-            const Vector3 vertexNormal = Add(
+            const ge3::Vector3 vertexNormal = Add(
                 Add(modelData.vertices[index0].normal, modelData.vertices[index1].normal),
                 modelData.vertices[index2].normal);
             if (LengthSquared(vertexNormal) <= kGeometryEpsilonSquared ||
@@ -282,19 +282,19 @@ bool ValidateModelGeometryOrientation(const ModelData& modelData) noexcept {
     return true;
 }
 
-Node ReadNode(aiNode* node);
+ge3::Node ReadNode(aiNode* node);
 
-ModelData LoadObjFile_Assimp(
+ge3::ModelData LoadObjFile_Assimp(
     const std::string& directoryPath,
     const std::string& filename) {
-    ModelData modelData{};
+    ge3::ModelData modelData{};
     modelData.vertices.clear();
     modelData.indices.clear();
     modelData.skinClusterData.clear();
     modelData.subMeshes.clear();
     modelData.materials.clear();
     modelData.material.textureFilePath.clear();
-    modelData.rootNode.localMatrix = MakeIdentity4x4();
+    modelData.rootNode.localMatrix = ge3::MakeIdentity4x4();
 
     const std::string filePath = JoinPath(directoryPath, filename);
 
@@ -321,7 +321,7 @@ ModelData LoadObjFile_Assimp(
         }
     }
     if (modelData.materials.empty()) {
-        modelData.materials.push_back(MaterialData{"material_0"});
+        modelData.materials.push_back(ge3::MaterialData{"material_0"});
     }
 
     for (unsigned meshIndex = 0; meshIndex < scene->mNumMeshes; ++meshIndex) {
@@ -339,7 +339,7 @@ ModelData LoadObjFile_Assimp(
                 ? mesh->mTextureCoords[0][vertexIndex]
                 : aiVector3D{};
 
-            VertexData v{};
+            ge3::VertexData v{};
             v.position = { p.x, p.y, p.z, 1.0f };
             v.texcoord = { uv.x, uv.y };
             v.normal = { n.x, n.y, n.z };
@@ -381,13 +381,13 @@ ModelData LoadObjFile_Assimp(
             }
 
             const std::string jointName = bone->mName.C_Str();
-            JointWeightData& jointWeightData = modelData.skinClusterData[jointName];
+            ge3::JointWeightData& jointWeightData = modelData.skinClusterData[jointName];
             jointWeightData.inverseBindPoseMatrix =
                 MakeInverseBindPoseMatrix(bone->mOffsetMatrix);
 
             for (unsigned weightIndex = 0; weightIndex < bone->mNumWeights; ++weightIndex) {
                 const aiVertexWeight& weight = bone->mWeights[weightIndex];
-                jointWeightData.vertexWeights.push_back(VertexWeightData{
+                jointWeightData.vertexWeights.push_back(ge3::VertexWeightData{
                     weight.mWeight,
                     baseVertex + weight.mVertexId,
                 });
@@ -399,14 +399,14 @@ ModelData LoadObjFile_Assimp(
         modelData.rootNode = ReadNode(scene->mRootNode);
     }
 
-    EnsureModelDataMaterialLayout(modelData);
+    ge3::EnsureModelDataMaterialLayout(modelData);
     RepairModelGeometryOrientation(modelData);
 
     return modelData;
 }
 
-Node ReadNode(aiNode* node) {
-    Node result;
+ge3::Node ReadNode(aiNode* node) {
+    ge3::Node result;
 
     aiVector3D scale{};
     aiVector3D translate{};
@@ -414,9 +414,9 @@ Node ReadNode(aiNode* node) {
     node->mTransformation.Decompose(scale, rotate, translate);
 
     result.transform.scale = { scale.x, scale.y, scale.z };
-    result.transform.rotate = Normalize(Quaternion{ rotate.x, rotate.y, rotate.z, rotate.w });
+    result.transform.rotate = ge3::Normalize(ge3::Quaternion{ rotate.x, rotate.y, rotate.z, rotate.w });
     result.transform.translate = { translate.x, translate.y, translate.z };
-    result.localMatrix = MakeAffineMatrix(
+    result.localMatrix = ge3::MakeAffineMatrix(
         result.transform.scale,
         result.transform.rotate,
         result.transform.translate);
@@ -431,7 +431,7 @@ Node ReadNode(aiNode* node) {
     return result;
 }
 
-ModelClosedSurfaceAudit AuditModelClosedSurface(const ModelData& model) {
+ModelClosedSurfaceAudit AuditModelClosedSurface(const ge3::ModelData& model) {
     ModelClosedSurfaceAudit result;
     std::map<std::array<float,3>,uint32_t> positions;
     std::vector<uint32_t> welded;
@@ -450,7 +450,7 @@ ModelClosedSurfaceAudit AuditModelClosedSurface(const ModelData& model) {
         if(std::any_of(face.begin(),face.end(),[&](uint32_t j){return j>=model.vertices.size();})) {
             ++result.invalidTriangles;continue;
         }
-        const Vector3 a=Position3(model.vertices[face[0]]),b=Position3(model.vertices[face[1]]),c=Position3(model.vertices[face[2]]);
+        const ge3::Vector3 a=Position3(model.vertices[face[0]]),b=Position3(model.vertices[face[1]]),c=Position3(model.vertices[face[2]]);
         if(LengthSquared(Cross(Subtract(b,a),Subtract(c,a)))<=kGeometryEpsilonSquared) ++result.invalidTriangles;
         result.signedVolume += (double(a.x)*(double(b.y)*c.z-double(b.z)*c.y)+
             double(a.y)*(double(b.z)*c.x-double(b.x)*c.z)+double(a.z)*(double(b.x)*c.y-double(b.y)*c.x))/6.0;

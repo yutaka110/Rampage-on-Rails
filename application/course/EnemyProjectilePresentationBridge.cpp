@@ -19,34 +19,34 @@ bool IsOrdinaryProjectileIntercept(std::string_view id) noexcept {
 
 namespace {
 
-Vector3 Add(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
-Vector3 Subtract(Vector3 a, Vector3 b) noexcept {
+ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
-Vector3 Scale(Vector3 value, float scale) noexcept {
+ge3::Vector3 Scale(ge3::Vector3 value, float scale) noexcept {
     return {value.x * scale, value.y * scale, value.z * scale};
 }
 
-float Dot(Vector3 a, Vector3 b) noexcept {
+float Dot(ge3::Vector3 a, ge3::Vector3 b) noexcept {
     return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
-float Length(Vector3 value) noexcept {
+float Length(ge3::Vector3 value) noexcept {
     return std::sqrt(Dot(value, value));
 }
 
-Vector3 NormalizeOr(Vector3 value, Vector3 fallback) noexcept {
+ge3::Vector3 NormalizeOr(ge3::Vector3 value, ge3::Vector3 fallback) noexcept {
     const float length = Length(value);
     return length > 0.00001f
         ? Scale(value, 1.0f / length)
         : fallback;
 }
 
-Vector3 ResolveRailLocal(
+ge3::Vector3 ResolveRailLocal(
     const RailPath& railPath,
     float distance,
     float lateral,
@@ -57,7 +57,7 @@ Vector3 ResolveRailLocal(
 EnemyProjectilePresentation BuildPresentation(
     const EnemyProjectileRuntimeState& projectile,
     const RailPath& railPath,
-    Vector3 playerWorld,
+    ge3::Vector3 playerWorld,
     float playerDistance,
     const EnemyProjectilePresentationSettings& settings,
     bool spawnedThisFrame) {
@@ -85,7 +85,7 @@ EnemyProjectilePresentation BuildPresentation(
         previousDistance,
         projectile.previousLateralOffset,
         projectile.previousVerticalOffset);
-    Vector3 fallbackDirection = projectile.forwardSpeed < 0.0f
+    ge3::Vector3 fallbackDirection = projectile.forwardSpeed < 0.0f
         ? Scale(sample.tangent, -1.0f)
         : sample.tangent;
     if (spawnedThisFrame && (RailGroundBattery::IsProjectile(projectile.definitionId) ||
@@ -138,7 +138,7 @@ void EnemyProjectilePresentationBridge::Update(
         return;
     }
 
-    const Vector3 playerWorld = ResolveRailLocal(
+    const ge3::Vector3 playerWorld = ResolveRailLocal(
         *input.railPath,
         input.playerDistance,
         input.playerLateralOffset,
@@ -177,10 +177,10 @@ void EnemyProjectilePresentationBridge::Update(
             spawned);
         // Carrier rounds can already have advanced on their firing tick.
         // Emit from the bore at the start of that first sweep.
-        const Vector3 eventPosition = (RailHeavy::IsProjectile(projectile.definitionId) ||
+        const ge3::Vector3 eventPosition = (RailHeavy::IsProjectile(projectile.definitionId) ||
             RailGatling::IsProjectile(projectile.definitionId)) ?
             visual.previousWorldPosition : visual.worldPosition;
-        const Vector3 eventMotionDirection = visual.motionDirection;
+        const ge3::Vector3 eventMotionDirection = visual.motionDirection;
         if (interceptedAtLaunch) {
             visual.interceptionRadius=(std::max)(.05f,projectile.radius*projectile.shootDownRadiusScale);
         } else {

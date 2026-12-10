@@ -95,7 +95,7 @@ std::string SanitizedName(std::string_view value) {
     return result.empty() ? "course" : result;
 }
 
-void ExpandBounds(Vector3 point, Vector3& minimum, Vector3& maximum) {
+void ExpandBounds(ge3::Vector3 point, ge3::Vector3& minimum, ge3::Vector3& maximum) {
     minimum.x = (std::min)(minimum.x, point.x);
     minimum.y = (std::min)(minimum.y, point.y);
     minimum.z = (std::min)(minimum.z, point.z);
@@ -130,8 +130,8 @@ CourseTerrainMapTile BuildTile(
         for (uint32_t column = 0; column <= radialSegments; ++column) {
             const float angle = kTau * static_cast<float>(column) /
                 static_cast<float>(radialSegments);
-            Vector3 normal{};
-            const Vector3 position = field.SurfacePoint(distance, angle, &normal);
+            ge3::Vector3 normal{};
+            const ge3::Vector3 position = field.SurfacePoint(distance, angle, &normal);
             tile.vertices.push_back({position, normal});
             openingMasks.push_back(field.OpeningMask(distance, angle));
             ExpandBounds(position, tile.worldMinimum, tile.worldMaximum);

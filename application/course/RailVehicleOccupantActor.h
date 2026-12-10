@@ -10,7 +10,7 @@ struct RailVehicleOccupantActorDefinition final {
     uint32_t actorId = 0xF0000002u;
     std::string meshId = "rail_vehicle.occupant";
     std::string fallbackMeshId = "animated_cube";
-    Vector3 visualScale{0.48f, 0.72f, 0.42f};
+    ge3::Vector3 visualScale{0.48f, 0.72f, 0.42f};
     float visualHeightOffset = 1.35f;
     float maximumDrawDistance = 2000.0f;
     bool visible = true;
@@ -20,7 +20,7 @@ struct RailVehicleOccupantActorDefinition final {
 
 struct RailVehicleOccupantActorInput final {
     const RailVehicleMountedEvasionPresentationFrame* presentation = nullptr;
-    Vector3 cameraWorldPosition{};
+    ge3::Vector3 cameraWorldPosition{};
 };
 
 // Render-ready, presentation-only mounted occupant. A dedicated actor keeps
@@ -32,8 +32,8 @@ struct RailVehicleOccupantActorFrame final {
     uint32_t actorId = 0;
     std::string meshId;
     std::string fallbackMeshId;
-    Matrix4x4 worldMatrix = MakeIdentity4x4();
-    Vector3 position{};
+    ge3::Matrix4x4 worldMatrix = ge3::MakeIdentity4x4();
+    ge3::Vector3 position{};
     RailVehicleOccupantPosePhase posePhase =
         RailVehicleOccupantPosePhase::MountedIdle;
     float poseWeight = 0.0f;

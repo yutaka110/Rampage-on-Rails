@@ -20,7 +20,7 @@ float RadiansToDegrees(float radians) {
     return radians * 180.0f / kPi;
 }
 
-Vector3 RadiansToDegrees(const Vector3& radians) {
+ge3::Vector3 RadiansToDegrees(const ge3::Vector3& radians) {
     return {
         RadiansToDegrees(radians.x),
         RadiansToDegrees(radians.y),
@@ -28,7 +28,7 @@ Vector3 RadiansToDegrees(const Vector3& radians) {
     };
 }
 
-Vector3 DegreesToRadians(const Vector3& degrees) {
+ge3::Vector3 DegreesToRadians(const ge3::Vector3& degrees) {
     return {
         DegreesToRadians(degrees.x),
         DegreesToRadians(degrees.y),
@@ -42,7 +42,7 @@ std::string FormatCourseFloat(float value) {
     return buffer;
 }
 
-std::string FormatCourseVector3(const Vector3& value) {
+std::string FormatCourseVector3(const ge3::Vector3& value) {
     char buffer[128]{};
     std::snprintf(buffer, sizeof(buffer), "%.6f, %.6f, %.6f", value.x, value.y, value.z);
     return buffer;
@@ -72,8 +72,8 @@ bool ParseTerrainGizmoTransform(
     float& lateral,
     float& vertical,
     float& forward,
-    Vector3& scale,
-    Vector3& rotation) {
+    ge3::Vector3& scale,
+    ge3::Vector3& rotation) {
     return sscanf_s(
         value.c_str(),
         "distance=%f lateral=%f vertical=%f forward=%f scale=(%f, %f, %f) rotationRad=(%f, %f, %f)",
@@ -94,9 +94,9 @@ bool ParseRockGizmoTransform(
     float& distance,
     float& minScale,
     float& maxScale,
-    Vector3& spread,
+    ge3::Vector3& spread,
     float& clearLaneRadius,
-    Vector3& rotation) {
+    ge3::Vector3& rotation) {
     return sscanf_s(
         value.c_str(),
         "distance=%f minScale=%f maxScale=%f spread=(%f, %f, %f) clearLane=%f rotationRad=(%f, %f, %f)",
@@ -116,7 +116,7 @@ bool SameFloat(float a, float b) {
     return std::fabs(a - b) <= 0.0001f;
 }
 
-bool SameVector3(const Vector3& a, const Vector3& b) {
+bool SameVector3(const ge3::Vector3& a, const ge3::Vector3& b) {
     return SameFloat(a.x, b.x) && SameFloat(a.y, b.y) && SameFloat(a.z, b.z);
 }
 
@@ -179,7 +179,7 @@ bool AssignFloat(float& target, float value) {
     return true;
 }
 
-bool AssignVector3(Vector3& target, const Vector3& value) {
+bool AssignVector3(ge3::Vector3& target, const ge3::Vector3& value) {
     if (SameVector3(target, value)) {
         return false;
     }
@@ -461,8 +461,8 @@ bool CourseObjectPropertyAdapter::Set(
             float lateral = placement->lateralOffset;
             float vertical = placement->verticalOffset;
             float forward = placement->forwardOffset;
-            Vector3 scale = placement->scale;
-            Vector3 rotation = placement->rotation;
+            ge3::Vector3 scale = placement->scale;
+            ge3::Vector3 rotation = placement->rotation;
             if (!ParseTerrainGizmoTransform(
                     value.stringValue,
                     distance,
@@ -528,9 +528,9 @@ bool CourseObjectPropertyAdapter::Set(
             float distance = cluster->distance;
             float minScale = cluster->minScale;
             float maxScale = cluster->maxScale;
-            Vector3 spread = cluster->spread;
+            ge3::Vector3 spread = cluster->spread;
             float clearLaneRadius = cluster->clearLaneRadius;
-            Vector3 rotation = cluster->rotation;
+            ge3::Vector3 rotation = cluster->rotation;
             if (!ParseRockGizmoTransform(
                     value.stringValue,
                     distance,

@@ -88,13 +88,13 @@ enum class EditorEqsQueryStatus : uint8_t {
 
 struct EditorEqsQueryContext {
     std::string ownerEntityGuid;
-    Vector3 origin{};
-    Vector3 target{};
+    ge3::Vector3 origin{};
+    ge3::Vector3 target{};
     std::string smartObjectType;
 };
 
 struct EditorEqsItem {
-    Vector3 position{};
+    ge3::Vector3 position{};
     std::string smartObjectEntityGuid;
     std::string smartObjectSlotId;
     float score = 0.0f;
@@ -120,7 +120,7 @@ struct EditorSmartObjectSlot {
     std::string entityGuid;
     std::string slotId;
     std::string type;
-    Vector3 position{};
+    ge3::Vector3 position{};
     float interactionRadius = 1.0f;
     int32_t priority = 0;
     float leaseSeconds = 5.0f;
@@ -138,7 +138,7 @@ struct EditorSmartObjectReservationRequest {
     std::string smartObjectEntityGuid;
     std::string slotId;
     std::string type;
-    Vector3 requesterPosition{};
+    ge3::Vector3 requesterPosition{};
     float maximumDistance = 100.0f;
 };
 
@@ -152,9 +152,9 @@ struct EditorSmartObjectReservation {
 
 struct EditorCrowdAgentSnapshot {
     std::string entityGuid;
-    Vector3 position{};
-    Vector3 preferredVelocity{};
-    Vector3 steeringVelocity{};
+    ge3::Vector3 position{};
+    ge3::Vector3 preferredVelocity{};
+    ge3::Vector3 steeringVelocity{};
     float radius = 0.5f;
     float maximumSpeed = 3.0f;
     uint32_t consideredNeighbors = 0;

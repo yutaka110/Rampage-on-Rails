@@ -9,7 +9,7 @@ inline constexpr char Mesh[] = "cavern_lightning_hull";
 inline constexpr char Projectile[] = "enemy_cavern_lightning";
 inline constexpr char Visual[] = "visual_cavern_lightning";
 inline constexpr int HullMaterialMode = 29;
-inline constexpr Vector3 Muzzle{0.0f, -.27f, -1.598f};
+inline constexpr ge3::Vector3 Muzzle{0.0f, -.27f, -1.598f};
 inline constexpr float CoreUv = 162.0f;
 inline constexpr float WakeUv = 164.0f;
 inline constexpr float ArcUv = 166.0f;

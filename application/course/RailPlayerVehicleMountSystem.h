@@ -29,7 +29,7 @@ struct RailPlayerVehicleMountRuntimeState final {
 struct RailPlayerVehicleMountFrame final {
     RailPlayerVehicleMountRuntimeState state{};
     RailPlayerMovementFrame playerMovementFrame{};
-    Vector3 playerWorldPosition{};
+    ge3::Vector3 playerWorldPosition{};
     float railLateralOffset = 0.0f;
     float railVerticalOffset = 0.0f;
     bool playerMovementUpdated = false;

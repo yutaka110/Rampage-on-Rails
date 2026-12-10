@@ -18,7 +18,7 @@ CourseRailStrokePreviewFrame CourseRailStrokePreviewRenderer::Build(
     for (std::size_t index = 1; index < raw.size(); ++index) {
         frame.lines.push_back({raw[index - 1], raw[index], rawColor, style_.rawThickness});
     }
-    std::vector<Vector2> fittedMap;
+    std::vector<ge3::Vector2> fittedMap;
     fittedMap.reserve(fitted.size());
     for (const RailPathControlPoint& point : fitted) {
         const auto projected = projection.ProjectWorldScreenOnly(point.position);

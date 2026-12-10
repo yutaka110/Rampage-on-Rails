@@ -211,12 +211,12 @@ D3D12_GPU_DESCRIPTOR_HANDLE AppRenderResources::GetGPUDescriptorHandle(
 }
 
 bool AppRenderResources::InitializeSharedSpriteQuad(ComPtr<ID3D12Device> device) {
-    sharedSpriteQuadVertexResource_ = CreateBufferResource(device, sizeof(VertexData) * 6);
+    sharedSpriteQuadVertexResource_ = ge3::graphics::CreateBufferResource(device, sizeof(ge3::VertexData) * 6);
     if (sharedSpriteQuadVertexResource_ == nullptr) {
         return false;
     }
 
-    VertexData* vertices = nullptr;
+    ge3::VertexData* vertices = nullptr;
     HRESULT hr = sharedSpriteQuadVertexResource_->Map(
         0,
         nullptr,
@@ -253,8 +253,8 @@ bool AppRenderResources::InitializeSharedSpriteQuad(ComPtr<ID3D12Device> device)
 
     sharedSpriteQuadVertexBufferView_.BufferLocation =
         sharedSpriteQuadVertexResource_->GetGPUVirtualAddress();
-    sharedSpriteQuadVertexBufferView_.SizeInBytes = sizeof(VertexData) * 6;
-    sharedSpriteQuadVertexBufferView_.StrideInBytes = sizeof(VertexData);
+    sharedSpriteQuadVertexBufferView_.SizeInBytes = sizeof(ge3::VertexData) * 6;
+    sharedSpriteQuadVertexBufferView_.StrideInBytes = sizeof(ge3::VertexData);
     return true;
 }
 

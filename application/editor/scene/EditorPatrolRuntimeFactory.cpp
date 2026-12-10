@@ -35,7 +35,7 @@ const EditorSceneProperty* FindProperty(
     return found == component.properties.end() ? nullptr : &*found;
 }
 
-bool ParseVector3(std::string_view text, Vector3& value) {
+bool ParseVector3(std::string_view text, ge3::Vector3& value) {
     std::istringstream input{std::string(text)};
     input.imbue(std::locale::classic());
     if (!(input >> value.x >> value.y >> value.z) ||
@@ -72,9 +72,9 @@ AffineTransform Multiply(
 }
 
 AffineTransform MakeLocalTransform(
-    const Vector3& translation,
-    const Vector3& rotation,
-    const Vector3& scale) {
+    const ge3::Vector3& translation,
+    const ge3::Vector3& rotation,
+    const ge3::Vector3& scale) {
     const double cx = std::cos(rotation.x);
     const double sx = std::sin(rotation.x);
     const double cy = std::cos(rotation.y);
@@ -113,10 +113,10 @@ bool LocalTransform(
         output = {};
         return true;
     }
-    Vector3 translation{};
-    Vector3 rotation{};
-    Vector3 scale{1.0f, 1.0f, 1.0f};
-    const std::array<std::pair<std::string_view, Vector3*>, 3> fields{{
+    ge3::Vector3 translation{};
+    ge3::Vector3 rotation{};
+    ge3::Vector3 scale{1.0f, 1.0f, 1.0f};
+    const std::array<std::pair<std::string_view, ge3::Vector3*>, 3> fields{{
         {"translation", &translation},
         {"rotation", &rotation},
         {"scale", &scale},
@@ -181,9 +181,9 @@ bool WorldTransform(
     return true;
 }
 
-Vector3 TransformPoint(
+ge3::Vector3 TransformPoint(
     const AffineTransform& transform,
-    const Vector3& point) {
+    const ge3::Vector3& point) {
     return {
         static_cast<float>(
             transform.translation[0] +
@@ -203,9 +203,9 @@ Vector3 TransformPoint(
     };
 }
 
-Vector3 TransformDirection(
+ge3::Vector3 TransformDirection(
     const AffineTransform& transform,
-    const Vector3& direction) {
+    const ge3::Vector3& direction) {
     return {
         static_cast<float>(
             transform.basis[0][0] * direction.x +
@@ -222,15 +222,15 @@ Vector3 TransformDirection(
     };
 }
 
-float Dot(const Vector3& left, const Vector3& right) noexcept {
+float Dot(const ge3::Vector3& left, const ge3::Vector3& right) noexcept {
     return left.x * right.x + left.y * right.y +
         left.z * right.z;
 }
 
 float DistanceSquared(
-    const Vector3& left,
-    const Vector3& right) noexcept {
-    const Vector3 delta{
+    const ge3::Vector3& left,
+    const ge3::Vector3& right) noexcept {
+    const ge3::Vector3 delta{
         left.x - right.x,
         left.y - right.y,
         left.z - right.z,
@@ -245,7 +245,7 @@ struct RailProjection {
 };
 
 RailProjection ProjectToRail(
-    const Vector3& world,
+    const ge3::Vector3& world,
     const RailPath& railPath) {
     const float length = railPath.Length();
     constexpr uint32_t kCoarseSamples = 96;
@@ -284,7 +284,7 @@ RailProjection ProjectToRail(
         window *= 0.5f;
     }
     const RailPathSample sample = railPath.Evaluate(best);
-    const Vector3 delta{
+    const ge3::Vector3 delta{
         world.x - sample.position.x,
         world.y - sample.position.y,
         world.z - sample.position.z,

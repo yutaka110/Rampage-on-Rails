@@ -36,9 +36,9 @@ void ApplyValidatedSettings(Owner& owner, const Settings& candidate) {
 }
 
 
-ImVec2 ToIm(Vector2 value) { return {value.x, value.y}; }
+ImVec2 ToIm(ge3::Vector2 value) { return {value.x, value.y}; }
 
-Vector2 WithOffset(Vector2 value, Vector2 offset) {
+ge3::Vector2 WithOffset(ge3::Vector2 value, ge3::Vector2 offset) {
     return {value.x + offset.x, value.y + offset.y};
 }
 
@@ -47,7 +47,7 @@ bool IsMapPanButtonDown() {
         ImGui::IsMouseDown(ImGuiMouseButton_Middle);
 }
 
-Vector2 MapPanPressPosition(const ImGuiIO& io) {
+ge3::Vector2 MapPanPressPosition(const ImGuiIO& io) {
     const int button = ImGui::IsMouseDown(ImGuiMouseButton_Right)
         ? ImGuiMouseButton_Right : ImGuiMouseButton_Middle;
     return {io.MouseClickedPos[button].x, io.MouseClickedPos[button].y};
@@ -64,11 +64,11 @@ bool MatchesSelection(
         });
 }
 
-std::vector<Vector2> SelectedMapPoints(
+std::vector<ge3::Vector2> SelectedMapPoints(
     const CourseOverviewMapFrame& overview,
     const CourseMapSceneVisualizationFrame* scene,
     const EditorSelection* selection) {
-    std::vector<Vector2> result;
+    std::vector<ge3::Vector2> result;
     for (const CourseOverviewMapMarker& marker : overview.markers) {
         if (marker.selected || MatchesSelection(selection,
                 marker.handle.domain, marker.handle.localIndex)) {
@@ -91,13 +91,13 @@ std::vector<Vector2> SelectedMapPoints(
 
 const CourseMapScreenSpaceProxy* PickScreenSpaceProxy(
     const CourseMapSceneVisualizationFrame* scene,
-    Vector2 mapPosition,
-    Vector2 presentationOffset = {}) {
+    ge3::Vector2 mapPosition,
+    ge3::Vector2 presentationOffset = {}) {
     if (scene == nullptr) return nullptr;
     const CourseMapScreenSpaceProxy* best = nullptr;
     float bestDistance = (std::numeric_limits<float>::max)();
     for (const CourseMapScreenSpaceProxy& proxy : scene->screenSpaceProxies) {
-        const Vector2 center = WithOffset(proxy.center, presentationOffset);
+        const ge3::Vector2 center = WithOffset(proxy.center, presentationOffset);
         const float x = mapPosition.x - center.x;
         const float y = mapPosition.y - center.y;
         const float distance = x * x + y * y;
@@ -374,7 +374,7 @@ void DrawToolbar(
 
 void DrawCartography(
     const CourseMapCartographyFrame* frame,
-    Vector2 presentationOffset = {}) {
+    ge3::Vector2 presentationOffset = {}) {
     if (frame == nullptr || !frame->valid) return;
     ImDrawList* draw = ImGui::GetWindowDrawList();
     // AddTriangleFilled builds and clears a temporary path for every triangle.
@@ -383,7 +383,7 @@ void DrawCartography(
     // bounded ImDrawList batches instead.
     constexpr std::size_t kTriangleBatchSize = 4096u;
     const ImVec2 whiteUv = ImGui::GetFontTexUvWhitePixel();
-    const Vector2 offset{
+    const ge3::Vector2 offset{
         frame->presentationOffset.x + presentationOffset.x,
         frame->presentationOffset.y + presentationOffset.y};
     for (std::size_t first = 0; first < frame->triangles.size();
@@ -413,14 +413,14 @@ void DrawCartography(
             ? ImDrawFlags_Closed : ImDrawFlags_None;
         if (outline.glowColor != 0u) {
             draw->PathClear();
-            for (Vector2 point : outline.points) {
+            for (ge3::Vector2 point : outline.points) {
                 draw->PathLineTo(ToIm(
                     {point.x + offset.x, point.y + offset.y}));
             }
             draw->PathStroke(outline.glowColor, flags, outline.glowThickness);
         }
         draw->PathClear();
-        for (Vector2 point : outline.points) {
+        for (ge3::Vector2 point : outline.points) {
             draw->PathLineTo(ToIm(
                 {point.x + offset.x, point.y + offset.y}));
         }
@@ -432,7 +432,7 @@ void DrawCartography(
 
 void DrawTerrainMap(
     const CourseTerrainMapFrame* frame,
-    Vector2 presentationOffset = {}) {
+    ge3::Vector2 presentationOffset = {}) {
     if (frame == nullptr || !frame->valid) return;
     ImDrawList* draw = ImGui::GetWindowDrawList();
     constexpr std::size_t kTriangleBatchSize = 4096u;
@@ -460,7 +460,7 @@ void DrawTerrainMap(
     for (const CourseTerrainMapPolyline& contour : frame->contours) {
         if (contour.points.size() < 2u) continue;
         draw->PathClear();
-        for (Vector2 point : contour.points) {
+        for (ge3::Vector2 point : contour.points) {
             draw->PathLineTo(ToIm(WithOffset(point, presentationOffset)));
         }
         draw->PathStroke(contour.color, ImDrawFlags_None, contour.thickness);
@@ -469,26 +469,26 @@ void DrawTerrainMap(
 
 void DrawHologram(
     const CourseMapHologramFrame* frame,
-    Vector2 presentationOffset = {}) {
+    ge3::Vector2 presentationOffset = {}) {
     if (frame == nullptr || !frame->valid) return;
     ImDrawList* draw = ImGui::GetWindowDrawList();
     for (const CourseMapHologramPolygon& polygon : frame->polygons) {
         if (polygon.points.size() < 3u) continue;
         if (polygon.glowColor != 0u) {
             draw->PathClear();
-            for (Vector2 point : polygon.points) {
+            for (ge3::Vector2 point : polygon.points) {
                 draw->PathLineTo(ToIm(WithOffset(point, presentationOffset)));
             }
             draw->PathStroke(polygon.glowColor, ImDrawFlags_Closed,
                 polygon.glowThickness);
         }
         draw->PathClear();
-        for (Vector2 point : polygon.points) {
+        for (ge3::Vector2 point : polygon.points) {
             draw->PathLineTo(ToIm(WithOffset(point, presentationOffset)));
         }
         draw->PathFillConvex(polygon.fillColor);
         draw->PathClear();
-        for (Vector2 point : polygon.points) {
+        for (ge3::Vector2 point : polygon.points) {
             draw->PathLineTo(ToIm(WithOffset(point, presentationOffset)));
         }
         draw->PathStroke(polygon.locked
@@ -499,14 +499,14 @@ void DrawHologram(
         if (contour.points.size() < 2u) continue;
         if (contour.glowColor != 0u) {
             draw->PathClear();
-            for (Vector2 point : contour.points) {
+            for (ge3::Vector2 point : contour.points) {
                 draw->PathLineTo(ToIm(WithOffset(point, presentationOffset)));
             }
             draw->PathStroke(contour.glowColor, ImDrawFlags_Closed,
                 contour.glowThickness);
         }
         draw->PathClear();
-        for (Vector2 point : contour.points) {
+        for (ge3::Vector2 point : contour.points) {
             draw->PathLineTo(ToIm(WithOffset(point, presentationOffset)));
         }
         draw->PathStroke(contour.color, ImDrawFlags_Closed, contour.thickness);
@@ -516,7 +516,7 @@ void DrawHologram(
 void DrawSceneVisualizationBackground(
     const CourseMapSceneVisualizationFrame* frame,
     bool hologramGrid,
-    Vector2 presentationOffset = {}) {
+    ge3::Vector2 presentationOffset = {}) {
     if (frame == nullptr || !frame->valid) return;
     ImDrawList* draw = ImGui::GetWindowDrawList();
     const ImVec2 minimum{frame->rect.x, frame->rect.y};
@@ -536,12 +536,12 @@ void DrawSceneVisualizationBackground(
     for (const CourseMapScenePolygon& polygon : frame->polygons) {
         if (polygon.points.size() < 3) continue;
         draw->PathClear();
-        for (Vector2 point : polygon.points) {
+        for (ge3::Vector2 point : polygon.points) {
             draw->PathLineTo(ToIm(WithOffset(point, presentationOffset)));
         }
         draw->PathFillConvex(polygon.fillColor);
         draw->PathClear();
-        for (Vector2 point : polygon.points) {
+        for (ge3::Vector2 point : polygon.points) {
             draw->PathLineTo(ToIm(WithOffset(point, presentationOffset)));
         }
         draw->PathStroke(polygon.locked
@@ -553,7 +553,7 @@ void DrawSceneVisualizationBackground(
 
 void DrawSceneVisualizationForeground(
     const CourseMapSceneVisualizationFrame* frame,
-    Vector2 presentationOffset = {}) {
+    ge3::Vector2 presentationOffset = {}) {
     if (frame == nullptr || !frame->valid) return;
     ImDrawList* draw = ImGui::GetWindowDrawList();
     for (const CourseMapScreenSpaceProxy& proxy : frame->screenSpaceProxies) {
@@ -587,12 +587,12 @@ void DrawSceneVisualizationForeground(
     for (const CourseMapSceneActorProxy& actor : frame->actors) {
         if (actor.silhouette.size() < 3) continue;
         draw->PathClear();
-        for (Vector2 point : actor.silhouette) {
+        for (ge3::Vector2 point : actor.silhouette) {
             draw->PathLineTo(ToIm(WithOffset(point, presentationOffset)));
         }
         draw->PathFillConvex(actor.fillColor);
         draw->PathClear();
-        for (Vector2 point : actor.silhouette) {
+        for (ge3::Vector2 point : actor.silhouette) {
             draw->PathLineTo(ToIm(WithOffset(point, presentationOffset)));
         }
         draw->PathStroke(actor.outlineColor, ImDrawFlags_Closed,
@@ -716,7 +716,7 @@ void DrawCourseMap3DFrame(
 }
 
 void DrawMapCameraRangeOverlay(const CourseMap3DFrame& frame,
-    const CourseOverviewMapPanelContext& context,Vector2 mouse) {
+    const CourseOverviewMapPanelContext& context,ge3::Vector2 mouse) {
     if (!context.cameraRangeTool || !context.cameraPanel || !context.rail || !context.rail->Model()) return;
     const auto& tool=*context.cameraRangeTool;
     const auto& path=context.rail->Model()->RuntimePath();
@@ -783,7 +783,7 @@ void DrawMapCameraRangeOverlay(const CourseMap3DFrame& frame,
 }
 
 void DrawMapCameraOverlay(const CourseMap3DFrame& frame,
-    const CourseOverviewMapPanelContext& context, Vector2 mouse) {
+    const CourseOverviewMapPanelContext& context, ge3::Vector2 mouse) {
     if (!context.cameraPanel || !context.cameraTool) return;
     const auto& composition=context.cameraPanel->Composition();
     const auto geometry=CourseMapCameraEditTool::BuildGeometry(composition);
@@ -792,7 +792,7 @@ void DrawMapCameraOverlay(const CourseMap3DFrame& frame,
     auto* draw=ImGui::GetWindowDrawList();
     const auto& rect=frame.viewport;
     draw->PushClipRect({rect.x,rect.y},{rect.x+rect.width,rect.y+rect.height},true);
-    const auto line=[&](Vector3 a,Vector3 b,ImU32 color,float width) {
+    const auto line=[&](ge3::Vector3 a,ge3::Vector3 b,ImU32 color,float width) {
         const auto pa=ProjectCourseMap3DPoint(a,frame.camera,rect);
         const auto pb=ProjectCourseMap3DPoint(b,frame.camera,rect);
         if (pa.valid && pb.valid) draw->AddLine(ToIm(pa.screen),ToIm(pb.screen),color,width);
@@ -801,7 +801,7 @@ void DrawMapCameraOverlay(const CourseMap3DFrame& frame,
     for (const auto& edge:geometry.frustum) line(edge.start,edge.end,IM_COL32(72,223,235,220),1.5f);
     const auto selected=context.cameraTool->SelectedHandle();
     const auto hot=CourseMapCameraEditTool::Pick(frame,geometry,mouse,selected);
-    const auto marker=[&](Vector3 world,CourseMapCameraHandle handle,const char* name,ImU32 color) {
+    const auto marker=[&](ge3::Vector3 world,CourseMapCameraHandle handle,const char* name,ImU32 color) {
         const auto p=ProjectCourseMap3DPoint(world,frame.camera,rect);
         if (!p.valid) return;
         const bool hovered=hot.hit && hot.handle==handle && hot.axis==CourseMapCameraAxis::ViewPlane;
@@ -823,7 +823,7 @@ void DrawMapCameraOverlay(const CourseMap3DFrame& frame,
         const float length=CourseMapCameraEditTool::AxisLength(frame,origin);
         for (auto axis:{CourseMapCameraAxis::X,CourseMapCameraAxis::Y,CourseMapCameraAxis::Z}) {
             const auto direction=CourseMapCameraEditTool::AxisDirection(axis);
-            const Vector3 end{origin.x+direction.x*length,origin.y+direction.y*length,origin.z+direction.z*length};
+            const ge3::Vector3 end{origin.x+direction.x*length,origin.y+direction.y*length,origin.z+direction.z*length};
             const ImU32 color=axis==CourseMapCameraAxis::X?IM_COL32(255,100,100,255):
                 axis==CourseMapCameraAxis::Y?IM_COL32(110,255,135,255):IM_COL32(105,155,255,255);
             line(origin,end,color,hot.hit && hot.axis==axis?4.0f:2.5f);
@@ -851,7 +851,7 @@ void DrawFrame(
     const CourseMapHologramFrame* hologramFrame = nullptr,
     const CourseMapSceneVisualizationFrame* sceneFrame = nullptr,
     bool hologramGrid = true,
-    Vector2 presentationOffset = {}) {
+    ge3::Vector2 presentationOffset = {}) {
     ImDrawList* draw = ImGui::GetWindowDrawList();
     const ImVec2 minimum{frame.rect.x, frame.rect.y};
     const ImVec2 maximum{frame.rect.x + frame.rect.width, frame.rect.y + frame.rect.height};
@@ -872,7 +872,7 @@ void DrawFrame(
             continue;
         }
         draw->PathClear();
-        for (Vector2 point : batch.points) {
+        for (ge3::Vector2 point : batch.points) {
             draw->PathLineTo(ToIm(WithOffset(point, presentationOffset)));
         }
         draw->PathStroke(batch.color, ImDrawFlags_None, batch.thickness);
@@ -907,7 +907,7 @@ void DrawFrame(
 
 void DrawPlayheadOverlay(
     const CourseOverviewMapDynamicPlayheadOverlay& overlay,
-    Vector2 presentationOffset = {}) {
+    ge3::Vector2 presentationOffset = {}) {
     if (!overlay.valid || !overlay.visible) return;
     ImDrawList* draw = ImGui::GetWindowDrawList();
     draw->PushClipRect(
@@ -936,8 +936,8 @@ void DrawStrokePreview(
     draw->PopClipRect();
 }
 
-void DrawCrosshair(Vector2 position, const CourseOverviewMapRect& rect,
-    Vector2 presentationOffset = {}) {
+void DrawCrosshair(ge3::Vector2 position, const CourseOverviewMapRect& rect,
+    ge3::Vector2 presentationOffset = {}) {
     position = WithOffset(position, presentationOffset);
     ImDrawList* draw = ImGui::GetWindowDrawList();
     draw->PushClipRect({rect.x, rect.y}, {rect.x + rect.width, rect.y + rect.height}, true);
@@ -952,7 +952,7 @@ void DrawCrosshair(Vector2 position, const CourseOverviewMapRect& rect,
 void DrawConstraintIssues(
     const CourseRailConstraintReport& report,
     const CourseOverviewMapProjection& projection,
-    Vector2 presentationOffset = {}) {
+    ge3::Vector2 presentationOffset = {}) {
     if (!report.valid) return;
     ImDrawList* draw = ImGui::GetWindowDrawList();
     const auto& rect = projection.State().rect;
@@ -1114,7 +1114,7 @@ CourseMapSceneBoundsInput MakeSceneBoundsInput(
 void DrawMultiView(
     CourseOverviewMapController& controller,
     const CourseOverviewMapPanelContext& context,
-    Vector2 mouse,
+    ge3::Vector2 mouse,
     const CourseOverviewMapRect& canvasRect,
     float courseDistance,
     bool canvasActive) {
@@ -1144,7 +1144,7 @@ void DrawMultiView(
     const bool inElevation = elevation.Frame().valid &&
         elevation.Frame().rect.Contains(mouse);
     const bool panActive = canvasActive && IsMapPanButtonDown();
-    const Vector2 panOrigin = panActive ? MapPanPressPosition(io) : mouse;
+    const ge3::Vector2 panOrigin = panActive ? MapPanPressPosition(io) : mouse;
     const CourseOverviewMapViewId panView = panActive
         ? multi.ViewAt(panOrigin) : CourseOverviewMapViewId::None;
     const bool panElevation = panActive && elevation.Frame().valid &&
@@ -1433,7 +1433,7 @@ void DrawCourseOverviewMapPanel(
     const bool hoveredCanvas = ImGui::IsItemHovered();
     const bool activeCanvas = ImGui::IsItemActive();
     ImGuiIO& io = ImGui::GetIO();
-    const Vector2 mouse{io.MousePos.x, io.MousePos.y};
+    const ge3::Vector2 mouse{io.MousePos.x, io.MousePos.y};
 
     if (!context.cameraEditing && context.viewport3D != nullptr && context.viewport3D->State().active &&
         !io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_Escape)) {
@@ -1682,7 +1682,7 @@ void DrawCourseOverviewMapPanel(
             ImGui::IsKeyPressed(ImGuiKey_Escape)});
     }
     if (focusGesture) {
-        const std::vector<Vector2> selectedPoints = SelectedMapPoints(
+        const std::vector<ge3::Vector2> selectedPoints = SelectedMapPoints(
             controller.Frame(), retainedScene, context.selection);
         controller.FrameMapPoints(selectedPoints);
     }

@@ -9,15 +9,15 @@
 
 namespace {
 constexpr float Pi = 3.14159265358979323846f;
-Vector3 Add(Vector3 a, Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
-Vector3 Scale(Vector3 a, float s) { return {a.x*s,a.y*s,a.z*s}; }
-float Dot(Vector3 a, Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
-Vector3 Cross(Vector3 a, Vector3 b) {
+ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x+b.x,a.y+b.y,a.z+b.z}; }
+ge3::Vector3 Scale(ge3::Vector3 a, float s) { return {a.x*s,a.y*s,a.z*s}; }
+float Dot(ge3::Vector3 a, ge3::Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; }
+ge3::Vector3 Cross(ge3::Vector3 a, ge3::Vector3 b) {
     return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};
 }
 // The title has one static cave and one cinematic wall shot. Cache the imported
 // geometry, and intersect it only when Start is confirmed, never every frame.
-bool TraceTitleTunnel(Vector3 origin, Vector3 end, Vector3& contact, Vector3& normal) {
+bool TraceTitleTunnel(ge3::Vector3 origin, ge3::Vector3 end, ge3::Vector3& contact, ge3::Vector3& normal) {
     static const auto mesh=LoadObjFile_Assimp("Resources/course_meshes/TitleLandscape","TitleTunnel.obj");
     const auto direction=Add(end,Scale(origin,-1));
     float nearest=1.0f;
@@ -25,7 +25,7 @@ bool TraceTitleTunnel(Vector3 origin, Vector3 end, Vector3& contact, Vector3& no
     for(size_t i=0;i+2<mesh.indices.size();i+=3) {
         const auto point=[&](uint32_t index) {
             const auto& p=mesh.vertices[index].position;
-            return Vector3{p.x,p.y,p.z};
+            return ge3::Vector3{p.x,p.y,p.z};
         };
         const auto a=point(mesh.indices[i]), b=point(mesh.indices[i+1]), c=point(mesh.indices[i+2]);
         const auto e1=Add(b,Scale(a,-1)), e2=Add(c,Scale(a,-1));
@@ -41,7 +41,7 @@ bool TraceTitleTunnel(Vector3 origin, Vector3 end, Vector3& contact, Vector3& no
         const float t=Dot(e2,q)/determinant;
         if(t<0 || t>nearest) continue;
         nearest=t; found=true;
-        normal=Normalize(Cross(e1,e2));
+        normal=ge3::Normalize(Cross(e1,e2));
         if(Dot(normal,direction)>0) normal=Scale(normal,-1);
     }
     if(found) contact=Add(origin,Scale(direction,nearest));
@@ -98,7 +98,7 @@ bool RailTitleScene::Initialize() {
     if (!track_.Bake(trackDefinition,path_)) return false;
     scenery_ = {};
     const auto place = [this](const char* id, const char* mesh, float fraction,
-        float lateral, float vertical, Vector3 scale, float yaw = 0.0f) {
+        float lateral, float vertical, ge3::Vector3 scale, float yaw = 0.0f) {
         CourseTerrainPlacement p;
         p.id = id;
         p.meshId = mesh;
@@ -195,7 +195,7 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
     cameraPosition_ = Add(sample.position,Add(Scale(sample.tangent,13.0f),Scale(sample.right,15.0f)));
     cameraPosition_.y += 8.0f;
     // Shift the focal point left in camera space, leaving the cart on the right.
-    const Vector3 screenRight = { -sample.tangent.z*13.0f-sample.right.z*15.0f,0.0f,
+    const ge3::Vector3 screenRight = { -sample.tangent.z*13.0f-sample.right.z*15.0f,0.0f,
                                   sample.tangent.x*13.0f+sample.right.x*15.0f };
     cameraTarget_ = Add(contact.visualPosition,Scale(screenRight,-5.5f/std::sqrt(394.0f)));
     cameraTarget_.y += 0.6f;
@@ -213,8 +213,8 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
         // Keep the distant cave centered along the straight departure rail.
         const float remaining=TunnelLead-static_cast<float>(travel_-startTravel_);
         const float lookAhead=(std::clamp)(remaining,departureRig.lookAheadDistance,38.0f);
-        const Vector3 chaseTarget = Add(path_.Evaluate(state_.distance+lookAhead).position,
-            Vector3{0,departureRig.lookUpOffset,0});
+        const ge3::Vector3 chaseTarget = Add(path_.Evaluate(state_.distance+lookAhead).position,
+            ge3::Vector3{0,departureRig.lookUpOffset,0});
         cameraTarget_ = Add(Scale(cameraTarget_,1-blend),Scale(chaseTarget,blend));
     }
     renderer_.Update({&actor_.Frame(),cameraPosition_});
@@ -232,8 +232,8 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
     const float lateral=0.015f*std::sin(swayPhase)*strength;
     const float roll=(0.70f*std::sin(swayPhase)+0.12f*std::sin(vibrationPhase))*Pi/180.0f*strength;
     const float pitch=0.26f*std::sin(jointPhase+0.9f)*Pi/180.0f*strength;
-    const Matrix4x4 bodySway=MakeAffineMatrix(Vector3{1,1,1},Vector3{pitch,0,roll},Vector3{lateral,bounce,0});
-    vehicleFrame_.worldMatrix=Multiply(bodySway,vehicleFrame_.worldMatrix);
+    const ge3::Matrix4x4 bodySway=ge3::MakeAffineMatrix(ge3::Vector3{1,1,1},ge3::Vector3{pitch,0,roll},ge3::Vector3{lateral,bounce,0});
+    vehicleFrame_.worldMatrix=ge3::Multiply(bodySway,vehicleFrame_.worldMatrix);
     wheels_.Update({&contact,&presentation});
     if (!enemyAttackEnabled) {
         pursuer_.visible = false;
@@ -259,10 +259,10 @@ void RailTitleScene::Update(float deltaTime, bool enemyAttackEnabled) {
     if(starting_) {
         pursuerAimTarget_=DepartureImpactTarget();
     }
-    const Vector3 direction = Add(pursuerAimTarget_,Scale(pursuer_.position,-1.0f));
+    const ge3::Vector3 direction = Add(pursuerAimTarget_,Scale(pursuer_.position,-1.0f));
     const float length = std::sqrt(direction.x*direction.x+direction.y*direction.y+direction.z*direction.z);
     // Imported model points along -Z. Aim at the cart rather than the camera.
-    const Vector3 desiredRotation{std::asin((std::clamp)(direction.y/(std::max)(length,0.001f),-1.0f,1.0f)),
+    const ge3::Vector3 desiredRotation{std::asin((std::clamp)(direction.y/(std::max)(length,0.001f),-1.0f,1.0f)),
         std::atan2(-direction.x,-direction.z),starting_ ? 0.05f*std::sin(startTime_*3.0f) : 0.16f*std::sin(age_*0.8f)};
     if(state_.revision<=1 || (starting_ && startTime_>=OrbitDuration)) pursuer_.rotation=desiredRotation;
     else {
@@ -291,7 +291,7 @@ void RailTitleScene::UpdateSandCollapse(uint32_t seed) {
     for(uint32_t i=0;i<CollapseClodCount;++i) {
         const auto clod=EvaluateSandClod(sandCollapse_,i);
         if(!clod.visible) continue;
-        const Vector3 delta=Add(clod.position,Scale(basis.position,-1));
+        const ge3::Vector3 delta=Add(clod.position,Scale(basis.position,-1));
         CourseTerrainPlacement placement;
         placement.id="title_collapse_clod_"+std::to_string(i);
         placement.meshId="title_sand_clod";
@@ -323,13 +323,13 @@ RailTitleSandClod RailTitleScene::EvaluateSandClod(const RailTitleSandCollapse& 
     const float along=-4.5f+3.0f*band+(rnd(4)-0.5f)*2.2f;
     // Five staggered ceiling sections collapse along both shoulders. Heavy
     // pieces stay clear of the cart, while fine sand fills the central air.
-    const Vector3 horizontal=Add(Scale(collapse.right,-side*(0.25f+0.40f*rnd(5))),
+    const ge3::Vector3 horizontal=Add(Scale(collapse.right,-side*(0.25f+0.40f*rnd(5))),
         Scale(collapse.forward,(rnd(6)-0.5f)*1.2f));
-    const Vector3 source=Add(collapse.origin,Add(Scale(collapse.right,across),Scale(collapse.forward,along)));
+    const ge3::Vector3 source=Add(collapse.origin,Add(Scale(collapse.right,across),Scale(collapse.forward,along)));
     clod.impactPosition=Add(source,Scale(horizontal,landing));
     clod.impactAge=age-landing;
     clod.position=Add(source,Add(Scale(horizontal,flight),{0,height-speed*flight-4.9f*flight*flight,0}));
-    clod.velocity=age<landing ? Add(horizontal,{0,-speed-9.8f*flight,0}) : Vector3{};
+    clod.velocity=age<landing ? Add(horizontal,{0,-speed-9.8f*flight,0}) : ge3::Vector3{};
     clod.rotation={0.16f*std::sin(rnd(7)*6.28f+flight*3.0f),rnd(8)*6.28f+flight*(rnd(9)-0.5f)*4.0f,
         0.22f*std::sin(rnd(10)*6.28f+flight*4.0f)};
     // On contact the cohesive lump breaks down into the smaller grain burst.
@@ -360,9 +360,9 @@ RailTitleSandGrain RailTitleScene::EvaluateCollapseGrain(const RailTitleSandColl
     const float landing=(lift+std::sqrt(lift*lift+19.6f*height))/9.8f;
     const float flight=(std::min)(age,landing), drag=std::exp(-3.4f*flight);
     const float spread=speed*(1.0f-drag)/3.4f;
-    const Vector3 scatter=Add(Scale(collapse.right,std::cos(angle)*spread+0.35f*flight),
+    const ge3::Vector3 scatter=Add(Scale(collapse.right,std::cos(angle)*spread+0.35f*flight),
         Scale(collapse.forward,std::sin(angle)*spread));
-    Vector3 source=clod.impactPosition;
+    ge3::Vector3 source=clod.impactPosition;
     if(falling) {
         const auto relative=Add(source,Scale(collapse.origin,-1));
         const float across=relative.x*collapse.right.x+relative.z*collapse.right.z;
@@ -371,7 +371,7 @@ RailTitleSandGrain RailTitleScene::EvaluateCollapseGrain(const RailTitleSandColl
     }
     grain.position=Add(source,Add(scatter,{0,(std::max)(0.0f,height+lift*flight-4.9f*flight*flight),0}));
     grain.velocity=age<landing ? Add(Scale(collapse.right,std::cos(angle)*speed*drag+0.35f),
-        Add(Scale(collapse.forward,std::sin(angle)*speed*drag),{0,lift-9.8f*flight,0})) : Vector3{};
+        Add(Scale(collapse.forward,std::sin(angle)*speed*drag),{0,lift-9.8f*flight,0})) : ge3::Vector3{};
     grain.radius=0.010f+0.018f*rnd(5);
     grain.opacity=0.85f*(1.0f-(std::clamp)((age-landing)/0.18f,0.0f,1.0f));
     return grain;
@@ -461,13 +461,13 @@ void RailTitleScene::UpdateAttack(float deltaTime) {
         shot.target=DepartureImpactTarget();
         // Evaluate the authored firing pose at its exact clock time. Neither
         // the muzzle nor the target depends on the frame that crosses it.
-        const Vector3 position=DepartureDronePosition(DepartureShotTime);
-        const Vector3 delta=Add(shot.target,Scale(position,-1));
+        const ge3::Vector3 position=DepartureDronePosition(DepartureShotTime);
+        const ge3::Vector3 delta=Add(shot.target,Scale(position,-1));
         const float length=std::sqrt(delta.x*delta.x+delta.y*delta.y+delta.z*delta.z);
-        const Vector3 rotation{std::asin(delta.y/length),std::atan2(-delta.x,-delta.z),
+        const ge3::Vector3 rotation{std::asin(delta.y/length),std::atan2(-delta.x,-delta.z),
             0.05f*std::sin(DepartureShotTime*3.0f)};
-        const auto world=MakeAffineMatrix(pursuer_.scale,rotation,position);
-        const Vector3 local{0.30f,-0.61f,-0.99f};
+        const auto world=ge3::MakeAffineMatrix(pursuer_.scale,rotation,position);
+        const ge3::Vector3 local{0.30f,-0.61f,-0.99f};
         shot.origin={local.x*world.m[0][0]+local.y*world.m[1][0]+local.z*world.m[2][0]+world.m[3][0],
             local.x*world.m[0][1]+local.y*world.m[1][1]+local.z*world.m[2][1]+world.m[3][1],
             local.x*world.m[0][2]+local.y*world.m[1][2]+local.z*world.m[2][2]+world.m[3][2]};
@@ -483,8 +483,8 @@ void RailTitleScene::UpdateAttack(float deltaTime) {
         RailTitleShot shot;
         shot.id = ++shotSequence_;
         // Alternate the two authored muzzles; transform the local barrel tip.
-        const Vector3 local{shotSequence_%2 ? -0.30f : 0.30f,-0.61f,-0.99f};
-        const Matrix4x4 world = MakeAffineMatrix(pursuer_.scale,pursuer_.rotation,pursuer_.position);
+        const ge3::Vector3 local{shotSequence_%2 ? -0.30f : 0.30f,-0.61f,-0.99f};
+        const ge3::Matrix4x4 world = ge3::MakeAffineMatrix(pursuer_.scale,pursuer_.rotation,pursuer_.position);
         shot.origin = {local.x*world.m[0][0]+local.y*world.m[1][0]+local.z*world.m[2][0]+world.m[3][0],
             local.x*world.m[0][1]+local.y*world.m[1][1]+local.z*world.m[2][1]+world.m[3][1],
             local.x*world.m[0][2]+local.y*world.m[1][2]+local.z*world.m[2][2]+world.m[3][2]};
@@ -518,7 +518,7 @@ RailTitleSandGrain RailTitleScene::EvaluateSandGrain(const RailTitleDustCloud& c
     RailTitleSandGrain grain;
     grain.position=Add(cloud.origin,{std::cos(angle)*spread,
         (std::max)(0.035f+lift*flight-4.9f*flight*flight,0.0f),std::sin(angle)*spread});
-    grain.velocity=age<landing ? Vector3{std::cos(angle)*speed*drag,lift-9.8f*age,std::sin(angle)*speed*drag} : Vector3{};
+    grain.velocity=age<landing ? ge3::Vector3{std::cos(angle)*speed*drag,lift-9.8f*age,std::sin(angle)*speed*drag} : ge3::Vector3{};
     grain.radius=0.018f+0.025f*random(4);
     grain.opacity=cloud.age>=random(3)*0.055f ? 0.90f*(1.0f-(std::clamp)((age-landing)/0.22f,0.0f,1.0f)) : 0.0f;
     return grain;
@@ -544,13 +544,13 @@ RailTitleSandGrain RailTitleScene::EvaluateRailSpark(const RailTitleRailImpact& 
     spark.velocity={std::cos(angle)*speed*drag,lift-9.8f*age,std::sin(angle)*speed*drag};
     if(impact.wall) {
         // Eject into the cave air, rather than spreading along a ground plane.
-        const auto side=Normalize(Cross(std::abs(impact.normal.y)<0.9f ? Vector3{0,1,0} : Vector3{1,0,0},impact.normal));
+        const auto side=ge3::Normalize(Cross(std::abs(impact.normal.y)<0.9f ? ge3::Vector3{0,1,0} : ge3::Vector3{1,0,0},impact.normal));
         const auto vertical=Cross(impact.normal,side);
         const auto velocity=Add(Scale(impact.normal,3.8f+4.0f*random(4)),
             Add(Scale(side,std::cos(angle)*speed),Scale(vertical,std::sin(angle)*speed)));
         spark.position=Add(impact.position,Add(Scale(impact.normal,0.07f),
-            Add(Scale(velocity,(1-drag)/1.8f),Vector3{0,-4.9f*age*age,0})));
-        spark.velocity=Add(Scale(velocity,drag),Vector3{0,-9.8f*age,0});
+            Add(Scale(velocity,(1-drag)/1.8f),ge3::Vector3{0,-4.9f*age*age,0})));
+        spark.velocity=Add(Scale(velocity,drag),ge3::Vector3{0,-9.8f*age,0});
     }
     spark.radius=0.060f+0.024f*random(3);
     spark.opacity=impact.active && age<life ? 0.95f*(1-fade*fade*(3-2*fade)) : 0.0f;
@@ -612,13 +612,13 @@ void RailTitleScene::BeginStart() {
     while(segment+1<path_.SegmentCount() && path_.SegmentStartDistance(segment+1)<=state_.distance) ++segment;
     const float t=(std::clamp)((state_.distance-path_.SegmentStartDistance(segment))/path_.SegmentLength(segment),0.0f,1.0f);
     auto retained=path_.ControlPoints();
-    const Vector3 p0=retained[segment].position;
-    const Vector3 p1=Add(p0,retained[segment].outgoingTangent);
-    const Vector3 p3=retained[segment+1].position;
-    const Vector3 p2=Add(p3,retained[segment+1].incomingTangent);
-    const auto lerp=[t](Vector3 a,Vector3 b){return Add(Scale(a,1-t),Scale(b,t));};
-    const Vector3 a=lerp(p0,p1),b=lerp(p1,p2),c=lerp(p2,p3);
-    const Vector3 d=lerp(a,b),e=lerp(b,c),cut=lerp(d,e);
+    const ge3::Vector3 p0=retained[segment].position;
+    const ge3::Vector3 p1=Add(p0,retained[segment].outgoingTangent);
+    const ge3::Vector3 p3=retained[segment+1].position;
+    const ge3::Vector3 p2=Add(p3,retained[segment+1].incomingTangent);
+    const auto lerp=[t](ge3::Vector3 a,ge3::Vector3 b){return Add(Scale(a,1-t),Scale(b,t));};
+    const ge3::Vector3 a=lerp(p0,p1),b=lerp(p1,p2),c=lerp(p2,p3);
+    const ge3::Vector3 d=lerp(a,b),e=lerp(b,c),cut=lerp(d,e);
     retained.resize(segment+1);
     RailPathControlPoint join;
     join.position=cut;join.speed=Speed;join.tangentMode=RailPathTangentMode::Broken;
@@ -640,9 +640,9 @@ void RailTitleScene::BeginStart() {
     // Preserve scenery in world space before replacing the looping rail.
     for(auto& p:scenery_.terrainPlacements) {
         const auto old=path_.Evaluate(p.distance);
-        const Vector3 world=Add(old.position,Add(Scale(old.right,p.lateralOffset),
+        const ge3::Vector3 world=Add(old.position,Add(Scale(old.right,p.lateralOffset),
             Scale(old.tangent,p.forwardOffset)));
-        const Vector3 delta=Add(world,Scale(departure.position,-1));
+        const ge3::Vector3 delta=Add(world,Scale(departure.position,-1));
         p.distance=400.0f;
         p.forwardOffset=delta.x*departure.tangent.x+delta.z*departure.tangent.z;
         p.lateralOffset=delta.x*departure.right.x+delta.z*departure.right.z;
@@ -685,25 +685,25 @@ void RailTitleScene::BeginStart() {
         collapseSite.right,collapseSite.tangent,0.0f,0,false};
 }
 float RailTitleScene::StartProgress() const { return (std::clamp)(startTime_/OrbitDuration,0.0f,1.0f); }
-RailTitleColors RailTitleScene::Colors(Vector4 gameplaySunColor) const {
+RailTitleColors RailTitleScene::Colors(ge3::Vector4 gameplaySunColor) const {
     RailTitleColors result;
-    const auto luminance=[](Vector3 c) {return c.x*0.2126f+c.y*0.7152f+c.z*0.0722f;};
+    const auto luminance=[](ge3::Vector3 c) {return c.x*0.2126f+c.y*0.7152f+c.z*0.0722f;};
     // Begin after the menu disappears, arrive as the camera finishes its orbit.
     // Darkness is owned solely by Blackout(), never by this color transition.
     const float t=(std::clamp)((startTime_-0.35f)/1.10f,0.0f,1.0f);
     result.transition=t*t*(3.0f-2.0f*t);
-    Vector3 target{gameplaySunColor.x,gameplaySunColor.y,gameplaySunColor.z};
+    ge3::Vector3 target{gameplaySunColor.x,gameplaySunColor.y,gameplaySunColor.z};
     if(!std::isfinite(target.x) || !std::isfinite(target.y) || !std::isfinite(target.z) ||
         target.x<0 || target.y<0 || target.z<0 || luminance(target)<0.001f) return result;
-    const Vector3 original{result.light.x,result.light.y,result.light.z};
+    const ge3::Vector3 original{result.light.x,result.light.y,result.light.z};
     target=Scale(target,luminance(original)/luminance(target));
     // Use the opening course's warm hue already at the menu, retaining outdoor
     // luminance instead of copying the much darker canyon exposure.
     const float blend=0.85f+0.15f*result.transition;
-    const Vector3 light=Add(Scale(original,1-blend),Scale(target,blend));
+    const ge3::Vector3 light=Add(Scale(original,1-blend),Scale(target,blend));
     result.light={light.x,light.y,light.z,1};
     // Match the title shader's haze tint, preserving the old background luminance.
-    const Vector3 tinted{result.background.x*light.x/original.x,
+    const ge3::Vector3 tinted{result.background.x*light.x/original.x,
         result.background.y*light.y/original.y,result.background.z*light.z/original.z};
     result.background=Scale(tinted,luminance(result.background)/luminance(tinted));
     return result;
@@ -745,19 +745,19 @@ float RailTitleScene::RollingGain() const {
     return t*t*(3.0f-2.0f*t);
 }
 
-Vector2 RailTitleScene::LightSweep() const {
+ge3::Vector2 RailTitleScene::LightSweep() const {
     if(!railImpact_.active) return {};
     const float p=railImpact_.age/LightSweepDuration;
     if(p<=0.0f || p>=1.0f) return {};
     const float pulse=std::sin(Pi*p);
     return {-8.0f+16.0f*p,pulse*pulse};
 }
-float RailTitleScene::LightSweepIllumination(Vector3 worldPosition) const {
+float RailTitleScene::LightSweepIllumination(ge3::Vector3 worldPosition) const {
     const auto sweep=LightSweep();
     if(sweep.y<=0.0f) return 0.0f;
     const auto sample=path_.Evaluate(state_.distance);
     const auto delta=Add(worldPosition,Scale(sample.position,-1));
-    const auto dot=[](Vector3 a,Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; };
+    const auto dot=[](ge3::Vector3 a,ge3::Vector3 b) { return a.x*b.x+a.y*b.y+a.z*b.z; };
     const float along=dot(delta,sample.tangent);
     const float across=dot(delta,sample.right);
     const float height=dot(delta,sample.up);
@@ -795,11 +795,11 @@ float RailTitleScene::LensLeakStrength() const {
     return onset*onset*(3.0f-2.0f*onset)*std::exp(-age*1.55f)*
         (1.0f-0.55f*TunnelShade());
 }
-Vector3 RailTitleScene::DepartureDronePosition(float elapsed) const {
+ge3::Vector3 RailTitleScene::DepartureDronePosition(float elapsed) const {
     const float age=departureAge_+elapsed;
     const float gap=32.0f+3.0f*std::sin(age*0.55f);
     const auto behind=path_.Evaluate(startDistance_+Speed*elapsed-gap);
-    Vector3 position=Add(behind.position,Scale(behind.right,-10.0f+2.4f*std::sin(age*0.8f)));
+    ge3::Vector3 position=Add(behind.position,Scale(behind.right,-10.0f+2.4f*std::sin(age*0.8f)));
     position.y+=3.6f+0.65f*std::sin(age*1.7f);
     // Ease into the entrance corridor before firing at the opposite left wall.
     // Keep the retained rail's longitudinal motion and all existing hover.
@@ -809,7 +809,7 @@ Vector3 RailTitleScene::DepartureDronePosition(float elapsed) const {
     position=Add(position,Scale(entrance.right,-lateral*t*t*(3.0f-2.0f*t)));
     return position;
 }
-Vector3 RailTitleScene::DepartureImpactTarget() const {
+ge3::Vector3 RailTitleScene::DepartureImpactTarget() const {
     if(departureWallHit_) return departureWallTarget_;
     const auto sample=path_.Evaluate(startDistance_+Speed*DepartureImpactTime+DepartureImpactAhead);
     const auto& track=track_.Result().definition;
@@ -819,34 +819,34 @@ Vector3 RailTitleScene::DepartureImpactTarget() const {
 void RailTitleScene::PrepareDepartureWallShot() {
     departureWallHit_=false;
     const auto frame=sceneryPath_.Evaluate(400.0f+TunnelLead);
-    const auto toWorld=[&](Vector3 p) {
+    const auto toWorld=[&](ge3::Vector3 p) {
         return Add(frame.position,Add(Scale(frame.right,p.x),Add(Scale(frame.up,p.y),Scale(frame.tangent,p.z))));
     };
-    const auto toLocal=[&](Vector3 p) {
+    const auto toLocal=[&](ge3::Vector3 p) {
         const auto d=Add(p,Scale(frame.position,-1));
-        return Vector3{Dot(d,frame.right),Dot(d,frame.up),Dot(d,frame.tangent)};
+        return ge3::Vector3{Dot(d,frame.right),Dot(d,frame.up),Dot(d,frame.tangent)};
     };
     // Aim beyond the upper left wall. The first mesh intersection owns the
     // contact, including the irregular mouth, regardless of title lap phase.
-    Vector3 target=toWorld({-12.0f,7.0f,50.0f});
+    ge3::Vector3 target=toWorld({-12.0f,7.0f,50.0f});
     const auto position=DepartureDronePosition(DepartureShotTime);
     for(int iteration=0;iteration<5;++iteration) {
         const auto delta=Add(target,Scale(position,-1));
         const float length=std::sqrt(Dot(delta,delta));
-        const Vector3 rotation{std::asin(delta.y/length),std::atan2(-delta.x,-delta.z),
+        const ge3::Vector3 rotation{std::asin(delta.y/length),std::atan2(-delta.x,-delta.z),
             0.05f*std::sin(DepartureShotTime*3.0f)};
-        const auto world=MakeAffineMatrix(Vector3{1.25f,1.25f,1.25f},rotation,position);
-        const Vector3 local{0.30f,-0.61f,-0.99f};
-        const Vector3 origin{local.x*world.m[0][0]+local.y*world.m[1][0]+local.z*world.m[2][0]+world.m[3][0],
+        const auto world=ge3::MakeAffineMatrix(ge3::Vector3{1.25f,1.25f,1.25f},rotation,position);
+        const ge3::Vector3 local{0.30f,-0.61f,-0.99f};
+        const ge3::Vector3 origin{local.x*world.m[0][0]+local.y*world.m[1][0]+local.z*world.m[2][0]+world.m[3][0],
             local.x*world.m[0][1]+local.y*world.m[1][1]+local.z*world.m[2][1]+world.m[3][1],
             local.x*world.m[0][2]+local.y*world.m[1][2]+local.z*world.m[2][2]+world.m[3][2]};
-        Vector3 contact{},normal{};
+        ge3::Vector3 contact{},normal{};
         const auto end=Add(origin,Scale(Add(target,Scale(origin,-1)),1.05f));
         if(!TraceTitleTunnel(toLocal(origin),toLocal(end),contact,normal)) return;
         target=toWorld(contact);
         departureShotOrigin_=origin;
         departureWallTarget_=target;
-        departureWallNormal_=Normalize(Add(Scale(frame.right,normal.x),
+        departureWallNormal_=ge3::Normalize(Add(Scale(frame.right,normal.x),
             Add(Scale(frame.up,normal.y),Scale(frame.tangent,normal.z))));
     }
     departureWallHit_=true;
@@ -923,7 +923,7 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,uint32_t droneIn
     const float widen=smooth(passEnd,turnBegin);
     flight.lateral=side*(startSide+(passSide-startSide)*pass+(turnOuterSide-passSide)*widen);
     flight.vertical=approachHeight;
-    Vector3 velocity{side*((passSide-startSide)*smoothSpeed(1.15f+passDelay,2.05f+passDelay)+
+    ge3::Vector3 velocity{side*((passSide-startSide)*smoothSpeed(1.15f+passDelay,2.05f+passDelay)+
         (turnOuterSide-passSide)*smoothSpeed(passEnd,turnBegin)),0,RailTitleScene::Speed};
     if(t>=approachBegin && t<passEnd)
         velocity.z+=hermiteSpeed(approachBegin,passEnd,startForward,14.0f,0.0f,36.0f);
@@ -980,7 +980,7 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,const RailPath& 
     const auto velocity=Scale(Add(position(h),Scale(position(-h),-1.0f)),0.5f/h);
     if(Dot(velocity,velocity)<0.0001f) return flight;
     const auto frame=rail.Evaluate(playerDistance+flight.forward);
-    const Vector3 local{Dot(velocity,frame.right),Dot(velocity,frame.up),Dot(velocity,frame.tangent)};
+    const ge3::Vector3 local{Dot(velocity,frame.right),Dot(velocity,frame.up),Dot(velocity,frame.tangent)};
     flight.rotation.x=std::atan2(local.y,std::sqrt(local.x*local.x+local.z*local.z));
     flight.rotation.y=std::atan2(-local.x,-local.z);
     if(flight.rotation.y<0.0f) flight.rotation.y+=2.0f*Pi;
@@ -988,7 +988,7 @@ RailReadyDroneFlight EvaluateRailReadyDroneFlight(float elapsed,const RailPath& 
 }
 
 TwinShieldDronePose BuildRailReadyDronePose(const RailPath& rail,float railDistance,
-        float lateral,float vertical,Vector3 rotation,float radius) {
+        float lateral,float vertical,ge3::Vector3 rotation,float radius) {
     const auto sample=rail.Evaluate(railDistance);
     TwinShieldDronePose pose;
     pose.visible=true;
@@ -1006,9 +1006,9 @@ void RailReadyDroneSalvo::Reset() {
     attempted_={}; launched_={}; normals_={}; impacts_={}; shots_.clear(); cues_.clear(); muzzleFlash_=0; muzzlePosition_={};
 }
 
-Vector3 RailReadyDroneSalvo::Muzzle(const TwinShieldDronePose& pose,uint32_t barrelIndex) {
+ge3::Vector3 RailReadyDroneSalvo::Muzzle(const TwinShieldDronePose& pose,uint32_t barrelIndex) {
     const auto world=BuildTwinShieldDroneWorldMatrix(pose);
-    const Vector3 lip{barrelIndex==0?-0.30f:0.30f,-0.61f,-0.94f};
+    const ge3::Vector3 lip{barrelIndex==0?-0.30f:0.30f,-0.61f,-0.94f};
     return {lip.x*world.m[0][0]+lip.y*world.m[1][0]+lip.z*world.m[2][0]+world.m[3][0],
         lip.x*world.m[0][1]+lip.y*world.m[1][1]+lip.z*world.m[2][1]+world.m[3][1],
         lip.x*world.m[0][2]+lip.y*world.m[1][2]+lip.z*world.m[2][2]+world.m[3][2]};
@@ -1038,7 +1038,7 @@ RailReadyDroneFlight RailReadyDroneSalvo::Flight(float elapsed,float playerDista
         const auto pose=BuildRailReadyDronePose(rail,playerDistance+flight.forward,
             flight.lateral,flight.vertical,flight.rotation,radius);
         const auto origin=Add(Scale(Muzzle(pose,0),1-mix),Scale(Muzzle(pose,1),mix));
-        const auto direction=Normalize(Add(target,Scale(origin,-1)));
+        const auto direction=ge3::Normalize(Add(target,Scale(origin,-1)));
         const float x=Dot(direction,frame.right),y=Dot(direction,frame.up),z=Dot(direction,frame.tangent);
         const float yaw=std::atan2(-x,-z);
         const float pitch=std::atan2(y,std::sqrt(x*x+z*z));
@@ -1049,8 +1049,8 @@ RailReadyDroneFlight RailReadyDroneSalvo::Flight(float elapsed,float playerDista
     return flight;
 }
 
-bool RailReadyDroneSalvo::TraceVehicleNearMiss(const RailWorldRaycastInput& terrain,Vector3 origin,
-        float launchDistance,uint32_t index,Vector3& contact,Vector3& normal) {
+bool RailReadyDroneSalvo::TraceVehicleNearMiss(const RailWorldRaycastInput& terrain,ge3::Vector3 origin,
+        float launchDistance,uint32_t index,ge3::Vector3& contact,ge3::Vector3& normal) {
     if(!terrain.railPath || !terrain.terrainSettings || index>=ShotTimes.size() ||
         !std::isfinite(launchDistance) || !std::isfinite(origin.x) ||
         !std::isfinite(origin.y) || !std::isfinite(origin.z)) return false;
@@ -1061,7 +1061,7 @@ bool RailReadyDroneSalvo::TraceVehicleNearMiss(const RailWorldRaycastInput& terr
     // Predict the moving cart's side first. A fixed far-wall target can look
     // like unrelated sideways fire while the pursuit camera swings around.
     // Stay on the gun's side so the miss cannot cut through the cart en route.
-    float arrival=0.0f;Vector3 pass{};
+    float arrival=0.0f;ge3::Vector3 pass{};
     for(int iteration=0;iteration<8;++iteration) {
         const auto cart=rail.Evaluate(launchDistance+RailTitleScene::Speed*arrival);
         pass=Add(cart.position,Add(Scale(cart.right,side*clearance),Scale(cart.up,4.2f)));
@@ -1131,7 +1131,7 @@ void RailReadyDroneSalvo::Update(float elapsed,float playerDistance,const RailPa
         auto pose=BuildRailReadyDronePose(rail,launchDistance+flight.forward,
             flight.lateral,flight.vertical,flight.rotation,radius);
         auto origin=Muzzle(pose,static_cast<uint32_t>(i));
-        Vector3 target{},normal{};
+        ge3::Vector3 target{},normal{};
         if(!trace(origin,launchDistance,static_cast<uint32_t>(i),target,normal)) continue;
         const auto delta=Add(target,Scale(origin,-1));
         if(Dot(delta,delta)<16 || !std::isfinite(Dot(delta,delta)) || Dot(normal,normal)<0.5f) continue;

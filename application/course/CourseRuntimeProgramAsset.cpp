@@ -87,19 +87,19 @@ private:
     std::string error_;
 };
 
-void WriteVector3(BinaryWriter& writer, const Vector3& value) {
+void WriteVector3(BinaryWriter& writer, const ge3::Vector3& value) {
     writer.F32(value.x); writer.F32(value.y); writer.F32(value.z);
 }
 
-void WriteVector4(BinaryWriter& writer, const Vector4& value) {
+void WriteVector4(BinaryWriter& writer, const ge3::Vector4& value) {
     writer.F32(value.x); writer.F32(value.y); writer.F32(value.z); writer.F32(value.w);
 }
 
-bool ReadVector3(BinaryReader& reader, Vector3& value) {
+bool ReadVector3(BinaryReader& reader, ge3::Vector3& value) {
     return reader.F32(value.x) && reader.F32(value.y) && reader.F32(value.z);
 }
 
-bool ReadVector4(BinaryReader& reader, Vector4& value) {
+bool ReadVector4(BinaryReader& reader, ge3::Vector4& value) {
     return reader.F32(value.x) && reader.F32(value.y) &&
         reader.F32(value.z) && reader.F32(value.w);
 }
@@ -377,7 +377,7 @@ bool ReadActorDesc(BinaryReader& reader, CourseEnemyActorDesc& value) {
     return true;
 }
 
-bool IsFiniteVector(const Vector3& value) {
+bool IsFiniteVector(const ge3::Vector3& value) {
     return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 

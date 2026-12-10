@@ -65,12 +65,12 @@ float SurfaceRadialDistance(
     float distance,
     float angle) {
     const RailPathSample rail = railPath.Evaluate(distance);
-    const Vector3 surface = field.SurfacePoint(distance, angle);
-    const Vector3 delta{
+    const ge3::Vector3 surface = field.SurfacePoint(distance, angle);
+    const ge3::Vector3 delta{
         surface.x - rail.position.x,
         surface.y - rail.position.y,
         surface.z - rail.position.z};
-    Vector3 radial{
+    ge3::Vector3 radial{
         rail.right.x * std::cos(angle) + rail.up.x * std::sin(angle),
         rail.right.y * std::cos(angle) + rail.up.y * std::sin(angle),
         rail.right.z * std::cos(angle) + rail.up.z * std::sin(angle)};
@@ -252,7 +252,7 @@ public:
         const auto projectedBrushRadius = [&](const EditorTerrainSurfaceHit& hit) {
             const EditorViewportProjectedPoint center = coordinates_->ProjectWorld(hit.position);
             const RailPathSample rail = railPath_.Evaluate(hit.railDistance);
-            const Vector3 edge{
+            const ge3::Vector3 edge{
                 hit.position.x + rail.tangent.x * radius_,
                 hit.position.y + rail.tangent.y * radius_,
                 hit.position.z + rail.tangent.z * radius_};

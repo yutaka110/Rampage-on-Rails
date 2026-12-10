@@ -70,9 +70,9 @@ struct EnemyAttackDefensePresentationCue final {
     uint32_t decisionOptionCount = 0;
     uint32_t availableNowCount = 0;
     EnemyAttackTelegraphPhase phase = EnemyAttackTelegraphPhase::None;
-    Vector2 screenPosition{};
-    Vector2 directionFromCenter{};
-    Vector4 color{0.25f, 0.92f, 1.0f, 1.0f};
+    ge3::Vector2 screenPosition{};
+    ge3::Vector2 directionFromCenter{};
+    ge3::Vector4 color{0.25f, 0.92f, 1.0f, 1.0f};
     float timeToFire = 0.0f;
     float urgency = 0.0f;
     float priority = 0.0f;

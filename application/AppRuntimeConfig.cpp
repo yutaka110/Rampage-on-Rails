@@ -369,7 +369,7 @@ void ApplyMultiMaterialShowcasePresentationDefaults(AppRuntimeState& runtimeStat
 
     runtimeState.materialData.color = {1.0f, 1.0f, 1.0f, 1.0f};
     runtimeState.materialData.enableLighting = true;
-    runtimeState.materialData.uvTransform = MakeIdentity4x4();
+    runtimeState.materialData.uvTransform = ge3::MakeIdentity4x4();
     runtimeState.materialData.shininess = 18.0f;
     runtimeState.materialData.environmentCoefficient = 0.02f;
     runtimeState.materialData.specularMode = 1;

@@ -90,7 +90,7 @@ public:
                 frame_.up=Add(Scale(oldUp,std::cos(bank)),Scale(oldRight,std::sin(bank)));
                 frame_.visible=deathAge_<2.4f;
                 constexpr float times[]={0.0f,0.22f,0.52f,0.90f,1.35f};
-                constexpr Vector3 points[]={{0,-11,-70},{-36,0,-35},{39,0,-25},{-18,8,5},{25,5,20}};
+                constexpr ge3::Vector3 points[]={{0,-11,-70},{-36,0,-35},{39,0,-25},{-18,8,5},{25,5,20}};
                 while(explosionIndex_<5 && deathAge_>=times[explosionIndex_])
                     explosions_.push_back(frame_.World(points[explosionIndex_++]));
             } else frame_.visible=false;
@@ -108,8 +108,8 @@ public:
                 frame_.center=Mix(frame_.center,approach.center,t);
                 frame_.railDistance=std::lerp(escort.railDistance,approach.railDistance,t);
                 frame_.railVertical=std::lerp(frame_.railVertical,approach.railVertical,t);
-                const auto normalize=[](Vector3 v) { const float length=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
-                    return length>0.0001f ? Scale(v,1.0f/length) : Vector3{0,0,1}; };
+                const auto normalize=[](ge3::Vector3 v) { const float length=std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);
+                    return length>0.0001f ? Scale(v,1.0f/length) : ge3::Vector3{0,0,1}; };
                 frame_.forward=normalize(Mix(escort.forward,approach.forward,t));
                 frame_.right=normalize({frame_.forward.z,0,-frame_.forward.x});
                 frame_.up={frame_.forward.y*frame_.right.z-frame_.forward.z*frame_.right.y,
@@ -121,10 +121,10 @@ public:
         return frame_;
     }
     const Frame& Current() const { return frame_; }
-    const std::vector<Vector3>& Explosions() const { return explosions_; }
+    const std::vector<ge3::Vector3>& Explosions() const { return explosions_; }
 private:
     Frame frame_{},lastBattle_{};
-    std::vector<Vector3> explosions_;
+    std::vector<ge3::Vector3> explosions_;
     bool hasBattle_=false;
     float deathAge_=0;
     unsigned explosionIndex_=0;

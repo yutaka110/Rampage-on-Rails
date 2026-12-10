@@ -6,7 +6,7 @@
 #include <Windows.h>
 #include <wrl.h>
 
-namespace audio {
+namespace ge3::audio {
 
 // チャンクヘッダ
 struct ChunkHeader {
@@ -45,4 +45,4 @@ SoundData SoundLoadWave(const char* filename);
 void SoundUnload(SoundData* soundData);
 void SoundPlayWave(IXAudio2* xAudio2, const SoundData& soundData);
 
-} // namespace audio
+} // namespace ge3::audio

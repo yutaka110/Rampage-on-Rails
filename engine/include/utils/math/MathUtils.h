@@ -4,6 +4,9 @@
 #include <map>
 #include <vector>
 #include <string>
+
+namespace ge3 {
+
 //================================
 // 行列・変換系の構造体
 //================================
@@ -178,3 +181,5 @@ Matrix4x4 MakeAffineMatrix(const Vector3& scale, const Vector3& rotate, const Ve
 Matrix4x4 MakeRotateMatrix(const Quaternion& rotate);
 Matrix4x4 MakeAffineMatrix(const Vector3& scale, const Quaternion& rotate, const Vector3& translate);
 Matrix4x4 MakeOrthographicMatrix(float left, float top, float right, float bottom, float nearClip, float farClip);
+
+} // namespace ge3
