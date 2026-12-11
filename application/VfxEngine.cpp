@@ -687,14 +687,18 @@ void VfxEngine::InitializeGpuParticles(
     ID3D12Device* device,
     ID3D12GraphicsCommandList* commandList,
     ge3::core::DescriptorHeapSet& heaps,
-    AppPipelines& pipelines) {
+    AppPipelines& pipelines,
+    uint32_t frameCount,
+    uint32_t frameIndex) {
     gpuParticleSystem_.Initialize(
         device,
         commandList,
         heaps,
+        frameCount,
         AppGpuParticleSystem::kDefaultMaxParticles,
         pipelines.GetGpuParticleComputeRootSignature(),
         pipelines.GetGpuParticleResetComputePSO());
+    gpuParticleSystem_.SelectFrameUploads(frameIndex);
 }
 
 void VfxEngine::Shutdown() {
@@ -704,6 +708,7 @@ void VfxEngine::Shutdown() {
 
 void VfxEngine::BeginFrame() {
     effectResourceCache_.BeginFrame();
+    beam_.SetTime(beamTime_);
 }
 
 void VfxEngine::Update(AppVfxRuntimeState& runtimeState, float deltaTime) {
@@ -752,7 +757,6 @@ void VfxEngine::Update(AppVfxRuntimeState& runtimeState, float deltaTime) {
     }
 
     beamTime_ += deltaTime;
-    beam_.SetTime(beamTime_);
     postProcessStack_.UpdateWarpTunnel(deltaTime);
     postProcessStack_.UpdateDissolve(deltaTime);
     effectRuntime_.Update(deltaTime);

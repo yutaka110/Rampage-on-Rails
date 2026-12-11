@@ -23,8 +23,8 @@ public:
 
     void Initialize();
     ~AppFrameCoordinator();
-    // Shared upload buffers are not frame-buffered yet. Call before ANY scene
-    // update/upload, not just before resetting the current command allocator.
+    // Call before writing shared upload buffers. Per-slot uploads instead use
+    // WaitForFrameSlot with the index that will be passed to SignalFrame.
     bool WaitBeforeSharedResourceWrites();
     bool WaitForFrameSlot(uint32_t frameIndex);
     bool SignalFrame(uint32_t frameIndex);

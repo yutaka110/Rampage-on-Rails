@@ -714,8 +714,8 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
         0,
         D3D12_RESOURCE_STATE_DEPTH_WRITE);
 
-    const bool enclosedCavern = ctx.scene->Bindings().mappedCamera != nullptr &&
-        ctx.scene->Bindings().mappedCamera->railBounceControl.z >= 0.99f;
+    const bool enclosedCavern = ctx.scene->Bindings().cameraConstants != nullptr &&
+        ctx.scene->Bindings().cameraConstants->railBounceControl.z >= 0.99f;
     if (!enclosedCavern && (ctx.runtimeState->showSkybox || ctx.runtimeState->showProceduralBackdrop) &&
         ctx.scene->Bindings().skybox.cbvResource &&
         ctx.scene->Bindings().skyboxTextureSrvHandleGPU.ptr != 0) {
@@ -1256,7 +1256,7 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
             }
             ID3D12PipelineState* depthPrepass = ctx.appPipelines->GetTerrainDepthPrepassPSO();
             ID3D12PipelineState* depthEqual = ctx.appPipelines->GetTerrainDepthEqualPSO();
-            const bool useDepthPrepass = ctx.rearPursuitTerrainDepthPrepass &&
+            const bool useDepthPrepass = ctx.terrainDepthPrepassEnabled &&
                 !chunks.empty() && !wireframe && depthPrepass != nullptr && depthEqual != nullptr;
 
             const bool ready = ctx.frameRenderer->PrepareMainPass(
@@ -1320,8 +1320,8 @@ void AppSceneRenderPipeline::RegisterPasses(const AppFrameGraphBuildContext& ctx
                 }
             };
             // Let the canyon terrain depth reject hidden parts of the authored scenery.
-            const bool drawCanyonTerrainFirst = drawGameplayTerrain && ctx.scene->Bindings().mappedCamera &&
-                ctx.scene->Bindings().mappedCamera->railCanyonGrade.w > 0.0f;
+            const bool drawCanyonTerrainFirst = drawGameplayTerrain && ctx.scene->Bindings().cameraConstants &&
+                ctx.scene->Bindings().cameraConstants->railCanyonGrade.w > 0.0f;
             const auto drawTerrainSurfaces = [&] {
                 if (!drawCanyonTerrainFirst) drawAuthoredLandscape();
                 for (const TerrainRenderChunk& chunk : chunks) {

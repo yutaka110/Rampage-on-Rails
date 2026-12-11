@@ -100,7 +100,7 @@ struct AppFrameGraphBuildContext {
     // Burn the viewport texture, leaving editor controls outside the effect.
     bool railFilmBurnInEditorViewport = false;
     TerrainChunkManager* terrainChunkManager = nullptr;
-    bool rearPursuitTerrainDepthPrepass = false;
+    bool terrainDepthPrepassEnabled = false;
     const editor::EditorProductionScenePipeline* productionScenePipeline = nullptr;
     const editor::EditorTransientMeshRenderPath* transientMeshRenderPath = nullptr;
     const editor::EditorProductionMaterialPipeline* productionMaterialPipeline = nullptr;

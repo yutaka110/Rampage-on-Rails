@@ -11782,6 +11782,7 @@ void AppRunLoop::LogRailShooterPerfSpike() {
          << " cinematicShot=\"" << (shotSet != nullptr ? shotSet->id : std::string("-")) << "\""
          << " cpuNoPresentMs=" << cpuNoPresentMs
          << " updateMs=" << railPerfFrame_.updateMs
+         << " sharedResourceWaitMs=" << railPerfFrame_.sharedResourceWaitMs
          << " renderMs=" << railPerfFrame_.renderMs
          << " presentMs=" << railPerfFrame_.presentMs
          << " presentSyncInterval=" << frameCoordinator_.PresentSyncInterval()
@@ -12547,8 +12548,8 @@ void AppRunLoop::UpdateRailTitleFrame(const RailSceneFrameContext& frame) {
     frameState_.deltaTime = titleDt;
     runtimeState_.cameraWorldPosition = eye;
     scene_.UpdateCameraWorldPosition(eye);
-    if (scene_.Bindings().mappedCamera != nullptr) {
-        auto& camera = *scene_.Bindings().mappedCamera;
+    if (scene_.Bindings().cameraConstants != nullptr) {
+        auto& camera = *scene_.Bindings().cameraConstants;
         camera.titleSubject = {titleSample.position.x,titleSample.position.y,titleSample.position.z,1.0f};
         camera.titleForward = {titleSample.tangent.x,titleSample.tangent.y,titleSample.tangent.z,railTitleScene_.TunnelShade()};
         camera.titleHaze = {titleColors.background.x,titleColors.background.y,titleColors.background.z,1.0f};
@@ -17353,7 +17354,12 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
     vfxEngine_.Update(runtimeState_.vfx, gameplayDeltaTime);
     railPerfFrame_.vfxUpdateMs = ElapsedMs(vfxUpdateStart, RailPerfClock::now());
     LogRailFrameStage(railShooterFrameIndex_, railShooterDistance_, "update.afterVfx");
+    const auto sharedWaitStart = RailPerfClock::now();
+    if (!WaitForSharedRenderResources()) {
+        return;
+    }
     const auto terrainUpdateStart = RailPerfClock::now();
+    railPerfFrame_.sharedResourceWaitMs = ElapsedMs(sharedWaitStart, terrainUpdateStart);
     UpdateTerrainAuthoring(gameplayDeltaTime);
     railPerfFrame_.terrainUpdateMs = ElapsedMs(terrainUpdateStart, RailPerfClock::now());
     LogRailFrameStage(railShooterFrameIndex_, railShooterDistance_, "update.afterTerrain");
@@ -17365,7 +17371,7 @@ void AppRunLoop::UpdateRailGameplayFrame(const RailSceneFrameContext& context) {
         frameState_.viewProjectionMatrix,
         frameState_.deltaTime);
     railPerfFrame_.particleUpdateMs = ElapsedMs(particleUpdateStart, RailPerfClock::now());
-    railPerfFrame_.updateMs = ElapsedMs(updateStart, RailPerfClock::now());
+    railPerfFrame_.updateMs = ElapsedMs(updateStart, RailPerfClock::now()) - railPerfFrame_.sharedResourceWaitMs;
     imguiLayer_.CompleteEditorRuntimeFrameAdvance(!coursePreviewFrozen);
     LogRailFrameStage(railShooterFrameIndex_, railShooterDistance_, "update.end");
 }
@@ -17958,6 +17964,19 @@ void AppRunLoop::CaptureRailGpuTimingCpuMetadata(uint32_t backBufferIndex) {
     }
 }
 
+bool AppRunLoop::WaitForSharedRenderResources() {
+    if (sharedRenderResourcesReady_) {
+        return true;
+    }
+    if (!frameCoordinator_.WaitBeforeSharedResourceWrites()) {
+        gpuDeviceLost_ = true;
+        if (hwnd_ != nullptr) PostMessage(hwnd_, WM_CLOSE, 0, 0);
+        return false;
+    }
+    sharedRenderResourcesReady_ = true;
+    return true;
+}
+
 void AppRunLoop::RenderFrame() {
     inputEdges_.BeginFrame();
     if (gpuDeviceLost_) {
@@ -17982,14 +18001,19 @@ void AppRunLoop::RenderFrame() {
                 imguiLayer_.EditorInteractiveToolActive(),
             realtime.continuous});
     realtimePolicy.AcknowledgeViewportRendered();
-    // Scene updates already write mapped camera/particle buffers. Waiting later
-    // in RenderVfxPreviewFrame only protects the command allocator's slot.
-    if (!frameCoordinator_.WaitBeforeSharedResourceWrites()) {
-        gpuDeviceLost_ = true;
-        if (hwnd_ != nullptr) PostMessage(hwnd_, WM_CLOSE, 0, 0);
+    sharedRenderResourcesReady_ = false;
+    // Gameplay simulation stages its camera and VFX state on the CPU. Terrain
+    // transforms and the debug draw uploads still require the latest fence.
+    const bool overlapGameplayUpdate = !app::kRuntimeAuthoringEnabled && IsRailShooterSceneActive() &&
+        !railTitleScreenVisible_ && !railGameOverScene_.Active() && !railTransitionDemoEnabled_ &&
+        !RailShaderHotReloadEnabled() && !imguiLayer_.WantsDeveloperDiagnostics();
+    if (!overlapGameplayUpdate && !WaitForSharedRenderResources()) {
         return;
     }
     sceneStateManager_.Update(*this);
+    if (gpuDeviceLost_ || !WaitForSharedRenderResources()) {
+        return;
+    }
     sceneStateManager_.Render(*this);
 }
 
@@ -18058,10 +18082,14 @@ void AppRunLoop::UpdateTerrainAuthoring(float deltaTime) {
     // introductory cave resident before the orbit starts, including its floor.
     if(IsRailShortCourse(railShooterCoursePath_) && railShooterDistance_<360.0f)
         streamedTerrainSettings.visibleBehindChunks=(std::max)(streamedTerrainSettings.visibleBehindChunks,4u);
-    // The chase rig normally needs only two chunks behind. Prepare the rear
-    // horizon throughout the breather, before the 180-degree camera turn.
-    if(IsRailShortCourse(railShooterCoursePath_) && railPostBossSequence_.Started())
-        streamedTerrainSettings.visibleBehindChunks=(std::max)(streamedTerrainSettings.visibleBehindChunks,24u);
+    // Preload the rear horizon before the camera turn and keep it through the
+    // bridge escape. The landing completes the handoff to the forward camera.
+    if (IsRailShortCourse(railShooterCoursePath_) && railPostBossSequence_.Started() &&
+        !railPostBossSequence_.Complete()) {
+        constexpr uint32_t kRearTerrainBehindChunks = 24u;
+        streamedTerrainSettings.visibleBehindChunks =
+            (std::max)(streamedTerrainSettings.visibleBehindChunks, kRearTerrainBehindChunks);
+    }
     // Keep rock behind the final stretch without extending the playable track.
     const float closedEndExtension = railShooterCoursePath_ == RailCrystalCavern::kCoursePath ||
         crystalCavern_.has_value() ? 160.0f : 0.0f;
@@ -21552,6 +21580,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     }
     railPerfFrame_.waitFrameSlotMs = ElapsedMs(waitStart, RailPerfClock::now());
     ResolveCompletedRailGpuTiming(backBufferIndex);
+    scene_.BindCameraFrame(backBufferIndex);
     LogRailFrameStage(railShooterFrameIndex_, railShooterDistance_, "render.afterWaitForFrameSlot");
     // Keep the loaded watch signature so edits saved during Play are picked up after Stop.
     const bool watchTerrainMaterials = app::kRuntimeAuthoringEnabled &&
@@ -21591,7 +21620,9 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         dev_.GetDevice(),
         commandList.Get(),
         heaps_,
-        appPipelines_);
+        appPipelines_,
+        swapChain_.BufferCount(),
+        backBufferIndex);
     railPerfFrame_.gpuParticleInitMs = ElapsedMs(gpuParticleInitStart, RailPerfClock::now());
     LogRailFrameStage(railShooterFrameIndex_, railShooterDistance_, "render.afterInitializeGpuParticles");
 
@@ -21869,16 +21900,16 @@ void AppRunLoop::RenderVfxPreviewFrame() {
         }
     }
     scene_.SyncRuntimeState(runtimeState_, frameState_.deltaTime, vehicleToneExposure);
-    if(scene_.Bindings().mappedCamera && scene_.Bindings().mappedCamera->titleSubject.w<.5f) {
+    if(scene_.Bindings().cameraConstants && scene_.Bindings().cameraConstants->titleSubject.w<.5f) {
         const auto& wheelFrame=railGameOverScene_.Active()?railGameOverScene_.Frame().wheels:
             railShooterWheelContactPresentation_.Frame();
-        auto& contacts=scene_.Bindings().mappedCamera->titleWheelContacts;
+        auto& contacts=scene_.Bindings().cameraConstants->titleWheelContacts;
         for(size_t i=0;i<contacts.size();++i) {
             const auto& wheel=wheelFrame.wheels[i];
             const auto& point=wheel.railContact;
             contacts[i]={point.x,point.y,point.z,wheelFrame.valid && wheel.visible && wheel.supported?1.0f:0.0f};
         }
-        auto& feet=scene_.Bindings().mappedCamera->batteryFootContacts;
+        auto& feet=scene_.Bindings().cameraConstants->batteryFootContacts;
         size_t slot=0;
         for(const auto& actor:railShooterSpawnRuntime_.Enemies()) {
             const auto& body=actor.desc;
@@ -22002,13 +22033,13 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     const float valleyLight=IsRailShortCourse(railShooterCoursePath_) ?
         RailMothership::Smooth(railShooterDistance_,1450,1590)*
         (1-.58f*RailMothership::Smooth(railShooterDistance_,5570,6080)) : 0;
-    if(scene_.Bindings().mappedCamera) scene_.Bindings().mappedCamera->sunfallSky={graphContext.sunfallActive ? 1.0f : 0.0f,
+    if(scene_.Bindings().cameraConstants) scene_.Bindings().cameraConstants->sunfallSky={graphContext.sunfallActive ? 1.0f : 0.0f,
         graphContext.sunfallOutdoorBlend,(std::clamp)(runtimeState_.sunfall.skyFill,0.0f,2.0f),
         valleyLight * (1.0f - ceilingClosure)};
-    if (!railTitleScreenVisible_ && scene_.Bindings().mappedCamera) {
+    if (!railTitleScreenVisible_ && scene_.Bindings().cameraConstants) {
         if(IsRailShooterSceneActive() && !railGameOverScene_.Active()) {
             using namespace RailCombatImpact;
-            auto& camera=*scene_.Bindings().mappedCamera;
+            auto& camera=*scene_.Bindings().cameraConstants;
             size_t slots=0;
             const auto& cart=scene_.RailVehicleObject();
             const auto meshes=scene_.CourseMeshes().Items();
@@ -22418,13 +22449,13 @@ void AppRunLoop::RenderVfxPreviewFrame() {
                 }
             }
         }
-        if(IsRailShooterSceneActive()) scene_.Bindings().mappedCamera->railBoostLights=railBoostVfx_.Frame().lights;
+        if(IsRailShooterSceneActive()) scene_.Bindings().cameraConstants->railBoostLights=railBoostVfx_.Frame().lights;
         if(IsRailShooterSceneActive() && !railGameOverScene_.Active())
-            scene_.Bindings().mappedCamera->railFrictionLights = railBrakeVfx_.Lights();
+            scene_.Bindings().cameraConstants->railFrictionLights = railBrakeVfx_.Lights();
         const auto& beam=railPostBossSequence_.VeilBeam();
         if(IsRailShooterSceneActive() && !railGameOverScene_.Active() &&
             beam.phase!=RailPostBossSequence::BeamPhase::kInactive) {
-            auto& camera=*scene_.Bindings().mappedCamera;
+            auto& camera=*scene_.Bindings().cameraConstants;
             if(beam.phase==RailPostBossSequence::BeamPhase::kFlash) {
                 const auto tip=VeilBeamRailPoint(railPath_,beam,beam.front);
                 const auto tail=VeilBeamRailPoint(railPath_,beam,(std::max)(beam.source.z,beam.front-12));
@@ -22443,7 +22474,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             }
         }
         if(railPostBossSequence_.EscapeActive()) {
-            const auto& escape=railPostBossSequence_.Escape();auto& camera=*scene_.Bindings().mappedCamera;
+            const auto& escape=railPostBossSequence_.Escape();auto& camera=*scene_.Bindings().cameraConstants;
             const auto impact=BridgeCannonContact(railPath_,escape);
             const auto cannon=RailBridgeCannon::Evaluate(railVeilModel_.Frame(),BridgeCannonStoredMuzzle(railPath_,escape),impact,escape.Age());
             if(cannon.charge>0) {
@@ -22475,19 +22506,26 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             if(light<=strongest) continue;
             strongest=light;
             const auto position=Add(impact.position,Scale(impact.normal,0.35f));
-            scene_.Bindings().mappedCamera->titleRailImpact={position.x,position.y,position.z,light};
+            scene_.Bindings().cameraConstants->titleRailImpact={position.x,position.y,position.z,light};
         }
     }
-    if (scene_.Bindings().mappedCamera) {
+    if (scene_.Bindings().cameraConstants) {
         const bool caveLighting = IsRailShooterSceneActive() && !railTitleScreenVisible_ && runtimeState_.terrain.enabled;
         const bool outdoorCanyon = caveLighting && !railGameOverScene_.Active() &&
             IsRailShortCourse(railShooterCoursePath_) &&
             (!crystalCavern_ || railShooterDistance_ < crystalCavern_->joinDistance);
         const float canyonTerrainDetailBlend = outdoorCanyon
             ? RailMothership::Smooth(graphContext.sunfallOutdoorBlend, .20f, .80f) : 0.0f;
-        auto& camera = *scene_.Bindings().mappedCamera;
+        auto& camera = *scene_.Bindings().cameraConstants;
         camera.railCanyonGrade = {graphContext.sunfallCanyonGrade.x, graphContext.sunfallCanyonGrade.y,
             graphContext.railNearShadowActive ? 1.0f : 0.0f, canyonTerrainDetailBlend};
+        // Finish fading distant rock height detail during the approach to the attached cavern.
+        constexpr float kCavernDetailFadeStart = -32.0f;
+        constexpr float kCavernDetailFadeEnd = -8.0f;
+        camera.connectedCavernDetailFade = caveLighting && crystalCavern_
+            ? RailMothership::Smooth(railShooterDistance_ - crystalCavern_->joinDistance,
+                kCavernDetailFadeStart, kCavernDetailFadeEnd)
+            : 0.0f;
         camera.railBounceControl = {};
         static const bool sIndirectLightEnabled = ReadEnvironmentUInt("GE3_RAIL_INDIRECT_LIGHT", 1) != 0;
         if (sIndirectLightEnabled && caveLighting && graphContext.sunfallActive && IsRailShortCourse(railShooterCoursePath_)) {
@@ -22513,9 +22551,9 @@ void AppRunLoop::RenderVfxPreviewFrame() {
             atmosphereTerrain.openCanyonStrength * (1.0f - ceilingClosure), caveLighting ? 1.0f : 0.0f};
         if (caveLighting) {
             const auto sample = railPath_.Evaluate(railShooterDistance_);
-            scene_.Bindings().mappedCamera->caveRailOrigin = {sample.position.x, sample.position.y, sample.position.z, railShooterDistance_};
-            scene_.Bindings().mappedCamera->caveRailForward = {sample.tangent.x, sample.tangent.y, sample.tangent.z, 0};
-            scene_.Bindings().mappedCamera->caveOpenings = caveOpeningLighting_.Update(railPath_, atmosphereTerrain,
+            scene_.Bindings().cameraConstants->caveRailOrigin = {sample.position.x, sample.position.y, sample.position.z, railShooterDistance_};
+            camera.caveRailForward = sample.tangent;
+            scene_.Bindings().cameraConstants->caveOpenings = caveOpeningLighting_.Update(railPath_, atmosphereTerrain,
                 railShooterDistance_, &railShooterCourse_.terrainEditLayer, &railPostBossSequence_.TerrainPreview(runtimeState_.terrain.previewEditLayer),
                 UsesCanyonPresentation(railShooterCoursePath_));
             if (ceilingClosure > 0.0f) {
@@ -22557,9 +22595,15 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     graphContext.dsv = dsvHandle;
     graphContext.depthTextureHandle = engineContext_.GetDepthSrvGpuHandle();
     graphContext.terrainChunkManager = &terrainChunkManager_;
-    graphContext.rearPursuitTerrainDepthPrepass = IsRailShooterSceneActive() &&
-        !railTitleScreenVisible_ && !railGameOverScene_.Active() &&
-        railPostBossSequence_.CurrentPhase() == RailPostBossSequence::Phase::kCombat;
+    if (IsRailShooterSceneActive() && !railTitleScreenVisible_ && !railGameOverScene_.Active()) {
+        const CourseSection* section = IsRailShortCourse(railShooterCoursePath_)
+            ? railShooterCourse_.FindSection(railShooterDistance_) : nullptr;
+        const bool lockBurst = section != nullptr && section->name == "LOCK BURST";
+        const bool intercept = section != nullptr && section->name == "INTERCEPT" &&
+            railShooterDistance_ >= section->startDistance && railShooterDistance_ < section->endDistance;
+        const bool rearCombat = railPostBossSequence_.CurrentPhase() == RailPostBossSequence::Phase::kCombat;
+        graphContext.terrainDepthPrepassEnabled = lockBurst || intercept || rearCombat;
+    }
     graphContext.productionScenePipeline = &imguiLayer_.ProductionScenePipeline();
     graphContext.transientMeshRenderPath = &imguiLayer_.TransientMeshRenderPath();
     graphContext.productionMaterialPipeline = &imguiLayer_.ProductionMaterialPipeline();
@@ -22837,6 +22881,7 @@ void AppRunLoop::RenderVfxPreviewFrame() {
 
     LogRailFrameStage(railShooterFrameIndex_, railShooterDistance_, "render.beforeEndAndExecute");
     const auto endAndExecuteStart = RailPerfClock::now();
+    scene_.UploadCameraFrame(backBufferIndex);
     if (!clPool_.EndAndExecute(dev_)) {
         railPerfFrame_.endAndExecuteMs = ElapsedMs(endAndExecuteStart, RailPerfClock::now());
         LogRailFrameStage(railShooterFrameIndex_, railShooterDistance_, "render.endAndExecuteFailed");
@@ -22848,6 +22893,8 @@ void AppRunLoop::RenderVfxPreviewFrame() {
     if (!frameCoordinator_.SignalFrame(backBufferIndex)) {
         railPerfFrame_.signalMs = ElapsedMs(signalStart, RailPerfClock::now());
         LogRailFrameStage(railShooterFrameIndex_, railShooterDistance_, "render.signalFrameFailed");
+        gpuDeviceLost_ = true;
+        if (hwnd_ != nullptr) PostMessage(hwnd_, WM_CLOSE, 0, 0);
         return;
     }
     railPerfFrame_.signalMs = ElapsedMs(signalStart, RailPerfClock::now());

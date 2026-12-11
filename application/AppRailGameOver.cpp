@@ -84,6 +84,9 @@ void AppRunLoop::LogRailRetryBoundary(const char* boundary) {
 }
 
 void AppRunLoop::UpdateRailGameOver(float deltaTime) {
+    if (!WaitForSharedRenderResources()) {
+        return;
+    }
     const bool focused=hwnd_==nullptr || GetForegroundWindow()==hwnd_;
     const float dt=focused && std::isfinite(deltaTime)?(std::clamp)(deltaTime,0.0f,0.05f):0.0f;
     if(!railGameOverScene_.Active()) {

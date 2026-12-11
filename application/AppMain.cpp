@@ -142,7 +142,7 @@ if (!appPipelines.Initialize(device.Get())) {
 	return 1;
 }
 ID3D12GraphicsCommandList* initialUploadCommandList = engineContext.GetMainCommandList();
-if (!scene.Initialize(device, initialUploadCommandList, srvDescriptorHeap, descriptorSizeSRV)) {
+if (!scene.Initialize(device, initialUploadCommandList, srvDescriptorHeap, descriptorSizeSRV, swapChain.BufferCount())) {
 	OutputDebugStringA("[AppMain] AppSceneResources initialization failed.\n");
 	return 1;
 }
@@ -233,7 +233,7 @@ runtimeState.scissorRect.bottom = 720;
 runtimeState.directionalLightData = scene.Bindings().directionalLightData;
 runtimeState.pointLightData = scene.Bindings().pointLightData;
 runtimeState.spotLight = scene.Bindings().spotLight;
-runtimeState.cameraWorldPosition = scene.Bindings().mappedCamera->worldPosition;
+runtimeState.cameraWorldPosition = scene.Bindings().cameraConstants->worldPosition;
 runtimeState.materialData = *scene.Bindings().materialData;
 
 AppImGuiLayer imguiLayer;
@@ -357,9 +357,8 @@ AppFrameRenderer frameRenderer;
 	audio.Finalize();
 	bootstrap.SetMessageCallback({});
 	bootstrap.SetDropCallback({});
-	imguiLayer.Shutdown();
-
 	runLoop.Shutdown();
+	imguiLayer.Shutdown();
 
 	engineContext.Shutdown();
 

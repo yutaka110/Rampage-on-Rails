@@ -167,7 +167,8 @@ struct CameraForGPU {
     ge3::Vector4 sunfallSky{};
     std::array<ge3::Vector4, 4> caveOpenings{};
     ge3::Vector4 caveRailOrigin{};
-    ge3::Vector4 caveRailForward{};
+    ge3::Vector3 caveRailForward{};
+    float connectedCavernDetailFade = 0.0f;
     ge3::Vector4 caveRange{};
     std::array<ge3::Vector4,2> railBoostLights{};
     std::array<ge3::Vector4,2> veilBeamLights{}; // muzzle/contact world position + intensity
@@ -187,6 +188,7 @@ struct CameraForGPU {
     ge3::Vector4 wreckTrailStart{}, wreckTrailEnd{}; // world anchors and validity
 };
 static_assert(sizeof(RailBouncePatch) == 48);
+static_assert(offsetof(CameraForGPU, connectedCavernDetailFade) == 268);
 static_assert(offsetof(CameraForGPU, railBounceControl) == 784);
 static_assert(offsetof(CameraForGPU, railCanyonGrade) == 1040);
 static_assert(offsetof(CameraForGPU, roadBatteryLights) == 1056);
@@ -271,7 +273,10 @@ public:
         Microsoft::WRL::ComPtr<ID3D12Device> device,
         ID3D12GraphicsCommandList* uploadCommandList,
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap,
-        uint32_t descriptorSizeSRV);
+        uint32_t descriptorSizeSRV,
+        uint32_t frameCount);
+    void BindCameraFrame(uint32_t frameIndex);
+    void UploadCameraFrame(uint32_t frameIndex);
     void ReleaseInitialUploadResources();
     [[nodiscard]] bool PollTerrainMaterialHotReload();
     bool ReloadTerrainMaterialAssets(
@@ -408,7 +413,7 @@ public:
 
         // Camera
         Microsoft::WRL::ComPtr<ID3D12Resource> cameraResource;
-        CameraForGPU* mappedCamera = nullptr;
+        CameraForGPU* cameraConstants = nullptr;
         ge3::DirectionalLight titleVehicleReferenceLight{};
         ge3::Vector3 titleVehicleReferenceNormal{0,0,-1};
         ge3::Vector3 titleVehicleReferenceView{0,0.32f,-0.95f};
@@ -532,4 +537,10 @@ private:
     uint64_t terrainMaterialNextPollMs_ = 0;
     uint64_t terrainMaterialRevision_ = 1;
     std::string terrainMaterialHotReloadStatus_ = "Not initialized";
+    struct CameraFrameUpload {
+        Microsoft::WRL::ComPtr<ID3D12Resource> resource;
+        CameraForGPU* destination = nullptr;
+    };
+    CameraForGPU cameraData_{};
+    std::vector<CameraFrameUpload> cameraFrames_;
 };

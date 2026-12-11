@@ -2088,8 +2088,12 @@ bool AppSceneResources::Initialize(
     ComPtr<ID3D12Device> device,
     ID3D12GraphicsCommandList* uploadCommandList,
     ComPtr<ID3D12DescriptorHeap> srvDescriptorHeap,
-    uint32_t descriptorSizeSRV) {
+    uint32_t descriptorSizeSRV,
+    uint32_t frameCount) {
     assert(uploadCommandList != nullptr);
+    if (frameCount == 0) {
+        return false;
+    }
     terrainPbrDevice_ = device;
     terrainPbrSrvHeap_ = srvDescriptorHeap;
     terrainPbrDescriptorSize_ = descriptorSizeSRV;
@@ -2244,11 +2248,20 @@ bool AppSceneResources::Initialize(
     // =========================================================
     // Camera
     // =========================================================
-    renderBindings_.cameraResource = ge3::graphics::CreateBufferResource(device, sizeof(CameraForGPU));
-    renderBindings_.cameraResource->Map(0, nullptr, reinterpret_cast<void**>(&renderBindings_.mappedCamera));
-    *renderBindings_.mappedCamera = {};
-    renderBindings_.mappedCamera->worldPosition = ge3::Vector3{ 0.0f, 0.0f, -5.0f };
-    renderBindings_.mappedCamera->padding = 0.0f;
+    cameraData_ = {};
+    cameraData_.worldPosition = {0.0f, 0.0f, -5.0f};
+    renderBindings_.cameraConstants = &cameraData_;
+    cameraFrames_.resize(frameCount);
+    const D3D12_RANGE noCpuReads{0, 0};
+    for (CameraFrameUpload& frame : cameraFrames_) {
+        frame.resource = ge3::graphics::CreateBufferResource(device, sizeof(CameraForGPU));
+        if (!frame.resource || FAILED(frame.resource->Map(
+                0, &noCpuReads, reinterpret_cast<void**>(&frame.destination)))) {
+            return false;
+        }
+        *frame.destination = cameraData_;
+    }
+    BindCameraFrame(0);
 
     // =========================================================
     // Cascaded shadow maps
@@ -3937,30 +3950,40 @@ void AppSceneResources::ReleaseInitialUploadResources() {
     initialUploadResources_.clear();
 }
 
+void AppSceneResources::BindCameraFrame(uint32_t frameIndex) {
+    assert(frameIndex < cameraFrames_.size());
+    renderBindings_.cameraResource = cameraFrames_[frameIndex].resource;
+}
+
+void AppSceneResources::UploadCameraFrame(uint32_t frameIndex) {
+    assert(frameIndex < cameraFrames_.size());
+    *cameraFrames_[frameIndex].destination = cameraData_;
+}
+
 void AppSceneResources::UpdateCameraWorldPosition(const ge3::Vector3& worldPosition) {
-    if (renderBindings_.mappedCamera == nullptr) {
+    if (renderBindings_.cameraConstants == nullptr) {
         return;
     }
 
-    renderBindings_.mappedCamera->worldPosition = worldPosition;
-    renderBindings_.mappedCamera->titleSubject.w = 0.0f;
-    renderBindings_.mappedCamera->titleLightSweep = {};
-    renderBindings_.mappedCamera->titleRailImpact = {};
-    renderBindings_.mappedCamera->railBoostLights = {};
-    renderBindings_.mappedCamera->veilBeamLights = {};
-    renderBindings_.mappedCamera->veilBeamLightColor = {};
-    renderBindings_.mappedCamera->railFrictionLights = {};
-    renderBindings_.mappedCamera->bridgeBeamStart = {};
-    renderBindings_.mappedCamera->bridgeBeamEnd = {};
-    renderBindings_.mappedCamera->batteryFootContacts = {};
-    renderBindings_.mappedCamera->combatMarkPosition = {};
-    renderBindings_.mappedCamera->combatMarkNormalAge = {};
-    renderBindings_.mappedCamera->combatMarkTintRadius = {};
-    renderBindings_.mappedCamera->combatImpactLight = {};
-    renderBindings_.mappedCamera->roadBatteryLights = {};
-    renderBindings_.mappedCamera->combatImpactTint = {};
-    renderBindings_.mappedCamera->wreckTrailStart = {};
-    renderBindings_.mappedCamera->wreckTrailEnd = {};
+    renderBindings_.cameraConstants->worldPosition = worldPosition;
+    renderBindings_.cameraConstants->titleSubject.w = 0.0f;
+    renderBindings_.cameraConstants->titleLightSweep = {};
+    renderBindings_.cameraConstants->titleRailImpact = {};
+    renderBindings_.cameraConstants->railBoostLights = {};
+    renderBindings_.cameraConstants->veilBeamLights = {};
+    renderBindings_.cameraConstants->veilBeamLightColor = {};
+    renderBindings_.cameraConstants->railFrictionLights = {};
+    renderBindings_.cameraConstants->bridgeBeamStart = {};
+    renderBindings_.cameraConstants->bridgeBeamEnd = {};
+    renderBindings_.cameraConstants->batteryFootContacts = {};
+    renderBindings_.cameraConstants->combatMarkPosition = {};
+    renderBindings_.cameraConstants->combatMarkNormalAge = {};
+    renderBindings_.cameraConstants->combatMarkTintRadius = {};
+    renderBindings_.cameraConstants->combatImpactLight = {};
+    renderBindings_.cameraConstants->roadBatteryLights = {};
+    renderBindings_.cameraConstants->combatImpactTint = {};
+    renderBindings_.cameraConstants->wreckTrailStart = {};
+    renderBindings_.cameraConstants->wreckTrailEnd = {};
 }
 
 SkinnedModelInstance* AppSceneResources::GetActiveSkinnedModel() {
@@ -4120,7 +4143,7 @@ void AppSceneResources::SyncCourseRailTrackRenderer(
     }
     courseRailTrackRenderer_.Sync(
         baked, currentDistance, wheels, bindings, viewMatrix, projMatrix,detachedPanel,fractures,gap);
-    if(renderBindings_.mappedCamera!=nullptr && renderBindings_.mappedCamera->titleSubject.w>0.5f) {
+    if(renderBindings_.cameraConstants!=nullptr && renderBindings_.cameraConstants->titleSubject.w>0.5f) {
         for(const auto& item:courseRailTrackRenderer_.Items()) {
             if(!item.visible || item.materialData==nullptr) continue;
             if(item.kind==CourseMeshRenderKind::kVehicleWheel) {
@@ -4548,7 +4571,7 @@ void AppSceneResources::SyncRuntimeState(AppRuntimeState& runtimeState, float de
         };
         for (AppManagedModelResource& managedModel : vfxModelLibrary_) {
             for (AppGpuMaterialResource& gpuMaterial : managedModel.gpuMaterials) {
-                if (renderBindings_.mappedCamera != nullptr && renderBindings_.mappedCamera->titleSubject.w > 0.5f &&
+                if (renderBindings_.cameraConstants != nullptr && renderBindings_.cameraConstants->titleSubject.w > 0.5f &&
                     managedModel.name.starts_with("rail_vehicle.mine_cart") && gpuMaterial.mappedConstants != nullptr) {
                     *gpuMaterial.mappedConstants = BuildRailVehicleTitleMaterial(
                         gpuMaterial.source,runtimeState.materialData,renderBindings_.titleVehicleReferenceLight,

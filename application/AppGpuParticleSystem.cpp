@@ -8,6 +8,8 @@
 
 namespace {
 constexpr uint32_t kParticleComputeThreadGroupSize = GE3_PARTICLE_COMPUTE_THREAD_GROUP_SIZE;
+constexpr uint32_t kTrailViewProjectionStride = D3D12_CONSTANT_BUFFER_DATA_PLACEMENT_ALIGNMENT;
+static_assert(sizeof(ge3::Matrix4x4) <= kTrailViewProjectionStride);
 
 constexpr uint32_t ParticleComputeGroupCount(uint32_t threadCount) {
     return (threadCount + (kParticleComputeThreadGroupSize - 1)) / kParticleComputeThreadGroupSize;
@@ -552,18 +554,28 @@ bool AppGpuParticleSystem::CreateTrailMeshStreamViews(ID3D12Device* device) {
     return true;
 }
 
-bool AppGpuParticleSystem::CreateTrailHistoryView(ID3D12Device* device) {
-    if (device == nullptr || trailHistoryBuffer_ == nullptr || !trailHistorySrv_.IsValid()) {
-        return false;
-    }
-
+bool AppGpuParticleSystem::CreateTrailHistoryViews(
+    ID3D12Device* device, ge3::core::DescriptorHeap& srvHeap, uint32_t frameCount) {
     D3D12_SHADER_RESOURCE_VIEW_DESC historySrv{};
     historySrv.Format = DXGI_FORMAT_UNKNOWN;
     historySrv.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
     historySrv.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
     historySrv.Buffer.NumElements = maxParticles_ + 1;
     historySrv.Buffer.StructureByteStride = sizeof(TrailHistoryPointLayout);
-    device->CreateShaderResourceView(trailHistoryBuffer_.Get(), &historySrv, trailHistorySrv_.cpu);
+    trailHistorySrvs_.reserve(frameCount);
+    for (uint32_t i = 0; i < frameCount; ++i) {
+        const auto handle = srvHeap.Allocate();
+        if (!handle.IsValid()) {
+            for (const auto& allocated : trailHistorySrvs_) {
+                srvHeap.Free(allocated.index);
+            }
+            trailHistorySrvs_.clear();
+            return false;
+        }
+        historySrv.Buffer.FirstElement = static_cast<uint64_t>(i) * historySrv.Buffer.NumElements;
+        device->CreateShaderResourceView(trailHistoryBuffer_.Get(), &historySrv, handle.cpu);
+        trailHistorySrvs_.push_back(handle);
+    }
     return true;
 }
 
@@ -685,13 +697,14 @@ bool AppGpuParticleSystem::Initialize(
     ID3D12Device* device,
     ID3D12GraphicsCommandList* commandList,
     ge3::core::DescriptorHeapSet& heaps,
+    uint32_t frameCount,
     uint32_t maxParticles,
     ID3D12RootSignature* resetRootSignature,
     ID3D12PipelineState* resetPipelineState) {
     if (initialized_) {
         return true;
     }
-    if (device == nullptr || commandList == nullptr || maxParticles == 0) {
+    if (device == nullptr || commandList == nullptr || maxParticles == 0 || frameCount == 0) {
         return false;
     }
 
@@ -737,8 +750,8 @@ bool AppGpuParticleSystem::Initialize(
         sizeof(D3D12_DRAW_INDEXED_ARGUMENTS),
         D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS);
     uploadIndirectArgs_ = CreateUploadBuffer(device, sizeof(D3D12_DRAW_INDEXED_ARGUMENTS));
-    trailHistoryBuffer_ = CreateUploadBuffer(device, TrailHistoryBufferBytes(maxParticles_ + 1));
-    trailViewProjection_ = CreateUploadBuffer(device, sizeof(ge3::Matrix4x4));
+    trailHistoryBuffer_ = CreateUploadBuffer(device, TrailHistoryBufferBytes(maxParticles_ + 1) * frameCount);
+    trailViewProjection_ = CreateUploadBuffer(device, static_cast<size_t>(kTrailViewProjectionStride) * frameCount);
     trailControlPointReadback_ = CreateReadbackBuffer(
         device,
         sizeof(TrailMeshStreamControlPointSample) * kTrailTelemetryControlPointSampleCount);
@@ -809,25 +822,29 @@ bool AppGpuParticleSystem::Initialize(
         return false;
     }
 
+    const D3D12_RANGE noCpuReads{0, 0};
     if (FAILED(trailHistoryBuffer_->Map(
             0,
-            nullptr,
+            &noCpuReads,
             reinterpret_cast<void**>(&mappedTrailHistory_)))) {
         mappedTrailHistory_ = nullptr;
         return false;
     }
-    for (uint32_t i = 0; i < maxParticles_ + 1; ++i) {
-        mappedTrailHistory_[i] = {0.0f, 0.0f, 0.0f, 1.0f};
-    }
+    std::fill_n(mappedTrailHistory_, static_cast<size_t>(maxParticles_ + 1) * frameCount,
+        ge3::Vector4{0.0f, 0.0f, 0.0f, 1.0f});
 
     if (FAILED(trailViewProjection_->Map(
             0,
-            nullptr,
+            &noCpuReads,
             reinterpret_cast<void**>(&mappedTrailViewProjection_)))) {
         mappedTrailViewProjection_ = nullptr;
         return false;
     }
-    *mappedTrailViewProjection_ = ge3::MakeIdentity4x4();
+    const auto identity = ge3::MakeIdentity4x4();
+    for (uint32_t i = 0; i < frameCount; ++i) {
+        std::memcpy(mappedTrailViewProjection_ + static_cast<size_t>(i) * kTrailViewProjectionStride,
+            &identity, sizeof(identity));
+    }
 
     particleOutputState_ = D3D12_RESOURCE_STATE_COMMON;
 
@@ -866,7 +883,6 @@ bool AppGpuParticleSystem::Initialize(
     trailIndexSrv_ = heaps.srv.Allocate();
     trailIndexUav_ = heaps.srv.Allocate();
     trailDrawArgsUav_ = heaps.srv.Allocate();
-    trailHistorySrv_ = heaps.srv.Allocate();
     stateUav_ = heaps.srv.Allocate();
     particleAliveListSrv_ = heaps.srv.Allocate();
     particleAliveListUav_ = heaps.srv.Allocate();
@@ -912,10 +928,6 @@ bool AppGpuParticleSystem::Initialize(
                 maxParticles_);
         }
     }
-    if (!CreateTrailHistoryView(device)) {
-        return false;
-    }
-
     D3D12_INDIRECT_ARGUMENT_DESC argumentDesc{};
     argumentDesc.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED;
     D3D12_COMMAND_SIGNATURE_DESC signatureDesc{};
@@ -942,6 +954,9 @@ bool AppGpuParticleSystem::Initialize(
         return false;
     }
 
+    if (!CreateTrailHistoryViews(device, heaps.srv, frameCount)) {
+        return false;
+    }
     initialized_ = true;
     return true;
 }
@@ -2540,21 +2555,29 @@ D3D12_GPU_DESCRIPTOR_HANDLE AppGpuParticleSystem::UavHandleForResource(std::stri
     return {};
 }
 
+void AppGpuParticleSystem::SelectFrameUploads(uint32_t frameIndex) {
+    if (initialized_) {
+        assert(frameIndex < trailHistorySrvs_.size());
+        uploadFrameIndex_ = frameIndex;
+    }
+}
+
 D3D12_GPU_DESCRIPTOR_HANDLE AppGpuParticleSystem::UpdateTrailHistory(const ge3::Vector4* points, uint32_t count) {
-    if (mappedTrailHistory_ == nullptr || !trailHistorySrv_.IsValid()) {
+    if (!initialized_) {
         return {};
     }
 
     const uint32_t maxPoints = maxParticles_ + 1;
     const uint32_t copyCount = (std::min)(count, maxPoints);
-    for (uint32_t i = 0; i < copyCount; ++i) {
-        mappedTrailHistory_[i] = points != nullptr ? points[i] : ge3::Vector4{0.0f, 0.0f, 0.0f, 1.0f};
+    auto* history = mappedTrailHistory_ + static_cast<size_t>(uploadFrameIndex_) * maxPoints;
+    const ge3::Vector4 emptyPoint{0.0f, 0.0f, 0.0f, 1.0f};
+    if (points == nullptr || copyCount == 0) {
+        std::fill_n(history, maxPoints, emptyPoint);
+    } else {
+        std::copy_n(points, copyCount, history);
+        std::fill_n(history + copyCount, maxPoints - copyCount, points[copyCount - 1]);
     }
-    const ge3::Vector4 tail = copyCount > 0 ? mappedTrailHistory_[copyCount - 1] : ge3::Vector4{0.0f, 0.0f, 0.0f, 1.0f};
-    for (uint32_t i = copyCount; i < maxPoints; ++i) {
-        mappedTrailHistory_[i] = tail;
-    }
-    return trailHistorySrv_.gpu;
+    return trailHistorySrvs_[uploadFrameIndex_].gpu;
 }
 
 ID3D12Resource* AppGpuParticleSystem::IndirectArgsForResource(std::string_view name) const {
@@ -2649,16 +2672,17 @@ D3D12_INDEX_BUFFER_VIEW AppGpuParticleSystem::TrailIndexBufferView() const {
 }
 
 bool AppGpuParticleSystem::HasTrailViewProjectionBuffer() const {
-    return trailViewProjection_ != nullptr && mappedTrailViewProjection_ != nullptr;
+    return initialized_;
 }
 
 D3D12_GPU_VIRTUAL_ADDRESS AppGpuParticleSystem::UpdateTrailViewProjection(const ge3::Matrix4x4& viewProjection) {
-    if (trailViewProjection_ == nullptr || mappedTrailViewProjection_ == nullptr) {
+    if (!HasTrailViewProjectionBuffer()) {
         return 0;
     }
 
-    *mappedTrailViewProjection_ = viewProjection;
-    return trailViewProjection_->GetGPUVirtualAddress();
+    const size_t offset = static_cast<size_t>(uploadFrameIndex_) * kTrailViewProjectionStride;
+    std::memcpy(mappedTrailViewProjection_ + offset, &viewProjection, sizeof(viewProjection));
+    return trailViewProjection_->GetGPUVirtualAddress() + offset;
 }
 
 void AppGpuParticleSystem::CaptureTrailMeshStreamTelemetry(ID3D12GraphicsCommandList* commandList) {

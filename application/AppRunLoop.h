@@ -311,10 +311,12 @@ private:
     std::int32_t ProcessRailLockOnRelease(const ge3::Vector3& muzzlePosition, float deltaTime);
     void QueueRailLockIceProjectile(const ge3::Vector3& start, const ge3::Vector3& target, std::int32_t shotIndex);
     bool IsRailShooterSceneActive() const;
+    bool WaitForSharedRenderResources();
     void LogRailShooterRuntimeDiagnostics(const char* reason);
     struct RailPerfFrameSample {
         uint32_t frame = 0;
         double updateMs = 0.0;
+        double sharedResourceWaitMs = 0.0;
         double collisionMs = 0.0;
         double visualPresetMs = 0.0;
         double vfxUpdateMs = 0.0;
@@ -766,6 +768,7 @@ private:
     std::string railAimAssistAppliedPresetId_;
     bool railShooterInitialized_ = false;
     bool gpuDeviceLost_ = false;
+    bool sharedRenderResourcesReady_ = false;
     bool previousLeftMouseDown_ = false;
     struct RailVisibilityDebugOverlaySettings {
         bool enabled = true;
