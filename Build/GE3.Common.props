@@ -23,15 +23,21 @@
       <AdditionalDependencies>dinput8.lib;dxguid.lib;mfplat.lib;mfreadwrite.lib;mfuuid.lib;mf.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
     <PostBuildEvent>
-      <Command>powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirectory)CopyDxcRuntime.ps1" -SdkBin "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64" -OutputDirectory "$(TargetDir)." || exit /b 1
-if not exist "$(TargetDir)Licenses" mkdir "$(TargetDir)Licenses" || exit /b 1
-copy "$(ProjectDir)THIRD_PARTY_NOTICES.md" "$(TargetDir)THIRD_PARTY_NOTICES.md" || exit /b 1
-copy "$(ProjectDir)externals\assimp\LICENSE.txt" "$(TargetDir)Licenses\Assimp_LICENSE.txt" || exit /b 1
-copy "$(ProjectDir)externals\DirectXTex\LICENSE.txt" "$(TargetDir)Licenses\DirectXTex_LICENSE.txt" || exit /b 1
-copy "$(ProjectDir)externals\imgui\LICENSE.txt" "$(TargetDir)Licenses\DearImGui_LICENSE.txt" || exit /b 1
-copy "$(WindowsSdkDir)Licenses\$(TargetPlatformVersion)\sdk_license.rtf" "$(TargetDir)Licenses\WindowsSDK_LICENSE.rtf" || exit /b 1
-copy "$(WindowsSdkDir)Licenses\$(TargetPlatformVersion)\sdk_third_party_notices.rtf" "$(TargetDir)Licenses\WindowsSDK_THIRD_PARTY_NOTICES.rtf" || exit /b 1
-xcopy "$(ProjectDir)Resources" "$(TargetDir)Resources\" /E /I /Y /Q || exit /b 1</Command>
+      <Command>powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(MSBuildThisFileDirectory)CopyDxcRuntime.ps1" -SdkBin "$(WindowsSdkDir)bin\$(TargetPlatformVersion)\x64" -OutputDirectory "$(TargetDir)."</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
+  <Target Name="GE3StageEditorFiles" AfterTargets="PostBuildEvent" Condition="'$(PostBuildEventUseInBuild)' != 'false'">
+    <!-- Copy directly through MSBuild so non-ASCII paths never pass through a batch file. -->
+    <ItemGroup>
+      <_GE3EditorFile Include="$(ProjectDir)THIRD_PARTY_NOTICES.md" Destination="THIRD_PARTY_NOTICES.md" />
+      <_GE3EditorFile Include="$(ProjectDir)externals\assimp\LICENSE.txt" Destination="Licenses\Assimp_LICENSE.txt" />
+      <_GE3EditorFile Include="$(ProjectDir)externals\DirectXTex\LICENSE.txt" Destination="Licenses\DirectXTex_LICENSE.txt" />
+      <_GE3EditorFile Include="$(ProjectDir)externals\imgui\LICENSE.txt" Destination="Licenses\DearImGui_LICENSE.txt" />
+      <_GE3EditorFile Include="$(WindowsSdkDir)Licenses\$(TargetPlatformVersion)\sdk_license.rtf" Destination="Licenses\WindowsSDK_LICENSE.rtf" />
+      <_GE3EditorFile Include="$(WindowsSdkDir)Licenses\$(TargetPlatformVersion)\sdk_third_party_notices.rtf" Destination="Licenses\WindowsSDK_THIRD_PARTY_NOTICES.rtf" />
+      <_GE3EditorResource Include="$(ProjectDir)Resources\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_GE3EditorFile)" DestinationFiles="@(_GE3EditorFile->'$(TargetDir)%(Destination)')" />
+    <Copy SourceFiles="@(_GE3EditorResource)" DestinationFiles="@(_GE3EditorResource->'$(TargetDir)Resources\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
 </Project>
