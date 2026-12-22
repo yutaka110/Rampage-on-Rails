@@ -77,6 +77,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
     const float scale = responsive * definition.scale;
     const float safe = definition.safeAreaPixels * responsive;
     const float opacity = definition.opacity;
+    const bool pad = input.gamepadHints;
     const uint32_t budget = definition.maximumDrawCommands;
     next.commands.reserve((std::min)(budget, 96u));
 
@@ -188,8 +189,8 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         }
         text(input.checkpointRetryAvailable?Utf8(u8"リトライ：最後のチェックポイントから再開"):
             Utf8(u8"チェックポイントからの再開は利用できません"),cx,cy+239*s,0.65f*s,muted,center);
-        text(Utf8(u8"↑ / ↓・W / S：選択    ENTER：決定"),cx,cy+278*s,0.60f*s,muted,center);
-        text(Utf8(u8"マウス：選択 / 決定"),cx,cy+304*s,0.60f*s,muted,center);
+        text(Utf8(pad?u8"十字キー：選択    A：決定":u8"↑ / ↓・W / S：選択    ENTER：決定"),cx,cy+278*s,0.60f*s,muted,center);
+        if(!pad) text(Utf8(u8"マウス：選択 / 決定"),cx,cy+304*s,0.60f*s,muted,center);
         next.visible=!next.commands.empty();frame_=std::move(next);return;
     }
 
@@ -236,7 +237,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                 rect(button.x,button.y,button.width,s,WithOpacity(restart?mint:muted,(restart?.62f:.25f)*menu));
                 text(restart?Utf8(u8"再挑戦"):Utf8(u8"タイトルに戻る"),
                     button.x+14*s,button.y+31*s,.80f*s,WithOpacity(ivory,menu));
-                text(restart?"ENTER":"T",button.x+(restart?156:185)*s,button.y+31*s,.61f*s,WithOpacity(muted,menu));
+                text(restart?(pad?"A":"ENTER"):(pad?"B":"T"),button.x+(restart?156:185)*s,button.y+31*s,.61f*s,WithOpacity(muted,menu));
             }
         }
         next.visible=!next.commands.empty(); frame_=std::move(next); return;
@@ -260,8 +261,9 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             const auto button=RunResultButton(width,height,i);
             rect(button.x,button.y,button.width,button.height,
                 enabled?ge3::Vector4{0.075f,0.11f,0.13f,1}:ge3::Vector4{0.035f,0.045f,0.05f,1});
-            const std::string labels[]={Utf8(u8"最初から再挑戦  [ ENTER / R ]"),
-                result.canRetry?Utf8(u8"区間から再開  [ C ]"):Utf8(u8"区間から再開できません"),Utf8(u8"タイトルに戻る  [ T ]")};
+            const std::string labels[]={Utf8(pad?u8"最初から再挑戦  [ A ]":u8"最初から再挑戦  [ ENTER / R ]"),
+                result.canRetry?Utf8(pad?u8"区間から再開  [ X ]":u8"区間から再開  [ C ]"):Utf8(u8"区間から再開できません"),
+                Utf8(pad?u8"タイトルに戻る  [ B ]":u8"タイトルに戻る  [ T ]")};
             text(labels[i],cx,button.y+33*s,0.90f*s,enabled?white:muted,center);
         }
         text(result.outcome==GameSessionOutcome::kVictory?Utf8(u8"任務完了"):Utf8(u8"任務失敗"),
@@ -337,21 +339,25 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                         underlineWidths[i]*s,2*s,{accent.x,accent.y,accent.z,0.80f});
                 }
             }
-            text(Utf8(u8"W / S : 選択    ENTER : 決定"),center,top+778*s,0.76f*s,
+            text(Utf8(pad?u8"十字キー : 選択    A : 決定":u8"W / S : 選択    ENTER : 決定"),center,top+778*s,0.76f*s,
                 muted,RailShooterHudTextAlignment::kCenter);
-            text(Utf8(u8"マウス : 選択 / 決定"),center,top+810*s,0.76f*s,
+            if(!pad) text(Utf8(u8"マウス : 選択 / 決定"),center,top+810*s,0.76f*s,
                 muted,RailShooterHudTextAlignment::kCenter);
         } else {
             rect(x-16*s,top+456*s,654*s,377*s,{0.075f,0.06f,0.045f,0.95f});
             text(Utf8(u8"操作説明"),x,top+496*s,1.12f*s,accent);
-            const std::u8string_view lines[]{
+            constexpr std::u8string_view keyboardLines[]{
                 u8"マウス : 照準    左クリック : 射撃",
                 u8"右クリック長押し : ロックオン",
                 u8"右クリックを離す : 一斉発射",
                 u8"WASD : 移動    SHIFT / SPACE : 回避",
                 u8"E : 加速    Q : ブレーキ    P : 一時停止"};
+            constexpr std::u8string_view padLines[]{u8"左スティック : 移動    右スティック : 照準",
+                u8"RT : 射撃    LT長押し : ロックオン", u8"LTを離す : 一斉発射    B : 回避",
+                u8"LB : 減速    RB : 加速    X : シールド", u8"MENU : 一時停止"};
+            const auto& lines=pad?padLines:keyboardLines;
             for(std::int32_t i=0;i<5;++i) text(Utf8(lines[i]),x,top+(546+i*46)*s,0.80f*s,white);
-            text(Utf8(u8"ENTER / ESC / CLICK : 戻る"),x,top+809*s,0.77f*s,accent);
+            text(Utf8(pad?u8"A / B : 戻る":u8"ENTER / ESC / CLICK : 戻る"),x,top+809*s,0.77f*s,accent);
         }
         for(auto& command:next.commands) command.color.w *= (std::clamp)(input.titleOpacity,0.0f,1.0f);
         if(input.titleBlackout>0.0f) {
@@ -391,7 +397,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const float iconX = x + 22*s, iconY = y + 24*s;
         rect(iconX, iconY, 88*s, 88*s, {.045f, .105f, .14f, alpha});
         const bool rightMouse = control == TutorialControl::kRightMouse || control == TutorialControl::kRightMouseRelease;
-        if (control == TutorialControl::kLeftMouse || rightMouse) {
+        if (!pad && (control == TutorialControl::kLeftMouse || rightMouse)) {
             const float mouseX = iconX + 22*s, mouseY = iconY + 12*s;
             rect(mouseX, mouseY, 44*s, 64*s, {.35f, .50f, .58f, alpha});
             rect(mouseX + 2*s, mouseY + 2*s, 40*s, 60*s, ink);
@@ -402,10 +408,13 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             rect(mouseX, mouseY + 27*s, 44*s, 2*s, {.35f, .50f, .58f, alpha});
         } else {
             const bool shield = control == TutorialControl::kShield;
-            const char* key = shield ? "SPACE" : control == TutorialControl::kBrake ? "Q" : "E";
+            const char* key = pad ? (shield?"X":control==TutorialControl::kBrake?"LB":
+                control==TutorialControl::kBoost?"RB":rightMouse?"LT":"RT") :
+                (shield?"SPACE":control==TutorialControl::kBrake?"Q":"E");
+            const float keyScale=pad && !shield?1.60f:!pad && shield?1.08f:2.0f;
             rect(iconX + 6*s, iconY + 12*s, 76*s, 64*s, accent);
             rect(iconX + 8*s, iconY + 14*s, 72*s, 58*s, ink);
-            text(key, iconX + 44*s, iconY + (shield ? 51 : 57)*s, (shield ? 1.08f : 2.0f)*s,
+            text(key, iconX + 44*s, iconY + (!pad && shield ? 51 : 57)*s, keyScale*s,
                 accent, RailShooterHudTextAlignment::kCenter);
         }
 
@@ -421,11 +430,31 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         }
     };
 
-    if (input.cavernShieldTutorial && !input.startCueActive) {
+    if (rearPursuitCombat && input.veilDodgeGuide != RailVeilDodgeGuide::kNone && !input.startCueActive) {
+        const bool lightning = input.veilDodgeGuide == RailVeilDodgeGuide::kLightning;
+        constexpr float kGuideScale = 1.25f;
+        const float s = (std::min)(scale, responsive) * kGuideScale;
+        const float w = 188.0f * s;
+        const float x = (std::max)(safe, width * .18f - w * .5f);
+        const float y = height * .755f;
+        const ge3::Vector4 accent = lightning ? ge3::Vector4{1.0f, .65f, .53f, .92f * opacity} :
+            ge3::Vector4{.84f, .73f, 1.0f, .92f * opacity};
+        rect(x, y, w, 46.0f * s, {.016f, .024f, .036f, .75f * opacity});
+        rect(x + 6.0f * s, y + 5.0f * s, 36.0f * s, 36.0f * s, WithOpacity(accent, .75f));
+        rect(x + 7.5f * s, y + 6.5f * s, 33.0f * s, 33.0f * s, {.045f, .052f, .068f, opacity});
+        text(pad ? (lightning ? "LB" : "RB") : (lightning ? "Q" : "E"),
+            x + 24.0f * s, y + (pad ? 29.0f : 31.0f) * s, (pad ? 1.0f : 1.28f) * s, accent,
+            RailShooterHudTextAlignment::kCenter);
+        text(Utf8(lightning ? u8"長押しで減速" : u8"長押しで加速"), x + 51.0f * s, y + 26.0f * s, .88f * s,
+            {.96f, .97f, 1.0f, opacity});
+        bar(x + 51.0f * s, y + 34.0f * s, 125.0f * s, 2.0f * s, input.veilDodgeGuideCharge,
+            WithOpacity(accent, .75f), {.32f, .36f, .43f, .45f * opacity});
+    }
+    else if (input.cavernShieldTutorial && !input.startCueActive) {
         tutorialCard(u8"シールド", u8"押すたびに展開・収納", u8"ガトリング砲の弾を防ぐ",
             TutorialControl::kShield, {.37f, .91f, 1, opacity});
     }
-    else if(input.basicTutorial && input.basicTutorial->Visible() && !input.bossVisible && !input.startCueActive) {
+    else if(input.basicTutorial && input.basicTutorial->Visible() && !input.bossVisible && !rearPursuitCombat && !input.startCueActive) {
         const auto& guide=*input.basicTutorial;
         using Lesson=RailBasicTutorial::Lesson;using LockStep=RailBasicTutorial::LockStep;
         const auto lesson=guide.Current();const bool success=guide.Success();
@@ -464,7 +493,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                     status="LOCK "+std::to_string(guide.Locks());
                     switch(guide.LockPhase()) {
                     default:
-                        instruction=u8"右クリックを長押し";
+                        instruction=pad?u8"LTを長押し":u8"右クリックを長押し";
                         detail=u8"押したまま敵に照準を合わせる";
                         break;
                     case LockStep::kSweep:
@@ -473,7 +502,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
                         break;
                     case LockStep::kRelease:
                         control=TutorialControl::kRightMouseRelease;
-                        instruction=u8"右クリックを離す";
+                        instruction=pad?u8"LTを離す":u8"右クリックを離す";
                         detail=u8"ロックした敵に一斉発射";
                         break;
                     }
@@ -482,7 +511,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
             default:
                 control=TutorialControl::kLeftMouse;
                 title=u8"01 / 04   通常攻撃";
-                instruction=success?u8"通常攻撃を確認":u8"左クリックを長押し";
+                instruction=success?u8"通常攻撃を確認":pad?u8"RTを長押し":u8"左クリックを長押し";
                 detail=u8"照準を合わせて連射";
                 break;
             }
@@ -494,7 +523,7 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const float w=820*scale,x=(width-w)*.5f,y=height*.19f;
         rect(x,y,w,86*scale,{.009f,.021f,.032f,.88f});
         rect(x,y,w,2*scale,{.42f,.92f,1,1});
-        text(Utf8(intro.Completed()?u8"ロックオン発射！":u8"右クリック長押し → 敵をなぞる → 離して発射"),
+        text(Utf8(intro.Completed()?u8"ロックオン発射！":pad?u8"LT長押し → 敵をなぞる → 離して発射":u8"右クリック長押し → 敵をなぞる → 離して発射"),
             width*.5f,y+35*scale,.94f*scale,{.85f,.97f,1,1},RailShooterHudTextAlignment::kCenter);
         text(intro.Completed()?Utf8(u8"複数の敵をまとめて攻撃できる"):
             Utf8(u8"複数ロックオン  ")+std::to_string(intro.Locks()),width*.5f,y+65*scale,.72f*scale, {.42f,.92f,1,1},RailShooterHudTextAlignment::kCenter);
@@ -707,8 +736,8 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         const bool showHealth = shield.phase == Phase::kDeployed || broken || (ready && shield.health < shield.maximumHealth);
         std::string label = Utf8(u8"シールド");
         if (showHealth) label += "  " + std::to_string(shield.health) + "/" + std::to_string(shield.maximumHealth);
-        const auto status = ready ? u8"SPACE 展開" : charging ? u8"再充填" : broken ? u8"破壊" :
-            locked ? u8"未解禁" : u8"SPACE 収納";
+        const auto status = ready ? (pad?u8"X 展開":u8"SPACE 展開") : charging ? u8"再充填" : broken ? u8"破壊" :
+            locked ? u8"未解禁" : (pad?u8"X 収納":u8"SPACE 収納");
         const ge3::Vector4 accent = locked ? muted : ge3::Vector4{.58f, .85f, 1.0f, opacity};
         ink(label, safe, y + 19.0f * scale, .69f * scale, accent);
         ink(Utf8(status), safe + shieldWidth * .78f, y + 19.0f * scale, .63f * scale, accent, center);
@@ -839,17 +868,22 @@ void RailShooterHudRenderer::Update(const RailShooterHudRenderInput& input, bool
         std::u8string_view key,action;
         float width,keyWidth;
     };
-    constexpr ControlHint kControls[]{
+    constexpr ControlHint kKeyboardControls[]{
         {u8"左クリック",u8"通常攻撃",166,76}, {u8"右クリック",u8"長押しでロックオン／離して発射",334,76}, {u8"Q",u8"長押しでブレーキ",147,24}, {u8"E",u8"長押しで加速",116,24},
     };
+    constexpr ControlHint kPadControls[]{
+        {u8"RT",u8"通常攻撃",116,29}, {u8"LT",u8"長押しでロックオン／離して発射",288,29},
+        {u8"LB",u8"長押しでブレーキ",152,29}, {u8"RB",u8"長押しで加速",121,29},
+    };
+    const auto& controls=pad?kPadControls:kKeyboardControls;
     constexpr float kHintPadding=8.0f;
     float hintWidth=kHintPadding*2;
-    for(const auto& control:kControls)hintWidth+=control.width;
+    for(const auto& control:controls)hintWidth+=control.width;
     const float hintX=(width-hintWidth*responsive)*.5f;
     const float hintY=height-42*responsive;
     rect(hintX,hintY,hintWidth*responsive,29*responsive,{.008f,.018f,.028f,.86f*opacity});
     float hintCursor=hintX+kHintPadding*responsive;
-    for(const auto& control:kControls) {
+    for(const auto& control:controls) {
         const float keyWidth=control.keyWidth*responsive;
         rect(hintCursor,hintY+4*responsive,keyWidth,21*responsive,{.12f,.24f,.29f,opacity});
         text(Utf8(control.key),hintCursor+keyWidth*.5f,hintY+20*responsive,.72f*responsive, {.60f,.94f,1,opacity},center);

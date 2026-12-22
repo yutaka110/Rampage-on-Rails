@@ -29,6 +29,9 @@ struct RailReticleFrameInput {
     ge3::Vector3 gameplayCameraPosition{};
     float aimRayMaxDistance = 120.0f;
     RailLockSettings settings{};
+    bool mouseKeyboardActionActive = false;
+    bool gamepadActionActive = false;
+    bool gamepadLockHeld = false;
 };
 
 class RailReticleController {

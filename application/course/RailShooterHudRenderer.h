@@ -51,6 +51,8 @@ struct RailShooterHudDrawCommand final {
     ge3::Vector2 transitionFocus{0.5f,0.4f};
 };
 
+enum class RailVeilDodgeGuide : uint8_t { kNone, kLightning, kBeam };
+
 struct RailShooterHudRenderInput final {
     const RailShooterHudDefinitionAsset* definition = nullptr;
     const RailShooterHudPresentationFrame* presentation = nullptr;
@@ -83,6 +85,8 @@ struct RailShooterHudRenderInput final {
     const RailLockIntroPresentation* lockIntro=nullptr;
     const RailBasicTutorial* basicTutorial=nullptr;
     bool cavernShieldTutorial=false;
+    RailVeilDodgeGuide veilDodgeGuide=RailVeilDodgeGuide::kNone;
+    float veilDodgeGuideCharge=0.0f;
     const RailGameOverFrame* gameOver=nullptr;
     bool checkpointRetryAvailable=false;
     bool unlimitedCheckpointRetries=false;
@@ -98,6 +102,7 @@ struct RailShooterHudRenderInput final {
     bool miniBossCounterFeedbackOnscreen=false;
     float miniBossCounterHitPulse=0,miniBossCounterDamageRatio=0;
     float damageGaugePulse=0;
+    bool gamepadHints=false;
 };
 
 struct RailShooterHudRenderFrame final {

@@ -71,7 +71,9 @@ public:
         ID3D12Device* device,
         ID3D12GraphicsCommandList* commandList,
         ge3::core::DescriptorHeapSet& heaps,
-        AppPipelines& pipelines);
+        AppPipelines& pipelines,
+        uint32_t frameCount,
+        uint32_t frameIndex);
     void Shutdown();
 
     void BeginFrame();

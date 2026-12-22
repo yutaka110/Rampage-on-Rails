@@ -46,7 +46,8 @@ struct Chain {
     bool Locked()const{return age>=kLockSeconds;}
     bool BeforeFirstStrike()const{return Visible() && !fired;}
     bool Threat()const{return fired && age<kClearance+.16f;}
-    bool CounterOpen()const{return fired==7 && hits==0 && age>=kClearance && age<kRecoveryEnd;}
+    bool Cleared()const{return cancelledAt<0 && fired==7 && hits==0 && age>=kClearance;}
+    bool CounterOpen()const{return Cleared() && age<kRecoveryEnd;}
     float LocalAge(size_t i)const{return age-kStrikeTimes[i];}
     bool ShowsFootprint(size_t i)const{return Visible() && LocalAge(i)<kCoreEnd;}
     Footprint Bounds(size_t i)const{return {positions[i]-kHalfDepth,positions[i]+kHalfDepth};}

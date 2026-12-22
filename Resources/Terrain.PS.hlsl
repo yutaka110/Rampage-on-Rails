@@ -1098,9 +1098,10 @@ PixelShaderOutput main(VertexShaderOutput input)
     normal = PerturbRockNormal(input.worldPosition, normal, proceduralNormalStrength, microDetailStrength);
     float cacheNormalUse = useDetailCache * lerp(1.0f, 0.55f, detailHybridBlend * useDetailNormalMap);
     // Keep the mapped detail normal at all distances. Fade the extra
-    // height-derived normal across the distant canyon terrain so adjacent
+    // height-derived normal on distant canyon and connected cavern terrain so adjacent
     // pixels can skip its four taps together even on irregular wall slopes.
-    cacheNormalUse *= 1.0f - railCanyonGrade.w * smoothstep(32.0f, 78.0f, cameraDistance);
+    float distantDetailFade = max(railCanyonGrade.w, connectedCavernDetailFade);
+    cacheNormalUse *= 1.0f - distantDetailFade * smoothstep(32.0f, 78.0f, cameraDistance);
     normal = PerturbCachedDetailNormal(
         input.worldPosition,
         normal,

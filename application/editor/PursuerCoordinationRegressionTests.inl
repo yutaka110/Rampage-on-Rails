@@ -83,6 +83,7 @@ void TestPursuerCoordination(RegressionRunner& runner) {
         CourseCollisionSystem collision;
         float distance=4000;bool overlap=false,solo=false;uint64_t shots=0;
         bool hitVeilDuringCharge=false;
+        bool checkedBeamObstruction=false;
         float chargeStart=-1,lockedAt=-1,firstShotAt=-1;
         const float dt=1.0f/fps;
         for(std::int32_t i=0;i<fps*42;++i) {
@@ -124,6 +125,25 @@ void TestPursuerCoordination(RegressionRunner& runner) {
             }
             PlayerHitboxRuntimeState player;player.initialized=true;player.distance=distance;
             player.previousDistance=distance-36.45f*dt;player.verticalOffset=player.previousVerticalOffset=1.4f;
+            if(!checkedBeamObstruction && sequence.VeilBeam().phase==RailVeilRearBeam::Phase::kLocked &&
+                sequence.VeilBeam().secondsToFire<=.075f) {
+                auto blocked=sequence;
+                for(std::int32_t frame=0;frame<fps/6;++frame)
+                    blocked.AdvanceVeilBeam(dt,live,path,player,{},false);
+                runner.Expect(blocked.VeilBeam().phase==RailVeilRearBeam::Phase::kLocked &&
+                    blocked.VeilBeam().secondsToFire==0 && blocked.VeilBeamShots()==sequence.VeilBeamShots(),
+                    "Veil holds the locked warning during a brief obstruction without firing through it");
+                auto persistentlyBlocked=blocked;
+                for(std::int32_t frame=0;frame<fps/2;++frame)
+                    persistentlyBlocked.AdvanceVeilBeam(dt,live,path,player,{},false);
+                runner.Expect(persistentlyBlocked.VeilInterrupted() &&
+                    persistentlyBlocked.VeilBeamShots()==sequence.VeilBeamShots(),
+                    "Veil cancels when the beam stays blocked beyond the launch wait");
+                const auto resumed=blocked.AdvanceVeilBeam(dt,live,path,player,{},true);
+                runner.Expect(resumed.fired && blocked.VeilBeam().end==sequence.VeilBeam().end,
+                    "Veil fires at the same endpoint as soon as the shot line clears");
+                checkedBeamObstruction=true;
+            }
             const auto beamEvents=sequence.AdvanceVeilBeam(dt,live,path,player,{});
             const auto& beam=sequence.VeilBeam();
             const float time=sequence.PhaseAge();
@@ -136,6 +156,7 @@ void TestPursuerCoordination(RegressionRunner& runner) {
             solo|=rounds && !sequence.Coordination().AircraftState(1).reserved;
             for(const auto& a:live.Enemies())if(a.actorId==sequence.ActorIds()[0])shots=a.fireSequence;
         }
+        runner.Expect(checkedBeamObstruction,"the obstruction probe runs during Veil's locked warning");
         runner.Expect(hitVeilDuringCharge && chargeStart>=0 && std::abs(lockedAt-chargeStart-1.10f)<=dt+.002f &&
             std::abs(firstShotAt-chargeStart-1.80f)<=dt+.002f,
             "a late lock-on hit keeps the 1.10s tracking and .70s locked warning on schedule");

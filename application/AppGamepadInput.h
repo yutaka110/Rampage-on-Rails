@@ -15,13 +15,21 @@ struct AppGamepadFrame {
     uint32_t controllerIndex = UINT32_MAX;
     AppGamepadStick leftStick{};
     AppGamepadStick rightStick{};
-    bool toggleSkeletonPressed = false;
-    bool nextAnimationPressed = false;
-    bool resetPressed = false;
-    bool toggleHelpPressed = false;
-    bool leftShoulderPressed = false;
-    bool rightShoulderPressed = false;
+    bool aPressed = false;
+    bool xPressed = false;
+    bool bPressed = false;
+    bool yPressed = false;
+    bool upPressed = false;
+    bool downPressed = false;
+    bool menuPressed = false;
+    bool brakeHeld = false;
     bool boostHeld = false;
+    bool primaryHeld = false;
+    bool primaryPressed = false;
+    bool primaryReleased = false;
+    bool lockHeld = false;
+    bool lockCancelled = false;
+    bool buttonActivity = false;
 };
 
 class AppGamepadInput final {
@@ -46,4 +54,6 @@ private:
     uint32_t activeControllerIndex_ = UINT32_MAX;
     uint16_t previousButtons_ = 0;
     bool wasConnected_ = false;
+    bool triggerArmed_[2]{};
+    bool triggerHeld_[2]{};
 };

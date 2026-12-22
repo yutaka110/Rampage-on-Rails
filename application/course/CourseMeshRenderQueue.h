@@ -118,6 +118,7 @@ public:
         const TerrainChunkManager* terrain = nullptr);
 
     const std::vector<CourseMeshRenderItem>& Items() const { return items_; }
+    void SetCrystalPresentation(std::string_view id, ge3::Vector4 tint, bool visible);
     size_t Capacity() const { return items_.size(); }
     size_t VisibleCount() const { return visibleCount_; }
 

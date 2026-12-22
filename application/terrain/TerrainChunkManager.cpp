@@ -366,8 +366,8 @@ uint32_t SettingsHash(const TerrainGenerationSettings& settings, float closedEnd
         hash = Hash(hash ^ bits);
     };
     mixFloat(settings.chunkLength);
+    // The first chunk index tracks the rear range and preserves the retained meshes' keys.
     hash = Hash(hash ^ settings.visibleAheadChunks);
-    hash = Hash(hash ^ settings.visibleBehindChunks);
     hash = Hash(hash ^ settings.renderHorizonAheadChunks);
     mixFloat(closedEndExtension);
     mixFloat(settings.corridorRadius);

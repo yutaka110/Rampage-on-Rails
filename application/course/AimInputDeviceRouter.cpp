@@ -26,9 +26,8 @@ void AimInputDeviceRouter::Update(const AimInputDeviceRouterInput& input) {
     state_.mouseKeyboardActive = input.keyboardAimActive ||
         state_.mouseMagnitudePixels >=
             (std::max)(0.0f, input.settings.mouseMovementThresholdPixels);
-    state_.gamepadActive = input.gamepadConnected &&
-        state_.gamepadMagnitude >=
-            (std::max)(0.0f, input.settings.gamepadActivityThreshold);
+    state_.gamepadActive = input.gamepadConnected && (input.gamepadActionActive ||
+        state_.gamepadMagnitude >= (std::max)(0.0f, input.settings.gamepadActivityThreshold));
 
     RailAimAssistInputDevice resolved = state_.activeDevice;
     if (!input.gamepadConnected &&
@@ -45,8 +44,8 @@ void AimInputDeviceRouter::Update(const AimInputDeviceRouterInput& input) {
              state_.mouseMagnitudePixels >= input.settings.mouseStrongTakeoverPixels)) {
             resolved = RailAimAssistInputDevice::kMouseKeyboard;
         } else if (resolved == RailAimAssistInputDevice::kMouseKeyboard &&
-                   state_.gamepadMagnitude >=
-                       input.settings.gamepadStrongTakeoverThreshold &&
+                   (input.gamepadActionActive || state_.gamepadMagnitude >=
+                       input.settings.gamepadStrongTakeoverThreshold) &&
                    !input.keyboardAimActive) {
             resolved = RailAimAssistInputDevice::kGamepad;
         }

@@ -10,10 +10,11 @@
 class RailPursuerCoordination final {
 public:
     enum class Flight { kApproach, kAttack, kRecover };
-    enum class CrossfirePhase { kIdle, kWarning, kVolley, kStagger };
+    enum class CrossfirePhase { kIdle, kWarning, kVolley };
     static constexpr float kWarningSpacing = .58f;
     static constexpr float kCrossfireWarningSeconds=.80f;
     static constexpr float kAimVolleyWarningSeconds=.95f;
+    static constexpr float kLaunchClearanceWaitSeconds=.35f;
     static constexpr float kAimSalvoInterval=.72f, kAimSalvoRoundInterval=.12f;
     static constexpr std::uint32_t kAimSalvoCount=3, kAimSalvoRounds=2;
     static constexpr std::uint32_t kAimVolleyRoundCount=kAimSalvoCount*kAimSalvoRounds;
@@ -25,7 +26,7 @@ public:
     }
     struct Crossfire {
         CrossfirePhase phase=CrossfirePhase::kIdle;
-        float age=0,side=1,startLane=0,roll=0;
+        float age=0,side=1,startLane=0,launchWait=0;
         float lane=0,height=0;
         std::int32_t panel=-1;
         std::uint32_t rounds=0;
@@ -60,9 +61,8 @@ public:
         dt=(std::min)(dt,.1f);input_=input;elapsed_+=dt;
         warningSpacing_=(std::max)(0.0f,warningSpacing_-dt);
         if(crossfire_.phase!=CrossfirePhase::kIdle)crossfire_.age+=dt;
-        if((crossfire_.phase==CrossfirePhase::kStagger && crossfire_.age>=1.65f) ||
-            (crossfire_.phase==CrossfirePhase::kVolley && !nodes_[0].reserved &&
-             (crossfire_.aimVolley?nodes_[0].age>=1.30f:crossfire_.age>=1.65f)))crossfire_={};
+        if(crossfire_.phase==CrossfirePhase::kVolley && !nodes_[0].reserved &&
+            (crossfire_.aimVolley?nodes_[0].age>=1.30f:crossfire_.age>=1.65f))crossfire_={};
         brakeRest_=(std::max)(0.0f,brakeRest_-dt);
         brakeIntent_=(std::max)(0.0f,brakeIntent_-dt);
         if(input.acceleration<-7 || (input.speed<28 && !wasSlow_))brakeIntent_=1.2f;
@@ -87,8 +87,7 @@ public:
         auto& fang=nodes_[0];
         auto& veil=nodes_[1];
         if(fang.reserved) {
-            if(crossfire_.phase==CrossfirePhase::kWarning &&
-                (!input.aircraft[0].alive || !input.aircraft[0].lineClear || !input.aircraft[0].readable)) {
+            if(crossfire_.phase==CrossfirePhase::kWarning && !input.aircraft[0].alive) {
                 crossfire_={};Recover(0,1.40f);Release(0);
             } else if(crossfire_.phase==CrossfirePhase::kVolley) {
                 if((crossfire_.rounds>=crossfireRoundLimit_ || !input.aircraft[0].alive) &&
@@ -99,7 +98,6 @@ public:
                 }
             } else if(crossfire_.phase!=CrossfirePhase::kWarning) {
                 if(!fang.committed && input.aircraft[0].shots!=fangShotAtEntry_) {
-                    fangBurstAfterInterrupt_=false;
                     Commit(0);Recover(0,3.4f);
                 }
                 if(fang.committed) {
@@ -141,20 +139,22 @@ public:
             crossfire_.phase=CrossfirePhase::kVolley;crossfire_.age=0;crossfireRoundLimit_=limit;
             Commit(0);
         }
+        crossfire_.launchWait=0;
         ++crossfire_.rounds;
+    }
+    void DeferCrossfireRound(float dt) {
+        const float due=crossfire_.phase==CrossfirePhase::kWarning ?
+            crossfire_.WarningSeconds() : crossfire_.RoundTime(crossfire_.rounds);
+        // Hold the warning or salvo at this shot so the remaining rounds keep their spacing.
+        crossfire_.launchWait+=(std::clamp)(crossfire_.age-due,0.0f,dt);
+        crossfire_.age=due;
+        if(crossfire_.launchWait>=kLaunchClearanceWaitSeconds)StopCrossfire();
     }
     void StopCrossfire() {
         if(crossfire_.phase==CrossfirePhase::kVolley)crossfireRoundLimit_=crossfire_.rounds;
         else if(crossfire_.phase==CrossfirePhase::kWarning) {
             crossfire_={};Recover(0,1.40f);Release(0);
         }
-    }
-    bool InterruptCrossfire(std::int32_t panel) {
-        if(crossfire_.phase!=CrossfirePhase::kWarning || crossfire_.aimVolley || crossfire_.panel!=panel)return false;
-        crossfire_.phase=CrossfirePhase::kStagger;crossfire_.age=0;crossfire_.roll=nodes_[0].bank;
-        fangBurstAfterInterrupt_=true;
-        Recover(0,3.4f);Release(0);
-        return true;
     }
     bool VeilCanFire()const{return nodes_[1].reserved && !nodes_[1].committed;}
     bool SafeToExit()const{return !nodes_[0].reserved && !nodes_[1].reserved && !input_.fangThreat && !input_.veilThreat;}
@@ -181,7 +181,7 @@ private:
             fangShotAtEntry_=input_.aircraft[0].shots;
             crossfire_={};
             const auto pattern=nodes_[0].attacks%3;
-            if(!fangBurstAfterInterrupt_ && (pattern==2 || (pattern==1 && input_.fangNearPanel>=0))) {
+            if(pattern==2 || (pattern==1 && input_.fangNearPanel>=0)) {
                 crossfire_.phase=CrossfirePhase::kWarning;
                 crossfire_.aimVolley=pattern==2;
                 if(!crossfire_.aimVolley)crossfire_.panel=input_.fangNearPanel;
@@ -216,10 +216,6 @@ private:
                 target={28,std::lerp(crossfire_.startLane,-3.8f*crossfire_.side,u*u*(3-2*u)),5.9f};
             } else if(crossfire_.phase==CrossfirePhase::kVolley && crossfire_.age<1.65f) {
                 target={32,-5.3f*crossfire_.side,6.7f};
-            } else if(crossfire_.phase==CrossfirePhase::kStagger) {
-                const float brokenSide=crossfire_.panel==0?-1.0f:1.0f;
-                target={31,n.formation.y+brokenSide*4.6f*std::exp(-crossfire_.age*5.0f),
-                    std::lerp(4.5f,6.4f,(std::min)(1.0f,crossfire_.age/.90f))};
             }
         } else {
             target=n.flight==Flight::kRecover?ge3::Vector3{58+3*std::sin(t*.6f),-23+3*std::sin(t*.9f),14+std::sin(t)}:
@@ -238,25 +234,17 @@ private:
             const float exit=(std::clamp)((crossfire_.age-AimRoundTime(kAimVolleyRoundCount-1))/.34f,0.0f,1.0f);
             bank=std::lerp(-.83f-.35f*std::sin(3.14159265f*arcProgress),.15f,exit);
         }
-        const bool stagger=i==0 && crossfire_.phase==CrossfirePhase::kStagger;
-        if(stagger) {
-            const float dropBank=crossfire_.panel==0?1.30f:-1.30f;
-            const float u=(std::min)(1.0f,crossfire_.age/.20f);
-            bank=std::lerp(crossfire_.roll,dropBank,u)*
-                std::exp(-(std::max)(0.0f,crossfire_.age-.20f)*4.7f);
-        }
         if(counter) {
             const float age=kFangHullCounterSeconds-counterRemaining;
             bank=.86f*std::sin(age*15.2f+.44f)*std::exp(-age*6.8f);
         }
-        const float bankRate=counter?23.0f:stagger?14.0f:(crossing || arcing)?9.0f:5.0f;
+        const float bankRate=counter?23.0f:(crossing || arcing)?9.0f:5.0f;
         n.bank+=(bank-n.bank)*(1-std::exp(-dt*bankRate));
     }
     Input input_{};std::array<Node,2> nodes_{};
     bool initialized_=false,interrupted_=false,wasSlow_=false;
     float elapsed_=0,warningSpacing_=0,brakeRest_=0,brakeIntent_=0;
     uint64_t fangShotAtEntry_=0;
-    bool fangBurstAfterInterrupt_=false;
     bool lightningPreviewPending_=false;
     Crossfire crossfire_{};
     std::uint32_t crossfireRoundLimit_=0;

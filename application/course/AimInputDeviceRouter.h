@@ -19,6 +19,7 @@ struct AimInputDeviceRouterInput {
     bool gamepadConnected = false;
     ge3::Vector2 gamepadAim{};
     AimInputDeviceRouterSettings settings{};
+    bool gamepadActionActive = false;
 };
 
 struct AimInputDeviceRouterState {

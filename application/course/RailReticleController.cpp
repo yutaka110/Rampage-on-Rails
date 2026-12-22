@@ -160,9 +160,10 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
     AimInputDeviceRouterInput routerInput{};
     routerInput.deltaTime = input.deltaTime;
     routerInput.mouseDeltaPixels = mouseDelta;
-    routerInput.keyboardAimActive = axisLength > 0.0001f;
+    routerInput.keyboardAimActive = axisLength > 0.0001f || input.mouseKeyboardActionActive;
     routerInput.gamepadConnected = input.gamepadConnected;
     routerInput.gamepadAim = input.gamepadAim;
+    routerInput.gamepadActionActive = input.gamepadActionActive;
     inputDeviceRouter_.Update(routerInput);
 
     // ロック入力の状態を確定し、ロック中は照準補助による減速を無効にする。
@@ -170,7 +171,7 @@ void RailReticleController::Update(const RailReticleFrameInput& input) {
         ? input.lockHeldOverride
         : ((input.shiftLockEnabled &&
             (KeyDown(VK_LSHIFT) || KeyDown(VK_RSHIFT))) ||
-           KeyDown(VK_RBUTTON));
+           KeyDown(VK_RBUTTON) || input.gamepadLockHeld);
     const float frictionScale = currentLockHeld
         ? 1.0f
         : (std::clamp)(input.aimFrictionScale, 0.15f, 1.0f);

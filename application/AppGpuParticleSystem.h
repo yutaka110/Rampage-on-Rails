@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string_view>
 #include <unordered_map>
+#include <vector>
 #include <d3d12.h>
 #include <wrl/client.h>
 
@@ -158,9 +159,11 @@ public:
         ID3D12Device* device,
         ID3D12GraphicsCommandList* commandList,
         ge3::core::DescriptorHeapSet& heaps,
+        uint32_t frameCount,
         uint32_t maxParticles = kDefaultMaxParticles,
         ID3D12RootSignature* resetRootSignature = nullptr,
         ID3D12PipelineState* resetPipelineState = nullptr);
+    void SelectFrameUploads(uint32_t frameIndex);
 
     bool ResetParticlePool(
         ID3D12GraphicsCommandList* commandList,
@@ -324,7 +327,7 @@ private:
     bool CreateDedicatedDistortionOutputViews(ID3D12Device* device);
     bool CreateDedicatedBeamOutputViews(ID3D12Device* device);
     bool CreateTrailMeshStreamViews(ID3D12Device* device);
-    bool CreateTrailHistoryView(ID3D12Device* device);
+    bool CreateTrailHistoryViews(ID3D12Device* device, ge3::core::DescriptorHeap& srvHeap, uint32_t frameCount);
     bool EnsureInitialStateUpload();
     static size_t ParticleRenderBufferBytes(uint32_t maxParticles);
     static size_t ParticleStateBytes(uint32_t maxParticles);
@@ -471,7 +474,8 @@ private:
     ge3::core::DescriptorHandle trailIndexSrv_{};
     ge3::core::DescriptorHandle trailIndexUav_{};
     ge3::core::DescriptorHandle trailDrawArgsUav_{};
-    ge3::core::DescriptorHandle trailHistorySrv_{};
+    std::vector<ge3::core::DescriptorHandle> trailHistorySrvs_;
+    uint32_t uploadFrameIndex_ = 0;
     ge3::core::DescriptorHandle stateUav_{};
     ge3::core::DescriptorHandle particleAliveListSrv_{};
     ge3::core::DescriptorHandle particleAliveListUav_{};
@@ -525,7 +529,7 @@ private:
     size_t trailIndexBytes_ = 0;
     size_t trailDrawArgsBytes_ = 0;
     ge3::Vector4* mappedTrailHistory_ = nullptr;
-    ge3::Matrix4x4* mappedTrailViewProjection_ = nullptr;
+    uint8_t* mappedTrailViewProjection_ = nullptr;
     uint32_t maxParticles_ = 0;
     bool initialized_ = false;
     bool initialStateUploadReady_ = false;

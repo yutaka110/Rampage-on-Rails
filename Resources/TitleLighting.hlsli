@@ -22,7 +22,8 @@ cbuffer Camera : register(b2)
     float4 sunfallSky; // enabled, outdoor blend, sky fill, reserved
     float4 caveOpenings[4]; // world position and diffuse influence radius
     float4 caveRailOrigin; // world position and course distance
-    float4 caveRailForward;
+    float3 caveRailForward;
+    float connectedCavernDetailFade;
     float4 caveRange; // outdoor start, transition length, outdoor strength, enabled
     float4 railBoostLights[2]; // world exhaust source + transient intensity
     float4 veilBeamLights[2]; // muzzle/contact world position + intensity

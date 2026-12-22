@@ -79,7 +79,7 @@ def main():
             'bridge-structure-sequence','bridge-structure-retry',
             'coordination-cruise','coordination-accelerate','coordination-brake','coordination-occluded',
             'rear-panel-available','rear-panel-lock','rear-panel-broken','rear-panel-socket',
-            'fang-crossfire-warning','fang-crossfire-counter','fang-crossfire-interrupted','fang-crossfire-hit',
+            'fang-crossfire-warning','fang-crossfire-counter','fang-crossfire-after-wing-break','fang-crossfire-hit',
             'rear-beam-warning','rear-beam-evade','veil-beam-after-sensor-lock','rear-beam-hit','rear-attacks-overlap',
              'veil-lightning-warning','veil-lightning-counter','veil-lightning-hit','veil-lightning-columns',
             'fang-blue-impact','veil-blue-impact','fang-critical-smoke','veil-critical-smoke']
@@ -169,8 +169,10 @@ def main():
                 assert last['player_hp']==warning[0]['player_hp'] and last['crossfire_rounds']=='3',last
                 assert last['fang_followup']=='1' and float(last['fang_bonus_damage'])>0,last
             if stage==47:
-                assert last['crossfire_rounds']=='0' and last['rear_lock']=='1',last
-                assert int(last['fang_panels'])==7-(1<<int(last['crossfire_panel'])),last
+                broken_panels=7-(1<<int(last['crossfire_panel']))
+                assert any(int(row['fang_panels'])==broken_panels for row in warning),warning[-1]
+                assert last['crossfire_rounds']=='3' and last['rear_lock']=='1',last
+                assert int(last['fang_panels'])==broken_panels and float(last['panel_boost'])>0,last
             if stage==48:
                 assert last['crossfire_rounds']=='3' and last['evasion_count']==warning[0]['evasion_count'],last
                 assert float(last['player_hp'])<float(warning[0]['player_hp']),last

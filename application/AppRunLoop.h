@@ -17,7 +17,8 @@
 #include "course/RailPostBossSequence.h"
 #include "course/RailCavernShield.h"
 #include "course/RailCavernResonance.h"
-#include "course/RailCavernWaterWave.h"
+#include "course/RailCavernGeyser.h"
+#include "course/RailCavernParallelFight.h"
 #include "course/RailCanyonTornado.h"
 #include "course/EnemyCombatEventPublisher.h"
 #include "course/RailAttackWarningPresentation.h"
@@ -215,6 +216,7 @@ public:
         DXGI_FORMAT dsvFormat);
     void RenderFrame();
     bool HandleTitleScreenMessage(UINT message, WPARAM wParam, LPARAM lParam);
+    void ApplyRailTitleMenuAction(RailTitleMenu::Action action);
     void Shutdown();
 
 private:
@@ -311,10 +313,12 @@ private:
     std::int32_t ProcessRailLockOnRelease(const ge3::Vector3& muzzlePosition, float deltaTime);
     void QueueRailLockIceProjectile(const ge3::Vector3& start, const ge3::Vector3& target, std::int32_t shotIndex);
     bool IsRailShooterSceneActive() const;
+    bool WaitForSharedRenderResources();
     void LogRailShooterRuntimeDiagnostics(const char* reason);
     struct RailPerfFrameSample {
         uint32_t frame = 0;
         double updateMs = 0.0;
+        double sharedResourceWaitMs = 0.0;
         double collisionMs = 0.0;
         double visualPresetMs = 0.0;
         double vfxUpdateMs = 0.0;
@@ -632,6 +636,7 @@ private:
     ge3::audio::SoundHandle railBoostIgnitionSound_{};
     ge3::audio::SoundHandle railBoostReleaseSound_{};
     ge3::audio::SoundHandle railEnergyShieldHitSound_{},railEnergyShieldBreakSound_{};
+    ge3::audio::SoundHandle railCavernGeyserPulseSound_{}, railCavernGeyserBurstSound_{};
     uint64_t railEnergyShieldFeedbackSequence_=0;
     ge3::audio::SoundHandle railLockAcquireSound_{}, railLockFullSound_{}, railLockReleaseSound_{}, railLockContactSound_{};
     ge3::audio::SoundHandle railLockFlightSound_{};
@@ -766,6 +771,7 @@ private:
     std::string railAimAssistAppliedPresetId_;
     bool railShooterInitialized_ = false;
     bool gpuDeviceLost_ = false;
+    bool sharedRenderResourcesReady_ = false;
     bool previousLeftMouseDown_ = false;
     struct RailVisibilityDebugOverlaySettings {
         bool enabled = true;
@@ -986,6 +992,8 @@ private:
     std::int32_t railFirstDefenseAnchorPart_=-1;
     RailLockIntroPresentation railLockIntro_{};
     RailBasicTutorial railBasicTutorial_{};
+    bool railVeilLightningEvaded_=false;
+    bool railVeilBeamEvaded_=false;
     RailNeedlesPatrol railNeedlesPatrol_{};
     RailVeilModelPresentation railVeilModel_{};
     RailEliteFirePresentation railEliteFire_{};
@@ -1020,6 +1028,8 @@ private:
     std::int32_t railAttackChargeWeapon_=-1;
     AppGamepadInput submissionGamepad_{};
     AppGamepadInput railAimGamepad_{};
+    bool railGamepadHints_=false;
+    bool railPadLockCancelPending_=false;
     struct CrystalCavernContinuation {
         CourseAsset originalCourse;
         CourseRailTrackMeshBakePipeline originalTrack;
@@ -1028,5 +1038,6 @@ private:
     std::optional<CrystalCavernContinuation> crystalCavern_;
     RailCavernShield railCavernShield_;
     RailCavernResonance railCavernResonance_;
-    RailCavernWaterWave::Attack railCavernWaterWave_;
+    RailCavernGeyser::Sequence railCavernGeysers_;
+    RailCavernParallelFight railCavernParallelFight_;
 };

@@ -8,7 +8,7 @@ cbuffer TornadoFrame : register(b0) {
     float4 gDischargeAndFlash;
     float4 gFlowTiming; // Intake radius, throat radius, intake seconds, climb speed.
     float4 gFlowMotion; // Outer and inner turn speeds, lift height and ease.
-    float4 gMiddleArc[4]; // Arc knots and inverse squared length to the next knot.
+    float4 gMiddleArc[4]; // Arc knots and inverse squared segment lengths. The final w stores distant scale (0 for foreground).
 };
 
 struct PixelInput { float4 position : SV_POSITION; float2 uv : TEXCOORD0; };
@@ -175,6 +175,34 @@ float2 RayInterval(float3 origin, float3 direction, float3 low, float3 high) {
     return float2(max(max(enter.x, enter.y), max(enter.z, 0.0f)), min(min(exit.x, exit.y), exit.z));
 }
 
+float4 DistantSmoke(float3 p, float height, float time) {
+    const float altitude = p.y / height;
+    const float2 wind = float2(cos(.58f), sin(.58f));
+    const float2 center = Axis(saturate(altitude), time) + wind * (2.2f * smoothstep(.71f, 1.05f, altitude));
+    // The helix and its denser packets climb together through the visible upper column.
+    const float rise = altitude - .18f * time;
+    const float wisps = Noise(float3(p.xz * .34f, rise * 13.0f));
+    const float heading = 24.0f * rise + .22f * (wisps - .5f);
+    const float2 outward = float2(cos(heading), sin(heading));
+    const float2 tangent = float2(-outward.y, outward.x);
+    const float radius = 2.24f + 6.35f * altitude * altitude + .94f * sin(altitude * 3.14159265f);
+    const float2 section = (p.xz - center) / radius;
+    const float core = .24f * (1.0f - smoothstep(.17f, .91f, length(section)));
+    const float2 fromRibbon = section - outward * .56f;
+    const float crossRibbon = dot(fromRibbon, tangent);
+    const float2 ribbonProfile = float2(dot(fromRibbon, outward) / .45f, crossRibbon / .56f);
+    const float packets = .5f + .5f * sin(23.0f * rise + 1.45f * wisps);
+    const float ribbon = (.33f + .18f * packets) * (1.0f - smoothstep(.12f, 1.06f, length(ribbonProfile)));
+    const float edge = .13f * smoothstep(.41f, .71f, wisps) * (1.0f - smoothstep(.62f, 1.30f, length(section)));
+    const float fade = smoothstep(.48f, .59f, altitude) * (1.0f - smoothstep(.84f, 1.04f, altitude));
+    const float density = core + ribbon + edge;
+    const float rim = smoothstep(-.24f, .24f, crossRibbon) * (.76f + .24f * packets);
+    const float3 ribbonColor = lerp(float3(.34f, .48f, .63f), float3(1.10f, 1.21f, 1.32f), rim);
+    const float3 color = (core * float3(.32f, .42f, .56f) + ribbon * ribbonColor + edge * float3(.62f, .72f, .82f)) /
+        max(density, .0001f);
+    return float4(color, fade * density);
+}
+
 float4 main(PixelInput input) : SV_TARGET {
     uint w, h;
     gDepth.GetDimensions(w, h);
@@ -189,14 +217,17 @@ float4 main(PixelInput input) : SV_TARGET {
     const float3 delta = world.xyz / max(world.w, .00001f) - gEyeAndAge.xyz;
     const float distance = length(delta);
     const float3 direction = delta / max(distance, .0001f);
-    const float3 eye = gEyeAndAge.xyz - gGroundAndHeight.xyz;
+    const bool distant = gMiddleArc[3].w > 0.0f;
+    const float scale = max(gMiddleArc[3].w, 1.0f);
+    const float3 eye = (gEyeAndAge.xyz - gGroundAndHeight.xyz) / scale;
     const float height = gGroundAndHeight.w;
-    const float2 interval = RayInterval(eye, direction, float3(-19.5f, -1.0f, -19.5f),
+    const float bottom = distant ? height * .48f : -1.0f;
+    const float2 interval = RayInterval(eye, direction, float3(-19.5f, bottom, -19.5f),
         float3(19.5f, height + 10.0f, 19.5f));
-    const float stop = min(interval.y, distance - .09f);
+    const float stop = min(interval.y, (distance - .09f) / scale);
     if (stop <= interval.x) return 0.0f;
 
-    const int steps = 40;
+    const int steps = distant ? 24 : 40;
     const float stepLength = (stop - interval.x) / steps;
     const float phase = .82f + .28f * pow(saturate(dot(direction, gSunAndVisibility.xyz)), 3.0f);
     const float2 sunHorizontal = gSunAndVisibility.xz / max(length(gSunAndVisibility.xz), .001f);
@@ -213,6 +244,13 @@ float4 main(PixelInput input) : SV_TARGET {
     float transmittance = 1.0f;
     [loop] for (int i = 0; i < steps && transmittance > .025f; ++i) {
         const float3 p = eye + direction * (interval.x + (float(i) + jitter) * stepLength);
+        [branch] if (distant) {
+            const float4 smoke = DistantSmoke(p, height, time);
+            const float optical = 1.0f - exp(-smoke.a * gSunAndVisibility.w * stepLength);
+            radiance += transmittance * optical * smoke.rgb;
+            transmittance *= 1.0f - optical;
+            continue;
+        }
         const float altitude = saturate(p.y / height);
         const float radius = 2.24f + 6.35f * altitude * altitude + .94f * sin(altitude * 3.14159265f);
         const float2 axial = p.xz - Axis(altitude, time);

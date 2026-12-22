@@ -19446,6 +19446,18 @@ void TestRailAimAssistPresetAndInputRouting(RegressionRunner& runner) {
             router.State().switchedThisFrame,
         "a deliberate mouse gesture should take aim ownership back from gamepad");
 
+    routeInput.gamepadAim = {};
+    routeInput.mouseDeltaPixels = {0.45f, 0.0f};
+    routeInput.gamepadActionActive = true;
+    router.Update(routeInput);
+    runner.Expect(router.State().activeDevice == RailAimAssistInputDevice::kGamepad &&
+        router.State().switchedThisFrame,
+        "a gamepad action without stick movement selects gamepad prompts despite light mouse movement");
+    routeInput.gamepadConnected = false;
+    router.Update(routeInput);
+    runner.Expect(router.State().activeDevice == RailAimAssistInputDevice::kMouseKeyboard,
+        "disconnecting the gamepad restores keyboard and mouse prompts");
+
     RailReticleController unassistedReticle;
     RailReticleFrameInput reticleInput{};
     reticleInput.deltaTime = 1.0f / 60.0f;
