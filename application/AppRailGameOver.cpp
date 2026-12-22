@@ -44,6 +44,8 @@ RailRetryFollowBindings AppRunLoop::BindRailRetryFollowers() {
         .mothershipBattle=railMothershipBattle_,
         .minibossCombat=railMinibossCombat_,
         .postBoss=railPostBossSequence_,
+        .cavernGeysers=railCavernGeysers_,
+        .cavernParallelFight=railCavernParallelFight_,
         .hudRuntime=railShooterHudRuntimeModel_,
         .hud=railShooterHudPresentation_,
         .view=frameState_.viewMatrix,
@@ -138,8 +140,10 @@ void AppRunLoop::UpdateRailGameOver(float deltaTime) {
     const bool enter=WasKeyPressed(VK_RETURN),r=WasKeyPressed('R'),t=WasKeyPressed('T');
     const bool click=WasKeyPressed(VK_LBUTTON);
     const auto gamepad=railAimGamepad_.Poll();
-    input.up=up || w || gamepad.leftShoulderPressed;input.down=down || s || gamepad.rightShoulderPressed;
-    input.confirm=enter || gamepad.toggleSkeletonPressed;input.retry=r;input.title=t;
+    input.up=up || w || gamepad.upPressed;input.down=down || s || gamepad.downPressed;
+    input.confirm=enter || gamepad.aPressed;input.retry=r || gamepad.xPressed;input.title=t || gamepad.bPressed;
+    if(input.enabled && gamepad.buttonActivity) railGamepadHints_=true;
+    else if(gamepad.justDisconnected || up || w || down || s || enter || r || t || click) railGamepadHints_=false;
     POINT cursor{},point{};uint32_t width=0,height=0;
     if(GetCursorPos(&cursor) && (hwnd_==nullptr || ScreenToClient(hwnd_,&cursor)) &&
         ResolveEditorViewportClientPoint(cursor,point,width,height)) {
@@ -279,7 +283,7 @@ bool AppRunLoop::RetryRailCheckpoint() {
         railShooterVehicleActor_.Reset();
         railShooterVehicleRenderer_.Reset();
         railShooterVehicleAudioBridge_.Reset();
-        railCavernWaterWave_ = {};
+        railCavernParallelFight_.Reset();
         railEnemyCombatPresentationBridge_.Reset();
         ResetEnemyProjectilePresentation(false);
         railPlayerDamagePresentationBridge_.Reset();
@@ -310,7 +314,7 @@ bool AppRunLoop::RetryRailCheckpoint() {
         } else {
             OutputDebugStringA("[GameSessionRetry] Follow-state snapshot unavailable; followers were reset.\n");
         }
-        if (!railPostBossSequence_.Escape().Active()) RemoveCrystalCavern();
+        if (crystalCavern_ && !railPostBossSequence_.Escape().Active()) RemoveCrystalCavern();
         PrimeRailRetrySessionPresentation(railShooterSessionPresentation_,railShooterGameSession_,railShooterSessionPresentationSettings_);
         railPulseShots_.Reset(); railPrimaryKills_.Reset(); railBoostVfx_.Reset(); audio_.Stop(railBoostIgnitionSound_);
         OutputDebugStringA(("[GameSessionRetry] " + retry.message + "\n").c_str());

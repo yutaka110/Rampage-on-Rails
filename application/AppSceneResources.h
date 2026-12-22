@@ -335,6 +335,9 @@ public:
         return railVehicleOccupantObject_;
     }
     const CourseMeshRenderQueue& CourseMeshes() const { return courseMeshRenderQueue_; }
+    void SetCourseCrystalPresentation(std::string_view id, ge3::Vector4 tint, bool visible) {
+        courseMeshRenderQueue_.SetCrystalPresentation(id, tint, visible);
+    }
     const TerrainMaterialLibrary& TerrainMaterials() const { return terrainMaterialLibrary_; }
     const RailSceneryImpact::Mesh& SceneryCollisionMesh(const ge3::ModelData& model) {
         return sceneryCollisionMeshes_.Prepare(model);

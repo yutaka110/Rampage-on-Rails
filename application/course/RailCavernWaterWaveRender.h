@@ -26,7 +26,7 @@ inline constexpr std::int32_t kJetSides = 7;
 inline constexpr std::array kBodyDepth{9.0f, 7.1f, 5.2f, 3.4f, 1.55f, 0.0f, .18f, .97f};
 inline constexpr std::array kBodyHeight{0.0f, .10f, .28f, .50f, .77f, 1.0f, .94f, .74f};
 inline constexpr size_t kCrestRow = 5;
-inline constexpr uint32_t kSurfaceVertices = 6 * (kCrestSegments * (uint32_t(kBodyDepth.size()) - 1) + 3 * kWarningSegments + kWakeSegments);
+inline constexpr uint32_t kSurfaceVertices = 6 * (kCrestSegments * (uint32_t(kBodyDepth.size()) - 1) + 5 * kWarningSegments + kWakeSegments);
 
 inline float SprayRandom(uint32_t value) {
     value = (value ^ (value >> 16)) * 0x21f0aaadu;
@@ -70,8 +70,8 @@ struct CurlJet {
 inline CurlJet MakeCurlJet(const Attack& wave, const Breaker& breaker, std::int32_t index) {
     const uint32_t seed = breaker.seed + uint32_t(index) * 211u;
     const float side = index == 0 ? -1.0f : 1.0f;
-    const float x = std::clamp(breaker.lateral + side * breaker.halfWidth * .38f, kLeft, kRight);
     const float birth = breaker.birth + .027f * SprayRandom(seed + 11u);
+    const float x = std::clamp(breaker.lateral + side * breaker.halfWidth * .38f, kLeft, kRight) + wave.LaneShift(birth);
     const float size = SprayRandom(seed + 8u);
     return {{x, wave.CrestHeight(birth, x) - .24f, wave.CrestDistance(birth, x) + .39f},
         birth, std::lerp(.59f, 1.34f, size), std::lerp(.12f, .28f, size),
@@ -99,6 +99,7 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, ge3::Vector3 camer
           WorldPoint worldPoint, Vertex vertex, Billboard billboard) {
     static const auto sBreakers = BuildBreakers();
     const float age = wave.Age();
+    const float laneShift = wave.LaneShift(age);
     const float tick = 2.0f * std::floor(age * 60.0f);
     RefractionSpan refraction{};
     uint32_t surfaceVertices = 0;
@@ -125,13 +126,27 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, ge3::Vector3 camer
             const float end = std::lerp(playerDistance + 1.0f, wave.CrestDistance(age, kLeft),
                 float(segment + 1) / kWarningSegments);
             const auto strip = [&](float left, float right, ge3::Vector4 color) {
-                surface(worldPoint(start, left, .24f), worldPoint(start, right, .24f),
-                    worldPoint(end, left, .24f), worldPoint(end, right, .24f), {kWarningUv, tick}, {kWarningUv + 1.0f, tick + 1.0f}, color);
+                const float leftHeight = Attack::BaseHeight(left) + .15f;
+                const float rightHeight = Attack::BaseHeight(right) + .15f;
+                surface(worldPoint(start, left, leftHeight), worldPoint(start, right, rightHeight),
+                    worldPoint(end, left, leftHeight), worldPoint(end, right, rightHeight),
+                    {kWarningUv, tick}, {kWarningUv + 1.0f, tick + 1.0f}, color);
             };
-            strip(kLeft, kRight, {.12f, .40f, .86f, .10f * strength});
-            strip(kLeft, kLeft + .24f, {.28f, .62f, 1.0f, .38f * strength});
-            strip(kRight - .22f, kRight, {.40f, .76f, 1.16f, .78f * strength});
+            const ge3::Vector4 wash{.12f, .40f, .86f, .10f * strength};
+            strip(kLeft, 1.9f, wash);
+            strip(1.9f, 7.4f, wash);
+            strip(7.4f, kRight, wash);
+            strip(kLeft, kLeft + .24f, {.40f, .76f, 1.16f, .78f * strength});
+            strip(kRight - .22f, kRight, {.28f, .62f, 1.0f, .38f * strength});
         }
+        const float lane = wave.LaunchLane();
+        const float origin = wave.CrestDistance(kWarningSeconds, lane);
+        const float boil = Smooth(.22f, .79f, age);
+        const float width = .9f + 3.6f * boil;
+        const auto source = worldPoint(origin, lane, Attack::BaseHeight(lane) + .52f + 1.4f * boil);
+        billboard(source, {cameraRight.x * width, cameraRight.y * width, cameraRight.z * width},
+            {cameraUp.x * width * .56f, cameraUp.y * width * .56f, cameraUp.z * width * .56f},
+            kMistUv, {.60f, 1.48f, 1.56f, boil * .82f}, tick);
     }
 
     if (wave.Fired()) {
@@ -144,10 +159,13 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, ge3::Vector3 camer
             const float old = (std::max)(kWarningSeconds, earliest);
             const float endFraction = farFraction - (old - earliest) / .82f;
             const float fade = (1.0f - nearFraction) * Smooth(kWarningSeconds, kWarningSeconds + .10f, latest);
-            surface(worldPoint(wave.CrestDistance(latest, kLeft), kLeft, kBase),
-                worldPoint(wave.CrestDistance(latest, kRight), kRight, kBase),
-                worldPoint(wave.CrestDistance(old, kLeft), kLeft, kBase),
-                worldPoint(wave.CrestDistance(old, kRight), kRight, kBase), {kWakeUv, tick + nearFraction}, {kWakeUv + 1.0f, tick + endFraction}, {.30f, .58f, 1.0f, .33f * fade});
+            const auto wakePoint = [&](float sampleAge, float lane) {
+                const float x = lane + wave.LaneShift(sampleAge);
+                return worldPoint(wave.CrestDistance(sampleAge, x), x, Attack::BaseHeight(x) + .13f);
+            };
+            surface(wakePoint(latest, kLeft), wakePoint(latest, kRight),
+                wakePoint(old, kLeft), wakePoint(old, kRight),
+                {kWakeUv, tick + nearFraction}, {kWakeUv + 1.0f, tick + endFraction}, {.30f, .58f, 1.0f, .33f * fade});
         }
     }
 
@@ -161,7 +179,9 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, ge3::Vector3 camer
         const float lip = wave.Fired() ? 1.0f : .34f + .40f * rise;
         for (std::int32_t i = 0; i <= kCrestSegments; ++i) {
             const float u = float(i) / kCrestSegments;
-            const float lateral = std::lerp(kLeft, kRight, u);
+            const float lane = std::lerp(kLeft, kRight, u);
+            const float lateral = lane + laneShift;
+            const float base = Attack::BaseHeight(lateral);
             const float crest = wave.CrestHeight(age, lateral);
             const float front = wave.CrestDistance(age, lateral);
             float collapse = 0.0f;
@@ -169,7 +189,7 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, ge3::Vector3 camer
                 const float t = age - breaker.birth;
                 if (t < -.055f || t > .31f) continue;
                 const float width = breaker.halfWidth * (1.0f + Smooth(.00f, .20f, t) * .42f);
-                const float across = 1.0f - Smooth(0.0f, width, std::abs(lateral - breaker.lateral));
+                const float across = 1.0f - Smooth(0.0f, width, std::abs(lane - breaker.lateral));
                 const float strength = Smooth(-.055f, .061f, t) * (1.0f - Smooth(.125f, .31f, t));
                 collapse = (std::max)(collapse, across * strength);
             }
@@ -181,7 +201,7 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, ge3::Vector3 camer
                 const float drop = collapse * Smooth(.43f, .95f, kBodyHeight[row]);
                 const float curlBack = row > kCrestRow ? drop * float(row - kCrestRow) * .38f : 0.0f;
                 points[row][i] = worldPoint(front + kBodyDepth[row] * shape + curlBack, lateral,
-                    std::lerp(kBase, crest, kBodyHeight[row]) + ripple * kBodyHeight[row] - drop * (.96f + .21f * std::sin(phase)));
+                    std::lerp(base, crest, kBodyHeight[row]) + ripple * kBodyHeight[row] - drop * (.96f + .21f * std::sin(phase)));
             }
         }
         refraction.first = surfaceVertices;
@@ -262,10 +282,10 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, ge3::Vector3 camer
         const float seed = SprayRandom(breaker.seed + 5u);
         const float t = age - breaker.birth - .03f;
         if (t <= 0.0f || t >= .46f) continue;
-        const float x = breaker.lateral;
+        const float x = breaker.lateral + wave.LaneShift(breaker.birth);
         const float crown = wave.CrestHeight(breaker.birth, x);
         const float distance = wave.CrestDistance(breaker.birth, x) - t * (20.0f + seed * 11.0f);
-        const auto center = worldPoint(distance, x, crown * (.89f + seed * .17f) + t * 3.2f);
+        const auto center = worldPoint(distance, x, crown + .46f * seed + t * 3.2f);
         const float envelope = Smooth(0.0f, .065f, t) * (1.0f - Smooth(.18f, .46f, t));
         billboard(center, stretch(cameraRight, 1.04f + t * 2.7f), stretch(cameraUp, .57f + t * 1.9f),
             kMistUv, {.48f, .83f, 1.45f, envelope * (.16f + .14f * seed)}, 2.0f * float(breaker.seed % 23u));
@@ -289,7 +309,7 @@ RefractionSpan Draw(const Attack& wave, float playerDistance, ge3::Vector3 camer
         const float drift = (start.x - previous.x) * 80.0f + (SprayRandom(seed + 5u) - .5f) * 10.0f * scatter;
         const float riseSpeed = (start.y - previous.y) * 59.0f + std::lerp(-2.6f, 9.0f, energy) * scatter;
         const float forward = (start.z - previous.z) * 65.0f - std::lerp(0.0f, 8.0f, energy);
-        const auto center = worldPoint(start.z + forward * t, (std::min)(kRight + .18f, start.x + drift * t),
+        const auto center = worldPoint(start.z + forward * t, (std::max)(kLeft - .18f, start.x + drift * t),
             start.y + riseSpeed * t - 15.0f * t * t);
         const float alpha = (.53f + .41f * energy) * Smooth(0.0f, .026f, t) *
             (1.0f - Smooth(lifetime * .22f, lifetime, t));

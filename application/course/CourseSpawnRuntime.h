@@ -379,6 +379,9 @@ public:
     void UpdateCarrierDeployments(float deltaTime, float playerDistance, float playerSpeed);
     void UpdateTerrainIngresses(float deltaTime, const CourseEnemyFireSafetyFrameInput& input);
     bool SpawnObstacle(CourseObstacleActorDesc desc, std::string* errorMessage = nullptr);
+    void RetireObstacle(uint32_t actorId) {
+        std::erase_if(obstacles_, [actorId](const CourseObstacleActor& obstacle) { return obstacle.actorId == actorId; });
+    }
     void BreakRouteBarricade(uint32_t actorId);
     void SpawnVfxCue(CourseVfxCueDesc desc);
     void SubmitPendingVfx(EffectRuntime& effectRuntime, const RailPath& railPath);

@@ -80,6 +80,8 @@ void RailLockOnSystem::PrepareReticleForGameplay(const RailLockOnFrameInput& inp
         neutral.cursorPosition = input.cursorPosition;
         neutral.gamepadConnected = input.gamepadConnected;
         neutral.gamepadAim = input.gamepadAim;
+        neutral.gamepadActionActive = input.gamepadActionActive;
+        neutral.mouseKeyboardActionActive = input.mouseKeyboardActionActive;
     }
     neutral.hasLockHeldOverride = true;
     neutral.lockHeldOverride = false;
@@ -124,6 +126,9 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
     reticleInput.aimRayMaxDistance = input.aimRayMaxDistance;
     reticleInput.gamepadConnected = input.gamepadConnected;
     reticleInput.gamepadAim = input.gamepadAim;
+    reticleInput.gamepadActionActive = input.gamepadActionActive;
+    reticleInput.mouseKeyboardActionActive = input.mouseKeyboardActionActive;
+    reticleInput.gamepadLockHeld = input.gamepadLockHeld;
     reticleInput.keyboardDirectionalAimEnabled =
         input.keyboardDirectionalAimEnabled;
     reticleInput.shiftLockEnabled = input.shiftLockEnabled;
@@ -174,7 +179,9 @@ void RailLockOnSystem::Update(const RailLockOnFrameInput& input) {
 
     // 判定後に、解除時点で有効なロックを発射側へ渡す。
     lastRelease_ = {};
-    if (reticle_.State().lockReleased && !resolver_.Tokens().empty()) {
+    if (input.cancelLock) {
+        resolver_.Reset();
+    } else if (reticle_.State().lockReleased && !resolver_.Tokens().empty()) {
         lastRelease_.releaseTime = elapsedTimeSeconds_;
         lastRelease_.tokens = resolver_.ConsumeTokens();
     }

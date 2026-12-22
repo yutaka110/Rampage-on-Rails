@@ -10,6 +10,8 @@
 
 namespace {
 constexpr uint32_t kMaxXInputControllers = XUSER_MAX_COUNT;
+constexpr uint8_t kTriggerPress = 32;
+constexpr uint8_t kTriggerRelease = 24;
 
 bool IsPressed(uint16_t buttons, uint16_t previousButtons, uint16_t mask) noexcept {
     return (buttons & mask) != 0 && (previousButtons & mask) == 0;
@@ -96,6 +98,9 @@ AppGamepadFrame AppGamepadInput::Poll() noexcept {
 
     if (resolvedController == UINT32_MAX) {
         frame.justDisconnected = wasConnected_;
+        frame.lockCancelled = triggerHeld_[0];
+        triggerArmed_[0] = triggerArmed_[1] = false;
+        triggerHeld_[0] = triggerHeld_[1] = false;
         activeControllerIndex_ = UINT32_MAX;
         previousButtons_ = 0;
         wasConnected_ = false;
@@ -118,20 +123,35 @@ AppGamepadFrame AppGamepadInput::Poll() noexcept {
         XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE);
 
     const uint16_t buttons = state.Gamepad.wButtons;
-    frame.boostHeld = (buttons & XINPUT_GAMEPAD_LEFT_THUMB) != 0;
     const uint16_t edgeBaseline = newlyConnected ? buttons : previousButtons_;
-    frame.toggleSkeletonPressed =
-        IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_A);
-    frame.nextAnimationPressed =
-        IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_X);
-    frame.resetPressed =
-        IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_B);
-    frame.toggleHelpPressed =
-        IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_Y);
-    frame.leftShoulderPressed =
-        IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_LEFT_SHOULDER);
-    frame.rightShoulderPressed =
-        IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_RIGHT_SHOULDER);
+    frame.aPressed = IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_A);
+    frame.xPressed = IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_X);
+    frame.bPressed = IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_B);
+    frame.yPressed = IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_Y);
+    frame.upPressed = IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_DPAD_UP);
+    frame.downPressed = IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_DPAD_DOWN);
+    frame.menuPressed = IsPressed(buttons, edgeBaseline, XINPUT_GAMEPAD_START);
+    frame.brakeHeld = (buttons & XINPUT_GAMEPAD_LEFT_SHOULDER) != 0;
+    frame.boostHeld = (buttons & (XINPUT_GAMEPAD_RIGHT_SHOULDER | XINPUT_GAMEPAD_LEFT_THUMB)) != 0;
+    frame.lockCancelled = newlyConnected && triggerHeld_[0];
+    // A trigger held while changing controllers must return to neutral before it can fire.
+    if (newlyConnected) {
+        triggerArmed_[0] = triggerArmed_[1] = false;
+        triggerHeld_[0] = triggerHeld_[1] = false;
+    }
+    const bool wasPrimaryHeld = triggerHeld_[1];
+    const bool wasLockHeld = triggerHeld_[0];
+    const auto sampleTrigger = [&](size_t index, uint8_t value) {
+        triggerArmed_[index] |= value <= kTriggerRelease;
+        triggerHeld_[index] = triggerArmed_[index] &&
+            (triggerHeld_[index] ? value > kTriggerRelease : value >= kTriggerPress);
+        return triggerHeld_[index];
+    };
+    frame.lockHeld = sampleTrigger(0, state.Gamepad.bLeftTrigger);
+    frame.primaryHeld = sampleTrigger(1, state.Gamepad.bRightTrigger);
+    frame.primaryPressed = frame.primaryHeld && !wasPrimaryHeld;
+    frame.primaryReleased = !frame.primaryHeld && wasPrimaryHeld;
+    frame.buttonActivity = (buttons & ~edgeBaseline) != 0 || frame.primaryPressed || (frame.lockHeld && !wasLockHeld);
     previousButtons_ = buttons;
     wasConnected_ = true;
     return frame;

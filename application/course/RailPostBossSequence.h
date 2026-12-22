@@ -146,18 +146,19 @@ public:
     }
     const RailPursuerCoordination& Coordination()const{return coordination_;}
     const RailPursuerCoordination::Crossfire& FangCrossfire()const{return coordination_.FangCrossfire();}
-    bool InterruptFangCrossfire(uint32_t actorId,std::int32_t panel) {
-        return phase_==Phase::kCombat && actorId==ids_[0] && coordination_.InterruptCrossfire(panel);
-    }
-    void AdvanceFangCrossfire(CourseSpawnRuntime& runtime,float playerDistance,float playerSpeed,bool canLaunch) {
-        if(phase_!=Phase::kCombat || !coordination_.CrossfireRoundDue())return;
+    void AdvanceFangCrossfire(float dt,CourseSpawnRuntime& runtime,float playerDistance,float playerSpeed,bool canLaunch) {
+        if(dt<=0 || phase_!=Phase::kCombat || !coordination_.CrossfireRoundDue())return;
         const auto& actors=runtime.Enemies();
         const auto fang=std::find_if(actors.begin(),actors.end(),[&](const auto& actor) {
             return actor.actorId==ids_[0] && actor.desc.hitPoints>0 && actor.weaponMount.ready;
         });
         const auto& attack=FangCrossfire();
-        if(fang==actors.end() || (!canLaunch && !(attack.aimVolley && attack.rounds>0))) {
+        if(fang==actors.end()) {
             coordination_.StopCrossfire();
+            return;
+        }
+        if(!canLaunch && !(attack.aimVolley && attack.rounds>0)) {
+            coordination_.DeferCrossfireRound(dt);
             return;
         }
         const auto& muzzles=fang->weaponMount.muzzleRail;
@@ -270,8 +271,14 @@ public:
         const PlayerHitboxRuntimeState& player,const RailVeilAttackFrame& attack,bool lineClear=true) {
         if(dt<=0 || phase_!=Phase::kCombat || veilBeam_.phase==BeamPhase::kInactive)return {};
         BeamEvents events{};
+        const auto advanceBeam=[&](float step,float frameStart) {
+            const bool inFlight=veilBeam_.front<veilBeam_.end;
+            events.hit=veilBeam_.Advance(step,player,frameStart);
+            events.evaded=inFlight && veilBeam_.front>=veilBeam_.end && !veilBeam_.contacted &&
+                player.initialized && !player.motionHistoryResetThisFrame;
+        };
         if(veilBeam_.phase==BeamPhase::kFlash) {
-            events.hit=veilBeam_.Advance(dt,player);
+            advanceBeam(dt,0.0f);
             if(veilBeam_.Fade()==0)veilBeam_={};
             return events;
         }
@@ -288,14 +295,21 @@ public:
         if(veilBeam_.secondsToFire>.0001f)return events;
         const auto actor=std::find_if(runtime.Enemies().begin(),runtime.Enemies().end(),
             [&](const auto& enemy){return enemy.actorId==ids_[1] && enemy.desc.hitPoints>0 && enemy.weaponMount.ready;});
-        if(actor==runtime.Enemies().end() || !lineClear) {coordination_.CancelVeil();veilBeam_={};return {};}
+        if(actor==runtime.Enemies().end()) {coordination_.CancelVeil();veilBeam_={};return {};}
+        const float chargeStep=(std::min)(remaining,dt);
+        if(!lineClear) {
+            veilBeam_.launchWait+=dt-chargeStep;
+            if(veilBeam_.launchWait>=RailPursuerCoordination::kLaunchClearanceWaitSeconds) {
+                coordination_.CancelVeil();veilBeam_={};
+            }
+            return events;
+        }
         const auto source=VeilMuzzleRail(*actor,rail,attack);
         if(source.z>=veilBeam_.end) {coordination_.CancelVeil();veilBeam_={};return {};}
         veilBeam_.Launch(source);
         ++veilBeamShots_;events.fired=true;
         coordination_.NotifyVeilFired();
-        const float chargeStep=(std::min)(remaining,dt);
-        events.hit=veilBeam_.Advance(dt-chargeStep,player,chargeStep/dt);
+        advanceBeam(dt-chargeStep,chargeStep/dt);
         return events;
     }
     static ge3::Vector3 VeilMuzzleRail(const CourseEnemyActor& actor,const RailPath& rail,

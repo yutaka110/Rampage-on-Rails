@@ -913,7 +913,21 @@ PixelShaderOutput main(VertexShaderOutput input)
     if (gMaterial.specularMode == 27 || gMaterial.specularMode == 28) {
         float3 normal = SafeNormalize(input.normal);
         float3 toEye = SafeNormalize(cameraWorldPosition - input.worldPosition);
-        output.color = float4(CrystalLighting(input.worldPosition, normal, toEye, uv, gMaterial.specularMode == 28), 1.0f);
+        float3 crystal = CrystalLighting(input.worldPosition, normal, toEye, uv, gMaterial.specularMode == 28);
+        if (gMaterial.color.b < .42f && gMaterial.color.a > .0f) {
+            // The arc contacts the upper facets first. UV.y runs from the root to the tips.
+            const float activation = saturate(gMaterial.color.a);
+            const float front = activation * 1.30f - .04f;
+            const float behindFront = front - (1.0f - saturate(uv.y));
+            const float red = smoothstep(0.0f, .17f, behindFront);
+            const float band = behindFront - .07f;
+            const float crest = exp2(-132.0f * band * band) *
+                smoothstep(0.0f, .14f, activation) * (1.0f - smoothstep(.81f, 1.0f, activation));
+            const float glow = .28f + max(crystal.r, max(crystal.g, crystal.b)) * .86f;
+            crystal = lerp(crystal, gMaterial.color.rgb * (glow * 1.24f + .12f), red);
+            crystal += float3(1.88f, .098f, .072f) * crest * (.22f + glow * .80f);
+        }
+        output.color = float4(crystal, 1.0f);
         return output;
     }
 

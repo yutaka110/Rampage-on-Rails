@@ -21,6 +21,14 @@ inline constexpr float kGroundTurnSpeed = 1.15f;
 inline constexpr float kThroatTurnSpeed = 2.18f;
 inline constexpr float kLiftHeight = 1.35f;
 inline constexpr float kLiftEaseSeconds = .24f;
+inline constexpr float kDistantLead = 307.0f;
+inline constexpr float kDistantLateral = 259.0f;
+inline constexpr float kDistantElevation = 121.0f;
+inline constexpr float kDistantScale = 2.05f;
+inline constexpr float kDistantFadeInStart = 250.0f;
+inline constexpr float kDistantFadeInEnd = 205.0f;
+inline constexpr float kDistantFadeOutStart = -40.0f;
+inline constexpr float kDistantFadeOutEnd = -88.0f;
 
 inline ge3::Vector3 Add(ge3::Vector3 a, ge3::Vector3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
 inline ge3::Vector3 Subtract(ge3::Vector3 a, ge3::Vector3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
@@ -46,13 +54,15 @@ struct Frame {
     float visibility = 0.0f;
     float flash = 0.0f;
     float boltAge = 0.0f;
+    float approachAngle = 0.0f;
     std::uint32_t cycle = 0;
 };
 
-inline Frame Sample(ge3::Vector3 ground, float gap, float age) {
+inline Frame Sample(ge3::Vector3 ground, float gap, float age, ge3::Vector3 approach) {
     Frame result{};
     result.ground = ground;
     result.age = age;
+    result.approachAngle = std::atan2(approach.z, approach.x);
     result.visibility = Smooth(-23.0f, 4.0f, gap) * (1.0f - Smooth(110.0f, 177.0f, gap));
     constexpr float kPeriod = 2.76f;
     result.cycle = static_cast<std::uint32_t>(age / kPeriod);
@@ -113,6 +123,23 @@ inline ge3::Vector3 BoltPoint(const BoltSpan& span, std::int32_t index) {
 inline float FunnelRadius(float height) {
     const float h = std::clamp(height / kHeight, 0.0f, 1.0f);
     return 2.24f + 6.35f * h * h + .94f * std::sin(h * 3.14159265f);
+}
+
+inline float RockVisibilityThroughSmoke(const Frame& storm, ge3::Vector3 center, ge3::Vector3 eye) {
+    const auto view = Subtract(eye, center);
+    const auto horizontal = ge3::Vector3{view.x, 0.0f, view.z};
+    const float viewLength = std::sqrt(Dot(horizontal, horizontal));
+    const auto direction = Unit(horizontal, {});
+    const auto local = Subtract(center, storm.ground);
+    const auto axis = Axis(local.y, storm.age);
+    const float depth = Dot(Subtract(axis, local), direction);
+    const auto closest = Add(local, Scale(view, std::clamp(depth / (std::max)(viewLength, .001f), 0.0f, 1.0f)));
+    const auto fromAxis = Subtract(closest, Axis(closest.y, storm.age));
+    const float radialDistance = std::sqrt(Dot(fromAxis, fromAxis));
+    const float smokeCore = 1.0f - Smooth(.45f, 1.05f, radialDistance / FunnelRadius(closest.y));
+    const float smokeInFront = Smooth(.15f, 1.35f, depth) * (1.0f - Smooth(viewLength - 1.0f, viewLength, depth));
+    // Approximate the smoke in front of the rock; these facets are composited after the volume.
+    return 1.0f - .99f * smokeCore * smokeInFront * Smooth(2.0f, 5.5f, closest.y);
 }
 
 inline float TurnAlongFlow(float travel) {
@@ -181,21 +208,32 @@ void Draw(const Frame& storm, ge3::Vector3 eye, ge3::Vector3 right, ge3::Vector3
     }
 
     // Separate glints and world-space rock facets establish the vortex scale.
+    constexpr std::int32_t kRockCount = 16;
+    constexpr std::int32_t kLargeRockCount = 3;
     for (std::int32_t i = 0; i < 64; ++i) {
         const float seed = float(i);
-        const float progress = std::fmod(age * (.22f + .035f * float(i % 5)) + seed * .618034f, 1.0f);
-        const bool rock = i < 16;
-        const float y = .46f + std::pow(progress, 1.6f) * (rock ? 20.0f : 25.0f);
-        const float theta = seed * 2.39996f + age * (rock ? 1.88f : 2.94f) + progress * 2.1f;
-        const auto center = point(y, theta, FunnelRadius(y) + std::lerp(6.2f, 1.2f, progress));
-        const float alpha = Smooth(.02f, .18f, progress) * (1.0f - Smooth(.75f, 1.0f, progress)) * storm.visibility;
+        const bool rock = i < kRockCount;
+        const bool largeRock = i < kLargeRockCount;
+        const float progress = largeRock ? std::fmod(age / 3.45f + seed * .29f, 1.0f) :
+            std::fmod(age * (.22f + .035f * float(i % 5)) + seed * .618034f, 1.0f);
+        const float y = largeRock ? std::lerp(.60f, 14.9f - 1.1f * seed, Smooth(.09f, .94f, progress)) :
+            .46f + std::pow(progress, 1.6f) * (rock ? 20.0f : 25.0f);
+        const float theta = largeRock ? storm.approachAngle - .62f + .35f * seed + 5.45f * progress :
+            seed * 2.39996f + age * (rock ? 1.88f : 2.94f) + progress * 2.1f;
+        const float outerRadius = largeRock ? std::lerp(8.1f, 1.0f, Smooth(.05f, .67f, progress)) :
+            std::lerp(6.2f, 1.2f, progress);
+        const auto center = point(y, theta, FunnelRadius(y) + outerRadius);
+        const float alpha = largeRock ?
+            Smooth(.01f, .11f, progress) * (1.0f - Smooth(.88f, 1.0f, progress)) * storm.visibility *
+                RockVisibilityThroughSmoke(storm, center, eye) :
+            Smooth(.02f, .18f, progress) * (1.0f - Smooth(.75f, 1.0f, progress)) * storm.visibility;
         if (!rock) {
             const float intensity = .60f + .61f * std::sin(3.0f + seed + age * 8.3f) + storm.flash;
             billboard(center, Scale(right, .043f + .014f * float(i % 4)), Scale(up, .071f),
                 3694.0f, {.53f + intensity, .85f + intensity, 1.18f + intensity, alpha * .81f}, 0.0f);
             continue;
         }
-        const float size = .16f + .058f * float(i % 6);
+        const float size = largeRock ? .82f - .11f * seed : .16f + .058f * float(i % 6);
         const float turn = seed * 3.49f + age * (2.7f + .2f * float(i % 4));
         const ge3::Vector3 side{std::cos(turn) * size, .17f * size * std::sin(turn * 1.3f), std::sin(turn) * size};
         const ge3::Vector3 nose{-std::sin(turn) * size * .77f, -.30f * size, std::cos(turn) * size * .77f};
@@ -206,9 +244,11 @@ void Draw(const Frame& storm, ge3::Vector3 eye, ge3::Vector3 right, ge3::Vector3
             const auto b = corners[2 + face % 4];
             const auto c = corners[2 + (face + 1) % 4];
             const auto normal = Unit(Cross(Subtract(b, a), Subtract(c, a)), {0, 1, 0});
-            const float shade = .16f + .48f * std::abs(Dot(normal, {.36f, .84f, -.39f}));
-            const ge3::Vector4 tint{.42f * shade + storm.flash * .13f, .32f * shade + storm.flash * .23f,
-                .25f * shade + storm.flash * .38f, alpha * .94f};
+            const float light = std::abs(Dot(normal, {.36f, .84f, -.39f}));
+            const float shade = largeRock ? .26f + .96f * light : .16f + .48f * light;
+            const auto albedo = largeRock ? ge3::Vector3{.55f, .47f, .37f} : ge3::Vector3{.42f, .32f, .25f};
+            const ge3::Vector4 tint{albedo.x * shade + storm.flash * .13f, albedo.y * shade + storm.flash * .23f,
+                albedo.z * shade + storm.flash * .38f, alpha * .94f};
             vertex(a, {3712.0f, 0.0f}, tint); vertex(b, {3712.0f, 0.0f}, tint); vertex(c, {3712.0f, 0.0f}, tint);
         }
     }

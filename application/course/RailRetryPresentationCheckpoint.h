@@ -33,6 +33,8 @@
 #include "RailMothershipPresentation.h"
 #include "RailMothershipBattle.h"
 #include "RailPostBossSequence.h"
+#include "RailCavernGeyser.h"
+#include "RailCavernParallelFight.h"
 #include "RailShooterHudRuntimeModel.h"
 #include "RailShooterHudPresentationBridge.h"
 
@@ -70,6 +72,8 @@ struct RailRetryFollowState final {
     RailMothership::Battle mothershipBattle{};
     RailMinibossCombatDirector minibossCombat{};
     RailPostBossSequence postBoss{};
+    RailCavernGeyser::Sequence cavernGeysers{};
+    RailCavernParallelFight cavernParallelFight{};
     RailShooterHudRuntimeModel hudRuntime{};
     RailShooterHudPresentationBridge hud{};
     ge3::Matrix4x4 view{};
@@ -115,6 +119,8 @@ struct RailRetryFollowBindings final {
     RailMothership::Battle& mothershipBattle;
     RailMinibossCombatDirector& minibossCombat;
     RailPostBossSequence& postBoss;
+    RailCavernGeyser::Sequence& cavernGeysers;
+    RailCavernParallelFight& cavernParallelFight;
     RailShooterHudRuntimeModel& hudRuntime;
     RailShooterHudPresentationBridge& hud;
     ge3::Matrix4x4& view;
@@ -161,6 +167,8 @@ inline RailRetryFollowBindings BindRailRetryFollowState(RailRetryFollowState& st
         .mothershipBattle=state.mothershipBattle,
         .minibossCombat=state.minibossCombat,
         .postBoss=state.postBoss,
+        .cavernGeysers=state.cavernGeysers,
+        .cavernParallelFight=state.cavernParallelFight,
         .hudRuntime=state.hudRuntime,
         .hud=state.hud,
         .view=state.view,
@@ -211,6 +219,8 @@ public:
         saved->mothershipBattle=live.mothershipBattle;
         saved->minibossCombat=live.minibossCombat;
         saved->postBoss=live.postBoss;
+        saved->cavernGeysers=live.cavernGeysers;
+        saved->cavernParallelFight=live.cavernParallelFight;
         saved->hudRuntime=live.hudRuntime;
         saved->hud=live.hud;
         saved->view=live.view;
@@ -257,6 +267,8 @@ public:
         live.mothershipBattle=state_->mothershipBattle;
         live.minibossCombat=state_->minibossCombat;
         live.postBoss=state_->postBoss;
+        live.cavernGeysers=state_->cavernGeysers;
+        live.cavernParallelFight=state_->cavernParallelFight;
         live.hudRuntime=state_->hudRuntime;
         live.hud=state_->hud;
         live.view=state_->view;

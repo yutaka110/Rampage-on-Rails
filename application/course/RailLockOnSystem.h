@@ -40,6 +40,10 @@ struct RailLockOnFrameInput {
     bool shiftLockEnabled = true;
     bool aimAssistEnabled = true;
     const RailVisualOcclusion* visualOcclusion = nullptr;
+    bool mouseKeyboardActionActive = false;
+    bool gamepadActionActive = false;
+    bool gamepadLockHeld = false;
+    bool cancelLock = false;
 };
 
 class RailLockOnSystem {

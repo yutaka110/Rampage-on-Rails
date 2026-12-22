@@ -503,31 +503,40 @@ void TestRearPursuitCombat(RegressionRunner& runner) {
         for(std::int32_t i=0;i<fps*7 && planner.FangCrossfire().phase!=Phase::kWarning;++i)planner.Tick(dt,input);
         runner.Expect(planner.FangCrossfire().phase==Phase::kWarning && !planner.FangCanFire(),
             "the second Fang reservation begins a dedicated crossfire warning");
-        auto interrupted=planner;
-        runner.Expect(!interrupted.InterruptCrossfire(0) && interrupted.InterruptCrossfire(2) &&
-            interrupted.FangCrossfire().phase==Phase::kStagger && !interrupted.CrossfireRoundDue(),
-            "only the marked wing can stop a crossfire before the first round");
-        input.fangNearPanel=0;
-        for(std::int32_t i=0;i<fps*5 && !interrupted.FangCanFire();++i)interrupted.Tick(dt,input);
-        runner.Expect(interrupted.FangCanFire(),
-            "the next attack is an ordinary burst even if the other wing is intact");
-        input.fangNearPanel=2;
+        input.fangNearPanel=-1;
         input.playerLane=-.83f;
+        input.aircraft[0].lineClear=input.aircraft[0].readable=false;
         for(std::int32_t i=0;i<fps && !planner.CrossfireRoundDue();++i)planner.Tick(dt,input);
         const auto& attack=planner.FangCrossfire();
-        runner.Expect(attack.age>=.80f && attack.age<=.80f+dt+.001f && attack.lane==.17f &&
+        runner.Expect(planner.CrossfireRoundDue() && attack.age>=.80f && attack.age<=.80f+dt+.001f && attack.lane==.17f &&
             planner.AircraftState(0).formation.y<0 && std::abs(planner.AircraftState(0).bank)>.85f,
-            "the warning holds one lane while Fang banks and crosses before its .8 second deadline");
+            "Fang keeps the reserved warning as its view is blocked and its selected wing panel is lost");
+        auto persistentlyBlocked=planner;
+        for(std::int32_t i=0;i<fps/2 && persistentlyBlocked.CrossfireRoundDue();++i) {
+            persistentlyBlocked.DeferCrossfireRound(dt);
+            persistentlyBlocked.Tick(dt,input);
+        }
+        runner.Expect(!persistentlyBlocked.AircraftState(0).reserved &&
+            persistentlyBlocked.FangCrossfire().phase==Phase::kIdle,
+            "Fang cancels when the shot stays blocked beyond the launch wait");
+        for(std::int32_t i=0;i<fps/6 && planner.CrossfireRoundDue();++i) {
+            planner.DeferCrossfireRound(dt);
+            planner.Tick(dt,input);
+        }
+        runner.Expect(planner.CrossfireRoundDue() && attack.phase==Phase::kWarning && attack.rounds==0,
+            "Fang holds its first round during a brief obstruction at launch");
+        input.aircraft[0].lineClear=input.aircraft[0].readable=true;
         planner.CrossfireRoundEmitted(3);
-        runner.Expect(!planner.InterruptCrossfire(2) && planner.FangCrossfire().rounds==1,
-            "a late panel break cannot recall committed fire");
         for(std::int32_t i=0;i<2;++i) {
             for(std::int32_t frame=0;frame<fps && !planner.CrossfireRoundDue();++frame)planner.Tick(dt,input);
+            runner.Expect(planner.CrossfireRoundDue(),"Fang keeps the remaining shot intervals after its launch wait");
             planner.CrossfireRoundEmitted(3);
         }
+        runner.Expect(planner.FangCrossfire().rounds==3 && !planner.CrossfireRoundDue(),
+            "Fang completes all three crossfire rounds after losing the selected wing panel");
         for(std::int32_t frame=0;frame<fps*6 && !planner.FangCrossfire().aimVolley;++frame)planner.Tick(dt,input);
         runner.Expect(planner.FangCrossfire().aimVolley && planner.FangCrossfire().phase==Phase::kWarning &&
-            !planner.InterruptCrossfire(2) && !planner.CrossfireRoundDue(),
+            !planner.CrossfireRoundDue(),
             "Fang warns before the alternating volleys");
         for(std::int32_t frame=0;frame<fps*2 && !planner.CrossfireRoundDue();++frame)planner.Tick(dt,input);
         const float warning=RailPursuerCoordination::kAimVolleyWarningSeconds;

@@ -436,6 +436,15 @@ void CourseMeshRenderQueue::SyncFromCourseRuntime(
 
 }
 
+void CourseMeshRenderQueue::SetCrystalPresentation(std::string_view id, ge3::Vector4 tint, bool visible) {
+    for (auto& item : items_) {
+        if (item.name != id || !RailCrystalCavern::IsCrystalMesh(item.meshId) || !item.materialData) continue;
+        item.visible = item.visible && visible;
+        item.materialData->color = tint;
+        return;
+    }
+}
+
 void CourseMeshRenderQueue::AppendTerrain(std::span<const CourseTerrainPlacement> placements,
     float currentDistance,const RailPath& railPath,std::span<const CourseMeshModelBinding> models,
     const ge3::Matrix4x4& viewMatrix,const ge3::Matrix4x4& projMatrix,const TerrainChunkManager* terrain) {

@@ -43,6 +43,60 @@ float2 FangOrbitArc(float2 p,float tilt,float clock,float seed) {
 }
 
 float4 main(PixelInput input) : SV_TARGET0 {
+    if (input.texcoord.x >= 230.0f && input.texcoord.x <= 231.0f) {
+        const float2 p = float2(input.texcoord.x - 230.5f, input.texcoord.y - .5f) * 2.0f;
+        const float clock = input.color.r;
+        const float streak = ImpactNoise(float2(p.x * 7.5f, p.y * 15.0f - clock * 3.2f));
+        const float ripple = .5f + .5f * sin(p.y * 54.0f + p.x * 4.0f - clock * 18.0f);
+        const float skew = p.x + .09f * sin(p.y * 7.0f - clock * 3.4f);
+        const float envelope = exp2(-dot(float2(skew, p.y), float2(skew * 4.1f, p.y * 3.4f))) *
+            (1.0f - smoothstep(.70f, 1.0f, length(p)));
+        const float glint = smoothstep(.49f, .82f, .54f * streak + .46f * ripple);
+        const float3 tint = lerp(float3(1.52f, .037f, .023f), float3(4.7f, .42f, .19f), glint);
+        return float4(tint, envelope * (.29f + .71f * glint) * input.color.a);
+    }
+    if (input.texcoord.x >= 224.0f && input.texcoord.x <= 225.0f) {
+        const float across = (input.texcoord.x - 224.5f) * 2.0f;
+        const float age = input.color.r;
+        const float residue = smoothstep(.072f, .25f, age);
+        const float grains = ImpactNoise(float2(input.texcoord.y * 119.0f, input.color.g));
+        const float width = max(.15f, .71f * fwidth(across));
+        const float filament = exp2(-1.50f * across * across / (width * width));
+        const float fringe = exp2(-4.6f * across * across);
+        const float scattered = lerp(1.0f, smoothstep(.49f, .76f, grains), residue * .98f);
+        const float edge = 1.0f - smoothstep(.71f, 1.0f, abs(across));
+        const float cooling = 1.0f - smoothstep(.085f, .54f, age);
+        const float3 red = lerp(float3(6.8f, .07f, .022f), float3(10.6f, 1.17f, .25f), filament * (1.0f - .62f * residue));
+        return float4(red, (filament + fringe * lerp(.44f, .14f, residue)) * edge * scattered * cooling * input.color.a);
+    }
+    if (input.texcoord.x >= 226.0f && input.texcoord.x <= 227.0f) {
+        const float2 p = float2(input.texcoord.x - 226.5f, input.texcoord.y - .5f) * 2.0f;
+        const float taper = lerp(.27f, .86f, smoothstep(-.87f, .32f, p.x));
+        const float2 envelope = float2((p.x - .13f) * 1.50f, p.y / taper);
+        const float shape = dot(envelope, envelope);
+        const float core = exp2(-7.1f * shape);
+        const float shell = exp2(-1.95f * shape);
+        const float halo = exp2(-2.8f * dot(p, p));
+        const float edge = 1.0f - smoothstep(.74f, 1.0f, max(abs(p.x), abs(p.y)));
+        const float3 light = lerp(float3(8.3f, .14f, .041f), float3(13.4f, 1.9f, .43f), core);
+        return float4(light, saturate(.32f * halo + .59f * shell + .91f * core) * edge * input.color.a);
+    }
+    if (input.texcoord.x >= 228.0f && input.texcoord.x <= 229.0f) {
+        const float2 p = float2(input.texcoord.x - 228.5f, input.texcoord.y - .5f) * 2.0f;
+        const float time = input.color.r;
+        const float seed = input.color.g;
+        const float r = length(p);
+        const float angle = atan2(p.y, p.x + .0001f);
+        const float grain = ImpactNoise(p * (9.5f - 3.4f * time) + seed);
+        const float scallop = ImpactNoise(float2(angle * 3.7f, time * 12.4f) + seed);
+        const float boundary = r + .28f * (scallop - .5f) + .19f * (grain - .5f);
+        const float burst = 1.0f - smoothstep(.19f, .64f, boundary);
+        const float core = exp2(-28.0f * r * r) * (1.0f - smoothstep(0.0f, .081f, time));
+        const float embers = smoothstep(.36f, .83f, grain) * (1.0f - smoothstep(.22f, 1.0f, boundary));
+        const float glow = exp2(-3.65f * r * r) * (1.0f - smoothstep(.76f, 1.0f, r));
+        const float3 tint = lerp(float3(7.4f, .085f, .023f), float3(13.8f, 1.65f, .39f), saturate(core + burst * embers * .85f));
+        return float4(tint, (core + .52f * burst * embers + .62f * glow) * input.color.a);
+    }
     if (input.texcoord.x >= 220.0f && input.texcoord.x <= 221.0f) {
         const float2 p = (float2(input.texcoord.x - 220.0f, input.texcoord.y) - .5f) * 2.0f;
         // A bright, rounded head with a soft, pinched tail along the velocity.
@@ -799,7 +853,8 @@ float4 main(PixelInput input) : SV_TARGET0 {
         float shape = p.x * 1.22f + p.y * .90f;
         float core = 1.0f - smoothstep(.12f, .56f, shape);
         float halo = (1.0f - smoothstep(.38f, 1.0f, length(p))) * .28f;
-        return float4(lerp(input.color.rgb, float3(2.5f, 4.1f, 6.0f), core),
+        const float3 hot = input.color.r > input.color.b ? float3(6.6f, 1.33f, .63f) : float3(2.5f, 4.1f, 6.0f);
+        return float4(lerp(input.color.rgb, hot, core),
             (core + halo) * input.color.a);
     }
     if (input.texcoord.x >= 120.0f && input.texcoord.x <= 121.0f) {
@@ -994,7 +1049,7 @@ float4 main(PixelInput input) : SV_TARGET0 {
         float tip=1-smoothstep(.78f,1,y);
         float3 tint=lerp(float3(4.3f,.035f,.061f),float3(6.8f,1.18f,.47f),fringe*.68f);
         tint=lerp(tint,float3(8.0f,3.85f,3.18f),saturate(core+arc*.42f));
-        return float4(tint,(core*.91f+arc*.50f+glow*.27f+fringe*.65f)*tip*input.color.a);
+        return float4(tint * input.color.rgb,(core*.91f+arc*.50f+glow*.27f+fringe*.65f)*tip*input.color.a);
     }
     if(input.texcoord.x>57.5f && input.texcoord.x<59.5f) {
         // White-hot coherent core surrounded by a turbulent crimson sheath.

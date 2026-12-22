@@ -55,7 +55,145 @@ float2 WarpWaterLight(float2 p) {
     const float2 ripple = float2(Noise(p * 3.84f + 28.8f), Noise(p * 3.36f + 22.7f)) - .5f;
     return p + current * .93f + ripple * .24f;
 }
+static const float3 kRillSoot = float3(.009f, .0028f, .005f);
+static const float3 kRillEmber = float3(6.35f, .31f, .115f);
+
+float4 RillCrystalField(float2 uv, float4 state) {
+    const float2 p = uv * 2.0f - 1.0f;
+    const float r = length(p);
+    const float2 heading = p / max(r, .001f);
+    const float t = state.r;
+    const float radius = state.g;
+    const float fog = Fbm(p * 5.0f + float2(t * .55f, -t * .21f));
+    const float edge = r - radius;
+    const float aa = clamp(fwidth(r), .005f, .07f);
+    const float rim = 1.0f - smoothstep(.008f, .028f + aa, abs(edge));
+    const float halo = exp2(-265.0f * edge * edge);
+    const float inside = 1.0f - smoothstep(-.03f, 0.0f, edge);
+    const float border = 1.0f - smoothstep(.94f, 1.0f, r);
+    if (state.b < .5f) {
+        const float urgency = smoothstep(.79f, 1.0f, state.a);
+        const float pulse = .5f + .5f * sin(t * (5.0f + 2.25f * t));
+        const float radialScan = r - radius * frac(t * 1.58f);
+        const float scan = exp2(-550.0f * radialScan * radialScan) * inside;
+        const float bands = .5f + .5f * sin(dot(p, float2(31.4f, 31.4f)));
+        const float fill = (.25f + .09f * bands + .07f * fog) * inside;
+        const float3 crimson = lerp(float3(.37f, .012f, .024f), float3(3.35f, .145f, .10f),
+            saturate(rim + .44f * scan + .32f * halo));
+        return float4(crimson, smoothstep(0.0f, .15f, t) * border * (.62f + .38f * pulse) *
+            saturate(fill + .84f * rim + (.36f + .41f * urgency) * halo + .27f * scan));
+    }
+    const float age = state.b - 1.0f;
+    const float behind = max(0.0f, -edge);
+    const float2 flow = heading * 13.0f + float2(behind * 24.0f - age * 4.0f, r * 14.0f);
+    const float swirl = Fbm(flow + float2(1.76f, 7.41f));
+    const float coal = Noise(p * 64.0f + swirl * 1.34f);
+    const float2 fragments = heading * lerp(8.0f, 37.0f, radius) * float2(1.05f, .92f);
+    const float edgeBreak = Noise(fragments + float2(age * 1.2f, 7.1f));
+    // A faint line marks the hit radius beneath the brighter, ragged fragments.
+    const float reach = (1.0f - smoothstep(.003f, .008f + min(.020f, aa), abs(edge))) * state.a;
+    const float frayedEdge = edge + .044f * edgeBreak + .010f * swirl;
+    const float arc = (1.0f - smoothstep(.004f, .019f + min(.019f, aa), abs(frayedEdge))) *
+        smoothstep(.34f, .73f, .76f * edgeBreak + .24f * coal) * state.a;
+    const float charFade = 1.0f - smoothstep(.25f, 1.32f, age);
+    const float2 wakeFlow = fragments + float2(behind * 22.0f - age * 2.9f, behind * -31.0f + age * 1.7f);
+    const float gaps = Noise(wakeFlow + swirl * 1.4f);
+    const float nearWake = inside * (1.0f - smoothstep(.041f, .14f + .18f * gaps, behind));
+    const float billows = smoothstep(.34f, .70f, .57f * gaps + .32f * swirl + .11f * fog);
+    const float soot = charFade * (nearWake * 1.19f + inside * .17f * fog) * billows;
+    const float embers = inside * charFade * smoothstep(.71f, .93f, coal) * (.13f + .87f * nearWake) * state.a;
+    const float heat = saturate(reach * .31f + arc * .83f + embers * 1.18f);
+    const float3 glow = lerp(float3(3.7f, .071f, .034f), kRillEmber, heat);
+    const float3 color = lerp(kRillSoot * (.72f + .53f * swirl), glow, heat);
+    const float alpha = saturate(soot + embers * .71f + reach * .49f + arc * .74f);
+    return float4(color, border * alpha);
+}
+
 float4 main(PixelInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET0 {
+    if (input.texcoord.x >= 3790.0f && input.texcoord.x <= 3791.0f) {
+        const float u = input.texcoord.x - 3790.0f;
+        const float height = input.texcoord.y;
+        const float age = input.color.r;
+        const float2 flow = float2(u * lerp(14.0f, 39.0f, saturate(age * 1.6f)) +
+            .86f * sin(height * 5.7f - age * 3.8f), height * 4.1f - age * 5.2f);
+        const float smoke = Fbm(flow);
+        const float grain = Noise(flow * float2(3.8f, 3.1f) + 3.3f);
+        const float split = Noise(flow * float2(.91f, .58f) + 8.6f);
+        const float plume = height / lerp(.24f, 1.27f, smoothstep(.30f, .69f, .77f * smoke + .23f * split));
+        const float tornSmoke = smoothstep(.38f, .72f, .63f * smoke + .31f * split + .06f * grain);
+        const float curtain = (1.0f - smoothstep(.32f, 1.0f, plume)) * tornSmoke;
+        const float lip = exp2(-height * height * 218.0f) * smoothstep(.46f, .75f, .62f * grain + .38f * smoke);
+        const float sparks = (1.0f - smoothstep(.21f, .92f, plume)) * smoothstep(.66f, .89f, grain) * smoke;
+        const float span = smoothstep(.0f, .11f, u) * (1.0f - smoothstep(.89f, 1.0f, u));
+        const float3 color = lerp(kRillSoot * (.78f + .42f * smoke), kRillEmber * .84f,
+            saturate(lip * .86f + sparks * 1.35f));
+        return float4(color, saturate(1.22f * curtain + .33f * lip + .47f * sparks) * span * input.color.a);
+    }
+    if (input.texcoord.x >= 3770.0f && input.texcoord.x <= 3771.0f) {
+        const float2 p = float2(input.texcoord.x - 3770.5f, input.texcoord.y - .5f) * 2.0f;
+        const float r = length(p);
+        const float angle = atan2(p.y, p.x);
+        const float age = input.color.r;
+        const float locked = input.color.g;
+        const float scan = angle + age * lerp(4.8f, .8f, locked);
+        const float grain = Noise(float2(angle * 8.0f, age * 13.0f));
+        const float edge = r - (.74f + (grain - .5f) * .042f);
+        const float aa = clamp(fwidth(r), .014f, .065f);
+        const float arcs = smoothstep(-.48f, .12f, cos(scan * 3.0f));
+        const float rim = (1.0f - smoothstep(.009f, .024f + aa, abs(edge))) * arcs;
+        const float inner = (1.0f - smoothstep(.010f, .029f + aa, abs(r - .59f))) *
+            smoothstep(.20f, .70f, cos((angle - age * 1.8f) * 3.0f));
+        const float ticks = smoothstep(.93f, .995f, cos(angle * 4.0f)) *
+            smoothstep(.77f, .84f, r) * (1.0f - smoothstep(.89f, .96f, r));
+        const float veil = exp2(-24.0f * edge * edge) * (.43f + .57f * grain);
+        const float glow = exp2(-190.0f * edge * edge) * arcs;
+        const float sweep = smoothstep(.0f, .18f, cos(angle - age * 6.4f)) * (1.0f - locked);
+        const float hot = saturate(rim + ticks * locked + inner * .35f);
+        const float3 color = lerp(float3(.014f, .002f, .006f), float3(3.05f, .085f, .075f), saturate(hot + .38f * glow));
+        return float4(color + float3(1.7f, .32f, .19f) * rim * saturate(locked + .44f * sweep),
+            saturate(.43f * veil + .25f * glow + hot) * input.color.a);
+    }
+    if (input.texcoord.x >= 3740.0f && input.texcoord.x <= 3741.0f) {
+        return RillCrystalField(float2(input.texcoord.x - 3740.0f, input.texcoord.y), input.color);
+    }
+    if (input.texcoord.x >= 3730.0f && input.texcoord.x <= 3731.0f) {
+        const float x = input.texcoord.x - 3730.0f;
+        const float along = fmod(input.texcoord.y, 64.0f);
+        const float t = floor(input.texcoord.y / 64.0f) / 30.0f;
+        const float irregular = Noise(float2(x * 6.5f, along * 1.6f));
+        const float shore = smoothstep(0.0f, .11f, x) * (1.0f - smoothstep(.85f, 1.0f, x + irregular * .07f));
+        const float reflection = .5f + .5f * sin(x * 78.0f - along * 3.3f + t * 2.7f + 4.4f * irregular);
+        const float streak = smoothstep(.77f, .99f, reflection) * smoothstep(.38f, .79f, irregular);
+        const float ripple = .5f + .5f * sin(along * 17.0f + 4.0f * x - t * 6.0f + 1.8f * irregular);
+        const float3 color = input.color.rgb * (.46f + .24f * irregular + .11f * ripple + 1.18f * streak);
+        return float4(color, input.color.a * shore);
+    }
+    if (input.texcoord.x >= 3722.0f && input.texcoord.x <= 3723.0f) {
+        const float2 uv = float2(input.texcoord.x - 3722.0f, fmod(input.texcoord.y, 2.0f));
+        const float age = floor(input.texcoord.y * .5f) / 60.0f;
+        const float reach = abs(uv.y * 2.0f - 1.0f);
+        const float fade = 1.0f - smoothstep(.28f, 1.0f, reach);
+        const float rim = 1.0f - smoothstep(.76f, 1.0f, abs(uv.x * 2.0f - 1.0f));
+        const float ripples = .5f + .5f * cos(28.0f * reach - 18.0f * age + 2.4f * uv.x);
+        const float caustic = smoothstep(.57f, .93f, ripples) * (.58f + .42f * Noise(uv * float2(7.0f, 20.0f)));
+        const float3 color = lerp(input.color.rgb * .82f, float3(.89f, 1.12f, 1.33f), .68f * caustic);
+        return float4(color, input.color.a * fade * rim * (.65f + .35f * caustic));
+    }
+    if (input.texcoord.x >= 3720.0f && input.texcoord.x <= 3721.0f) {
+        const float2 uv = float2(input.texcoord.x - 3720.0f, fmod(input.texcoord.y, 2.0f));
+        const float time = floor(input.texcoord.y * .5f) / 60.0f;
+        const float h = 1.0f - uv.y;
+        const float2 stream = float2(uv.x * 9.0f, h * 7.0f - time * 21.0f);
+        const float turbulence = Fbm(stream);
+        const float bend = .055f * sin(h * 7.0f - time * 9.0f);
+        const float side = abs(uv.x - .5f - bend) / (.33f - .14f * h);
+        const float edge = 1.0f - smoothstep(.64f, 1.18f, side + (turbulence - .5f) * .59f);
+        const float vein = smoothstep(.46f, .81f, Noise(stream * float2(2.8f, .34f)));
+        const float foam = smoothstep(.66f, .91f, turbulence + h * .18f);
+        const float3 color = lerp(input.color.rgb * .47f, input.color.rgb * 1.32f, max(vein, foam));
+        return float4(color, input.color.a * edge * (1.0f - smoothstep(.81f, 1.0f, h)) *
+            (.46f + .36f * vein + .18f * foam));
+    }
     if (input.texcoord.x >= 3710.0f && input.texcoord.x <= 3711.0f) {
         const float side = abs((input.texcoord.x - 3710.5f) * 2.0f);
         const float core = exp2(-side * side * 27.0f);
@@ -196,6 +334,7 @@ float4 main(PixelInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET0 {
         const float age = input.color.g;
         const float extent = sqrt(1.0f - r2);
         const float heat = input.color.r;
+        const bool crimson = input.color.b > .5f;
         const int sampleCount = heat > .18f ? 8 : 5;
         const float stepLength = 2.0f * extent / float(sampleCount);
         const float shift = frac(seed * .18f) - .5f;
@@ -213,13 +352,15 @@ float4 main(PixelInput input, bool frontFace : SV_IsFrontFace) : SV_TARGET0 {
             const float shape = 1.0f - length(samplePosition) + (field - .51f) * .57f;
             const float density = smoothstep(-.04f, .26f, shape) * smoothstep(.21f, .73f, field);
             const float coverage = 1.0f - exp2(-density * stepLength * 3.55f);
-            const float3 toLight = samplePosition - ignition;
+            const float3 toLight = samplePosition - (crimson ? ignition + float3(.0f, -.21f, -.58f) : ignition);
             const float glow = exp2(-dot(toLight, toLight) * 1.72f);
             const float cells = smoothstep(.40f, .76f, .53f * fine + .47f * broad);
             const float hottest = smoothstep(.15f, .60f, glow * cells * heat);
-            const float3 embers = lerp(float3(1.18f, .39f, 3.48f), float3(13.0f, 11.5f, 17.0f), hottest);
+            const float3 embers = crimson ? lerp(float3(2.44f, .055f, .018f), kRillEmber * 2.12f, hottest) :
+                lerp(float3(1.18f, .39f, 3.48f), float3(13.0f, 11.5f, 17.0f), hottest);
             const float shade = .55f + .74f * fine + .27f * smoothstep(.08f, .88f, -samplePosition.y);
-            const float3 sampleColor = float3(.019f, .023f, .041f) * shade +
+            const float3 smoke = crimson ? kRillSoot : float3(.019f, .023f, .041f);
+            const float3 sampleColor = smoke * shade +
                 embers * (heat * glow * (.23f + .77f * cells));
             radiance += transmission * coverage * sampleColor;
             transmission *= 1.0f - coverage;

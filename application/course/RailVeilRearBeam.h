@@ -13,13 +13,14 @@ inline constexpr float kHalfWidth = 2.70f;
 inline constexpr float kHalfHeight = 1.60f;
 
 enum class Phase { kInactive, kTracking, kLocked, kFlash };
-struct Events { bool locked=false, fired=false, hit=false; };
+struct Events { bool locked=false, fired=false, hit=false, evaded=false; };
 
 struct Frame {
     Phase phase = Phase::kInactive;
     ge3::Vector3 source{}; // Lateral offset, height and rail distance of the discharge socket.
     float height = 1.4f;
     float end = 0, front = 0, secondsToFire = 0, flashAge = 0;
+    float launchWait = 0;
     float fadeAge = 0;
     bool contacted = false;
     bool firstChargeFrame = false;
