@@ -7424,7 +7424,7 @@ void TestGameplayVisualScripting(RegressionRunner& runner) {
 
 void TestEditorFontService(RegressionRunner& runner) {
     const std::filesystem::path root =
-        std::filesystem::path{"generated"} / "editor" / "tests" / "font_service";
+        std::filesystem::path{"generated"} / "editor" / "tests" / L"font_service_フォント";
     RemoveTreeIfPresent(root);
     std::error_code filesystemError;
     std::filesystem::create_directories(root / "fonts", filesystemError);

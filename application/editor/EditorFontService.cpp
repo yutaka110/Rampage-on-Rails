@@ -3,6 +3,7 @@
 
 #include "io/EditorFileTransaction.h"
 #include "../../externals/imgui/imgui.h"
+#include "utils/StringConv.h"
 
 #include <algorithm>
 #include <charconv>
@@ -47,7 +48,8 @@ bool Inside(const std::filesystem::path& root, const std::filesystem::path& chil
     auto rootIt = root.begin();
     auto childIt = child.begin();
     for (; rootIt != root.end(); ++rootIt, ++childIt) {
-        if (childIt == child.end() || Lower(rootIt->string()) != Lower(childIt->string())) return false;
+        if (childIt == child.end() || Lower(ge3::Utf16ToUtf8(rootIt->native())) !=
+            Lower(ge3::Utf16ToUtf8(childIt->native()))) return false;
     }
     return true;
 }
@@ -244,7 +246,8 @@ bool EditorFontService::BuildAtlas(ImFontAtlas& atlas, std::string* errorMessage
     std::string regularError;
     if (!appliedSettings_.regularFont.empty() &&
         ResolveFont(appliedSettings_.regularFont, regularPath, &regularError)) {
-        regularFont_ = atlas.AddFontFromFileTTF(regularPath.string().c_str(),
+        // ImGui's Windows file loader expects UTF-8, while path::string() uses the system code page.
+        regularFont_ = atlas.AddFontFromFileTTF(ge3::Utf16ToUtf8(regularPath.native()).c_str(),
             appliedSettings_.regularSize * scale, &config, ranges);
     }
     if (regularFont_ == nullptr) {
@@ -256,7 +259,7 @@ bool EditorFontService::BuildAtlas(ImFontAtlas& atlas, std::string* errorMessage
     std::filesystem::path monoPath;
     if (!appliedSettings_.monospaceFont.empty() &&
         ResolveFont(appliedSettings_.monospaceFont, monoPath, nullptr)) {
-        monospaceFont_ = atlas.AddFontFromFileTTF(monoPath.string().c_str(),
+        monospaceFont_ = atlas.AddFontFromFileTTF(ge3::Utf16ToUtf8(monoPath.native()).c_str(),
             appliedSettings_.monospaceSize * scale, &config, ranges);
     }
     if (monospaceFont_ == nullptr) monospaceFont_ = regularFont_;
